@@ -54,10 +54,12 @@ const PARES = [
   ['texto-suave', 'fundo', 4.5],
   ['sobre-primaria', 'primaria', 4.5],
   ['sobre-primaria', 'primaria-forte', 4.5],
+  ['sobre-painel', 'painel', 4.5],
+  ['sobre-secundaria', 'secundaria', 4.5],
   ['destaque', 'superficie', 4.5],
   ['erro', 'superficie', 4.5],
   ['erro', 'erro-fundo', 4.5],
-  ['primaria', 'superficie', 3],
+  ['primaria', 'superficie', 4.5],
   ['borda-campo', 'superficie', 3],
 ];
 

@@ -20,6 +20,9 @@
   --p9-borda-campo: color-mix(in srgb, var(--p9-texto) 50%, var(--p9-superficie));
   --p9-erro-fundo: color-mix(in srgb, var(--p9-erro) 8%, var(--p9-superficie));
   --p9-primaria-forte: color-mix(in srgb, var(--p9-primaria) 85%, var(--p9-texto));
+  /* Painel de apresentação: marinho no claro; no escuro, um marinho fundo para não ofuscar. */
+  --p9-painel: var(--p9-primaria);
+  --p9-sobre-painel: var(--p9-sobre-primaria);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,5 +39,7 @@
     --p9-sobre-secundaria: var(--p9-fundo);
     --p9-erro-fundo: color-mix(in srgb, var(--p9-erro) 12%, var(--p9-superficie));
     --p9-primaria-forte: color-mix(in srgb, var(--p9-primaria) 85%, var(--p9-texto));
+    --p9-painel: color-mix(in srgb, var(--p9-primaria) 18%, var(--p9-fundo));
+    --p9-sobre-painel: var(--p9-texto);
   }
 }
