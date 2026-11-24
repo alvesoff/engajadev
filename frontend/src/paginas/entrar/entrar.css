@@ -22,14 +22,14 @@ body:has(.ent) { background: var(--p9-fundo); }
   background: var(--p9-painel);
   color: var(--p9-sobre-painel);
 }
-/* Onda de coral no canto: só decoração. */
+/* Anel de coral no canto de cima: só decoração, longe do texto. */
 .ent-painel::after {
   content: '';
   position: absolute;
-  right: -64px;
-  bottom: -96px;
-  width: 200px;
-  height: 200px;
+  right: -72px;
+  top: -120px;
+  width: 190px;
+  height: 190px;
   border-radius: 50%;
   border: 24px solid var(--p9-secundaria);
   opacity: 0.9;
@@ -198,7 +198,7 @@ body:has(.ent) { background: var(--p9-fundo); }
     gap: 20px;
     padding: 64px clamp(40px, 6vw, 96px);
   }
-  .ent-painel::after { width: 360px; height: 360px; right: -120px; bottom: -140px; border-width: 40px; }
+  .ent-painel::after { width: 360px; height: 360px; top: -120px; right: -120px; border-width: 40px; }
   .ent-marca { position: absolute; top: 40px; left: clamp(40px, 6vw, 96px); }
   .ent-slogan { font-size: 2.75rem; }
   .ent-resumo { font-size: 1.125rem; }
