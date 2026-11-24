@@ -1,0 +1,218 @@
+/* Tela de entrar e criar conta, com a paleta 9 (tokens em src/tokens-paleta-9.css).
+   Primeiro o celular; a partir de 900px o painel fica ao lado do formulário. */
+
+body:has(.ent) { background: var(--p9-fundo); }
+
+.ent {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--p9-fundo);
+  color: var(--p9-texto);
+}
+.ent :focus-visible { outline: 3px solid var(--p9-destaque); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- Painel de apresentação ---------- */
+.ent-painel {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+  padding: calc(24px + env(safe-area-inset-top)) 16px 64px;
+  background: var(--p9-painel);
+  color: var(--p9-sobre-painel);
+}
+/* Onda de coral no canto: só decoração. */
+.ent-painel::after {
+  content: '';
+  position: absolute;
+  right: -64px;
+  bottom: -96px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 24px solid var(--p9-secundaria);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.ent-marca { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.125rem; letter-spacing: -0.01em; }
+.ent-marca-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--p9-secundaria);
+  color: var(--p9-sobre-secundaria);
+  font-size: 1rem;
+}
+.ent-slogan { font-size: 1.5rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; max-width: 18ch; }
+.ent-resumo { max-width: 46ch; position: relative; z-index: 1; }
+.ent-beneficios { display: none; }
+
+/* ---------- Cartão do formulário ---------- */
+.ent-cartao {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 20px;
+  margin: -40px 16px 24px;
+  padding: 24px 20px;
+  background: var(--p9-superficie);
+  border: 1px solid var(--p9-borda);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(10 26 51 / 8%), 0 12px 32px rgb(10 26 51 / 10%);
+}
+.ent-cabecalho { display: grid; gap: 4px; }
+.ent-cabecalho h1 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; }
+.ent-subtitulo { color: var(--p9-texto-suave); }
+
+/* ---------- Entrar / Criar conta ---------- */
+.ent-modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--p9-texto) 7%, var(--p9-superficie));
+}
+.ent-modo {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--p9-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ent-modo:hover { background: color-mix(in srgb, var(--p9-texto) 5%, transparent); }
+.ent-modo[aria-pressed='true'] {
+  background: var(--p9-superficie);
+  color: var(--p9-primaria);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(10 26 51 / 18%);
+}
+
+/* ---------- Campos ---------- */
+.ent-form { display: grid; gap: 16px; }
+.ent-campo { display: grid; gap: 6px; }
+.ent-campo label { font-weight: 600; font-size: 0.9375rem; }
+.ent-entrada {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 1rem; /* 16px: evita o zoom automático do iPhone */
+  color: var(--p9-texto);
+  background: var(--p9-superficie);
+  border: 1px solid var(--p9-borda-campo);
+  border-radius: 10px;
+}
+.ent-entrada:hover { border-color: var(--p9-texto-suave); }
+.ent .ent-entrada:focus-visible { outline-offset: 0; border-color: var(--p9-destaque); }
+.ent-campo--erro .ent-entrada { border-color: var(--p9-erro); border-width: 2px; padding: 9px 13px; }
+.ent-campo-erro,
+.ent-campo-dica { font-size: 0.875rem; }
+.ent-campo-erro { color: var(--p9-erro); font-weight: 600; }
+.ent-campo-dica { color: var(--p9-texto-suave); }
+
+.ent-senha { position: relative; }
+.ent-senha .ent-entrada { padding-right: 96px; }
+.ent-ver-senha {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  min-height: 36px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--p9-destaque);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ent-ver-senha:hover { background: color-mix(in srgb, var(--p9-destaque) 10%, transparent); }
+
+/* ---------- Avisos e botão ---------- */
+.ent-alerta {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--p9-erro) 40%, transparent);
+  background: var(--p9-erro-fundo);
+  color: var(--p9-erro);
+  font-weight: 600;
+}
+.ent-alerta svg { margin-top: 2px; }
+
+.ent-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--p9-primaria);
+  color: var(--p9-sobre-primaria);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.ent-botao:hover:not(:disabled) { background: var(--p9-primaria-forte); }
+.ent-botao:disabled { cursor: progress; opacity: 0.85; }
+
+.ent-carregando { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 32px 0; color: var(--p9-texto-suave); }
+.ent-giro {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: ent-girar 0.8s linear infinite;
+}
+.ent-giro--botao { width: 18px; height: 18px; }
+@keyframes ent-girar { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .ent-giro { animation-duration: 2.4s; }
+}
+
+.ent-rodape { text-align: center; font-size: 0.9375rem; }
+.ent-rodape a { color: var(--p9-destaque); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Computador ---------- */
+@media (min-width: 900px) {
+  .ent { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .ent-painel {
+    align-content: center;
+    gap: 20px;
+    padding: 64px clamp(40px, 6vw, 96px);
+  }
+  .ent-painel::after { width: 360px; height: 360px; right: -120px; bottom: -140px; border-width: 40px; }
+  .ent-marca { position: absolute; top: 40px; left: clamp(40px, 6vw, 96px); }
+  .ent-slogan { font-size: 2.75rem; }
+  .ent-resumo { font-size: 1.125rem; }
+  .ent-beneficios {
+    display: grid;
+    gap: 12px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    position: relative;
+    z-index: 1;
+  }
+  .ent-beneficios li { display: flex; gap: 10px; align-items: flex-start; max-width: 44ch; }
+  .ent-beneficios svg { margin-top: 3px; }
+  .ent-cartao { align-self: center; justify-self: center; width: min(440px, calc(100% - 64px)); margin: 48px 32px; padding: 32px; }
+  .ent-cabecalho h1 { font-size: 1.75rem; }
+}

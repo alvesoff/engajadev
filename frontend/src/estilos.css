@@ -152,7 +152,6 @@ main { min-width: 0; }
   .so-desktop { display: inline-flex !important; }
   .so-celular { display: none !important; }
   .corpo { padding: 24px 24px 48px; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
-  .corpo.cheio { grid-template-columns: minmax(0, 1fr); }
   .lateral { display: grid; gap: 1rem; position: sticky; top: 80px; }
   h1 { font-size: 1.75rem; }
 }
@@ -273,19 +272,6 @@ main { min-width: 0; }
   background: var(--superficie); cursor: pointer; font-weight: 600;
 }
 .segmentado button[aria-pressed='true'] { background: var(--primaria); color: var(--primaria-texto); border-color: transparent; }
-
-/* ---------- Entrar ---------- */
-.entrar { display: flex; flex-direction: column; gap: 24px; padding: 8px 0 16px; max-width: 480px; margin: 0 auto; width: 100%; }
-.apresentacao { display: flex; flex-direction: column; gap: 12px; }
-.apresentacao h1 { font-size: 1.625rem; letter-spacing: -0.02em; }
-.apresentacao p { color: var(--texto-2); }
-.entrar .formulario { padding: 20px; }
-@media (min-width: 900px) {
-  .entrar { max-width: 1040px; display: grid; grid-template-columns: 1fr 420px; align-items: center; gap: 64px; padding: 32px 8px; }
-  .apresentacao h1 { font-size: 2.5rem; }
-  .apresentacao p { font-size: 1.125rem; max-width: 46ch; }
-  .entrar .formulario { padding: 28px; }
-}
 
 /* ---------- Post ---------- */
 .post { display: grid; gap: 0.75rem; }

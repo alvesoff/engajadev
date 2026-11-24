@@ -1,58 +1,41 @@
 import { useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useSessao } from '../sessao.jsx';
+import { CAMPOS_VAZIOS, conferir, conferirCampo, corpoDoEnvio } from './entrar/validacao.js';
+import { CampoTexto } from './entrar/Campo.jsx';
+import CampoSenha from './entrar/CampoSenha.jsx';
+import EscolhaModo from './entrar/EscolhaModo.jsx';
+import PainelBoasVindas from './entrar/PainelBoasVindas.jsx';
+import { AlertaErro, BotaoEnviar, Carregando } from './entrar/Avisos.jsx';
+import '../tokens-paleta-9.css';
+import './entrar/entrar.css';
 
-const VAZIO = { nome: '', usuario: '', email: '', senha: '' };
+const TEXTOS = {
+  entrar: {
+    titulo: 'Entrar na sua conta',
+    subtitulo: 'Use o e-mail e a senha que você cadastrou.',
+    botao: 'Entrar',
+    enviando: 'Entrando…',
+    rota: '/auth/entrar',
+  },
+  cadastro: {
+    titulo: 'Criar sua conta',
+    subtitulo: 'Leva menos de um minuto. Você já começa a pontuar.',
+    botao: 'Criar conta',
+    enviando: 'Criando conta…',
+    rota: '/auth/cadastro',
+  },
+};
 
-/** As mesmas regras do servidor, para avisar antes de enviar. O servidor confere de novo. */
-function conferir(modo, c) {
-  const e = {};
-  const email = c.email.trim();
-  if (modo === 'cadastro') {
-    const nome = c.nome.trim();
-    const usuario = c.usuario.trim().replace(/^@/, '');
-    if (!nome) e.nome = 'Informe seu nome.';
-    else if (nome.length < 2 || nome.length > 60) e.nome = 'O nome deve ter de 2 a 60 caracteres.';
-    if (!usuario) e.usuario = 'Escolha um @usuário.';
-    else if (!/^[a-zA-Z0-9_]{3,20}$/.test(usuario)) {
-      e.usuario = 'O @usuário deve ter de 3 a 20 caracteres, só letras sem acento, números ou _.';
-    }
-  }
-  if (!email) e.email = 'Informe seu e-mail.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Este e-mail não parece válido. Confira se digitou certo.';
-  if (modo === 'cadastro') {
-    if (!c.senha) e.senha = 'Crie uma senha.';
-    else if (c.senha.length < 8) e.senha = 'A senha precisa ter pelo menos 8 caracteres.';
-    else if (c.senha.length > 128) e.senha = 'A senha pode ter no máximo 128 caracteres.';
-  } else if (!c.senha) e.senha = 'Informe sua senha.';
-  return e;
-}
-
-function Campo({ nome, rotulo, erro, dica, ...props }) {
-  const idErro = `${nome}-erro`;
-  const idDica = `${nome}-dica`;
+/** Moldura da tela: painel de boas-vindas + cartão. */
+function Moldura({ children }) {
   return (
-    <div className={`campo${erro ? ' com-erro' : ''}`}>
-      <label htmlFor={nome}>{rotulo}</label>
-      <input
-        id={nome}
-        name={nome}
-        aria-invalid={erro ? 'true' : undefined}
-        aria-describedby={(erro ? idErro : dica && idDica) || undefined}
-        {...props}
-      />
-      {erro ? (
-        <p className="erro-campo" id={idErro}>
-          {erro}
-        </p>
-      ) : (
-        dica && (
-          <p className="dica" id={idDica}>
-            {dica}
-          </p>
-        )
-      )}
+    <div className="ent">
+      <PainelBoasVindas />
+      <section className="ent-cartao" aria-labelledby="ent-titulo">
+        {children}
+      </section>
     </div>
   );
 }
@@ -60,17 +43,31 @@ function Campo({ nome, rotulo, erro, dica, ...props }) {
 export default function Entrar() {
   const { eu, entrou } = useSessao();
   const navegar = useNavigate();
-  const de = useLocation().state?.de ?? '/';
+  const destino = useLocation().state?.de ?? '/';
   const [modo, setModo] = useState('entrar');
-  const [campos, setCampos] = useState(VAZIO);
+  const [campos, setCampos] = useState(CAMPOS_VAZIOS);
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [verSenha, setVerSenha] = useState(false);
   const form = useRef(null);
+  const texto = TEXTOS[modo];
   const cadastro = modo === 'cadastro';
 
-  if (eu) return <Navigate to={de} replace />;
+  if (eu) return <Navigate to={destino} replace />;
+  if (eu === undefined) {
+    return (
+      <Moldura>
+        <h1 id="ent-titulo" className="sr">
+          Entrar
+        </h1>
+        <Carregando>Conferindo se você já está conectado…</Carregando>
+      </Moldura>
+    );
+  }
+
+  function focar(nome) {
+    requestAnimationFrame(() => form.current?.elements.namedItem(nome)?.focus());
+  }
 
   function trocarModo(novo) {
     setModo(novo);
@@ -84,12 +81,17 @@ export default function Entrar() {
     if (erros[name]) setErros((x) => ({ ...x, [name]: undefined }));
   }
 
-  function focar(campo) {
-    requestAnimationFrame(() => form.current?.querySelector(`[name="${campo}"]`)?.focus());
+  // Ao sair de um campo já preenchido, avisa logo se ele está errado (campo vazio só é cobrado ao enviar).
+  function aoSair(e) {
+    const { name, value } = e.target;
+    if (!value) return;
+    const msg = conferirCampo(name, value, modo);
+    setErros((x) => ({ ...x, [name]: msg ?? undefined }));
   }
 
   async function enviar(e) {
     e.preventDefault();
+    if (enviando) return;
     setErroGeral('');
     const encontrados = conferir(modo, campos);
     setErros(encontrados);
@@ -98,124 +100,72 @@ export default function Entrar() {
 
     setEnviando(true);
     try {
-      const u = cadastro
-        ? await api('/auth/cadastro', { metodo: 'POST', corpo: campos })
-        : await api('/auth/entrar', { metodo: 'POST', corpo: { email: campos.email, senha: campos.senha } });
+      const u = await api(texto.rota, { metodo: 'POST', corpo: corpoDoEnvio(modo, campos) });
       entrou(u);
-      navegar(de, { replace: true });
+      navegar(destino, { replace: true });
     } catch (err) {
-      if (err.campo) {
+      if (err.campo && err.campo in campos) {
         setErros({ [err.campo]: err.message });
         focar(err.campo);
       } else {
         setErroGeral(err.message);
       }
-    } finally {
       setEnviando(false);
     }
   }
 
+  const props = (nome) => ({ value: campos[nome], onChange: mudar, onBlur: aoSair, erro: erros[nome] });
+
   return (
-    <div className="entrar">
-      <section className="apresentacao">
-        <h1>Seu post de tecnologia merece ser visto.</h1>
-        <p>
-          A comunidade AceleraDev divulga os próprios posts e apoia os posts dos colegas. Entre para fazer parte.
-        </p>
-      </section>
+    <Moldura>
+      <div className="ent-cabecalho">
+        <h1 id="ent-titulo">{texto.titulo}</h1>
+        <p className="ent-subtitulo">{texto.subtitulo}</p>
+      </div>
 
-      <form ref={form} className="cartao formulario" onSubmit={enviar} noValidate>
-        <div className="abas" role="tablist" aria-label="Escolha uma opção">
-          <button type="button" role="tab" aria-selected={!cadastro} onClick={() => trocarModo('entrar')}>
-            Entrar
-          </button>
-          <button type="button" role="tab" aria-selected={cadastro} onClick={() => trocarModo('cadastro')}>
-            Criar conta
-          </button>
-        </div>
+      <EscolhaModo modo={modo} aoTrocar={trocarModo} />
 
+      <form ref={form} className="ent-form" onSubmit={enviar} noValidate aria-busy={enviando}>
         {cadastro && (
           <>
-            <Campo nome="nome" rotulo="Nome" erro={erros.nome} value={campos.nome} onChange={mudar} autoComplete="name" />
-            <Campo
+            <CampoTexto nome="nome" rotulo="Nome" autoComplete="name" {...props('nome')} />
+            <CampoTexto
               nome="usuario"
               rotulo="@usuário"
-              erro={erros.usuario}
               dica="De 3 a 20 letras, números ou _. Ex.: ana_dev"
-              value={campos.usuario}
-              onChange={mudar}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck="false"
+              {...props('usuario')}
             />
           </>
         )}
 
-        <Campo
+        <CampoTexto
           nome="email"
           rotulo="E-mail"
-          erro={erros.email}
           type="email"
           inputMode="email"
-          value={campos.email}
-          onChange={mudar}
           autoComplete="email"
           autoCapitalize="none"
           spellCheck="false"
+          {...props('email')}
         />
 
-        <div className={`campo${erros.senha ? ' com-erro' : ''}`}>
-          <label htmlFor="senha">Senha</label>
-          <div className="senha">
-            <input
-              id="senha"
-              name="senha"
-              type={verSenha ? 'text' : 'password'}
-              value={campos.senha}
-              onChange={mudar}
-              autoComplete={cadastro ? 'new-password' : 'current-password'}
-              aria-invalid={erros.senha ? 'true' : undefined}
-              aria-describedby={erros.senha ? 'senha-erro' : cadastro ? 'senha-dica' : undefined}
-            />
-            <button
-              type="button"
-              className="ver-senha"
-              onClick={() => setVerSenha((v) => !v)}
-              aria-pressed={verSenha}
-            >
-              {verSenha ? 'Ocultar' : 'Mostrar'}
-            </button>
-          </div>
-          {erros.senha ? (
-            <p className="erro-campo" id="senha-erro">
-              {erros.senha}
-            </p>
-          ) : (
-            cadastro && (
-              <p className="dica" id="senha-dica">
-                Pelo menos 8 caracteres.
-              </p>
-            )
-          )}
-        </div>
+        <CampoSenha
+          dica={cadastro ? 'Pelo menos 8 caracteres.' : undefined}
+          autoComplete={cadastro ? 'new-password' : 'current-password'}
+          {...props('senha')}
+        />
 
-        {erroGeral && (
-          <p className="erro-geral" role="alert">
-            {erroGeral}
-          </p>
-        )}
+        <AlertaErro>{erroGeral}</AlertaErro>
 
-        <button type="submit" className="botao primario largo" disabled={enviando}>
-          {enviando ? 'Aguarde…' : cadastro ? 'Criar conta' : 'Entrar'}
-        </button>
-
-        <p className="troca">
-          {cadastro ? 'Já tem conta? ' : 'Ainda não tem conta? '}
-          <button type="button" className="link" onClick={() => trocarModo(cadastro ? 'entrar' : 'cadastro')}>
-            {cadastro ? 'Entrar' : 'Criar conta'}
-          </button>
-        </p>
+        <BotaoEnviar enviando={enviando} rotulo={texto.botao} rotuloEnviando={texto.enviando} />
       </form>
-    </div>
+
+      <p className="ent-rodape">
+        <Link to="/">Ver o feed sem entrar</Link>
+      </p>
+    </Moldura>
   );
 }

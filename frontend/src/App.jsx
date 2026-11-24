@@ -149,18 +149,24 @@ function Topo() {
 export default function App() {
   const { aviso } = useSessao();
   const loc = useLocation();
-  const telaCheia = loc.pathname === '/entrar';
+  // A tela de entrar ocupa a página toda, sem o menu do app.
+  if (loc.pathname === '/entrar') {
+    return (
+      <main id="conteudo">
+        <Entrar />
+      </main>
+    );
+  }
   return (
     <div className="app">
       <a href="#conteudo" className="pular">
         Pular para o conteúdo
       </a>
       <Topo />
-      <div className={`corpo ${telaCheia ? 'cheio' : ''}`}>
+      <div className="corpo">
         <main id="conteudo">
           <Routes>
             <Route path="/" element={<Feed />} />
-            <Route path="/entrar" element={<Entrar />} />
             <Route path="/postar" element={<ExigeLogin><NovoPost /></ExigeLogin>} />
             <Route path="/p/:id" element={<Post />} />
             <Route path="/rankings" element={<Rankings />} />
@@ -183,20 +189,18 @@ export default function App() {
             />
           </Routes>
         </main>
-        {!telaCheia && (
-          <aside className="lateral">
-            <TopDaSemanaLateral />
-            <section className="card lateral-bloco">
-              <h2>Como funciona</h2>
-              <p className="sutil">
-                Divulgue seu post, engaje nos posts da comunidade e ganhe pontos. Comentar vale mais que curtir.
-              </p>
-              <Link to="/como-pontuar" className="link-forte">
-                Ver as regras
-              </Link>
-            </section>
-          </aside>
-        )}
+        <aside className="lateral">
+          <TopDaSemanaLateral />
+          <section className="card lateral-bloco">
+            <h2>Como funciona</h2>
+            <p className="sutil">
+              Divulgue seu post, engaje nos posts da comunidade e ganhe pontos. Comentar vale mais que curtir.
+            </p>
+            <Link to="/como-pontuar" className="link-forte">
+              Ver as regras
+            </Link>
+          </section>
+        </aside>
       </div>
       <NavegacaoInferior />
       <div className="avisos" role="status" aria-live="polite">
