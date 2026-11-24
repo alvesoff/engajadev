@@ -1,0 +1,40 @@
+/* Paleta 9, "Oceano Profundo": marinho com coral.
+   Valores de palettes.json (versão 1). Todos os pares de texto passam no WCAG AA (4,5:1);
+   o teste src/testes/contraste.test.js confere de novo a cada mudança.
+   O tema segue o sistema (prefers-color-scheme). */
+:root {
+  --p9-fundo: #f3f6fa;
+  --p9-superficie: #ffffff;
+  --p9-texto: #0a1a33;
+  --p9-primaria: #123c7a;
+  --p9-secundaria: #e2584d;
+  --p9-destaque: #0e7c86;
+  --p9-sucesso: #13795b;
+  --p9-erro: #c42b2b;
+  --p9-sobre-primaria: var(--p9-fundo);
+  --p9-sobre-secundaria: var(--p9-texto);
+
+  /* Derivados: texto de apoio e bordas de campo (bordas com 3:1 sobre a superfície). */
+  --p9-texto-suave: color-mix(in srgb, var(--p9-texto) 72%, var(--p9-superficie));
+  --p9-borda: color-mix(in srgb, var(--p9-texto) 14%, var(--p9-superficie));
+  --p9-borda-campo: color-mix(in srgb, var(--p9-texto) 50%, var(--p9-superficie));
+  --p9-erro-fundo: color-mix(in srgb, var(--p9-erro) 8%, var(--p9-superficie));
+  --p9-primaria-forte: color-mix(in srgb, var(--p9-primaria) 85%, var(--p9-texto));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p9-fundo: #050d1c;
+    --p9-superficie: #0d1b33;
+    --p9-texto: #e3ecfa;
+    --p9-primaria: #6ca0f5;
+    --p9-secundaria: #ff8577;
+    --p9-destaque: #4fd1c5;
+    --p9-sucesso: #5bd6a3;
+    --p9-erro: #ff7a7a;
+    --p9-sobre-primaria: var(--p9-fundo);
+    --p9-sobre-secundaria: var(--p9-fundo);
+    --p9-erro-fundo: color-mix(in srgb, var(--p9-erro) 12%, var(--p9-superficie));
+    --p9-primaria-forte: color-mix(in srgb, var(--p9-primaria) 85%, var(--p9-texto));
+  }
+}
