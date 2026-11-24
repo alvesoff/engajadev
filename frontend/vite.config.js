@@ -15,4 +15,8 @@ export default defineConfig({
     port: Number(process.env.WEB_PORT) || 5400,
     proxy: { '/api': api },
   },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/testes/preparar.js'],
+  },
 });
