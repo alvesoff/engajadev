@@ -4,10 +4,12 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca,
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante,
 } from '../componentes/ui.jsx';
 import { PESSOAS, EU } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+
+const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
 
 const CORES = [
   ['Marca', [
@@ -15,7 +17,8 @@ const CORES = [
     ['--azul-600', 'Botão primário ao passar o mouse'],
     ['--azul-950', 'Texto principal e botão secundário'],
     ['--azul-900', 'Botão secundário ao passar o mouse'],
-    ['--azul-300', '"Dev" e detalhes sobre o azul'],
+    ['--azul-300', '"Dev" e detalhes sobre o azul (Marca B)'],
+    ['--azul-suave', '"Dev" da Marca A, só na Login'],
     ['--azul-200', 'Quadrado do ícone Pulso V1'],
     ['--azul-150', 'Borda de selo e aviso informativo'],
     ['--azul-100', 'Item ativo do menu, linha "Você", texto sobre azul'],
@@ -85,11 +88,12 @@ const REGRAS = [
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Como ganhar pontos é um bloco só (curtir +1, comentar +3, postar link +10), igual no Placar, em Prêmios e na Carteira.',
+  `Marca: ${REGRA_MARCA}`,
   'Só tema claro, por enquanto.',
 ];
 
 const AJUSTES = [
-  ['Login', 'É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura.'],
+  ['Login', 'Usa a Marca A (Engaja branco + Dev. azul suave, sem brilho, sem estrelas); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura.'],
   ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E".'],
   ['Feed (provisório)', 'Título da faixa azul no Título 32 px. Botão "Postar link" é o primário. Cards com raio 24 e sombra do card da Login. Card do post com cabeça fixa (selo sempre no canto), título em 2 linhas, resumo em 3 e rodapé alinhado. "Sua semana 312 · 3º · +20 hoje" e "Saldo 980" separados.'],
   ['Detalhe do post', 'Título do post de 40 px para 32 px. "Abrir no LinkedIn" virou o secundário. "Comentar" é o primário. "84 pts gerados" no Número (32 px). Gaveta e página usam o mesmo conteúdo.'],
@@ -145,6 +149,24 @@ export default function Padrao() {
           </a>
         ))}
       </nav>
+
+      <Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
+        <div className="ds-grade ds-marca">
+          <div className="card card--azul pilha">
+            <span className="rotulo rotulo--claro">Marca A · só na Login (desktop)</span>
+            <MarcaA />
+            <span className="rotulo rotulo--claro">Marca A · celular: menor e centralizada</span>
+            <MarcaA compacta />
+          </div>
+          <div className="card card--azul pilha">
+            <span className="rotulo rotulo--claro">Marca B · Pulso V1 no cabeçalho do app</span>
+            <Marca clara para="/padrao" />
+            <span className="rotulo rotulo--claro">Marca B · gigante (painel do Cadastro)</span>
+            <MarcaGigante />
+          </div>
+        </div>
+        <Alerta tipo="info">Regra: {REGRA_MARCA}</Alerta>
+      </Secao>
 
       <Secao id="ds-cores" titulo="1 · Cores" apoio="Linha Oceano Profundo, só tema claro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
         {CORES.map(([grupo, lista]) => (
