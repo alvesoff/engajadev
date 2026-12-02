@@ -146,6 +146,7 @@
   --largura-gaveta-larga: 1168px; /* gaveta do post sobre o feed: conteúdo + coluna de pontos */
   --largura-gaveta-lateral: 368px; /* coluna de pontos dentro da gaveta larga */
   --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */
+  --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-modal: 480px;

@@ -96,13 +96,14 @@ const REGRAS = [
 ];
 
 const AJUSTES = [
+  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada variante sobre o seu fundo e com rótulo (Marca B de fundo claro sobre o claro; Marca B e Marca A de fundo azul sobre o azul).'],
   ['Login', 'Usa a Marca A (Engaja branco + Dev. azul suave, sem brilho, sem estrelas); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura.'],
   ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E".'],
   ['Feed (provisório)', 'Título da faixa azul no Título 32 px. Botão "Postar link" é o primário. Cards com raio 24 e sombra do card da Login. Card do post com cabeça fixa (selo sempre no canto), título em 2 linhas, resumo em 3 e rodapé alinhado. "Sua semana 312 · 3º · +20 hoje" e "Saldo 980" separados.'],
-  ['Detalhe do post', 'Título do post de 40 px para 32 px. "Abrir no LinkedIn" virou o secundário. "Comentar" é o primário. "84 pts gerados" no Número (32 px). Gaveta e página usam o mesmo conteúdo.'],
+  ['Detalhe do post', 'Igual ao Penpot "Detalhe do post - final". Gaveta larga sobre o feed com 2 colunas (post e comentários | Pontos deste post, Quem postou, Seus limites) e barra de comentar fixa; no celular vira folha de baixo com pontos resumidos e links "Abrir no LinkedIn" e "Página inteira". O único primário é o envio do comentário ("Comentar +3"); curtir e comentar da linha de ações em contorno. "Comentar vale 3×" e "84 pts" só no card Pontos deste post (Número 56 px). "Responder" em cada comentário e "Ver perfil da Bia" em contorno. Posts e posição de quem postou vêm do mesmo dado do Perfil (38 posts · 1º).'],
   ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Continuar/Publicar = primário. Prévia, ganhos e limite usam o card padrão.'],
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
-  ['Placar', 'Nome único "Placar" (menu, título, barra de baixo e links). Título de 40 px para 32 px. "Quem está perto de você" vai do 1º ao 5º e a lista seguinte começa no 6º, sem repetir ninguém. Arco decorativo tirado do pódio. Contagem no Número 32. Bloco "Como ganhar pontos" igual ao de Prêmios e Carteira.'],
+  ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: dentro do pódio no desktop, fora e em largura total no celular. "Zera em 9h 32min" só no celular; no desktop o card "A semana zera em" com "Hoje, domingo · zera à meia-noite (Brasília)" e "Top geral não zera.". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". Números 2 e 3 do pódio em azul-300 e coral. Pontos lidos de uma fonte única de dados.'],
   ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário de contorno; o primário é "Confirmar resgate" no modal (Cancelar = texto). Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48. Bloco "Como ganhar pontos" com as 3 ações.'],
   ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
 ];
@@ -156,15 +157,19 @@ export default function Padrao() {
       <Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
         <div className="ds-grade ds-marca">
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Marca A · só na Login (desktop)</span>
+            <span className="rotulo rotulo--claro">Marca A · fundo azul · só na Login (desktop)</span>
             <MarcaA />
-            <span className="rotulo rotulo--claro">Marca A · celular: menor e centralizada</span>
+            <span className="rotulo rotulo--claro">Marca A · fundo azul · celular: menor e centralizada</span>
             <MarcaA compacta />
           </div>
+          <div className="card pilha">
+            <span className="rotulo rotulo--neutro">Marca B · fundo claro · cabeçalho do app</span>
+            <Marca para="/padrao" />
+          </div>
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Marca B · Pulso V1 no cabeçalho do app</span>
+            <span className="rotulo rotulo--claro">Marca B · fundo azul · sobre o degradê</span>
             <Marca clara para="/padrao" />
-            <span className="rotulo rotulo--claro">Marca B · gigante (painel do Cadastro)</span>
+            <span className="rotulo rotulo--claro">Marca B · gigante · fundo azul (painel do Cadastro)</span>
             <MarcaGigante />
           </div>
         </div>
@@ -278,16 +283,50 @@ export default function Padrao() {
             <Botao tipo="texto">Esqueci a senha</Botao>
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Desabilitado</span>
-            <Botao tipo="secundario" icone="cadeado" disabled>Faltam 220</Botao>
-          </div>
-          <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Carregando</span>
-            <Botao tipo="primario" carregando>Entrando</Botao>
-          </div>
-          <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Só ícone (com nome para leitor de tela)</span>
             <BotaoIcone icone="compartilhar" rotulo="Copiar link" />
+          </div>
+        </div>
+        <div className="ds-estados-botao" role="table" aria-label="Estados dos botões">
+          <div className="ds-estados-botao__linha" role="row">
+            {['Normal', 'Hover', 'Desabilitado', 'Carregando'].map((c) => (
+              <span key={c} role="columnheader" className="legenda">
+                {c}
+              </span>
+            ))}
+          </div>
+          {[
+            ['primario', 'Entrar', 'Entrando', { iconeFim: 'direita' }],
+            ['secundario', 'Ver prêmios', 'Carregando', { icone: 'premio' }],
+            ['texto', 'Esqueci a senha', 'Carregando', {}],
+            ['escuro', 'Criar conta', 'Criando', {}],
+          ].map(([tipo, nome, carregando, extra]) => (
+            <div key={tipo} className="ds-estados-botao__linha" role="row">
+              <span role="cell">
+                <Botao tipo={tipo} {...extra}>{nome}</Botao>
+              </span>
+              <span role="cell">
+                <Botao tipo={tipo} classe="btn--mostra-hover" tabIndex={-1} {...extra}>{nome}</Botao>
+              </span>
+              <span role="cell">
+                <Botao tipo={tipo} icone={tipo === 'texto' ? undefined : 'cadeado'} disabled>
+                  {tipo === 'primario' || tipo === 'secundario' ? 'Faltam 220' : nome}
+                </Botao>
+              </span>
+              <span role="cell">
+                <Botao tipo={tipo} carregando>{carregando}</Botao>
+              </span>
+            </div>
+          ))}
+          <div className="ds-estados-botao__linha" role="row">
+            <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link" /></span>
+            <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link (hover)" className="btn btn--icone btn--mostra-hover" tabIndex={-1} /></span>
+            <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link (desabilitado)" disabled /></span>
+            <span role="cell">
+              <button type="button" className="btn btn--icone" aria-label="Copiando link" aria-busy="true">
+                <span className="giro" aria-hidden="true" />
+              </button>
+            </span>
           </div>
         </div>
         <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. O escuro fica só no topo da Login e do Cadastro.</Alerta>
