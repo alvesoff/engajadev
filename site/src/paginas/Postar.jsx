@@ -220,11 +220,11 @@ export default function Postar() {
               )}
               <div className="acoes-form">
                 {passo === 0 ? (
-                  <Botao tipo="secundario" para="/feed">
+                  <Botao tipo="texto" para="/feed">
                     Cancelar
                   </Botao>
                 ) : (
-                  <Botao tipo="secundario" icone="esquerda" onClick={() => setPasso(passo - 1)}>
+                  <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(passo - 1)}>
                     Voltar
                   </Botao>
                 )}

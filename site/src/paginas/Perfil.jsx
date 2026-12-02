@@ -42,7 +42,7 @@ export default function Perfil() {
   if (!p) {
     return (
       <div className="conteiner pagina">
-        <Vazio icone="perfil" titulo="Perfil não encontrado" texto="Confira o endereço ou procure a pessoa no placar." acao={<Botao tipo="primario" para="/rankings">Ver placar</Botao>} />
+        <Vazio icone="perfil" titulo="Perfil não encontrado" texto="Confira o endereço ou procure a pessoa no placar." acao={<Botao tipo="primario" para="/placar">Ver placar</Botao>} />
       </div>
     );
   }
@@ -125,7 +125,7 @@ export default function Perfil() {
         <aside className="pilha pilha--g" aria-label="Posição e conquistas">
           <section className="card pilha" aria-labelledby="posicao">
             <h2 className="rotulo" id="posicao">
-              Posição no ranking
+              Posição no placar
             </h2>
             <div className="linha">
               <span className="numero">{p.topGeral}º</span>
@@ -162,8 +162,8 @@ export default function Perfil() {
                 </span>
               </li>
             </ul>
-            <Link to="/rankings" className="btn btn--texto">
-              <Icone nome="placar" /> Ver no ranking
+            <Link to="/placar" className="btn btn--texto">
+              <Icone nome="placar" /> Ver no placar
             </Link>
           </section>
           <section className="card pilha" aria-labelledby="conquistas-lado">

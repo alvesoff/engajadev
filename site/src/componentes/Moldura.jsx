@@ -7,7 +7,7 @@ import { EU, formatar } from '../dados.js';
 
 export const ITENS_MENU = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
-  { para: '/rankings', nome: 'Placar', icone: 'placar' },
+  { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/premios', nome: 'Prêmios', icone: 'premio' },
   { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
   { para: `/u/${EU.usuario}`, nome: 'Meu perfil', icone: 'perfil' },
@@ -15,14 +15,14 @@ export const ITENS_MENU = [
 
 const ITENS_BAIXO = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
-  { para: '/rankings', nome: 'Placar', icone: 'placar' },
+  { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/postar', nome: 'Postar', icone: 'mais', classe: 'barra-baixo__postar' },
   { para: '/premios', nome: 'Prêmios', icone: 'premio' },
   { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
 ];
 
 export function Topo() {
-  const { saldo, avisar } = useEstado();
+  const { saldo, semana, avisar } = useEstado();
   return (
     <header className="topo">
       <div className="conteiner topo__barra">
@@ -36,10 +36,10 @@ export function Topo() {
           ))}
         </nav>
         <div className="topo__direita">
-          <Link to="/carteira" className="saldo-chip" aria-label={`Seu saldo: ${formatar(saldo)} pontos, ${EU.lugar}º lugar. Abrir carteira`}>
+          <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${formatar(saldo)} pontos. Semana ${formatar(semana)} pontos, ${EU.lugar}º lugar no placar. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
-            <span>{formatar(saldo)} pts</span>
-            <span className="saldo-chip__lugar">· {EU.lugar}º lugar</span>
+            <span>Saldo {formatar(saldo)}</span>
+            <span className="saldo-chip__lugar">· Semana {formatar(semana)} · {EU.lugar}º</span>
           </Link>
           <span className="sino">
             <BotaoIcone icone="sino" rotulo="Notificações: 2 novas" onClick={() => avisar('Bia Ramos e Caio Mendes comentaram no seu post.')} />

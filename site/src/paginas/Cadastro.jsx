@@ -156,7 +156,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
       <Campo rotulo="Usuário do GitHub" icone="github" placeholder="anasouza-dev" autoComplete="username" value={dados.github} onChange={(e) => setDados({ ...dados, github: e.target.value })} ajuda="Opcional. Aparece no seu perfil público." />
       <Campo rotulo="Uma frase sobre você" multilinha maxLength={140} contador={`${dados.bio.length}/140`} placeholder="Dev back-end, escrevo sobre Node e testes." value={dados.bio} onChange={(e) => setDados({ ...dados, bio: e.target.value })} />
       <div className="acoes-form">
-        <Botao tipo="secundario" icone="esquerda" onClick={voltar}>
+        <Botao tipo="texto" icone="esquerda" onClick={voltar}>
           Voltar
         </Botao>
         <Botao tipo="primario" type="submit" iconeFim="direita">
@@ -212,7 +212,7 @@ function EtapaPost({ voltar, concluir }) {
         </div>
       )}
       <div className="acoes-form">
-        <Botao tipo="secundario" icone="esquerda" onClick={voltar}>
+        <Botao tipo="texto" icone="esquerda" onClick={voltar}>
           Voltar
         </Botao>
         <Botao tipo="primario" type="submit" icone="raio">
@@ -248,7 +248,7 @@ export default function Cadastro() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Já tem conta?</span>
-          <Botao tipo="secundario" para="/entrar">
+          <Botao tipo="escuro" para="/entrar">
             Entrar
           </Botao>
         </>

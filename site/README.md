@@ -35,7 +35,7 @@ npm run verificar  # valores soltos fora dos tokens + testes dos fluxos + build
 | `/p/:id` | Detalhe do post em página inteira | Detalhe do post, layout 1 |
 | `/postar` | Postar link (Colar, Conferir, Publicar) | Postar link - final 2 |
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
-| `/rankings` | Ranking: pódio, lista e "quem está perto de você" | Ranking, layouts 1 e 4 |
+| `/placar` | Placar: pódio, lista e "quem está perto de você" (`/rankings` leva para cá) | Ranking, layouts 1 e 4 |
 | `/premios` | Resgate de prêmios: vitrine + carteira lateral | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |

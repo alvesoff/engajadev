@@ -14,10 +14,7 @@ export function CardPost({ post, espera }) {
   return (
     <article className="card card-post" aria-labelledby={`post-${post.id}`}>
       <div className="card-post__topo">
-        <span className="linha linha--p">
-          <Plataforma id={post.plataforma} />
-          <span className="rotulo rotulo--neutro">{post.quando}</span>
-        </span>
+        <Plataforma id={post.plataforma} />
         <span className="selo selo--pts">
           <Icone nome="raio" classe="ic--p" /> vale até +4 pts
         </span>
@@ -28,15 +25,16 @@ export function CardPost({ post, espera }) {
         </Link>
       </h3>
       <p className="legenda card-post__resumo">{post.resumo}</p>
-      <Pessoa pessoa={autor} meta={`@${autor.usuario}`} tamanho="p" />
+      <Pessoa pessoa={autor} meta={`@${autor.usuario} · ${post.quando}`} tamanho="p" />
       <div className="linha entre card-post__pe">
         <span className="linha linha--p">
           <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} espera={espera} />
           <AcaoComentar total={t.comentarios} onClick={() => navegar(`/feed/p/${post.id}`, { state: { comentar: true } })} />
         </span>
         <a className="btn btn--texto" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-          Abrir post <Icone nome="externo" />
-          <span className="sr-only">(abre em nova aba)</span>
+          <span className="card-post__abrir" aria-hidden="true">Abrir</span>
+          <span className="sr-only">Abrir post (abre em nova aba)</span>
+          <Icone nome="externo" />
         </a>
       </div>
     </article>
