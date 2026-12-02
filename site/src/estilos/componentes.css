@@ -236,6 +236,7 @@
 
 /* --- Notificações: sino, painel (desktop) e lista --- */
 .sino__botao { display: none; }
+.sino__botao[aria-expanded="true"] { background: var(--azul-100); border-color: var(--azul-700); color: var(--azul-700); } /* sino aberto: painel visível */
 @media (--bp-desktop) { .sino__botao { display: inline-flex; } .sino__link { display: none; } }
 .veu--transparente { background: transparent; animation: none; }
 .painel-notif { position: absolute; right: 0; top: calc(100% + var(--e-2)); z-index: var(--z-gaveta); width: var(--largura-notif); max-height: calc(100vh - var(--topo) - var(--e-8)); display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-5); border-radius: var(--r-card); background: var(--branco); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-flutuante); animation: surgir var(--rapido) ease-out; }
@@ -255,3 +256,4 @@
 .notif__ponto { flex: none; width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--azul-700); }
 .pagina--estreita { max-width: var(--largura-pagina-estreita); }
 .pagina > .btn--texto { align-self: flex-start; }
+.icone-quadro--ok { background: var(--sucesso-fundo); color: var(--sucesso); } /* notificação de pontos ganhos */

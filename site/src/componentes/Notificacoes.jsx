@@ -7,15 +7,17 @@ import { Avatar, Botao, Carregando, Vazio, Erro, useCamada } from './ui.jsx';
 import { pessoa } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
-// Um ícone e uma cor por tipo de notificação.
+// Um ícone e uma cor por tipo. Notificação de pessoa: avatar + selinho do tipo.
+// Notificação do sistema: o ícone grande JÁ é o do tipo (na cor do tipo), sem selinho.
 export const TIPOS_NOTIFICACAO = {
-  comentario: { icone: 'comentario', nome: 'Comentário', classe: '' },
-  curtida: { icone: 'coracao', nome: 'Curtida', classe: 'notif__tipo--curtir' },
-  pontos: { icone: 'raio', nome: 'Pontos ganhos', classe: 'notif__tipo--ok' },
-  placar: { icone: 'sobe', nome: 'Subiu no Placar', classe: 'notif__tipo--ciano' },
-  premio: { icone: 'premio', nome: 'Prêmio liberado', classe: 'notif__tipo--ciano' },
+  comentario: { icone: 'comentario', nome: 'Comentário', classe: '', quadro: '' },
+  curtida: { icone: 'coracao', nome: 'Curtida', classe: 'notif__tipo--curtir', quadro: 'icone-quadro--curtir' },
+  pontos: { icone: 'raio', nome: 'Pontos ganhos', classe: 'notif__tipo--ok', quadro: 'icone-quadro--ok' },
+  placar: { icone: 'sobe', nome: 'Subiu no Placar', classe: 'notif__tipo--ciano', quadro: 'icone-quadro--ciano' },
+  premio: { icone: 'premio', nome: 'Prêmio liberado', classe: '', quadro: '' },
 };
 const GRUPOS = ['Hoje', 'Ontem', 'Antes'];
+export const LIMITE_PAINEL = 5; // o painel mostra as 5 mais novas; "Ver todas" abre a tela com o resto
 
 export function ItemNotificacao({ n, onAbrir }) {
   const tipo = TIPOS_NOTIFICACAO[n.tipo];
@@ -25,15 +27,17 @@ export function ItemNotificacao({ n, onAbrir }) {
       <Link to={n.para} className={`notif ${n.lida ? '' : 'notif--nova'}`.trim()} onClick={() => onAbrir(n)}>
         <span className="notif__figura">
           {p ? (
-            <Avatar pessoa={p} />
+            <>
+              <Avatar pessoa={p} />
+              <span className={`notif__tipo ${tipo.classe}`.trim()} aria-hidden="true">
+                <Icone nome={tipo.icone} classe="ic--p" />
+              </span>
+            </>
           ) : (
-            <span className="icone-quadro" aria-hidden="true">
-              <Icone nome="atividade" />
+            <span className={`icone-quadro notif__sistema ${tipo.quadro}`.trim()} aria-hidden="true" data-tipo={n.tipo}>
+              <Icone nome={tipo.icone} />
             </span>
           )}
-          <span className={`notif__tipo ${tipo.classe}`.trim()} aria-hidden="true">
-            <Icone nome={tipo.icone} classe="ic--p" />
-          </span>
         </span>
         <span className="pilha pilha--junta cresce">
           <span className="notif__texto">
@@ -49,9 +53,11 @@ export function ItemNotificacao({ n, onAbrir }) {
   );
 }
 
-// fase: 'carregando' | 'vazio' | 'erro' | 'pronto'
-export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir }) {
-  const { notificacoes, marcarLida } = useEstado();
+// fase: 'carregando' | 'vazio' | 'erro' | 'pronto'. limite: quantas mostrar (o painel mostra as mais novas).
+// Grupo sem item nunca mostra título.
+export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite }) {
+  const { notificacoes: todas, marcarLida } = useEstado();
+  const notificacoes = limite ? todas.slice(0, limite) : todas;
   const abrir = (n) => {
     marcarLida(n.id);
     onAbrir?.(n);
@@ -112,7 +118,7 @@ export function PainelNotificacoes({ onFechar }) {
           <MarcarTodas />
         </div>
         <div className="painel-notif__lista">
-          <ListaNotificacoes fase={fase} onTentar={carregar} onAbrir={onFechar} />
+          <ListaNotificacoes fase={fase} onTentar={carregar} onAbrir={onFechar} limite={LIMITE_PAINEL} />
         </div>
         <Link to="/notificacoes" className="btn btn--texto" onClick={onFechar}>
           Ver todas <Icone nome="direita" />

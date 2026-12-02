@@ -193,3 +193,34 @@ describe('Notificações e avisos', () => {
     expect(await screen.findByText(/não deu para carregar as notificações/i)).toBeTruthy();
   });
 });
+
+describe('Ajustes das notificações', () => {
+  it('o painel não mostra título de grupo sem item', async () => {
+    abrir('/carteira');
+    fireEvent.click(screen.getByRole('button', { name: /notificações: 3 novas/i }));
+    const painel = screen.getByRole('dialog', { name: /notificações/i });
+    await within(painel).findAllByText(/comentou no seu post/i, {}, ESPERA);
+    for (const secao of painel.querySelectorAll('section')) expect(secao.querySelectorAll('li').length).toBeGreaterThan(0);
+    expect(within(painel).queryByText('Antes')).toBeNull();
+  });
+
+  it('notificação do sistema usa o ícone do tipo, sem selinho', async () => {
+    abrir('/notificacoes');
+    await screen.findAllByText(/comentou no seu post/i, {}, ESPERA);
+    const sistemas = document.querySelectorAll('.notif__sistema');
+    expect([...sistemas].map((s) => s.dataset.tipo)).toEqual(['placar', 'pontos', 'premio']);
+    for (const s of sistemas) expect(s.parentElement.querySelector('.notif__tipo')).toBeNull();
+    expect(document.querySelector('.icone-quadro--ciano.notif__sistema')).toBeTruthy();
+    expect(document.querySelector('.icone-quadro--ok.notif__sistema')).toBeTruthy();
+  });
+
+  it('o sino fica aberto (aria-expanded) enquanto o painel está aberto', () => {
+    abrir('/carteira');
+    const sino = screen.getByRole('button', { name: /notificações: 3 novas/i });
+    expect(sino.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(sino);
+    expect(sino.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(sino.getAttribute('aria-expanded')).toBe('false');
+  });
+});
