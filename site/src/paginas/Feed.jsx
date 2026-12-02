@@ -1,0 +1,180 @@
+// Feed (PROVISÓRIO): base "Feed 2 · Grade de cartões". Mais opções de layout vêm do Penpot; aqui só o funcional.
+import { useMemo, useState, useCallback } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import Icone from '../componentes/Icone.jsx';
+import { Botao, Chips, Segmentado, Provisorio, Carregando, Vazio, Erro, Gaveta, Progresso, Avatar } from '../componentes/ui.jsx';
+import { CardPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
+import { POSTS, PESSOAS, EU, post as acharPost, formatar } from '../dados.js';
+import { useEstado, useEstadoTela } from '../estado.jsx';
+
+const FILTROS = [
+  { valor: 'todas', nome: 'Todas' },
+  { valor: 'linkedin', nome: 'LinkedIn' },
+  { valor: 'instagram', nome: 'Instagram' },
+  { valor: 'devto', nome: 'Dev.to' },
+  { valor: 'x', nome: 'X' },
+];
+
+export function TopDaSemana() {
+  const linhas = [
+    { p: PESSOAS.biaramos, pts: 342 },
+    { p: PESSOAS.caiomendes, pts: 330 },
+    { p: { ...EU, eu: true, nome: 'Você' }, pts: 312 },
+  ];
+  return (
+    <section className="card" aria-labelledby="top-semana">
+      <div className="card__cabeca">
+        <h2 className="rotulo" id="top-semana">
+          Top da semana
+        </h2>
+        <span className="rotulo rotulo--neutro">zera na segunda</span>
+      </div>
+      <ol className="placar-mini__lista">
+        {linhas.map((l, i) => (
+          <li key={l.p.nome} className={l.p.eu ? 'placar-mini__eu' : ''}>
+            <span className="mono texto-2">0{i + 1}</span>
+            <Avatar pessoa={l.p} tamanho="p" />
+            <span className="pessoa__nome cresce">{l.p.nome}</span>
+            <span className="mono">{formatar(l.pts)}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="pilha pilha--p topo-semana__falta">
+        <p className="legenda">Faltam 19 pts para o 2º lugar</p>
+        <Progresso valor={312} max={330} rotulo="Progresso até o 2º lugar" />
+      </div>
+      <Link to="/rankings" className="btn btn--texto">
+        Ver placar completo <Icone nome="direita" />
+      </Link>
+    </section>
+  );
+}
+
+function GavetaPost({ id, onFechar, focar }) {
+  const p = acharPost(id);
+  const navegar = useNavigate();
+  if (!p) return null;
+  return (
+    <Gaveta
+      titulo={`Post: ${p.titulo}`}
+      onFechar={onFechar}
+      cabeca={
+        <>
+          <span className="rotulo cresce">Post · {p.plataforma === 'devto' ? 'Dev.to' : p.plataforma}</span>
+          <button type="button" className="btn btn--texto" onClick={() => navegar(`/p/${p.id}`)}>
+            <Icone nome="expandir" /> Abrir em página inteira
+          </button>
+        </>
+      }
+    >
+      <div className="pilha pilha--g">
+        <CabecaPost post={p} comoTitulo="h2" />
+        <Comentarios post={p} focar={focar} />
+      </div>
+    </Gaveta>
+  );
+}
+
+export default function Feed() {
+  const { id } = useParams();
+  const local = useLocation();
+  const navegar = useNavigate();
+  const { saldo } = useEstado();
+  const { fase, tentar } = useEstadoTela();
+  const [filtro, setFiltro] = useState('todas');
+  const [ordem, setOrdem] = useState('recentes');
+  const fechar = useCallback(() => navegar('/feed'), [navegar]);
+
+  const lista = useMemo(() => {
+    const base = POSTS.filter((p) => filtro === 'todas' || p.plataforma === filtro);
+    return ordem === 'engajados' ? [...base].sort((a, b) => b.curtidas + b.comentarios * 3 - (a.curtidas + a.comentarios * 3)) : base;
+  }, [filtro, ordem]);
+  const mostrar = fase === 'vazio' ? [] : lista;
+
+  return (
+    <>
+      <section className="faixa-azul" aria-labelledby="titulo-feed">
+        <div className="conteiner faixa-azul__miolo">
+          <div className="pilha pilha--p">
+            <p className="rotulo rotulo--claro">Feed da comunidade</p>
+            <h1 className="titulo" id="titulo-feed">
+              O que a comunidade está postando
+            </h1>
+            <p className="apoio">Posts do LinkedIn, Instagram, Dev.to e X. Cada curtida vale +1 e cada comentário +3.</p>
+          </div>
+          <Link to="/carteira" className="sua-semana">
+            <span className="rotulo rotulo--claro">Sua semana</span>
+            <span className="linha entre">
+              <span className="numero">{formatar(saldo)} pts</span>
+              <span className="pilha pilha--junta alinha-fim-texto">
+                <span className="subtitulo">{EU.lugar}º lugar</span>
+                <span className="mono">+120 hoje</span>
+              </span>
+            </span>
+          </Link>
+        </div>
+      </section>
+
+      <div className="conteiner pagina">
+        <Provisorio>
+          <strong>Feed provisório.</strong> Mais opções de layout estão vindo do Penpot; esta versão é só para navegar entre as telas.
+        </Provisorio>
+        <div className="barra-feed">
+          <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar por rede" />
+          <div className="linha">
+            <Segmentado
+              rotulo="Ordenar posts"
+              valor={ordem}
+              onChange={setOrdem}
+              opcoes={[
+                { valor: 'recentes', nome: 'Mais recentes', icone: 'relogio' },
+                { valor: 'engajados', nome: 'Mais engajados', icone: 'raio' },
+              ]}
+            />
+            <Botao tipo="primario" icone="link" para="/postar">
+              Postar link
+            </Botao>
+          </div>
+        </div>
+
+        <div className="grade-lateral">
+          <div className="pilha" aria-live="polite">
+            {fase === 'carregando' && <Carregando texto="Carregando posts" blocos={2} />}
+            {fase === 'erro' && <Erro titulo="Não deu para carregar o feed" onTentar={tentar} />}
+            {fase !== 'carregando' && fase !== 'erro' && mostrar.length === 0 && (
+              <Vazio
+                icone="feed"
+                titulo="Nenhum post por aqui ainda"
+                texto="Quando alguém postar um link nesta rede, ele aparece aqui. Que tal ser a primeira pessoa?"
+                acao={
+                  <Botao tipo="primario" icone="link" para="/postar">
+                    Postar link
+                  </Botao>
+                }
+              />
+            )}
+            {(fase === 'pronto' || fase === 'vazio') && mostrar.length > 0 && (
+              <div className="grade-posts">
+                {mostrar.map((p, i) => (
+                  <CardPost key={p.id} post={p} espera={i === 1 ? 10 : undefined} />
+                ))}
+              </div>
+            )}
+          </div>
+          <aside className="pilha pilha--g" aria-label="Seu resumo">
+            <TopDaSemana />
+            <div className="pilha pilha--p">
+              <span className="selo selo--info">
+                <Icone nome="raio" classe="ic--p" /> Faltam 12 curtidas hoje
+              </span>
+              <span className="selo selo--neutro">
+                <Icone nome="relogio" classe="ic--p" /> Você pode curtir de novo em 10 s
+              </span>
+            </div>
+          </aside>
+        </div>
+      </div>
+      {id && <GavetaPost id={id} onFechar={fechar} focar={local.state?.comentar} />}
+    </>
+  );
+}
