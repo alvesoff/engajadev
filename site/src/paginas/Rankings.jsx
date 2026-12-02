@@ -164,11 +164,6 @@ export default function Rankings() {
                     <LinhaRanking key={u} u={u} pos={ordem.indexOf(u) + 1} tipo={tipo} />
                   ))}
                 </ol>
-                {acima && (
-                  <p className="selo selo--info perto__falta">
-                    Faltam {falta} pts para você passar {quem(acima).nome.split(' ')[0]}
-                  </p>
-                )}
               </section>
 
               <section className="card" aria-labelledby="lista-completa">
