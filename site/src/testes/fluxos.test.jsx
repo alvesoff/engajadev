@@ -61,7 +61,7 @@ describe('Feed e detalhe', () => {
     expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
     fireEvent.click(within(gaveta).getByRole('button', { name: /abrir em página inteira/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /como cortei 40%/i }, ESPERA)).toBeTruthy();
-    expect(screen.getByText(/pontos deste post/i)).toBeTruthy();
+    expect(screen.getAllByText(/pontos deste post/i).length).toBeGreaterThan(0);
   });
 
   it('curtir soma 1 ponto no saldo do topo', async () => {

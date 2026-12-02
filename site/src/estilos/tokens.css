@@ -13,6 +13,8 @@
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
+@custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
+@custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
 
 :root {
   /* ---------- Cores · marca ---------- */
@@ -141,6 +143,11 @@
   --largura: 1312px;
   --largura-texto: 44ch;
   --largura-gaveta: 784px;
+  --largura-gaveta-larga: 1168px; /* gaveta do post sobre o feed: conteúdo + coluna de pontos */
+  --largura-gaveta-lateral: 368px; /* coluna de pontos dentro da gaveta larga */
+  --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */
+  --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
+  --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-modal: 480px;
   --largura-aviso: 420px;
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */

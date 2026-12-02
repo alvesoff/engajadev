@@ -14,15 +14,13 @@ function Variacao({ v }) {
   if (v > 0)
     return (
       <span className="selo selo--pts" aria-label={`subiu ${v}`}>
-        <Icone nome="sobe" classe="ic--p" />
-        {v}
+        <span aria-hidden="true">▲</span> {v}
       </span>
     );
   if (v < 0)
     return (
       <span className="selo selo--erro" aria-label={`caiu ${-v}`}>
-        <Icone nome="desce" classe="ic--p" />
-        {-v}
+        <span aria-hidden="true">▼</span> {-v}
       </span>
     );
   return (
@@ -50,17 +48,25 @@ function LinhaRanking({ u, pos, tipo }) {
   const conteudo = (
     <>
       <span className="mono texto-2 linha-ranking__pos">{String(pos).padStart(2, '0')}</span>
-      <Variacao v={VARIACAO[u]} />
+      <span className="oculto-celular">
+        <Variacao v={VARIACAO[u]} />
+      </span>
       <Avatar pessoa={p} />
       <span className="pilha pilha--junta cresce">
         <span className="pessoa__nome">{p.nome}</span>
-        <span className="legenda">
+        <span className="legenda oculto-celular">
           {curt} curtidas · {com} comentários
+        </span>
+        <span className="legenda so-celular">
+          {curt} curt. · {com} coment.
         </span>
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
         <span className="subtitulo">{PONTOS_SEMANA[tipo][u]}</span>
-        <span className="rotulo rotulo--neutro">pts</span>
+        <span className="rotulo rotulo--neutro oculto-celular">pts</span>
+        <span className="so-celular">
+          <Variacao v={VARIACAO[u]} />
+        </span>
       </span>
     </>
   );
@@ -111,9 +117,22 @@ export default function Rankings() {
           {fase === 'vazio' && <Vazio icone="placar" titulo="Ninguém pontuou ainda esta semana" texto="O placar zerou na segunda. Curta e comente para abrir o pódio." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
           {fase === 'pronto' && (
             <>
+              <div className="so-ate-desktop placar-tipo">
+                <Segmentado
+                  rotulo="Tipo de placar"
+                  bloco
+                  valor={tipo}
+                  onChange={setTipo}
+                  opcoes={[
+                    { valor: 'engajador', nome: 'Engajador', icone: 'raio' },
+                    { valor: 'criador', nome: 'Criador', icone: 'megafone' },
+                  ]}
+                />
+              </div>
               <section className="card card--azul podio-card" aria-label={`Pódio ${tipo}`}>
                 <div className="linha entre">
-                  <Segmentado
+                  <span className="oculto-ate-desktop podio-card__tipo">
+                    <Segmentado
                     rotulo="Tipo de placar"
                     valor={tipo}
                     onChange={setTipo}
@@ -122,7 +141,8 @@ export default function Rankings() {
                       { valor: 'criador', nome: 'Criador', icone: 'megafone' },
                     ]}
                   />
-                  <span className="selo selo--vidro">
+                  </span>
+                  <span className="selo selo--vidro so-ate-desktop">
                     <Icone nome="relogio" classe="ic--p" /> Zera em {Number(h)}h {m}min
                   </span>
                 </div>
@@ -152,12 +172,14 @@ export default function Rankings() {
                 </ol>
               </section>
 
-              <section className="card" aria-labelledby="perto">
+              <section className="card placar-lista" aria-labelledby="perto">
                 <div className="card__cabeca">
                   <h2 className="rotulo" id="perto">
                     Quem está perto de você
                   </h2>
-                  <span className="rotulo rotulo--neutro">1.284 devs pontuaram</span>
+                  <span className="rotulo rotulo--neutro">
+                    1.284 devs<span className="oculto-celular"> pontuaram</span>
+                  </span>
                 </div>
                 <ol className="lista-ranking">
                   {perto.map((u) => (
@@ -166,12 +188,12 @@ export default function Rankings() {
                 </ol>
               </section>
 
-              <section className="card" aria-labelledby="lista-completa">
+              <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
                   <h2 className="rotulo" id="lista-completa">
                     Do {fimPerto + 1}º ao {ordem.length}º · {tipo}
                   </h2>
-                  <span className="rotulo rotulo--neutro">posição na semana · pts</span>
+                  <span className="rotulo rotulo--neutro oculto-celular">posição na semana · pts</span>
                 </div>
                 <ol className="lista-ranking">
                   {resto.map((u, i) => (
@@ -198,16 +220,16 @@ export default function Rankings() {
               </div>
             </div>
             {acima && (
-              <div className="pilha pilha--p">
+              <div className="pilha pilha--p separador">
                 <p className="pessoa__nome">
                   Faltam {falta} pts para passar {quem(acima).nome.split(' ')[0]}
                 </p>
                 <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
-                <p className="legenda">Comente {Math.ceil(falta / 3)} posts (+3 cada) e você chega lá.</p>
+                <p className="legenda">Bastam {Math.ceil(falta / 3)} comentários (+3 cada).</p>
               </div>
             )}
           </section>
-          <section className="card pilha" aria-labelledby="zera">
+          <section className="card pilha oculto-ate-desktop" aria-labelledby="zera">
             <h2 className="rotulo" id="zera">
               A semana zera em
             </h2>
@@ -223,7 +245,11 @@ export default function Rankings() {
                 </span>
               ))}
             </div>
-            <p className="legenda">Zera à meia-noite de domingo (Brasília). O top geral não zera.</p>
+            <p className="legenda">
+              Hoje, domingo · zera à meia-noite (Brasília)
+              <br />
+              <strong>Top geral não zera.</strong>
+            </p>
           </section>
           <ComoGanhar />
         </aside>

@@ -3,8 +3,8 @@ import { useMemo, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Segmentado, Provisorio, Carregando, Vazio, Erro, Gaveta, Progresso, Avatar } from '../componentes/ui.jsx';
-import { CardPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
-import { POSTS, PESSOAS, EU, post as acharPost, formatar } from '../dados.js';
+import { CardPost, CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje } from '../componentes/Post.jsx';
+import { POSTS, PESSOAS, EU, PLATAFORMAS, post as acharPost, formatar } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const FILTROS = [
@@ -56,27 +56,39 @@ function GavetaPost({ id, onFechar, focar }) {
   const p = acharPost(id);
   const navegar = useNavigate();
   if (!p) return null;
+  const rede = p.plataforma === 'devto' ? 'Dev.to' : p.plataforma === 'x' ? 'X' : PLATAFORMAS[p.plataforma]?.nome || p.plataforma;
+  const paginaInteira = () => navegar(`/p/${p.id}`);
   return (
     <Gaveta
       titulo={`Post: ${p.titulo}`}
       onFechar={onFechar}
+      classe="gaveta--larga gaveta--folha"
       cabeca={
         <>
-          <span className="rotulo cresce">Post · {p.plataforma === 'devto' ? 'Dev.to' : p.plataforma}</span>
-          <button type="button" className="btn btn--texto" onClick={() => navegar(`/p/${p.id}`)}>
+          <span className="rotulo cresce">Post · {rede}</span>
+          <button type="button" className="btn btn--texto btn--texto-sem-linha oculto-celular" onClick={paginaInteira}>
             <Icone nome="expandir" /> Abrir em página inteira
           </button>
         </>
       }
     >
-      <div className="pilha pilha--g">
-        <CabecaPost post={p} comoTitulo="h2" />
-        <Comentarios post={p} focar={focar} />
+      <div className="detalhe-gaveta">
+        <div className="detalhe-gaveta__principal">
+          <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
+          <div className="detalhe-gaveta__compacto">
+            <PontosPost post={p} />
+          </div>
+          <Comentarios post={p} focar={focar} modo="gaveta" />
+        </div>
+        <aside className="detalhe-gaveta__lateral" aria-label="Pontos, autor e limites">
+          <PontosPost post={p} />
+          <QuemPostou post={p} />
+          <LimitesHoje />
+        </aside>
       </div>
     </Gaveta>
   );
 }
-
 export default function Feed() {
   const { id } = useParams();
   const local = useLocation();

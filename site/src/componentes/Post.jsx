@@ -1,8 +1,8 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Campo } from './ui.jsx';
+import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
@@ -60,11 +60,13 @@ export function LinkOriginal({ post }) {
   );
 }
 
-export function Comentarios({ post, focar }) {
+// Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé) ou 'barra' (gaveta: barra fixa no pé).
+// É o ÚNICO botão primário do detalhe.
+function FormComentario({ post, modo, focar, campo, onEnviado }) {
   const { comentar, limites } = useEstado();
-  const [lista, setLista] = useState(() => (COMENTARIOS[post.id] || []).map((c) => ({ ...c, p: pessoa(c.autor) })));
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
+  const primeiro = pessoa(post.autor).nome.split(' ')[0];
   const enviar = (e) => {
     e.preventDefault();
     if (texto.trim().length < 10) {
@@ -72,39 +74,97 @@ export function Comentarios({ post, focar }) {
       return;
     }
     if (comentar(post.id)) {
-      setLista((l) => [{ p: { ...EU, eu: true }, quando: 'agora', texto: texto.trim() }, ...l]);
+      onEnviado(texto.trim());
       setTexto('');
       setErro('');
     }
   };
-  return (
-    <section className="pilha pilha--g" aria-labelledby={`coment-${post.id}`}>
-      <div className="linha">
-        <h2 className="rotulo" id={`coment-${post.id}`}>
-          Comentários
-        </h2>
-        <span className="rotulo rotulo--neutro">{lista.length} · mais recentes primeiro</span>
-      </div>
-      <form className="card comentar" onSubmit={enviar} noValidate>
-        <Campo
-          rotulo={`Comentar no post de ${pessoa(post.autor).nome.split(' ')[0]}`}
-          multilinha
-          maxLength={280}
-          placeholder="Uma dúvida, uma dica ou o que funcionou para você."
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          erro={erro}
-          autoFocus={focar}
-        />
-        <div className="linha entre">
-          <span className="rotulo rotulo--neutro">
-            +3 pts por comentário · {limites.comentarios} de {limites.comentariosMax} hoje
-          </span>
-          <Botao tipo="primario" type="submit" icone="comentario">
-            Comentar
-          </Botao>
+  const idErro = `erro-coment-${post.id}`;
+  const comum = {
+    ref: campo,
+    value: texto,
+    onChange: (e) => setTexto(e.target.value),
+    maxLength: 280,
+    autoFocus: focar,
+    'aria-invalid': erro ? true : undefined,
+    'aria-describedby': erro ? idErro : undefined,
+  };
+  const mensagem = erro && (
+    <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
+      <Icone nome="alerta" classe="ic--p" />
+      <span>{erro}</span>
+    </p>
+  );
+  if (modo === 'barra') {
+    return (
+      <form className="comentar-barra" onSubmit={enviar} noValidate>
+        <div className="comentar-barra__linha">
+          <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
+            Comentar no post de {primeiro}
+          </label>
+          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder="Comente e ganhe +3 pts" {...comum} />
+          <button type="submit" className="btn btn--primario comentar-barra__enviar">
+            <Icone nome="comentario" classe="oculto-celular" />
+            <Icone nome="enviar" classe="so-celular" />
+            <span className="oculto-celular">Comentar</span>
+            <span className="sr-only so-celular">Comentar</span>
+            <span className="selo selo--no-primario oculto-celular" aria-label="vale 3 pontos">
+              +3
+            </span>
+          </button>
         </div>
+        {mensagem}
       </form>
+    );
+  }
+  return (
+    <form className={`comentar-caixa ${erro ? 'comentar-caixa--erro' : ''}`.trim()} onSubmit={enviar} noValidate>
+      <div className="comentar-caixa__miolo">
+        <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />
+        <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
+          Comentar no post de {primeiro}
+        </label>
+        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={`Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
+      </div>
+      {mensagem}
+      <div className="comentar-caixa__pe">
+        <span className="rotulo rotulo--neutro">
+          +3 pts por comentário · {limites.comentarios} de {limites.comentariosMax} hoje
+        </span>
+        <button type="submit" className="btn btn--primario">
+          <Icone nome="comentario" />
+          <span>Comentar</span>
+          <span className="selo selo--no-primario" aria-label="vale 3 pontos">
+            +3
+          </span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// modo 'pagina' (formulário em caixa acima da lista) ou 'gaveta' (lista e barra fixa no pé da gaveta).
+export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
+  const { totais } = useEstado();
+  const campo = useRef(null);
+  const [lista, setLista] = useState(() => (vazio ? [] : (COMENTARIOS[post.id] || []).map((c) => ({ ...c, p: pessoa(c.autor) }))));
+  const total = vazio ? lista.length : totais[post.id]?.comentarios ?? lista.length;
+  const enviado = (texto) => setLista((l) => [{ p: { ...EU, eu: true }, quando: 'agora', texto }, ...l]);
+  const responder = (c) => {
+    const el = campo.current;
+    if (!el) return;
+    el.focus();
+  };
+  const form = <FormComentario post={post} modo={modo === 'gaveta' ? 'barra' : 'caixa'} focar={focar} campo={campo} onEnviado={enviado} />;
+  return (
+    <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
+      <div className="comentarios-bloco__cabeca">
+        <h2 className="subtitulo" id={`coment-${post.id}`}>
+          Comentários<span className="so-celular"> · {total}</span>
+        </h2>
+        <span className="rotulo oculto-celular">{total} · mais recentes primeiro</span>
+      </div>
+      {modo === 'pagina' && form}
       {lista.length === 0 ? (
         <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto="Seja a primeira pessoa: um comentário útil vale +3 pts para você." />
       ) : (
@@ -113,51 +173,173 @@ export function Comentarios({ post, focar }) {
             <li key={i} className="comentario">
               <Avatar pessoa={c.p} />
               <div className="pilha pilha--p cresce">
-                <div className="linha entre">
+                <div className="linha entre comentario__cabeca">
                   <span className="linha linha--p">
                     <span className="pessoa__nome">{c.p.eu ? 'Você' : c.p.nome}</span>
-                    <span className="pessoa__meta">{c.quando}</span>
+                    <span className="pessoa__meta">· {c.quando}</span>
                   </span>
-                  <Pontos valor={3} />
+                  <span className="selo selo--pts">+3 pts</span>
                 </div>
                 <p>{c.texto}</p>
+                {!c.p.eu && (
+                  <button type="button" className="btn btn--texto btn--texto-sem-linha comentario__responder" onClick={() => responder(c)}>
+                    <Icone nome="responder" /> Responder<span className="sr-only"> a {c.p.nome}</span>
+                  </button>
+                )}
               </div>
             </li>
           ))}
         </ul>
       )}
+      {modo === 'gaveta' && form}
     </section>
   );
 }
 
-export function CabecaPost({ post, comoTitulo = 'h2', idTitulo }) {
+// Cabeça do post: autor, rede, título, resumo, link original e a linha de ações (contorno).
+// enxuta = gaveta no celular: sem resumo e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
+export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, onPaginaInteira }) {
   const { curtidos, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
   const t = totais[post.id];
   const Titulo = comoTitulo;
-  const focarComentario = () => document.querySelector('.comentar textarea')?.focus();
+  const rede = PLATAFORMAS[post.plataforma];
+  const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
-    <div className="pilha pilha--g">
+    <div className="cabeca-post">
       <div className="linha entre">
         <Pessoa pessoa={autor} meta={`@${autor.usuario} · ${post.quando}`} />
-        <Plataforma id={post.plataforma} />
+        <span className={enxuta ? 'oculto-celular' : ''}>
+          <Plataforma id={post.plataforma} />
+        </span>
       </div>
       <div className="pilha pilha--p">
         <Titulo className="titulo" id={idTitulo}>
           {post.titulo}
         </Titulo>
-        <p className="apoio">{post.resumo}</p>
+        <p className={`apoio ${enxuta ? 'oculto-celular' : ''}`.trim()}>{post.resumo}</p>
       </div>
-      <LinkOriginal post={post} />
-      <div className="linha entre">
-        <span className="linha linha--p">
-          <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} />
-          <AcaoComentar total={t.comentarios} onClick={focarComentario} />
-        </span>
-        <span className="rotulo rotulo--neutro">
-          {t.curtidas + t.comentarios * 3} pts gerados · comentar vale 3×
-        </span>
+      <div className={enxuta ? 'oculto-celular' : ''}>
+        <LinkOriginal post={post} />
       </div>
+      <div className="linha linha--p">
+        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} />
+        <AcaoComentar total={t.comentarios} onClick={focarComentario} />
+      </div>
+      {enxuta && (
+        <div className="linha entre so-celular cabeca-post__links">
+          <a className="btn btn--texto btn--texto-sem-linha" href={`https://${post.url}`} target="_blank" rel="noreferrer">
+            <Icone nome="externo" /> Abrir no {rede.nome}
+            <span className="sr-only">(abre em nova aba)</span>
+          </a>
+          <button type="button" className="btn btn--texto btn--texto-sem-linha" onClick={onPaginaInteira}>
+            <Icone nome="expandir" /> Página inteira
+          </button>
+        </div>
+      )}
     </div>
+  );
+}
+
+// "Pontos deste post": o ÚNICO lugar com "84 pts gerados" e "Comentar vale 3x".
+// No celular vira o card compacto (número + duas colunas + dica numa linha).
+export function PontosPost({ post }) {
+  const { totais } = useEstado();
+  const t = totais[post.id];
+  const pc = t.comentarios * 3;
+  const total = t.curtidas + pc;
+  const idTitulo = useId();
+  return (
+    <section className="card pontos-post" aria-labelledby={idTitulo}>
+      <h2 className="rotulo" id={idTitulo}>
+        Pontos deste post
+      </h2>
+      <div className="pontos-post__topo">
+        <p className="numero numero--g">
+          {total}
+          <span className="pontos-post__unidade">
+            pts<span className="oculto-ate-desktop"> gerados</span>
+          </span>
+        </p>
+        <dl className="pontos-post__resumo so-ate-desktop">
+          <div>
+            <dt>{t.comentarios} comentários</dt>
+            <dd className="mono">{pc} pts · ×3</dd>
+          </div>
+          <div>
+            <dt>{t.curtidas} curtidas</dt>
+            <dd className="mono">{t.curtidas} pts · ×1</dd>
+          </div>
+        </dl>
+      </div>
+      <div className="pilha oculto-ate-desktop">
+        <div className="pilha pilha--p">
+          <div className="linha entre">
+            <span className="pessoa__nome">Comentários</span>
+            <span className="mono">{t.comentarios} × 3 pts = {pc}</span>
+          </div>
+          <Progresso valor={pc} max={total} rotulo="Pontos de comentários" variante="escuro" />
+        </div>
+        <div className="pilha pilha--p">
+          <div className="linha entre">
+            <span className="pessoa__nome">Curtidas</span>
+            <span className="mono">{t.curtidas} × 1 pt = {t.curtidas}</span>
+          </div>
+          <Progresso valor={t.curtidas} max={total} rotulo="Pontos de curtidas" variante="suave" />
+        </div>
+      </div>
+      <div className="alerta alerta--ok pontos-post__dica">
+        <Icone nome="raio" />
+        <span>
+          Comentar vale 3× mais que curtir<span className="oculto-ate-desktop">: cada comentário útil rende +3 pts para você</span>.
+        </span>
+      </div>
+    </section>
+  );
+}
+
+export function QuemPostou({ post }) {
+  const autor = pessoa(post.autor);
+  const primeiro = autor.nome.split(' ')[0];
+  return (
+    <section className="card pilha" aria-labelledby={`quem-${post.id}`}>
+      <h2 className="rotulo" id={`quem-${post.id}`}>
+        Quem postou
+      </h2>
+      <Pessoa pessoa={autor} meta={`${autor.posts} posts · ${autor.topGeral}º no placar`} tamanho="g" />
+      <Botao tipo="secundario" bloco para={`/u/${autor.usuario}`}>
+        Ver perfil {autor.artigo === 'o' ? 'do' : 'da'} {primeiro}
+      </Botao>
+    </section>
+  );
+}
+
+export function LimitesHoje() {
+  const { limites } = useEstado();
+  return (
+    <section className="card pilha" aria-labelledby="limites-hoje">
+      <h2 className="rotulo" id="limites-hoje">
+        Seus limites de hoje
+      </h2>
+      <div className="pilha pilha--p">
+        <div className="linha entre">
+          <span className="pessoa__nome">Comentários</span>
+          <span className="mono">
+            {limites.comentarios} de {limites.comentariosMax}
+          </span>
+        </div>
+        <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários de hoje" />
+      </div>
+      <div className="pilha pilha--p">
+        <div className="linha entre">
+          <span className="pessoa__nome">Curtidas</span>
+          <span className="mono">
+            {limites.curtidas} de {limites.curtidasMax}
+          </span>
+        </div>
+        <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas de hoje" />
+      </div>
+      <p className="rotulo rotulo--neutro">Voltam a zero à meia-noite</p>
+    </section>
   );
 }

@@ -384,13 +384,14 @@ export function useCamada(aberta, onFechar, ref) {
   }, [aberta, onFechar, ref]);
 }
 
-export function Gaveta({ titulo, onFechar, cabeca, pe, children }) {
+// classe: 'gaveta--larga' (post sobre o feed, com coluna de pontos) e 'gaveta--folha' (no celular sobe de baixo).
+export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '' }) {
   const ref = useRef(null);
   useCamada(true, onFechar, ref);
   return (
     <>
       <div className="veu" onClick={onFechar} aria-hidden="true" />
-      <aside className="gaveta" role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
+      <aside className={`gaveta ${classe}`.trim()} role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
         <div className="gaveta__cabeca">
           <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} data-foco-inicial />
           {cabeca}

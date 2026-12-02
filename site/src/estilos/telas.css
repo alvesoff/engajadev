@@ -269,3 +269,73 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Design System: amostra das marcas num tamanho menor */
 .ds-marca .marca-a:not(.marca-a--compacta), .ds-marca .marca-gigante { font-size: var(--t-entrada); }
 .ds-sino { display: inline-flex; } /* na /padrao o exemplo do sino aparece em qualquer largura */
+
+/* --- Detalhe do post (final do Penpot): página inteira e gaveta --- */
+.cabeca-post { display: flex; flex-direction: column; gap: var(--e-5); }
+.cabeca-post__links { gap: var(--e-3); }
+@media (--bp-celular) {
+  .link-original .btn { width: 100%; }
+  .detalhe-post > .card:first-child { background: transparent; border: 0; box-shadow: none; padding: 0; }
+}
+.comentarios-bloco { display: flex; flex-direction: column; gap: var(--e-5); }
+.comentarios-bloco__cabeca { display: flex; align-items: baseline; gap: var(--e-4); flex-wrap: wrap; }
+.comentario__cabeca { align-items: flex-start; }
+.comentario__responder { align-self: flex-start; min-height: var(--toque); font-size: var(--t-legenda); }
+.comentar-caixa { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--branco); }
+.comentar-caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
+.comentar-caixa--erro { border-color: var(--erro); }
+.comentar-caixa__miolo { display: flex; gap: var(--e-3); align-items: flex-start; }
+.comentar-caixa__campo { flex: 1; min-width: 0; min-height: var(--area-texto); border: 0; resize: vertical; background: transparent; font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto); }
+.comentar-caixa__campo::placeholder, .comentar-barra__campo::placeholder { color: var(--texto-dica); }
+.comentar-caixa__campo:focus-visible, .comentar-barra__campo:focus-visible { box-shadow: none; outline: none; }
+.comentar-caixa__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
+.comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--branco); border-top: var(--linha) solid var(--borda); }
+.comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }
+.comentar-barra__campo { flex: 1; min-width: 0; min-height: var(--altura-campo); padding: 0 var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--branco); font-size: var(--t-corpo); }
+.comentar-barra__campo:focus { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
+@media (--bp-celular) {
+  .comentar-barra { margin: auto calc(var(--e-4) * -1) 0; padding: var(--e-3) var(--e-4); }
+  .comentar-barra__enviar { min-width: var(--altura-primario); padding: 0; }
+}
+/* Pontos deste post: completo no desktop, compacto abaixo dele */
+.pontos-post { display: flex; flex-direction: column; gap: var(--e-4); }
+.pontos-post .numero--g { color: var(--azul-950); display: flex; align-items: baseline; gap: var(--e-2); }
+.pontos-post__unidade { font-size: var(--t-subtitulo); font-weight: var(--p-forte); color: var(--azul-700); letter-spacing: 0; }
+.pontos-post__topo { display: flex; align-items: center; gap: var(--e-6); }
+.pontos-post__resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; flex: 1; }
+.pontos-post__resumo dt { font-size: var(--t-legenda); font-weight: var(--p-forte); }
+.pontos-post__resumo dd { margin: 0; font-size: var(--t-rotulo); color: var(--texto-2); }
+@media (--bp-ate-desktop) {
+  .pontos-post .numero--g { font-size: var(--t-titulo); }
+  .pontos-post .pontos-post__unidade { font-size: var(--t-corpo); }
+  .pontos-post__resumo dt { white-space: nowrap; }
+  .pontos-post__dica { background: none; border: 0; border-top: var(--linha) solid var(--borda); border-radius: 0; padding: var(--e-3) 0 0; color: var(--ciano-700); font-weight: var(--p-forte); }
+}
+/* Gaveta do post: conteúdo + coluna de pontos (desktop) */
+.detalhe-gaveta { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 100%; }
+.detalhe-gaveta__principal { display: flex; flex-direction: column; gap: var(--e-6); padding: var(--e-6) var(--e-4) 0; }
+.detalhe-gaveta__lateral { display: none; }
+@media (--bp-tablet) { .detalhe-gaveta__principal { padding: var(--e-6) var(--e-8) 0; } }
+@media (--bp-desktop) {
+  .detalhe-gaveta { grid-template-columns: minmax(0, 1fr) var(--largura-gaveta-lateral); }
+  .detalhe-gaveta__lateral { display: flex; flex-direction: column; gap: var(--e-5); padding: var(--e-6) var(--e-4); background: var(--fundo); border-left: var(--linha) solid var(--borda); }
+  .detalhe-gaveta__compacto { display: none; }
+}
+
+/* Placar final (Penpot "Ranking - final") */
+.podio-card .podio-card__tipo .segmentado { background: var(--branco); }
+.podio-card .podio-card__tipo .segmentado button { color: var(--texto-2); }
+.podio-card .podio-card__tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
+.podio__lugar--2 .podio__num { background: var(--azul-300); }
+.podio__lugar--3 .podio__num { background: var(--av-3); }
+@media (--bp-ate-desktop) {
+  .cabecalho-pagina .segmentado { display: flex; width: 100%; }
+}
+@media (--bp-celular) {
+  .placar-lista.card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+}
+.podio-card { padding-bottom: 0; } /* os degraus encostam no pé do card, como no Penpot */
+.placar-tipo .segmentado { background: var(--branco); border: var(--linha) solid var(--borda); }
+.placar-tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
+.linha-ranking .legenda.so-celular { display: block; }
+@media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
