@@ -21,6 +21,8 @@
   --azul-700: #123c7a;   /* primária: botão primário, links, rótulos, destaque do título */
   --azul-600: #1b4d96;   /* botão primário ao passar o mouse */
   --azul-300: #9cc0f5;   /* "Dev" sobre azul */
+  --azul-suave: #a8c8f8; /* Marca A (só Login): "Dev" azul suave, sem brilho */
+  --azul-suave-fraco: rgba(168, 200, 248, .7); /* Marca A: traço do pulso, mais discreto que o nome */
   --azul-200: #c9dbf7;   /* quadrado do ícone Pulso V1 */
   --azul-150: #bcd0f0;   /* borda de selo e aviso informativo */
   --azul-100: #e3ecfa;   /* linha "Você", item ativo do menu, texto sobre azul */
@@ -86,6 +88,7 @@
   --t-marca: clamp(56px, 9vw, 112px); /* marca gigante (Login e Cadastro) */
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
+  --t-marca-compacta: 36px; /* Marca A no celular: menor e centralizada no topo da Login */
   --t-mini: 11px;       /* letra do logo da rede dentro do selo */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
   --ls-titulo: -0.03em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;

@@ -43,6 +43,13 @@
 .marca-gigante span { display: block; }
 .marca-gigante .marca__dev { color: var(--azul-300); font-weight: var(--p-corpo); display: flex; align-items: center; gap: var(--marca-vao); }
 .marca-gigante .marca__icone { width: var(--marca-icone-gigante); height: var(--marca-icone-gigante); }
+/* --- Marca A (só Login): gigante sem brilho, Dev azul suave --- */
+.marca-a { font-size: var(--t-marca); font-weight: var(--p-entrada); line-height: var(--a-marca); letter-spacing: var(--ls-marca); color: var(--branco); }
+.marca-a span { display: block; }
+.marca-a .marca-a__dev { color: var(--azul-suave); display: flex; align-items: center; gap: var(--marca-vao); }
+.marca-a__pulso { width: var(--marca-icone-gigante); height: var(--marca-icone-gigante); fill: none; stroke: var(--azul-suave-fraco); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.marca-a--compacta { display: inline-flex; align-items: center; font-size: var(--t-marca-compacta); }
+.marca-a--compacta span, .marca-a--compacta .marca-a__dev { display: inline-flex; }
 
 /* --- Ícones --- */
 .ic { width: var(--ic); height: var(--ic); flex: none; }

@@ -26,6 +26,29 @@ export function Marca({ clara = false, para = '/' }) {
   );
 }
 
+/* Marca A · 3b Gigante sem brilho, V1 azul suave: SÓ na tela de Login.
+   "Engaja" branco forte + "Dev." azul suave, pulso só em traço, sem brilho e sem estrelas.
+   compacta = versão do celular (uma linha, menor, centralizada). */
+export function IconePulso() {
+  return (
+    <svg className="marca-a__pulso" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M3 22l7-9 5 6 9-12M18 7h6v6" />
+    </svg>
+  );
+}
+
+export function MarcaA({ compacta = false }) {
+  return (
+    <p className={`marca-a ${compacta ? 'marca-a--compacta' : ''}`.trim()} aria-label="EngajaDev">
+      <span className="marca-a__engaja" aria-hidden="true">Engaja</span>
+      <span className="marca-a__dev" aria-hidden="true">
+        {compacta ? 'Dev' : 'Dev.'} <IconePulso />
+      </span>
+    </p>
+  );
+}
+
+/* Marca B · Pulso V1: cabeçalho do app (Marca) e painel do Cadastro (MarcaGigante). */
 export function MarcaGigante() {
   return (
     <p className="marca-gigante" aria-label="EngajaDev">
