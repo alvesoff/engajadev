@@ -54,7 +54,7 @@ export default function Entrar() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Ainda não tem conta?</span>
-          <Botao tipo="secundario" para="/cadastro">
+          <Botao tipo="escuro" para="/cadastro">
             Criar conta
           </Botao>
         </>

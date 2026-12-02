@@ -146,6 +146,8 @@
   --topo: 72px;
   --barra-baixo: 68px;
   --card-respiro: 20px;
+  --linhas-titulo-card: 2;   /* card do feed: título sempre com a altura de 2 linhas */
+  --linhas-resumo-card: 3;   /* card do feed: resumo sempre com a altura de 3 linhas */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s;
 }

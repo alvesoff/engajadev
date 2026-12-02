@@ -5,9 +5,9 @@ import { PESSOAS, EU } from '../dados.js';
 
 export function PlacarMini() {
   const linhas = [
-    { p: PESSOAS.biaramos, pts: '1.320' },
-    { p: PESSOAS.caiomendes, pts: '1.105' },
-    { p: { ...EU, eu: true, nome: 'Você' }, pts: '980' },
+    { p: PESSOAS.biaramos, pts: '342' },
+    { p: PESSOAS.caiomendes, pts: '330' },
+    { p: { ...EU, eu: true, nome: 'Você' }, pts: '312' },
   ];
   return (
     <section className="card placar-mini" aria-label="Placar da semana">

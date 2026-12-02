@@ -53,8 +53,12 @@
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: nowrap; transition: background var(--rapido), box-shadow var(--rapido); }
 .btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-subtitulo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
 .btn--primario:hover { background: var(--azul-600); }
-.btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte-mono); font-size: var(--t-botao-sec); font-weight: var(--p-forte); letter-spacing: var(--ls-botao); text-transform: uppercase; }
-.btn--secundario:hover { background: var(--azul-900); }
+/* Secundário = contorno: nunca compete com o primário. */
+.btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
+.btn--secundario:hover { background: var(--azul-50); border-color: var(--azul-700); }
+/* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
+.btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte-mono); font-size: var(--t-botao-sec); font-weight: var(--p-forte); letter-spacing: var(--ls-botao); text-transform: uppercase; }
+.btn--escuro:hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
 .btn--texto-claro { color: var(--azul-100); }
 .btn--bloco { width: 100%; }
