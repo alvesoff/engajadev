@@ -143,6 +143,8 @@
   --largura-gaveta: 784px;
   --largura-modal: 480px;
   --largura-aviso: 420px;
+  --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
+  --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --largura-form: 456px;     /* card da Login */
