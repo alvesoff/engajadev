@@ -91,7 +91,7 @@ const REGRAS = [
   'Como ganhar pontos é um bloco só (curtir +1, comentar +3, postar link +10), igual no Placar, em Prêmios e na Carteira.',
   `Marca: ${REGRA_MARCA}`,
   'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o sino nunca gera aviso.',
-  'Notificações: no desktop o sino abre um painel; no celular leva à tela /notificacoes com Voltar. Não lida = fundo azul claro, texto forte e ponto azul. O ponto vermelho do sino some quando tudo está lido.',
+  'Notificações: no desktop o sino abre um painel e fica no estado aberto (fundo azul-100, borda azul, aria-expanded=true); no celular leva à tela /notificacoes com Voltar. Grupo sem item nunca mostra título. Notificação do sistema usa o ícone do tipo na cor do tipo, sem selinho. Não lida = fundo azul claro, texto forte e ponto azul. O ponto vermelho do sino some quando tudo está lido.',
   'Só tema claro, por enquanto.',
 ];
 
@@ -414,7 +414,7 @@ export default function Padrao() {
         <Provisorio>Faixa de provisório: marca telas que ainda vão mudar (como o feed).</Provisorio>
       </Secao>
 
-      <Secao id="ds-notificacoes" titulo="11b · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes; cada item tem avatar (ou ícone do sistema), ícone do tipo, texto, tempo e ponto de não lida, e abre o post ou a tela.">
+      <Secao id="ds-notificacoes" titulo="11b · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes (grupo sem item não mostra título; o painel mostra as 5 mais novas e Ver todas abre o resto). Notificação de pessoa: avatar + selinho do tipo. Notificação do sistema (Placar, pontos, prêmio): o ícone grande é o do tipo, na cor do tipo, sem selinho. Sino aberto: fundo azul-100, borda azul e aria-expanded=true enquanto o painel está aberto.">
         <ul className="linha linha--p">
           {Object.values(TIPOS_NOTIFICACAO).map((t) => (
             <li key={t.nome} className="selo selo--neutro">
@@ -422,6 +422,11 @@ export default function Padrao() {
             </li>
           ))}
         </ul>
+        <div className="linha">
+          <span className="rotulo rotulo--neutro">Sino fechado e aberto</span>
+          <button type="button" className="btn btn--icone sino__botao ds-sino" aria-label="Exemplo: sino fechado" aria-expanded="false"><Icone nome="sino" /></button>
+          <button type="button" className="btn btn--icone sino__botao ds-sino" aria-label="Exemplo: sino aberto" aria-expanded="true"><Icone nome="sino" /></button>
+        </div>
         <div className="ds-grade">
           <div className="card pilha">
             <div className="linha entre">

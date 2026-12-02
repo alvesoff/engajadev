@@ -268,3 +268,4 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .pilha > .btn--texto { align-self: flex-start; }
 /* Design System: amostra das marcas num tamanho menor */
 .ds-marca .marca-a:not(.marca-a--compacta), .ds-marca .marca-gigante { font-size: var(--t-entrada); }
+.ds-sino { display: inline-flex; } /* na /padrao o exemplo do sino aparece em qualquer largura */
