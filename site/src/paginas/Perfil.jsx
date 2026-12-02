@@ -48,7 +48,7 @@ export default function Perfil() {
   }
   const eu = !!p.eu;
   const posts = fase === 'vazio' ? [] : POSTS.filter((x) => x.autor === p.usuario);
-  const engajador = eu ? { lugar: 3, pts: 312 } : p.engajador;
+  const engajador = eu ? { lugar: EU.lugar, pts: EU.semana } : p.engajador;
   const criador = eu ? { lugar: 10, pts: 214 } : p.criador;
   const pontos = eu ? p.pontosTotais : p.pontos;
   const feitas = CONQUISTAS.slice(0, 9).map((c, i) => ({ ...c, feita: i < p.conquistas }));
