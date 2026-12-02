@@ -1,0 +1,122 @@
+// Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
+import { NavLink, Link, Outlet } from 'react-router-dom';
+import Icone from './Icone.jsx';
+import { Marca, Avatar, BotaoIcone } from './ui.jsx';
+import { useEstado } from '../estado.jsx';
+import { EU, formatar } from '../dados.js';
+
+export const ITENS_MENU = [
+  { para: '/feed', nome: 'Feed', icone: 'feed' },
+  { para: '/rankings', nome: 'Placar', icone: 'placar' },
+  { para: '/premios', nome: 'Prêmios', icone: 'premio' },
+  { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
+  { para: `/u/${EU.usuario}`, nome: 'Meu perfil', icone: 'perfil' },
+];
+
+const ITENS_BAIXO = [
+  { para: '/feed', nome: 'Feed', icone: 'feed' },
+  { para: '/rankings', nome: 'Placar', icone: 'placar' },
+  { para: '/postar', nome: 'Postar', icone: 'mais', classe: 'barra-baixo__postar' },
+  { para: '/premios', nome: 'Prêmios', icone: 'premio' },
+  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
+];
+
+export function Topo() {
+  const { saldo, avisar } = useEstado();
+  return (
+    <header className="topo">
+      <div className="conteiner topo__barra">
+        <Marca para="/feed" />
+        <nav className="menu" aria-label="Menu principal">
+          {ITENS_MENU.map((i) => (
+            <NavLink key={i.para} to={i.para}>
+              <Icone nome={i.icone} />
+              {i.nome}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="topo__direita">
+          <Link to="/carteira" className="saldo-chip" aria-label={`Seu saldo: ${formatar(saldo)} pontos, ${EU.lugar}º lugar. Abrir carteira`}>
+            <Icone nome="placar" classe="ic--p" />
+            <span>{formatar(saldo)} pts</span>
+            <span className="saldo-chip__lugar">· {EU.lugar}º lugar</span>
+          </Link>
+          <span className="sino">
+            <BotaoIcone icone="sino" rotulo="Notificações: 2 novas" onClick={() => avisar('Bia Ramos e Caio Mendes comentaram no seu post.')} />
+            <span className="sino__ponto" aria-hidden="true" />
+          </span>
+          <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label="Meu perfil">
+            <Avatar pessoa={{ ...EU, eu: true }} />
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function BarraBaixo() {
+  return (
+    <nav className="barra-baixo" aria-label="Menu principal">
+      <ul>
+        {ITENS_BAIXO.map((i) => (
+          <li key={i.para}>
+            <NavLink to={i.para} className={i.classe}>
+              <Icone nome={i.icone} />
+              {i.nome}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function Rodape() {
+  return (
+    <footer className="rodape">
+      <div className="conteiner">
+        <span>iniciativa independente · comunidade AceleraDev</span>
+        <span className="linha linha--p">
+          <Link to="/padrao" className="btn btn--texto">
+            Padrão visual
+          </Link>
+          <Link to="/entrar" className="btn btn--texto">
+            Sair
+          </Link>
+        </span>
+      </div>
+    </footer>
+  );
+}
+
+export function Avisos() {
+  const { avisos } = useEstado();
+  return (
+    <div className="avisos" role="status" aria-live="polite">
+      {avisos.map((a) => (
+        <div key={a.id} className="aviso">
+          <Icone nome={a.pts ? 'check' : 'info'} />
+          <span className="cresce">{a.texto}</span>
+          {a.pts && <span className="selo selo--pts">+{a.pts} pts</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default function Moldura() {
+  return (
+    <>
+      <a className="pular-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <Topo />
+      <main id="conteudo" className="com-barra" tabIndex={-1}>
+        <Outlet />
+        <Rodape />
+      </main>
+      <BarraBaixo />
+      <Avisos />
+    </>
+  );
+}

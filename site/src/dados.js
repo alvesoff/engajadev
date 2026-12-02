@@ -1,0 +1,133 @@
+// Dados de exemplo, todos fictícios e locais (o site não fala com backend).
+
+export const EU = {
+  usuario: 'anasouza',
+  nome: 'Ana Souza',
+  iniciais: 'AS',
+  cor: 'voce',
+  saldo: 980,
+  lugar: 3,
+  semana: 48,
+  hoje: 20,
+  cidade: 'Belo Horizonte, MG',
+  desde: 'out. 2026',
+  bio: 'Dev back-end. Escrevo sobre Node, filas e testes que não quebram a cada refatoração.',
+  stack: ['Node.js', 'TypeScript', 'PostgreSQL'],
+  github: 'anasouza-dev',
+  posts: 9,
+  pontosTotais: 4310,
+  topGeral: 5,
+  conquistas: 4,
+  limites: { curtidas: 8, curtidasMax: 20, comentarios: 4, comentariosMax: 10, posts: 2, postsMax: 5 },
+};
+
+export const PESSOAS = {
+  biaramos: { usuario: 'biaramos', nome: 'Bia Ramos', iniciais: 'BR', cor: 1, cidade: 'Recife, PE', desde: 'mar. 2026', bio: 'Dev front-end. Escrevo sobre monorepos, performance e React, sempre com os erros do caminho.', posts: 38, pontos: 12480, topGeral: 1, conquistas: 6, engajador: { lugar: 1, pts: 342 }, criador: { lugar: 2, pts: 884 } },
+  caiomendes: { usuario: 'caiomendes', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, topGeral: 2, conquistas: 5, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
+  dudaalves: { usuario: 'dudaalves', nome: 'Duda Alves', iniciais: 'DA', cor: 4, cidade: 'Salvador, BA', desde: 'mai. 2026', bio: 'Open source nas horas vagas, back-end no resto do tempo.', posts: 17, pontos: 7020, topGeral: 6, conquistas: 4, engajador: { lugar: 4, pts: 296 }, criador: { lugar: 1, pts: 920 } },
+  theolima: { usuario: 'theolima', nome: 'Theo Lima', iniciais: 'TL', cor: 3, cidade: 'Curitiba, PR', desde: 'jun. 2026', bio: 'Estudando algoritmos todo dia, um pouco por vez.', posts: 12, pontos: 5480, topGeral: 8, conquistas: 3, engajador: { lugar: 5, pts: 281 }, criador: { lugar: 6, pts: 402 } },
+  rafanunes: { usuario: 'rafanunes', nome: 'Rafa Nunes', iniciais: 'RN', cor: 2, cidade: 'Fortaleza, CE', desde: 'jun. 2026', bio: 'Acessibilidade e formulários que não dão raiva.', posts: 15, pontos: 6150, topGeral: 7, conquistas: 4, engajador: { lugar: 6, pts: 264 }, criador: { lugar: 3, pts: 701 } },
+  liatorres: { usuario: 'liatorres', nome: 'Lia Torres', iniciais: 'LT', cor: 3, cidade: 'São Paulo, SP', desde: 'jul. 2026', bio: 'VS Code, atalhos e produtividade sem frescura.', posts: 11, pontos: 4870, topGeral: 9, conquistas: 3, engajador: { lugar: 7, pts: 247 }, criador: { lugar: 5, pts: 455 } },
+  marcosvieira: { usuario: 'marcosvieira', nome: 'Marcos Vieira', iniciais: 'MV', cor: 5, cidade: 'Goiânia, GO', desde: 'ago. 2026', bio: 'Mobile com Flutter e Kotlin.', posts: 7, pontos: 3020, topGeral: 11, conquistas: 2, engajador: { lugar: 8, pts: 233 }, criador: { lugar: 8, pts: 310 } },
+  julianaprado: { usuario: 'julianaprado', nome: 'Juliana Prado', iniciais: 'JP', cor: 6, cidade: 'Florianópolis, SC', desde: 'set. 2026', bio: 'Dados, SQL e dashboards honestos.', posts: 6, pontos: 2650, topGeral: 12, conquistas: 2, engajador: { lugar: 9, pts: 219 }, criador: { lugar: 7, pts: 344 } },
+  pedrocosta: { usuario: 'pedrocosta', nome: 'Pedro Costa', iniciais: 'PC', cor: 4, cidade: 'Manaus, AM', desde: 'set. 2026', bio: 'DevOps aprendendo em público.', posts: 4, pontos: 1980, topGeral: 14, conquistas: 1, engajador: { lugar: 10, pts: 204 }, criador: { lugar: 9, pts: 260 } },
+};
+
+export const PLATAFORMAS = {
+  linkedin: { nome: 'LinkedIn', sigla: 'in', classe: '', dominio: 'linkedin.com' },
+  instagram: { nome: 'Instagram', sigla: 'IG', classe: 'plataforma__logo--rosa', dominio: 'instagram.com' },
+  devto: { nome: 'Dev.to', sigla: 'DEV', classe: 'plataforma__logo--escuro', dominio: 'dev.to' },
+  x: { nome: 'X', sigla: 'X', classe: 'plataforma__logo--escuro', dominio: 'x.com' },
+};
+
+export const POSTS = [
+  { id: 'build-monorepo', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 2 h', titulo: 'Como cortei 40% do tempo de build do monorepo', resumo: 'Cache remoto, builds incrementais e um pipeline enxuto, com os erros do caminho. Em três semanas o build caiu de 14 para 8 minutos.', url: 'linkedin.com/posts/biaramos/build-monorepo', curtidas: 48, comentarios: 12 },
+  { id: 'open-source-sem-medo', autor: 'dudaalves', plataforma: 'linkedin', quando: 'ontem', titulo: 'Primeira contribuição open source, sem medo', resumo: 'Como escolher uma issue, falar com quem mantém o projeto e ter o PR aceito.', url: 'linkedin.com/posts/dudaalves/open-source', curtidas: 33, comentarios: 15 },
+  { id: 'atalhos-vscode', autor: 'liatorres', plataforma: 'instagram', quando: 'há 8 h', titulo: '7 atalhos do VS Code que uso todo dia', resumo: 'Do multicursor ao terminal dividido: os atalhos que mais me pouparam tempo.', url: 'instagram.com/p/atalhos-vscode', curtidas: 77, comentarios: 18 },
+  { id: 'testes-contrato-node', autor: 'caiomendes', plataforma: 'devto', quando: 'há 5 h', titulo: 'Testes de contrato na prática com Node', resumo: 'Pact, um provedor e dois consumidores: o que mudou no nosso deploy.', url: 'dev.to/caiomendes/testes-de-contrato', curtidas: 29, comentarios: 9 },
+  { id: 'formularios-acessiveis', autor: 'rafanunes', plataforma: 'linkedin', quando: 'há 5 h', titulo: 'Acessibilidade em formulários: o básico que falta', resumo: 'Rótulos, foco visível e mensagens de erro que ajudam de verdade.', url: 'linkedin.com/posts/rafanunes/formularios', curtidas: 41, comentarios: 11 },
+  { id: 'estudos-algoritmos', autor: 'theolima', plataforma: 'x', quando: 'há 6 h', titulo: 'Como organizo meus estudos de algoritmos', resumo: 'Uma rotina curta por dia rende mais que maratonas no fim de semana.', url: 'x.com/theolima/status/1862', curtidas: 22, comentarios: 6 },
+  { id: 'filas-sem-dor', autor: 'anasouza', plataforma: 'devto', quando: 'há 1 dia', titulo: 'Filas no Node sem dor de cabeça', resumo: 'BullMQ, tentativas com espera crescente e o que monitorar em produção.', url: 'dev.to/anasouza/filas-sem-dor', curtidas: 19, comentarios: 4 },
+  { id: 'turborepo-ou-nx', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 3 dias', titulo: 'Turborepo ou Nx? O que aprendi migrando dois times', resumo: 'Os critérios que usamos, o que deu errado na primeira tentativa e o que faríamos diferente.', url: 'linkedin.com/posts/biaramos/turborepo-nx', curtidas: 61, comentarios: 19 },
+  { id: 'testes-afetados-ci', autor: 'biaramos', plataforma: 'devto', quando: 'há 1 semana', titulo: 'Rode só os testes afetados no CI', resumo: 'Um passo a passo para cortar a fila de testes sem perder a confiança no merge.', url: 'dev.to/biaramos/testes-afetados', curtidas: 37, comentarios: 9 },
+  { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
+];
+
+export const COMENTARIOS = {
+  'build-monorepo': [
+    { autor: 'rafanunes', quando: 'há 5 min', texto: 'Passei pelo mesmo erro de cache invalidado a cada commit. O seu passo a passo resolveu aqui.' },
+    { autor: 'theolima', quando: 'há 18 min', texto: 'Quanto do ganho veio do cache e quanto veio de enxugar o pipeline? Daria um ótimo segundo post.' },
+    { autor: 'caiomendes', quando: 'há 40 min', texto: 'Vou testar o cache remoto no nosso CI amanhã. Valeu por mostrar os números.' },
+  ],
+};
+
+export const RANKING = {
+  semana: {
+    engajador: ['biaramos', 'caiomendes', 'eu', 'dudaalves', 'theolima', 'rafanunes', 'liatorres', 'marcosvieira', 'julianaprado', 'pedrocosta'],
+    criador: ['dudaalves', 'biaramos', 'rafanunes', 'caiomendes', 'liatorres', 'theolima', 'julianaprado', 'marcosvieira', 'pedrocosta', 'eu'],
+  },
+};
+
+export const PONTOS_SEMANA = {
+  engajador: { biaramos: 342, caiomendes: 330, eu: 312, dudaalves: 296, theolima: 281, rafanunes: 264, liatorres: 247, marcosvieira: 233, julianaprado: 219, pedrocosta: 204 },
+  criador: { dudaalves: 920, biaramos: 884, rafanunes: 701, caiomendes: 610, liatorres: 455, theolima: 402, julianaprado: 344, marcosvieira: 310, pedrocosta: 260, eu: 214 },
+};
+
+export const VARIACAO = { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 };
+export const ACOES_SEMANA = { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] };
+
+export const PREMIOS = [
+  { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650, icone: 'caneca', selo: 'Poucas unidades' },
+  { id: 'camiseta', tipo: 'Brindes', nome: 'Camiseta EngajaDev', descricao: 'Algodão, do P ao GG, com a marca no peito.', pts: 1200, icone: 'camiseta' },
+  { id: 'adesivos', tipo: 'Brindes', nome: 'Kit de adesivos', descricao: 'Oito adesivos de vinil para o notebook.', pts: 300, icone: 'adesivo' },
+  { id: 'mentoria', tipo: 'Experiências', nome: 'Mentoria de 30 min', descricao: 'Conversa com uma dev sênior da comunidade.', pts: 900, icone: 'video' },
+  { id: 'destaque', tipo: 'Destaques', nome: 'Post em destaque por 24 h', descricao: 'Seu post fixado no topo do feed por um dia.', pts: 500, icone: 'raio' },
+  { id: 'curso', tipo: 'Cursos', nome: 'Curso de testes automatizados', descricao: 'Acesso de um ano a um curso parceiro, com certificado.', pts: 1100, icone: 'livro' },
+  { id: 'portfolio', tipo: 'Experiências', nome: 'Revisão de portfólio', descricao: 'Uma pessoa da comunidade revisa seu GitHub e currículo.', pts: 800, icone: 'perfil' },
+  { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400, icone: 'moletom' },
+];
+
+export const RESGATES = [
+  { premio: 'caneca', pts: 650, status: 'Em separação' },
+  { premio: 'mentoria', pts: 900, status: 'Agendada' },
+];
+
+export const EXTRATO = [
+  { dia: 'Hoje · ter, 1 dez', total: 20, itens: [
+    { tipo: 'comentario', texto: 'Comentou em “Como cortei 40% do tempo de build do monorepo”', meta: 'Post de Bia Ramos · 14:32', pts: 3 },
+    { tipo: 'curtida', texto: 'Curtiu “Como cortei 40% do tempo de build do monorepo”', meta: 'Post de Bia Ramos · 14:30', pts: 1 },
+    { tipo: 'post', texto: 'Publicou “Filas no Node sem dor de cabeça”', meta: 'Dev.to · 09:12', pts: 10 },
+    { tipo: 'comentario', texto: 'Comentou em “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 08:48', pts: 3 },
+    { tipo: 'comentario', texto: 'Comentou em “Testes de contrato na prática com Node”', meta: 'Post de Caio Mendes · 08:20', pts: 3 },
+  ] },
+  { dia: 'Ontem · seg, 30 nov', total: 28, itens: [
+    { tipo: 'comentario', texto: 'Comentou em “Feature flags sem dívida técnica”', meta: 'Post de Theo Lima · 18:20', pts: 3 },
+    { tipo: 'curtida', texto: 'Curtiu “SQL que não mente: dashboards honestos”', meta: 'Post de Juliana Prado · 17:02', pts: 1 },
+    { tipo: 'post', texto: 'Publicou “Como revisar PR sem travar o time”', meta: 'LinkedIn · 10:15', pts: 10 },
+  ] },
+];
+
+export const CONQUISTAS = [
+  { nome: 'Primeiro link', icone: 'link', feita: true },
+  { nome: 'Comentarista', icone: 'comentario', feita: true },
+  { nome: '10 conversas', icone: 'atividade', feita: true },
+  { nome: 'Top 10 da semana', icone: 'placar', feita: true },
+  { nome: '100 curtidas', icone: 'coracao', feita: true },
+  { nome: 'Pódio', icone: 'coroa', feita: true },
+  { nome: '50 posts', icone: 'grade', feita: false },
+  { nome: 'Mentora', icone: 'video', feita: false },
+  { nome: '1 ano de casa', icone: 'calendario', feita: false },
+];
+
+export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Go', 'PostgreSQL', 'Docker', 'Flutter', 'DevOps', 'Dados'];
+
+export function pessoa(usuario) {
+  if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
+  return PESSOAS[usuario];
+}
+
+export function post(id) {
+  return POSTS.find((p) => p.id === id);
+}
+
+export const formatar = (n) => n.toLocaleString('pt-BR');
