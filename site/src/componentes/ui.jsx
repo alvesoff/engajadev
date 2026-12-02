@@ -350,7 +350,7 @@ export function Provisorio({ children }) {
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
-function useCamada(aberta, onFechar, ref) {
+export function useCamada(aberta, onFechar, ref) {
   useEffect(() => {
     if (!aberta) return undefined;
     const anterior = document.activeElement;

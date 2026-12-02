@@ -149,3 +149,47 @@ describe('Navegação e padrão', () => {
     expect(await screen.findByText(/nenhum post por aqui ainda/i)).toBeTruthy();
   });
 });
+
+describe('Notificações e avisos', () => {
+  it('o sino abre o painel de notificações e não gera aviso', async () => {
+    abrir('/carteira');
+    const sino = screen.getByRole('button', { name: /notificações: 3 novas/i });
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(sino);
+      if (i < 2) fireEvent.keyDown(document, { key: 'Escape' });
+    }
+    const painel = screen.getByRole('dialog', { name: /notificações/i });
+    expect((await within(painel).findAllByText(/comentou no seu post/i, {}, ESPERA)).length).toBe(2);
+    expect(within(painel).getByText('Hoje')).toBeTruthy();
+    expect(document.querySelectorAll('.aviso')).toHaveLength(0);
+  });
+
+  it('no celular o sino leva à tela de notificações, e marcar todas apaga o ponto do sino', async () => {
+    abrir('/feed');
+    fireEvent.click(screen.getByRole('link', { name: /notificações: 3 novas/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /notificações/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /voltar/i })).toBeTruthy();
+    expect(document.querySelector('.sino__ponto')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /marcar todas como lidas/i }));
+    expect(document.querySelector('.sino__ponto')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^notificações$/i }).length).toBeGreaterThan(0);
+  });
+
+  it('nenhum aviso se repete: no máximo 1 por vez', async () => {
+    abrir('/feed');
+    await screen.findAllByRole('article', {}, ESPERA);
+    const curtir = screen.getAllByRole('button', { name: /^curtir,/i });
+    fireEvent.click(curtir[0]);
+    fireEvent.click(curtir[1]);
+    fireEvent.click(curtir[2]);
+    expect(document.querySelectorAll('.aviso')).toHaveLength(1);
+  });
+
+  it('mostra os estados da tela de notificações pelo endereço', async () => {
+    abrir('/notificacoes?estado=vazio');
+    expect(await screen.findByText(/nenhuma notificação por aqui/i)).toBeTruthy();
+    cleanup();
+    abrir('/notificacoes?estado=erro');
+    expect(await screen.findByText(/não deu para carregar as notificações/i)).toBeTruthy();
+  });
+});
