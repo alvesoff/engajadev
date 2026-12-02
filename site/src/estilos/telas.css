@@ -42,6 +42,10 @@
 .entrada__topo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-4); }
 .entrada__topo-direita { display: flex; align-items: center; gap: var(--e-3); }
 .entrada__topo-direita .apoio { color: var(--azul-100); }
+/* Login com a Marca A: no celular a marca fica menor e centralizada no topo (o "Criar conta" está no card). */
+.entrada--marca-a .entrada__topo { flex-direction: column; justify-content: center; padding-top: var(--e-6); padding-bottom: var(--e-6); }
+.entrada--marca-a .entrada__marca-celular { display: flex; flex-direction: column; align-items: center; gap: var(--e-3); }
+.entrada--marca-a .entrada__topo-direita { display: none; }
 .entrada__grade { position: relative; z-index: 1; display: grid; gap: var(--e-6); padding: 0 var(--e-4) var(--e-8); grid-template-columns: minmax(0, 1fr); flex: 1; }
 .entrada__painel { display: none; }
 .entrada__centro { order: 1; }
@@ -61,6 +65,9 @@
 @media (--bp-desktop) {
   .entrada__azul { inset: 0 auto 0 0; width: 40%; height: auto; }
   .entrada__marca-celular { visibility: hidden; }
+  .entrada--marca-a .entrada__topo { flex-direction: row; justify-content: space-between; padding-top: var(--e-6); }
+  .entrada--marca-a .entrada__marca-celular { display: none; }
+  .entrada--marca-a .entrada__topo-direita { display: flex; margin-left: auto; }
   .entrada__topo-direita .apoio { color: var(--texto-2); }
   .entrada__grade { grid-template-columns: minmax(0, 1fr) var(--largura-form) minmax(0, 1fr); gap: var(--e-10); padding: 0 var(--e-10) var(--e-10); align-items: center; }
   .entrada__painel { display: flex; flex-direction: column; justify-content: space-between; gap: var(--e-10); align-self: stretch; padding-bottom: var(--e-6); }
@@ -259,3 +266,5 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .legenda.linha { flex-wrap: nowrap; align-items: flex-start; }
 @media (--bp-desktop) { .barra-feed .chips { flex-wrap: wrap; } }
 .pilha > .btn--texto { align-self: flex-start; }
+/* Design System: amostra das marcas num tamanho menor */
+.ds-marca .marca-a:not(.marca-a--compacta), .ds-marca .marca-gigante { font-size: var(--t-entrada); }

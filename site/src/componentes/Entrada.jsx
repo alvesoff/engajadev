@@ -1,6 +1,6 @@
 // Arranjo das telas de entrada (Login e Cadastro): painel azul da marca à esquerda, card no meio, texto à direita.
 import { Link } from 'react-router-dom';
-import { Marca, MarcaGigante, Avatar, Selo } from './ui.jsx';
+import { Marca, MarcaGigante, MarcaA, Avatar, Selo } from './ui.jsx';
 import { PESSOAS, EU } from '../dados.js';
 
 export function PlacarMini() {
@@ -26,16 +26,25 @@ export function PlacarMini() {
   );
 }
 
-export default function Entrada({ painel, topoDireita, lateral, children }) {
+// marca: 'b' = Pulso V1 (padrão, Cadastro); 'a' = Marca A, só na Login.
+export default function Entrada({ painel, topoDireita, lateral, children, marca = 'b' }) {
+  const a = marca === 'a';
   return (
-    <div className="entrada">
+    <div className={`entrada ${a ? 'entrada--marca-a' : ''}`.trim()}>
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
       <div className="entrada__azul" aria-hidden="true" />
       <header className="entrada__topo">
         <div className="entrada__marca-celular">
-          <Marca clara para="/entrar" />
+          {a ? (
+            <>
+              <Selo tipo="vidro">● COMUNIDADE DEV</Selo>
+              <MarcaA compacta />
+            </>
+          ) : (
+            <Marca clara para="/entrar" />
+          )}
         </div>
         <div className="entrada__topo-direita">{topoDireita}</div>
       </header>
@@ -43,7 +52,7 @@ export default function Entrada({ painel, topoDireita, lateral, children }) {
         <div className="entrada__painel">
           <div className="entrada__marca">
             <Selo tipo="vidro">● COMUNIDADE DEV</Selo>
-            <MarcaGigante />
+            {a ? <MarcaA /> : <MarcaGigante />}
           </div>
           {painel}
         </div>
