@@ -339,3 +339,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .placar-tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
 .linha-ranking .legenda.so-celular { display: block; }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
+/* /padrao · estados dos botões: 4 colunas com rótulo (Normal, Hover, Desabilitado, Carregando) */
+.ds-estados-botao { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); overflow-x: auto; }
+.ds-estados-botao__linha { display: grid; grid-template-columns: repeat(4, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }

@@ -8,6 +8,7 @@ export const EU = {
   saldo: 980,
   lugar: 3,
   semana: 312,
+  criadorSemana: 214,
   hoje: 20,
   cidade: 'Belo Horizonte, MG',
   desde: 'out. 2026',
@@ -68,10 +69,9 @@ export const RANKING = {
   },
 };
 
-export const PONTOS_SEMANA = {
-  engajador: { biaramos: 342, caiomendes: 330, eu: 312, dudaalves: 296, theolima: 281, rafanunes: 264, liatorres: 247, marcosvieira: 233, julianaprado: 219, pedrocosta: 204 },
-  criador: { dudaalves: 920, biaramos: 884, rafanunes: 701, caiomendes: 610, liatorres: 455, theolima: 402, julianaprado: 344, marcosvieira: 310, pedrocosta: 260, eu: 214 },
-};
+// Pontos da semana por placar: lidos de PESSOAS e EU (fonte única; nenhum número repetido à mão).
+const pontosDe = (tipo, meus) => ({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
+export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), criador: pontosDe('criador', EU.criadorSemana) };
 
 export const VARIACAO = { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 };
 export const ACOES_SEMANA = { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] };

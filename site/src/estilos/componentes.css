@@ -59,20 +59,20 @@
 /* --- Botões: primário, secundário e texto (os da Login) --- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: nowrap; transition: background var(--rapido), box-shadow var(--rapido); }
 .btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-subtitulo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
-.btn--primario:hover { background: var(--azul-600); }
+.btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--azul-600); }
 /* Secundário = contorno: nunca compete com o primário. */
 .btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
-.btn--secundario:hover { background: var(--azul-50); border-color: var(--azul-700); }
+.btn--secundario:hover, .btn--secundario.btn--mostra-hover { background: var(--azul-50); border-color: var(--azul-700); }
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte-mono); font-size: var(--t-botao-sec); font-weight: var(--p-forte); letter-spacing: var(--ls-botao); text-transform: uppercase; }
-.btn--escuro:hover { background: var(--azul-900); }
+.btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
 .btn--texto-claro { color: var(--azul-100); }
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }
 .btn--texto[disabled] { background: none; }
 .btn--icone { min-width: var(--toque); min-height: var(--toque); padding: 0; border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda); color: var(--texto); }
-.btn--icone:hover { border-color: var(--borda-campo); }
+.btn--icone:hover, .btn--icone.btn--mostra-hover { border-color: var(--borda-campo); }
 .giro { width: var(--giro); height: var(--giro); border: var(--linha-forte) solid currentColor; border-right-color: transparent; border-radius: var(--r-total); animation: giro .8s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 
@@ -282,3 +282,5 @@
   .gaveta--folha .gaveta__cabeca { flex-direction: row-reverse; border-bottom: 0; }
 }
 @keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
+
+.btn--texto:disabled { text-decoration: none; color: var(--texto-2); }

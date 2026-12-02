@@ -17,10 +17,10 @@ const FILTROS = [
 
 export function TopDaSemana() {
   const { semana } = useEstado();
-  const segundo = 330;
+  const segundo = PESSOAS.caiomendes.engajador.pts;
   const linhas = [
-    { p: PESSOAS.biaramos, pts: 342 },
-    { p: PESSOAS.caiomendes, pts: 330 },
+    { p: PESSOAS.biaramos, pts: PESSOAS.biaramos.engajador.pts },
+    { p: PESSOAS.caiomendes, pts: segundo },
     { p: { ...EU, eu: true, nome: 'Você' }, pts: semana },
   ];
   return (
