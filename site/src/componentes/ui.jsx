@@ -1,0 +1,412 @@
+// Componentes do Design System. Todas as telas montam a interface só com estes blocos.
+import { useEffect, useRef, useId } from 'react';
+import { Link } from 'react-router-dom';
+import Icone from './Icone.jsx';
+import { PLATAFORMAS, formatar } from '../dados.js';
+
+/* ---------- Marca Pulso V1 ---------- */
+export function IconeMarca() {
+  return (
+    <svg className="marca__icone" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect className="marca__quadro" x="1" y="1" width="30" height="30" rx="8" />
+      <path className="marca__pulso" d="M7 21l5-6 4 4 7-8M18 11h5v5" />
+    </svg>
+  );
+}
+
+export function Marca({ clara = false, para = '/' }) {
+  return (
+    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label="EngajaDev, ir para o feed">
+      <IconeMarca />
+      <span className="marca__texto" aria-hidden="true">
+        <span className="marca__engaja">Engaja</span>
+        <span className="marca__dev">Dev</span>
+      </span>
+    </Link>
+  );
+}
+
+export function MarcaGigante() {
+  return (
+    <p className="marca-gigante" aria-label="EngajaDev">
+      <span aria-hidden="true">Engaja</span>
+      <span className="marca__dev" aria-hidden="true">
+        Dev <IconeMarca />
+      </span>
+    </p>
+  );
+}
+
+/* ---------- Botão ---------- */
+// tipo: 'primario' (uma ação principal por área), 'secundario' (ação de apoio), 'texto' (link ou ação leve)
+export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', ...resto }) {
+  const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
+  const miolo = (
+    <>
+      {carregando ? <span className="giro" aria-hidden="true" /> : icone && <Icone nome={icone} />}
+      <span>{children}</span>
+      {!carregando && iconeFim && <Icone nome={iconeFim} />}
+    </>
+  );
+  if (para) {
+    return (
+      <Link to={para} className={cls} {...resto}>
+        {miolo}
+      </Link>
+    );
+  }
+  return (
+    <button type="button" className={cls} aria-busy={carregando || undefined} {...resto}>
+      {miolo}
+    </button>
+  );
+}
+
+export function BotaoIcone({ icone, rotulo, ...resto }) {
+  return (
+    <button type="button" className="btn btn--icone" aria-label={rotulo} title={rotulo} {...resto}>
+      <Icone nome={icone} />
+    </button>
+  );
+}
+
+/* ---------- Campo ---------- */
+export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, multilinha = false, id, ...resto }) {
+  const gerado = useId();
+  const idCampo = id || gerado;
+  const idAjuda = `${idCampo}-ajuda`;
+  const mensagem = erro || ajuda;
+  const Elemento = multilinha ? 'textarea' : 'input';
+  return (
+    <div className={`campo ${erro ? 'campo--erro' : ''} ${ok && !erro ? 'campo--ok' : ''}`}>
+      <label className="campo__rotulo" htmlFor={idCampo}>
+        <span>{rotulo}</span>
+        {contador && <span className="campo__contador">{contador}</span>}
+      </label>
+      <div className="campo__caixa">
+        {icone && <Icone nome={icone} />}
+        <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-describedby={mensagem ? idAjuda : undefined} {...resto} />
+        {acao}
+      </div>
+      {mensagem && (
+        <p className="campo__ajuda" id={idAjuda} role={erro ? 'alert' : undefined}>
+          <Icone nome={erro ? 'alerta' : ok ? 'check' : 'info'} classe="ic--p" />
+          <span>{mensagem}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Selos ---------- */
+export function Selo({ tipo = 'neutro', icone, children }) {
+  return (
+    <span className={`selo selo--${tipo}`}>
+      {icone && <Icone nome={icone} classe="ic--p" />}
+      {children}
+    </span>
+  );
+}
+
+export function Pontos({ valor }) {
+  return <span className="selo selo--pts">+{valor}</span>;
+}
+
+export function Plataforma({ id }) {
+  const p = PLATAFORMAS[id];
+  return (
+    <span className="plataforma">
+      <span className={`plataforma__logo ${p.classe}`} aria-hidden="true">{p.sigla}</span>
+      {p.nome}
+    </span>
+  );
+}
+
+/* ---------- Avatar e pessoa ---------- */
+export function Avatar({ pessoa, tamanho = '' }) {
+  const cor = pessoa.eu || pessoa.cor === 'voce' ? 'avatar--voce' : `avatar--c${pessoa.cor}`;
+  return (
+    <span className={`avatar ${cor} ${tamanho ? `avatar--${tamanho}` : ''}`} aria-hidden="true">
+      {pessoa.iniciais}
+    </span>
+  );
+}
+
+export function Pessoa({ pessoa, meta, tamanho, link = true }) {
+  const conteudo = (
+    <>
+      <Avatar pessoa={pessoa} tamanho={tamanho} />
+      <span className="pilha pilha--junta pilha--p cresce">
+        <span className="pessoa__nome">{pessoa.eu ? `${pessoa.nome} (você)` : pessoa.nome}</span>
+        {meta && <span className="pessoa__meta">{meta}</span>}
+      </span>
+    </>
+  );
+  if (!link) return <span className="pessoa">{conteudo}</span>;
+  return (
+    <Link className="pessoa" to={`/u/${pessoa.usuario}`}>
+      {conteudo}
+    </Link>
+  );
+}
+
+/* ---------- Progresso ---------- */
+export function Progresso({ valor, max, rotulo, variante = '' }) {
+  const pct = Math.max(0, Math.min(100, Math.round((valor / max) * 100)));
+  return (
+    <div className={`progresso ${variante ? `progresso--${variante}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor} aria-label={rotulo}>
+      <div className="progresso__valor" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/* ---------- Ações de pontos ---------- */
+export function AcaoCurtir({ total, curtido, onClick, espera }) {
+  if (espera) {
+    return (
+      <span className="acao-pts" aria-disabled="true">
+        <Icone nome="relogio" /> Curtir em {espera} s
+      </span>
+    );
+  }
+  return (
+    <button type="button" className="acao-pts" aria-pressed={curtido} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${total} curtidas, vale 1 ponto`}>
+      <Icone nome="coracao" />
+      <span className="num">{formatar(total)}</span>
+      <Pontos valor={1} />
+    </button>
+  );
+}
+
+export function AcaoComentar({ total, onClick }) {
+  return (
+    <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${total} comentários, vale 3 pontos`}>
+      <Icone nome="comentario" />
+      <span>{formatar(total)}</span>
+      <Pontos valor={3} />
+    </button>
+  );
+}
+
+/* ---------- Escolhas: chips, segmentado, abas ---------- */
+export function Chips({ opcoes, valor, onChange, rotulo }) {
+  return (
+    <div className="chips" role="group" aria-label={rotulo}>
+      {opcoes.map((o) => (
+        <button key={o.valor} type="button" className="chip" aria-pressed={valor === o.valor} onClick={() => onChange(o.valor)}>
+          {o.icone}
+          {o.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Segmentado({ opcoes, valor, onChange, rotulo, bloco = false }) {
+  return (
+    <div className={`segmentado ${bloco ? 'segmentado--bloco' : ''}`} role="group" aria-label={rotulo}>
+      {opcoes.map((o) => (
+        <button key={o.valor} type="button" aria-pressed={valor === o.valor} onClick={() => onChange(o.valor)}>
+          {o.icone && <Icone nome={o.icone} />}
+          {o.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
+  const refs = useRef([]);
+  const mover = (e, i) => {
+    let novo = null;
+    if (e.key === 'ArrowRight') novo = (i + 1) % abas.length;
+    if (e.key === 'ArrowLeft') novo = (i - 1 + abas.length) % abas.length;
+    if (novo !== null) {
+      e.preventDefault();
+      onChange(abas[novo].valor);
+      refs.current[novo]?.focus();
+    }
+  };
+  return (
+    <div className="abas" role="tablist" aria-label={rotulo}>
+      {abas.map((a, i) => (
+        <button
+          key={a.valor}
+          ref={(el) => (refs.current[i] = el)}
+          type="button"
+          role="tab"
+          id={`${idBase}-aba-${a.valor}`}
+          aria-controls={`${idBase}-painel`}
+          aria-selected={ativa === a.valor}
+          tabIndex={ativa === a.valor ? 0 : -1}
+          onClick={() => onChange(a.valor)}
+          onKeyDown={(e) => mover(e, i)}
+        >
+          {a.icone && <Icone nome={a.icone} />}
+          {a.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Estados ---------- */
+export function Esqueleto({ linhas = 3, bloco = false }) {
+  return (
+    <div className="pilha" aria-hidden="true">
+      {bloco && <div className="esqueleto esqueleto--bloco" />}
+      <div className="esqueleto esqueleto--titulo" />
+      {Array.from({ length: linhas }, (_, i) => (
+        <div key={i} className="esqueleto esqueleto--linha" style={{ width: `${90 - i * 15}%` }} />
+      ))}
+    </div>
+  );
+}
+
+export function Carregando({ texto = 'Carregando', blocos = 3 }) {
+  return (
+    <div className="pilha" role="status" aria-live="polite">
+      <span className="sr-only">{texto}…</span>
+      {Array.from({ length: blocos }, (_, i) => (
+        <div key={i} className="card">
+          <Esqueleto />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Vazio({ icone = 'info', titulo, texto, acao }) {
+  return (
+    <div className="estado">
+      <span className="estado__icone">
+        <Icone nome={icone} classe="ic--g" />
+      </span>
+      <h2 className="subtitulo">{titulo}</h2>
+      <p className="estado__texto">{texto}</p>
+      {acao}
+    </div>
+  );
+}
+
+export function Erro({ titulo = 'Não deu para carregar', texto = 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar }) {
+  return (
+    <div className="estado estado--erro" role="alert">
+      <span className="estado__icone">
+        <Icone nome="alerta" classe="ic--g" />
+      </span>
+      <h2 className="subtitulo">{titulo}</h2>
+      <p className="estado__texto">{texto}</p>
+      {onTentar && (
+        <Botao tipo="secundario" icone="recarregar" onClick={onTentar}>
+          Tentar de novo
+        </Botao>
+      )}
+    </div>
+  );
+}
+
+export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
+  const padrao = { info: 'info', ok: 'check', aviso: 'relogio', erro: 'alerta' }[tipo];
+  return (
+    <div className={`alerta alerta--${tipo} ${classe}`}>
+      <Icone nome={icone || padrao} />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function Provisorio({ children }) {
+  return (
+    <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
+      {children}
+    </Alerta>
+  );
+}
+
+/* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
+function useCamada(aberta, onFechar, ref) {
+  useEffect(() => {
+    if (!aberta) return undefined;
+    const anterior = document.activeElement;
+    const el = ref.current;
+    const focaveis = () => el.querySelectorAll('a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex="-1"])');
+    (el.querySelector('[data-foco-inicial]') || focaveis()[0])?.focus();
+    const tecla = (e) => {
+      if (e.key === 'Escape') onFechar();
+      if (e.key === 'Tab') {
+        const lista = [...focaveis()];
+        if (!lista.length) return;
+        const primeiro = lista[0];
+        const ultimo = lista[lista.length - 1];
+        if (e.shiftKey && document.activeElement === primeiro) {
+          e.preventDefault();
+          ultimo.focus();
+        } else if (!e.shiftKey && document.activeElement === ultimo) {
+          e.preventDefault();
+          primeiro.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', tecla);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      document.body.style.overflow = overflow;
+      anterior?.focus?.();
+    };
+  }, [aberta, onFechar, ref]);
+}
+
+export function Gaveta({ titulo, onFechar, cabeca, pe, children }) {
+  const ref = useRef(null);
+  useCamada(true, onFechar, ref);
+  return (
+    <>
+      <div className="veu" onClick={onFechar} aria-hidden="true" />
+      <aside className="gaveta" role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
+        <div className="gaveta__cabeca">
+          <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} data-foco-inicial />
+          {cabeca}
+        </div>
+        <div className="gaveta__corpo">{children}</div>
+        {pe && <div className="gaveta__pe">{pe}</div>}
+      </aside>
+    </>
+  );
+}
+
+export function Modal({ titulo, onFechar, children }) {
+  const ref = useRef(null);
+  const idTitulo = useId();
+  useCamada(true, onFechar, ref);
+  return (
+    <>
+      <div className="veu" onClick={onFechar} aria-hidden="true" />
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref}>
+        <div className="linha entre modal__cabeca">
+          <h2 className="subtitulo" id={idTitulo}>
+            {titulo}
+          </h2>
+          <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} />
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/* ---------- Cabeçalho de página: UM título por tela ---------- */
+export function CabecalhoPagina({ rotulo, titulo, apoio, acoes }) {
+  return (
+    <header className="cabecalho-pagina">
+      <div className="pilha pilha--p">
+        {rotulo && <p className="rotulo">{rotulo}</p>}
+        <h1 className="titulo">{titulo}</h1>
+        {apoio && <p className="apoio">{apoio}</p>}
+      </div>
+      {acoes && <div className="cabecalho-pagina__acoes">{acoes}</div>}
+    </header>
+  );
+}
