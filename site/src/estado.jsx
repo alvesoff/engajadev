@@ -1,7 +1,7 @@
 // Estado local do site de demonstração: saldo, curtidas, limites e avisos (toast).
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EU, POSTS } from './dados.js';
+import { EU, POSTS, NOTIFICACOES } from './dados.js';
 
 const Contexto = createContext(null);
 
@@ -21,12 +21,22 @@ export function ProvedorEstado({ children }) {
   const [avisos, setAvisos] = useState([]);
   const seq = useRef(0);
 
+  // Aviso (toast): NO MÁXIMO 1 por vez. Um aviso novo troca o anterior; nunca empilha.
+  const timer = useRef(null);
   const avisar = useCallback((texto, pts) => {
     seq.current += 1;
     const id = seq.current;
-    setAvisos((a) => [...a, { id, texto, pts }]);
-    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), 3200);
+    setAvisos([{ id, texto, pts }]);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAvisos([]), 3200);
   }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Notificações do sino.
+  const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
+  const naoLidas = notificacoes.filter((n) => !n.lida).length;
+  const marcarLida = useCallback((id) => setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n))), []);
+  const marcarTodas = useCallback(() => setNotificacoes((l) => l.map((n) => ({ ...n, lida: true }))), []);
 
   const curtir = useCallback(
     (id) => {
@@ -72,8 +82,8 @@ export function ProvedorEstado({ children }) {
   }, [ganhou]);
 
   const valor = useMemo(
-    () => ({ saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
-    [saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

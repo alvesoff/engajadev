@@ -8,6 +8,7 @@ import PostPagina from './paginas/PostPagina.jsx';
 import Postar from './paginas/Postar.jsx';
 import Perfil from './paginas/Perfil.jsx';
 import Rankings from './paginas/Rankings.jsx';
+import Notificacoes from './paginas/Notificacoes.jsx';
 import Premios from './paginas/Premios.jsx';
 import Carteira from './paginas/Carteira.jsx';
 import Padrao from './paginas/Padrao.jsx';
@@ -19,6 +20,7 @@ const TITULOS = {
   '/feed': 'Feed',
   '/postar': 'Postar link',
   '/placar': 'Placar',
+  '/notificacoes': 'Notificações',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
   '/padrao': 'Padrão visual',
@@ -50,6 +52,7 @@ export default function App() {
           <Route path="/postar" element={<Postar />} />
           <Route path="/u/:usuario" element={<Perfil />} />
           <Route path="/placar" element={<Rankings />} />
+          <Route path="/notificacoes" element={<Notificacoes />} />
         <Route path="/rankings" element={<Navigate to="/placar" replace />} />
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />

@@ -131,3 +131,14 @@ export function post(id) {
 }
 
 export const formatar = (n) => n.toLocaleString('pt-BR');
+
+// Notificações (sino). tipo: comentario | curtida | pontos | placar | premio. grupo: Hoje | Ontem | Antes.
+export const NOTIFICACOES = [
+  { id: 'n1', tipo: 'comentario', quem: 'biaramos', texto: 'comentou no seu post “Filas no Node sem dor de cabeça”', quando: 'há 5 min', grupo: 'Hoje', lida: false, para: '/p/filas-sem-dor' },
+  { id: 'n2', tipo: 'comentario', quem: 'caiomendes', texto: 'comentou no seu post “Filas no Node sem dor de cabeça”', quando: 'há 20 min', grupo: 'Hoje', lida: false, para: '/p/filas-sem-dor' },
+  { id: 'n3', tipo: 'placar', quem: null, texto: 'Você subiu 2 posições e está em 3º no Placar da semana', quando: 'há 2 h', grupo: 'Hoje', lida: false, para: '/placar' },
+  { id: 'n4', tipo: 'curtida', quem: 'dudaalves', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: 'há 3 h', grupo: 'Hoje', lida: true, para: '/p/filas-sem-dor' },
+  { id: 'n5', tipo: 'pontos', quem: null, texto: 'Você ganhou +28 pts com curtidas e comentários', quando: 'ontem, 21:40', grupo: 'Ontem', lida: true, para: '/carteira' },
+  { id: 'n6', tipo: 'premio', quem: null, texto: 'Prêmio liberado: o Kit de adesivos já cabe no seu saldo', quando: 'ontem, 18:02', grupo: 'Ontem', lida: true, para: '/premios' },
+  { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: 'sáb, 10:15', grupo: 'Antes', lida: true, para: '/p/filas-sem-dor' },
+];

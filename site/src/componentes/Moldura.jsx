@@ -1,7 +1,8 @@
 // Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
 import { NavLink, Link, Outlet } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Marca, Avatar, BotaoIcone } from './ui.jsx';
+import { Marca, Avatar } from './ui.jsx';
+import { Sino } from './Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
 import { EU, formatar } from '../dados.js';
 
@@ -22,7 +23,7 @@ const ITENS_BAIXO = [
 ];
 
 export function Topo() {
-  const { saldo, semana, avisar } = useEstado();
+  const { saldo, semana } = useEstado();
   return (
     <header className="topo">
       <div className="conteiner topo__barra">
@@ -41,10 +42,7 @@ export function Topo() {
             <span>Saldo {formatar(saldo)}</span>
             <span className="saldo-chip__lugar">· Semana {formatar(semana)} · {EU.lugar}º</span>
           </Link>
-          <span className="sino">
-            <BotaoIcone icone="sino" rotulo="Notificações: 2 novas" onClick={() => avisar('Bia Ramos e Caio Mendes comentaram no seu post.')} />
-            <span className="sino__ponto" aria-hidden="true" />
-          </span>
+          <Sino />
           <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label="Meu perfil">
             <Avatar pessoa={{ ...EU, eu: true }} />
           </Link>

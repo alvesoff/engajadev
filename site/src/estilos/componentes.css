@@ -233,3 +233,25 @@
 .aviso .selo--pts { background: var(--ciano-400); color: var(--azul-950); }
 
 .lista-div > li + li { border-top: var(--linha) solid var(--borda); }
+
+/* --- Notificações: sino, painel (desktop) e lista --- */
+.sino__botao { display: none; }
+@media (--bp-desktop) { .sino__botao { display: inline-flex; } .sino__link { display: none; } }
+.veu--transparente { background: transparent; animation: none; }
+.painel-notif { position: absolute; right: 0; top: calc(100% + var(--e-2)); z-index: var(--z-gaveta); width: var(--largura-notif); max-height: calc(100vh - var(--topo) - var(--e-8)); display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-5); border-radius: var(--r-card); background: var(--branco); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-flutuante); animation: surgir var(--rapido) ease-out; }
+.painel-notif__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.painel-notif__lista { overflow-y: auto; margin: 0 calc(var(--e-2) * -1); padding: 0 var(--e-2); }
+.lista-notif { display: flex; flex-direction: column; gap: var(--e-1); }
+.notif { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: var(--e-3); border-radius: var(--r-botao); color: var(--texto); text-decoration: none; }
+.notif:hover { background: var(--superficie-2); }
+.notif--nova { background: var(--azul-50); }
+.notif__figura { position: relative; flex: none; display: inline-flex; margin-right: var(--e-1); }
+.notif__tipo { position: absolute; right: calc(var(--e-2) * -1); bottom: calc(var(--e-2) * -1); width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; background: var(--azul-700); color: var(--branco); border: var(--linha-forte) solid var(--branco); box-sizing: content-box; }
+.notif__tipo--curtir { background: var(--curtir); }
+.notif__tipo--ok { background: var(--sucesso); }
+.notif__tipo--ciano { background: var(--ciano-700); }
+.notif__texto { font-size: var(--t-legenda); line-height: var(--a-legenda); }
+.notif--nova .notif__texto { font-weight: var(--p-semi); }
+.notif__ponto { flex: none; width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--azul-700); }
+.pagina--estreita { max-width: var(--largura-pagina-estreita); }
+.pagina > .btn--texto { align-self: flex-start; }

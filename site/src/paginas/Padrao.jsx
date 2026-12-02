@@ -7,6 +7,7 @@ import {
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante,
 } from '../componentes/ui.jsx';
 import { PESSOAS, EU } from '../dados.js';
+import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
 
 const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
@@ -89,6 +90,8 @@ const REGRAS = [
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Como ganhar pontos é um bloco só (curtir +1, comentar +3, postar link +10), igual no Placar, em Prêmios e na Carteira.',
   `Marca: ${REGRA_MARCA}`,
+  'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o sino nunca gera aviso.',
+  'Notificações: no desktop o sino abre um painel; no celular leva à tela /notificacoes com Voltar. Não lida = fundo azul claro, texto forte e ponto azul. O ponto vermelho do sino some quando tudo está lido.',
   'Só tema claro, por enquanto.',
 ];
 
@@ -409,6 +412,30 @@ export default function Padrao() {
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
         <Provisorio>Faixa de provisório: marca telas que ainda vão mudar (como o feed).</Provisorio>
+      </Secao>
+
+      <Secao id="ds-notificacoes" titulo="11b · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes; cada item tem avatar (ou ícone do sistema), ícone do tipo, texto, tempo e ponto de não lida, e abre o post ou a tela.">
+        <ul className="linha linha--p">
+          {Object.values(TIPOS_NOTIFICACAO).map((t) => (
+            <li key={t.nome} className="selo selo--neutro">
+              <Icone nome={t.icone} classe="ic--p" /> {t.nome}
+            </li>
+          ))}
+        </ul>
+        <div className="ds-grade">
+          <div className="card pilha">
+            <div className="linha entre">
+              <span className="rotulo">Lista</span>
+              <MarcarTodas />
+            </div>
+            <ListaNotificacoes />
+          </div>
+          <div className="pilha">
+            <span className="rotulo rotulo--neutro">Estados</span>
+            <ListaNotificacoes fase="vazio" />
+            <ListaNotificacoes fase="erro" onTentar={() => {}} />
+          </div>
+        </div>
       </Secao>
 
       <Secao id="ds-regras" titulo="12 · Regras de uso">
