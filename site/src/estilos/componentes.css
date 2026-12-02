@@ -7,7 +7,7 @@
 /* --- Contêiner e arranjos --- */
 .conteiner { width: 100%; max-width: var(--largura); margin: 0 auto; padding: 0 var(--e-4); }
 @media (--bp-medio) { .conteiner { padding: 0 var(--e-8); } }
-@media (--bp-largo) { .conteiner { padding: 0 var(--e-16); } }
+@media (--bp-largo) { .conteiner { max-width: calc(var(--largura) + var(--e-16) * 2); padding: 0 var(--e-16); } } /* conteúdo de 1312 com margens de 64, como no Penpot */
 .pilha { display: flex; flex-direction: column; gap: var(--e-4); }
 .pilha--p { gap: var(--e-2); }
 .pilha--g { gap: var(--e-6); }
@@ -257,3 +257,28 @@
 .pagina--estreita { max-width: var(--largura-pagina-estreita); }
 .pagina > .btn--texto { align-self: flex-start; }
 .icone-quadro--ok { background: var(--sucesso-fundo); color: var(--sucesso); } /* notificação de pontos ganhos */
+
+/* --- Visibilidade por largura --- */
+@media (--bp-celular) { .oculto-celular { display: none !important; } }
+@media (--bp-tablet) { .so-celular { display: none !important; } }
+@media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
+@media (--bp-desktop) { .so-ate-desktop { display: none !important; } }
+
+/* --- Número grande, barras e botões sem sublinhado --- */
+.numero--g { font-size: var(--t-numero-g); line-height: 1; }
+.progresso--escuro .progresso__valor { background: var(--azul-700); }
+.progresso--suave .progresso__valor { background: var(--azul-300); }
+.btn--texto-sem-linha { text-decoration: none; }
+.btn--texto-sem-linha:hover { text-decoration: underline; }
+.selo--no-primario { background: var(--vidro-forte); color: var(--branco); }
+.campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }
+
+/* --- Gaveta larga (post sobre o feed) e folha do celular --- */
+.gaveta--larga { width: min(100%, var(--largura-gaveta-larga)); }
+.gaveta--larga .gaveta__corpo { padding: 0; display: flex; flex-direction: column; }
+@media (--bp-celular) {
+  .gaveta--folha { top: auto; height: var(--altura-folha); border-radius: var(--r-card) var(--r-card) 0 0; animation: subir var(--medio) ease-out; }
+  .gaveta--folha::before { content: ""; align-self: center; width: var(--puxador); height: var(--e-1); margin-top: var(--e-2); border-radius: var(--r-total); background: var(--borda-campo); }
+  .gaveta--folha .gaveta__cabeca { flex-direction: row-reverse; border-bottom: 0; }
+}
+@keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
