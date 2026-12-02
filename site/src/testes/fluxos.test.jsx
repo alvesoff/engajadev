@@ -1,0 +1,136 @@
+// Fluxos principais do site de demonstração.
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ProvedorEstado } from '../estado.jsx';
+import App from '../App.jsx';
+
+const ESPERA = { timeout: 3000 };
+
+function abrir(rota) {
+  return render(
+    <MemoryRouter initialEntries={[rota]}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+}
+
+afterEach(cleanup);
+
+describe('Login', () => {
+  it('mostra os erros dos campos e não entra com dados inválidos', () => {
+    abrir('/entrar');
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
+    expect(screen.getByText(/digite um e-mail válido/i)).toBeTruthy();
+    expect(screen.getByText(/pelo menos 8 caracteres/i)).toBeTruthy();
+  });
+
+  it('entra e chega ao feed', async () => {
+    abrir('/entrar');
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@exemplo.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
+    expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Cadastro', () => {
+  it('passa pelas 3 etapas e chega ao feed', async () => {
+    abrir('/cadastro');
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Ana Souza' } });
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@exemplo.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
+    fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2026' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Feed e detalhe', () => {
+  it('abre a gaveta do post e o link para a página inteira', async () => {
+    abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
+    fireEvent.click(within(gaveta).getByRole('button', { name: /abrir em página inteira/i }));
+    expect(await screen.findByRole('heading', { level: 1, name: /como cortei 40%/i }, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/pontos deste post/i)).toBeTruthy();
+  });
+
+  it('curtir soma 1 ponto no saldo do topo', async () => {
+    abrir('/feed');
+    await screen.findAllByRole('article', {}, ESPERA);
+    const antes = screen.getByRole('link', { name: /seu saldo: 980 pontos/i });
+    expect(antes).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /^curtir,/i })[0]);
+    expect(screen.getByRole('link', { name: /seu saldo: 981 pontos/i })).toBeTruthy();
+  });
+});
+
+describe('Postar link', () => {
+  it('reconhece o link e avança de Colar para Conferir', async () => {
+    abrir('/postar');
+    const continuar = screen.getByRole('button', { name: /^continuar$/i });
+    expect(continuar.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    expect(screen.getByText(/linkedin reconhecido/i)).toBeTruthy();
+    await screen.findByDisplayValue(/filas no node/i, {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    expect(screen.getByRole('heading', { level: 1, name: /confira como vai aparecer/i })).toBeTruthy();
+  });
+
+  it('avisa quando o link não é de uma rede aceita', () => {
+    abrir('/postar');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://exemplo.com/post' } });
+    expect(screen.getByText(/não é de um post público/i)).toBeTruthy();
+  });
+});
+
+describe('Prêmios', () => {
+  it('confirma um resgate e desconta do saldo', async () => {
+    abrir('/premios');
+    fireEvent.click(await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA));
+    fireEvent.click(screen.getByRole('button', { name: /confirmar resgate/i }));
+    expect(screen.getByRole('dialog', { name: /resgate confirmado/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /seu saldo: 680 pontos/i })).toBeTruthy();
+  });
+});
+
+describe('Navegação e padrão', () => {
+  const telas = [
+    ['/rankings', /ranking/i],
+    ['/premios', /troque seus pontos/i],
+    ['/carteira', /carteira de pontos/i],
+    ['/u/biaramos', /bia ramos/i],
+    ['/padrao', /padrão visual/i],
+  ];
+  it.each(telas)('%s tem um único título de página', (rota, nome) => {
+    abrir(rota);
+    const titulos = screen.getAllByRole('heading', { level: 1 });
+    expect(titulos).toHaveLength(1);
+    expect(titulos[0].textContent).toMatch(nome);
+  });
+
+  it('o menu leva a todas as telas', () => {
+    abrir('/feed');
+    const menu = screen.getAllByRole('navigation', { name: /menu principal/i })[0];
+    for (const nome of ['Feed', 'Placar', 'Prêmios', 'Carteira', 'Meu perfil']) {
+      expect(within(menu).getByRole('link', { name: new RegExp(nome) })).toBeTruthy();
+    }
+  });
+
+  it('mostra os estados de erro e vazio pelo endereço', async () => {
+    abrir('/rankings?estado=erro');
+    expect(await screen.findByRole('button', { name: /tentar de novo/i })).toBeTruthy();
+    cleanup();
+    abrir('/feed?estado=vazio');
+    expect(await screen.findByText(/nenhum post por aqui ainda/i)).toBeTruthy();
+  });
+});
