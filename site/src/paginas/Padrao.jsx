@@ -1,0 +1,435 @@
+// /padrao: o Design System do EngajaDev. Tokens, componentes e regras de uso, com base na Tela de Login.
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import Icone from '../componentes/Icone.jsx';
+import {
+  Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca,
+} from '../componentes/ui.jsx';
+import { PESSOAS, EU } from '../dados.js';
+import { useEstado } from '../estado.jsx';
+
+const CORES = [
+  ['Marca', [
+    ['--azul-700', 'Primária: botão primário, links, rótulos, destaque do título'],
+    ['--azul-600', 'Botão primário ao passar o mouse'],
+    ['--azul-950', 'Texto principal e botão secundário'],
+    ['--azul-900', 'Botão secundário ao passar o mouse'],
+    ['--azul-300', '"Dev" e detalhes sobre o azul'],
+    ['--azul-200', 'Quadrado do ícone Pulso V1'],
+    ['--azul-150', 'Borda de selo e aviso informativo'],
+    ['--azul-100', 'Item ativo do menu, linha "Você", texto sobre azul'],
+    ['--azul-50', 'Fundo da página'],
+    ['--ciano-400', 'Detalhes sobre azul (progresso no azul)'],
+    ['--ciano-700', 'Início das barras de progresso'],
+    ['--branco', 'Superfícies: card, campo, menu'],
+  ]],
+  ['Texto e linhas', [
+    ['--texto-2', 'Frase de apoio, subtítulo da página, legendas'],
+    ['--texto-3', 'Rótulos mono neutros e metadados'],
+    ['--texto-dica', 'Placeholder dos campos'],
+    ['--borda', 'Contorno de cards, chips e divisórias'],
+    ['--borda-campo', 'Contorno dos campos (3:1)'],
+    ['--superficie-2', 'Fundo do segmentado, das abas e do selo neutro'],
+  ]],
+  ['Sentido', [
+    ['--sucesso', 'Pontos ganhos (+1, +3, +10)'],
+    ['--sucesso-fundo', 'Fundo do selo de pontos e do aviso de sucesso'],
+    ['--erro', 'Erro de campo e queda no ranking'],
+    ['--erro-fundo', 'Fundo de erro e da curtida marcada'],
+    ['--aviso', 'Texto de aviso (limite, espera)'],
+    ['--aviso-fundo', 'Fundo de aviso e da faixa "provisório"'],
+    ['--curtir', 'Coração da curtida e ponto de notificação'],
+  ]],
+  ['Avatares', [
+    ['--av-1', 'Avatar 1'], ['--av-2', 'Avatar 2'], ['--av-3', 'Avatar 3'], ['--av-4', 'Avatar 4'], ['--av-5', 'Avatar 5'], ['--av-6', 'Avatar 6'],
+  ]],
+];
+
+const TIPOS = [
+  ['entrada', 'Frase de entrada', 'Seu post de tecnologia merece ser visto.', 'Só Login e Cadastro, ao lado do card.'],
+  ['titulo', 'Título', 'Entrar', 'UM por tela (o h1). Também nos números de destaque.'],
+  ['subtitulo', 'Subtítulo', 'Um feed com os posts da comunidade', 'Título de card, de post, de item de lista.'],
+  ['corpo', 'Corpo', 'Bom te ver de novo.', 'Texto corrido. Em cinza (apoio) logo abaixo do título.'],
+  ['legenda', 'Legenda', 'Cole o link público de um post do LinkedIn.', 'Ajuda de campo, metadados, notas.'],
+  ['rotulo', 'Rótulo', 'Comunidade AceleraDev', 'Mono em maiúsculas: nome de seção dentro de card, passo.'],
+];
+
+const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', '--e-10', '--e-12', '--e-16'];
+const RAIOS = [['--r-secundario', 'Botão secundário'], ['--r-botao', 'Botão primário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-total', 'Selo, chip, avatar']];
+const SOMBRAS = [['--sombra-card', 'Card'], ['--sombra-botao', 'Botão primário'], ['--sombra-flutuante', 'Gaveta, modal, aviso'], ['--sombra-leve', 'Item ativo do segmentado']];
+const BREAKPOINTS = [
+  ['--bp-mini', 'até 359 px', 'Celular pequeno: a marca do menu mostra só o ícone.'],
+  ['(base)', '360 px em diante', 'Celular: uma coluna, barra inferior.'],
+  ['--bp-tablet', '600 px', 'Duas colunas em grades de cards.'],
+  ['--bp-medio', '768 px', 'Cards com respiro de 32 px; gaveta com cantos.'],
+  ['--bp-desktop', '1080 px', 'Menu no topo, colunas laterais, sem barra inferior.'],
+  ['--bp-largo', '1280 px', 'Margens largas.'],
+];
+
+const REGRAS = [
+  'Um título por tela: o h1 usa sempre o Título (32 px, peso 900). Nada de outro tamanho de título.',
+  'Dentro de card, o nome da seção é um Rótulo (mono, maiúsculas, azul). O que se lê como título de item é Subtítulo.',
+  'Botão primário: UMA ação principal por área (Entrar, Continuar, Publicar, Resgatar). Nunca dois primários lado a lado.',
+  'Botão secundário: ação de apoio ao lado do primário (Voltar, Cancelar, Criar conta, Ver perfil).',
+  'Botão de texto: navegação leve ou ação de baixo risco (Esqueci a senha, Ver placar completo, Abrir post).',
+  'Ação desabilitada mostra o motivo no próprio botão (ex.: "Faltam 220").',
+  'Carregando: o botão mostra o giro e troca o texto ("Entrando", "Publicando") e não aceita novo clique.',
+  'Campo sempre com rótulo visível em cima; o erro aparece embaixo, em vermelho, e diz como corrigir.',
+  'Pontos ganhos são sempre verdes (+1 curtir, +3 comentar, +10 postar). Sem estrelas.',
+  'Cores só pelos tokens. Se faltar uma, ela entra em tokens.css e aqui, nunca solta numa tela.',
+  'Toda tela tem os três estados: carregando (esqueleto), vazio (o que fazer agora) e erro (tentar de novo).',
+  'Alvo de toque mínimo de 44 px e foco visível (anel azul) em tudo que é clicável.',
+  'Card azul (degradê da marca) no máximo um por tela, para o número que mais importa.',
+  'Só tema claro, por enquanto.',
+];
+
+const AJUSTES = [
+  ['Login', 'É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura.'],
+  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" virou o botão secundário da Login. Voltar/Continuar seguem secundário + primário. Marca Pulso V1 no lugar do "E".'],
+  ['Feed (provisório)', 'Título da faixa azul no Título 32 px. Botão "Postar link" é o primário. Cards com raio 24 e sombra do card da Login. Títulos dos posts em Subtítulo.'],
+  ['Detalhe do post', 'Título do post de 40 px para 32 px. "Abrir no LinkedIn" virou o secundário. "Comentar" é o primário. "84 pts gerados" no Número (32 px). Gaveta e página usam o mesmo conteúdo.'],
+  ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = secundário. Prévia, ganhos e limite usam o card padrão.'],
+  ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
+  ['Ranking', 'Título "Ranking" de 40 px para 32 px. Pódio e "Quem está perto de você" usam o card padrão e o card azul. Contagem no Número 32. "Ir para o feed" = primário.'],
+  ['Prêmios', 'Título de 32 px mantido. "Resgatar" = primário; bloqueado mostra "Faltam N" desabilitado. "Ganhar pontos no feed" = secundário. Saldo no Número 32.'],
+  ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul. "Ver prêmios" = secundário. Chips de filtro do extrato no componente de chips.'],
+];
+
+function Valor({ token }) {
+  const [v, setV] = useState('');
+  useEffect(() => {
+    setV(getComputedStyle(document.documentElement).getPropertyValue(token).trim());
+  }, [token]);
+  return <code className="ds-codigo">{v}</code>;
+}
+
+function Secao({ id, titulo, children, apoio }) {
+  return (
+    <section className="card ds-secao" aria-labelledby={id}>
+      <div className="pilha pilha--p">
+        <h2 className="rotulo" id={id}>
+          {titulo}
+        </h2>
+        {apoio && <p className="legenda">{apoio}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export default function Padrao() {
+  const { avisar } = useEstado();
+  const [chip, setChip] = useState('todas');
+  const [seg, setSeg] = useState('a');
+  const [aba, setAba] = useState('posts');
+  const [gaveta, setGaveta] = useState(false);
+  const [modal, setModal] = useState(false);
+  const [curtido, setCurtido] = useState(false);
+
+  return (
+    <div className="conteiner pagina">
+      <CabecalhoPagina
+        rotulo="Design System · EngajaDev"
+        titulo="Padrão visual"
+        apoio="Um padrão só para o app todo, tirado da Tela de Login. Tokens num arquivo único (src/estilos/tokens.css), componentes feitos só com eles e as regras de uso. Toda tela do site usa estes blocos."
+      />
+      <nav className="chips" aria-label="Seções do padrão">
+        {['cores', 'tipografia', 'espacos', 'raios', 'botoes', 'campos', 'cards', 'selos', 'navegacao', 'camadas', 'estados', 'regras', 'ajustes'].map((s) => (
+          <a key={s} className="chip" href={`#ds-${s}`}>
+            {{ cores: 'Cores', tipografia: 'Tipografia', espacos: 'Espaços', raios: 'Raios e sombras', botoes: 'Botões', campos: 'Campos', cards: 'Cards', selos: 'Selos e avatar', navegacao: 'Menu e escolhas', camadas: 'Gaveta e aviso', estados: 'Estados', regras: 'Regras de uso', ajustes: 'Ajustes por tela' }[s]}
+          </a>
+        ))}
+      </nav>
+
+      <Secao id="ds-cores" titulo="1 · Cores" apoio="Linha Oceano Profundo, só tema claro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
+        {CORES.map(([grupo, lista]) => (
+          <div key={grupo} className="pilha pilha--p">
+            <h3 className="subtitulo">{grupo}</h3>
+            <ul className="ds-cores">
+              {lista.map(([t, uso]) => (
+                <li key={t}>
+                  <span className="ds-amostra" style={{ background: `var(${t})` }} aria-hidden="true" />
+                  <span className="pilha pilha--junta">
+                    <code className="ds-codigo">{t}</code>
+                    <Valor token={t} />
+                    <span className="legenda">{uso}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div className="ds-degrade card--azul">
+          <span className="rotulo rotulo--claro">--degrade-marca · fundo do card azul e do painel da Login</span>
+        </div>
+      </Secao>
+
+      <Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto e títulos; JetBrains Mono para rótulos e números. Escala fixa, medida na Login.">
+        <div className="ds-tabela" role="table" aria-label="Escala tipográfica">
+          {TIPOS.map(([cls, nome, ex, uso]) => (
+            <div key={cls} className="ds-tabela__linha" role="row">
+              <div role="cell" className="pilha pilha--p">
+                <span className="pessoa__nome">{nome}</span>
+                <code className="ds-codigo">.{cls === 'entrada' ? 'frase-entrada' : cls}</code>
+                <span className="legenda">
+                  <Valor token={`--t-${cls}`} /> · peso <Valor token={`--p-${cls}`} /> · linha <Valor token={`--a-${cls}`} />
+                </span>
+              </div>
+              <div role="cell" className="pilha pilha--p">
+                <p className={cls === 'entrada' ? 'frase-entrada' : cls}>{ex}</p>
+                <p className="legenda">{uso}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Secao>
+
+      <Secao id="ds-espacos" titulo="3 · Espaços e breakpoints" apoio="Escala de 4 em 4. Margens da página: 16 px no celular, 32 px no tablet, 64 px no desktop largo.">
+        <ul className="ds-espacos">
+          {ESPACOS.map((e) => (
+            <li key={e}>
+              <code className="ds-codigo">{e}</code>
+              <Valor token={e} />
+              <span className="ds-barra" style={{ width: `var(${e})` }} aria-hidden="true" />
+            </li>
+          ))}
+        </ul>
+        <div className="ds-tabela" role="table" aria-label="Breakpoints">
+          {BREAKPOINTS.map(([t, v, uso]) => (
+            <div key={t} className="ds-tabela__linha" role="row">
+              <code role="cell" className="ds-codigo">
+                {t}
+              </code>
+              <span role="cell" className="pilha pilha--p">
+                <span className="pessoa__nome">{v}</span>
+                <span className="legenda">{uso}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </Secao>
+
+      <Secao id="ds-raios" titulo="4 · Raios e sombras">
+        <ul className="ds-grade">
+          {RAIOS.map(([t, uso]) => (
+            <li key={t} className="pilha pilha--p">
+              <span className="ds-raio" style={{ borderRadius: `var(${t})` }} aria-hidden="true" />
+              <code className="ds-codigo">{t}</code>
+              <Valor token={t} />
+              <span className="legenda">{uso}</span>
+            </li>
+          ))}
+          {SOMBRAS.map(([t, uso]) => (
+            <li key={t} className="pilha pilha--p">
+              <span className="ds-sombra" style={{ boxShadow: `var(${t})` }} aria-hidden="true" />
+              <code className="ds-codigo">{t}</code>
+              <span className="legenda">{uso}</span>
+            </li>
+          ))}
+        </ul>
+      </Secao>
+
+      <Secao id="ds-botoes" titulo="5 · Botões" apoio="Os da Login: primário = 'Entrar' (52 px, raio 12, azul). Secundário = 'CRIAR CONTA' (44 px, raio 8, mono maiúsculo, azul-escuro). Texto = 'Esqueci a senha'.">
+        <div className="ds-grade">
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Primário</span>
+            <Botao tipo="primario" iconeFim="direita">Entrar</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Secundário</span>
+            <Botao tipo="secundario">Criar conta</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Texto</span>
+            <Botao tipo="texto">Esqueci a senha</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Desabilitado</span>
+            <Botao tipo="primario" icone="cadeado" disabled>Faltam 220</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Carregando</span>
+            <Botao tipo="primario" carregando>Entrando</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Só ícone (com nome para leitor de tela)</span>
+            <BotaoIcone icone="compartilhar" rotulo="Copiar link" />
+          </div>
+        </div>
+        <Alerta tipo="info">Quando usar: um primário por área; o secundário fica ao lado dele (Voltar, Cancelar); o de texto para navegar. Nunca dois primários juntos.</Alerta>
+      </Secao>
+
+      <Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
+        <div className="ds-grade ds-grade--campos">
+          <Campo rotulo="E-mail · normal" icone="email" placeholder="voce@exemplo.com" />
+          <div className="campo--demo-foco">
+            <Campo rotulo="Senha · foco" icone="cadeado" type="password" defaultValue="engaja2026" acao={<button type="button" className="campo__acao">Mostrar</button>} />
+          </div>
+          <Campo rotulo="E-mail · erro" icone="email" defaultValue="ana@" erro="Digite um e-mail válido, como voce@exemplo.com." />
+          <Campo rotulo="Link · certo" icone="link" defaultValue="linkedin.com/posts/ana" ok ajuda="LinkedIn reconhecido · link público." />
+          <Campo rotulo="Descrição · com contador" multilinha contador="0/140" placeholder="Uma frase curta" />
+          <div className="pilha pilha--p">
+            <div className="caixa-marcar">
+              <input id="ds-marcar" type="checkbox" defaultChecked />
+              <label htmlFor="ds-marcar">Caixa de marcar com rótulo clicável</label>
+            </div>
+          </div>
+        </div>
+      </Secao>
+
+      <Secao id="ds-cards" titulo="7 · Cards" apoio="O card da Login: branco, borda fina, raio 24, sombra suave, respiro de 32 px (20 px no celular).">
+        <div className="ds-grade">
+          <div className="card pilha pilha--p">
+            <span className="rotulo">Card padrão</span>
+            <p className="subtitulo">Título do item</p>
+            <p className="legenda">Conteúdo comum de qualquer tela.</p>
+          </div>
+          <div className="card card--azul pilha pilha--p">
+            <span className="rotulo rotulo--claro">Card azul</span>
+            <p className="numero">
+              980<small>pts</small>
+            </p>
+            <p className="legenda">Um por tela, para o número que mais importa.</p>
+          </div>
+          <div className="card card--dica pilha pilha--p">
+            <span className="rotulo">Card de dica</span>
+            <p className="subtitulo">Comentar rende 3 vezes mais</p>
+            <p className="legenda">Para uma dica curta na lateral.</p>
+          </div>
+        </div>
+      </Secao>
+
+      <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">
+        <div className="linha">
+          <Pontos valor={1} />
+          <Pontos valor={3} />
+          <Pontos valor={10} />
+          <Selo tipo="info">Agendada</Selo>
+          <Selo tipo="neutro">Poucas unidades</Selo>
+          <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
+          <Selo tipo="erro" icone="desce">2</Selo>
+          <Plataforma id="linkedin" />
+          <Plataforma id="instagram" />
+          <Plataforma id="devto" />
+          <Plataforma id="x" />
+        </div>
+        <div className="linha">
+          <Avatar pessoa={PESSOAS.biaramos} tamanho="p" />
+          <Avatar pessoa={PESSOAS.caiomendes} />
+          <Avatar pessoa={PESSOAS.theolima} tamanho="g" />
+          <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />
+          <Pessoa pessoa={PESSOAS.biaramos} meta="@biaramos · há 2 h" />
+        </div>
+        <div className="linha">
+          <AcaoCurtir total={48} curtido={curtido} onClick={() => setCurtido((c) => !c)} />
+          <AcaoComentar total={12} onClick={() => avisar('Exemplo: abre os comentários')} />
+          <AcaoCurtir total={48} espera={10} />
+        </div>
+        <Progresso valor={980} max={1200} rotulo="Exemplo de progresso" />
+        <div className="linha">
+          <span className="marca__icone-demo">
+            <IconeMarca />
+          </span>
+          <Marca para="/padrao" />
+        </div>
+      </Secao>
+
+      <Secao id="ds-navegacao" titulo="9 · Menu e escolhas" apoio="Menu do topo no desktop (a partir de 1080 px) e barra inferior no celular, com o mesmo destino. Item ativo em azul-100.">
+        <nav className="menu ds-menu" aria-label="Exemplo de menu">
+          <a href="#ds-navegacao" aria-current="page">
+            <Icone nome="feed" /> Feed
+          </a>
+          <a href="#ds-navegacao">
+            <Icone nome="placar" /> Placar
+          </a>
+          <a href="#ds-navegacao">
+            <Icone nome="premio" /> Prêmios
+          </a>
+        </nav>
+        <Chips rotulo="Exemplo de chips" valor={chip} onChange={setChip} opcoes={[{ valor: 'todas', nome: 'Todas' }, { valor: 'linkedin', nome: 'LinkedIn' }, { valor: 'devto', nome: 'Dev.to' }]} />
+        <Segmentado rotulo="Exemplo de segmentado" valor={seg} onChange={setSeg} opcoes={[{ valor: 'a', nome: 'Top da semana', icone: 'calendario' }, { valor: 'b', nome: 'Top geral', icone: 'placar' }]} />
+        <Abas idBase="ds" rotulo="Exemplo de abas" ativa={aba} onChange={setAba} abas={[{ valor: 'posts', nome: 'Posts', icone: 'grade' }, { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' }]} />
+        <div role="tabpanel" id="ds-painel" aria-labelledby={`ds-aba-${aba}`} className="legenda">
+          Painel da aba “{aba}”. Use as setas ← → para trocar de aba pelo teclado.
+        </div>
+      </Secao>
+
+      <Secao id="ds-camadas" titulo="10 · Gaveta, modal e aviso" apoio="Gaveta: detalhe por cima de uma lista (o post sobre o feed). Modal: confirmar uma ação. Aviso: resposta curta depois de uma ação. Esc fecha; o foco volta para onde estava.">
+        <div className="linha">
+          <Botao tipo="secundario" onClick={() => setGaveta(true)}>
+            Abrir gaveta
+          </Botao>
+          <Botao tipo="secundario" onClick={() => setModal(true)}>
+            Abrir modal
+          </Botao>
+          <Botao tipo="secundario" onClick={() => avisar('Curtida registrada', 1)}>
+            Mostrar aviso
+          </Botao>
+        </div>
+      </Secao>
+
+      <Secao id="ds-estados" titulo="11 · Estados: carregando, vazio, erro" apoio="Toda tela aceita ?estado=carregando, ?estado=vazio ou ?estado=erro no endereço para mostrar o estado (ex.: /feed?estado=erro).">
+        <div className="ds-grade ds-grade--estados">
+          <Carregando blocos={1} />
+          <Vazio icone="feed" titulo="Nenhum post por aqui ainda" texto="Diga o que fazer agora." acao={<Botao tipo="primario">Postar link</Botao>} />
+          <Erro onTentar={() => avisar('Tentando de novo')} />
+        </div>
+        <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>
+        <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
+        <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
+        <Provisorio>Faixa de provisório: marca telas que ainda vão mudar (como o feed).</Provisorio>
+      </Secao>
+
+      <Secao id="ds-regras" titulo="12 · Regras de uso">
+        <ol className="ds-regras">
+          {REGRAS.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ol>
+      </Secao>
+
+      <Secao id="ds-ajustes" titulo="13 · O que foi ajustado em cada tela para seguir o padrão" apoio="A estrutura de cada tela é a escolhida no Penpot; tamanhos, botões, fontes e cores foram trocados pelos da Login.">
+        <div className="ds-tabela" role="table" aria-label="Ajustes por tela">
+          {AJUSTES.map(([tela, ajuste]) => (
+            <div key={tela} className="ds-tabela__linha" role="row">
+              <span role="cell" className="pessoa__nome">
+                {tela}
+              </span>
+              <span role="cell" className="legenda">
+                {ajuste}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="legenda">
+          Telas: <Link to="/entrar">Login</Link> · <Link to="/cadastro">Cadastro</Link> · <Link to="/feed">Feed</Link> · <Link to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link to="/p/build-monorepo">Detalhe (página)</Link> · <Link to="/postar">Postar link</Link> · <Link to="/u/biaramos">Perfil público</Link> · <Link to="/rankings">Ranking</Link> · <Link to="/premios">Prêmios</Link> · <Link to="/carteira">Carteira</Link>
+        </p>
+      </Secao>
+
+      {gaveta && (
+        <Gaveta titulo="Exemplo de gaveta" onFechar={() => setGaveta(false)} cabeca={<span className="rotulo cresce">Exemplo de gaveta</span>} pe={<Botao tipo="primario" bloco onClick={() => setGaveta(false)}>Fechar</Botao>}>
+          <div className="pilha">
+            <p className="titulo">Título dentro da gaveta</p>
+            <p className="apoio">A gaveta abre por cima da tela, sem perder o lugar. Use para ver um item de uma lista.</p>
+          </div>
+        </Gaveta>
+      )}
+      {modal && (
+        <Modal titulo="Confirmar a ação?" onFechar={() => setModal(false)}>
+          <div className="pilha pilha--g">
+            <p className="apoio">O modal pede uma decisão. Secundário cancela, primário confirma.</p>
+            <div className="acoes-form">
+              <Botao tipo="secundario" onClick={() => setModal(false)}>
+                Cancelar
+              </Botao>
+              <Botao tipo="primario" onClick={() => setModal(false)}>
+                Confirmar
+              </Botao>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
