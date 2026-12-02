@@ -35,7 +35,7 @@ const CORES = [
   ['Sentido', [
     ['--sucesso', 'Pontos ganhos (+1, +3, +10)'],
     ['--sucesso-fundo', 'Fundo do selo de pontos e do aviso de sucesso'],
-    ['--erro', 'Erro de campo e queda no ranking'],
+    ['--erro', 'Erro de campo e queda no placar'],
     ['--erro-fundo', 'Fundo de erro e da curtida marcada'],
     ['--aviso', 'Texto de aviso (limite, espera)'],
     ['--aviso-fundo', 'Fundo de aviso e da faixa "provisório"'],
@@ -56,7 +56,7 @@ const TIPOS = [
 ];
 
 const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', '--e-10', '--e-12', '--e-16'];
-const RAIOS = [['--r-secundario', 'Botão secundário'], ['--r-botao', 'Botão primário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-total', 'Selo, chip, avatar']];
+const RAIOS = [['--r-secundario', 'Botão escuro (topo da Login)'], ['--r-botao', 'Botão primário e secundário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-total', 'Selo, chip, avatar']];
 const SOMBRAS = [['--sombra-card', 'Card'], ['--sombra-botao', 'Botão primário'], ['--sombra-flutuante', 'Gaveta, modal, aviso'], ['--sombra-leve', 'Item ativo do segmentado']];
 const BREAKPOINTS = [
   ['--bp-mini', 'até 359 px', 'Celular pequeno: a marca do menu mostra só o ícone.'],
@@ -81,19 +81,23 @@ const REGRAS = [
   'Toda tela tem os três estados: carregando (esqueleto), vazio (o que fazer agora) e erro (tentar de novo).',
   'Alvo de toque mínimo de 44 px e foco visível (anel azul) em tudo que é clicável.',
   'Card azul (degradê da marca) no máximo um por tela, para o número que mais importa.',
+  'Botões: UMA ação principal por tela = primário (azul). Cancelar e Voltar = botão de texto. Ações de apoio = secundário de contorno, que nunca chama mais atenção que o primário. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar).',
+  'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
+  'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
+  'Como ganhar pontos é um bloco só (curtir +1, comentar +3, postar link +10), igual no Placar, em Prêmios e na Carteira.',
   'Só tema claro, por enquanto.',
 ];
 
 const AJUSTES = [
   ['Login', 'É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura.'],
-  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" virou o botão secundário da Login. Voltar/Continuar seguem secundário + primário. Marca Pulso V1 no lugar do "E".'],
-  ['Feed (provisório)', 'Título da faixa azul no Título 32 px. Botão "Postar link" é o primário. Cards com raio 24 e sombra do card da Login. Títulos dos posts em Subtítulo.'],
+  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E".'],
+  ['Feed (provisório)', 'Título da faixa azul no Título 32 px. Botão "Postar link" é o primário. Cards com raio 24 e sombra do card da Login. Card do post com cabeça fixa (selo sempre no canto), título em 2 linhas, resumo em 3 e rodapé alinhado. "Sua semana 312 · 3º · +20 hoje" e "Saldo 980" separados.'],
   ['Detalhe do post', 'Título do post de 40 px para 32 px. "Abrir no LinkedIn" virou o secundário. "Comentar" é o primário. "84 pts gerados" no Número (32 px). Gaveta e página usam o mesmo conteúdo.'],
-  ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = secundário. Prévia, ganhos e limite usam o card padrão.'],
+  ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Continuar/Publicar = primário. Prévia, ganhos e limite usam o card padrão.'],
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
-  ['Ranking', 'Título "Ranking" de 40 px para 32 px. Pódio e "Quem está perto de você" usam o card padrão e o card azul. Contagem no Número 32. "Ir para o feed" = primário.'],
-  ['Prêmios', 'Título de 32 px mantido. "Resgatar" = primário; bloqueado mostra "Faltam N" desabilitado. "Ganhar pontos no feed" = secundário. Saldo no Número 32.'],
-  ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul. "Ver prêmios" = secundário. Chips de filtro do extrato no componente de chips.'],
+  ['Placar', 'Nome único "Placar" (menu, título, barra de baixo e links). Título de 40 px para 32 px. "Quem está perto de você" vai do 1º ao 5º e a lista seguinte começa no 6º, sem repetir ninguém. Arco decorativo tirado do pódio. Contagem no Número 32. Bloco "Como ganhar pontos" igual ao de Prêmios e Carteira.'],
+  ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário de contorno; o primário é "Confirmar resgate" no modal (Cancelar = texto). Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48. Bloco "Como ganhar pontos" com as 3 ações.'],
+  ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
 ];
 
 function Valor({ token }) {
@@ -230,15 +234,19 @@ export default function Padrao() {
         </ul>
       </Secao>
 
-      <Secao id="ds-botoes" titulo="5 · Botões" apoio="Os da Login: primário = 'Entrar' (52 px, raio 12, azul). Secundário = 'CRIAR CONTA' (44 px, raio 8, mono maiúsculo, azul-escuro). Texto = 'Esqueci a senha'.">
+      <Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 52 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). O escuro é só o do topo da Login.">
         <div className="ds-grade">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Primário</span>
             <Botao tipo="primario" iconeFim="direita">Entrar</Botao>
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Secundário</span>
-            <Botao tipo="secundario">Criar conta</Botao>
+            <span className="rotulo rotulo--neutro">Secundário (contorno)</span>
+            <Botao tipo="secundario" icone="premio">Ver prêmios</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Escuro (só no topo da Login e do Cadastro)</span>
+            <Botao tipo="escuro">Criar conta</Botao>
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Texto</span>
@@ -246,7 +254,7 @@ export default function Padrao() {
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Desabilitado</span>
-            <Botao tipo="primario" icone="cadeado" disabled>Faltam 220</Botao>
+            <Botao tipo="secundario" icone="cadeado" disabled>Faltam 220</Botao>
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Carregando</span>
@@ -257,7 +265,7 @@ export default function Padrao() {
             <BotaoIcone icone="compartilhar" rotulo="Copiar link" />
           </div>
         </div>
-        <Alerta tipo="info">Quando usar: um primário por área; o secundário fica ao lado dele (Voltar, Cancelar); o de texto para navegar. Nunca dois primários juntos.</Alerta>
+        <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. O escuro fica só no topo da Login e do Cadastro.</Alerta>
       </Secao>
 
       <Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
@@ -403,7 +411,7 @@ export default function Padrao() {
           ))}
         </div>
         <p className="legenda">
-          Telas: <Link to="/entrar">Login</Link> · <Link to="/cadastro">Cadastro</Link> · <Link to="/feed">Feed</Link> · <Link to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link to="/p/build-monorepo">Detalhe (página)</Link> · <Link to="/postar">Postar link</Link> · <Link to="/u/biaramos">Perfil público</Link> · <Link to="/rankings">Ranking</Link> · <Link to="/premios">Prêmios</Link> · <Link to="/carteira">Carteira</Link>
+          Telas: <Link to="/entrar">Login</Link> · <Link to="/cadastro">Cadastro</Link> · <Link to="/feed">Feed</Link> · <Link to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link to="/p/build-monorepo">Detalhe (página)</Link> · <Link to="/postar">Postar link</Link> · <Link to="/u/biaramos">Perfil público</Link> · <Link to="/placar">Placar</Link> · <Link to="/premios">Prêmios</Link> · <Link to="/carteira">Carteira</Link>
         </p>
       </Secao>
 
@@ -418,9 +426,9 @@ export default function Padrao() {
       {modal && (
         <Modal titulo="Confirmar a ação?" onFechar={() => setModal(false)}>
           <div className="pilha pilha--g">
-            <p className="apoio">O modal pede uma decisão. Secundário cancela, primário confirma.</p>
+            <p className="apoio">O modal pede uma decisão. Texto cancela, primário confirma.</p>
             <div className="acoes-form">
-              <Botao tipo="secundario" onClick={() => setModal(false)}>
+              <Botao tipo="texto" onClick={() => setModal(false)}>
                 Cancelar
               </Botao>
               <Botao tipo="primario" onClick={() => setModal(false)}>

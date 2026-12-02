@@ -18,7 +18,7 @@ const TITULOS = {
   '/cadastro': 'Criar conta',
   '/feed': 'Feed',
   '/postar': 'Postar link',
-  '/rankings': 'Placar',
+  '/placar': 'Placar',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
   '/padrao': 'Padrão visual',
@@ -49,7 +49,8 @@ export default function App() {
           <Route path="/p/:id" element={<PostPagina />} />
           <Route path="/postar" element={<Postar />} />
           <Route path="/u/:usuario" element={<Perfil />} />
-          <Route path="/rankings" element={<Rankings />} />
+          <Route path="/placar" element={<Rankings />} />
+        <Route path="/rankings" element={<Navigate to="/placar" replace />} />
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/padrao" element={<Padrao />} />

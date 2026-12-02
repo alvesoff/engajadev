@@ -38,7 +38,8 @@ export function MarcaGigante() {
 }
 
 /* ---------- Botão ---------- */
-// tipo: 'primario' (uma ação principal por área), 'secundario' (ação de apoio), 'texto' (link ou ação leve)
+// tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
+// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
 export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', ...resto }) {
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
@@ -164,8 +165,9 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 export function AcaoCurtir({ total, curtido, onClick, espera }) {
   if (espera) {
     return (
-      <span className="acao-pts" aria-disabled="true">
-        <Icone nome="relogio" /> Curtir em {espera} s
+      <span className="acao-pts" aria-disabled="true" aria-label={`Curtir de novo em ${espera} segundos`} title={`Curtir de novo em ${espera} s`}>
+        <Icone nome="relogio" />
+        <span aria-hidden="true">{espera} s</span>
       </span>
     );
   }
@@ -398,6 +400,42 @@ export function Modal({ titulo, onFechar, children }) {
 }
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
+/* ---------- Como ganhar pontos (o mesmo bloco no Placar, em Prêmios e na Carteira) ---------- */
+export const REGRAS_PONTOS = [
+  { icone: 'coracao', quadro: 'icone-quadro--curtir', nome: 'Curtir um post', limite: 'até 20 por dia', pts: 1 },
+  { icone: 'comentario', quadro: '', nome: 'Comentar um post', limite: 'até 10 por dia · vale mais', pts: 3 },
+  { icone: 'link', quadro: 'icone-quadro--ciano', nome: 'Postar um link', limite: 'a cada link publicado', pts: 10 },
+];
+
+export function ComoGanhar({ children }) {
+  const id = useId();
+  return (
+    <section className="card pilha" aria-labelledby={id}>
+      <h2 className="rotulo" id={id}>
+        Como ganhar pontos
+      </h2>
+      <ul className="lista-div lista-regras">
+        {REGRAS_PONTOS.map((r) => (
+          <li key={r.nome}>
+            <span className={`icone-quadro ${r.quadro}`.trim()}>
+              <Icone nome={r.icone} />
+            </span>
+            <span className="pilha pilha--junta cresce">
+              <span className="pessoa__nome">{r.nome}</span>
+              <span className="legenda">{r.limite}</span>
+            </span>
+            <Pontos valor={r.pts} />
+          </li>
+        ))}
+      </ul>
+      {children}
+      <Link to="/feed" className="btn btn--texto">
+        Ganhar pontos no feed <Icone nome="direita" />
+      </Link>
+    </section>
+  );
+}
+
 export function CabecalhoPagina({ rotulo, titulo, apoio, acoes }) {
   return (
     <header className="cabecalho-pagina">

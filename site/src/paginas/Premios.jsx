@@ -2,8 +2,8 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Pontos, Campo } from '../componentes/ui.jsx';
-import { PREMIOS, RESGATES, formatar } from '../dados.js';
+import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo, ComoGanhar } from '../componentes/ui.jsx';
+import { PREMIOS, RESGATES, formatar, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
@@ -33,11 +33,11 @@ function CardPremio({ premio, saldo, onResgatar }) {
       <div className="linha entre card-premio__pe">
         <span className="mono destaque">{formatar(premio.pts)} pts</span>
         {falta > 0 ? (
-          <Botao tipo="primario" icone="cadeado" disabled aria-label={`${premio.nome}: faltam ${falta} pontos`}>
+          <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: faltam ${falta} pontos`}>
             Faltam {formatar(falta)}
           </Botao>
         ) : (
-          <Botao tipo="primario" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
+          <Botao tipo="secundario" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
             Resgatar
           </Botao>
         )}
@@ -46,7 +46,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
   );
 }
 
-function CarteiraLateral({ saldo, resgates }) {
+function CarteiraLateral({ saldo, semana, resgates }) {
   const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
   return (
     <aside className="pilha pilha--g" aria-label="Sua carteira">
@@ -59,7 +59,7 @@ function CarteiraLateral({ saldo, resgates }) {
           <small>pts</small>
         </p>
         <span className="selo selo--pts">
-          <Icone nome="sobe" classe="ic--p" /> +48 esta semana
+          <Icone nome="sobe" classe="ic--p" /> Semana {formatar(semana)} · {EU.lugar}º
         </span>
         {proximo && (
           <div className="pilha pilha--p separador">
@@ -71,21 +71,8 @@ function CarteiraLateral({ saldo, resgates }) {
             </span>
           </div>
         )}
-        <div className="pilha pilha--p separador">
-          <span className="rotulo">Como ganhar</span>
-          <ul className="lista-regras">
-            <li>
-              <Icone nome="coracao" /> <span className="cresce">Curtir um post</span> <Pontos valor={1} />
-            </li>
-            <li>
-              <Icone nome="comentario" /> <span className="cresce">Comentar um post</span> <Pontos valor={3} />
-            </li>
-          </ul>
-          <Botao tipo="secundario" bloco icone="feed" para="/feed">
-            Ganhar pontos no feed
-          </Botao>
-        </div>
       </section>
+      <ComoGanhar />
       <section className="card pilha" aria-labelledby="ultimos">
         <h2 className="rotulo" id="ultimos">
           Últimos resgates
@@ -116,7 +103,7 @@ function CarteiraLateral({ saldo, resgates }) {
 }
 
 export default function Premios() {
-  const { saldo, gastar, avisar } = useEstado();
+  const { saldo, semana, gastar, avisar } = useEstado();
   const { fase, tentar } = useEstadoTela();
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
@@ -157,7 +144,7 @@ export default function Premios() {
         }
       />
       <div className="grade-lateral grade-lateral--esquerda">
-        <CarteiraLateral saldo={saldo} resgates={resgates} />
+        <CarteiraLateral saldo={saldo} semana={semana} resgates={resgates} />
         <div className="pilha pilha--g">
           {aba === 'catalogo' ? (
             <>
@@ -225,7 +212,7 @@ export default function Premios() {
             </dl>
             <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
             <div className="acoes-form">
-              <Botao tipo="secundario" onClick={() => setEscolhido(null)}>
+              <Botao tipo="texto" onClick={() => setEscolhido(null)}>
                 Cancelar
               </Botao>
               <Botao tipo="primario" icone="check" onClick={confirmar}>
@@ -245,7 +232,7 @@ export default function Premios() {
               Saldo agora: <strong>{formatar(saldo)} pts</strong>.
             </p>
             <div className="acoes-form">
-              <Botao tipo="secundario" para="/carteira">
+              <Botao tipo="texto" para="/carteira">
                 Ver carteira
               </Botao>
               <Botao tipo="primario" onClick={() => setConcluido(null)}>

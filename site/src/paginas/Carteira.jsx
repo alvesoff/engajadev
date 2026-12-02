@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos } from '../componentes/ui.jsx';
+import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
 import { EXTRATO, PREMIOS, formatar, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
@@ -15,7 +15,7 @@ const FILTROS = [
 const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
 
 export default function Carteira() {
-  const { saldo, limites } = useEstado();
+  const { saldo, semana, hoje, limites } = useEstado();
   const { fase, tentar } = useEstadoTela();
   const [filtro, setFiltro] = useState('tudo');
   const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
@@ -43,8 +43,8 @@ export default function Carteira() {
           </p>
           <p className="apoio">disponíveis para trocar por prêmios</p>
           <div className="linha linha--p">
-            <span className="selo selo--vidro">+{EU.hoje} hoje</span>
-            <span className="selo selo--vidro">+{EU.semana} na semana</span>
+            <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>
+            <span className="selo selo--vidro">Semana {formatar(semana)} · {EU.lugar}º</span>
           </div>
         </section>
         <section className="card pilha" aria-labelledby="limites">
@@ -145,49 +145,14 @@ export default function Carteira() {
             ))}
         </section>
         <aside className="pilha pilha--g" aria-label="Regras">
-          <section className="card pilha" aria-labelledby="regras">
-            <h2 className="rotulo" id="regras">
-              Regras e limites
-            </h2>
-            <ul className="lista-div lista-regras">
-              <li>
-                <span className="icone-quadro icone-quadro--curtir">
-                  <Icone nome="coracao" />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">Curtir um post</span>
-                  <span className="legenda">até 20 por dia</span>
-                </span>
-                <Pontos valor={1} />
-              </li>
-              <li>
-                <span className="icone-quadro">
-                  <Icone nome="comentario" />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">Comentar um post</span>
-                  <span className="legenda">até 10 por dia · vale mais</span>
-                </span>
-                <Pontos valor={3} />
-              </li>
-              <li>
-                <span className="icone-quadro icone-quadro--ciano">
-                  <Icone nome="link" />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">Postar um link</span>
-                  <span className="legenda">a cada link publicado</span>
-                </span>
-                <Pontos valor={10} />
-              </li>
-            </ul>
+          <ComoGanhar>
             <p className="legenda linha linha--p">
               <Icone nome="lua" classe="ic--p" /> Os limites voltam a zero à meia-noite.
             </p>
             <p className="legenda linha linha--p">
               <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
             </p>
-          </section>
+          </ComoGanhar>
           <section className="card card--dica pilha pilha--p" aria-labelledby="dica">
             <h2 className="subtitulo" id="dica">
               Comentar rende 3 vezes mais

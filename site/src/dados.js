@@ -7,7 +7,7 @@ export const EU = {
   cor: 'voce',
   saldo: 980,
   lugar: 3,
-  semana: 48,
+  semana: 312,
   hoje: 20,
   cidade: 'Belo Horizonte, MG',
   desde: 'out. 2026',

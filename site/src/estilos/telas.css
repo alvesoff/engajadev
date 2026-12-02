@@ -101,11 +101,18 @@
 .grade-posts { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .card-post { display: flex; flex-direction: column; gap: var(--e-4); }
-.card-post__topo { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); flex-wrap: wrap; }
+/* Cabeça do card: rede à esquerda e selo sempre no canto direito, numa linha só (a data fica junto do autor). */
+.card-post__topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-2); }
+.card-post__topo > :first-child { justify-self: start; }
+.card-post__topo > .selo { white-space: nowrap; }
+.card-post .subtitulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; min-height: calc(var(--t-subtitulo) * var(--a-subtitulo) * var(--linhas-titulo-card)); }
 .card-post__link { color: inherit; text-decoration: none; }
 .card-post__link:hover { text-decoration: underline; }
-.card-post__resumo { flex: 1; }
-.card-post__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
+.card-post__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-card); line-clamp: var(--linhas-resumo-card); overflow: hidden; min-height: calc(var(--t-legenda) * var(--a-legenda) * var(--linhas-resumo-card)); }
+.card-post > .pessoa { margin-top: auto; }
+.card-post__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); flex-wrap: nowrap; }
+.card-post__pe > .linha, .card-post__pe .acao-pts { flex-wrap: nowrap; white-space: nowrap; }
+@media (--bp-mini) { .card-post__abrir { display: none; } .card-post__pe .btn--texto { min-width: var(--toque); } } /* até 359 px o link vira só o ícone, sem quebrar o rodapé */
 .topo-semana__falta { margin: var(--e-4) 0 var(--e-2); }
 
 /* --- Detalhe do post --- */
@@ -169,6 +176,7 @@
 
 /* --- Ranking --- */
 .podio-card { display: flex; flex-direction: column; gap: var(--e-6); }
+.podio-card::after { display: none; } /* o arco decorativo do card azul não passa por cima do pódio */
 .podio-card .segmentado { background: var(--vidro-forte); }
 .podio-card .segmentado button { color: var(--azul-100); }
 .podio-card .segmentado button[aria-pressed="true"] { color: var(--azul-700); }

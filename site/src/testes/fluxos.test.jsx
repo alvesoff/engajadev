@@ -67,10 +67,10 @@ describe('Feed e detalhe', () => {
   it('curtir soma 1 ponto no saldo do topo', async () => {
     abrir('/feed');
     await screen.findAllByRole('article', {}, ESPERA);
-    const antes = screen.getByRole('link', { name: /seu saldo: 980 pontos/i });
+    const antes = screen.getByRole('link', { name: /saldo 980 pontos\. semana 312 pontos, 3º lugar/i });
     expect(antes).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: /^curtir,/i })[0]);
-    expect(screen.getByRole('link', { name: /seu saldo: 981 pontos/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /saldo 981 pontos\. semana 313 pontos/i })).toBeTruthy();
   });
 });
 
@@ -99,13 +99,14 @@ describe('Prêmios', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA));
     fireEvent.click(screen.getByRole('button', { name: /confirmar resgate/i }));
     expect(screen.getByRole('dialog', { name: /resgate confirmado/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /seu saldo: 680 pontos/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /saldo 680 pontos\. semana 312 pontos/i })).toBeTruthy();
   });
 });
 
 describe('Navegação e padrão', () => {
   const telas = [
-    ['/rankings', /ranking/i],
+    ['/placar', /^placar$/i],
+    ['/rankings', /^placar$/i],
     ['/premios', /troque seus pontos/i],
     ['/carteira', /carteira de pontos/i],
     ['/u/biaramos', /bia ramos/i],
@@ -126,8 +127,22 @@ describe('Navegação e padrão', () => {
     }
   });
 
+  it('o placar não repete posição entre as listas', async () => {
+    abrir('/placar');
+    await screen.findByText(/quem está perto de você/i, {}, ESPERA);
+    const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
+    expect(posicoes).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+  });
+
+  it.each(['/placar', '/premios', '/carteira'])('%s mostra o mesmo "Como ganhar pontos" com +1, +3 e +10', async (rota) => {
+    abrir(rota);
+    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    const bloco = titulo.closest('section');
+    for (const acao of [/curtir um post/i, /comentar um post/i, /postar um link/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
+  });
+
   it('mostra os estados de erro e vazio pelo endereço', async () => {
-    abrir('/rankings?estado=erro');
+    abrir('/placar?estado=erro');
     expect(await screen.findByRole('button', { name: /tentar de novo/i })).toBeTruthy();
     cleanup();
     abrir('/feed?estado=vazio');

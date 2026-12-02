@@ -16,10 +16,12 @@ const FILTROS = [
 ];
 
 export function TopDaSemana() {
+  const { semana } = useEstado();
+  const segundo = 330;
   const linhas = [
     { p: PESSOAS.biaramos, pts: 342 },
     { p: PESSOAS.caiomendes, pts: 330 },
-    { p: { ...EU, eu: true, nome: 'Você' }, pts: 312 },
+    { p: { ...EU, eu: true, nome: 'Você' }, pts: semana },
   ];
   return (
     <section className="card" aria-labelledby="top-semana">
@@ -40,10 +42,10 @@ export function TopDaSemana() {
         ))}
       </ol>
       <div className="pilha pilha--p topo-semana__falta">
-        <p className="legenda">Faltam 19 pts para o 2º lugar</p>
-        <Progresso valor={312} max={330} rotulo="Progresso até o 2º lugar" />
+        <p className="legenda">Semana {formatar(semana)} · faltam {formatar(Math.max(0, segundo - semana + 1))} pts para passar o 2º lugar</p>
+        <Progresso valor={Math.min(semana, segundo)} max={segundo} rotulo="Progresso até o 2º lugar" />
       </div>
-      <Link to="/rankings" className="btn btn--texto">
+      <Link to="/placar" className="btn btn--texto">
         Ver placar completo <Icone nome="direita" />
       </Link>
     </section>
@@ -79,7 +81,7 @@ export default function Feed() {
   const { id } = useParams();
   const local = useLocation();
   const navegar = useNavigate();
-  const { saldo } = useEstado();
+  const { saldo, semana, hoje } = useEstado();
   const { fase, tentar } = useEstadoTela();
   const [filtro, setFiltro] = useState('todas');
   const [ordem, setOrdem] = useState('recentes');
@@ -105,12 +107,16 @@ export default function Feed() {
           <Link to="/carteira" className="sua-semana">
             <span className="rotulo rotulo--claro">Sua semana</span>
             <span className="linha entre">
-              <span className="numero">{formatar(saldo)} pts</span>
+              <span className="numero">
+                {formatar(semana)}
+                <small>pts</small>
+              </span>
               <span className="pilha pilha--junta alinha-fim-texto">
                 <span className="subtitulo">{EU.lugar}º lugar</span>
-                <span className="mono">+120 hoje</span>
+                <span className="mono">+{formatar(hoje)} hoje</span>
               </span>
             </span>
+            <span className="mono">Saldo {formatar(saldo)} pts</span>
           </Link>
         </div>
       </section>

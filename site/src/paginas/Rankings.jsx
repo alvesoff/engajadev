@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, ComoGanhar } from '../componentes/ui.jsx';
 import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 
@@ -79,14 +79,18 @@ export default function Rankings() {
   const ordem = RANKING.semana[tipo];
   const podio = ordem.slice(0, 3);
   const posEu = ordem.indexOf('eu');
-  const perto = ordem.slice(Math.max(0, posEu - 2), posEu + 3);
+  // "Perto de você" vai até 2 posições abaixo; a lista seguinte começa logo depois, sem repetir ninguém.
+  const inicioPerto = Math.max(0, posEu - 2);
+  const fimPerto = Math.min(ordem.length, Math.max(inicioPerto, posEu + 3));
+  const perto = ordem.slice(inicioPerto, fimPerto);
+  const resto = ordem.slice(fimPerto);
   const acima = ordem[posEu - 1];
   const falta = acima ? PONTOS_SEMANA[tipo][acima] - PONTOS_SEMANA[tipo].eu + 1 : 0;
 
   return (
     <div className="conteiner pagina">
       <CabecalhoPagina
-        titulo="Ranking"
+        titulo="Placar"
         apoio={`Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} ${periodo === 'semana' ? 'esta semana' : 'desde o início'}. Curtir vale +1, comentar vale +3.`}
         acoes={
           <Segmentado
@@ -102,15 +106,15 @@ export default function Rankings() {
       />
       <div className="grade-lateral">
         <div className="pilha pilha--g">
-          {fase === 'carregando' && <Carregando texto="Carregando o ranking" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o ranking" onTentar={tentar} />}
+          {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} />}
           {fase === 'vazio' && <Vazio icone="placar" titulo="Ninguém pontuou ainda esta semana" texto="O placar zerou na segunda. Curta e comente para abrir o pódio." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
           {fase === 'pronto' && (
             <>
               <section className="card card--azul podio-card" aria-label={`Pódio ${tipo}`}>
                 <div className="linha entre">
                   <Segmentado
-                    rotulo="Tipo de ranking"
+                    rotulo="Tipo de placar"
                     valor={tipo}
                     onChange={setTipo}
                     opcoes={[
@@ -170,13 +174,13 @@ export default function Rankings() {
               <section className="card" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
                   <h2 className="rotulo" id="lista-completa">
-                    Do 4º ao 10º · {tipo}
+                    Do {fimPerto + 1}º ao {ordem.length}º · {tipo}
                   </h2>
                   <span className="rotulo rotulo--neutro">posição na semana · pts</span>
                 </div>
                 <ol className="lista-ranking">
-                  {ordem.slice(3).map((u, i) => (
-                    <LinhaRanking key={u} u={u} pos={i + 4} tipo={tipo} />
+                  {resto.map((u, i) => (
+                    <LinhaRanking key={u} u={u} pos={fimPerto + i + 1} tipo={tipo} />
                   ))}
                 </ol>
               </section>
@@ -226,26 +230,7 @@ export default function Rankings() {
             </div>
             <p className="legenda">Zera à meia-noite de domingo (Brasília). O top geral não zera.</p>
           </section>
-          <section className="card card--dica pilha" aria-labelledby="ganhe">
-            <h2 className="subtitulo" id="ganhe">
-              Ganhe pontos engajando
-            </h2>
-            <ul className="lista-div lista-regras">
-              <li>
-                <Icone nome="coracao" /> <span className="cresce">Curtir um post</span> <Pontos valor={1} />
-              </li>
-              <li>
-                <Icone nome="comentario" /> <span className="cresce">Comentar com algo útil</span> <Pontos valor={3} />
-              </li>
-              <li>
-                <Icone nome="link" /> <span className="cresce">Postar seu link</span> <Pontos valor={10} />
-              </li>
-            </ul>
-            <p className="legenda">Até 20 curtidas e 10 comentários por dia.</p>
-            <Botao tipo="primario" para="/feed" iconeFim="direita">
-              Ir para o feed
-            </Botao>
-          </section>
+          <ComoGanhar />
         </aside>
       </div>
     </div>

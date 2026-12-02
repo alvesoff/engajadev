@@ -7,6 +7,14 @@ const Contexto = createContext(null);
 
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo);
+  // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
+  const [semana, setSemana] = useState(EU.semana);
+  const [hoje, setHoje] = useState(EU.hoje);
+  const ganhou = useCallback((pts) => {
+    setSaldo((s) => s + pts);
+    setSemana((s) => s + pts);
+    setHoje((s) => s + pts);
+  }, []);
   const [curtidos, setCurtidos] = useState(() => new Set(['atalhos-vscode']));
   const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
   const [limites, setLimites] = useState(EU.limites);
@@ -34,11 +42,11 @@ export function ProvedorEstado({ children }) {
         return n;
       });
       setTotais((t) => ({ ...t, [id]: { ...t[id], curtidas: t[id].curtidas + (ja ? -1 : 1) } }));
-      setSaldo((s) => s + (ja ? -1 : 1));
+      ganhou(ja ? -1 : 1);
       setLimites((l) => ({ ...l, curtidas: l.curtidas + (ja ? -1 : 1) }));
       if (!ja) avisar('Curtida registrada', 1);
     },
-    [curtidos, limites, avisar],
+    [curtidos, limites, avisar, ganhou],
   );
 
   const comentar = useCallback(
@@ -48,24 +56,24 @@ export function ProvedorEstado({ children }) {
         return false;
       }
       setTotais((t) => ({ ...t, [id]: { curtidas: t[id]?.curtidas || 0, comentarios: (t[id]?.comentarios || 0) + 1 } }));
-      setSaldo((s) => s + 3);
+      ganhou(3);
       setLimites((l) => ({ ...l, comentarios: l.comentarios + 1 }));
       avisar('Comentário publicado', 3);
       return true;
     },
-    [limites, avisar],
+    [limites, avisar, ganhou],
   );
 
   const gastar = useCallback((pts) => setSaldo((s) => s - pts), []);
-  const ganhar = useCallback((pts) => setSaldo((s) => s + pts), []);
+  const ganhar = ganhou;
   const postar = useCallback(() => {
     setLimites((l) => ({ ...l, posts: l.posts + 1 }));
-    setSaldo((s) => s + 10);
-  }, []);
+    ganhou(10);
+  }, [ganhou]);
 
   const valor = useMemo(
-    () => ({ saldo, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
-    [saldo, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
+    () => ({ saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
+    [saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
