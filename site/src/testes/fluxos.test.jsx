@@ -608,3 +608,18 @@ describe('Campos do post com um limite só', () => {
     expect(screen.getByLabelText('Descrição curta')).toBeTruthy();
   });
 });
+
+describe('Gaveta no celular mostra a descrição', () => {
+  it('a descrição do post aparece na gaveta (no celular com até 3 linhas e reticências)', async () => {
+    abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    const resumo = within(gaveta).getByText(/cache remoto, builds incrementais/i);
+    expect(resumo.className).toMatch(/cabeca-post__resumo--enxuta/);
+    expect(resumo.className).not.toMatch(/oculto-celular/);
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.cabeca-post__resumo--enxuta \{[^}]*-webkit-line-clamp: var\(--linhas-resumo-gaveta\)/);
+    expect(fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8')).toMatch(/--linhas-resumo-gaveta: 3;/);
+  });
+});
