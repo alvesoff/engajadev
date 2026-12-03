@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
-import { pessoa, COMENTARIOS, PLATAFORMAS, EU } from '../dados.js';
+import { pessoa, COMENTARIOS, PLATAFORMAS, EU, formatar, comPts } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
 export function CardPost({ post, espera }) {
@@ -160,9 +160,9 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
         <h2 className="subtitulo" id={`coment-${post.id}`}>
-          Comentários<span className="so-celular"> · {total}</span>
+          Comentários<span className="so-celular"> · {formatar(total)}</span>
         </h2>
-        <span className="rotulo oculto-celular">{total} · mais recentes primeiro</span>
+        <span className="rotulo oculto-celular">{formatar(total)} · mais recentes primeiro</span>
       </div>
       {modo === 'pagina' && form}
       {lista.length === 0 ? (
@@ -175,7 +175,9 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
               <div className="pilha pilha--p cresce">
                 <div className="linha entre comentario__cabeca">
                   <span className="linha linha--p">
-                    <span className="pessoa__nome">{c.p.eu ? 'Você' : c.p.nome}</span>
+                    <span className="pessoa__nome nome-pessoa" title={c.p.eu ? 'Você' : c.p.nome}>
+                      {c.p.eu ? 'Você' : c.p.nome}
+                    </span>
                     <span className="pessoa__meta">· {c.quando}</span>
                   </span>
                   <span className="selo selo--pts">+3 pts</span>
@@ -256,19 +258,19 @@ export function PontosPost({ post }) {
       </h2>
       <div className="pontos-post__topo">
         <p className="numero numero--g">
-          {total}
+          {formatar(total)}
           <span className="pontos-post__unidade">
             pts<span className="oculto-ate-desktop"> gerados</span>
           </span>
         </p>
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
-            <dt>{t.comentarios} comentários</dt>
-            <dd className="mono">{pc} pts · ×3</dd>
+            <dt>{formatar(t.comentarios)} comentários</dt>
+            <dd className="mono">{comPts(pc)} · ×3</dd>
           </div>
           <div>
-            <dt>{t.curtidas} curtidas</dt>
-            <dd className="mono">{t.curtidas} pts · ×1</dd>
+            <dt>{formatar(t.curtidas)} curtidas</dt>
+            <dd className="mono">{comPts(t.curtidas)} · ×1</dd>
           </div>
         </dl>
       </div>
@@ -276,14 +278,14 @@ export function PontosPost({ post }) {
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome">Comentários</span>
-            <span className="mono">{t.comentarios} × 3 pts = {pc}</span>
+            <span className="mono">{formatar(t.comentarios)} × 3 pts = {formatar(pc)}</span>
           </div>
           <Progresso valor={pc} max={total} rotulo="Pontos de comentários" variante="escuro" />
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome">Curtidas</span>
-            <span className="mono">{t.curtidas} × 1 pt = {t.curtidas}</span>
+            <span className="mono">{formatar(t.curtidas)} × 1 pt = {formatar(t.curtidas)}</span>
           </div>
           <Progresso valor={t.curtidas} max={total} rotulo="Pontos de curtidas" variante="suave" />
         </div>

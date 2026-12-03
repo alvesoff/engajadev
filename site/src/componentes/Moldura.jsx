@@ -4,7 +4,7 @@ import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
-import { EU, formatar, formatarCurto } from '../dados.js';
+import { EU, formatar, formatarCurto, comPts } from '../dados.js';
 
 export const ITENS_MENU = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
@@ -102,7 +102,7 @@ export function Avisos() {
         <div key={a.id} className="aviso">
           <Icone nome={a.pts ? 'check' : 'info'} />
           <span className="cresce">{a.texto}</span>
-          {a.pts && <span className="selo selo--pts">+{a.pts} pts</span>}
+          {a.pts && <span className="selo selo--pts">+{comPts(a.pts)}</span>}
         </div>
       ))}
     </div>

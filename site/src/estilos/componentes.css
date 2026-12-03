@@ -251,7 +251,8 @@
 .notif__tipo--curtir { background: var(--curtir); }
 .notif__tipo--ok { background: var(--sucesso); }
 .notif__tipo--ciano { background: var(--ciano-700); }
-.notif__texto { font-size: var(--t-legenda); line-height: var(--a-legenda); }
+.notif__texto { display: flex; flex-direction: column; font-size: var(--t-legenda); line-height: var(--a-legenda); }
+.notif__post { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: var(--linhas-titulo-notif); line-clamp: var(--linhas-titulo-notif); }
 .notif--nova .notif__texto { font-weight: var(--p-semi); }
 .notif__ponto { flex: none; width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--azul-700); }
 .pagina--estreita { max-width: var(--largura-pagina-estreita); }
@@ -301,3 +302,13 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 /* Menu do topo nunca quebra o nome do item: quem encolhe é o resumo do saldo */
 .menu { flex: none; }
 .menu a { white-space: nowrap; }
+
+/* Nome de pessoa: no máximo 2 linhas com reticências; o nome completo fica no title (e inteiro para o leitor de tela). */
+.nome-pessoa { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; }
+
+/* Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo,
+   para mostrar que continua. O atributo data-esmaece é posto pelo useEsmaecer (ui.jsx) só quando a fileira rola.
+   A máscara usa só a transparência: a cor opaca é indiferente. */
+[data-esmaece="fim"] { mask-image: linear-gradient(to right, var(--branco) calc(100% - var(--esmaecido)), transparent); }
+[data-esmaece="inicio"] { mask-image: linear-gradient(to left, var(--branco) calc(100% - var(--esmaecido)), transparent); }
+[data-esmaece="inicio fim"] { mask-image: linear-gradient(to right, transparent, var(--branco) var(--esmaecido), var(--branco) calc(100% - var(--esmaecido)), transparent); }
