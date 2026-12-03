@@ -799,3 +799,23 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     for (const s of container.querySelectorAll('.assinatura')) expect(s.getAttribute('aria-hidden')).toBe('true');
   });
 });
+
+describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
+  it('no perfil de outra pessoa, o compartilhar é o botão de ícone grande (altura do Seguir)', async () => {
+    abrir('/u/biaramos');
+    const bt = await screen.findByRole('button', { name: 'Copiar link do perfil' }, ESPERA);
+    expect(bt.className).toMatch(/\bbtn--icone\b/);
+    expect(bt.className).toMatch(/\bbtn--icone-g\b/);
+  });
+
+  it('o botão de ícone não encolhe e é quadrado, com tokens (CSS depois da regra geral de .linha)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    const geral = css.indexOf('.linha > *');
+    const icone = css.indexOf('.btn--icone { flex: none;');
+    expect(icone).toBeGreaterThan(geral);
+    expect(css).toMatch(/\.btn--icone \{ flex: none; width: var\(--toque\); height: var\(--toque\); min-width: var\(--toque\); \}/);
+    expect(css).toMatch(/\.btn--icone-g \{ width: var\(--altura-primario\); height: var\(--altura-primario\); min-width: var\(--altura-primario\); \}/);
+  });
+});

@@ -372,6 +372,13 @@ export default function Padrao() {
             <span className="rotulo rotulo--neutro">Só ícone (com nome para leitor de tela)</span>
             <BotaoIcone icone="compartilhar" rotulo="Copiar link" />
           </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Só ícone · grande, ao lado do primário</span>
+            <div className="linha linha--p">
+              <BotaoIcone icone="compartilhar" rotulo="Copiar link (grande)" tamanho="g" />
+              <Botao tipo="primario" icone="mais">Seguir</Botao>
+            </div>
+          </div>
         </div>
         <div className="ds-estados-botao" role="table" aria-label="Estados dos botões">
           <div className="ds-estados-botao__linha" role="row">

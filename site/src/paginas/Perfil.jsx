@@ -145,7 +145,7 @@ export default function Perfil() {
                 </p>
               </div>
               <div className="linha linha--p">
-                <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} />
+                <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} tamanho={eu ? undefined : 'g'} />
                 {eu ? (
                   <Botao tipo="secundario" icone="perfil" onClick={() => avisar('Edição de perfil chega na próxima versão.')}>
                     Editar perfil
