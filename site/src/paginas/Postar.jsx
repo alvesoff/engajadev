@@ -1,11 +1,10 @@
 // Postar link: visual do layout 1 + fluxo em passos do layout 2 (Colar, Conferir, Publicar) com prévia ao lado.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Plataforma, Alerta, Selo, Avatar, Vazio } from '../componentes/ui.jsx';
 import { PLATAFORMAS, EU } from '../dados.js';
 import { useEstado } from '../estado.jsx';
-import { PaginaPassos } from '../componentes/Paginas.jsx';
+import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 
 export function reconhecerLink(texto) {
   const t = (texto || '').trim().toLowerCase();
@@ -20,22 +19,6 @@ export function reconhecerLink(texto) {
 
 const PASSOS = ['Colar', 'Conferir', 'Publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
-
-function Passos({ atual }) {
-  return (
-    <ol className="passos" aria-label="Passos para postar">
-      {PASSOS.map((p, i) => (
-        <li key={p} className={`passos__item ${i < atual ? 'passos__item--feito' : ''} ${i === atual ? 'passos__item--atual' : ''}`} aria-current={i === atual ? 'step' : undefined}>
-          <span className="passos__numero" aria-hidden="true">
-            {i < atual ? <Icone nome="check" classe="ic--p" /> : i + 1}
-          </span>
-          <span>{p}</span>
-          {i < atual && <span className="sr-only">(feito)</span>}
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
   if (carregando) {
@@ -149,7 +132,7 @@ export default function Postar() {
 
   if (feito) {
     return (
-      <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />}>
+      <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               <strong>+10 pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
@@ -182,10 +165,12 @@ export default function Postar() {
       rotulo={`Passo ${passo + 1} de 3 · ${PASSOS[passo]}`}
       titulo={cabecalhos[passo].titulo}
       apoio={cabecalhos[passo].apoio}
-      passos={<Passos atual={passo} />}
+      voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}
+      passos={<BarraPassos passos={PASSOS} atual={passo} rotulo="Passos para postar" />}
+      rotuloFormulario="Dados do post"
       previa={<PreviaLateral rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} limites={limites} />}
     >
-        <section className="card pilha pilha--g" aria-label="Dados do post">
+        <>
           {restam <= 0 ? (
             <Alerta tipo="aviso">Você já postou {limites.postsMax} links hoje. O limite volta à meia-noite.</Alerta>
           ) : (
@@ -219,13 +204,9 @@ export default function Postar() {
                 </Alerta>
               )}
               <div className="acoes-form">
-                {passo === 0 ? (
-                  <Botao tipo="texto" para="/feed">
-                    Cancelar
-                  </Botao>
-                ) : (
+                {passo > 0 && (
                   <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(passo - 1)}>
-                    Voltar
+                    Passo anterior
                   </Botao>
                 )}
                 {passo < 2 ? (
@@ -240,7 +221,7 @@ export default function Postar() {
               </div>
             </>
           )}
-        </section>
+        </>
     </PaginaPassos>
   );
 }
@@ -291,9 +272,6 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites }) {
                 <Icone nome="check" classe="ic--p" /> LinkedIn, Instagram, Dev.to ou X
               </li>
             </ul>
-            <Link to="/feed" className="btn btn--texto">
-              Voltar ao feed
-            </Link>
           </div>
         </>
   );

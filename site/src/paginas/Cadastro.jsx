@@ -1,7 +1,7 @@
 // Cadastro final: 3 etapas (Sua conta, Seu perfil dev, Primeiro post +10 pts), sem terminal.
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { PaginaEntrada } from '../componentes/Paginas.jsx';
+import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Chips, Provisorio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, EU } from '../dados.js';
@@ -36,16 +36,6 @@ function Trilha({ atual }) {
         );
       })}
     </ol>
-  );
-}
-
-function BarraEtapas({ atual }) {
-  return (
-    <div className="barra-etapas" aria-hidden="true">
-      {ETAPAS.map((e, i) => (
-        <span key={e.nome} className={i <= atual ? 'barra-etapas__feita' : ''} />
-      ))}
-    </div>
   );
 }
 
@@ -336,7 +326,7 @@ export default function Cadastro() {
       }
     >
       <section className="card card--vidro form-entrada" aria-labelledby="titulo-cadastro">
-        <BarraEtapas atual={etapa} />
+        <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" />
         {etapa > 0 && (
           <Provisorio>
             <strong>Provisório.</strong> A versão final desta etapa ainda vai sair do Penpot.
