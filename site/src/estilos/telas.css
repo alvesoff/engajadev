@@ -26,11 +26,22 @@
 .cabecalho-pagina__acoes { display: flex; gap: var(--e-3); flex-wrap: wrap; }
 .acoes-form { display: flex; gap: var(--e-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
 
-/* Grade com coluna lateral (direita ou esquerda) */
-.grade-lateral { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
+   Largura máxima 1312 e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
+   Colunas: principal + lateral de 360 a partir de 1080 (24 entre colunas no celular, 32 no desktop);
+   entre cards de uma coluna, 24. No celular a lateral vem sempre depois do principal. */
+.modelo__principal, .modelo__lateral, .modelo-passos__previa { display: flex; flex-direction: column; gap: var(--e-6); min-width: 0; }
+.modelo__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.modelo__voltar { align-self: flex-start; }
+.modelo--estreita { max-width: var(--largura-pagina-estreita); }
+.modelo-passos__cabeca { display: flex; flex-direction: column; gap: var(--e-6); }
+.modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-desktop) {
-  .grade-lateral { grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
-  .grade-lateral--esquerda { grid-template-columns: var(--largura-lateral) minmax(0, 1fr); }
+  .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
+  .modelo__grade--esquerda { grid-template-columns: var(--largura-lateral) minmax(0, 1fr); }
+  .modelo__grade--esquerda > .modelo__lateral { order: -1; }
+  .modelo-passos__cabeca { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-8); align-items: end; }
+  .modelo-passos__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -131,8 +142,6 @@
 .comentario p { overflow-wrap: anywhere; }
 
 /* --- Postar link --- */
-.cabecalho-postar { display: flex; flex-direction: column; gap: var(--e-6); }
-@media (--bp-desktop) { .cabecalho-postar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; } }
 .passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
 .passos__item { display: flex; align-items: center; gap: var(--e-2); padding-top: var(--e-3); border-top: var(--barra) solid var(--superficie-2); color: var(--texto-2); font-weight: var(--p-semi); min-width: 0; }
 .passos__item--atual { border-top-color: var(--azul-700); color: var(--azul-700); font-weight: var(--p-forte); }
@@ -140,8 +149,6 @@
 .passos__numero { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; flex: none; background: var(--superficie-2); font-size: var(--t-rotulo); }
 .passos__item--atual .passos__numero { background: var(--azul-700); color: var(--branco); }
 .passos__item--feito .passos__numero { background: var(--sucesso); color: var(--branco); }
-.grade-postar { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (--bp-desktop) { .grade-postar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .previa { display: flex; flex-direction: column; gap: var(--e-3); }
 .segmentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--e-1); }
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
@@ -366,3 +373,21 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .form-entrada .acoes-form .btn--primario { width: 100%; }
   .form-entrada .acoes-form .btn--texto { align-self: center; }
 }@media (--bp-celular) { .form-entrada .pilha > .btn--texto.alinha-centro { align-self: center; } } /* Voltar e Pular centralizados, abaixo do botão principal */
+
+/* /padrao · Modelos de página: esquema de cada modelo e tabela de 3 colunas (tela × modelo × ajuste) */
+.ds-modelos { display: grid; gap: var(--e-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-coluna-estado)), 1fr)); }
+.ds-modelo { display: flex; flex-direction: column; gap: var(--e-1); }
+.ds-modelo__esquema { display: grid; gap: var(--e-1); aspect-ratio: 4 / 3; margin-bottom: var(--e-2); padding: var(--e-2); border-radius: var(--r-botao); background: var(--superficie-2); border: var(--linha) solid var(--borda); }
+.ds-modelo__bloco { border-radius: var(--r-secundario); background: var(--branco); border: var(--linha) solid var(--borda); }
+.ds-modelo__bloco--painel { background: var(--azul-700); border-color: var(--azul-700); }
+.ds-modelo__bloco--cabeca, .ds-modelo__bloco--voltar { min-height: var(--e-3); background: var(--azul-100); border-color: var(--azul-100); }
+.ds-modelo__bloco--voltar { width: 40%; }
+.ds-modelo__esquema--entrada { grid-template-columns: 2fr 3fr 2fr; }
+.ds-modelo__esquema--entrada .ds-modelo__bloco--cartao { margin: var(--e-3) 0; }
+.ds-modelo__esquema--entrada .ds-modelo__bloco--texto { margin: var(--e-6) 0; background: transparent; border-style: dashed; }
+.ds-modelo__esquema--lista { grid-template-columns: 2fr 1fr; grid-template-rows: auto 1fr; }
+.ds-modelo__esquema--lista .ds-modelo__bloco--cabeca, .ds-modelo__esquema--passos .ds-modelo__bloco--cabeca { grid-column: 1 / -1; }
+.ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
+.ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
+.ds-tabela__linha--3 { align-items: start; }
+@media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }

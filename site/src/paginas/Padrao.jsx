@@ -7,6 +7,7 @@ import {
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, useEsmaecer,
 } from '../componentes/ui.jsx';
 import { PESSOAS, EU } from '../dados.js';
+import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
 
@@ -100,6 +101,40 @@ const REGRAS = [
   'Só tema claro, por enquanto.',
 ];
 
+// Modelos de página (componentes em componentes/Paginas.jsx): toda tela usa um deles.
+const GRADE = [
+  ['Largura máxima', '1312 px de conteúdo (o .conteiner).'],
+  ['Margens laterais', '16 px no celular · 32 px a partir de 768 · 64 px a partir de 1280.'],
+  ['Distância entre blocos', '24 px no celular · 32 px a partir de 768 (título, aviso, filtros, grade).'],
+  ['Colunas (Lista e Conteúdo)', 'Principal + lateral de 360 px a partir de 1080; 24 px entre colunas no celular e 32 px no desktop; 24 px entre cards de uma coluna.'],
+  ['Colunas (Passos)', 'Duas metades iguais a partir de 1080 (cabeçalho e passos em cima; formulário e prévia embaixo), 32 px entre elas.'],
+  ['Coluna estreita', '720 px no centro (Notificações e página não encontrada).'],
+  ['Título e ação principal', 'Título sempre no topo à esquerda; a ação principal da tela fica à direita do título no desktop e embaixo dele no celular.'],
+  ['"Voltar"', 'Botão de texto sem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
+  ['Celular', 'Uma coluna; a coluna lateral vem SEMPRE depois do conteúdo principal.'],
+];
+const MODELOS = [
+  { id: 'entrada', nome: 'a) Entrada', comp: '<PaginaEntrada>', uso: 'Login e Cadastro', esquema: ['painel', 'cartao', 'texto'] },
+  { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Feed, Placar, Prêmios, Carteira, Admin', esquema: ['cabeca', 'principal', 'lateral'] },
+  { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
+  { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
+];
+const TELAS_MODELO = [
+  ['Login', 'Entrada', 'Passou a usar <PaginaEntrada>; arranjo igual (marca à esquerda, cartão no meio, texto à direita).'],
+  ['Cadastro (etapas 1, 2 e 3)', 'Entrada', 'Passou a usar <PaginaEntrada>; as etapas andam dentro do cartão (a prévia do post da etapa 3 fica no cartão).'],
+  ['Feed', 'Lista com coluna lateral', 'Faixa azul como topo; aviso e filtros na largura toda; "Seu resumo" na coluna lateral; 32 px entre colunas no desktop (antes 24).'],
+  ['Placar', 'Lista com coluna lateral', 'Título com o período à direita; pódio e listas no principal; "Sua posição", contagem e "Como ganhar" na lateral; 32 px entre colunas.'],
+  ['Prêmios', 'Lista com lateral à esquerda', 'Carteira na lateral à esquerda no desktop; no celular o catálogo vem primeiro e a carteira depois (antes vinha antes); modal fora da grade.'],
+  ['Carteira', 'Lista com coluna lateral', 'Resumo do saldo na largura toda antes da grade; extrato no principal; 32 px entre colunas.'],
+  ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal, resumo das mudanças na lateral; confirmação fora da grade; 32 px entre colunas.'],
+  ['Postar link', 'Formulário em passos', 'Cabeçalho e passos em duas metades; formulário e prévia em duas colunas iguais com 32 px (antes 24); tela de concluído no mesmo modelo.'],
+  ['Detalhe do post (página)', 'Conteúdo único com lateral', '"Voltar ao feed" passou a ser o Voltar padrão (link de texto acima de tudo); pontos, autor e limites na lateral; 32 px entre colunas.'],
+  ['Detalhe do post (gaveta)', 'Gaveta sobre o Feed', 'Sem mudança: a gaveta não é página, abre por cima da Lista.'],
+  ['Perfil público', 'Conteúdo único com lateral à esquerda', 'Capa na largura toda; posição e conquistas na lateral à esquerda; no celular as abas vêm primeiro e a lateral depois (antes vinha antes).'],
+  ['Notificações', 'Conteúdo único, estreito', 'Coluna de 720 px; "Voltar" padrão acima do título, sem sublinhado (antes sublinhado).'],
+  ['/padrao', 'Conteúdo único', 'Título, índice e seções numa coluna só.'],
+  ['Página não encontrada', 'Conteúdo único, estreito', 'Coluna de 720 px no centro (antes na largura toda).'],
+];
 const AJUSTES = [
   ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada variante sobre o seu fundo e com rótulo (Marca B de fundo claro sobre o claro; Marca B e Marca A de fundo azul sobre o azul).'],
   ['Login', 'Usa a Marca A (Engaja branco + Dev. azul suave, sem brilho, sem estrelas); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura.'],
@@ -148,21 +183,17 @@ export default function Padrao() {
   const [curtido, setCurtido] = useState(false);
 
   return (
-    <div className="conteiner pagina">
-      <CabecalhoPagina
-        rotulo="Design System · EngajaDev"
+    <PaginaConteudo rotulo="Design System · EngajaDev"
         titulo="Padrão visual"
-        apoio="Um padrão só para o app todo, tirado da Tela de Login. Tokens num arquivo único (src/estilos/tokens.css), componentes feitos só com eles e as regras de uso. Toda tela do site usa estes blocos."
-      />
-      <nav className="chips" aria-label="Seções do padrão" ref={indiceRef}>
-        {['cores', 'tipografia', 'espacos', 'raios', 'botoes', 'campos', 'cards', 'selos', 'navegacao', 'camadas', 'estados', 'regras', 'ajustes'].map((s) => (
+        apoio="Um padrão só para o app todo, tirado da Tela de Login. Tokens num arquivo único (src/estilos/tokens.css), componentes feitos só com eles e as regras de uso. Toda tela do site usa estes blocos.">
+<nav className="chips" aria-label="Seções do padrão" ref={indiceRef}>
+        {['cores', 'tipografia', 'espacos', 'raios', 'botoes', 'campos', 'cards', 'selos', 'navegacao', 'camadas', 'estados', 'modelos', 'regras', 'ajustes'].map((s) => (
           <a key={s} className="chip" href={`#ds-${s}`}>
-            {{ cores: 'Cores', tipografia: 'Tipografia', espacos: 'Espaços', raios: 'Raios e sombras', botoes: 'Botões', campos: 'Campos', cards: 'Cards', selos: 'Selos e avatar', navegacao: 'Menu e escolhas', camadas: 'Gaveta e aviso', estados: 'Estados', regras: 'Regras de uso', ajustes: 'Ajustes por tela' }[s]}
+            {{ cores: 'Cores', tipografia: 'Tipografia', espacos: 'Espaços', raios: 'Raios e sombras', botoes: 'Botões', campos: 'Campos', cards: 'Cards', selos: 'Selos e avatar', navegacao: 'Menu e escolhas', camadas: 'Gaveta e aviso', estados: 'Estados', modelos: 'Modelos de página', regras: 'Regras de uso', ajustes: 'Ajustes por tela' }[s]}
           </a>
         ))}
       </nav>
-
-      <Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
+<Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
         <div className="ds-grade ds-marca">
           <div className="card card--azul pilha">
             <span className="rotulo rotulo--claro">Marca A · fundo azul · só na Login (desktop)</span>
@@ -183,8 +214,7 @@ export default function Padrao() {
         </div>
         <Alerta tipo="info">Regra: {REGRA_MARCA}</Alerta>
       </Secao>
-
-      <Secao id="ds-cores" titulo="1 · Cores" apoio="Linha Oceano Profundo, só tema claro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
+<Secao id="ds-cores" titulo="1 · Cores" apoio="Linha Oceano Profundo, só tema claro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
         {CORES.map(([grupo, lista]) => (
           <div key={grupo} className="pilha pilha--p">
             <h3 className="subtitulo">{grupo}</h3>
@@ -206,8 +236,7 @@ export default function Padrao() {
           <span className="rotulo rotulo--claro">--degrade-marca · fundo do card azul e do painel da Login</span>
         </div>
       </Secao>
-
-      <Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto e títulos; JetBrains Mono para rótulos e números. Escala fixa, medida na Login.">
+<Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto e títulos; JetBrains Mono para rótulos e números. Escala fixa, medida na Login.">
         <div className="ds-tabela" role="table" aria-label="Escala tipográfica">
           {TIPOS.map(([cls, nome, ex, uso]) => (
             <div key={cls} className="ds-tabela__linha" role="row">
@@ -226,8 +255,7 @@ export default function Padrao() {
           ))}
         </div>
       </Secao>
-
-      <Secao id="ds-espacos" titulo="3 · Espaços e breakpoints" apoio="Escala de 4 em 4. Margens da página: 16 px no celular, 32 px no tablet, 64 px no desktop largo.">
+<Secao id="ds-espacos" titulo="3 · Espaços e breakpoints" apoio="Escala de 4 em 4. Margens da página: 16 px no celular, 32 px no tablet, 64 px no desktop largo.">
         <ul className="ds-espacos">
           {ESPACOS.map((e) => (
             <li key={e}>
@@ -251,8 +279,7 @@ export default function Padrao() {
           ))}
         </div>
       </Secao>
-
-      <Secao id="ds-raios" titulo="4 · Raios e sombras">
+<Secao id="ds-raios" titulo="4 · Raios e sombras">
         <ul className="ds-grade">
           {RAIOS.map(([t, uso]) => (
             <li key={t} className="pilha pilha--p">
@@ -271,8 +298,7 @@ export default function Padrao() {
           ))}
         </ul>
       </Secao>
-
-      <Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 52 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). O escuro é só o do topo da Login.">
+<Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 52 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). O escuro é só o do topo da Login.">
         <div className="ds-grade">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Primário</span>
@@ -339,8 +365,7 @@ export default function Padrao() {
         </div>
         <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. O escuro fica só no topo da Login e do Cadastro.</Alerta>
       </Secao>
-
-      <Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
+<Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
         <div className="ds-grade ds-grade--campos">
           <Campo rotulo="E-mail · normal" icone="email" placeholder="voce@exemplo.com" />
           <div className="campo--demo-foco">
@@ -357,8 +382,7 @@ export default function Padrao() {
           </div>
         </div>
       </Secao>
-
-      <Secao id="ds-cards" titulo="7 · Cards" apoio="O card da Login: branco, borda fina, raio 24, sombra suave, respiro de 32 px (20 px no celular).">
+<Secao id="ds-cards" titulo="7 · Cards" apoio="O card da Login: branco, borda fina, raio 24, sombra suave, respiro de 32 px (20 px no celular).">
         <div className="ds-grade">
           <div className="card pilha pilha--p">
             <span className="rotulo">Card padrão</span>
@@ -379,8 +403,7 @@ export default function Padrao() {
           </div>
         </div>
       </Secao>
-
-      <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">
+<Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">
         <div className="linha">
           <Pontos valor={1} />
           <Pontos valor={3} />
@@ -414,8 +437,7 @@ export default function Padrao() {
           <Marca para="/padrao" />
         </div>
       </Secao>
-
-      <Secao id="ds-navegacao" titulo="9 · Menu e escolhas" apoio="Menu do topo no desktop (a partir de 1080 px) e barra inferior no celular, com o mesmo destino. Item ativo em azul-100.">
+<Secao id="ds-navegacao" titulo="9 · Menu e escolhas" apoio="Menu do topo no desktop (a partir de 1080 px) e barra inferior no celular, com o mesmo destino. Item ativo em azul-100.">
         <nav className="menu ds-menu" aria-label="Exemplo de menu">
           <a href="#ds-navegacao" aria-current="page">
             <Icone nome="feed" /> Feed
@@ -434,8 +456,7 @@ export default function Padrao() {
           Painel da aba “{aba}”. Use as setas ← → para trocar de aba pelo teclado.
         </div>
       </Secao>
-
-      <Secao id="ds-camadas" titulo="10 · Gaveta, modal e aviso" apoio="Gaveta: detalhe por cima de uma lista (o post sobre o feed). Modal: confirmar uma ação. Aviso: resposta curta depois de uma ação. Esc fecha; o foco volta para onde estava.">
+<Secao id="ds-camadas" titulo="10 · Gaveta, modal e aviso" apoio="Gaveta: detalhe por cima de uma lista (o post sobre o feed). Modal: confirmar uma ação. Aviso: resposta curta depois de uma ação. Esc fecha; o foco volta para onde estava.">
         <div className="linha">
           <Botao tipo="secundario" onClick={() => setGaveta(true)}>
             Abrir gaveta
@@ -448,8 +469,7 @@ export default function Padrao() {
           </Botao>
         </div>
       </Secao>
-
-      <Secao id="ds-estados" titulo="11 · Estados: carregando, vazio, erro" apoio="Toda tela aceita ?estado=carregando, ?estado=vazio ou ?estado=erro no endereço para mostrar o estado (ex.: /feed?estado=erro).">
+<Secao id="ds-estados" titulo="11 · Estados: carregando, vazio, erro" apoio="Toda tela aceita ?estado=carregando, ?estado=vazio ou ?estado=erro no endereço para mostrar o estado (ex.: /feed?estado=erro).">
         <div className="ds-grade ds-grade--estados">
           <Carregando blocos={1} />
           <Vazio icone="feed" titulo="Nenhum post por aqui ainda" texto="Diga o que fazer agora." acao={<Botao tipo="primario">Postar link</Botao>} />
@@ -460,8 +480,7 @@ export default function Padrao() {
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
         <Provisorio>Faixa de provisório: marca telas que ainda vão mudar (como o feed).</Provisorio>
       </Secao>
-
-      <Secao id="ds-notificacoes" titulo="11b · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes (grupo sem item não mostra título; o painel mostra as 5 mais novas e Ver todas abre o resto). Notificação de pessoa: avatar + selinho do tipo. Notificação do sistema (Placar, pontos, prêmio): o ícone grande é o do tipo, na cor do tipo, sem selinho. Sino aberto: fundo azul-100, borda azul e aria-expanded=true enquanto o painel está aberto.">
+<Secao id="ds-notificacoes" titulo="11b · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes (grupo sem item não mostra título; o painel mostra as 5 mais novas e Ver todas abre o resto). Notificação de pessoa: avatar + selinho do tipo. Notificação do sistema (Placar, pontos, prêmio): o ícone grande é o do tipo, na cor do tipo, sem selinho. Sino aberto: fundo azul-100, borda azul e aria-expanded=true enquanto o painel está aberto.">
         <ul className="linha linha--p">
           {Object.values(TIPOS_NOTIFICACAO).map((t) => (
             <li key={t.nome} className="selo selo--neutro">
@@ -489,16 +508,58 @@ export default function Padrao() {
           </div>
         </div>
       </Secao>
-
-      <Secao id="ds-regras" titulo="12 · Regras de uso">
+<Secao id="ds-modelos" titulo="12 · Modelos de página" apoio="Toda tela usa um dos quatro modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
+        <div className="ds-modelos">
+          {MODELOS.map((m) => (
+            <div key={m.id} className="ds-modelo">
+              <div className={`ds-modelo__esquema ds-modelo__esquema--${m.id}`} aria-hidden="true">
+                {m.esquema.map((b, i) => (
+                  <span key={i} className={`ds-modelo__bloco ds-modelo__bloco--${b}`} />
+                ))}
+              </div>
+              <p className="pessoa__nome">{m.nome}</p>
+              <p className="mono texto-2">{m.comp}</p>
+              <p className="legenda">{m.uso}</p>
+            </div>
+          ))}
+        </div>
+        <div className="ds-tabela" role="table" aria-label="Medidas da grade">
+          {GRADE.map(([item, medida]) => (
+            <div key={item} className="ds-tabela__linha" role="row">
+              <span role="cell" className="pessoa__nome">
+                {item}
+              </span>
+              <span role="cell" className="legenda">
+                {medida}
+              </span>
+            </div>
+          ))}
+        </div>
+        <h3 className="subtitulo">Tela × modelo × o que foi ajustado</h3>
+        <div className="ds-tabela" role="table" aria-label="Tela, modelo e ajuste">
+          {TELAS_MODELO.map(([tela, modelo, ajuste]) => (
+            <div key={tela} className="ds-tabela__linha ds-tabela__linha--3" role="row">
+              <span role="cell" className="pessoa__nome">
+                {tela}
+              </span>
+              <span role="cell">
+                <span className="selo selo--neutro">{modelo}</span>
+              </span>
+              <span role="cell" className="legenda">
+                {ajuste}
+              </span>
+            </div>
+          ))}
+        </div>
+      </Secao>
+<Secao id="ds-regras" titulo="13 · Regras de uso">
         <ol className="ds-regras">
           {REGRAS.map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ol>
       </Secao>
-
-      <Secao id="ds-ajustes" titulo="13 · O que foi ajustado em cada tela para seguir o padrão" apoio="A estrutura de cada tela é a escolhida no Penpot; tamanhos, botões, fontes e cores foram trocados pelos da Login.">
+<Secao id="ds-ajustes" titulo="14 · O que foi ajustado em cada tela para seguir o padrão" apoio="A estrutura de cada tela é a escolhida no Penpot; tamanhos, botões, fontes e cores foram trocados pelos da Login.">
         <div className="ds-tabela" role="table" aria-label="Ajustes por tela">
           {AJUSTES.map(([tela, ajuste]) => (
             <div key={tela} className="ds-tabela__linha" role="row">
@@ -515,8 +576,7 @@ export default function Padrao() {
           Telas: <Link to="/entrar">Login</Link> · <Link to="/cadastro">Cadastro</Link> · <Link to="/feed">Feed</Link> · <Link to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link to="/p/build-monorepo">Detalhe (página)</Link> · <Link to="/postar">Postar link</Link> · <Link to="/u/biaramos">Perfil público</Link> · <Link to="/placar">Placar</Link> · <Link to="/premios">Prêmios</Link> · <Link to="/carteira">Carteira</Link>
         </p>
       </Secao>
-
-      {gaveta && (
+{gaveta && (
         <Gaveta titulo="Exemplo de gaveta" onFechar={() => setGaveta(false)} cabeca={<span className="rotulo cresce">Exemplo de gaveta</span>} pe={<Botao tipo="primario" bloco onClick={() => setGaveta(false)}>Fechar</Botao>}>
           <div className="pilha">
             <p className="titulo">Título dentro da gaveta</p>
@@ -524,7 +584,7 @@ export default function Padrao() {
           </div>
         </Gaveta>
       )}
-      {modal && (
+{modal && (
         <Modal titulo="Confirmar a ação?" onFechar={() => setModal(false)}>
           <div className="pilha pilha--g">
             <p className="apoio">O modal pede uma decisão. Texto cancela, primário confirma.</p>
@@ -539,6 +599,6 @@ export default function Padrao() {
           </div>
         </Modal>
       )}
-    </div>
+</PaginaConteudo>
   );
 }

@@ -5,6 +5,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo, ComoGanhar } from '../componentes/ui.jsx';
 import { PREMIOS, RESGATES, formatar, plural, umOuVarios, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { PaginaLista } from '../componentes/Paginas.jsx';
 
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
@@ -49,7 +50,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
 function CarteiraLateral({ saldo, semana, resgates }) {
   const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
   return (
-    <aside className="pilha pilha--g" aria-label="Sua carteira">
+    <>
       <section className="card pilha" aria-labelledby="saldo-lateral">
         <h2 className="rotulo" id="saldo-lateral">
           Seu saldo
@@ -98,7 +99,7 @@ function CarteiraLateral({ saldo, semana, resgates }) {
           <Icone nome="historico" /> Ver histórico completo
         </Link>
       </section>
-    </aside>
+    </>
   );
 }
 
@@ -127,9 +128,7 @@ export default function Premios() {
   };
 
   return (
-    <div className="conteiner pagina">
-      <CabecalhoPagina
-        titulo="Troque seus pontos por prêmios"
+    <PaginaLista titulo="Troque seus pontos por prêmios"
         apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · você já pode resgatar ${podem}. Curtir vale +1 e comentar vale +3.`}
         acoes={
           <Segmentado
@@ -141,11 +140,57 @@ export default function Premios() {
               { valor: 'resgates', nome: 'Meus resgates', icone: 'historico' },
             ]}
           />
-        }
-      />
-      <div className="grade-lateral grade-lateral--esquerda">
-        <CarteiraLateral saldo={saldo} semana={semana} resgates={resgates} />
-        <div className="pilha pilha--g">
+        } lado="esquerda" rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} semana={semana} resgates={resgates} />} depois={<>{escolhido && (
+        <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={() => setEscolhido(null)}>
+          <div className="pilha pilha--g">
+            <p className="apoio">{escolhido.descricao}</p>
+            <dl className="resumo-resgate">
+              <div>
+                <dt>Seu saldo</dt>
+                <dd className="mono">{formatar(saldo)} pts</dd>
+              </div>
+              <div>
+                <dt>Custo</dt>
+                <dd className="mono">−{formatar(escolhido.pts)} pts</dd>
+              </div>
+              <div>
+                <dt>Depois do resgate</dt>
+                <dd className="mono destaque">{formatar(saldo - escolhido.pts)} pts</dd>
+              </div>
+            </dl>
+            <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
+            <div className="acoes-form">
+              <Botao tipo="texto" onClick={() => setEscolhido(null)}>
+                Cancelar
+              </Botao>
+              <Botao tipo="primario" icone="check" onClick={confirmar}>
+                Confirmar resgate
+              </Botao>
+            </div>
+          </div>
+        </Modal>
+      )}
+{concluido && (
+        <Modal titulo="Resgate confirmado" onFechar={() => setConcluido(null)}>
+          <div className="pilha pilha--g">
+            <Alerta tipo="ok">
+              <strong>{concluido.nome}</strong> está a caminho. Você recebe um e-mail com os próximos passos.
+            </Alerta>
+            <p className="apoio">
+              Saldo agora: <strong>{formatar(saldo)} pts</strong>.
+            </p>
+            <div className="acoes-form">
+              <Botao tipo="texto" para="/carteira">
+                Ver carteira
+              </Botao>
+              <Botao tipo="primario" onClick={() => setConcluido(null)}>
+                Continuar
+              </Botao>
+            </div>
+          </div>
+        </Modal>
+      )}</>}>
+
           {aba === 'catalogo' ? (
             <>
               <div className="barra-feed">
@@ -189,59 +234,7 @@ export default function Premios() {
               </ul>
             </section>
           )}
-        </div>
-      </div>
-
-      {escolhido && (
-        <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={() => setEscolhido(null)}>
-          <div className="pilha pilha--g">
-            <p className="apoio">{escolhido.descricao}</p>
-            <dl className="resumo-resgate">
-              <div>
-                <dt>Seu saldo</dt>
-                <dd className="mono">{formatar(saldo)} pts</dd>
-              </div>
-              <div>
-                <dt>Custo</dt>
-                <dd className="mono">−{formatar(escolhido.pts)} pts</dd>
-              </div>
-              <div>
-                <dt>Depois do resgate</dt>
-                <dd className="mono destaque">{formatar(saldo - escolhido.pts)} pts</dd>
-              </div>
-            </dl>
-            <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
-            <div className="acoes-form">
-              <Botao tipo="texto" onClick={() => setEscolhido(null)}>
-                Cancelar
-              </Botao>
-              <Botao tipo="primario" icone="check" onClick={confirmar}>
-                Confirmar resgate
-              </Botao>
-            </div>
-          </div>
-        </Modal>
-      )}
-      {concluido && (
-        <Modal titulo="Resgate confirmado" onFechar={() => setConcluido(null)}>
-          <div className="pilha pilha--g">
-            <Alerta tipo="ok">
-              <strong>{concluido.nome}</strong> está a caminho. Você recebe um e-mail com os próximos passos.
-            </Alerta>
-            <p className="apoio">
-              Saldo agora: <strong>{formatar(saldo)} pts</strong>.
-            </p>
-            <div className="acoes-form">
-              <Botao tipo="texto" para="/carteira">
-                Ver carteira
-              </Botao>
-              <Botao tipo="primario" onClick={() => setConcluido(null)}>
-                Continuar
-              </Botao>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </div>
+        
+</PaginaLista>
   );
 }

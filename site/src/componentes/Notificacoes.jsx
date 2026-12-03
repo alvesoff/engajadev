@@ -1,7 +1,7 @@
 // Notificações do sino: a lista (agrupada por Hoje, Ontem e Antes), o painel do desktop e o botão do sino.
 // No desktop o sino abre um painel; no celular o sino leva à tela /notificacoes (com Voltar).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Avatar, Botao, Carregando, Vazio, Erro, useCamada } from './ui.jsx';
 import { pessoa } from '../dados.js';
@@ -170,11 +170,3 @@ export function Sino() {
 }
 
 // Tela /notificacoes (celular, e "Ver todas" do painel).
-export function VoltarNotificacoes() {
-  const navegar = useNavigate();
-  return (
-    <Botao tipo="texto" icone="esquerda" onClick={() => (window.history.length > 1 ? navegar(-1) : navegar('/feed'))}>
-      Voltar
-    </Botao>
-  );
-}

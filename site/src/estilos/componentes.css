@@ -255,8 +255,6 @@
 .notif__post { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; -webkit-line-clamp: var(--linhas-titulo-notif); line-clamp: var(--linhas-titulo-notif); }
 .notif--nova .notif__texto { font-weight: var(--p-semi); }
 .notif__ponto { flex: none; width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--azul-700); }
-.pagina--estreita { max-width: var(--largura-pagina-estreita); }
-.pagina > .btn--texto { align-self: flex-start; }
 .icone-quadro--ok { background: var(--sucesso-fundo); color: var(--sucesso); } /* notificação de pontos ganhos */
 
 /* --- Visibilidade por largura --- */
@@ -292,7 +290,7 @@
    e todo filho de flex/grid pode encolher (min-width: 0). */
 body { overflow-wrap: break-word; }
 p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legenda, .apoio, .rotulo { overflow-wrap: anywhere; }
-.pilha > *, .linha > *, .modelo__grade > *, .grade-lateral > * { min-width: 0; }
+.pilha > *, .linha > *, .modelo__grade > *, .modelo-passos__grade > * { min-width: 0; }
 /* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
 .topo__direita { min-width: 0; flex-shrink: 1; }
 .saldo-chip { min-width: 0; }

@@ -3,6 +3,7 @@ import { useMemo, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Segmentado, Provisorio, Carregando, Vazio, Erro, Gaveta, Progresso, Avatar } from '../componentes/ui.jsx';
+import { PaginaLista } from '../componentes/Paginas.jsx';
 import { CardPost, CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje } from '../componentes/Post.jsx';
 import { POSTS, EU, PLATAFORMAS, post as acharPost, formatar, plural, umOuVarios, placarDaSemana, frasePlacar } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
@@ -111,93 +112,96 @@ export default function Feed() {
   const mostrar = fase === 'vazio' ? [] : lista;
 
   return (
-    <>
-      <section className="faixa-azul" aria-labelledby="titulo-feed">
-        <div className="conteiner faixa-azul__miolo">
-          <div className="pilha pilha--p">
-            <p className="rotulo rotulo--claro">Feed da comunidade</p>
-            <h1 className="titulo" id="titulo-feed">
-              O que a comunidade está postando
-            </h1>
-            <p className="apoio">Posts do LinkedIn, Instagram, Dev.to e X. Cada curtida vale +1 e cada comentário +3.</p>
-          </div>
-          <Link to="/carteira" className="sua-semana">
-            <span className="rotulo rotulo--claro">Sua semana</span>
-            <span className="linha entre">
-              <span className="numero">
-                {formatar(semana)}
-                <small>pts</small>
-              </span>
-              <span className="pilha pilha--junta alinha-fim-texto">
-                <span className="subtitulo">{EU.lugar}º lugar</span>
-                <span className="mono">+{formatar(hoje)} hoje</span>
-              </span>
-            </span>
-            <span className="mono">Saldo {formatar(saldo)} pts</span>
-          </Link>
+    <PaginaLista
+      topo={
+          <section className="faixa-azul" aria-labelledby="titulo-feed">
+            <div className="conteiner faixa-azul__miolo">
+              <div className="pilha pilha--p">
+                <p className="rotulo rotulo--claro">Feed da comunidade</p>
+                <h1 className="titulo" id="titulo-feed">
+                  O que a comunidade está postando
+                </h1>
+                <p className="apoio">Posts do LinkedIn, Instagram, Dev.to e X. Cada curtida vale +1 e cada comentário +3.</p>
+              </div>
+              <Link to="/carteira" className="sua-semana">
+                <span className="rotulo rotulo--claro">Sua semana</span>
+                <span className="linha entre">
+                  <span className="numero">
+                    {formatar(semana)}
+                    <small>pts</small>
+                  </span>
+                  <span className="pilha pilha--junta alinha-fim-texto">
+                    <span className="subtitulo">{EU.lugar}º lugar</span>
+                    <span className="mono">+{formatar(hoje)} hoje</span>
+                  </span>
+                </span>
+                <span className="mono">Saldo {formatar(saldo)} pts</span>
+              </Link>
+            </div>
+          </section>
+      }
+      antes={
+      <Provisorio>
+        <strong>Feed provisório.</strong> Mais opções de layout estão vindo do Penpot; esta versão é só para navegar entre as telas.
+      </Provisorio>
+      }
+      barra={
+      <div className="barra-feed">
+        <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar por rede" />
+        <div className="linha">
+          <Segmentado
+            rotulo="Ordenar posts"
+            valor={ordem}
+            onChange={setOrdem}
+            opcoes={[
+              { valor: 'recentes', nome: 'Mais recentes', icone: 'relogio' },
+              { valor: 'engajados', nome: 'Mais engajados', icone: 'raio' },
+            ]}
+          />
+          <Botao tipo="primario" icone="link" para="/postar">
+            Postar link
+          </Botao>
         </div>
-      </section>
-
-      <div className="conteiner pagina">
-        <Provisorio>
-          <strong>Feed provisório.</strong> Mais opções de layout estão vindo do Penpot; esta versão é só para navegar entre as telas.
-        </Provisorio>
-        <div className="barra-feed">
-          <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar por rede" />
-          <div className="linha">
-            <Segmentado
-              rotulo="Ordenar posts"
-              valor={ordem}
-              onChange={setOrdem}
-              opcoes={[
-                { valor: 'recentes', nome: 'Mais recentes', icone: 'relogio' },
-                { valor: 'engajados', nome: 'Mais engajados', icone: 'raio' },
-              ]}
-            />
+      </div>
+      }
+      lateral={
+        <>
+          <TopDaSemana />
+          <div className="pilha pilha--p">
+            <span className="selo selo--info">
+              <Icone nome="raio" classe="ic--p" /> {umOuVarios(restamCurtidas, 'Falta', 'Faltam')} {plural(restamCurtidas, 'curtida', 'curtidas')} hoje
+            </span>
+            <span className="selo selo--neutro">
+              <Icone nome="relogio" classe="ic--p" /> Você pode curtir de novo em 10 s
+            </span>
+          </div>
+        </>
+      }
+      rotuloLateral="Seu resumo"
+      aoVivo
+      depois={id && <GavetaPost id={id} onFechar={fechar} focar={local.state?.comentar} />}
+    >
+      {fase === 'carregando' && <Carregando texto="Carregando posts" blocos={2} />}
+      {fase === 'erro' && <Erro titulo="Não deu para carregar o feed" onTentar={tentar} />}
+      {fase !== 'carregando' && fase !== 'erro' && mostrar.length === 0 && (
+        <Vazio
+          icone="feed"
+          titulo="Nenhum post por aqui ainda"
+          texto="Quando alguém postar um link nesta rede, ele aparece aqui. Que tal ser a primeira pessoa?"
+          acao={
             <Botao tipo="primario" icone="link" para="/postar">
               Postar link
             </Botao>
-          </div>
+          }
+        />
+      )}
+      {(fase === 'pronto' || fase === 'vazio') && mostrar.length > 0 && (
+        <div className="grade-posts">
+          {mostrar.map((p, i) => (
+            <CardPost key={p.id} post={p} espera={i === 1 ? 10 : undefined} />
+          ))}
         </div>
-
-        <div className="grade-lateral">
-          <div className="pilha" aria-live="polite">
-            {fase === 'carregando' && <Carregando texto="Carregando posts" blocos={2} />}
-            {fase === 'erro' && <Erro titulo="Não deu para carregar o feed" onTentar={tentar} />}
-            {fase !== 'carregando' && fase !== 'erro' && mostrar.length === 0 && (
-              <Vazio
-                icone="feed"
-                titulo="Nenhum post por aqui ainda"
-                texto="Quando alguém postar um link nesta rede, ele aparece aqui. Que tal ser a primeira pessoa?"
-                acao={
-                  <Botao tipo="primario" icone="link" para="/postar">
-                    Postar link
-                  </Botao>
-                }
-              />
-            )}
-            {(fase === 'pronto' || fase === 'vazio') && mostrar.length > 0 && (
-              <div className="grade-posts">
-                {mostrar.map((p, i) => (
-                  <CardPost key={p.id} post={p} espera={i === 1 ? 10 : undefined} />
-                ))}
-              </div>
-            )}
-          </div>
-          <aside className="pilha pilha--g" aria-label="Seu resumo">
-            <TopDaSemana />
-            <div className="pilha pilha--p">
-              <span className="selo selo--info">
-                <Icone nome="raio" classe="ic--p" /> {umOuVarios(restamCurtidas, 'Falta', 'Faltam')} {plural(restamCurtidas, 'curtida', 'curtidas')} hoje
-              </span>
-              <span className="selo selo--neutro">
-                <Icone nome="relogio" classe="ic--p" /> Você pode curtir de novo em 10 s
-              </span>
-            </div>
-          </aside>
-        </div>
-      </div>
-      {id && <GavetaPost id={id} onFechar={fechar} focar={local.state?.comentar} />}
-    </>
+      )}
+    </PaginaLista>
   );
 }
