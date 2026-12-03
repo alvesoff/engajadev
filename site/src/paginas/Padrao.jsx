@@ -83,6 +83,7 @@ const REGRAS = [
   'Pontos ganhos são sempre verdes (+1 curtir, +3 comentar, +10 postar). Sem estrelas.',
   'Cores só pelos tokens. Se faltar uma, ela entra em tokens.css e aqui, nunca solta numa tela.',
   'Toda tela tem os três estados: carregando (esqueleto), vazio (o que fazer agora) e erro (tentar de novo).',
+  'Texto nunca ultrapassa o bloco: o bloco cresce (altura mínima, nunca altura fixa) ou o texto quebra; resumo longo usa reticências. Palavra, link ou número sem espaço quebram em qualquer ponto, e todo filho de flex/grid pode encolher. No topo, com número grande, o resumo da semana encolhe com reticências e o celular mostra o número curto (1,2 mi). A auditoria npm run estouro confere todas as telas e estados em 320 a 1440 px, com textos longos em português e inglês, e falha se algum texto sair do bloco.',
   'Alvo de toque mínimo de 44 px e foco visível (anel azul) em tudo que é clicável.',
   'Card azul (degradê da marca) no máximo um por tela, para o número que mais importa.',
   'Botões: UMA ação principal por tela = primário (azul). Cancelar e Voltar = botão de texto. Ações de apoio = secundário de contorno, que nunca chama mais atenção que o primário. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar).',

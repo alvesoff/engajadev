@@ -2,7 +2,7 @@
 import { useEffect, useRef, useId } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { PLATAFORMAS, REGRAS, formatar } from '../dados.js';
+import { PLATAFORMAS, REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar } from '../dados.js';
 
 /* ---------- Marca Pulso V1 ---------- */
 export function IconeMarca() {
@@ -314,7 +314,7 @@ export function Vazio({ icone = 'info', titulo, texto, acao }) {
   );
 }
 
-export function Erro({ titulo = 'Não deu para carregar', texto = 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar }) {
+export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar }) {
   return (
     <div className="estado estado--erro" role="alert">
       <span className="estado__icone">

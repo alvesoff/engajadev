@@ -131,6 +131,8 @@ export function post(id) {
 }
 
 export const formatar = (n) => n.toLocaleString('pt-BR');
+// Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
+export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
 
 // Notificações (sino). tipo: comentario | curtida | pontos | placar | premio. grupo: Hoje | Ontem | Antes.
 export const NOTIFICACOES = [
@@ -178,3 +180,25 @@ export const USUARIOS_EM_USO = [...Object.keys(PESSOAS), 'admin', 'engajadev'];
 export const LIMITE_DESCRICAO = 160;
 // Os máximos do dia da Ana saem das regras (um número só).
 Object.assign(EU.limites, { curtidasMax: REGRAS.limites.curtidas, comentariosMax: REGRAS.limites.comentarios, postsMax: REGRAS.limites.posts });
+
+// Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
+// em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
+export const TEXTOS_LONGOS = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('longos');
+export const ERRO_LONGO =
+  'Não foi possível carregar as informações agora porque a conexão com o servidor demorou mais do que o esperado; seus pontos continuam salvos e nada foi perdido. Tente de novo em alguns instantes, por favor.';
+if (TEXTOS_LONGOS) {
+  const TITULO_PT = 'Como reduzimos pela metade o tempo de build do nosso monorepo com cache remoto, builds incrementais e um pipeline enxuto';
+  const TITULO_EN = 'Understanding internationalization-ready accessibility patterns for enterprise-grade TypeScript component libraries today';
+  const RESUMO = 'A walkthrough of everything that went wrong: misconfigured caches, flaky integration tests, unexpectedly-long dependency-resolution times, and what finally worked. Também em português, com os erros do caminho.';
+  Object.assign(PESSOAS.biaramos, { nome: 'Maria Eduarda Albuquerque Vasconcelos Ramos', pontos: 1234567 });
+  Object.assign(PESSOAS.caiomendes, { nome: 'Christopher Alexander Montgomery-Wellington' });
+  Object.assign(PESSOAS.dudaalves, { nome: 'Maria Luiza Bittencourt de Alcântara Alves' });
+  Object.assign(EU, { nome: 'Ana Carolina de Souza Figueiredo Albuquerque', saldo: 1234567, semana: 1234567, hoje: 12345 });
+  PESSOAS.biaramos.engajador.pts = 1234567;
+  POSTS.forEach((p, i) => Object.assign(p, { titulo: i % 2 ? TITULO_EN : TITULO_PT, resumo: RESUMO, url: `${p.url}/${'internationalization-accessibility-'.repeat(3)}${i}`, curtidas: 123456, comentarios: 98765 }));
+  PREMIOS.forEach((p) => Object.assign(p, { nome: `${p.nome} edição especial de colecionador internacional`, descricao: RESUMO, pts: 1234567 }));
+  NOTIFICACOES.forEach((n) => Object.assign(n, { texto: `${n.texto} · ${TITULO_EN}` }));
+  CONQUISTAS.forEach((c) => Object.assign(c, { nome: `${c.nome} internacionalização` }));
+  EXTRATO.forEach((d) => d.itens.forEach((it) => Object.assign(it, { texto: `${it.texto} · ${TITULO_PT}` })));
+  Object.values(COMENTARIOS).forEach((l) => l.forEach((c) => Object.assign(c, { texto: `${c.texto} ${RESUMO}` })));
+}

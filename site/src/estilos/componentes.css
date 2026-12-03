@@ -80,7 +80,7 @@
 .chips { display: flex; gap: var(--e-2); overflow-x: auto; padding: var(--e-1) var(--e-0); scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); border: var(--linha) solid var(--borda); background: var(--branco); font-size: var(--t-corpo); font-weight: var(--p-semi); white-space: nowrap; color: var(--texto); }
-.chip:hover { border-color: var(--borda-campo); }
+@media (hover: hover) { .chip:hover { border-color: var(--borda-campo); } } /* no toque o hover não fica preso no chip */
 .chip[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); border-color: var(--azul-700); }
 .segmentado, .abas { display: inline-flex; padding: var(--e-1); border-radius: var(--r-botao); background: var(--superficie-2); gap: var(--e-1); max-width: 100%; overflow-x: auto; }
 .segmentado button, .abas [role="tab"] { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); flex: 1; min-height: var(--toque); padding: 0 var(--e-4); border: 0; border-radius: var(--r-secundario); background: transparent; color: var(--texto-2); font-size: var(--t-corpo); font-weight: var(--p-semi); white-space: nowrap; }
@@ -284,3 +284,20 @@
 @keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
 
 .btn--texto:disabled { text-decoration: none; color: var(--texto-2); }
+
+/* ---------- Regra: texto nunca ultrapassa o bloco ----------
+   O bloco cresce (altura mínima, nunca altura fixa) ou o texto quebra; resumo longo usa reticências (line-clamp).
+   Palavra ou número sem espaço (link, nome composto, 1.234.567) quebra em qualquer ponto em vez de sair do bloco,
+   e todo filho de flex/grid pode encolher (min-width: 0). */
+body { overflow-wrap: break-word; }
+p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legenda, .apoio, .rotulo { overflow-wrap: anywhere; }
+.pilha > *, .linha > *, .modelo__grade > *, .grade-lateral > * { min-width: 0; }
+/* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
+.topo__direita { min-width: 0; flex-shrink: 1; }
+.saldo-chip { min-width: 0; }
+.saldo-chip > span { flex: none; }
+.sino, .avatar-link { flex: none; }
+.saldo-chip > .saldo-chip__lugar { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }@media (--bp-estreito) { .saldo-chip__palavra { display: none; } } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
+/* Menu do topo nunca quebra o nome do item: quem encolhe é o resumo do saldo */
+.menu { flex: none; }
+.menu a { white-space: nowrap; }

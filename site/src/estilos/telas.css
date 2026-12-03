@@ -117,7 +117,7 @@
 .card-post__link:hover { text-decoration: underline; }
 .card-post__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-card); line-clamp: var(--linhas-resumo-card); overflow: hidden; min-height: calc(var(--t-legenda) * var(--a-legenda) * var(--linhas-resumo-card)); }
 .card-post > .pessoa { margin-top: auto; }
-.card-post__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); flex-wrap: nowrap; }
+.card-post__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); flex-wrap: wrap; row-gap: var(--e-2); } /* sem espaço, o "Abrir post" desce para a linha de baixo em vez de sair do card */
 .card-post__pe > .linha, .card-post__pe .acao-pts { flex-wrap: nowrap; white-space: nowrap; }
 @media (--bp-mini) { .card-post__abrir { display: none; } .card-post__pe .btn--texto { min-width: var(--toque); } } /* até 359 px o link vira só o ícone, sem quebrar o rodapé */
 .topo-semana__falta { margin: var(--e-4) 0 var(--e-2); }
@@ -156,10 +156,10 @@
 .perfil__cabeca { display: flex; flex-direction: column; gap: var(--e-4); padding: 0 var(--e-4); margin-top: calc(var(--av-xg) / -2); position: relative; z-index: 1; }
 .perfil__info { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; flex: 1; }
 .perfil__bio-numeros { display: flex; flex-direction: column; gap: var(--e-6); }
-.numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; }
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-numero)), 1fr)); gap: var(--e-4); margin: 0; } /* número grande (1.234.567) ganha a coluna inteira em vez de sair dela */
 .numeros div { display: flex; flex-direction: column-reverse; gap: var(--e-1); padding-left: var(--e-4); border-left: var(--linha) solid var(--borda); }
 .numeros dd { margin: 0; }
-@media (--bp-medio) { .numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 @media (--bp-desktop) {
   .perfil__cabeca { flex-direction: row; align-items: flex-start; padding: 0 var(--e-10); }
   .perfil__info { padding-top: calc(var(--av-xg) / 2 + var(--e-4)); }
@@ -308,7 +308,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-ate-desktop) {
   .pontos-post .numero--g { font-size: var(--t-titulo); }
   .pontos-post .pontos-post__unidade { font-size: var(--t-corpo); }
-  .pontos-post__resumo dt { white-space: nowrap; }
   .pontos-post__dica { background: none; border: 0; border-top: var(--linha) solid var(--borda); border-radius: 0; padding: var(--e-3) 0 0; color: var(--ciano-700); font-weight: var(--p-forte); }
 }
 /* Gaveta do post: conteúdo + coluna de pontos (desktop) */
@@ -343,7 +342,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-estados-botao { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); overflow-x: auto; }
 .ds-estados-botao__linha { display: grid; grid-template-columns: repeat(4, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }
 /* Cadastro · etapas 2 e 3 (provisórias) e Admin de regras (provisório) */
-.grupo .chips { flex-wrap: wrap; overflow: visible; }
+.grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; } /* chips alinhados com os rótulos */
 .grade-redes, .grade-regras { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-regras { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* as redes ficam numa coluna: o card do cadastro é estreito */
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
@@ -366,4 +365,4 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; }
   .form-entrada .acoes-form .btn--primario { width: 100%; }
   .form-entrada .acoes-form .btn--texto { align-self: center; }
-}
+}@media (--bp-celular) { .form-entrada .pilha > .btn--texto.alinha-centro { align-self: center; } } /* Voltar e Pular centralizados, abaixo do botão principal */
