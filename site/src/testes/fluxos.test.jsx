@@ -48,7 +48,7 @@ describe('Cadastro', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
     expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
-    expect(screen.getByText(/provisório\./i)).toBeTruthy();
+    expect(screen.queryByText(/provisório/i)).toBeNull();
     fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
     fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
@@ -168,6 +168,22 @@ describe('Navegação e padrão', () => {
     const titulos = screen.getAllByRole('heading', { level: 1 });
     expect(titulos).toHaveLength(1);
     expect(titulos[0].textContent).toMatch(nome);
+  });
+
+  it.each(['/feed', '/placar', '/carteira', '/entrar', '/cadastro', '/cadastro?etapa=2', '/cadastro?etapa=3'])('%s não mostra bastidor ao usuário (padrão visual, admin, provisório)', (rota) => {
+    const { container } = abrir(rota);
+    expect(container.querySelector('a[href="/padrao"]')).toBeNull();
+    expect(container.querySelector('a[href="/admin/regras"]')).toBeNull();
+    expect(container.querySelector('.alerta--provisorio')).toBeNull();
+    expect(screen.queryByText(/padrão visual|regras \(admin\)|provisório/i)).toBeNull();
+  });
+
+  it('/padrao e /admin/regras continuam abertos pelo endereço, para o time', () => {
+    abrir('/padrao');
+    expect(screen.getByRole('heading', { level: 1, name: /padrão visual/i })).toBeTruthy();
+    cleanup();
+    abrir('/admin/regras');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   it('o menu leva a todas as telas', () => {

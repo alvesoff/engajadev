@@ -74,6 +74,7 @@ const BREAKPOINTS = [
 
 const REGRAS = [
   'Um título por tela: o h1 usa sempre o Título (32 px, peso 900). Nada de outro tamanho de título.',
+  'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta").',
   'Dentro de card, o nome da seção é um Rótulo (mono, maiúsculas, azul). O que se lê como título de item é Subtítulo.',
   'Botão primário: UMA ação principal por área (Entrar, Continuar, Publicar, Resgatar). Nunca dois primários lado a lado.',
@@ -150,7 +151,7 @@ const AJUSTES = [
   ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário de contorno; o primário é "Confirmar resgate" no modal (Cancelar = texto). Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48. Bloco "Como ganhar pontos" com as 3 ações.'],
   ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
   ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, descrição curta com contador (avisa quando passa de 160), prévia do cartão do feed, selo "+10 pts no seu primeiro post", Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
-  ['Admin de regras (provisório)', 'Tela nova em /admin/regras (link "Regras (admin)" no rodapé), marcada "provisório". Cards de pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir, hora 00:00). Resumo das mudanças ao lado; "Revisar e aplicar" (primário) abre a confirmação com o antes → depois; "Desfazer" é botão de texto. Os valores vêm de REGRAS em dados.js, a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
+  ['Admin de regras (provisório)', 'Tela nova em /admin/regras (aberta pelo endereço, só para o time; saiu o link "Regras (admin)" do rodapé), marcada "provisório". Cards de pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir, hora 00:00). Resumo das mudanças ao lado; "Revisar e aplicar" (primário) abre a confirmação com o antes → depois; "Desfazer" é botão de texto. Os valores vêm de REGRAS em dados.js, a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
 ];
 
 function Valor({ token }) {
@@ -481,7 +482,7 @@ export default function Padrao() {
         <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
-        <Provisorio>Faixa de provisório: marca telas que ainda vão mudar (como o feed).</Provisorio>
+        <Provisorio>Faixa de provisório: só para o time (/padrao e /admin); nunca aparece nas telas do usuário.</Provisorio>
       </Secao>
 <Secao id="ds-notificacoes" titulo="11b · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes (grupo sem item não mostra título; o painel mostra as 5 mais novas e Ver todas abre o resto). Notificação de pessoa: avatar + selinho do tipo. Notificação do sistema (Placar, pontos, prêmio): o ícone grande é o do tipo, na cor do tipo, sem selinho. Sino aberto: fundo azul-100, borda azul e aria-expanded=true enquanto o painel está aberto.">
         <ul className="linha linha--p">
