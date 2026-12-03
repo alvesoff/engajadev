@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, useEsmaecer,
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante,
 } from '../componentes/ui.jsx';
 import { PESSOAS, EU } from '../dados.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
@@ -105,6 +105,26 @@ const REGRAS = [
   'Só tema claro, por enquanto.',
 ];
 
+// Índice da /padrao: lista vertical no celular (um item por linha, 44 px) e grade de colunas a partir de 600 px.
+const INDICE = [
+  ['marca', '0', 'Marca'],
+  ['cores', '1', 'Cores'],
+  ['tipografia', '2', 'Tipografia'],
+  ['espacos', '3', 'Espaços e breakpoints'],
+  ['raios', '4', 'Raios e sombras'],
+  ['botoes', '5', 'Botões'],
+  ['campos', '6', 'Campos'],
+  ['cards', '7', 'Cards'],
+  ['selos', '8', 'Selos, avatar e progresso'],
+  ['navegacao', '9', 'Menu e escolhas'],
+  ['camadas', '10', 'Gaveta, modal e aviso'],
+  ['estados', '11', 'Estados'],
+  ['notificacoes', '11b', 'Notificações'],
+  ['modelos', '12', 'Modelos de página'],
+  ['regras', '13', 'Regras de uso'],
+  ['ajustes', '14', 'Ajustes por tela'],
+];
+
 // Modelos de página (componentes em componentes/Paginas.jsx): toda tela usa um deles.
 const GRADE = [
   ['Largura máxima', '1312 px de conteúdo (o .conteiner).'],
@@ -179,7 +199,6 @@ function Secao({ id, titulo, children, apoio }) {
 
 export default function Padrao() {
   const { avisar } = useEstado();
-  const indiceRef = useEsmaecer();
   const [chip, setChip] = useState('todas');
   const [seg, setSeg] = useState('a');
   const [aba, setAba] = useState('posts');
@@ -191,12 +210,20 @@ export default function Padrao() {
     <PaginaConteudo rotulo="Design System · EngajaDev"
         titulo="Padrão visual"
         apoio="Um padrão só para o app todo, tirado da Tela de Login. Tokens num arquivo único (src/estilos/tokens.css), componentes feitos só com eles e as regras de uso. Toda tela do site usa estes blocos.">
-<nav className="chips" aria-label="Seções do padrão" ref={indiceRef}>
-        {['cores', 'tipografia', 'espacos', 'raios', 'botoes', 'campos', 'cards', 'selos', 'navegacao', 'camadas', 'estados', 'modelos', 'regras', 'ajustes'].map((s) => (
-          <a key={s} className="chip" href={`#ds-${s}`}>
-            {{ cores: 'Cores', tipografia: 'Tipografia', espacos: 'Espaços', raios: 'Raios e sombras', botoes: 'Botões', campos: 'Campos', cards: 'Cards', selos: 'Selos e avatar', navegacao: 'Menu e escolhas', camadas: 'Gaveta e aviso', estados: 'Estados', modelos: 'Modelos de página', regras: 'Regras de uso', ajustes: 'Ajustes por tela' }[s]}
-          </a>
-        ))}
+<nav className="card ds-indice" aria-labelledby="ds-indice-titulo">
+        <h2 className="rotulo" id="ds-indice-titulo">
+          Nesta página
+        </h2>
+        <ol className="ds-indice__lista">
+          {INDICE.map(([id, num, nome]) => (
+            <li key={id}>
+              <a className="ds-indice__link" href={`#ds-${id}`}>
+                <span className="mono texto-2 ds-indice__num">{num}</span>
+                <span>{nome}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
       </nav>
 <Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
         <div className="ds-grade ds-marca">
