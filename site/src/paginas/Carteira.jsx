@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, formatar, comPts, umOuVarios } from '../dados.js';
+import { EXTRATO, PREMIOS, REGRAS, formatar, comPts, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -42,7 +42,7 @@ export default function Carteira() {
             <h2 className="subtitulo" id="dica">
               Comentar rende 3 vezes mais
             </h2>
-            <p className="legenda">10 comentários por dia somam +30 pts.</p>
+            <p className="legenda">{REGRAS.limites.comentarios} comentários por dia somam +{comPts(REGRAS.limites.comentarios * REGRAS.pontos.comentar)}.</p>
           </section>
         </>} antes={<div className="grade-carteira">
         <section className="card card--azul pilha" aria-labelledby="saldo">
@@ -63,7 +63,7 @@ export default function Carteira() {
             <h2 className="rotulo" id="limites">
               Limites de hoje
             </h2>
-            <span className="rotulo rotulo--neutro">+20 de +50 pts</span>
+            <span className="rotulo rotulo--neutro">+{formatar(limites.curtidas * REGRAS.pontos.curtir + limites.comentarios * REGRAS.pontos.comentar)} de +{comPts(limites.curtidasMax * REGRAS.pontos.curtir + limites.comentariosMax * REGRAS.pontos.comentar)}</span>
           </div>
           <div className="pilha pilha--p">
             <div className="linha entre">
@@ -75,7 +75,7 @@ export default function Carteira() {
               </span>
             </div>
             <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas hoje" />
-            <span className="legenda">+1 cada · ainda dá para ganhar +{comPts(limites.curtidasMax - limites.curtidas)} hoje</span>
+            <span className="legenda">+{REGRAS.pontos.curtir} cada · ainda dá para ganhar +{comPts((limites.curtidasMax - limites.curtidas) * REGRAS.pontos.curtir)} hoje</span>
           </div>
           <div className="pilha pilha--p">
             <div className="linha entre">
@@ -87,7 +87,7 @@ export default function Carteira() {
               </span>
             </div>
             <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários hoje" />
-            <span className="legenda">+3 cada · ainda dá para ganhar +{comPts((limites.comentariosMax - limites.comentarios) * 3)} hoje</span>
+            <span className="legenda">+{REGRAS.pontos.comentar} cada · ainda dá para ganhar +{comPts((limites.comentariosMax - limites.comentarios) * REGRAS.pontos.comentar)} hoje</span>
           </div>
         </section>
         {proximo && (

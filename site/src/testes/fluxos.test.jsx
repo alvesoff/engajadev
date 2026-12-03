@@ -68,11 +68,12 @@ describe('Cadastro', () => {
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Filas no Node sem dor' } });
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(170) } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
     expect(screen.getByText(/passou de 160 caracteres/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'Um jeito simples de processar filas.' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Saldo 1.000 pontos. Abrir carteira' })).toBeTruthy(); // 980 + 10 do post + 10 de bônus do 1º post da conta
   });
 });
 
@@ -514,5 +515,45 @@ describe('Prêmios no celular volta à Carteira', () => {
     expect(voltar.getAttribute('href')).toBe('/carteira');
     expect(voltar.className).toMatch(/so-ate-desktop/);
     expect(voltar.className).toMatch(/modelo__voltar/);
+  });
+});
+
+describe('Tabela única de regras de pontos (decisão 5)', () => {
+  it('a tabela tem curtir +1 até 20/dia, comentar +3 até 10/dia, postar +10 até 5/dia e bônus +10 só no 1º post da conta', async () => {
+    const { TABELA_REGRAS, PONTOS_PRIMEIRO_POST } = await import('../dados.js');
+    expect(TABELA_REGRAS.map((r) => [r.acao, r.pts, r.limite])).toEqual([
+      ['curtir', 1, 'até 20 por dia'],
+      ['comentar', 3, 'até 10 por dia'],
+      ['postar', 10, 'até 5 por dia'],
+      ['bonus', 10, 'só no 1º post da conta'],
+    ]);
+    expect(PONTOS_PRIMEIRO_POST).toBe(20);
+  });
+
+  it.each(['/postar', '/carteira', '/cadastro', '/feed', '/admin/regras'])('%s não fala em bônus do 1º post do dia', async (rota) => {
+    const { container } = abrir(rota);
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).not.toMatch(/post do dia|\+20 no 1º/i);
+  });
+
+  it('a Carteira mostra a tabela inteira, com o bônus', async () => {
+    abrir('/carteira');
+    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    const bloco = titulo.closest('section');
+    for (const t of ['Curtir um post', 'até 20 por dia', 'Comentar um post', 'até 10 por dia', 'Postar um link', 'até 5 por dia', 'Bônus do 1º post', 'só no 1º post da conta']) {
+      expect(within(bloco).getByText(t)).toBeTruthy();
+    }
+  });
+
+  it('o Postar diz +10 por link, até 5 por dia, e o bônus só no 1º post da conta', async () => {
+    const { container } = abrir('/postar');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).toMatch(/por link publicado · até 5 por dia/);
+    expect(container.textContent).toMatch(/Bônus de \+10 só no 1º post da conta/);
+  });
+
+  it('o Admin chama o bônus de "Bônus do 1º post da conta"', async () => {
+    abrir('/admin/regras');
+    expect(await screen.findByLabelText(/bônus do 1º post da conta/i, {}, ESPERA)).toBeTruthy();
   });
 });

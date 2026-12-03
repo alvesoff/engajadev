@@ -17,7 +17,7 @@ const GRUPOS = [
       { caminho: ['pontos', 'curtir'], rotulo: 'Curtir um post', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
       { caminho: ['pontos', 'comentar'], rotulo: 'Comentar um post', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
       { caminho: ['pontos', 'postar'], rotulo: 'Postar um link', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
-      { caminho: ['pontos', 'primeiroPost'], rotulo: 'Bônus do primeiro post', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
+      { caminho: ['pontos', 'primeiroPost'], rotulo: 'Bônus do 1º post da conta', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
     ],
   },
   {

@@ -1,8 +1,8 @@
 // Postar link: visual do layout 1 + fluxo em passos do layout 2 (Colar, Conferir, Publicar) com prévia ao lado.
 import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Alerta, Selo, Vazio } from '../componentes/ui.jsx';
-import { PLATAFORMAS, EU } from '../dados.js';
+import { Botao, Campo, Alerta, Vazio } from '../componentes/ui.jsx';
+import { PLATAFORMAS, EU, REGRAS, TABELA_REGRAS } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { LinhaPost } from '../componentes/Post.jsx';
@@ -91,7 +91,7 @@ export default function Postar() {
       setPublicando(false);
       setFeito(true);
       postar();
-      avisar('Post publicado no feed', 10);
+      avisar('Post publicado no feed', REGRAS.pontos.postar);
     }, 900);
   };
 
@@ -104,7 +104,7 @@ export default function Postar() {
   const cabecalhos = [
     { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia mostra como o post fica no feed.' },
     { titulo: 'Confira como vai aparecer', apoio: 'Ajuste o título e a descrição. A prévia mostra como o post vai aparecer no feed.' },
-    { titulo: 'Tudo pronto para publicar', apoio: 'Seu post entra no feed e você ganha +10 pts na hora.' },
+    { titulo: 'Tudo pronto para publicar', apoio: `Seu post entra no feed e você ganha +${REGRAS.pontos.postar} pts na hora.` },
   ];
 
   if (feito) {
@@ -112,7 +112,7 @@ export default function Postar() {
       <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              <strong>+10 pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
+              <strong>+{REGRAS.pontos.postar} pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
             </Alerta>
             <div className="linha">
               <Botao tipo="primario" para="/feed" iconeFim="direita">
@@ -192,7 +192,7 @@ export default function Postar() {
                   </Botao>
                 ) : (
                   <Botao tipo="primario" icone="raio" onClick={publicar} carregando={publicando}>
-                    {publicando ? 'Publicando' : 'Publicar e ganhar +10'}
+                    {publicando ? 'Publicando' : `Publicar e ganhar +${REGRAS.pontos.postar}`}
                   </Botao>
                 )}
               </div>
@@ -216,12 +216,10 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites }) {
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Você ganha</h3>
               <p className="numero ok">
-                +10<small>pts</small>
+                +{REGRAS.pontos.postar}<small>pts</small>
               </p>
-              <p className="legenda">por post publicado</p>
-              <Selo tipo="pts" icone="premio">
-                +20 no 1º post do dia
-              </Selo>
+              <p className="legenda">por link publicado · {TABELA_REGRAS.find((r) => r.acao === 'postar').limite}</p>
+              <p className="legenda">Bônus de +{REGRAS.pontos.primeiroPost} só no 1º post da conta.</p>
             </div>
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Limite de hoje</h3>

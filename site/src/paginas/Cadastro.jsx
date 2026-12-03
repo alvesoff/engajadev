@@ -1,17 +1,17 @@
-// Cadastro final: 3 etapas (Sua conta, Seu perfil dev, Primeiro post +10 pts), sem terminal.
+// Cadastro final: 3 etapas (Sua conta, Seu perfil dev, Primeiro post +20 pts: post e bônus do 1º post da conta), sem terminal.
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Chips } from '../componentes/ui.jsx';
-import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, EU } from '../dados.js';
+import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, PONTOS_PRIMEIRO_POST, EU } from '../dados.js';
 import { reconhecerLink, Previa } from './Postar.jsx';
 import { useEstado } from '../estado.jsx';
 
 const ETAPAS = [
   { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
   { nome: 'Seu perfil dev', texto: '@usuario, área, stack e redes. Dá para fazer depois.' },
-  { nome: 'Primeiro post', texto: 'Compartilhe um link e ganhe +10 pts.' },
+  { nome: 'Primeiro post', texto: `Compartilhe um link e ganhe +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` },
 ];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -239,8 +239,8 @@ function EtapaPost({ dados, voltar, concluir }) {
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
       <div className="linha entre">
-        <span className="legenda">Compartilhe um post seu para abrir o placar.</span>
-        <Selo tipo="pts">+{REGRAS.pontos.primeiroPost} pts no seu primeiro post</Selo>
+        <span className="legenda">Compartilhe um post seu para abrir o placar: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus, só no 1º post da conta.</span>
+        <Selo tipo="pts">+{PONTOS_PRIMEIRO_POST} pts</Selo>
       </div>
       <Campo
         id="cad-post-link"
@@ -275,7 +275,7 @@ function EtapaPost({ dados, voltar, concluir }) {
           Voltar
         </Botao>
         <Botao tipo="primario" type="submit" icone="raio">
-          Publicar e ganhar +{REGRAS.pontos.primeiroPost}
+          Publicar e ganhar +{PONTOS_PRIMEIRO_POST}
         </Botao>
       </div>
       <button type="button" className="btn btn--texto alinha-centro" onClick={() => concluir(false)}>
@@ -298,8 +298,8 @@ export default function Cadastro() {
   };
   const concluir = (publicou) => {
     if (publicou) {
-      postar();
-      avisar('Post publicado no feed', 10);
+      postar(true);
+      avisar('Post publicado no feed', PONTOS_PRIMEIRO_POST);
     }
     navegar('/feed');
   };

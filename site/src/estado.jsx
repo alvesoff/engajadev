@@ -1,7 +1,7 @@
 // Estado local do site de demonstração: saldo, curtidas, limites e avisos (toast).
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EU, POSTS, NOTIFICACOES } from './dados.js';
+import { EU, POSTS, NOTIFICACOES, REGRAS } from './dados.js';
 
 const Contexto = createContext(null);
 
@@ -52,9 +52,9 @@ export function ProvedorEstado({ children }) {
         return n;
       });
       setTotais((t) => ({ ...t, [id]: { ...t[id], curtidas: t[id].curtidas + (ja ? -1 : 1) } }));
-      ganhou(ja ? -1 : 1);
+      ganhou((ja ? -1 : 1) * REGRAS.pontos.curtir);
       setLimites((l) => ({ ...l, curtidas: l.curtidas + (ja ? -1 : 1) }));
-      if (!ja) avisar('Curtida registrada', 1);
+      if (!ja) avisar('Curtida registrada', REGRAS.pontos.curtir);
     },
     [curtidos, limites, avisar, ganhou],
   );
@@ -66,9 +66,9 @@ export function ProvedorEstado({ children }) {
         return false;
       }
       setTotais((t) => ({ ...t, [id]: { curtidas: t[id]?.curtidas || 0, comentarios: (t[id]?.comentarios || 0) + 1 } }));
-      ganhou(3);
+      ganhou(REGRAS.pontos.comentar);
       setLimites((l) => ({ ...l, comentarios: l.comentarios + 1 }));
-      avisar('Comentário publicado', 3);
+      avisar('Comentário publicado', REGRAS.pontos.comentar);
       return true;
     },
     [limites, avisar, ganhou],
@@ -76,9 +76,10 @@ export function ProvedorEstado({ children }) {
 
   const gastar = useCallback((pts) => setSaldo((s) => s - pts), []);
   const ganhar = ganhou;
-  const postar = useCallback(() => {
+  // primeiroDaConta: o bônus do 1º post entra uma vez só (Cadastro, etapa 3).
+  const postar = useCallback((primeiroDaConta = false) => {
     setLimites((l) => ({ ...l, posts: l.posts + 1 }));
-    ganhou(10);
+    ganhou(REGRAS.pontos.postar + (primeiroDaConta ? REGRAS.pontos.primeiroPost : 0));
   }, [ganhou]);
 
   const valor = useMemo(

@@ -171,8 +171,9 @@ export const plural = (n, um, varios) => `${formatar(n)} ${umOuVarios(n, um, var
 export const comPts = (n) => plural(n, 'pt', 'pts');
 // Quantos comentários (+3 cada) cobrem os pontos que faltam.
 export const bastamComentarios = (faltaPts) => {
-  const n = Math.ceil(faltaPts / 3);
-  return n === 1 ? 'Basta 1 comentário (+3).' : `Bastam ${plural(n, 'comentário', 'comentários')} (+3 cada).`;
+  const c = REGRAS.pontos.comentar;
+  const n = Math.ceil(faltaPts / c);
+  return n === 1 ? `Basta 1 comentário (+${c}).` : `Bastam ${plural(n, 'comentário', 'comentários')} (+${c} cada).`;
 };
 // Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
 export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
@@ -197,6 +198,17 @@ export const REGRAS = {
   topGeral: { minimoPts: 500, minimoPosts: 3 },
   reset: { diario: '00:00', semanalDia: 'segunda', semanalHora: '00:00', fuso: 'Brasília' },
 };
+
+// Decisão 5 da Gabriela: UMA tabela de regras de pontos. Todo texto de pontos do site (Cadastro, Postar, Feed,
+// Admin, Carteira) sai daqui; nada de número de ponto escrito à mão. Bônus só no 1º post da conta (não existe bônus diário).
+export const TABELA_REGRAS = [
+  { acao: 'curtir', icone: 'coracao', nome: 'Curtir um post', pts: REGRAS.pontos.curtir, limite: `até ${REGRAS.limites.curtidas} por dia` },
+  { acao: 'comentar', icone: 'comentario', nome: 'Comentar um post', pts: REGRAS.pontos.comentar, limite: `até ${REGRAS.limites.comentarios} por dia` },
+  { acao: 'postar', icone: 'link', nome: 'Postar um link', pts: REGRAS.pontos.postar, limite: `até ${REGRAS.limites.posts} por dia` },
+  { acao: 'bonus', icone: 'raio', nome: 'Bônus do 1º post', pts: REGRAS.pontos.primeiroPost, limite: 'só no 1º post da conta' },
+];
+// O 1º post da conta rende o post mais o bônus (10 + 10 = 20).
+export const PONTOS_PRIMEIRO_POST = REGRAS.pontos.postar + REGRAS.pontos.primeiroPost;
 
 // Limites aceitos pelo Admin (validação).
 export const FAIXAS_REGRAS = {
