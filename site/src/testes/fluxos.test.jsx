@@ -464,3 +464,18 @@ describe('Só o saldo no topo; posição só no Placar', () => {
     expect(container.textContent).toMatch(/3º/);
   });
 });
+
+describe('Regras de pontos fora da Carteira', () => {
+  it('Prêmios mostra só catálogo e quantos dá para resgatar', async () => {
+    const { container } = abrir('/premios');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).toMatch(/8 prêmios no catálogo · você já pode resgatar \d+/);
+    expect(container.textContent).not.toMatch(/curtir vale|comentar vale/i);
+  });
+
+  it('o subtítulo do Placar não repete as regras', async () => {
+    const { container } = abrir('/placar');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).not.toMatch(/curtir vale|comentar vale/i);
+  });
+});
