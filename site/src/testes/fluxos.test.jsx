@@ -36,6 +36,13 @@ describe('Login', () => {
     fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
   });
+
+  it('todo número de lista (01, 02, 03) usa a coluna fixa que não parte', () => {
+    const { container } = abrir('/entrar');
+    const numeros = [...container.querySelectorAll('.lista-numerada li > :first-child, .placar-mini__lista li > :first-child')];
+    expect(numeros.length).toBe(6);
+    for (const n of numeros) expect(n.classList.contains('indice-lista')).toBe(true);
+  });
 });
 
 describe('Cadastro', () => {

@@ -1,6 +1,6 @@
 // Arranjo das telas de entrada (Login e Cadastro): painel azul da marca à esquerda, card no meio, texto à direita.
 import { Marca, MarcaGigante, MarcaA, Avatar, Selo } from './ui.jsx';
-import { EU, formatar, placarDaSemana } from '../dados.js';
+import { EU, formatar, formatarCurto, placarDaSemana } from '../dados.js';
 
 export function PlacarMini() {
   const linhas = placarDaSemana(EU.semana).slice(0, 3);
@@ -10,12 +10,12 @@ export function PlacarMini() {
       <ol className="placar-mini__lista">
         {linhas.map((l, i) => (
           <li key={l.p.nome} className={l.p.eu ? 'placar-mini__eu' : ''}>
-            <span className="mono texto-2">0{i + 1}</span>
+            <span className="mono texto-2 indice-lista">0{i + 1}</span>
             <Avatar pessoa={l.p} tamanho="p" />
             <span className="pessoa__nome nome-pessoa cresce" title={l.p.nome}>
               {l.p.nome}
             </span>
-            <span className="mono">{formatar(l.pts)}</span>
+            <span className="mono" title={formatar(l.pts)}>{formatarCurto(l.pts)}</span>
           </li>
         ))}
       </ol>
