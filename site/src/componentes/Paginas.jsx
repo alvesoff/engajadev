@@ -77,6 +77,8 @@ export function PaginaLista({ topo, rotulo, titulo, apoio, acoes, antes, barra, 
 }
 
 // Barra de passos: SEMPRE no topo do bloco do formulário, igual em todas as telas de passos (Postar link e Cadastro).
+// Abaixo de 480 px: só o passo atual mostra o nome, com "Passo N de T"; os outros ficam só com o número
+// (o nome continua para leitor de tela). A partir de 480 px, a barra completa.
 export function BarraPassos({ passos, atual, rotulo = 'Passos' }) {
   return (
     <ol className="passos" aria-label={rotulo}>
@@ -85,7 +87,14 @@ export function BarraPassos({ passos, atual, rotulo = 'Passos' }) {
           <span className="passos__numero" aria-hidden="true">
             {i < atual ? <Icone nome="check" classe="ic--p" /> : i + 1}
           </span>
-          <span>{p}</span>
+          <span className="passos__texto">
+            {i === atual && (
+              <span className="passos__contagem" aria-hidden="true">
+                Passo {i + 1} de {passos.length}
+              </span>
+            )}
+            <span className="passos__nome">{p}</span>
+          </span>
           {i < atual && <span className="sr-only">(feito)</span>}
         </li>
       ))}

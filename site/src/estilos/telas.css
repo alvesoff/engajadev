@@ -146,6 +146,16 @@
 .passos__numero { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; flex: none; background: var(--superficie-2); font-size: var(--t-rotulo); }
 .passos__item--atual .passos__numero { background: var(--azul-700); color: var(--branco); }
 .passos__item--feito .passos__numero { background: var(--sucesso); color: var(--branco); }
+.passos__texto { display: flex; flex-direction: column; min-width: 0; }
+.passos__contagem { display: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); color: var(--texto-2); }
+/* Celular (menos de 480 px): só o passo atual mostra o nome, com "Passo N de T"; os outros ficam só com o número. */
+@media (--bp-passos-compactos) {
+  .passos { display: flex; }
+  .passos__item { flex: none; }
+  .passos__item--atual { flex: 1 1 auto; }
+  .passos__item:not(.passos__item--atual) .passos__texto { position: absolute; width: var(--linha); height: var(--linha); margin: calc(var(--linha) * -1); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .passos__contagem { display: block; }
+}
 .previa { display: flex; flex-direction: column; gap: var(--e-3); }
 .segmentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--e-1); }
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
