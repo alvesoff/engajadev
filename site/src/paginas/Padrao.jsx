@@ -74,6 +74,8 @@ const BREAKPOINTS = [
 
 const REGRAS = [
   'Um título por tela: o h1 usa sempre o Título (32 px, peso 900). Nada de outro tamanho de título.',
+  'Vermelho só para erro e queda no placar: barras de progresso (curtidas, comentários, prêmio) usam azul e ciano.',
+  'Alvo de toque de no mínimo 44 px de altura no celular: link no meio do texto com a classe link-toque, caixa de marcar dentro de um rótulo de 44 x 44 e título do card como área clicável. A auditoria (npm run estouro) acusa o que ficar abaixo.',
   'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta").',
   'Dentro de card, o nome da seção é um Rótulo (mono, maiúsculas, azul). O que se lê como título de item é Subtítulo.',
@@ -380,7 +382,9 @@ export default function Padrao() {
           <Campo rotulo="Descrição · com contador" multilinha contador="0/140" placeholder="Uma frase curta" />
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
-              <input id="ds-marcar" type="checkbox" defaultChecked />
+              <label className="caixa-marcar__alvo">
+                <input id="ds-marcar" type="checkbox" defaultChecked />
+              </label>
               <label htmlFor="ds-marcar">Caixa de marcar com rótulo clicável</label>
             </div>
           </div>
@@ -577,7 +581,7 @@ export default function Padrao() {
           ))}
         </div>
         <p className="legenda">
-          Telas: <Link to="/entrar">Login</Link> · <Link to="/cadastro">Cadastro</Link> · <Link to="/feed">Feed</Link> · <Link to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link to="/p/build-monorepo">Detalhe (página)</Link> · <Link to="/postar">Postar link</Link> · <Link to="/u/biaramos">Perfil público</Link> · <Link to="/placar">Placar</Link> · <Link to="/premios">Prêmios</Link> · <Link to="/carteira">Carteira</Link>
+          Telas: <Link className="link-toque" to="/entrar">Login</Link> · <Link className="link-toque" to="/cadastro">Cadastro</Link> · <Link className="link-toque" to="/feed">Feed</Link> · <Link className="link-toque" to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link className="link-toque" to="/p/build-monorepo">Detalhe (página)</Link> · <Link className="link-toque" to="/postar">Postar link</Link> · <Link className="link-toque" to="/u/biaramos">Perfil público</Link> · <Link className="link-toque" to="/placar">Placar</Link> · <Link className="link-toque" to="/premios">Prêmios</Link> · <Link className="link-toque" to="/carteira">Carteira</Link>
         </p>
       </Secao>
 {gaveta && (

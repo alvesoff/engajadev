@@ -75,7 +75,7 @@ export default function Carteira() {
                 {limites.curtidas}/{limites.curtidasMax}
               </span>
             </div>
-            <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas hoje" variante="curtir" />
+            <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas hoje" />
             <span className="legenda">+1 cada · ainda dá para ganhar +{comPts(limites.curtidasMax - limites.curtidas)} hoje</span>
           </div>
           <div className="pilha pilha--p">

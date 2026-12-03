@@ -353,3 +353,31 @@ describe('Textos revisados', () => {
     expect(document.querySelectorAll('#cad-senha-requisitos li[data-erro="true"]')).toHaveLength(0);
   });
 });
+
+describe('Contraste e alvos de toque', () => {
+  it('a barra de curtidas da Carteira não usa vermelho', async () => {
+    abrir('/carteira');
+    const barra = await screen.findByRole('progressbar', { name: /curtidas hoje/i }, ESPERA);
+    expect(barra.className).not.toMatch(/curtir|erro/);
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    expect(css).not.toMatch(/\.progresso--curtir/);
+  });
+
+  it('links no meio do texto e a caixa de marcar têm área de toque de 44 px', () => {
+    abrir('/entrar');
+    expect(document.querySelector('.legenda a[href="/cadastro"]').classList.contains('link-toque')).toBe(true);
+    cleanup();
+    abrir('/cadastro');
+    for (const nome of ['Termos de uso', 'Política de privacidade']) expect(screen.getByRole('link', { name: nome }).classList.contains('link-toque')).toBe(true);
+    expect(screen.getByRole('checkbox').parentElement.classList.contains('caixa-marcar__alvo')).toBe(true);
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    expect(css).toMatch(/\.link-toque \{ display: inline-block; padding-block: calc\(\(var\(--toque\) - 1lh\) \/ 2\);/);
+    expect(css).toMatch(/\.caixa-marcar__alvo \{[^}]*width: var\(--toque\); height: var\(--toque\);/);
+  });
+
+  it('o título do card é a área clicável, com no mínimo 44 px', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.card-post__link::after \{[^}]*height: max\(100%, var\(--toque\)\);/);
+    expect(css).toMatch(/\.subtitulo:has\(> \.card-post__link\) \{ position: relative; \}/);
+  });
+});
