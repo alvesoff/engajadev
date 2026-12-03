@@ -99,7 +99,9 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, multilin
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
-  const mensagem = erro || ajuda;
+  // erro = texto (mostra a frase) ou true (campo marcado com erro sem frase, quando o que falta já está na tela, como os requisitos da senha)
+  const textoErro = typeof erro === 'string' ? erro : '';
+  const mensagem = textoErro || ajuda;
   const Elemento = multilinha ? 'textarea' : 'input';
   return (
     <div className={`campo ${erro ? 'campo--erro' : ''} ${ok && !erro ? 'campo--ok' : ''}`}>
@@ -113,8 +115,8 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, multilin
         {acao}
       </div>
       {mensagem && (
-        <p className="campo__ajuda" id={idAjuda} role={erro ? 'alert' : undefined}>
-          <Icone nome={erro ? 'alerta' : ok ? 'check' : 'info'} classe="ic--p" />
+        <p className="campo__ajuda" id={idAjuda} role={textoErro ? 'alert' : undefined}>
+          <Icone nome={textoErro ? 'alerta' : ok ? 'check' : 'info'} classe="ic--p" />
           <span>{mensagem}</span>
         </p>
       )}

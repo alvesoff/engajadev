@@ -312,3 +312,44 @@ describe('Ajustes das notificações', () => {
     expect(sino.getAttribute('aria-expanded')).toBe('false');
   });
 });
+
+describe('Textos revisados', () => {
+  it('feed vazio com o filtro "Todas" não fala em "nesta rede"', async () => {
+    abrir('/feed?estado=vazio');
+    expect(await screen.findByText(/quando alguém postar um link, ele aparece aqui/i, {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/nesta rede/i)).toBeNull();
+  });
+
+  it('admin em português: "Espera entre ações" e "Mínimo para entrar no Top geral", sem "Cooldown" nem "Limiar"', async () => {
+    abrir('/admin/regras');
+    expect(await screen.findByText('Espera entre ações', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Mínimo para entrar no Top geral')).toBeTruthy();
+    expect(screen.queryByText(/cooldown|limiar/i)).toBeNull();
+  });
+
+  it('notificações não dizem "Toque" (no desktop é clique)', () => {
+    abrir('/notificacoes');
+    expect(screen.queryByText(/toque/i)).toBeNull();
+    expect(screen.getByText(/abra uma notificação para ir ao post/i)).toBeTruthy();
+  });
+
+  it('cadastro enviado vazio: "Repita a senha." e requisitos da senha em vermelho, sem frase repetida', () => {
+    abrir('/cadastro');
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    expect(screen.getByText('Repita a senha.')).toBeTruthy();
+    expect(screen.queryByText(/as duas senhas precisam ser iguais/i)).toBeNull();
+    expect(screen.queryByText(/a senha precisa de/i)).toBeNull();
+    expect(screen.getByLabelText('Senha').getAttribute('aria-invalid')).toBe('true');
+    const faltam = document.querySelectorAll('#cad-senha-requisitos li[data-erro="true"]');
+    expect(faltam).toHaveLength(3);
+  });
+
+  it('cadastro com senhas diferentes diz que precisam ser iguais', () => {
+    abrir('/cadastro');
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
+    fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2027' } });
+    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    expect(screen.getByText('As duas senhas precisam ser iguais.')).toBeTruthy();
+    expect(document.querySelectorAll('#cad-senha-requisitos li[data-erro="true"]')).toHaveLength(0);
+  });
+});

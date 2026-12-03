@@ -32,7 +32,7 @@ const GRUPOS = [
   },
   {
     id: 'cooldown',
-    titulo: 'Cooldown',
+    titulo: 'Espera entre ações',
     apoio: 'Tempo mínimo entre duas ações iguais da mesma pessoa.',
     campos: [
       { caminho: ['cooldown', 'comentarioSeg'], rotulo: 'Entre comentários', unidade: 'segundos', faixa: FAIXAS_REGRAS.comentarioSeg },
@@ -41,7 +41,7 @@ const GRUPOS = [
   },
   {
     id: 'top',
-    titulo: 'Limiar do Top geral',
+    titulo: 'Mínimo para entrar no Top geral',
     apoio: 'O mínimo para aparecer no Top geral do Placar.',
     campos: [
       { caminho: ['topGeral', 'minimoPts'], rotulo: 'Pontos totais', unidade: 'pts', faixa: FAIXAS_REGRAS.minimoPts },
@@ -137,7 +137,7 @@ export default function AdminRegras() {
   return (
     <PaginaLista rotulo="Admin"
         titulo="Regras do jogo"
-        apoio="Pontos, limites, cooldown, Top geral e reset. Nada muda para a comunidade até você confirmar."
+        apoio="Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar."
         acoes={
           <Botao tipo="primario" icone="check" onClick={revisar} disabled={!podeAplicar}>
             Revisar e aplicar

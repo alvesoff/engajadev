@@ -126,7 +126,7 @@ export default function Postar() {
 
   const cabecalhos = [
     { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia mostra como o post fica no feed.' },
-    { titulo: 'Confira como vai aparecer', apoio: 'Ajuste o título e a descrição. A prévia mostra o card exato que vai para o feed.' },
+    { titulo: 'Confira como vai aparecer', apoio: 'Ajuste o título e a descrição. A prévia mostra como o post vai aparecer no feed.' },
     { titulo: 'Tudo pronto para publicar', apoio: 'Seu post entra no feed e você ganha +10 pts na hora.' },
   ];
 
