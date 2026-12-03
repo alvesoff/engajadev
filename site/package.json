@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "tokens": "node scripts/conferir-tokens.mjs",
-    "verificar": "npm run tokens && npm test && npm run build"
+    "estouro": "node scripts/auditar-estouro.mjs",
+    "verificar": "npm run tokens && npm test && npm run build && npm run estouro"
   },
   "dependencies": {
     "react": "^19.2.0",
@@ -19,6 +20,7 @@
     "@testing-library/react": "^16.3.0",
     "@vitejs/plugin-react": "^5.0.0",
     "jsdom": "^26.1.0",
+    "playwright-core": "1.65.2",
     "postcss-custom-media": "^12.0.4",
     "vite": "^7.1.0",
     "vitest": "^3.2.4"
