@@ -288,9 +288,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .resumo-resgate div:last-child { padding-top: var(--e-2); border-top: var(--linha) solid var(--borda); font-weight: var(--p-forte); }
 
 /* --- Carteira --- */
-.grade-carteira { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-medio) { .grade-carteira { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-desktop) { .grade-carteira { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.saldo-carteira { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
+@media (--bp-medio) { .saldo-carteira { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
 
 /* --- Página Padrão (Design System) --- */
