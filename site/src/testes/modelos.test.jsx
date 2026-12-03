@@ -107,6 +107,18 @@ describe('Formulário em passos', () => {
     expect(bloco).toMatch(/\.passos__contagem \{ display: block; \}/);
   });
 
+  it('nada repetido: "Passo N de 3" aparece só na barra de passos, no Postar link e no Cadastro', () => {
+    for (const rota of ['/postar', '/cadastro', '/cadastro?etapa=2', '/cadastro?etapa=3']) {
+      const { container } = abrir(rota);
+      const textos = [...container.querySelectorAll('body *')].filter((el) => el.children.length === 0 && /Passo [0-9] de [0-9]/.test(el.textContent));
+      expect(textos).toHaveLength(1);
+      expect(textos[0].classList.contains('passos__contagem')).toBe(true);
+      cleanup();
+    }
+    const { container } = abrir('/postar');
+    expect(container.querySelector('.cabecalho-pagina .rotulo').textContent).toBe('Postar link');
+  });
+
   it('o Postar link não diz "ao lado" (no celular a prévia vem embaixo) e o placeholder do link é curto', () => {
     const { container, queryByText } = abrir('/postar');
     expect(queryByText(/ao lado/i)).toBeNull();
