@@ -228,9 +228,7 @@
 .icone-quadro--curtir { background: var(--erro-fundo); color: var(--curtir); }
 .icone-quadro--g { width: var(--av-g); height: var(--av-g); }
 .lista-posicoes li, .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
-.conquistas-mini { display: grid; grid-template-columns: repeat(auto-fill, var(--av-g)); gap: var(--e-2); }
-.conquistas-mini li { width: var(--av-g); height: var(--av-g); border-radius: var(--r-total); display: grid; place-items: center; background: var(--azul-700); color: var(--azul-100); }
-.conquistas-mini .conquista--bloqueada, .conquista--bloqueada .icone-quadro { background: var(--superficie-2); color: var(--texto-3); }
+.conquista--bloqueada .icone-quadro { background: var(--superficie-2); color: var(--texto-3); }
 .item-post { display: flex; flex-direction: column; gap: var(--e-4); }
 @media (--bp-medio) { .item-post { flex-direction: row; align-items: flex-end; } }
 .grade-conquistas { display: grid; gap: var(--e-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
