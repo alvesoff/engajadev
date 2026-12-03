@@ -145,8 +145,7 @@
   --largura: 1312px;
   --largura-texto: 44ch;
   --largura-gaveta: 784px;
-  --largura-gaveta-larga: 1168px; /* gaveta do post sobre o feed: conteúdo + coluna de pontos */
-  --largura-gaveta-lateral: 368px; /* coluna de pontos dentro da gaveta larga */
+  --largura-gaveta-leve: 640px; /* gaveta do post sobre o feed: uma coluna (conteúdo, ações, comentários); pontos só na página inteira */
   --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */
   --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
