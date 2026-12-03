@@ -34,3 +34,29 @@ describe('Contraste dos tokens', () => {
     expect(contraste(valor('borda-campo'), valor(fundo))).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe('Escala de tokens', () => {
+  const pasta = path.resolve(__dirname, '../estilos');
+  const css = fs.readdirSync(pasta).filter((f) => f.endsWith('.css') && f !== 'tokens.css').map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
+
+  it('todo tamanho de letra vem da escala (var(--t-*)), sem calc, em ou px soltos', () => {
+    const tamanhos = [...css.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
+    expect(tamanhos.length).toBeGreaterThan(0);
+    for (const t of tamanhos) expect(t).toMatch(/^(var\(--t-[a-z0-9-]+\)|inherit)$/);
+  });
+
+  it('azul-suave foi fundido no azul-300 (um tom só)', () => {
+    expect(tokens).not.toMatch(/--azul-suave/);
+    expect(css).not.toMatch(/--azul-suave/);
+    expect(css).toMatch(/\.marca-a \.marca-a__dev \{ color: var\(--azul-300\);/);
+  });
+
+  it('sem --t-mini: a letra do logo da rede usa o rótulo (12 px)', () => {
+    expect(tokens).not.toMatch(/--t-mini/);
+  });
+
+  it('em só para espaçamento de letras e medidas presas à letra, nunca em tamanho de letra', () => {
+    const comEm = [...tokens.matchAll(/(--[a-z0-9-]+):\s*[-.0-9]+em\b/g)].map((m) => m[1]);
+    for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante)/);
+  });
+});

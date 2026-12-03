@@ -15,6 +15,7 @@ img, svg { display: block; max-width: 100%; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--azul-700); }
+strong, b { font-weight: var(--p-forte); } /* "bolder" do navegador virava 900 dentro de texto 600 */
 ul, ol { margin: 0; padding: 0; list-style: none; }
 :focus { outline: none; }
 :focus-visible { box-shadow: var(--foco); border-radius: var(--r-secundario); }
