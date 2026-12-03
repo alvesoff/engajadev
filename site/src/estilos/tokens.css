@@ -152,6 +152,7 @@
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
+  --largura-variacao: 40px; /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
   --largura-aviso: 420px;
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */

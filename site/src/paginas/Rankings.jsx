@@ -1,4 +1,4 @@
-// Placar: Layout 1 "Pódio + lista" com o foco do Layout 4 ("Quem está perto de você").
+// Placar: Layout 1 "Pódio + lista": top 3 só no pódio, lista do 4º em diante com a sua linha em destaque.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
@@ -11,21 +11,22 @@ function quem(u) {
   return u === 'eu' ? { ...EU, eu: true, nome: 'Você' } : pessoa(u);
 }
 
+// Selo de variação com largura fixa (igual ao Penpot): "▲ 2", "▼ 1" e "=" ocupam o mesmo espaço e os avatares ficam alinhados.
 function Variacao({ v }) {
   if (v > 0)
     return (
-      <span className="selo selo--pts" aria-label={`subiu ${v}`}>
+      <span className="selo selo--pts selo--variacao" aria-label={`subiu ${v}`}>
         <span aria-hidden="true">▲</span> {v}
       </span>
     );
   if (v < 0)
     return (
-      <span className="selo selo--erro" aria-label={`caiu ${-v}`}>
+      <span className="selo selo--erro selo--variacao" aria-label={`caiu ${-v}`}>
         <span aria-hidden="true">▼</span> {-v}
       </span>
     );
   return (
-    <span className="selo selo--neutro" aria-label="manteve a posição">
+    <span className="selo selo--neutro selo--variacao" aria-label="manteve a posição">
       =
     </span>
   );
@@ -88,11 +89,8 @@ export default function Rankings() {
   const ordem = RANKING.semana[tipo];
   const podio = ordem.slice(0, 3);
   const posEu = ordem.indexOf('eu');
-  // "Perto de você" vai até 2 posições abaixo; a lista seguinte começa logo depois, sem repetir ninguém.
-  const inicioPerto = Math.max(0, posEu - 2);
-  const fimPerto = Math.min(ordem.length, Math.max(inicioPerto, posEu + 3));
-  const perto = ordem.slice(inicioPerto, fimPerto);
-  const resto = ordem.slice(fimPerto);
+  // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
+  const resto = ordem.slice(3);
   const acima = ordem[posEu - 1];
   const falta = acima ? PONTOS_SEMANA[tipo][acima] - PONTOS_SEMANA[tipo].eu + 1 : 0;
 
@@ -220,32 +218,18 @@ export default function Rankings() {
                 </ol>
               </section>
 
-              <section className="card placar-lista" aria-labelledby="perto">
+              <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
-                  <h2 className="rotulo" id="perto">
-                    Quem está perto de você
+                  <h2 className="rotulo" id="lista-completa">
+                    Do 4º ao {ordem.length}º · {tipo}
                   </h2>
                   <span className="rotulo rotulo--neutro">
                     1.284 devs<span className="oculto-celular"> pontuaram</span>
                   </span>
                 </div>
                 <ol className="lista-ranking">
-                  {perto.map((u) => (
-                    <LinhaRanking key={u} u={u} pos={ordem.indexOf(u) + 1} tipo={tipo} />
-                  ))}
-                </ol>
-              </section>
-
-              <section className="card placar-lista" aria-labelledby="lista-completa">
-                <div className="card__cabeca">
-                  <h2 className="rotulo" id="lista-completa">
-                    Do {fimPerto + 1}º ao {ordem.length}º · {tipo}
-                  </h2>
-                  <span className="rotulo rotulo--neutro oculto-celular">posição na semana · pts</span>
-                </div>
-                <ol className="lista-ranking">
                   {resto.map((u, i) => (
-                    <LinhaRanking key={u} u={u} pos={fimPerto + i + 1} tipo={tipo} />
+                    <LinhaRanking key={u} u={u} pos={4 + i} tipo={tipo} />
                   ))}
                 </ol>
               </section>
