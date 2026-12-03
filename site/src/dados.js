@@ -142,3 +142,39 @@ export const NOTIFICACOES = [
   { id: 'n6', tipo: 'premio', quem: null, texto: 'Prêmio liberado: o Kit de adesivos já cabe no seu saldo', quando: 'ontem, 18:02', grupo: 'Ontem', lida: true, para: '/premios' },
   { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: 'sáb, 10:15', grupo: 'Antes', lida: true, para: '/p/filas-sem-dor' },
 ];
+
+// Regras do jogo: fonte única dos valores de pontos, limites, cooldown, Top geral e prazos de reset.
+// O Admin de regras (provisório) edita uma cópia local destes valores; as telas leem daqui.
+export const REGRAS = {
+  pontos: { curtir: 1, comentar: 3, postar: 10, primeiroPost: 10 },
+  limites: { curtidas: 20, comentarios: 10, posts: 5 },
+  cooldown: { comentarioSeg: 30, postMin: 10 },
+  topGeral: { minimoPts: 500, minimoPosts: 3 },
+  reset: { diario: '00:00', semanalDia: 'segunda', semanalHora: '00:00', fuso: 'Brasília' },
+};
+
+// Limites aceitos pelo Admin (validação).
+export const FAIXAS_REGRAS = {
+  pontos: { min: 0, max: 50 },
+  limites: { min: 1, max: 100 },
+  comentarioSeg: { min: 0, max: 600 },
+  postMin: { min: 0, max: 240 },
+  minimoPts: { min: 0, max: 100000 },
+  minimoPosts: { min: 0, max: 100 },
+};
+
+export const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+
+// Cadastro · etapa 2 (Seu perfil dev)
+export const CARGOS = ['Front-end', 'Back-end', 'Full stack', 'Mobile', 'Dados', 'DevOps', 'QA', 'Estudante'];
+export const REDES_PERFIL = [
+  { id: 'linkedin', rotulo: 'LinkedIn', prefixo: 'linkedin.com/in/', exemplo: 'anasouza' },
+  { id: 'instagram', rotulo: 'Instagram', prefixo: 'instagram.com/', exemplo: 'anasouza.dev' },
+  { id: 'devto', rotulo: 'Dev.to', prefixo: 'dev.to/', exemplo: 'anasouza' },
+  { id: 'x', rotulo: 'X', prefixo: 'x.com/', exemplo: 'anasouza_dev' },
+];
+// @usuario que já existem (o cadastro avisa "já em uso").
+export const USUARIOS_EM_USO = [...Object.keys(PESSOAS), 'admin', 'engajadev'];
+export const LIMITE_DESCRICAO = 160;
+// Os máximos do dia da Ana saem das regras (um número só).
+Object.assign(EU.limites, { curtidasMax: REGRAS.limites.curtidas, comentariosMax: REGRAS.limites.comentarios, postsMax: REGRAS.limites.posts });

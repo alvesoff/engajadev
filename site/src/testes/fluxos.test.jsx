@@ -46,11 +46,41 @@ describe('Cadastro', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
     expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
+    expect(screen.getByText(/provisório\./i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
+    fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    expect(screen.getByText(/@biaramos já está em uso/i)).toBeTruthy();
+    expect(screen.getByText(/link do linkedin inválido/i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'anasouza' } });
+    fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'linkedin.com/in/anasouza' } });
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
     expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Filas no Node sem dor' } });
+    fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(170) } });
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    expect(screen.getByText(/passou de 160 caracteres/i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'Um jeito simples de processar filas.' } });
     fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Admin de regras (provisório)', () => {
+  it('valida o valor e pede confirmação antes de aplicar', async () => {
+    abrir('/admin/regras');
+    expect(screen.getByRole('heading', { level: 1, name: /regras do jogo/i })).toBeTruthy();
+    const comentar = screen.getByLabelText('Comentar um post');
+    fireEvent.change(comentar, { target: { value: '99' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
+    expect(screen.getByText(/use um valor entre 0 e 50/i)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.change(comentar, { target: { value: '4' } });
+    fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
+    const dialogo = screen.getByRole('dialog', { name: /aplicar as novas regras/i });
+    fireEvent.click(within(dialogo).getByRole('button', { name: /aplicar regras/i }));
+    expect(await screen.findByText(/regras aplicadas · 1 mudança/i, {}, ESPERA)).toBeTruthy();
   });
 });
 

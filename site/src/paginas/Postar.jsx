@@ -36,7 +36,7 @@ function Passos({ atual }) {
   );
 }
 
-function Previa({ rede, titulo, resumo, carregando }) {
+export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
   if (carregando) {
     return (
       <div className="card previa" role="status">
@@ -59,10 +59,10 @@ function Previa({ rede, titulo, resumo, carregando }) {
     <article className="card previa" aria-label="Prévia do post no feed">
       <div className="linha entre">
         <span className="pessoa">
-          <Avatar pessoa={{ ...EU, eu: true }} />
+          <Avatar pessoa={{ ...autor, eu: true }} />
           <span className="pilha pilha--junta">
-            <span className="pessoa__nome">{EU.nome}</span>
-            <span className="pessoa__meta">@{EU.usuario} · agora</span>
+            <span className="pessoa__nome">{autor.nome}</span>
+            <span className="pessoa__meta">@{autor.usuario} · agora</span>
           </span>
         </span>
         <Plataforma id={rede.id} />
