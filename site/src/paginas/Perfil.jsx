@@ -65,7 +65,7 @@ export default function Perfil() {
   };
 
   return (
-    <PaginaConteudo lado="esquerda" rotuloLateral="Posição e conquistas" lateral={<>
+    <PaginaConteudo rotuloLateral="Posição e conquistas" lateral={<>
           <section className="card pilha" aria-labelledby="posicao">
             <h2 className="rotulo" id="posicao">
               Posição no placar

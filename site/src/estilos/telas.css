@@ -39,8 +39,6 @@
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-desktop) {
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
-  .modelo__grade--esquerda { grid-template-columns: var(--largura-lateral) minmax(0, 1fr); }
-  .modelo__grade--esquerda > .modelo__lateral { order: -1; }
   .modelo-passos__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
