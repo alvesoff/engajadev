@@ -41,7 +41,7 @@
   --texto-3: #5b6880;        /* rótulos mono neutros e metadados: 5,7:1 sobre branco */
   --texto-dica: #6b778c;     /* placeholder dos campos: 4,5:1 sobre branco */
   --borda: #d5dce8;          /* contorno de cards, chips e divisórias */
-  --borda-campo: #9aa6ba;    /* contorno dos campos: 3:1 (objeto gráfico) */
+  --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
   --superficie: var(--branco);
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
