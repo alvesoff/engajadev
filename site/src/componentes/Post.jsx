@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
-import { pessoa, COMENTARIOS, PLATAFORMAS, EU, formatar, comPts } from '../dados.js';
+import { pessoa, COMENTARIOS, PLATAFORMAS, EU, formatar, comPts, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
 export function CardPost({ post, espera }) {
@@ -265,11 +265,11 @@ export function PontosPost({ post }) {
         </p>
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
-            <dt>{formatar(t.comentarios)} comentários</dt>
+            <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
             <dd className="mono">{comPts(pc)} · ×3</dd>
           </div>
           <div>
-            <dt>{formatar(t.curtidas)} curtidas</dt>
+            <dt>{plural(t.curtidas, 'curtida', 'curtidas')}</dt>
             <dd className="mono">{comPts(t.curtidas)} · ×1</dd>
           </div>
         </dl>
@@ -308,7 +308,7 @@ export function QuemPostou({ post }) {
       <h2 className="rotulo" id={`quem-${post.id}`}>
         Quem postou
       </h2>
-      <Pessoa pessoa={autor} meta={`${autor.posts} posts · ${autor.topGeral}º no placar`} tamanho="g" />
+      <Pessoa pessoa={autor} meta={`${plural(autor.posts, 'post', 'posts')} · ${autor.topGeral}º no placar`} tamanho="g" />
       <Botao tipo="secundario" bloco para={`/u/${autor.usuario}`}>
         Ver perfil {autor.artigo === 'o' ? 'do' : 'da'} {primeiro}
       </Botao>

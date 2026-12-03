@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo, ComoGanhar } from '../componentes/ui.jsx';
-import { PREMIOS, RESGATES, formatar, EU } from '../dados.js';
+import { PREMIOS, RESGATES, formatar, plural, umOuVarios, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
@@ -33,8 +33,8 @@ function CardPremio({ premio, saldo, onResgatar }) {
       <div className="linha entre card-premio__pe">
         <span className="mono destaque">{formatar(premio.pts)} pts</span>
         {falta > 0 ? (
-          <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: faltam ${falta} pontos`}>
-            Faltam {formatar(falta)}
+          <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
+            {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
           </Botao>
         ) : (
           <Botao tipo="secundario" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
@@ -67,7 +67,7 @@ function CarteiraLateral({ saldo, semana, resgates }) {
             <span className="subtitulo">{proximo.nome}</span>
             <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}`} />
             <span className="rotulo rotulo--neutro">
-              {formatar(saldo)} de {formatar(proximo.pts)} · faltam {formatar(proximo.pts - saldo)}
+              {formatar(saldo)} de {formatar(proximo.pts)} · {umOuVarios(proximo.pts - saldo, 'falta', 'faltam')} {formatar(proximo.pts - saldo)}
             </span>
           </div>
         )}
@@ -130,7 +130,7 @@ export default function Premios() {
     <div className="conteiner pagina">
       <CabecalhoPagina
         titulo="Troque seus pontos por prêmios"
-        apoio={`${PREMIOS.length} prêmios no catálogo · você já pode resgatar ${podem}. Curtir vale +1 e comentar vale +3.`}
+        apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · você já pode resgatar ${podem}. Curtir vale +1 e comentar vale +3.`}
         acoes={
           <Segmentado
             rotulo="Ver"
