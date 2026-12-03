@@ -173,11 +173,12 @@
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-numero)), 1fr)); gap: var(--e-4); margin: 0; } /* número grande (1.234.567) ganha a coluna inteira em vez de sair dela */
 .numeros div { display: flex; flex-direction: column-reverse; gap: var(--e-1); padding-left: var(--e-4); border-left: var(--linha) solid var(--borda); }
 .numeros dd { margin: 0; }
+/* Perfil: os 4 números numa linha só, embaixo da bio, a partir de 768 (sem coluna em pé nem buraco ao lado da bio) */
+@media (--bp-medio) { .numeros { grid-template-columns: repeat(4, var(--largura-numero)); justify-content: start; } }
 
 @media (--bp-desktop) {
   .perfil__cabeca { flex-direction: row; align-items: flex-start; padding: 0 var(--e-10); }
   .perfil__info { padding-top: calc(var(--av-xg) / 2 + var(--e-4)); }
-  .perfil__bio-numeros { flex-direction: row; justify-content: space-between; }
   .perfil__bio-numeros .apoio { max-width: var(--largura-texto); }
 }
 .icone-quadro { width: var(--av); height: var(--av); border-radius: var(--r-botao); display: grid; place-items: center; flex: none; background: var(--azul-100); color: var(--azul-700); }
@@ -401,3 +402,4 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
 .selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
+
