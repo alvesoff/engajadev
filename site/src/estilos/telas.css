@@ -22,25 +22,25 @@
 .pagina { display: flex; flex-direction: column; gap: var(--e-6); padding-top: var(--e-6); }
 @media (--bp-medio) { .pagina { padding-top: var(--e-8); gap: var(--e-8); } }
 .cabecalho-pagina { display: flex; flex-direction: column; gap: var(--e-4); }
-@media (--bp-desktop) { .cabecalho-pagina { flex-direction: row; justify-content: space-between; align-items: flex-end; } }
+/* Ação principal da tela: no desktop à direita do título, alinhada ao TOPO do bloco do título (rótulo ou título); no celular embaixo do subtítulo. */
+@media (--bp-desktop) { .cabecalho-pagina { flex-direction: row; justify-content: space-between; align-items: flex-start; } }
 .cabecalho-pagina__acoes { display: flex; gap: var(--e-3); flex-wrap: wrap; }
 .acoes-form { display: flex; gap: var(--e-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
+.modelo-passos__formulario .acoes-form > :only-child { margin-left: auto; } /* só a ação principal (primeiro passo): fica à direita */
 
 /* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
    Largura máxima 1312 e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
    Colunas: principal + lateral de 360 a partir de 1080 (24 entre colunas no celular, 32 no desktop);
    entre cards de uma coluna, 24. No celular a lateral vem sempre depois do principal. */
-.modelo__principal, .modelo__lateral, .modelo-passos__previa { display: flex; flex-direction: column; gap: var(--e-6); min-width: 0; }
+.modelo__principal, .modelo__lateral, .modelo-passos__previa, .modelo-passos__formulario { display: flex; flex-direction: column; gap: var(--e-6); min-width: 0; }
 .modelo__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .modelo__voltar { align-self: flex-start; }
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
-.modelo-passos__cabeca { display: flex; flex-direction: column; gap: var(--e-6); }
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-desktop) {
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
   .modelo__grade--esquerda { grid-template-columns: var(--largura-lateral) minmax(0, 1fr); }
   .modelo__grade--esquerda > .modelo__lateral { order: -1; }
-  .modelo-passos__cabeca { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-8); align-items: end; }
   .modelo-passos__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 .grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
@@ -99,9 +99,6 @@
 .trilha__passo--feita .trilha__numero { background: var(--ciano-400); border-color: var(--ciano-400); color: var(--azul-950); }
 .trilha .subtitulo { color: var(--branco); }
 .trilha .legenda { color: var(--azul-100); }
-.barra-etapas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--e-2); }
-.barra-etapas span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
-.barra-etapas .barra-etapas__feita { background: var(--azul-700); }
 .previa-mini { display: flex; flex-direction: column; gap: var(--e-2); }
 
 /* --- Feed (provisório) --- */

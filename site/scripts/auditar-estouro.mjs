@@ -241,6 +241,14 @@ function auditar() {
     const minimo = Math.min(...fundos.map((f) => Math.max(contraste(cor, f), borda ? contraste(borda, f) : 0)));
     if (minimo < 3) achados.push({ tipo: 'avatar com pouco contraste', el: nome(av), texto: `${amostra(av.textContent)} ${minimo.toFixed(2)}:1` });
   }
+  // 10) ação ao lado do título (desktop): alinhada ao topo do bloco do título, igual em todas as telas
+  for (const cab of document.querySelectorAll('.cabecalho-pagina')) {
+    const acoes = cab.querySelector(':scope > .cabecalho-pagina__acoes');
+    const texto = cab.firstElementChild;
+    if (!acoes || !visivel(acoes) || estilo(cab).flexDirection !== 'row') continue;
+    const d = Math.abs(acoes.getBoundingClientRect().top - texto.getBoundingClientRect().top);
+    if (d > 2) achados.push({ tipo: 'ação fora do topo do título', el: nome(acoes), texto: `${amostra(acoes.textContent)} (${Math.round(d)} px)` });
+  }
   return achados;
 }
 
