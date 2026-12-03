@@ -119,7 +119,7 @@ export const CONQUISTAS = [
   { nome: '1 ano de casa', icone: 'calendario', feita: false },
 ];
 
-export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Go', 'PostgreSQL', 'Docker', 'Flutter', 'DevOps', 'Dados'];
+export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Go', 'PostgreSQL', 'Docker', 'Flutter', 'Kotlin', 'AWS'];
 
 export function pessoa(usuario) {
   if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
