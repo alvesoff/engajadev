@@ -125,10 +125,9 @@ describe('Feed e detalhe', () => {
   it('curtir soma 1 ponto no saldo do topo', async () => {
     abrir('/feed');
     await screen.findAllByRole('article', {}, ESPERA);
-    const antes = screen.getByRole('link', { name: /saldo 980 pontos\. semana 312 pontos, 3º lugar/i });
-    expect(antes).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: /^curtir,/i })[0]);
-    expect(screen.getByRole('link', { name: /saldo 981 pontos\. semana 313 pontos/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Saldo 981 pontos. Abrir carteira' })).toBeTruthy();
   });
 });
 
@@ -157,7 +156,7 @@ describe('Prêmios', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA));
     fireEvent.click(screen.getByRole('button', { name: /confirmar resgate/i }));
     expect(screen.getByRole('dialog', { name: /resgate confirmado/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /saldo 680 pontos\. semana 312 pontos/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Saldo 680 pontos. Abrir carteira' })).toBeTruthy();
   });
 });
 
@@ -229,8 +228,14 @@ describe('Navegação e padrão', () => {
     expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
-  it.each(['/placar', '/premios', '/carteira'])('%s mostra o mesmo "Como ganhar pontos" com +1, +3 e +10', async (rota) => {
-    abrir(rota);
+  it('"Como ganhar pontos" com +1, +3 e +10 fica só na Carteira', async () => {
+    for (const rota of ['/placar', '/premios', '/feed']) {
+      const { unmount } = abrir(rota);
+      await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+      expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
+      unmount();
+    }
+    abrir('/carteira');
     const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
     const bloco = titulo.closest('section');
     for (const acao of [/curtir um post/i, /comentar um post/i, /postar um link/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
@@ -437,5 +442,25 @@ describe('Feed · Layout 1 · Lista densa', () => {
     const previa = container.querySelector('.previa');
     expect(previa.querySelector('.linha-post')).toBeTruthy();
     expect(previa.querySelectorAll('a, button').length).toBe(0);
+  });
+});
+
+describe('Só o saldo no topo; posição só no Placar', () => {
+  it('o topo mostra só o saldo, sem semana nem lugar', async () => {
+    abrir('/feed');
+    const chip = await screen.findByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' }, ESPERA);
+    expect(chip.textContent).not.toMatch(/semana|º/i);
+  });
+
+  it.each(['/feed', '/carteira', '/premios', '/postar'])('%s não mostra a sua posição (3º)', async (rota) => {
+    const { container } = abrir(rota);
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).not.toMatch(/\b3º/);
+  });
+
+  it('o Placar continua mostrando a sua posição', async () => {
+    const { container } = abrir('/placar');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).toMatch(/3º/);
   });
 });

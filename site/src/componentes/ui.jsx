@@ -461,7 +461,7 @@ export function Modal({ titulo, onFechar, children }) {
 }
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
-/* ---------- Como ganhar pontos (o mesmo bloco no Placar, em Prêmios e na Carteira) ---------- */
+/* ---------- Como ganhar pontos (só na Carteira) ---------- */
 export const REGRAS_PONTOS = [
   { icone: 'coracao', quadro: 'icone-quadro--curtir', nome: 'Curtir um post', limite: `até ${REGRAS.limites.curtidas} por dia`, pts: REGRAS.pontos.curtir },
   { icone: 'comentario', quadro: '', nome: 'Comentar um post', limite: `até ${REGRAS.limites.comentarios} por dia · vale mais`, pts: REGRAS.pontos.comentar },
