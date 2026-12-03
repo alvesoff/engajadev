@@ -2,8 +2,8 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo, ComoGanhar } from '../componentes/ui.jsx';
-import { PREMIOS, RESGATES, formatar, plural, umOuVarios, EU } from '../dados.js';
+import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
+import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -47,7 +47,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
   );
 }
 
-function CarteiraLateral({ saldo, semana, resgates }) {
+function CarteiraLateral({ saldo, resgates }) {
   const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
   return (
     <>
@@ -59,9 +59,6 @@ function CarteiraLateral({ saldo, semana, resgates }) {
           {formatar(saldo)}
           <small>pts</small>
         </p>
-        <span className="selo selo--pts">
-          <Icone nome="sobe" classe="ic--p" /> Semana {formatar(semana)} · {EU.lugar}º
-        </span>
         {proximo && (
           <div className="pilha pilha--p separador">
             <span className="rotulo">Próximo prêmio</span>
@@ -73,7 +70,6 @@ function CarteiraLateral({ saldo, semana, resgates }) {
           </div>
         )}
       </section>
-      <ComoGanhar />
       <section className="card pilha" aria-labelledby="ultimos">
         <h2 className="rotulo" id="ultimos">
           Últimos resgates
@@ -104,7 +100,7 @@ function CarteiraLateral({ saldo, semana, resgates }) {
 }
 
 export default function Premios() {
-  const { saldo, semana, gastar, avisar } = useEstado();
+  const { saldo, gastar, avisar } = useEstado();
   const { fase, tentar } = useEstadoTela();
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
@@ -140,7 +136,7 @@ export default function Premios() {
               { valor: 'resgates', nome: 'Meus resgates', icone: 'historico' },
             ]}
           />
-        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} semana={semana} resgates={resgates} />} depois={<>{escolhido && (
+        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} />} depois={<>{escolhido && (
         <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={() => setEscolhido(null)}>
           <div className="pilha pilha--g">
             <p className="apoio">{escolhido.descricao}</p>

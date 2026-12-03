@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, ComoGanhar } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina } from '../componentes/ui.jsx';
 import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -155,7 +155,6 @@ export default function Rankings() {
               <strong>Top geral não zera.</strong>
             </p>
           </section>
-          <ComoGanhar />
         </>}>
 
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}

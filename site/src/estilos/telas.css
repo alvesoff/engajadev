@@ -68,8 +68,9 @@
 .placar-mini__lista li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-botao); }
 .placar-mini__eu { background: var(--superficie-2); }
 @media (--bp-desktop) and (--bp-ate-largo) { /* 1080 a 1279: a coluna azul é estreita; menos respiro para o nome caber */
-  .placar-mini { padding: var(--e-4); }
+  .placar-mini { padding: var(--e-4) var(--e-3); }
   .placar-mini__lista li { gap: var(--e-1); padding-inline: var(--e-2); }
+  .placar-mini__lista .indice-lista { margin-right: var(--e-2); } /* número e avatar com os mesmos 12 px do 1280 */
 }
 @media (--bp-tablet) {
   .entrada__topo { padding: var(--e-6) var(--e-8); }

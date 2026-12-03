@@ -23,7 +23,7 @@ const ITENS_BAIXO = [
 ];
 
 export function Topo() {
-  const { saldo, semana } = useEstado();
+  const { saldo } = useEstado();
   return (
     <header className="topo">
       <div className="conteiner topo__barra">
@@ -37,7 +37,7 @@ export function Topo() {
           ))}
         </nav>
         <div className="topo__direita">
-          <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Semana ${plural(semana, 'ponto', 'pontos')}, ${EU.lugar}º lugar no placar. Abrir carteira`}>
+          <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
             <span>
               {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
@@ -45,7 +45,6 @@ export function Topo() {
               <span className={saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}>{formatar(saldo)}</span>
               <span className={saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}>{formatarCurto(saldo)}</span>
             </span>
-            <span className="saldo-chip__lugar">· Semana {formatar(semana)} · {EU.lugar}º</span>
           </Link>
           <Sino />
           <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label="Meu perfil">

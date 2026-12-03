@@ -194,7 +194,6 @@
 .menu a[aria-current="page"] { background: var(--azul-100); color: var(--azul-700); font-weight: var(--p-forte); }
 .topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
 .saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); text-decoration: none; white-space: nowrap; }
-.saldo-chip__lugar { display: none; }
 .sino { position: relative; }
 .sino__ponto { position: absolute; top: var(--e-2); right: var(--e-3); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); border: var(--linha-forte) solid var(--branco); }
 .avatar-link { display: none; border-radius: var(--r-total); }
@@ -202,7 +201,6 @@
   .menu { display: flex; }
   .avatar-link { display: inline-flex; }
 }
-@media (--bp-largo) { .saldo-chip__lugar { display: inline; } } /* semana e lugar no chip só a partir de 1280: em 1080 o menu ocupa o espaço */
 @media (--bp-mini) { .topo .marca__texto { display: none; } }
 
 /* --- Barra inferior (celular) --- */
@@ -308,7 +306,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .saldo-chip { min-width: 0; }
 .saldo-chip > span { flex: none; }
 .sino, .avatar-link { flex: none; }
-.saldo-chip > .saldo-chip__lugar { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }@media (--bp-estreito) { .saldo-chip__palavra { display: none; } } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
+@media (--bp-estreito) { .saldo-chip__palavra { display: none; } } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
 /* Menu do topo nunca quebra o nome do item: quem encolhe é o resumo do saldo */
 .menu { flex: none; }
 .menu a { white-space: nowrap; }
