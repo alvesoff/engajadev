@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
+import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
 import { POSTS, CONQUISTAS, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, plural, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
@@ -130,6 +130,7 @@ export default function Perfil() {
           <Selo tipo="vidro" icone="coroa">
             {p.topGeral}º no top geral · {formatar(pontos)} pts
           </Selo>
+          <Assinatura classe="perfil__assinatura" />
         </div>
         <div className="perfil__cabeca">
           <Avatar pessoa={p} tamanho="xg" />

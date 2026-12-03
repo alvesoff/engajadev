@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura } from '../componentes/ui.jsx';
 import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -190,6 +190,7 @@ export default function Rankings() {
                   <span className="selo selo--vidro so-ate-desktop">
                     <Icone nome="relogio" classe="ic--p" /> Zera em {Number(h)}h {m}min
                   </span>
+                  <Assinatura classe="podio-card__assinatura" />
                 </div>
                 <ol className="podio">
                   {[1, 0, 2].map((i) => {

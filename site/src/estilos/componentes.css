@@ -94,7 +94,6 @@
 /* --- Card (o da Login) --- */
 .card { background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
 .card--azul { background: var(--degrade-marca); color: var(--azul-100); border-color: transparent; position: relative; overflow: hidden; }
-.card--azul::after { content: ""; position: absolute; right: calc(var(--e-16) * -2); bottom: calc(var(--e-16) * -2.6); width: var(--anel-decor); height: var(--anel-decor); border-radius: var(--r-total); border: var(--linha) solid var(--anel-forte); box-shadow: 0 0 0 var(--e-16) var(--anel-fraco), 0 0 0 calc(var(--e-16) + var(--linha)) var(--anel-forte); pointer-events: none; }
 .card--azul > * { position: relative; z-index: 1; }
 .card--azul .titulo, .card--azul .numero, .card--azul .subtitulo { color: var(--branco); }
 .card--azul .apoio, .card--azul .legenda { color: var(--azul-100); }
@@ -178,6 +177,11 @@
 .esqueleto--bloco { height: var(--esq-bloco); border-radius: var(--r-card); }
 .estado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) dashed var(--borda-campo); border-radius: var(--r-card); background: var(--branco); }
 .estado__icone { width: var(--estado-icone); height: var(--estado-icone); border-radius: var(--r-total); display: grid; place-items: center; background: var(--azul-100); color: var(--azul-700); }
+/* Assinatura (decisão 8): o pulso da marca, discreto */
+.assinatura { width: var(--assinatura); height: var(--assinatura); flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.estado__assinatura { color: var(--azul-200); margin-top: var(--e-2); }
+.assinatura--carregando { align-self: center; color: var(--azul-200); animation: pulsar var(--lento) ease-in-out infinite alternate; }
+@keyframes pulsar { from { opacity: .35; } to { opacity: 1; } }
 .estado--erro { border-style: solid; border-color: var(--erro-borda); }
 .estado--erro .estado__icone { background: var(--erro-fundo); color: var(--erro); }
 .estado__texto { color: var(--texto-2); max-width: var(--largura-texto); }
