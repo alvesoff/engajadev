@@ -344,6 +344,14 @@ function auditar() {
     const sozinha = [...linhasDoTitulo.values()].find((ps) => ps.length === 1 && ps[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 3);
     if (sozinha) achados.push({ tipo: 'palavra curta sozinha na linha do título', el: nome(el), texto: amostra(`${sozinha[0]} · ${el.textContent}`) });
   }
+  // 18) botão só de ícone é quadrado (nunca espremido) e, ao lado de um botão, tem a altura dele
+  for (const ic of document.querySelectorAll('.btn--icone')) {
+    if (!visivel(ic)) continue;
+    const r = ic.getBoundingClientRect();
+    if (Math.abs(r.width - r.height) > 0.5) achados.push({ tipo: 'botão de ícone não é quadrado', el: nome(ic), texto: `${ic.getAttribute('aria-label') || ''} (${Math.round(r.width)}×${Math.round(r.height)})` });
+    const vizinho = [ic.previousElementSibling, ic.nextElementSibling].find((v) => v && v.matches('.btn--primario, .btn--secundario') && visivel(v));
+    if (vizinho && Math.abs(vizinho.getBoundingClientRect().height - r.height) > 0.5 && Math.abs(vizinho.getBoundingClientRect().top - r.top) < r.height) achados.push({ tipo: 'botão de ícone com altura diferente do botão ao lado', el: nome(ic), texto: `${ic.getAttribute('aria-label') || ''} (${Math.round(r.height)} × ${Math.round(vizinho.getBoundingClientRect().height)})` });
+  }
   // 17) barra fixa de baixo (celular): rolando até o fim, o último elemento clicável da página fica inteiro acima da barra
   const barra = document.querySelector('.barra-baixo');
   if (barra && visivel(barra)) {
