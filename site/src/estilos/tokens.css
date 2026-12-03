@@ -135,7 +135,8 @@
   --assinatura-g: 64px;      /* pulso na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
-  --imagem-premio: 136px;    /* área do ícone no card de prêmio */
+  --imagem-premio: 96px;     /* área do ícone no card de prêmio: bloco baixo, ícone grande */
+  --ic-premio: 44px;         /* ícone do card de prêmio */
   --contagem: 88px;          /* bloco da contagem regressiva */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 
@@ -168,6 +169,7 @@
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
+  --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */
 }

@@ -238,6 +238,21 @@ export function useEsmaecer() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
+    // Espiar: se o corte da borda cai bem no fim de um item, o item seguinte quase some e a fileira parece acabar.
+    // Nesse caso a fileira encolhe só o necessário para o item anterior ficar cortado sob o esmaecido (--espiar visível dele escondido).
+    const espiar = () => {
+      el.style.removeProperty('margin-right');
+      if (el.scrollLeft > 1 || el.scrollWidth - el.clientWidth <= 1) return;
+      const minimo = parseFloat(getComputedStyle(el).getPropertyValue('--espiar')) || 0;
+      const borda = el.getBoundingClientRect().right;
+      const filhos = [...el.children];
+      const i = filhos.findIndex((f) => f.getBoundingClientRect().right > borda + 0.5);
+      if (i <= 0) return;
+      const aparece = borda - filhos[i].getBoundingClientRect().left;
+      if (aparece >= minimo) return;
+      const fimAnterior = filhos[i - 1].getBoundingClientRect().right;
+      el.style.marginRight = `${borda - fimAnterior + minimo}px`;
+    };
     const medir = () => {
       const max = el.scrollWidth - el.clientWidth;
       const lados = [];
@@ -246,14 +261,19 @@ export function useEsmaecer() {
       if (lados.length) el.dataset.esmaece = lados.join(' ');
       else delete el.dataset.esmaece;
     };
-    medir();
+    const tudo = () => {
+      espiar();
+      medir();
+    };
+    tudo();
     el.addEventListener('scroll', medir, { passive: true });
-    window.addEventListener('resize', medir);
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
-    ro?.observe(el);
+    window.addEventListener('resize', tudo);
+    // Observa o pai: a largura disponível muda com a janela; a da própria fileira muda com o espiar.
+    const ro = typeof ResizeObserver === 'undefined' || !el.parentElement ? null : new ResizeObserver(tudo);
+    ro?.observe(el.parentElement);
     return () => {
       el.removeEventListener('scroll', medir);
-      window.removeEventListener('resize', medir);
+      window.removeEventListener('resize', tudo);
       ro?.disconnect();
     };
   }, []);

@@ -102,6 +102,8 @@ const REGRAS = [
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Postar link em 2 passos: Colar (só o link) e Conferir e publicar (título, descrição, prévia e Publicar). O Cadastro segue com as 3 etapas dele.',
   REGRA_ASSINATURA,
+  'Fileira que rola para o lado: além do esmaecido na borda, o item cortado fica sempre à mostra sob ele (--espiar), nunca um corte limpo que pareça o fim.',
+  'Card de prêmio: bloco de ícone baixo, sem rótulo de categoria (o filtro já diz) e escassez (Poucas unidades) junto do preço.',
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
   'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
@@ -471,7 +473,8 @@ export default function Padrao() {
           <Pontos valor={3} />
           <Pontos valor={10} />
           <Selo tipo="info">Agendada</Selo>
-          <Selo tipo="neutro">Poucas unidades</Selo>
+          <Selo tipo="neutro">Rascunho</Selo>
+          <Selo tipo="aviso">Poucas unidades</Selo>
           <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
           <Selo tipo="erro" icone="desce">2</Selo>
           <Plataforma id="linkedin" />

@@ -14,14 +14,11 @@ function CardPremio({ premio, saldo, onResgatar }) {
   return (
     <li className="card card-premio">
       <div className={`card-premio__imagem card-premio__imagem--${premio.tipo === 'Brindes' ? 'azul' : 'ciano'}`} aria-hidden="true">
-        {premio.selo && <span className="selo selo--neutro card-premio__selo">{premio.selo}</span>}
-        <Icone nome={premio.icone} classe="ic--g" />
+        <Icone nome={premio.icone} classe="ic--premio" />
       </div>
       <div className="pilha pilha--p cresce">
-        <span className="rotulo">{premio.tipo}</span>
         <h3 className="subtitulo">{premio.nome}</h3>
         <p className="legenda">{premio.descricao}</p>
-        {premio.selo && <span className="sr-only">{premio.selo}</span>}
       </div>
       {falta > 0 && (
         <div className="pilha pilha--p">
@@ -32,7 +29,10 @@ function CardPremio({ premio, saldo, onResgatar }) {
         </div>
       )}
       <div className="linha entre card-premio__pe">
-        <span className="mono destaque">{formatar(premio.pts)} pts</span>
+        <span className="pilha pilha--junta">
+          <span className="mono destaque">{formatar(premio.pts)} pts</span>
+          {premio.selo && <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>}
+        </span>
         {falta > 0 ? (
           <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
             {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
