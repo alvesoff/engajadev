@@ -40,9 +40,10 @@ export function Topo() {
           <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Semana ${plural(semana, 'ponto', 'pontos')}, ${EU.lugar}º lugar no placar. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
             <span>
-              <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-desktop' : ''}`.trim()}>Saldo </span>
-              <span className="oculto-ate-desktop">{formatar(saldo)}</span>
-              <span className="so-ate-desktop">{formatarCurto(saldo)}</span>
+              {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
+              <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
+              <span className={saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}>{formatar(saldo)}</span>
+              <span className={saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}>{formatarCurto(saldo)}</span>
             </span>
             <span className="saldo-chip__lugar">· Semana {formatar(semana)} · {EU.lugar}º</span>
           </Link>

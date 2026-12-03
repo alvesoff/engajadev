@@ -19,7 +19,7 @@ export function ChamadaEntrada() {
       <ol className="lista-numerada lista-div">
         {itens.map((t, i) => (
           <li key={t}>
-            <span className="mono destaque">0{i + 1}</span>
+            <span className="mono destaque indice-lista">0{i + 1}</span>
             <span className="subtitulo">{t}</span>
           </li>
         ))}
