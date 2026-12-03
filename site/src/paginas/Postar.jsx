@@ -162,7 +162,7 @@ export default function Postar() {
 
   return (
     <PaginaPassos
-      rotulo={`Passo ${passo + 1} de 3 · ${PASSOS[passo]}`}
+      rotulo="Postar link"
       titulo={cabecalhos[passo].titulo}
       apoio={cabecalhos[passo].apoio}
       voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}

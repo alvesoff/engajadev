@@ -74,6 +74,7 @@ const BREAKPOINTS = [
 
 const REGRAS = [
   'Um título por tela: o h1 usa sempre o Título (32 px, peso 900). Nada de outro tamanho de título.',
+  'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta").',
   'Dentro de card, o nome da seção é um Rótulo (mono, maiúsculas, azul). O que se lê como título de item é Subtítulo.',
   'Botão primário: UMA ação principal por área (Entrar, Continuar, Publicar, Resgatar). Nunca dois primários lado a lado.',
   'Botão secundário: ação de apoio ao lado do primário (Voltar, Cancelar, Criar conta, Ver perfil).',
