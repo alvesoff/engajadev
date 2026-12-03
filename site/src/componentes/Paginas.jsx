@@ -16,18 +16,18 @@ export const PaginaEntrada = Entrada;
 
 // "Voltar": sempre botão de texto sem sublinhado, sempre no canto de cima à esquerda, acima do título.
 // Com "para", é um link para aquela tela; sem, volta à tela anterior (ou ao feed, se abriu direto).
-export function Voltar({ para, children = 'Voltar' }) {
+export function Voltar({ para, classe = '', children = 'Voltar' }) {
   const navegar = useNavigate();
   if (para) {
     return (
-      <Botao tipo="texto" icone="esquerda" classe="btn--texto-sem-linha modelo__voltar" para={para}>
+      <Botao tipo="texto" icone="esquerda" classe={`btn--texto-sem-linha modelo__voltar ${classe}`.trim()} para={para}>
         {children}
       </Botao>
     );
   }
   const ir = () => (window.history.length > 1 ? navegar(-1) : navegar('/feed'));
   return (
-    <Botao tipo="texto" icone="esquerda" classe="btn--texto-sem-linha modelo__voltar" onClick={ir}>
+    <Botao tipo="texto" icone="esquerda" classe={`btn--texto-sem-linha modelo__voltar ${classe}`.trim()} onClick={ir}>
       {children}
     </Botao>
   );
@@ -59,11 +59,12 @@ function Cabeca({ rotulo, titulo, apoio, acoes }) {
 
 // b) Lista com coluna lateral. "topo" = faixa que fica antes do contêiner (a faixa azul do Feed traz o próprio título).
 // "barra" = filtros e ações logo abaixo do título, na largura toda.
-export function PaginaLista({ classe = '', topo, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
+export function PaginaLista({ classe = '', topo, voltar, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
   return (
     <>
       {topo}
       <div className={`conteiner pagina modelo modelo--lista ${classe}`.trim()}>
+        {voltar}
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
         {antes}
         {barra}

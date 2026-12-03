@@ -5,7 +5,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
 import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
-import { PaginaLista } from '../componentes/Paginas.jsx';
+import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
@@ -125,6 +125,7 @@ export default function Premios() {
 
   return (
     <PaginaLista titulo="Troque seus pontos por prêmios"
+        voltar={<Voltar para="/carteira" classe="so-ate-desktop">Voltar à Carteira</Voltar>}
         apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}
         acoes={
           <Segmentado
