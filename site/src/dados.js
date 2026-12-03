@@ -214,9 +214,9 @@ export const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 's
 export const CARGOS = ['Front-end', 'Back-end', 'Full stack', 'Mobile', 'Dados', 'DevOps', 'QA', 'Estudante'];
 export const REDES_PERFIL = [
   { id: 'linkedin', rotulo: 'LinkedIn', prefixo: 'linkedin.com/in/', exemplo: 'anasouza' },
-  { id: 'instagram', rotulo: 'Instagram', prefixo: 'instagram.com/', exemplo: 'anasouza.dev' },
+  { id: 'instagram', rotulo: 'Instagram', prefixo: 'instagram.com/', exemplo: 'anasouza' },
   { id: 'devto', rotulo: 'Dev.to', prefixo: 'dev.to/', exemplo: 'anasouza' },
-  { id: 'x', rotulo: 'X', prefixo: 'x.com/', exemplo: 'anasouza_dev' },
+  { id: 'x', rotulo: 'X', prefixo: 'x.com/', exemplo: 'anasouza' },
 ];
 // @usuario que já existem (o cadastro avisa "já em uso").
 export const USUARIOS_EM_USO = [...Object.keys(PESSOAS), 'admin', 'engajadev'];
