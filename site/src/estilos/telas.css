@@ -330,6 +330,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* --- Detalhe do post (final do Penpot): página inteira e gaveta --- */
 .cabeca-post { display: flex; flex-direction: column; gap: var(--e-5); }
 .cabeca-post__links { gap: var(--e-3); }
+@media (--bp-celular) { .cabeca-post__resumo--enxuta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-gaveta); line-clamp: var(--linhas-resumo-gaveta); overflow: hidden; } }
 @media (--bp-celular) {
   .link-original .btn { width: 100%; }
   .detalhe-post > .card:first-child { background: transparent; border: 0; box-shadow: none; padding: 0; }

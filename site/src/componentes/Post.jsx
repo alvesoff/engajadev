@@ -221,7 +221,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 }
 
 // Cabeça do post: autor, rede, título, resumo, link original e a linha de ações (contorno).
-// enxuta = gaveta no celular: sem resumo e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
+// enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
 export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, onPaginaInteira }) {
   const { curtidos, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
@@ -241,7 +241,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
         <Titulo className="titulo" id={idTitulo}>
           {post.titulo}
         </Titulo>
-        <p className={`apoio ${enxuta ? 'oculto-celular' : ''}`.trim()}>{post.resumo}</p>
+        <p className={`apoio ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>
       </div>
       <div className={enxuta ? 'oculto-celular' : ''}>
         <LinkOriginal post={post} />
