@@ -40,6 +40,15 @@ const GRUPOS = [
     ],
   },
   {
+    id: 'post',
+    titulo: 'Campos do post',
+    apoio: 'Tamanho máximo do título e da descrição, iguais no Postar link e no Cadastro.',
+    campos: [
+      { caminho: ['post', 'titulo'], rotulo: 'Título do post', unidade: 'caracteres', faixa: FAIXAS_REGRAS.titulo },
+      { caminho: ['post', 'descricao'], rotulo: 'Descrição curta', unidade: 'caracteres', faixa: FAIXAS_REGRAS.descricao },
+    ],
+  },
+  {
     id: 'top',
     titulo: 'Mínimo para entrar no Top geral',
     apoio: 'O mínimo para aparecer no Top geral do Placar.',
