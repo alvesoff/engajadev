@@ -460,7 +460,7 @@ export default function Padrao() {
           </div>
           <div className="card card--dica pilha pilha--p">
             <span className="rotulo">Card de dica</span>
-            <p className="subtitulo">Comentar rende 3 vezes mais</p>
+            <p className="subtitulo">Os limites voltam à meia-noite</p>
             <p className="legenda">Para uma dica curta na lateral.</p>
           </div>
         </div>

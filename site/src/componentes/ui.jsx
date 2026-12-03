@@ -337,16 +337,21 @@ export function Esqueleto({ linhas = 3, bloco = false }) {
   );
 }
 
-export function Carregando({ texto = 'Carregando', blocos = 3 }) {
+// solto: quando o carregando já está dentro de um card, mostra só as linhas do esqueleto (nada de card dentro de card).
+export function Carregando({ texto = 'Carregando', blocos = 3, solto = false }) {
   return (
     <div className="pilha" role="status" aria-live="polite">
       <span className="sr-only">{texto}…</span>
       <Assinatura classe="assinatura--carregando" />
-      {Array.from({ length: blocos }, (_, i) => (
-        <div key={i} className="card">
-          <Esqueleto />
-        </div>
-      ))}
+      {Array.from({ length: blocos }, (_, i) =>
+        solto ? (
+          <Esqueleto key={i} />
+        ) : (
+          <div key={i} className="card">
+            <Esqueleto />
+          </div>
+        ),
+      )}
     </div>
   );
 }
