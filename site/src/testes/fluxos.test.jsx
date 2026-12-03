@@ -901,3 +901,21 @@ describe('Admin em uma coluna (vistoria do lote 3)', () => {
     expect(container.querySelector('.admin-regras form.form-regras .acoes-form')).toBeTruthy();
   });
 });
+
+describe('Perfil sem repetir posição e conquistas (revisão de design)', () => {
+  it('"1º no top geral" aparece uma vez só (nos números); a lateral fica com a semana', async () => {
+    const { container } = abrir('/u/biaramos');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.querySelector('.perfil__capa .selo')).toBeNull();
+    const lateral = container.querySelector('.modelo__lateral');
+    expect(within(lateral).queryByText('Top geral')).toBeNull();
+    expect(within(lateral).getByRole('heading', { name: 'Posição na semana' })).toBeTruthy();
+  });
+
+  it('sem card de conquistas na lateral (fica só a aba)', async () => {
+    const { container } = abrir('/u/biaramos');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.querySelector('.conquistas-mini')).toBeNull();
+    expect(screen.getByRole('tab', { name: /conquistas/i })).toBeTruthy();
+  });
+});

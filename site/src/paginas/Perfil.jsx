@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
+import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
 import { POSTS, CONQUISTAS, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, plural, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
@@ -65,18 +65,11 @@ export default function Perfil() {
   };
 
   return (
-    <PaginaConteudo rotuloLateral="Posição e conquistas" lateral={<>
+    <PaginaConteudo rotuloLateral="Posição na semana" lateral={<>
           <section className="card pilha" aria-labelledby="posicao">
             <h2 className="rotulo" id="posicao">
-              Posição no placar
+              Posição na semana
             </h2>
-            <div className="linha">
-              <span className="numero">{p.topGeral}º</span>
-              <div className="pilha pilha--junta">
-                <span className="subtitulo">Top geral</span>
-                <span className="mono texto-2">{formatar(pontos)} pts</span>
-              </div>
-            </div>
             <ul className="lista-div lista-posicoes">
               <li>
                 <span className="icone-quadro">
@@ -84,7 +77,6 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta cresce">
                   <span className="pessoa__nome">Engajador</span>
-                  <span className="rotulo rotulo--neutro">Esta semana</span>
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{engajador.lugar}º</span>
@@ -97,7 +89,6 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta cresce">
                   <span className="pessoa__nome">Criador</span>
-                  <span className="rotulo rotulo--neutro">Esta semana</span>
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{criador.lugar}º</span>
@@ -109,27 +100,8 @@ export default function Perfil() {
               <Icone nome="placar" /> Ver no placar
             </Link>
           </section>
-          <section className="card pilha" aria-labelledby="conquistas-lado">
-            <h2 className="rotulo" id="conquistas-lado">
-              Conquistas · {p.conquistas} de 9
-            </h2>
-            <ul className="conquistas-mini">
-              {feitas.map((c) => (
-                <li key={c.nome} className={c.feita ? '' : 'conquista--bloqueada'} title={c.nome}>
-                  <Icone nome={c.feita ? c.icone : 'cadeado'} />
-                  <span className="sr-only">
-                    {c.nome}
-                    {c.feita ? '' : ' (bloqueada)'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
         </>} antes={<section className="perfil" aria-labelledby="nome-perfil">
         <div className="perfil__capa card--azul">
-          <Selo tipo="vidro" icone="coroa">
-            {p.topGeral}º no top geral · {formatar(pontos)} pts
-          </Selo>
           <Assinatura classe="perfil__assinatura" />
         </div>
         <div className="perfil__cabeca">
