@@ -34,8 +34,8 @@ export function Voltar({ para, children = 'Voltar' }) {
 }
 
 // Principal + lateral (360 px). Sem lateral, o principal ocupa a largura toda.
-// lado="esquerda" só onde a tela aprovada no Penpot pede (Perfil e Prêmios); no celular a lateral vem sempre depois.
-function Grade({ lateral, rotuloLateral, lado = 'direita', aoVivo = false, children }) {
+// A coluna lateral fica SEMPRE à direita (decisão da Gabriela, inclusive Prêmios e Perfil); no celular vem sempre depois.
+function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   const principal = (
     <div className="modelo__principal" aria-live={aoVivo ? 'polite' : undefined}>
       {children}
@@ -43,7 +43,7 @@ function Grade({ lateral, rotuloLateral, lado = 'direita', aoVivo = false, child
   );
   if (!lateral) return principal;
   return (
-    <div className={`modelo__grade ${lado === 'esquerda' ? 'modelo__grade--esquerda' : ''}`.trim()}>
+    <div className="modelo__grade">
       {principal}
       <aside className="modelo__lateral" aria-label={rotuloLateral}>
         {lateral}
@@ -59,7 +59,7 @@ function Cabeca({ rotulo, titulo, apoio, acoes }) {
 
 // b) Lista com coluna lateral. "topo" = faixa que fica antes do contêiner (a faixa azul do Feed traz o próprio título).
 // "barra" = filtros e ações logo abaixo do título, na largura toda.
-export function PaginaLista({ topo, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, lado, aoVivo, depois, children }) {
+export function PaginaLista({ topo, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
   return (
     <>
       {topo}
@@ -67,7 +67,7 @@ export function PaginaLista({ topo, rotulo, titulo, apoio, acoes, antes, barra, 
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
         {antes}
         {barra}
-        <Grade lateral={lateral} rotuloLateral={rotuloLateral} lado={lado} aoVivo={aoVivo}>
+        <Grade lateral={lateral} rotuloLateral={rotuloLateral} aoVivo={aoVivo}>
           {children}
         </Grade>
       </div>
@@ -122,14 +122,14 @@ export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloForm
 }
 
 // d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Notificações, página não encontrada).
-export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, lado, estreita = false, depois, children }) {
+export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, children }) {
   return (
     <>
       <div className={`conteiner pagina modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''}`.trim()}>
         {voltar}
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
         {antes}
-        <Grade lateral={lateral} rotuloLateral={rotuloLateral} lado={lado}>
+        <Grade lateral={lateral} rotuloLateral={rotuloLateral}>
           {children}
         </Grade>
       </div>

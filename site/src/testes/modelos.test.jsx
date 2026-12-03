@@ -125,3 +125,20 @@ describe('Formulário em passos', () => {
     expect(container.querySelector('input[type="url"]').getAttribute('placeholder')).toBe('Cole o link do post');
   });
 });
+
+describe('Coluna lateral sempre à direita', () => {
+  it.each(['/premios', '/u/biaramos', '/feed', '/placar', '/carteira', '/p/build-monorepo'])('%s: lateral à direita, sem variante de lado', (rota) => {
+    const { container } = abrir(rota);
+    container.querySelectorAll('.modelo__grade').forEach((g) => {
+      expect(g.className).toBe('modelo__grade');
+      expect(g.lastElementChild.classList.contains('modelo__lateral')).toBe(true);
+    });
+  });
+
+  it('o CSS não tem mais a variante de lateral à esquerda', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).not.toMatch(/modelo__grade--esquerda/);
+  });
+});
