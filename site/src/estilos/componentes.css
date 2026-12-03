@@ -46,8 +46,8 @@
 /* --- Marca A (só Login): gigante sem brilho, Dev azul suave --- */
 .marca-a { font-size: var(--t-marca); font-weight: var(--p-entrada); line-height: var(--a-marca); letter-spacing: var(--ls-marca); color: var(--branco); }
 .marca-a span { display: block; }
-.marca-a .marca-a__dev { color: var(--azul-suave); display: flex; align-items: center; gap: var(--marca-vao); }
-.marca-a__pulso { width: var(--marca-icone-gigante); height: var(--marca-icone-gigante); fill: none; stroke: var(--azul-suave-fraco); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.marca-a .marca-a__dev { color: var(--azul-300); display: flex; align-items: center; gap: var(--marca-vao); }
+.marca-a__pulso { width: var(--marca-icone-gigante); height: var(--marca-icone-gigante); fill: none; stroke: var(--azul-300-fraco); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .marca-a--compacta { display: inline-flex; align-items: center; font-size: var(--t-marca-compacta); }
 .marca-a--compacta span, .marca-a--compacta .marca-a__dev { display: inline-flex; }
 
@@ -130,15 +130,15 @@
 .selo--erro { background: var(--erro-fundo); color: var(--erro); }
 .selo--vidro { background: var(--vidro); color: var(--azul-100); border: var(--linha) solid var(--vidro-borda); }
 .plataforma { display: inline-flex; align-items: center; gap: var(--e-2); padding: var(--e-0) var(--e-3) var(--e-0) var(--e-1); border: var(--linha) solid var(--borda); border-radius: var(--r-total); background: var(--branco); font-family: var(--fonte-mono); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-corpo); color: var(--texto); white-space: nowrap; }
-.plataforma__logo { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-mini); display: grid; place-items: center; color: var(--branco); font-family: var(--fonte); font-size: var(--t-mini); font-weight: var(--p-extra); background: var(--azul-700); }
-.plataforma__logo--escuro { background: var(--azul-950); }
+.plataforma__logo { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-mini); display: grid; place-items: center; color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); background: var(--azul-700); }
+.plataforma__logo--escuro { background: var(--azul-950); width: auto; min-width: var(--logo-rede); padding: 0 var(--e-1); } /* "DEV" em 12 px: a caixa cresce na largura em vez de a letra encolher fora da escala */
 .plataforma__logo--rosa { background: var(--curtir); }
 
 /* --- Avatar e pessoa --- */
-.avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: calc(var(--tam) * .36); font-weight: var(--p-extra); color: var(--azul-950); background: var(--av-1); }
+.avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--azul-950); background: var(--av-1); }
 .avatar--voce { background: var(--azul-700); color: var(--branco); }
-.avatar--p { --tam: var(--av-p); } .avatar--g { --tam: var(--av-g); }
-.avatar--xg { --tam: var(--av-xg); border: var(--linha-avatar) solid var(--branco); box-shadow: var(--sombra-card); }
+.avatar--p { --tam: var(--av-p); font-size: var(--t-rotulo); } .avatar--g { --tam: var(--av-g); font-size: var(--t-subtitulo); } /* iniciais sempre num tamanho da escala */
+.avatar--xg { --tam: var(--av-xg); font-size: var(--t-titulo); border: var(--linha-avatar) solid var(--branco); box-shadow: var(--sombra-card); }
 .avatar--c1 { background: var(--av-1); } .avatar--c2 { background: var(--av-2); } .avatar--c3 { background: var(--av-3); }
 .avatar--c4 { background: var(--av-4); } .avatar--c5 { background: var(--av-5); } .avatar--c6 { background: var(--av-6); }
 .pessoa { display: flex; align-items: center; gap: var(--e-3); min-width: 0; text-decoration: none; color: inherit; }
@@ -202,7 +202,7 @@
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }
 .barra-baixo a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); min-height: var(--barra-baixo); color: var(--texto-2); text-decoration: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .barra-baixo a .ic { box-sizing: content-box; padding: var(--e-1) var(--e-3); border-radius: var(--r-total); }
-.barra-baixo a[aria-current="page"] { color: var(--azul-700); font-weight: var(--p-extra); }
+.barra-baixo a[aria-current="page"] { color: var(--azul-700); font-weight: var(--p-forte); }
 .barra-baixo a[aria-current="page"] .ic { background: var(--azul-100); }
 .barra-baixo .barra-baixo__postar .ic { background: var(--azul-700); color: var(--branco); border-radius: var(--r-botao); }
 @media (--bp-desktop) { .barra-baixo { display: none; } }

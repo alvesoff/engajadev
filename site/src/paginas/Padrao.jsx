@@ -20,7 +20,6 @@ const CORES = [
     ['--azul-950', 'Texto principal e botão secundário'],
     ['--azul-900', 'Botão secundário ao passar o mouse'],
     ['--azul-300', '"Dev" e detalhes sobre o azul (Marca B)'],
-    ['--azul-suave', '"Dev" da Marca A, só na Login'],
     ['--azul-200', 'Quadrado do ícone Pulso V1'],
     ['--azul-150', 'Borda de selo e aviso informativo'],
     ['--azul-100', 'Item ativo do menu, linha "Você", texto sobre azul'],
