@@ -60,3 +60,26 @@ describe('Escala de tokens', () => {
     for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante)/);
   });
 });
+
+describe('Palavra nunca quebra no meio', () => {
+  const pasta = path.resolve(__dirname, '../estilos');
+  const ler = (f) => fs.readFileSync(path.join(pasta, f), 'utf8');
+  const regra = (css, seletor) => {
+    const i = css.indexOf(`${seletor} {`);
+    expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
+    return css.slice(i, css.indexOf('}', i));
+  };
+  it('a Marca não quebra e o tamanho acompanha a coluna azul', () => {
+    const r = regra(ler('componentes.css'), '.marca-gigante, .marca-a');
+    expect(r).toMatch(/white-space:\s*nowrap/);
+    expect(r).toMatch(/overflow-wrap:\s*normal/);
+    expect(tokens).toMatch(/--t-marca:\s*clamp\([^)]*cqi[^)]*\)/);
+    expect(ler('telas.css')).toMatch(/\.entrada__painel \{ container-type: inline-size;/);
+  });
+  it('o número de lista tem coluna fixa e não parte', () => {
+    const r = regra(ler('componentes.css'), '.indice-lista');
+    expect(r).toMatch(/white-space:\s*nowrap/);
+    expect(r).toMatch(/min-width:\s*var\(--largura-indice\)/);
+    expect(tokens).toMatch(/--largura-indice:/);
+  });
+});

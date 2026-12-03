@@ -1,9 +1,10 @@
 // Auditoria de texto estourando o bloco: abre TODAS as telas e estados (gaveta, modal, aviso, erros, vazios,
-// carregando, painel do sino) em 320, 360, 390, 768, 1280 e 1440 px, com os textos de exemplo e com textos longos
+// carregando, painel do sino) em 320, 360, 390, 768, 1080, 1280 e 1440 px, com os textos de exemplo e com textos longos
 // (?longos: nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, em português e inglês).
 // Acusa: texto cortado pelo próprio elemento, texto fora do bloco (card, botão, chip, selo, aviso, campo...),
 // texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
-// 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0" e fileira que rola sem esmaecido. Falha (código 1) se achar qualquer estouro.
+// 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0", fileira que rola sem esmaecido e palavra
+// quebrada no meio (Marca, número de lista e títulos). Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
 import { chromium } from 'playwright-core';
@@ -15,7 +16,7 @@ import os from 'node:os';
 const args = process.argv.slice(2);
 const iRel = args.indexOf('--relatorio');
 const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-estouro.md');
-const LARGURAS = [320, 360, 390, 768, 1280, 1440];
+const LARGURAS = [320, 360, 390, 768, 1080, 1280, 1440];
 const PORTA = 5420;
 
 const clicar = (seletor) => async (p) => {
@@ -201,7 +202,7 @@ function auditar() {
   // 7) placar: sempre em ordem de pontos e nunca "faltam 0"
   for (const lista of document.querySelectorAll('.placar-mini__lista')) {
     if (!visivel(lista)) continue;
-    const pts = [...lista.querySelectorAll('li')].map((li) => [...li.querySelectorAll('.mono')].pop()).filter(Boolean).map((m) => Number(m.textContent.replace(/\D/g, '')));
+    const pts = [...lista.querySelectorAll('li')].map((li) => [...li.querySelectorAll('.mono')].pop()).filter(Boolean).map((m) => Number((m.title || m.textContent).replace(/\D/g, ''))); // forma curta ("1,2 mi"): o número inteiro fica no title
     if (pts.some((v, i) => i > 0 && v > pts[i - 1])) achados.push({ tipo: 'placar fora de ordem', el: nome(lista), texto: pts.join(' > ') });
   }
   const corpo = document.body.innerText;
@@ -269,6 +270,45 @@ function auditar() {
     const largura = regua.measureText(c.placeholder).width;
     const cabe = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
     if (largura > cabe + 1) achados.push({ tipo: 'placeholder maior que o campo', el: nome(c), texto: `${amostra(c.placeholder)} (${Math.round(largura)} px em ${Math.round(cabe)} px)` });
+  }
+  // 13) palavra quebrada no meio: a Marca e o número de lista ("01") nunca quebram; título e nome de pessoa quebram palavra só se ela,
+  // sozinha, for mais larga que o bloco e tiver mais de 6 letras (palavra curta partida = bloco estreito demais = erro).
+  const NUNCA = '.marca-a, .marca-gigante, .indice-lista';
+  const TITULOS = 'h1, h2, h3, .frase-entrada, .titulo, .subtitulo, .pessoa__nome, .nome-pessoa';
+  for (const el of document.querySelectorAll(`${NUNCA}, ${TITULOS}`)) {
+    if (!visivel(el)) continue;
+    const sempre = el.matches(NUNCA);
+    // O React parte "0{i + 1}" em dois nós de texto ("0" e "1"): os nós seguidos de um mesmo elemento viram um texto só.
+    const grupos = [];
+    const caminho = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let no = caminho.nextNode(); no; no = caminho.nextNode()) {
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.pai === no.parentElement && ultimo.nos[ultimo.nos.length - 1].nextSibling === no) ultimo.nos.push(no);
+      else grupos.push({ pai: no.parentElement, nos: [no] });
+    }
+    const ponto = (nos, i) => {
+      for (const no of nos) {
+        if (i <= no.textContent.length) return [no, i];
+        i -= no.textContent.length;
+      }
+      return [nos[nos.length - 1], nos[nos.length - 1].textContent.length];
+    };
+    let quebrada = null;
+    for (const { nos } of grupos) {
+      if (quebrada) break;
+      const texto = nos.map((n) => n.textContent).join('');
+      for (const m of texto.matchAll(/[^\s‐-—-]+/g)) { // quebrar depois de hífen é normal
+        const faixa = document.createRange();
+        faixa.setStart(...ponto(nos, m.index));
+        faixa.setEnd(...ponto(nos, m.index + m[0].length));
+        const caixas = [...faixa.getClientRects()].filter((r) => r.width > 0);
+        const linhasDaPalavra = new Set(caixas.map((r) => Math.round(r.top)));
+        if (linhasDaPalavra.size < 2) continue;
+        const larguraPalavra = caixas.reduce((s, r) => s + r.width, 0);
+        if (sempre || larguraPalavra <= el.clientWidth || m[0].length <= 6) { quebrada = m[0]; break; }
+      }
+    }
+    if (quebrada) achados.push({ tipo: 'palavra quebrada no meio', el: nome(el), texto: amostra(quebrada) });
   }
   return achados;
 }

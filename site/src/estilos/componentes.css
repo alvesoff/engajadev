@@ -29,6 +29,7 @@
 .rotulo--claro { color: var(--azul-100); }
 .numero { font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
 .numero small { font-family: var(--fonte-mono); font-size: var(--t-corpo); font-weight: var(--p-forte); letter-spacing: 0; margin-left: var(--e-1); }
+.indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
 .ok { color: var(--sucesso); }
 
@@ -41,6 +42,7 @@
 .marca--clara .marca__dev { color: var(--azul-300); }
 .marca-gigante { font-size: var(--t-marca); font-weight: var(--p-entrada); line-height: var(--a-marca); letter-spacing: var(--ls-marca); color: var(--azul-100); text-shadow: var(--brilho-marca); }
 .marca-gigante span { display: block; }
+.marca-gigante, .marca-a { white-space: nowrap; overflow-wrap: normal; } /* a marca nunca quebra no meio da palavra */
 .marca-gigante .marca__dev { color: var(--azul-300); font-weight: var(--p-corpo); display: flex; align-items: center; gap: var(--marca-vao); }
 .marca-gigante .marca__icone { width: var(--marca-icone-gigante); height: var(--marca-icone-gigante); }
 /* --- Marca A (só Login): gigante sem brilho, Dev azul suave --- */
@@ -138,7 +140,7 @@
 .avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--azul-950); background: var(--av-1); }
 .avatar--voce { background: var(--azul-700); color: var(--branco); }
 .avatar--p { --tam: var(--av-p); font-size: var(--t-rotulo); } .avatar--g { --tam: var(--av-g); font-size: var(--t-subtitulo); } /* iniciais sempre num tamanho da escala */
-.avatar--xg { --tam: var(--av-xg); font-size: var(--t-titulo); border: var(--linha-avatar) solid var(--branco); box-shadow: var(--sombra-card); }
+.avatar--xg { --tam: var(--av-xg); font-size: var(--t-entrada); border: var(--linha-avatar) solid var(--branco); box-shadow: var(--sombra-card); }
 .avatar--c1 { background: var(--av-1); } .avatar--c2 { background: var(--av-2); } .avatar--c3 { background: var(--av-3); }
 .avatar--c4 { background: var(--av-4); } .avatar--c5 { background: var(--av-5); } .avatar--c6 { background: var(--av-6); }
 .pessoa { display: flex; align-items: center; gap: var(--e-3); min-width: 0; text-decoration: none; color: inherit; }
@@ -193,8 +195,8 @@
 @media (--bp-desktop) {
   .menu { display: flex; }
   .avatar-link { display: inline-flex; }
-  .saldo-chip__lugar { display: inline; }
 }
+@media (--bp-largo) { .saldo-chip__lugar { display: inline; } } /* semana e lugar no chip só a partir de 1280: em 1080 o menu ocupa o espaço */
 @media (--bp-mini) { .topo .marca__texto { display: none; } }
 
 /* --- Barra inferior (celular) --- */
@@ -264,6 +266,8 @@
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
 @media (--bp-desktop) { .so-ate-desktop { display: none !important; } }
+@media (--bp-ate-largo) { .oculto-ate-largo { display: none !important; } }
+@media (--bp-largo) { .so-ate-largo { display: none !important; } }
 
 /* --- Número grande, barras e botões sem sublinhado --- */
 .numero--g { font-size: var(--t-numero-g); line-height: 1; }
@@ -304,7 +308,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .menu a { white-space: nowrap; }
 
 /* Nome de pessoa: no máximo 2 linhas com reticências; o nome completo fica no title (e inteiro para o leitor de tela). */
-.nome-pessoa { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; }
+.nome-pessoa { overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; }
 
 /* Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo,
    para mostrar que continua. O atributo data-esmaece é posto pelo useEsmaecer (ui.jsx) só quando a fileira rola.

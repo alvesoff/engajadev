@@ -77,6 +77,7 @@ const REGRAS = [
   'Alvo de toque de no mínimo 44 px de altura no celular: link no meio do texto com a classe link-toque, caixa de marcar dentro de um rótulo de 44 x 44 e título do card como área clicável. A auditoria (npm run estouro) acusa o que ficar abaixo.',
   'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta").',
+  'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna azul, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
   'Dentro de card, o nome da seção é um Rótulo (mono, maiúsculas, azul). O que se lê como título de item é Subtítulo.',
   'Botão primário: UMA ação principal por área (Entrar, Continuar, Publicar, Resgatar). Nunca dois primários lado a lado.',
   'Botão secundário: ação de apoio ao lado do primário (Voltar, Cancelar, Criar conta, Ver perfil).',
