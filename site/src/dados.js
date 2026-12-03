@@ -196,6 +196,7 @@ export const REGRAS = {
   limites: { curtidas: 20, comentarios: 10, posts: 5 },
   cooldown: { comentarioSeg: 30, postMin: 10 },
   topGeral: { minimoPts: 500, minimoPosts: 3 },
+  post: { titulo: 80, descricao: 140 }, // tamanho máximo dos campos do post: o MESMO no Postar e no Cadastro
   reset: { diario: '00:00', semanalDia: 'segunda', semanalHora: '00:00', fuso: 'Brasília' },
 };
 
@@ -218,6 +219,8 @@ export const FAIXAS_REGRAS = {
   postMin: { min: 0, max: 240 },
   minimoPts: { min: 0, max: 100000 },
   minimoPosts: { min: 0, max: 100 },
+  titulo: { min: 20, max: 200 },
+  descricao: { min: 40, max: 500 },
 };
 
 export const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
@@ -232,7 +235,9 @@ export const REDES_PERFIL = [
 ];
 // @usuario que já existem (o cadastro avisa "já em uso").
 export const USUARIOS_EM_USO = [...Object.keys(PESSOAS), 'admin', 'engajadev'];
-export const LIMITE_DESCRICAO = 160;
+// Campos do post: um limite só, lido pelo Postar, pelo Cadastro (etapa 3) e pelo Admin.
+export const LIMITE_TITULO = REGRAS.post.titulo;
+export const LIMITE_DESCRICAO = REGRAS.post.descricao;
 // Os máximos do dia da Ana saem das regras (um número só).
 Object.assign(EU.limites, { curtidasMax: REGRAS.limites.curtidas, comentariosMax: REGRAS.limites.comentarios, postsMax: REGRAS.limites.posts });
 

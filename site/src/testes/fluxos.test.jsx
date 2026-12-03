@@ -66,10 +66,10 @@ describe('Cadastro', () => {
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
     expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
-    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Filas no Node sem dor' } });
+    fireEvent.change(document.getElementById('cad-post-titulo'), { target: { value: 'Filas no Node sem dor' } });
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(170) } });
     fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
-    expect(screen.getByText(/passou de 160 caracteres/i)).toBeTruthy();
+    expect(screen.getByText(/passou de 140 caracteres/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'Um jeito simples de processar filas.' } });
     fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
@@ -580,5 +580,31 @@ describe('Gaveta leve (decisão 6)', () => {
     const tokens = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/tokens.css'), 'utf8');
     expect(tokens).toMatch(/--largura-gaveta-leve: 640px;/);
     expect(tokens).not.toMatch(/--largura-gaveta-larga|--largura-gaveta-lateral/);
+  });
+});
+
+describe('Campos do post com um limite só', () => {
+  const contadores = (container) => [...container.querySelectorAll('.campo')]
+    .map((c) => [c.querySelector('label > span')?.textContent.trim(), c.querySelector('.campo__contador')?.textContent, (c.querySelector('input, textarea') || {}).maxLength])
+    .filter(([r]) => /^título$|^descrição curta$/i.test(r || ''));
+
+  it('Postar e Cadastro (etapa 3) usam o mesmo limite e o mesmo contador no título e na descrição', async () => {
+    const { REGRAS } = await import('../dados.js');
+    const postar = abrir('/postar');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    const noPostar = contadores(postar.container);
+    postar.unmount();
+    const cadastro = abrir('/cadastro?etapa=3');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    const noCadastro = contadores(cadastro.container);
+    const esperado = [['Título', `0/${REGRAS.post.titulo}`, REGRAS.post.titulo], ['Descrição curta', `0/${REGRAS.post.descricao}`, REGRAS.post.descricao]];
+    expect(noPostar).toEqual(esperado);
+    expect(noCadastro).toEqual(esperado);
+  });
+
+  it('o Admin edita os dois limites', async () => {
+    abrir('/admin/regras');
+    expect(await screen.findByLabelText('Título do post', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByLabelText('Descrição curta')).toBeTruthy();
   });
 });
