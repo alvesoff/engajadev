@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, formatar, comPts, umOuVarios, EU } from '../dados.js';
+import { EXTRATO, PREMIOS, formatar, comPts, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -16,7 +16,7 @@ const FILTROS = [
 const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
 
 export default function Carteira() {
-  const { saldo, semana, hoje, limites } = useEstado();
+  const { saldo, hoje, limites } = useEstado();
   const { fase, tentar } = useEstadoTela();
   const [filtro, setFiltro] = useState('tudo');
   const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
@@ -56,7 +56,6 @@ export default function Carteira() {
           <p className="apoio">disponíveis para trocar por prêmios</p>
           <div className="linha linha--p">
             <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>
-            <span className="selo selo--vidro">Semana {formatar(semana)} · {EU.lugar}º</span>
           </div>
         </section>
         <section className="card pilha" aria-labelledby="limites">

@@ -4,7 +4,8 @@
 // Acusa: texto cortado pelo próprio elemento, texto fora do bloco (card, botão, chip, selo, aviso, campo...),
 // texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
 // 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0", fileira que rola sem esmaecido e palavra
-// quebrada no meio (Marca, número de lista e títulos) e palavra curta sozinha numa linha do título de destaque. Falha (código 1) se achar qualquer estouro.
+// quebrada no meio (Marca, número de lista e títulos), palavra curta sozinha numa linha do título de destaque e número de
+// lista colado no avatar (menos de 12 px). Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
 import { chromium } from 'playwright-core';
@@ -213,7 +214,8 @@ function auditar() {
     if (!visivel(el)) continue;
     if (el.scrollWidth > el.clientWidth + 1 && !el.dataset.esmaece) achados.push({ tipo: 'fileira rola sem esmaecido', el: nome(el), texto: amostra(el.textContent) });
   }
-  // 9) avatar no topo e sobre fundo azul (pódio, faixas): círculo com contraste mínimo de 3:1 contra o fundo
+  // 9) avatar do topo (o seu) e sobre fundo azul (pódio): círculo com contraste mínimo de 3:1 contra o fundo.
+  //    Os avatares do painel do sino ficam sobre branco, como em qualquer lista, e não entram aqui.
   const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => {
     const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -223,7 +225,7 @@ function auditar() {
     const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
     return (x + 0.05) / (y + 0.05);
   };
-  for (const av of document.querySelectorAll('.topo .avatar, .card--azul .avatar, .faixa-azul .avatar')) {
+  for (const av of document.querySelectorAll('.topo .avatar-link .avatar, .card--azul .avatar')) {
     if (!visivel(av)) continue;
     const s = estilo(av);
     const cor = rgb(s.backgroundColor).slice(0, 3);
@@ -309,6 +311,15 @@ function auditar() {
       }
     }
     if (quebrada) achados.push({ tipo: 'palavra quebrada no meio', el: nome(el), texto: amostra(quebrada) });
+  }
+  // 15) número de lista colado no que vem depois: entre o fim do número ("01") e o avatar ou o nome, no mínimo 12 px
+  for (const num of document.querySelectorAll('.indice-lista')) {
+    if (!visivel(num) || !num.nextElementSibling) continue;
+    const faixa = document.createRange();
+    faixa.selectNodeContents(num);
+    const fimDoNumero = faixa.getBoundingClientRect().right;
+    const vao = num.nextElementSibling.getBoundingClientRect().left - fimDoNumero;
+    if (vao < 12 - 0.5) achados.push({ tipo: 'número colado no avatar', el: nome(num), texto: `${amostra(num.textContent)} (${Math.round(vao)} px)` });
   }
   // 14) título de destaque com linha de uma palavra só de até 3 letras ("Seu post / de / tecnologia")
   for (const el of document.querySelectorAll('h1, .titulo, .frase-entrada')) {
