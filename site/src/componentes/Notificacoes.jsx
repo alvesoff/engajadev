@@ -19,6 +19,28 @@ export const TIPOS_NOTIFICACAO = {
 const GRUPOS = ['Hoje', 'Ontem', 'Antes'];
 export const LIMITE_PAINEL = 5; // o painel mostra as 5 mais novas; "Ver todas" abre a tela com o resto
 
+// Quem fez: no máximo 2 linhas (nome completo no title). Embaixo, o que fez + o título do post (entre aspas),
+// no máximo em 2 linhas com reticências, igual ao card do Feed: o verbo nunca some.
+function TextoNotificacao({ nome, texto }) {
+  const m = texto.match(/“(.*)”/s);
+  return (
+    <>
+      {nome && (
+        <strong className="notif__nome nome-pessoa" title={nome}>
+          {nome}
+        </strong>
+      )}
+      {m ? (
+        <span className="notif__post" title={m[1]}>
+          {texto}
+        </span>
+      ) : (
+        <span>{texto}</span>
+      )}
+    </>
+  );
+}
+
 export function ItemNotificacao({ n, onAbrir }) {
   const tipo = TIPOS_NOTIFICACAO[n.tipo];
   const p = n.quem ? pessoa(n.quem) : null;
@@ -42,8 +64,7 @@ export function ItemNotificacao({ n, onAbrir }) {
         <span className="pilha pilha--junta cresce">
           <span className="notif__texto">
             <span className="sr-only">{tipo.nome}{n.lida ? '' : ', não lida'}: </span>
-            {p && <strong>{p.nome} </strong>}
-            {n.texto}
+            <TextoNotificacao nome={p?.nome} texto={n.texto} />
           </span>
           <span className="legenda">{n.quando}</span>
         </span>

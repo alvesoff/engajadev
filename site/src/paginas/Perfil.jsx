@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
-import { POSTS, CONQUISTAS, pessoa, formatar, EU } from '../dados.js';
+import { POSTS, CONQUISTAS, pessoa, formatar, comPts, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 function ItemPost({ post }) {
@@ -76,7 +76,7 @@ export default function Perfil() {
           <div className="perfil__info">
             <div className="linha entre perfil__nome-linha">
               <div className="pilha pilha--p">
-                <h1 className="titulo" id="nome-perfil">
+                <h1 className="titulo nome-pessoa" id="nome-perfil" title={p.nome}>
                   {p.nome}
                 </h1>
                 <p className="legenda">
@@ -145,7 +145,7 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{engajador.lugar}º</span>
-                  <span className="mono texto-2">{engajador.pts} pts</span>
+                  <span className="mono texto-2">{comPts(engajador.pts)}</span>
                 </span>
               </li>
               <li>
@@ -158,7 +158,7 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{criador.lugar}º</span>
-                  <span className="mono texto-2">{criador.pts} pts</span>
+                  <span className="mono texto-2">{comPts(criador.pts)}</span>
                 </span>
               </li>
             </ul>

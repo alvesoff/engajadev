@@ -1,14 +1,10 @@
 // Arranjo das telas de entrada (Login e Cadastro): painel azul da marca à esquerda, card no meio, texto à direita.
 import { Link } from 'react-router-dom';
 import { Marca, MarcaGigante, MarcaA, Avatar, Selo } from './ui.jsx';
-import { PESSOAS, EU } from '../dados.js';
+import { EU, formatar, placarDaSemana } from '../dados.js';
 
 export function PlacarMini() {
-  const linhas = [
-    { p: PESSOAS.biaramos, pts: String(PESSOAS.biaramos.engajador.pts) },
-    { p: PESSOAS.caiomendes, pts: String(PESSOAS.caiomendes.engajador.pts) },
-    { p: { ...EU, eu: true, nome: 'Você' }, pts: String(EU.semana) },
-  ];
+  const linhas = placarDaSemana(EU.semana).slice(0, 3);
   return (
     <section className="card placar-mini" aria-label="Placar da semana">
       <h2 className="rotulo">Placar da semana</h2>
@@ -17,8 +13,10 @@ export function PlacarMini() {
           <li key={l.p.nome} className={l.p.eu ? 'placar-mini__eu' : ''}>
             <span className="mono texto-2">0{i + 1}</span>
             <Avatar pessoa={l.p} tamanho="p" />
-            <span className="pessoa__nome cresce">{l.p.nome}</span>
-            <span className="mono">{l.pts}</span>
+            <span className="pessoa__nome nome-pessoa cresce" title={l.p.nome}>
+              {l.p.nome}
+            </span>
+            <span className="mono">{formatar(l.pts)}</span>
           </li>
         ))}
       </ol>

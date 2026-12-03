@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, formatar, EU } from '../dados.js';
+import { EXTRATO, PREMIOS, formatar, comPts, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const FILTROS = [
@@ -64,7 +64,7 @@ export default function Carteira() {
               </span>
             </div>
             <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas hoje" variante="curtir" />
-            <span className="legenda">+1 cada · ainda dá para ganhar +{limites.curtidasMax - limites.curtidas} pts hoje</span>
+            <span className="legenda">+1 cada · ainda dá para ganhar +{comPts(limites.curtidasMax - limites.curtidas)} hoje</span>
           </div>
           <div className="pilha pilha--p">
             <div className="linha entre">
@@ -76,7 +76,7 @@ export default function Carteira() {
               </span>
             </div>
             <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários hoje" />
-            <span className="legenda">+3 cada · ainda dá para ganhar +{(limites.comentariosMax - limites.comentarios) * 3} pts hoje</span>
+            <span className="legenda">+3 cada · ainda dá para ganhar +{comPts((limites.comentariosMax - limites.comentarios) * 3)} hoje</span>
           </div>
         </section>
         {proximo && (
@@ -124,7 +124,7 @@ export default function Carteira() {
                 <div key={d.dia} className="pilha pilha--p">
                   <div className="linha entre extrato__dia">
                     <h3 className="rotulo">{d.dia}</h3>
-                    <span className="mono ok">+{d.total} pts</span>
+                    <span className="mono ok">+{comPts(d.total)}</span>
                   </div>
                   <ul className="lista-div">
                     {d.itens.map((i) => (

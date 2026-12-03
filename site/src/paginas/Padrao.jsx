@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante,
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, useEsmaecer,
 } from '../componentes/ui.jsx';
 import { PESSOAS, EU } from '../dados.js';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
@@ -84,6 +84,10 @@ const REGRAS = [
   'Cores só pelos tokens. Se faltar uma, ela entra em tokens.css e aqui, nunca solta numa tela.',
   'Toda tela tem os três estados: carregando (esqueleto), vazio (o que fazer agora) e erro (tentar de novo).',
   'Texto nunca ultrapassa o bloco: o bloco cresce (altura mínima, nunca altura fixa) ou o texto quebra; resumo longo usa reticências. Palavra, link ou número sem espaço quebram em qualquer ponto, e todo filho de flex/grid pode encolher. No topo, com número grande, o resumo da semana encolhe com reticências e o celular mostra o número curto (1,2 mi). A auditoria npm run estouro confere todas as telas e estados em 320 a 1440 px, com textos longos em português e inglês, e falha se algum texto sair do bloco.',
+  'Nome de pessoa: no máximo 2 linhas, com reticências; o nome completo fica no title (e inteiro para o leitor de tela). Título de post dentro de uma notificação: no máximo 2 linhas, com reticências, igual ao card do Feed.',
+  'Todo número de pontos passa pela mesma formatação (formatar e comPts em dados.js): 1.234.567 pts e 1 pt, sempre com ponto de milhar.',
+  'Placar sempre em ordem de pontos, do maior para o menor; a posição de cada pessoa sai dessa ordem. A frase do que falta nunca diz "faltam 0": empate pede 1 pt para passar e quem lidera vê a vantagem sobre o 2º.',
+  'Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo (token --esmaecido), para mostrar que continua.',
   'Alvo de toque mínimo de 44 px e foco visível (anel azul) em tudo que é clicável.',
   'Card azul (degradê da marca) no máximo um por tela, para o número que mais importa.',
   'Botões: UMA ação principal por tela = primário (azul). Cancelar e Voltar = botão de texto. Ações de apoio = secundário de contorno, que nunca chama mais atenção que o primário. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar).',
@@ -135,6 +139,7 @@ function Secao({ id, titulo, children, apoio }) {
 
 export default function Padrao() {
   const { avisar } = useEstado();
+  const indiceRef = useEsmaecer();
   const [chip, setChip] = useState('todas');
   const [seg, setSeg] = useState('a');
   const [aba, setAba] = useState('posts');
@@ -149,7 +154,7 @@ export default function Padrao() {
         titulo="Padrão visual"
         apoio="Um padrão só para o app todo, tirado da Tela de Login. Tokens num arquivo único (src/estilos/tokens.css), componentes feitos só com eles e as regras de uso. Toda tela do site usa estes blocos."
       />
-      <nav className="chips" aria-label="Seções do padrão">
+      <nav className="chips" aria-label="Seções do padrão" ref={indiceRef}>
         {['cores', 'tipografia', 'espacos', 'raios', 'botoes', 'campos', 'cards', 'selos', 'navegacao', 'camadas', 'estados', 'regras', 'ajustes'].map((s) => (
           <a key={s} className="chip" href={`#ds-${s}`}>
             {{ cores: 'Cores', tipografia: 'Tipografia', espacos: 'Espaços', raios: 'Raios e sombras', botoes: 'Botões', campos: 'Campos', cards: 'Cards', selos: 'Selos e avatar', navegacao: 'Menu e escolhas', camadas: 'Gaveta e aviso', estados: 'Estados', regras: 'Regras de uso', ajustes: 'Ajustes por tela' }[s]}

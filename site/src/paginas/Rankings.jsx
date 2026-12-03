@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, ComoGanhar } from '../componentes/ui.jsx';
-import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU } from '../dados.js';
+import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 
 function quem(u) {
@@ -53,16 +53,18 @@ function LinhaRanking({ u, pos, tipo }) {
       </span>
       <Avatar pessoa={p} />
       <span className="pilha pilha--junta cresce">
-        <span className="pessoa__nome">{p.nome}</span>
+        <span className="pessoa__nome nome-pessoa" title={p.nome}>
+          {p.nome}
+        </span>
         <span className="legenda oculto-celular">
-          {curt} curtidas · {com} comentários
+          {formatar(curt)} curtidas · {formatar(com)} comentários
         </span>
         <span className="legenda so-celular">
-          {curt} curt. · {com} coment.
+          {formatar(curt)} curt. · {formatar(com)} coment.
         </span>
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
-        <span className="subtitulo">{PONTOS_SEMANA[tipo][u]}</span>
+        <span className="subtitulo">{formatar(PONTOS_SEMANA[tipo][u])}</span>
         <span className="rotulo rotulo--neutro oculto-celular">pts</span>
         <span className="so-celular">
           <Variacao v={VARIACAO[u]} />
@@ -158,11 +160,11 @@ export default function Rankings() {
                             {i + 1}
                           </span>
                         </span>
-                        <span className="subtitulo">
+                        <span className="subtitulo nome-pessoa" title={p.nome}>
                           <span className="sr-only">{i + 1}º lugar: </span>
                           {p.nome}
                         </span>
-                        <span className="mono">{PONTOS_SEMANA[tipo][podio[i]]} pts</span>
+                        <span className="mono">{comPts(PONTOS_SEMANA[tipo][podio[i]])}</span>
                         <span className="podio__degrau" aria-hidden="true">
                           {i + 1}
                         </span>
@@ -213,7 +215,7 @@ export default function Rankings() {
             <div className="linha">
               <span className="numero">{posEu + 1}º</span>
               <div className="pilha pilha--junta">
-                <span className="subtitulo">{PONTOS_SEMANA[tipo].eu} pts</span>
+                <span className="subtitulo">{comPts(PONTOS_SEMANA[tipo].eu)}</span>
                 <span className="linha linha--p">
                   <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
                 </span>
@@ -222,7 +224,7 @@ export default function Rankings() {
             {acima && (
               <div className="pilha pilha--p separador">
                 <p className="pessoa__nome">
-                  Faltam {falta} pts para passar {quem(acima).nome.split(' ')[0]}
+                  {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
                 </p>
                 <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
                 <p className="legenda">Bastam {Math.ceil(falta / 3)} comentários (+3 cada).</p>

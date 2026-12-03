@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Segmentado, Provisorio, Carregando, Vazio, Erro, Gaveta, Progresso, Avatar } from '../componentes/ui.jsx';
 import { CardPost, CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje } from '../componentes/Post.jsx';
-import { POSTS, PESSOAS, EU, PLATAFORMAS, post as acharPost, formatar } from '../dados.js';
+import { POSTS, EU, PLATAFORMAS, post as acharPost, formatar, placarDaSemana, frasePlacar } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const FILTROS = [
@@ -17,12 +17,12 @@ const FILTROS = [
 
 export function TopDaSemana() {
   const { semana } = useEstado();
-  const segundo = PESSOAS.caiomendes.engajador.pts;
-  const linhas = [
-    { p: PESSOAS.biaramos, pts: PESSOAS.biaramos.engajador.pts },
-    { p: PESSOAS.caiomendes, pts: segundo },
-    { p: { ...EU, eu: true, nome: 'Você' }, pts: semana },
-  ];
+  const todos = placarDaSemana(semana);
+  const posEu = todos.findIndex((l) => l.p.eu);
+  // os 3 primeiros; se você não está entre eles, sua linha entra no fim com a posição real
+  const linhas = todos.slice(0, 3).map((l, i) => ({ ...l, pos: i + 1 }));
+  if (posEu > 2) linhas.push({ ...todos[posEu], pos: posEu + 1 });
+  const frase = frasePlacar(todos);
   return (
     <section className="card" aria-labelledby="top-semana">
       <div className="card__cabeca">
@@ -32,18 +32,22 @@ export function TopDaSemana() {
         <span className="rotulo rotulo--neutro">zera na segunda</span>
       </div>
       <ol className="placar-mini__lista">
-        {linhas.map((l, i) => (
-          <li key={l.p.nome} className={l.p.eu ? 'placar-mini__eu' : ''}>
-            <span className="mono texto-2">0{i + 1}</span>
+        {linhas.map((l) => (
+          <li key={l.p.usuario || l.p.nome} className={l.p.eu ? 'placar-mini__eu' : ''}>
+            <span className="mono texto-2">{String(l.pos).padStart(2, '0')}</span>
             <Avatar pessoa={l.p} tamanho="p" />
-            <span className="pessoa__nome cresce">{l.p.nome}</span>
+            <span className="pessoa__nome nome-pessoa cresce" title={l.p.nome}>
+              {l.p.nome}
+            </span>
             <span className="mono">{formatar(l.pts)}</span>
           </li>
         ))}
       </ol>
       <div className="pilha pilha--p topo-semana__falta">
-        <p className="legenda">Semana {formatar(semana)} · faltam {formatar(Math.max(0, segundo - semana + 1))} pts para passar o 2º lugar</p>
-        <Progresso valor={Math.min(semana, segundo)} max={segundo} rotulo="Progresso até o 2º lugar" />
+        <p className="legenda">
+          Semana {formatar(semana)} · {frase.texto}
+        </p>
+        <Progresso valor={Math.min(frase.valor, frase.max)} max={frase.max} rotulo="Progresso até a próxima posição" />
       </div>
       <Link to="/placar" className="btn btn--texto">
         Ver placar completo <Icone nome="direita" />

@@ -3,7 +3,7 @@
 // com validação por campo e confirmação antes de aplicar. Dados fictícios e locais (dados.js).
 import { useState } from 'react';
 import { Botao, Campo, CabecalhoPagina, Provisorio, Modal, Alerta, Chips } from '../componentes/ui.jsx';
-import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA } from '../dados.js';
+import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
 // Cada campo: onde mora em REGRAS, rótulo, unidade, faixa aceita e ajuda.
@@ -60,7 +60,7 @@ function validar(rascunho) {
   CAMPOS.forEach((c) => {
     const v = rascunho[chave(c)];
     if (v === '' || !/^\d+$/.test(String(v))) erros[chave(c)] = 'Use um número inteiro, sem vírgula.';
-    else if (Number(v) < c.faixa.min || Number(v) > c.faixa.max) erros[chave(c)] = `Use um valor entre ${c.faixa.min} e ${c.faixa.max}.`;
+    else if (Number(v) < c.faixa.min || Number(v) > c.faixa.max) erros[chave(c)] = `Use um valor entre ${formatar(c.faixa.min)} e ${formatar(c.faixa.max)}.`;
   });
   if (!erros['pontos.comentar'] && !erros['pontos.curtir'] && Number(rascunho['pontos.comentar']) < Number(rascunho['pontos.curtir']))
     erros['pontos.comentar'] = 'Comentar precisa valer pelo menos o mesmo que curtir.';
@@ -85,7 +85,9 @@ const ROTULOS = {
   'reset.semanalHora': 'Placar da semana zera às',
 };
 const UNIDADES = Object.fromEntries(CAMPOS.map((c) => [chave(c), c.unidade]));
-const comUnidade = (k, v) => (UNIDADES[k] ? `${v} ${UNIDADES[k]}` : v);
+// número inteiro com ponto de milhar (100.000); horário e dia ficam como estão
+const valorLegivel = (v) => (/^[0-9]+$/.test(String(v)) ? formatar(Number(v)) : v);
+const comUnidade = (k, v) => (UNIDADES[k] ? `${valorLegivel(v)} ${UNIDADES[k]}` : valorLegivel(v));
 
 function ListaMudancas({ chaves, base, rascunho }) {
   return (
@@ -94,7 +96,7 @@ function ListaMudancas({ chaves, base, rascunho }) {
         <li key={k}>
           <span className="pessoa__nome">{ROTULOS[k]}</span>
           <span className="mono legenda">
-            {base[k]} → {comUnidade(k, rascunho[k])}
+            {valorLegivel(base[k])} → {comUnidade(k, rascunho[k])}
           </span>
         </li>
       ))}
@@ -173,7 +175,7 @@ export default function AdminRegras() {
                     value={rascunho[chave(c)]}
                     onChange={mudar(chave(c))}
                     erro={erros[chave(c)]}
-                    ajuda={rascunho[chave(c)] !== base[chave(c)] ? `Antes: ${base[chave(c)]} ${c.unidade}` : `${c.unidade} · de ${c.faixa.min} a ${c.faixa.max}`}
+                    ajuda={rascunho[chave(c)] !== base[chave(c)] ? `Antes: ${valorLegivel(base[chave(c)])} ${c.unidade}` : `${c.unidade} · de ${formatar(c.faixa.min)} a ${formatar(c.faixa.max)}`}
                   />
                 ))}
               </div>

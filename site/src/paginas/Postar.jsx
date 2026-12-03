@@ -61,7 +61,9 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
         <span className="pessoa">
           <Avatar pessoa={{ ...autor, eu: true }} />
           <span className="pilha pilha--junta">
-            <span className="pessoa__nome">{autor.nome}</span>
+            <span className="pessoa__nome nome-pessoa" title={autor.nome}>
+              {autor.nome}
+            </span>
             <span className="pessoa__meta">@{autor.usuario} · agora</span>
           </span>
         </span>

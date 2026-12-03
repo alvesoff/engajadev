@@ -131,6 +131,8 @@ export function post(id) {
 }
 
 export const formatar = (n) => n.toLocaleString('pt-BR');
+// Todo número de pontos passa por aqui: 1.234.567 pts, 1 pt.
+export const comPts = (n) => `${formatar(n)} ${Math.abs(n) === 1 ? 'pt' : 'pts'}`;
 // Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
 export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
 
@@ -197,8 +199,49 @@ if (TEXTOS_LONGOS) {
   PESSOAS.biaramos.engajador.pts = 1234567;
   POSTS.forEach((p, i) => Object.assign(p, { titulo: i % 2 ? TITULO_EN : TITULO_PT, resumo: RESUMO, url: `${p.url}/${'internationalization-accessibility-'.repeat(3)}${i}`, curtidas: 123456, comentarios: 98765 }));
   PREMIOS.forEach((p) => Object.assign(p, { nome: `${p.nome} edição especial de colecionador internacional`, descricao: RESUMO, pts: 1234567 }));
-  NOTIFICACOES.forEach((n) => Object.assign(n, { texto: `${n.texto} · ${TITULO_EN}` }));
+  // o título do post vai dentro das aspas (no lugar do título curto); a do sistema já é um texto fechado do app
+  NOTIFICACOES.forEach((n) => n.texto.includes('“') && Object.assign(n, { texto: n.texto.replace(/“.*”/, `“${TITULO_EN}”`) }));
   CONQUISTAS.forEach((c) => Object.assign(c, { nome: `${c.nome} internacionalização` }));
   EXTRATO.forEach((d) => d.itens.forEach((it) => Object.assign(it, { texto: `${it.texto} · ${TITULO_PT}` })));
   Object.values(COMENTARIOS).forEach((l) => l.forEach((c) => Object.assign(c, { texto: `${c.texto} ${RESUMO}` })));
+  Object.assign(PONTOS_SEMANA.engajador, pontosDe('engajador', EU.semana));
+}
+
+// O placar sempre em ordem de pontos (maior primeiro); empate mantém a ordem anterior.
+// A posição de cada um sai dessa ordem (um número só em todas as telas).
+for (const tipo of ['engajador', 'criador']) {
+  RANKING.semana[tipo].sort((a, b) => PONTOS_SEMANA[tipo][b] - PONTOS_SEMANA[tipo][a]);
+  RANKING.semana[tipo].forEach((u, i) => {
+    if (u === 'eu') {
+      if (tipo === 'engajador') EU.lugar = i + 1;
+    } else if (PESSOAS[u]) PESSOAS[u][tipo].lugar = i + 1;
+  });
+}
+
+// Top da semana (Feed e Login): as pessoas e você, em ordem de pontos.
+export function placarDaSemana(meus) {
+  const todos = [...Object.values(PESSOAS).map((p) => ({ p, pts: p.engajador.pts })), { p: { ...EU, eu: true, nome: 'Você' }, pts: meus }];
+  return todos.sort((a, b) => b.pts - a.pts);
+}
+
+// O que falta para passar quem está logo acima (nunca "faltam 0"): empate pede 1 pt; quem lidera mostra a vantagem.
+export function frasePlacar(lista) {
+  const i = lista.findIndex((l) => l.p.eu);
+  const primeiroNome = (l) => l.p.nome.split(' ')[0];
+  if (i === 0) {
+    const segundo = lista[1];
+    if (!segundo) return { texto: 'Você lidera a semana', valor: 1, max: 1 };
+    const vantagem = lista[0].pts - segundo.pts;
+    return vantagem === 0
+      ? { texto: `Empate com ${primeiroNome(segundo)} no 1º lugar · ${comPts(1)} para ficar na frente`, valor: lista[0].pts, max: lista[0].pts + 1 }
+      : { texto: `Você lidera · ${comPts(vantagem)} à frente do 2º lugar`, valor: 1, max: 1 };
+  }
+  const acima = lista[i - 1];
+  const falta = acima.pts - lista[i].pts + 1;
+  const empate = acima.pts === lista[i].pts;
+  return {
+    texto: empate ? `Empate com ${primeiroNome(acima)} no ${i}º lugar · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${primeiroNome(acima)} (${i}º lugar)`,
+    valor: lista[i].pts,
+    max: acima.pts + 1,
+  };
 }
