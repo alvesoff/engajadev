@@ -195,7 +195,7 @@ describe('Navegação e padrão', () => {
   it('o menu leva a todas as telas', () => {
     abrir('/feed');
     const menu = screen.getAllByRole('navigation', { name: /menu principal/i })[0];
-    for (const nome of ['Feed', 'Placar', 'Prêmios', 'Carteira', 'Meu perfil']) {
+    for (const nome of ['Feed', 'Placar', 'Prêmios', 'Carteira', 'Perfil']) {
       expect(within(menu).getByRole('link', { name: new RegExp(nome) })).toBeTruthy();
     }
   });
@@ -477,5 +477,32 @@ describe('Regras de pontos fora da Carteira', () => {
     const { container } = abrir('/placar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(container.textContent).not.toMatch(/curtir vale|comentar vale/i);
+  });
+});
+
+describe('Menu de 5 itens e barra do celular (decisão 4)', () => {
+  it('o menu do topo tem Feed, Placar, Prêmios, Carteira e Perfil, nessa ordem', () => {
+    abrir('/feed');
+    const menu = document.querySelector('nav.menu');
+    expect([...menu.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Feed', 'Placar', 'Prêmios', 'Carteira', 'Perfil']);
+  });
+
+  it('a barra do celular tem Feed, Placar, Postar, Carteira e Perfil', () => {
+    abrir('/feed');
+    const barra = document.querySelector('nav.barra-baixo');
+    expect([...barra.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Feed', 'Placar', 'Postar', 'Carteira', 'Perfil']);
+  });
+
+  it('nos Prêmios, a Carteira fica marcada na barra do celular', async () => {
+    abrir('/premios');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    const barra = document.querySelector('nav.barra-baixo');
+    expect(within(barra).getByRole('link', { name: /carteira/i }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('a Carteira leva aos Prêmios', async () => {
+    abrir('/carteira');
+    const links = await screen.findAllByRole('link', { name: /ver prêmios/i }, ESPERA);
+    expect(links[0].getAttribute('href')).toBe('/premios');
   });
 });

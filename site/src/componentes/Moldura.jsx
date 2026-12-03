@@ -1,24 +1,25 @@
 // Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
-import { NavLink, Link, Outlet } from 'react-router-dom';
+import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
+// Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
 export const ITENS_MENU = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
   { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/premios', nome: 'Prêmios', icone: 'premio' },
   { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
-  { para: `/u/${EU.usuario}`, nome: 'Meu perfil', icone: 'perfil' },
+  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
 ];
 
 const ITENS_BAIXO = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
   { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/postar', nome: 'Postar', icone: 'mais', classe: 'barra-baixo__postar' },
-  { para: '/premios', nome: 'Prêmios', icone: 'premio' },
+  { para: '/carteira', nome: 'Carteira', icone: 'carteira', tambem: ['/premios'] },
   { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
 ];
 
@@ -57,15 +58,23 @@ export function Topo() {
 }
 
 export function BarraBaixo() {
+  const { pathname } = useLocation();
   return (
     <nav className="barra-baixo" aria-label="Menu principal">
       <ul>
         {ITENS_BAIXO.map((i) => (
           <li key={i.para}>
-            <NavLink to={i.para} className={i.classe}>
-              <Icone nome={i.icone} />
-              {i.nome}
-            </NavLink>
+            {i.tambem?.some((r) => pathname.startsWith(r)) ? (
+              <Link to={i.para} className={i.classe} aria-current="page">
+                <Icone nome={i.icone} />
+                {i.nome}
+              </Link>
+            ) : (
+              <NavLink to={i.para} className={i.classe}>
+                <Icone nome={i.icone} />
+                {i.nome}
+              </NavLink>
+            )}
           </li>
         ))}
       </ul>
