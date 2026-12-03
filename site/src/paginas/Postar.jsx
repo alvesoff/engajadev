@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Plataforma, Alerta, CabecalhoPagina, Selo, Avatar, Vazio } from '../componentes/ui.jsx';
+import { Botao, Campo, Plataforma, Alerta, Selo, Avatar, Vazio } from '../componentes/ui.jsx';
 import { PLATAFORMAS, EU } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { PaginaPassos } from '../componentes/Paginas.jsx';
 
 export function reconhecerLink(texto) {
   const t = (texto || '').trim().toLowerCase();
@@ -148,9 +149,7 @@ export default function Postar() {
 
   if (feito) {
     return (
-      <div className="conteiner pagina">
-        <CabecalhoPagina rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." />
-        <div className="grade-postar">
+      <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />}>
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               <strong>+10 pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
@@ -174,19 +173,18 @@ export default function Postar() {
               </Botao>
             </div>
           </div>
-          <Previa rede={rede} titulo={titulo} resumo={resumo} />
-        </div>
-      </div>
+      </PaginaPassos>
     );
   }
 
   return (
-    <div className="conteiner pagina">
-      <div className="cabecalho-postar">
-        <CabecalhoPagina rotulo={`Passo ${passo + 1} de 3 · ${PASSOS[passo]}`} titulo={cabecalhos[passo].titulo} apoio={cabecalhos[passo].apoio} />
-        <Passos atual={passo} />
-      </div>
-      <div className="grade-postar">
+    <PaginaPassos
+      rotulo={`Passo ${passo + 1} de 3 · ${PASSOS[passo]}`}
+      titulo={cabecalhos[passo].titulo}
+      apoio={cabecalhos[passo].apoio}
+      passos={<Passos atual={passo} />}
+      previa={<PreviaLateral rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} limites={limites} />}
+    >
         <section className="card pilha pilha--g" aria-label="Dados do post">
           {restam <= 0 ? (
             <Alerta tipo="aviso">Você já postou {limites.postsMax} links hoje. O limite volta à meia-noite.</Alerta>
@@ -243,12 +241,19 @@ export default function Postar() {
             </>
           )}
         </section>
-        <div className="pilha pilha--g">
+    </PaginaPassos>
+  );
+}
+
+// Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
+function PreviaLateral({ rede, titulo, resumo, carregando, limites }) {
+  return (
+        <>
           <div className="linha entre">
             <h2 className="rotulo">Prévia no feed</h2>
             <span className="rotulo rotulo--neutro">é assim que a comunidade vai ver</span>
           </div>
-          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} />
+          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} />
           <div className="grade-2">
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Você ganha</h3>
@@ -290,8 +295,6 @@ export default function Postar() {
               Voltar ao feed
             </Link>
           </div>
-        </div>
-      </div>
-    </div>
+        </>
   );
 }

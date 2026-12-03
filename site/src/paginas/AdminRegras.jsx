@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Botao, Campo, CabecalhoPagina, Provisorio, Modal, Alerta, Chips } from '../componentes/ui.jsx';
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { PaginaLista } from '../componentes/Paginas.jsx';
 
 // Cada campo: onde mora em REGRAS, rótulo, unidade, faixa aceita e ajuda.
 const GRUPOS = [
@@ -134,22 +135,51 @@ export default function AdminRegras() {
   const desfazer = () => setRascunho(base);
 
   return (
-    <div className="conteiner pagina">
-      <CabecalhoPagina
-        rotulo="Admin"
+    <PaginaLista rotulo="Admin"
         titulo="Regras do jogo"
         apoio="Pontos, limites, cooldown, Top geral e reset. Nada muda para a comunidade até você confirmar."
         acoes={
           <Botao tipo="primario" icone="check" onClick={revisar} disabled={!podeAplicar}>
             Revisar e aplicar
           </Botao>
-        }
-      />
-      <Provisorio>
+        } rotuloLateral="Resumo" lateral={<>
+          <section className="card pilha" aria-labelledby="resumo-mudancas">
+            <h2 className="rotulo" id="resumo-mudancas">
+              Mudanças não aplicadas
+            </h2>
+            {mudancas.length === 0 ? (
+              <p className="legenda">Nenhuma. Edite um valor válido para ver o resumo aqui.</p>
+            ) : (
+              <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
+            )}
+            {temErro && (
+              <p className="campo__ajuda campo__ajuda--erro">
+                {Object.keys(erros).length === 1 ? 'Um valor tem erro e' : `${Object.keys(erros).length} valores têm erro e`} não entra no resumo. Corrija para poder aplicar.
+              </p>
+            )}
+          </section>
+          <Alerta tipo="info">Toda mudança vale a partir da confirmação e não mexe em pontos já ganhos.</Alerta>
+        </>} depois={<>{confirmando && (
+        <Modal titulo="Aplicar as novas regras?" onFechar={() => setConfirmando(false)}>
+          <div className="pilha">
+            <p className="legenda">
+              {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
+            </p>
+            <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
+            <div className="acoes-form">
+              <Botao tipo="texto" onClick={() => setConfirmando(false)}>
+                Cancelar
+              </Botao>
+              <Botao tipo="primario" icone="check" onClick={aplicar}>
+                Aplicar regras
+              </Botao>
+            </div>
+          </div>
+        </Modal>
+      )}</>} antes={<Provisorio>
         <strong>Admin provisório.</strong> A versão final desta tela ainda vai sair do Penpot. Valores fictícios, salvos só nesta aba.
-      </Provisorio>
-      <div className="grade-lateral">
-        <form
+      </Provisorio>}>
+<form
           className="pilha pilha--g"
           noValidate
           onSubmit={(e) => {
@@ -206,43 +236,6 @@ export default function AdminRegras() {
             </Botao>
           </div>
         </form>
-        <aside className="pilha pilha--g" aria-label="Resumo">
-          <section className="card pilha" aria-labelledby="resumo-mudancas">
-            <h2 className="rotulo" id="resumo-mudancas">
-              Mudanças não aplicadas
-            </h2>
-            {mudancas.length === 0 ? (
-              <p className="legenda">Nenhuma. Edite um valor válido para ver o resumo aqui.</p>
-            ) : (
-              <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
-            )}
-            {temErro && (
-              <p className="campo__ajuda campo__ajuda--erro">
-                {Object.keys(erros).length === 1 ? 'Um valor tem erro e' : `${Object.keys(erros).length} valores têm erro e`} não entra no resumo. Corrija para poder aplicar.
-              </p>
-            )}
-          </section>
-          <Alerta tipo="info">Toda mudança vale a partir da confirmação e não mexe em pontos já ganhos.</Alerta>
-        </aside>
-      </div>
-      {confirmando && (
-        <Modal titulo="Aplicar as novas regras?" onFechar={() => setConfirmando(false)}>
-          <div className="pilha">
-            <p className="legenda">
-              {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
-            </p>
-            <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
-            <div className="acoes-form">
-              <Botao tipo="texto" onClick={() => setConfirmando(false)}>
-                Cancelar
-              </Botao>
-              <Botao tipo="primario" icone="check" onClick={aplicar}>
-                Aplicar regras
-              </Botao>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </div>
+</PaginaLista>
   );
 }

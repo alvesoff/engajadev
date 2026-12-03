@@ -5,6 +5,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
 import { POSTS, CONQUISTAS, pessoa, formatar, comPts, plural, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { PaginaConteudo } from '../componentes/Paginas.jsx';
 
 function ItemPost({ post }) {
   const { curtidos, totais, curtir } = useEstado();
@@ -41,9 +42,9 @@ export default function Perfil() {
 
   if (!p) {
     return (
-      <div className="conteiner pagina">
-        <Vazio icone="perfil" titulo="Perfil não encontrado" texto="Confira o endereço ou procure a pessoa no placar." acao={<Botao tipo="primario" para="/placar">Ver placar</Botao>} />
-      </div>
+      <PaginaConteudo >
+<Vazio icone="perfil" titulo="Perfil não encontrado" texto="Confira o endereço ou procure a pessoa no placar." acao={<Botao tipo="primario" para="/placar">Ver placar</Botao>} />
+</PaginaConteudo>
     );
   }
   const eu = !!p.eu;
@@ -64,65 +65,7 @@ export default function Perfil() {
   };
 
   return (
-    <div className="conteiner pagina">
-      <section className="perfil" aria-labelledby="nome-perfil">
-        <div className="perfil__capa card--azul">
-          <Selo tipo="vidro" icone="coroa">
-            {p.topGeral}º no top geral · {formatar(pontos)} pts
-          </Selo>
-        </div>
-        <div className="perfil__cabeca">
-          <Avatar pessoa={p} tamanho="xg" />
-          <div className="perfil__info">
-            <div className="linha entre perfil__nome-linha">
-              <div className="pilha pilha--p">
-                <h1 className="titulo nome-pessoa" id="nome-perfil" title={p.nome}>
-                  {p.nome}
-                </h1>
-                <p className="legenda">
-                  @{p.usuario} · {p.cidade} · Membro desde {p.desde}
-                </p>
-              </div>
-              <div className="linha linha--p">
-                <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} />
-                {eu ? (
-                  <Botao tipo="secundario" icone="perfil" onClick={() => avisar('Edição de perfil chega na próxima versão.')}>
-                    Editar perfil
-                  </Botao>
-                ) : (
-                  <Botao tipo="primario" icone={seguindo ? 'check' : 'mais'} aria-pressed={seguindo} onClick={() => setSeguindo((s) => !s)}>
-                    {seguindo ? 'Seguindo' : 'Seguir'}
-                  </Botao>
-                )}
-              </div>
-            </div>
-            <div className="perfil__bio-numeros">
-              <p className="apoio">{p.bio}</p>
-              <dl className="numeros">
-                <div>
-                  <dt className="rotulo rotulo--neutro">Posts</dt>
-                  <dd className="numero">{p.posts}</dd>
-                </div>
-                <div>
-                  <dt className="rotulo rotulo--neutro">Pontos</dt>
-                  <dd className="numero">{formatar(pontos)}</dd>
-                </div>
-                <div>
-                  <dt className="rotulo rotulo--neutro">Top geral</dt>
-                  <dd className="numero">{p.topGeral}º</dd>
-                </div>
-                <div>
-                  <dt className="rotulo rotulo--neutro">Conquistas</dt>
-                  <dd className="numero">{p.conquistas} de 9</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="grade-lateral grade-lateral--esquerda">
-        <aside className="pilha pilha--g" aria-label="Posição e conquistas">
+    <PaginaConteudo lado="esquerda" rotuloLateral="Posição e conquistas" lateral={<>
           <section className="card pilha" aria-labelledby="posicao">
             <h2 className="rotulo" id="posicao">
               Posição no placar
@@ -182,9 +125,62 @@ export default function Perfil() {
               ))}
             </ul>
           </section>
-        </aside>
+        </>} antes={<section className="perfil" aria-labelledby="nome-perfil">
+        <div className="perfil__capa card--azul">
+          <Selo tipo="vidro" icone="coroa">
+            {p.topGeral}º no top geral · {formatar(pontos)} pts
+          </Selo>
+        </div>
+        <div className="perfil__cabeca">
+          <Avatar pessoa={p} tamanho="xg" />
+          <div className="perfil__info">
+            <div className="linha entre perfil__nome-linha">
+              <div className="pilha pilha--p">
+                <h1 className="titulo nome-pessoa" id="nome-perfil" title={p.nome}>
+                  {p.nome}
+                </h1>
+                <p className="legenda">
+                  @{p.usuario} · {p.cidade} · Membro desde {p.desde}
+                </p>
+              </div>
+              <div className="linha linha--p">
+                <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} />
+                {eu ? (
+                  <Botao tipo="secundario" icone="perfil" onClick={() => avisar('Edição de perfil chega na próxima versão.')}>
+                    Editar perfil
+                  </Botao>
+                ) : (
+                  <Botao tipo="primario" icone={seguindo ? 'check' : 'mais'} aria-pressed={seguindo} onClick={() => setSeguindo((s) => !s)}>
+                    {seguindo ? 'Seguindo' : 'Seguir'}
+                  </Botao>
+                )}
+              </div>
+            </div>
+            <div className="perfil__bio-numeros">
+              <p className="apoio">{p.bio}</p>
+              <dl className="numeros">
+                <div>
+                  <dt className="rotulo rotulo--neutro">Posts</dt>
+                  <dd className="numero">{p.posts}</dd>
+                </div>
+                <div>
+                  <dt className="rotulo rotulo--neutro">Pontos</dt>
+                  <dd className="numero">{formatar(pontos)}</dd>
+                </div>
+                <div>
+                  <dt className="rotulo rotulo--neutro">Top geral</dt>
+                  <dd className="numero">{p.topGeral}º</dd>
+                </div>
+                <div>
+                  <dt className="rotulo rotulo--neutro">Conquistas</dt>
+                  <dd className="numero">{p.conquistas} de 9</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>}>
 
-        <div className="pilha pilha--g">
           <div className="linha entre">
             <Abas
               idBase="perfil"
@@ -252,8 +248,7 @@ export default function Perfil() {
               Este é o seu perfil como a comunidade vê. Seu saldo e extrato ficam na <Link to="/carteira">Carteira</Link>.
             </p>
           )}
-        </div>
-      </div>
-    </div>
+        
+</PaginaConteudo>
   );
 }
