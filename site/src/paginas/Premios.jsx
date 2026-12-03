@@ -140,7 +140,7 @@ export default function Premios() {
               { valor: 'resgates', nome: 'Meus resgates', icone: 'historico' },
             ]}
           />
-        } lado="esquerda" rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} semana={semana} resgates={resgates} />} depois={<>{escolhido && (
+        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} semana={semana} resgates={resgates} />} depois={<>{escolhido && (
         <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={() => setEscolhido(null)}>
           <div className="pilha pilha--g">
             <p className="apoio">{escolhido.descricao}</p>
