@@ -163,6 +163,9 @@
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* card do feed: título sempre com a altura de 2 linhas */
   --linhas-resumo-card: 3;   /* card do feed: resumo sempre com a altura de 3 linhas */
+  --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
+  --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
+  --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s;
 }

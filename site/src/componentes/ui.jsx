@@ -133,7 +133,7 @@ export function Selo({ tipo = 'neutro', icone, children }) {
 }
 
 export function Pontos({ valor }) {
-  return <span className="selo selo--pts">+{valor}</span>;
+  return <span className="selo selo--pts">+{formatar(valor)}</span>;
 }
 
 export function Plataforma({ id }) {
@@ -161,7 +161,9 @@ export function Pessoa({ pessoa, meta, tamanho, link = true }) {
     <>
       <Avatar pessoa={pessoa} tamanho={tamanho} />
       <span className="pilha pilha--junta pilha--p cresce">
-        <span className="pessoa__nome">{pessoa.eu ? `${pessoa.nome} (você)` : pessoa.nome}</span>
+        <span className="pessoa__nome nome-pessoa" title={pessoa.nome}>
+          {pessoa.eu ? `${pessoa.nome} (você)` : pessoa.nome}
+        </span>
         {meta && <span className="pessoa__meta">{meta}</span>}
       </span>
     </>
@@ -214,9 +216,39 @@ export function AcaoComentar({ total, onClick }) {
 }
 
 /* ---------- Escolhas: chips, segmentado, abas ---------- */
+// Fileira que rola para o lado: marca data-esmaece="inicio", "fim" ou "inicio fim" conforme há conteúdo escondido
+// de cada lado (a borda esmaece no CSS). Sem rolagem, nada muda.
+export function useEsmaecer() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const medir = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const lados = [];
+      if (max > 1 && el.scrollLeft > 1) lados.push('inicio');
+      if (max > 1 && el.scrollLeft < max - 1) lados.push('fim');
+      if (lados.length) el.dataset.esmaece = lados.join(' ');
+      else delete el.dataset.esmaece;
+    };
+    medir();
+    el.addEventListener('scroll', medir, { passive: true });
+    window.addEventListener('resize', medir);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', medir);
+      window.removeEventListener('resize', medir);
+      ro?.disconnect();
+    };
+  }, []);
+  return ref;
+}
+
 export function Chips({ opcoes, valor, onChange, rotulo }) {
+  const ref = useEsmaecer();
   return (
-    <div className="chips" role="group" aria-label={rotulo}>
+    <div className="chips" role="group" aria-label={rotulo} ref={ref}>
       {opcoes.map((o) => (
         <button key={o.valor} type="button" className="chip" aria-pressed={valor === o.valor} onClick={() => onChange(o.valor)}>
           {o.icone}
@@ -228,8 +260,9 @@ export function Chips({ opcoes, valor, onChange, rotulo }) {
 }
 
 export function Segmentado({ opcoes, valor, onChange, rotulo, bloco = false }) {
+  const ref = useEsmaecer();
   return (
-    <div className={`segmentado ${bloco ? 'segmentado--bloco' : ''}`} role="group" aria-label={rotulo}>
+    <div className={`segmentado ${bloco ? 'segmentado--bloco' : ''}`} role="group" aria-label={rotulo} ref={ref}>
       {opcoes.map((o) => (
         <button key={o.valor} type="button" aria-pressed={valor === o.valor} onClick={() => onChange(o.valor)}>
           {o.icone && <Icone nome={o.icone} />}
@@ -242,6 +275,7 @@ export function Segmentado({ opcoes, valor, onChange, rotulo, bloco = false }) {
 
 export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
   const refs = useRef([]);
+  const ref = useEsmaecer();
   const mover = (e, i) => {
     let novo = null;
     if (e.key === 'ArrowRight') novo = (i + 1) % abas.length;
@@ -253,7 +287,7 @@ export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
     }
   };
   return (
-    <div className="abas" role="tablist" aria-label={rotulo}>
+    <div className="abas" role="tablist" aria-label={rotulo} ref={ref}>
       {abas.map((a, i) => (
         <button
           key={a.valor}

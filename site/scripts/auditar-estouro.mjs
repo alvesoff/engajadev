@@ -2,7 +2,8 @@
 // carregando, painel do sino) em 320, 360, 390, 768, 1280 e 1440 px, com os textos de exemplo e com textos longos
 // (?longos: nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, em português e inglês).
 // Acusa: texto cortado pelo próprio elemento, texto fora do bloco (card, botão, chip, selo, aviso, campo...),
-// texto para fora da tela e texto sobre texto. Falha (código 1) se achar qualquer estouro.
+// texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
+// 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0" e fileira que rola sem esmaecido. Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
 import { chromium } from 'playwright-core';
@@ -55,6 +56,7 @@ const CENARIOS = [
   ['placar', '/placar'],
   ['placar-erro', '/placar?estado=erro'],
   ['placar-vazio', '/placar?estado=vazio'],
+  ['placar-criador', '/placar', clicar('button:has-text("Criador") >> visible=true')],
   ['premios', '/premios'],
   ['premios-vazio', '/premios?estado=vazio'],
   ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
@@ -145,7 +147,14 @@ function auditar() {
     }
     if (!dentroDeRolagem && rects.some((r) => r.right > window.innerWidth + TOL || r.left < -TOL))
       achados.push({ tipo: 'texto fora da tela', el: nome(el), texto: amostra(texto) });
-    rects.forEach((r) => textos.push({ el, r, dentroDeRolagem }));
+    // com reticências (line-clamp), as linhas cortadas não aparecem: só conta o que fica dentro da caixa do elemento
+    const caixa = el.getBoundingClientRect();
+    const vistos = reticencia
+      ? rects
+          .map((r) => DOMRect.fromRect({ x: Math.max(r.left, caixa.left), y: Math.max(r.top, caixa.top), width: Math.min(r.right, caixa.right) - Math.max(r.left, caixa.left), height: Math.min(r.bottom, caixa.bottom) - Math.max(r.top, caixa.top) }))
+          .filter((r) => r.width > 0 && r.height > 0)
+      : rects;
+    vistos.forEach((r) => textos.push({ el, r, dentroDeRolagem }));
   }
   // 3) texto sobre texto (elementos diferentes, nenhum dentro do outro)
   for (let i = 0; i < textos.length; i += 1) {
@@ -169,6 +178,39 @@ function auditar() {
         }
       }
     }
+  }
+  // 5) nome de pessoa e título de post na notificação: no máximo 2 linhas
+  for (const el of document.querySelectorAll('.nome-pessoa, .notif__post')) {
+    if (!visivel(el) || escondidoLeitor(el)) continue;
+    const s = estilo(el);
+    const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.4;
+    if (el.getBoundingClientRect().height > lh * 2 + TOL * 2) achados.push({ tipo: 'nome ou título com mais de 2 linhas', el: nome(el), texto: amostra(el.textContent) });
+  }
+  // 6) número de pontos sem formatação (1234567 em vez de 1.234.567)
+  for (const el of folhas) {
+    if (!visivel(el) || escondidoLeitor(el) || el.closest('.ds-tokens, code, pre')) continue;
+    const t = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+    // número de 4+ dígitos sem ponto: seguido de pts/curtidas/comentários, numa faixa "de X a Y" ou sozinho num número de destaque
+    const comUnidade = /(?<![\d.,:])\d{4,}(?![\d.,:])\s*(pts?\b|pontos|curtidas|comentários|curt\.|coment\.)/;
+    const faixa = /\bde \d+ a \d{4,}\b|\bde \d{4,} a\b/;
+    const sozinho = /^\s*[+−-]?\d{4,}\s*$/.test(t) && /\b(numero|mono|subtitulo)\b/.test(el.className);
+    if (comUnidade.test(t) || faixa.test(t) || sozinho) {
+      achados.push({ tipo: 'número sem formatação', el: nome(el), texto: amostra(t) });
+    }
+  }
+  // 7) placar: sempre em ordem de pontos e nunca "faltam 0"
+  for (const lista of document.querySelectorAll('.placar-mini__lista')) {
+    if (!visivel(lista)) continue;
+    const pts = [...lista.querySelectorAll('li')].map((li) => [...li.querySelectorAll('.mono')].pop()).filter(Boolean).map((m) => Number(m.textContent.replace(/\D/g, '')));
+    if (pts.some((v, i) => i > 0 && v > pts[i - 1])) achados.push({ tipo: 'placar fora de ordem', el: nome(lista), texto: pts.join(' > ') });
+  }
+  const corpo = document.body.innerText;
+  const zero = corpo.match(/faltam?\s+0\s+pts?[^\n]*/i);
+  if (zero) achados.push({ tipo: 'frase "faltam 0"', el: 'body', texto: amostra(zero[0]) });
+  // 8) fileira que rola para o lado sem esmaecido na borda
+  for (const el of document.querySelectorAll('.chips, .segmentado, .abas')) {
+    if (!visivel(el)) continue;
+    if (el.scrollWidth > el.clientWidth + 1 && !el.dataset.esmaece) achados.push({ tipo: 'fileira rola sem esmaecido', el: nome(el), texto: amostra(el.textContent) });
   }
   return achados;
 }
