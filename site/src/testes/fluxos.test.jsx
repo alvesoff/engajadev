@@ -506,3 +506,13 @@ describe('Menu de 5 itens e barra do celular (decisão 4)', () => {
     expect(links[0].getAttribute('href')).toBe('/premios');
   });
 });
+
+describe('Prêmios no celular volta à Carteira', () => {
+  it('Prêmios tem "Voltar à Carteira" no topo, só abaixo do desktop', async () => {
+    abrir('/premios');
+    const voltar = await screen.findByRole('link', { name: /voltar à carteira/i }, ESPERA);
+    expect(voltar.getAttribute('href')).toBe('/carteira');
+    expect(voltar.className).toMatch(/so-ate-desktop/);
+    expect(voltar.className).toMatch(/modelo__voltar/);
+  });
+});
