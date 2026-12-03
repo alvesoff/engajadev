@@ -312,6 +312,9 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .pilha > *, .linha > *, .modelo__grade > *, .modelo-passos__grade > * { min-width: 0; }
 /* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
 .topo__direita { min-width: 0; flex-shrink: 1; }
+/* Botão de ícone: quadrado e sem encolher, mesmo dentro de .linha (vem depois da regra geral de propósito) */
+.btn--icone { flex: none; width: var(--toque); height: var(--toque); min-width: var(--toque); }
+.btn--icone-g { width: var(--altura-primario); height: var(--altura-primario); min-width: var(--altura-primario); }
 .saldo-chip { min-width: 0; }
 .saldo-chip > span { flex: none; }
 .sino, .avatar-link { flex: none; }
