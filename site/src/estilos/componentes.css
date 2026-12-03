@@ -17,10 +17,12 @@
 .cresce { flex: 1; min-width: 0; }
 
 /* --- Tipografia: uma escala só --- */
-.frase-entrada { font-size: var(--t-entrada); font-weight: var(--p-entrada); line-height: var(--a-entrada); letter-spacing: var(--ls-entrada); color: var(--texto); }
+.frase-entrada { font-size: var(--t-entrada-coluna); font-weight: var(--p-entrada); line-height: var(--a-entrada); letter-spacing: var(--ls-entrada); color: var(--texto); }
 .titulo { font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
 .destaque { color: var(--azul-700); }
 .subtitulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); letter-spacing: var(--ls-leve); color: var(--texto); }
+.frase-entrada, .titulo, h1 { text-wrap: balance; } /* título de destaque: linhas equilibradas, sem palavra curta sozinha ("de") */
+.subtitulo, .apoio, .legenda, p { text-wrap: pretty; } /* texto e subtítulo: sem palavra órfã na última linha */
 .corpo { font-size: var(--t-corpo); font-weight: var(--p-corpo); line-height: var(--a-corpo); }
 .apoio { font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto-2); }
 .legenda { font-size: var(--t-legenda); font-weight: var(--p-legenda); line-height: var(--a-legenda); color: var(--texto-2); }

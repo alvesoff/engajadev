@@ -83,3 +83,15 @@ describe('Palavra nunca quebra no meio', () => {
     expect(tokens).toMatch(/--largura-indice:/);
   });
 });
+
+describe('Título de destaque equilibrado', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+  it('frase de entrada, título e h1 com text-wrap balance; texto corrido com pretty', () => {
+    expect(css).toMatch(/\.frase-entrada, \.titulo, h1 \{ text-wrap: balance; \}/);
+    expect(css).toMatch(/\.subtitulo, \.apoio, \.legenda, p \{ text-wrap: pretty; \}/);
+  });
+  it('a frase de entrada acompanha a largura da coluna e nunca passa de 52 px', () => {
+    expect(tokens).toMatch(/--t-entrada-coluna:\s*clamp\(40px, 19cqi, var\(--t-entrada\)\)/);
+    expect(css).toMatch(/\.frase-entrada \{ font-size: var\(--t-entrada-coluna\);/);
+  });
+});

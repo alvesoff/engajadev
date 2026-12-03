@@ -58,7 +58,7 @@
 .entrada__grade { position: relative; z-index: 1; display: grid; gap: var(--e-6); padding: 0 var(--e-4) var(--e-8); grid-template-columns: minmax(0, 1fr); flex: 1; }
 .entrada__painel { display: none; }
 .entrada__centro { order: 1; }
-.entrada__lateral { order: 2; }
+.entrada__lateral { order: 2; container-type: inline-size; }
 .entrada__rodape { position: relative; z-index: 1; padding: var(--e-4); text-align: center; }
 .card--vidro { background: var(--vidro-card); backdrop-filter: blur(var(--e-4)); box-shadow: var(--sombra-flutuante); }
 .form-entrada { display: flex; flex-direction: column; gap: var(--e-6); width: 100%; max-width: var(--largura-form); margin: 0 auto; }
@@ -264,6 +264,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-amostra { width: var(--e-12); height: var(--e-12); border-radius: var(--r-botao); border: var(--linha) solid var(--borda); flex: none; }
 .ds-degrade { height: var(--e-16); border-radius: var(--r-botao); display: flex; align-items: center; padding: 0 var(--e-4); }
 .ds-tabela { display: flex; flex-direction: column; }
+.ds-tabela__linha > [role="cell"] { container-type: inline-size; } /* amostra da frase de entrada mede a própria coluna, como na Login */
 .ds-tabela__linha { display: grid; gap: var(--e-3); grid-template-columns: minmax(0, 1fr); padding: var(--e-4) 0; border-top: var(--linha) solid var(--borda); }
 @media (--bp-medio) { .ds-tabela__linha { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; } }
 .ds-espacos { display: flex; flex-direction: column; gap: var(--e-2); }
