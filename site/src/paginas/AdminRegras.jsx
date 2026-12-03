@@ -77,29 +77,47 @@ function paraRascunho(regras) {
   return r;
 }
 
+// No resumo e na confirmação: só o nome do campo; a unidade vai junto do valor (20 → 25 por dia).
 const ROTULOS = {
-  ...Object.fromEntries(CAMPOS.map((c) => [chave(c), `${c.rotulo} (${c.unidade})`])),
-  'reset.diario': 'Reset diário',
+  ...Object.fromEntries(CAMPOS.map((c) => [chave(c), c.rotulo])),
+  'reset.diario': 'Limites do dia zeram às',
   'reset.semanalDia': 'Dia do reset semanal',
-  'reset.semanalHora': 'Hora do reset semanal',
+  'reset.semanalHora': 'Placar da semana zera às',
 };
+const UNIDADES = Object.fromEntries(CAMPOS.map((c) => [chave(c), c.unidade]));
+const comUnidade = (k, v) => (UNIDADES[k] ? `${v} ${UNIDADES[k]}` : v);
+
+function ListaMudancas({ chaves, base, rascunho }) {
+  return (
+    <ul className="lista-mudancas">
+      {chaves.map((k) => (
+        <li key={k}>
+          <span className="pessoa__nome">{ROTULOS[k]}</span>
+          <span className="mono legenda">
+            {base[k]} → {comUnidade(k, rascunho[k])}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function AdminRegras() {
   const { avisar } = useEstado();
   const [salvas, setSalvas] = useState(() => copiar(REGRAS));
   const [rascunho, setRascunho] = useState(() => paraRascunho(REGRAS));
-  const [erros, setErros] = useState({});
   const [confirmando, setConfirmando] = useState(false);
   const base = paraRascunho(salvas);
-  const mudancas = Object.keys(rascunho).filter((k) => rascunho[k] !== base[k]);
+  // A validação roda a cada tecla: valor inválido mostra o erro no campo, não entra no resumo e trava o Aplicar.
+  const erros = validar(rascunho);
+  const temErro = Object.keys(erros).length > 0;
+  const alteradas = Object.keys(rascunho).filter((k) => rascunho[k] !== base[k]);
+  const mudancas = alteradas.filter((k) => !erros[k]);
+  const podeAplicar = mudancas.length > 0 && !temErro;
   const mudar = (k) => (e) => setRascunho({ ...rascunho, [k]: e.target.value });
 
   const revisar = () => {
-    const n = validar(rascunho);
-    setErros(n);
-    const primeiro = Object.keys(n)[0];
-    if (primeiro) document.getElementById(`regra-${primeiro}`)?.focus();
-    else setConfirmando(true);
+    if (podeAplicar) setConfirmando(true);
   };
   const aplicar = () => {
     const novas = copiar(salvas);
@@ -111,10 +129,7 @@ export default function AdminRegras() {
     setConfirmando(false);
     avisar(`Regras aplicadas · ${mudancas.length} ${mudancas.length === 1 ? 'mudança' : 'mudanças'}`);
   };
-  const desfazer = () => {
-    setRascunho(base);
-    setErros({});
-  };
+  const desfazer = () => setRascunho(base);
 
   return (
     <div className="conteiner pagina">
@@ -123,7 +138,7 @@ export default function AdminRegras() {
         titulo="Regras do jogo"
         apoio="Pontos, limites, cooldown, Top geral e reset. Nada muda para a comunidade até você confirmar."
         acoes={
-          <Botao tipo="primario" icone="check" onClick={revisar} disabled={mudancas.length === 0}>
+          <Botao tipo="primario" icone="check" onClick={revisar} disabled={!podeAplicar}>
             Revisar e aplicar
           </Botao>
         }
@@ -176,15 +191,15 @@ export default function AdminRegras() {
               <Campo id="regra-reset.semanalHora" rotulo="Placar da semana zera às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.semanalHora']} onChange={mudar('reset.semanalHora')} erro={erros['reset.semanalHora']} />
             </div>
             <fieldset className="grupo">
-              <legend className="campo__rotulo">Dia do reset semanal</legend>
+              <legend className="grupo__titulo">Dia do reset semanal</legend>
               <Chips rotulo="Dia do reset semanal" opcoes={DIAS_SEMANA.map((d) => ({ valor: d, nome: d }))} valor={rascunho['reset.semanalDia']} onChange={(d) => setRascunho({ ...rascunho, 'reset.semanalDia': d })} />
             </fieldset>
           </section>
           <div className="acoes-form">
-            <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={mudancas.length === 0}>
+            <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
               Desfazer mudanças
             </Botao>
-            <Botao tipo="primario" type="submit" icone="check" disabled={mudancas.length === 0}>
+            <Botao tipo="primario" type="submit" icone="check" disabled={!podeAplicar}>
               Revisar e aplicar
             </Botao>
           </div>
@@ -195,18 +210,14 @@ export default function AdminRegras() {
               Mudanças não aplicadas
             </h2>
             {mudancas.length === 0 ? (
-              <p className="legenda">Nenhuma. Edite um valor para ver o resumo aqui.</p>
+              <p className="legenda">Nenhuma. Edite um valor válido para ver o resumo aqui.</p>
             ) : (
-              <ul className="lista-mudancas">
-                {mudancas.map((k) => (
-                  <li key={k}>
-                    <span className="pessoa__nome">{ROTULOS[k]}</span>
-                    <span className="mono legenda">
-                      {base[k]} → {rascunho[k]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
+            )}
+            {temErro && (
+              <p className="campo__ajuda campo__ajuda--erro">
+                {Object.keys(erros).length === 1 ? 'Um valor tem erro e' : `${Object.keys(erros).length} valores têm erro e`} não entra no resumo. Corrija para poder aplicar.
+              </p>
             )}
           </section>
           <Alerta tipo="info">Toda mudança vale a partir da confirmação e não mexe em pontos já ganhos.</Alerta>
@@ -218,16 +229,7 @@ export default function AdminRegras() {
             <p className="legenda">
               {mudancas.length} {mudancas.length === 1 ? 'mudança vale' : 'mudanças valem'} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
             </p>
-            <ul className="lista-mudancas">
-              {mudancas.map((k) => (
-                <li key={k}>
-                  <span className="pessoa__nome">{ROTULOS[k]}</span>
-                  <span className="mono legenda">
-                    {base[k]} → {rascunho[k]}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
             <div className="acoes-form">
               <Botao tipo="texto" onClick={() => setConfirmando(false)}>
                 Cancelar

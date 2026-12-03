@@ -73,14 +73,33 @@ describe('Admin de regras (provisório)', () => {
     expect(screen.getByRole('heading', { level: 1, name: /regras do jogo/i })).toBeTruthy();
     const comentar = screen.getByLabelText('Comentar um post');
     fireEvent.change(comentar, { target: { value: '99' } });
-    fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     expect(screen.getByText(/use um valor entre 0 e 50/i)).toBeTruthy();
+    // valor inválido: fora do resumo e Aplicar desativado
+    const resumo = screen.getByRole('heading', { name: /mudanças não aplicadas/i }).closest('section');
+    expect(within(resumo).queryByText(/99/)).toBeNull();
+    screen.getAllByRole('button', { name: /revisar e aplicar/i }).forEach((b) => expect(b.disabled).toBe(true));
+    fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.change(comentar, { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Curtidas por dia'), { target: { value: '25' } });
     fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     const dialogo = screen.getByRole('dialog', { name: /aplicar as novas regras/i });
+    // a unidade aparece uma vez, junto do valor
+    expect(within(dialogo).getByText('Curtidas por dia')).toBeTruthy();
+    expect(within(dialogo).getByText('20 → 25 por dia')).toBeTruthy();
+    expect(within(dialogo).queryByText(/\(por dia\)/)).toBeNull();
     fireEvent.click(within(dialogo).getByRole('button', { name: /aplicar regras/i }));
-    expect(await screen.findByText(/regras aplicadas · 1 mudança/i, {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText(/regras aplicadas · 2 mudanças/i, {}, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Cadastro · etapa 2 (provisória)', () => {
+  it('a stack só tem tecnologias: cargos não se repetem nela', () => {
+    abrir('/cadastro?etapa=2');
+    const cargos = screen.getAllByRole('group', { name: 'Cargo ou área' })[0];
+    const stack = screen.getByRole('group', { name: /sua stack principal/i });
+    const nomesCargo = within(cargos).getAllByRole('button').map((b) => b.textContent);
+    within(stack).getAllByRole('button').forEach((b) => expect(nomesCargo).not.toContain(b.textContent));
   });
 });
 

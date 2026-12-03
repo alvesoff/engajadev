@@ -349,3 +349,21 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
 .lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
+/* Vistoria da etapa 3 */
+/* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
+   e sem o recuo padrão do legend, para alinhar com os rótulos dos campos. */
+.grupo > legend { padding: 0; }
+.grupo__titulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); color: var(--texto); margin-bottom: var(--e-3); }
+/* A área de texto cresce com o texto: nenhuma linha aparece cortada. */
+.campo__caixa textarea { field-sizing: content; }
+/* Entrada (Login e Cadastro): o cartão e o texto da direita começam na mesma linha, no topo da grade. */
+@media (--bp-desktop) {
+  .entrada__grade { padding-top: var(--e-12); }
+  .entrada__centro, .entrada__lateral { align-self: start; }
+}
+/* Celular: no cadastro, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo. */
+@media (--bp-celular) {
+  .form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; }
+  .form-entrada .acoes-form .btn--primario { width: 100%; }
+  .form-entrada .acoes-form .btn--texto { align-self: center; }
+}
