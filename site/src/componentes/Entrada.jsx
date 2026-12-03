@@ -36,7 +36,7 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
         <div className="entrada__marca-celular">
           {a ? (
             <>
-              <Selo tipo="vidro">● COMUNIDADE DEV</Selo>
+              <Selo tipo="vidro">● Comunidade dev</Selo>
               <MarcaA compacta />
             </>
           ) : (
@@ -48,7 +48,7 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
       <div className="entrada__grade">
         <div className="entrada__painel">
           <div className="entrada__marca">
-            <Selo tipo="vidro">● COMUNIDADE DEV</Selo>
+            <Selo tipo="vidro">● Comunidade dev</Selo>
             {a ? <MarcaA /> : <MarcaGigante />}
           </div>
           {painel}
@@ -59,7 +59,7 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
         <aside className="entrada__lateral">{lateral}</aside>
       </div>
       <footer className="entrada__rodape rotulo rotulo--neutro">
-        iniciativa independente · comunidade AceleraDev
+        Iniciativa independente · comunidade AceleraDev
       </footer>
     </div>
   );

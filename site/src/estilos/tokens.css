@@ -87,16 +87,16 @@
   --t-subtitulo: 17px;  --p-subtitulo: 700; --a-subtitulo: 1.3;  /* títulos de card, de post, de item */
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
   --t-legenda: 14px;    --p-legenda: 400;   --a-legenda: 1.5;    /* ajudas e metadados */
-  --t-rotulo: 12px;     --p-rotulo: 600;    --a-rotulo: 1.4;     /* rótulo mono MAIÚSCULO ("COMUNIDADE ACELERADEV") */
+  --t-rotulo: 14px;     --p-rotulo: 600;    --a-rotulo: 1.4;     /* rótulo Barlow 14 semibold, caixa normal ("Comunidade AceleraDev"); mono só em número */
+  --t-sigla: 12px;     /* letra ou número dentro de bolinha de 20 a 32 px (logo da rede, passo, pódio, iniciais pequenas); não é texto corrido */
   --t-campo: 15px;      /* rótulo de campo ("E-mail") */
-  --t-botao-sec: 13px;  /* texto do botão secundário ("CRIAR CONTA") */
   --t-marca: clamp(56px, 34cqi, 112px); /* marca gigante (Login e Cadastro): acompanha a largura da coluna azul, para "Engaja" caber inteiro (1080, 1280, 1440) */
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
   --t-marca-compacta: 36px; /* Marca A no celular: menor e centralizada no topo da Login */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
   --ls-titulo: -0.03em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
-  --ls-rotulo: .16em; --ls-botao: .12em; --ls-mono: .08em;
+  --ls-mono: .08em; /* só em número mono; rótulo de texto não tem espaçamento extra */
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;

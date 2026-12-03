@@ -84,7 +84,7 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta cresce">
                   <span className="pessoa__nome">Engajador</span>
-                  <span className="rotulo rotulo--neutro">esta semana</span>
+                  <span className="rotulo rotulo--neutro">Esta semana</span>
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{engajador.lugar}º</span>
@@ -97,7 +97,7 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta cresce">
                   <span className="pessoa__nome">Criador</span>
-                  <span className="rotulo rotulo--neutro">esta semana</span>
+                  <span className="rotulo rotulo--neutro">Esta semana</span>
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{criador.lugar}º</span>
@@ -221,7 +221,7 @@ export default function Perfil() {
                       <Icone nome={c.feita ? c.icone : 'cadeado'} />
                     </span>
                     <span className="subtitulo">{c.nome}</span>
-                    <span className="rotulo rotulo--neutro">{c.feita ? 'conquistada' : 'bloqueada'}</span>
+                    <span className="rotulo rotulo--neutro">{c.feita ? 'Conquistada' : 'Bloqueada'}</span>
                   </li>
                 ))}
               </ul>
@@ -235,7 +235,7 @@ export default function Perfil() {
                   <Icone nome="link" /> <span className="cresce">Postou “{POSTS.find((x) => x.autor === p.usuario)?.titulo || 'Filas no Node sem dor de cabeça'}”</span> <span className="selo selo--pts">+10</span>
                 </li>
                 <li>
-                  <Icone nome="coroa" /> <span className="cresce">Entrou no pódio da semana</span> <span className="selo selo--info">conquista</span>
+                  <Icone nome="coroa" /> <span className="cresce">Entrou no pódio da semana</span> <span className="selo selo--info">Conquista</span>
                 </li>
                 <li>
                   <Icone nome="coracao" /> <span className="cresce">Curtiu “7 atalhos do VS Code que uso todo dia”</span> <span className="selo selo--pts">+1</span>

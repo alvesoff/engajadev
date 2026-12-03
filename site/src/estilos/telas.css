@@ -159,7 +159,7 @@
   .modelo--feed .lista-feed { margin-inline: calc(var(--e-4) * -1); border-radius: 0; border-inline: 0; box-shadow: none; }
   .lista-feed__dia { padding-inline: var(--e-4); }
   .linha-post { margin-inline: var(--e-4); grid-template-columns: var(--av-p) minmax(0, 1fr); column-gap: var(--e-3); }
-  .linha-post .avatar { --tam: var(--av-p); font-size: var(--t-rotulo); }
+  .linha-post .avatar { --tam: var(--av-p); font-size: var(--t-sigla); }
 }
 /* Lateral: "Mais comentados hoje" */
 .mais-comentados__lista { display: flex; flex-direction: column; margin-top: var(--e-2); }
@@ -184,7 +184,7 @@
 .passos__item { display: flex; align-items: center; gap: var(--e-2); padding-top: var(--e-3); border-top: var(--barra) solid var(--superficie-2); color: var(--texto-2); font-weight: var(--p-semi); min-width: 0; }
 .passos__item--atual { border-top-color: var(--azul-700); color: var(--azul-700); font-weight: var(--p-forte); }
 .passos__item--feito { border-top-color: var(--sucesso); color: var(--sucesso); }
-.passos__numero { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; flex: none; background: var(--superficie-2); font-size: var(--t-rotulo); }
+.passos__numero { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; flex: none; background: var(--superficie-2); font-size: var(--t-sigla); }
 .passos__item--atual .passos__numero { background: var(--azul-700); color: var(--branco); }
 .passos__item--feito .passos__numero { background: var(--sucesso); color: var(--branco); }
 .passos__texto { display: flex; flex-direction: column; min-width: 0; }
@@ -249,7 +249,7 @@
 .podio__lugar .mono { color: var(--azul-100); }
 .podio__coroa { color: var(--ciano-400); }
 .podio__avatar { position: relative; margin-bottom: var(--e-1); }
-.podio__num { position: absolute; right: calc(var(--e-2) * -1); top: calc(var(--e-2) * -1); width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; background: var(--ciano-400); color: var(--azul-950); font-size: var(--t-rotulo); font-weight: var(--p-extra); border: var(--linha-forte) solid var(--azul-950); box-sizing: content-box; }
+.podio__num { position: absolute; right: calc(var(--e-2) * -1); top: calc(var(--e-2) * -1); width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; background: var(--ciano-400); color: var(--azul-950); font-size: var(--t-sigla); font-weight: var(--p-extra); border: var(--linha-forte) solid var(--azul-950); box-sizing: content-box; }
 .podio__degrau { width: 100%; margin-top: var(--e-2); display: grid; place-items: center; border-radius: var(--r-botao) var(--r-botao) 0 0; background: var(--vidro-forte); border: var(--linha) solid var(--vidro-borda); border-bottom: 0; color: var(--branco); font-size: var(--t-titulo); font-weight: var(--p-titulo); }
 .podio__lugar--1 .podio__degrau { height: var(--degrau-1); }
 .podio__lugar--2 .podio__degrau { height: var(--degrau-2); }
