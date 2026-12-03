@@ -142,3 +142,21 @@ describe('Coluna lateral sempre à direita', () => {
     expect(css).not.toMatch(/modelo__grade--esquerda/);
   });
 });
+
+describe('Vistoria do lote', () => {
+  const ler = async (arq) => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    return fs.readFileSync(path.resolve(__dirname, arq), 'utf8');
+  };
+
+  it('Perfil: os 4 números ficam numa linha embaixo da bio a partir de 768, sem coluna em pé ao lado', async () => {
+    const { container } = abrir('/u/biaramos');
+    const bloco = container.querySelector('.perfil__bio-numeros');
+    expect(bloco.firstElementChild.classList.contains('apoio')).toBe(true);
+    expect(bloco.lastElementChild.querySelectorAll(':scope > div')).toHaveLength(4);
+    const css = await ler('../estilos/telas.css');
+    expect(css).toMatch(/@media \(--bp-medio\) \{ \.numeros \{ grid-template-columns: repeat\(4, var\(--largura-numero\)\); justify-content: start; \} \}/);
+    expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
+  });
+});
