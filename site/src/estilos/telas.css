@@ -408,3 +408,12 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .barra-premios { flex-direction: column; align-items: stretch; }
   .barra-premios .chips { flex-wrap: nowrap; min-width: 0; }
 }
+
+/* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */
+.ds-indice { gap: var(--e-3); }
+.ds-indice__lista { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--e-6); }
+.ds-indice__link { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); border-bottom: var(--linha) solid var(--borda); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
+.ds-indice__link:hover { color: var(--azul-700); }
+.ds-indice__num { min-width: var(--e-8); }
+@media (--bp-tablet) { .ds-indice__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (--bp-desktop) { .ds-indice__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
