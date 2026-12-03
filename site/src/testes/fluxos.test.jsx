@@ -557,3 +557,28 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(await screen.findByLabelText(/bônus do 1º post da conta/i, {}, ESPERA)).toBeTruthy();
   });
 });
+
+describe('Gaveta leve (decisão 6)', () => {
+  it('a gaveta tem uma coluna só: post, ações e comentários, sem pontos nem limites', async () => {
+    abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    expect(gaveta.className).toMatch(/gaveta--leve/);
+    expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
+    expect(within(gaveta).getByRole('button', { name: /^curtir,/i })).toBeTruthy();
+    expect(within(gaveta).getByRole('heading', { name: /comentários/i })).toBeTruthy();
+    expect(within(gaveta).queryByText(/pontos deste post/i)).toBeNull();
+    expect(within(gaveta).queryByText(/seus limites|limites de hoje/i)).toBeNull();
+    expect(gaveta.querySelector('aside')).toBeNull();
+  });
+
+  it('a página inteira mantém a lateral com Pontos deste post', async () => {
+    abrir('/p/build-monorepo');
+    expect(await screen.findByText(/pontos deste post/i, {}, ESPERA)).toBeTruthy();
+  });
+
+  it('a largura da gaveta leve é 640 px', () => {
+    const tokens = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--largura-gaveta-leve: 640px;/);
+    expect(tokens).not.toMatch(/--largura-gaveta-larga|--largura-gaveta-lateral/);
+  });
+});

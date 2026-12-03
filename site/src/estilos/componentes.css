@@ -284,8 +284,8 @@
 .campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }
 
 /* --- Gaveta larga (post sobre o feed) e folha do celular --- */
-.gaveta--larga { width: min(100%, var(--largura-gaveta-larga)); }
-.gaveta--larga .gaveta__corpo { padding: 0; display: flex; flex-direction: column; }
+.gaveta--leve { width: min(100%, var(--largura-gaveta-leve)); }
+.gaveta--leve .gaveta__corpo { padding: 0; display: flex; flex-direction: column; }
 @media (--bp-celular) {
   .gaveta--folha { top: auto; height: var(--altura-folha); border-radius: var(--r-card) var(--r-card) 0 0; animation: subir var(--medio) ease-out; }
   .gaveta--folha::before { content: ""; align-self: center; width: var(--puxador); height: var(--e-1); margin-top: var(--e-2); border-radius: var(--r-total); background: var(--borda-campo); }

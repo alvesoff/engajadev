@@ -7,7 +7,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
-import { LinhaPost, CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje, nomeDaRede } from '../componentes/Post.jsx';
+import { LinhaPost, CabecaPost, Comentarios, nomeDaRede } from '../componentes/Post.jsx';
 import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
@@ -102,7 +102,7 @@ function GavetaPost({ id, onFechar, focar }) {
     <Gaveta
       titulo={`Post: ${p.titulo}`}
       onFechar={onFechar}
-      classe="gaveta--larga gaveta--folha"
+      classe="gaveta--leve gaveta--folha"
       cabeca={
         <>
           <span className="rotulo cresce">Post · {rede}</span>
@@ -112,19 +112,11 @@ function GavetaPost({ id, onFechar, focar }) {
         </>
       }
     >
+      {/* Decisão 6 da Gabriela: gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
+          Pontos deste post, quem postou e limites ficam na lateral da página inteira. */}
       <div className="detalhe-gaveta">
-        <div className="detalhe-gaveta__principal">
-          <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
-          <div className="detalhe-gaveta__compacto">
-            <PontosPost post={p} />
-          </div>
-          <Comentarios post={p} focar={focar} modo="gaveta" />
-        </div>
-        <aside className="detalhe-gaveta__lateral" aria-label="Pontos, autor e limites">
-          <PontosPost post={p} />
-          <QuemPostou post={p} />
-          <LimitesHoje />
-        </aside>
+        <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
+        <Comentarios post={p} focar={focar} modo="gaveta" />
       </div>
     </Gaveta>
   );
