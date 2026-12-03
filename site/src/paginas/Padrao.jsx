@@ -6,7 +6,7 @@ import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante,
 } from '../componentes/ui.jsx';
-import { PESSOAS, EU, TABELA_REGRAS } from '../dados.js';
+import { PESSOAS, EU, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
@@ -103,6 +103,7 @@ const REGRAS = [
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
   'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
+  `Campos do post com um limite só (REGRAS.post em dados.js): título até ${LIMITE_TITULO} e descrição até ${LIMITE_DESCRICAO} caracteres, com o mesmo contador (0/${LIMITE_TITULO}, 0/${LIMITE_DESCRICAO}) no Postar link e no Cadastro; o Admin edita os dois.`,
   'Bônus de +10 só no 1º post da conta (o Cadastro mostra +20: +10 do post e +10 de bônus). Não existe bônus do 1º post do dia.',
   'Como ganhar pontos é a tabela inteira (curtir, comentar, postar e o bônus) e fica só na Carteira.',
   'Topo do app: só o saldo ("Saldo 980", abre a Carteira). A posição (3º) aparece só no Placar; nada de cartão de pontos no Feed.',
@@ -178,7 +179,7 @@ const AJUSTES = [
   ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: dentro do pódio no desktop, fora e em largura total no celular. "Zera em 9h 32min" só no celular; no desktop o card "A semana zera em" com "Hoje, domingo · zera à meia-noite (Brasília)" e "Top geral não zera.". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". Números 2 e 3 do pódio em azul-300 e coral. Pontos lidos de uma fonte única de dados.'],
   ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário de contorno; o primário é "Confirmar resgate" no modal (Cancelar = texto). Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48. Bloco "Como ganhar pontos" com as 3 ações.'],
   ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
-  ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, descrição curta com contador (avisa quando passa de 160), prévia do cartão do feed, selo "+20 pts" (+10 do post e +10 de bônus do 1º post da conta), Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
+  ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, título e descrição curta com o mesmo contador do Postar (0/80 e 0/140), prévia do cartão do feed, selo "+20 pts" (+10 do post e +10 de bônus do 1º post da conta), Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
   ['Admin de regras (provisório)', 'Tela nova em /admin/regras (aberta pelo endereço, só para o time; saiu o link "Regras (admin)" do rodapé), marcada "provisório". Cards de pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir, hora 00:00). Resumo das mudanças ao lado; "Revisar e aplicar" (primário) abre a confirmação com o antes → depois; "Desfazer" é botão de texto. Os valores vêm de REGRAS em dados.js, a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
 ];
 
@@ -412,7 +413,7 @@ export default function Padrao() {
           </div>
           <Campo rotulo="E-mail · erro" icone="email" defaultValue="ana@" erro="Digite um e-mail válido, como voce@exemplo.com." />
           <Campo rotulo="Link · certo" icone="link" defaultValue="linkedin.com/posts/ana" ok ajuda="LinkedIn reconhecido · link público." />
-          <Campo rotulo="Descrição · com contador" multilinha contador="0/140" placeholder="Uma frase curta" />
+          <Campo rotulo="Descrição · com contador" multilinha contador={`0/${LIMITE_DESCRICAO}`} placeholder="Uma frase curta" />
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
               <label className="caixa-marcar__alvo">

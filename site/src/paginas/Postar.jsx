@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio } from '../componentes/ui.jsx';
-import { PLATAFORMAS, EU, REGRAS, TABELA_REGRAS } from '../dados.js';
+import { PLATAFORMAS, EU, REGRAS, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { LinhaPost } from '../componentes/Post.jsx';
@@ -173,8 +173,8 @@ export default function Postar() {
                   )
                 }
               />
-              <Campo rotulo="Título" contador={`${titulo.length}/80`} maxLength={80} placeholder="Preenchido ao colar o link" value={titulo} onChange={(e) => setTitulo(e.target.value)} disabled={passo === 0} erro={passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : ''} />
-              <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/140`} maxLength={140} placeholder="Preenchido ao colar o link" value={resumo} onChange={(e) => setResumo(e.target.value)} disabled={passo === 0} />
+              <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Preenchido ao colar o link" value={titulo} onChange={(e) => setTitulo(e.target.value)} disabled={passo === 0} erro={passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : ''} />
+              <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Preenchido ao colar o link" value={resumo} onChange={(e) => setResumo(e.target.value)} disabled={passo === 0} />
               {passo === 2 && (
                 <Alerta tipo="info">
                   Ao publicar, o post fica visível para toda a comunidade. Você pode editar o título e a descrição depois.

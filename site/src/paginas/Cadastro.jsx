@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Chips } from '../componentes/ui.jsx';
-import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, PONTOS_PRIMEIRO_POST, EU } from '../dados.js';
+import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_TITULO, LIMITE_DESCRICAO, REGRAS, PONTOS_PRIMEIRO_POST, EU } from '../dados.js';
 import { reconhecerLink, Previa } from './Postar.jsx';
 import { useEstado } from '../estado.jsx';
 
@@ -230,6 +230,7 @@ function EtapaPost({ dados, voltar, concluir }) {
     const n = {};
     if (!rede) n.link = 'Link inválido. Use um link público do LinkedIn, Instagram, Dev.to ou X.';
     if (post.titulo.trim().length < 5) n.titulo = 'Dê um título com pelo menos 5 letras.';
+    if (post.titulo.length > LIMITE_TITULO) n.titulo = `O título passou de ${LIMITE_TITULO} caracteres. Corte ${post.titulo.length - LIMITE_TITULO}.`;
     if (post.descricao.length > LIMITE_DESCRICAO) n.descricao = `A descrição passou de ${LIMITE_DESCRICAO} caracteres. Corte ${post.descricao.length - LIMITE_DESCRICAO}.`;
     setErros(n);
     const primeiro = Object.keys(n)[0];
@@ -255,7 +256,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         ok={!!rede}
         ajuda={rede ? `${rede.nome} reconhecido · link público.` : 'Vale post público do LinkedIn, Instagram, Dev.to ou X.'}
       />
-      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} erro={erros.titulo} />
+      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} erro={erros.titulo} contador={`${post.titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} />
       <Campo
         id="cad-post-descricao"
         rotulo="Descrição curta"
@@ -265,6 +266,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         onChange={mudar('descricao')}
         erro={erros.descricao}
         contador={`${post.descricao.length}/${LIMITE_DESCRICAO}`}
+        maxLength={LIMITE_DESCRICAO}
       />
       <div className="pilha pilha--p">
         <span className="rotulo rotulo--neutro">Prévia no feed</span>
