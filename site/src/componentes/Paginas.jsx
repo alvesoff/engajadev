@@ -59,11 +59,11 @@ function Cabeca({ rotulo, titulo, apoio, acoes }) {
 
 // b) Lista com coluna lateral. "topo" = faixa que fica antes do contêiner (a faixa azul do Feed traz o próprio título).
 // "barra" = filtros e ações logo abaixo do título, na largura toda.
-export function PaginaLista({ topo, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
+export function PaginaLista({ classe = '', topo, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
   return (
     <>
       {topo}
-      <div className="conteiner pagina modelo modelo--lista">
+      <div className={`conteiner pagina modelo modelo--lista ${classe}`.trim()}>
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
         {antes}
         {barra}

@@ -388,3 +388,54 @@ describe('Contraste e alvos de toque', () => {
     expect(css).toMatch(/\.subtitulo:has\(> \.card-post__link\) \{ position: relative; \}/);
   });
 });
+
+describe('Feed · Layout 1 · Lista densa', () => {
+  it('uma folha só, agrupada por dia, com Hoje primeiro e o pulso só no grupo de hoje', async () => {
+    const { container } = abrir('/feed');
+    await screen.findAllByRole('article', {}, ESPERA);
+    expect(container.querySelectorAll('.lista-feed').length).toBe(1);
+    const dias = [...container.querySelectorAll('.lista-feed__nome-dia')].map((h) => h.textContent);
+    expect(dias[0]).toBe('Hoje · domingo, 6 de dezembro');
+    expect(dias[1]).toBe('Ontem · sábado, 5 de dezembro');
+    expect(container.querySelectorAll('.lista-feed__pulso').length).toBe(1);
+    expect(container.querySelectorAll('.grade-posts, .card-post').length).toBe(0);
+  });
+
+  it('sem selo de pontos nos botões, sem "vale até" e sem cartão de pontos no Feed', async () => {
+    const { container } = abrir('/feed');
+    await screen.findAllByRole('article', {}, ESPERA);
+    expect(container.querySelectorAll('.acao-pts .selo, .btn .selo').length).toBe(0);
+    expect(screen.queryByText(/vale até/i)).toBeNull();
+    expect(screen.queryByText(/sua semana/i)).toBeNull();
+    expect(screen.queryByText(/top da semana/i)).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Mais comentados hoje' })).toBeTruthy();
+  });
+
+  it('cada linha tem autor, rede e hora, o título leva à gaveta e o botão abre o post original', async () => {
+    abrir('/feed');
+    const linhas = await screen.findAllByRole('article', {}, ESPERA);
+    const primeira = linhas[0];
+    expect(within(primeira).getByText('Bia Ramos')).toBeTruthy();
+    expect(within(primeira).getByText('LinkedIn · há 2 h')).toBeTruthy();
+    expect(within(primeira).getByRole('link', { name: /como cortei 40%/i }).getAttribute('href')).toBe('/feed/p/build-monorepo');
+    expect(within(primeira).getByRole('link', { name: /abrir o post no linkedin/i }).getAttribute('target')).toBe('_blank');
+  });
+
+  it('filtro sem posts mostra o vazio da rede com "Ver todas as redes", que volta para Todas', async () => {
+    abrir('/feed?estado=vazio');
+    expect(await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'X' }));
+    expect(screen.getByText('Ninguém postou do X esta semana')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /ver todas as redes/i }));
+    expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('a prévia do Postar link é a mesma linha do feed, sem nada clicável', async () => {
+    const { container } = abrir('/postar');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    await screen.findByDisplayValue(/filas no node/i, {}, ESPERA);
+    const previa = container.querySelector('.previa');
+    expect(previa.querySelector('.linha-post')).toBeTruthy();
+    expect(previa.querySelectorAll('a, button').length).toBe(0);
+  });
+});

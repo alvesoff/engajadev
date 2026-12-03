@@ -189,30 +189,31 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 }
 
 /* ---------- Ações de pontos ---------- */
-export function AcaoCurtir({ total, curtido, onClick, espera }) {
+// Ações do post: ícone + número, sem selo de pontos (decisão da Gabriela: nada de +1/+3 nos botões).
+// quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
+export function AcaoCurtir({ total, curtido, onClick, espera, quieta = false }) {
+  const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className="acao-pts" aria-disabled="true" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
+      <span className={classe} aria-disabled="true" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
         <Icone nome="relogio" />
         <span aria-hidden="true">{espera} s</span>
       </span>
     );
   }
   return (
-    <button type="button" className="acao-pts" aria-pressed={curtido} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}, vale 1 ponto`}>
+    <button type="button" className={classe} aria-pressed={curtido} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="coracao" />
       <span className="num">{formatar(total)}</span>
-      <Pontos valor={1} />
     </button>
   );
 }
 
-export function AcaoComentar({ total, onClick }) {
+export function AcaoComentar({ total, onClick, quieta = false }) {
   return (
-    <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}, vale 3 pontos`}>
+    <button type="button" className={`acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim()} onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}`}>
       <Icone nome="comentario" />
       <span>{formatar(total)}</span>
-      <Pontos valor={3} />
     </button>
   );
 }

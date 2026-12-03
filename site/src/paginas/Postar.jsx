@@ -1,10 +1,11 @@
 // Postar link: visual do layout 1 + fluxo em passos do layout 2 (Colar, Conferir, Publicar) com prévia ao lado.
 import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Plataforma, Alerta, Selo, Avatar, Vazio } from '../componentes/ui.jsx';
+import { Botao, Campo, Alerta, Selo, Vazio } from '../componentes/ui.jsx';
 import { PLATAFORMAS, EU } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
+import { LinhaPost } from '../componentes/Post.jsx';
 
 export function reconhecerLink(texto) {
   const t = (texto || '').trim().toLowerCase();
@@ -39,36 +40,12 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
   if (!rede) {
     return <Vazio icone="olho" titulo="A prévia do card aparece aqui" texto="Cole um link público para ver como ele fica no feed." />;
   }
+  // A prévia é a própria linha do feed (Layout 1 · Lista densa), sem nada clicável.
+  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || 'A descrição curta aparece aqui.' };
   return (
-    <article className="card previa" aria-label="Prévia do post no feed">
-      <div className="linha entre">
-        <span className="pessoa">
-          <Avatar pessoa={{ ...autor, eu: true }} />
-          <span className="pilha pilha--junta">
-            <span className="pessoa__nome nome-pessoa" title={autor.nome}>
-              {autor.nome}
-            </span>
-            <span className="pessoa__meta">@{autor.usuario} · agora</span>
-          </span>
-        </span>
-        <Plataforma id={rede.id} />
-      </div>
-      <h3 className="subtitulo">{titulo || 'Título do seu post'}</h3>
-      <p className="legenda">{resumo || 'A descrição curta aparece aqui.'}</p>
-      <div className="linha entre card-post__pe">
-        <span className="linha linha--p">
-          <span className="acao-pts" aria-hidden="true">
-            <Icone nome="coracao" /> 0 <span className="selo selo--pts">+1</span>
-          </span>
-          <span className="acao-pts" aria-hidden="true">
-            <Icone nome="comentario" /> 0 <span className="selo selo--pts">+3</span>
-          </span>
-        </span>
-        <span className="btn btn--texto">
-          Abrir post <Icone nome="externo" />
-        </span>
-      </div>
-    </article>
+    <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
+      <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
+    </div>
   );
 }
 

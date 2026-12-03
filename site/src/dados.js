@@ -286,3 +286,43 @@ export function frasePlacar(lista) {
     max: acima.pts + 1,
   };
 }
+
+// Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
+// contada do mesmo AGORA dos exemplos. Texto que não dá para ler vai para o fim da lista.
+export function idadeMin(quando) {
+  const t = String(quando).toLowerCase();
+  if (t === 'agora') return 0;
+  if (t === 'ontem') return 24 * 60;
+  const m = t.match(/há ([0-9]+) (min|h|dia|dias|semana|semanas)\b/);
+  if (!m) return Number.MAX_SAFE_INTEGER;
+  return { min: 1, h: 60, dia: 1440, dias: 1440, semana: 10080, semanas: 10080 }[m[2]] * Number(m[1]);
+}
+
+const NOMES_DIA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const doisDigitos = (n) => String(n).padStart(2, '0');
+
+// Dia do post para o grupo da lista: "Hoje · domingo, 6 de dezembro", "Ontem · sábado, 5 de dezembro" ou "Quinta-feira, 3 de dezembro".
+export function diaDoPost(quando) {
+  const momento = new Date(AGORA.getTime() - idadeMin(quando) * 60000);
+  const dia = new Date(momento.getFullYear(), momento.getMonth(), momento.getDate());
+  const hoje = new Date(AGORA.getFullYear(), AGORA.getMonth(), AGORA.getDate());
+  const atras = Math.round((hoje - dia) / 86400000);
+  const data = `${NOMES_DIA[dia.getDay()]}, ${dia.getDate()} de ${MESES_LONGOS[dia.getMonth()]}`;
+  const nome = atras === 0 ? `Hoje · ${data}` : atras === 1 ? `Ontem · ${data}` : data.charAt(0).toUpperCase() + data.slice(1);
+  // hora na linha do post: hoje fica "há 2 h"; dias anteriores mostram a hora ("21:40"), porque o dia já está no grupo
+  const hora = atras === 0 ? quando : `${doisDigitos(momento.getHours())}:${doisDigitos(momento.getMinutes())}`;
+  return { chave: `${dia.getFullYear()}-${dia.getMonth()}-${dia.getDate()}`, nome, hoje: atras === 0, hora };
+}
+
+// Agrupa posts (já em ordem do mais novo para o mais antigo) por dia, na ordem em que aparecem.
+export function agruparPorDia(posts) {
+  const grupos = [];
+  for (const p of posts) {
+    const d = diaDoPost(p.quando);
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.chave === d.chave) ultimo.posts.push(p);
+    else grupos.push({ ...d, posts: [p] });
+  }
+  return grupos;
+}

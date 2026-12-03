@@ -14,6 +14,7 @@ const CAMINHOS = {
   enviar: 'M21 3 3 10.5l7 2.5 2.5 7zM10 13l11-10',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   direita: 'M5 12h14M13 6l6 6-6 6',
+  baixo: 'M6 9l6 6 6-6',
   esquerda: 'M19 12H5M11 6l-6 6 6 6',
   fechar: 'M6 6l12 12M18 6 6 18',
   expandir: 'M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7',
