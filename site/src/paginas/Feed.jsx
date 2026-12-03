@@ -182,7 +182,7 @@ export default function Feed() {
         <Vazio
           icone="feed"
           titulo="Nenhum post por aqui ainda"
-          texto="Quando alguém postar um link nesta rede, ele aparece aqui. Que tal ser a primeira pessoa?"
+          texto={filtro === 'todas' ? 'Quando alguém postar um link, ele aparece aqui. Que tal ser a primeira pessoa?' : `Quando alguém postar um link do ${FILTROS.find((f) => f.valor === filtro).nome}, ele aparece aqui. Que tal ser a primeira pessoa?`}
           acao={
             <Botao tipo="primario" icone="link" para="/postar">
               Postar link

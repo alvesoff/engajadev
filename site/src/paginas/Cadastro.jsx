@@ -53,8 +53,10 @@ function EtapaConta({ dados, setDados, avancar }) {
     const n = {};
     if (dados.nome.trim().length < 2) n.nome = 'Conte como quer ser chamada ou chamado.';
     if (!EMAIL_OK.test(dados.email)) n.email = 'Digite um e-mail válido, como voce@exemplo.com.';
-    if (!req.every((r) => r.ok)) n.senha = 'A senha precisa de 8 caracteres, uma letra e um número.';
-    if (dados.confirmar !== dados.senha || !dados.confirmar) n.confirmar = 'As duas senhas precisam ser iguais.';
+    // sem frase: o que falta já aparece nos requisitos logo abaixo, que ficam em vermelho
+    if (!req.every((r) => r.ok)) n.senha = true;
+    if (!dados.confirmar) n.confirmar = 'Repita a senha.';
+    else if (dados.confirmar !== dados.senha) n.confirmar = 'As duas senhas precisam ser iguais.';
     if (!dados.termos) n.termos = 'Para criar a conta, aceite os termos.';
     setErros(n);
     const primeiro = Object.keys(n)[0];
@@ -76,15 +78,16 @@ function EtapaConta({ dados, setDados, avancar }) {
           value={dados.senha}
           onChange={mudar('senha')}
           erro={erros.senha}
+          aria-describedby="cad-senha-requisitos"
           acao={
             <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
               {ver ? 'Ocultar' : 'Mostrar'}
             </button>
           }
         />
-        <ul className="requisitos" aria-label="Requisitos da senha">
+        <ul className="requisitos" id="cad-senha-requisitos" aria-label="Requisitos da senha">
           {req.map((r) => (
-            <li key={r.nome} data-ok={r.ok}>
+            <li key={r.nome} data-ok={r.ok} data-erro={erros.senha && !r.ok ? true : undefined}>
               <Icone nome={r.ok ? 'check' : 'info'} classe="ic--p" />
               {r.nome}
               <span className="sr-only">{r.ok ? ' (ok)' : ' (falta)'}</span>
