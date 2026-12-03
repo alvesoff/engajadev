@@ -169,4 +169,11 @@ describe('Vistoria do lote', () => {
     expect(css).toMatch(/\.barra-premios \{ flex-direction: column; align-items: stretch; \}/);
     expect(css).toMatch(/\.barra-premios \.chips \{ flex-wrap: nowrap; min-width: 0; \}/);
   });
+
+  it.each([1, 2, 3])('Cadastro passo %i: nada acima do título repete o passo', (etapa) => {
+    const { container } = abrir(`/cadastro?etapa=${etapa}`);
+    const titulo = container.querySelector('#titulo-cadastro');
+    expect(titulo.previousElementSibling).toBeNull();
+    expect(container.querySelector('.form-entrada').textContent.match(/Passo [0-9] de 3/g)).toHaveLength(1);
+  });
 });
