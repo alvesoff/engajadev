@@ -1,16 +1,16 @@
 // Cadastro final: 3 etapas (Sua conta, Seu perfil dev, Primeiro post +10 pts), sem terminal.
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Entrada from '../componentes/Entrada.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Selo, Plataforma, Alerta, Avatar } from '../componentes/ui.jsx';
-import { STACKS } from '../dados.js';
-import { reconhecerLink } from './Postar.jsx';
+import { Botao, Campo, Selo, Avatar, Chips, Provisorio } from '../componentes/ui.jsx';
+import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, EU } from '../dados.js';
+import { reconhecerLink, Previa } from './Postar.jsx';
 import { useEstado } from '../estado.jsx';
 
 const ETAPAS = [
   { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
-  { nome: 'Seu perfil dev', texto: 'Stack, GitHub e uma frase sobre você. Dá para fazer depois.' },
+  { nome: 'Seu perfil dev', texto: '@usuario, área, stack e redes. Dá para fazer depois.' },
   { nome: 'Primeiro post', texto: 'Compartilhe um link e ganhe +10 pts.' },
 ];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -124,28 +124,67 @@ function EtapaConta({ dados, setDados, avancar }) {
   );
 }
 
+const USUARIO_OK = /^[a-z0-9._]{3,20}$/;
+
+// Aceita só o nome (anasouza) ou o link completo da própria rede (linkedin.com/in/anasouza).
+function linkDeRedeOk(rede, valor) {
+  const v = valor.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '');
+  if (!v) return true;
+  if (/^[a-z0-9._-]{2,40}$/.test(v)) return true;
+  return v.startsWith(rede.prefixo) && v.length > rede.prefixo.length;
+}
+
+function iniciaisDe(nome) {
+  return nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || 'VC';
+}
+
 function EtapaPerfil({ dados, setDados, avancar, voltar }) {
+  const [erros, setErros] = useState({});
+  const mudar = (campo) => (e) => setDados({ ...dados, [campo]: e.target.value });
+  const mudarRede = (id) => (e) => setDados({ ...dados, redes: { ...dados.redes, [id]: e.target.value } });
   const alternar = (s) => setDados({ ...dados, stack: dados.stack.includes(s) ? dados.stack.filter((x) => x !== s) : [...dados.stack, s] });
-  const iniciais = dados.nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || 'VC';
+  const enviar = (e) => {
+    e.preventDefault();
+    const n = {};
+    const u = dados.usuario.trim().replace(/^@/, '').toLowerCase();
+    if (!USUARIO_OK.test(u)) n.usuario = 'Use de 3 a 20 letras minúsculas, números, ponto ou _.';
+    else if (USUARIOS_EM_USO.includes(u)) n.usuario = `@${u} já está em uso. Tente outro, como @${u}.dev.`;
+    REDES_PERFIL.forEach((r) => {
+      if (!linkDeRedeOk(r, dados.redes[r.id] || '')) n[`rede-${r.id}`] = `Link do ${r.rotulo} inválido. Use ${r.prefixo}seu-usuario ou só o usuário.`;
+    });
+    setErros(n);
+    const primeiro = Object.keys(n)[0];
+    if (primeiro) document.getElementById(`cad-${primeiro}`)?.focus();
+    else avancar();
+  };
   return (
-    <form
-      className="pilha pilha--g"
-      onSubmit={(e) => {
-        e.preventDefault();
-        avancar();
-      }}
-    >
+    <form className="pilha pilha--g" onSubmit={enviar} noValidate>
       <div className="linha">
-        <Avatar pessoa={{ iniciais, eu: true }} tamanho="g" />
+        <Avatar pessoa={{ iniciais: iniciaisDe(dados.nome), eu: true }} tamanho="g" />
         <div className="pilha pilha--p cresce">
           <p className="subtitulo">{dados.nome || 'Seu nome'}</p>
           <p className="legenda">A foto pode vir depois. Até lá, usamos suas iniciais.</p>
         </div>
       </div>
+      <Campo
+        id="cad-usuario"
+        rotulo="Seu @usuario"
+        icone="perfil"
+        autoComplete="username"
+        placeholder="anasouza"
+        value={dados.usuario}
+        onChange={mudar('usuario')}
+        erro={erros.usuario}
+        ajuda="Aparece no seu perfil público e nos comentários."
+      />
       <fieldset className="grupo">
-        <legend className="campo__rotulo">Sua stack</legend>
+        <legend className="campo__rotulo">Cargo ou área</legend>
+        <Chips rotulo="Cargo ou área" opcoes={CARGOS.map((c) => ({ valor: c, nome: c }))} valor={dados.cargo} onChange={(c) => setDados({ ...dados, cargo: c })} />
+      </fieldset>
+      <fieldset className="grupo">
+        <legend className="campo__rotulo">Sua stack principal</legend>
         <p className="legenda">Escolha até 5. Ajuda a montar o seu feed.</p>
-        <div className="linha linha--p">
+        <div className="chips">
           {STACKS.map((s) => (
             <button key={s} type="button" className="chip" aria-pressed={dados.stack.includes(s)} onClick={() => alternar(s)} disabled={!dados.stack.includes(s) && dados.stack.length >= 5}>
               {s}
@@ -153,8 +192,23 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
           ))}
         </div>
       </fieldset>
-      <Campo rotulo="Usuário do GitHub" icone="github" placeholder="anasouza-dev" autoComplete="username" value={dados.github} onChange={(e) => setDados({ ...dados, github: e.target.value })} ajuda="Opcional. Aparece no seu perfil público." />
-      <Campo rotulo="Uma frase sobre você" multilinha maxLength={140} contador={`${dados.bio.length}/140`} placeholder="Dev back-end, escrevo sobre Node e testes." value={dados.bio} onChange={(e) => setDados({ ...dados, bio: e.target.value })} />
+      <fieldset className="grupo">
+        <legend className="campo__rotulo">Suas redes (opcional)</legend>
+        <div className="grade-redes">
+          {REDES_PERFIL.map((r) => (
+            <Campo
+              key={r.id}
+              id={`cad-rede-${r.id}`}
+              rotulo={r.rotulo}
+              icone="link"
+              placeholder={`${r.prefixo}${r.exemplo}`}
+              value={dados.redes[r.id] || ''}
+              onChange={mudarRede(r.id)}
+              erro={erros[`rede-${r.id}`]}
+            />
+          ))}
+        </div>
+      </fieldset>
       <div className="acoes-form">
         <Botao tipo="texto" icone="esquerda" onClick={voltar}>
           Voltar
@@ -170,67 +224,78 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
   );
 }
 
-function EtapaPost({ voltar, concluir }) {
-  const [link, setLink] = useState('');
-  const [tocado, setTocado] = useState(false);
-  const rede = reconhecerLink(link);
-  const erro = tocado && link && !rede ? 'Use um link público do LinkedIn, Instagram, Dev.to ou X.' : '';
+function EtapaPost({ dados, voltar, concluir }) {
+  const [post, setPost] = useState({ link: '', titulo: '', descricao: '' });
+  const [erros, setErros] = useState({});
+  const rede = reconhecerLink(post.link);
+  const mudar = (campo) => (e) => setPost({ ...post, [campo]: e.target.value });
+  const autor = { ...EU, nome: dados.nome || EU.nome, usuario: dados.usuario.replace(/^@/, '') || EU.usuario, iniciais: iniciaisDe(dados.nome || EU.nome) };
+  const enviar = (e) => {
+    e.preventDefault();
+    const n = {};
+    if (!rede) n.link = 'Link inválido. Use um link público do LinkedIn, Instagram, Dev.to ou X.';
+    if (post.titulo.trim().length < 5) n.titulo = 'Dê um título com pelo menos 5 letras.';
+    if (post.descricao.length > LIMITE_DESCRICAO) n.descricao = `A descrição passou de ${LIMITE_DESCRICAO} caracteres. Corte ${post.descricao.length - LIMITE_DESCRICAO}.`;
+    setErros(n);
+    const primeiro = Object.keys(n)[0];
+    if (primeiro) document.getElementById(`cad-post-${primeiro}`)?.focus();
+    else concluir(true);
+  };
   return (
-    <form
-      className="pilha pilha--g"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setTocado(true);
-        if (rede) concluir(true);
-      }}
-      noValidate
-    >
-      <Alerta tipo="ok" icone="premio">
-        Seu primeiro post vale <strong>+10 pts</strong>. Ele entra no feed e já conta para o placar da semana.
-      </Alerta>
+    <form className="pilha pilha--g" onSubmit={enviar} noValidate>
+      <div className="linha entre">
+        <span className="legenda">Compartilhe um post seu para abrir o placar.</span>
+        <Selo tipo="pts">+{REGRAS.pontos.primeiroPost} pts no seu primeiro post</Selo>
+      </div>
       <Campo
+        id="cad-post-link"
         rotulo="Link do post"
         icone="link"
         type="url"
         inputMode="url"
         placeholder="https://… cole o link do seu post"
-        value={link}
-        onChange={(e) => setLink(e.target.value)}
-        onBlur={() => setTocado(true)}
-        erro={erro}
+        value={post.link}
+        onChange={mudar('link')}
+        erro={erros.link}
         ok={!!rede}
         ajuda={rede ? `${rede.nome} reconhecido · link público.` : 'Vale post público do LinkedIn, Instagram, Dev.to ou X.'}
       />
-      {rede && (
-        <div className="card previa-mini">
-          <div className="linha entre">
-            <span className="rotulo rotulo--neutro">Prévia no feed</span>
-            <Plataforma id={rede.id} />
-          </div>
-          <p className="subtitulo">Seu post vai aparecer assim para a comunidade</p>
-          <p className="legenda">O título e a descrição você ajusta depois, em Postar link.</p>
-        </div>
-      )}
+      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Como cortei 40% do tempo de build" value={post.titulo} onChange={mudar('titulo')} erro={erros.titulo} />
+      <Campo
+        id="cad-post-descricao"
+        rotulo="Descrição curta"
+        multilinha
+        placeholder="Em uma ou duas frases, o que a pessoa vai aprender."
+        value={post.descricao}
+        onChange={mudar('descricao')}
+        erro={erros.descricao}
+        contador={`${post.descricao.length}/${LIMITE_DESCRICAO}`}
+      />
+      <div className="pilha pilha--p">
+        <span className="rotulo rotulo--neutro">Prévia no feed</span>
+        <Previa rede={rede} titulo={post.titulo} resumo={post.descricao} autor={autor} />
+      </div>
       <div className="acoes-form">
         <Botao tipo="texto" icone="esquerda" onClick={voltar}>
           Voltar
         </Botao>
         <Botao tipo="primario" type="submit" icone="raio">
-          Publicar e ganhar +10
+          Publicar e ganhar +{REGRAS.pontos.primeiroPost}
         </Botao>
       </div>
       <button type="button" className="btn btn--texto alinha-centro" onClick={() => concluir(false)}>
-        Pular e ir para o feed
+        Pular, ir para o feed
       </button>
     </form>
   );
 }
-
 export default function Cadastro() {
   const navegar = useNavigate();
   const { postar, avisar } = useEstado();
-  const [etapa, setEtapa] = useState(0);
-  const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, stack: [], github: '', bio: '' });
+  const [busca] = useSearchParams();
+  const pedida = Number(busca.get('etapa')) - 1;
+  const [etapa, setEtapa] = useState(pedida >= 0 && pedida <= 2 ? pedida : 0);
+  const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, usuario: '', cargo: '', stack: [], redes: {} });
   const titulos = ['Comece a pontuar', 'Mostre o seu lado dev', 'Seu primeiro post'];
   const ir = (n) => {
     setEtapa(n);
@@ -271,6 +336,11 @@ export default function Cadastro() {
     >
       <section className="card card--vidro form-entrada" aria-labelledby="titulo-cadastro">
         <BarraEtapas atual={etapa} />
+        {etapa > 0 && (
+          <Provisorio>
+            <strong>Provisório.</strong> A versão final desta etapa ainda vai sair do Penpot.
+          </Provisorio>
+        )}
         <div className="pilha pilha--p">
           <p className="rotulo">
             Passo {etapa + 1} de 3 · {ETAPAS[etapa].nome}
@@ -281,7 +351,7 @@ export default function Cadastro() {
         </div>
         {etapa === 0 && <EtapaConta dados={dados} setDados={setDados} avancar={() => ir(1)} />}
         {etapa === 1 && <EtapaPerfil dados={dados} setDados={setDados} avancar={() => ir(2)} voltar={() => ir(0)} />}
-        {etapa === 2 && <EtapaPost voltar={() => ir(1)} concluir={concluir} />}
+        {etapa === 2 && <EtapaPost dados={dados} voltar={() => ir(1)} concluir={concluir} />}
       </section>
     </Entrada>
   );

@@ -12,6 +12,7 @@ import Notificacoes from './paginas/Notificacoes.jsx';
 import Premios from './paginas/Premios.jsx';
 import Carteira from './paginas/Carteira.jsx';
 import Padrao from './paginas/Padrao.jsx';
+import AdminRegras from './paginas/AdminRegras.jsx';
 import NaoEncontrada from './paginas/NaoEncontrada.jsx';
 
 const TITULOS = {
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/padrao" element={<Padrao />} />
+          <Route path="/admin/regras" element={<AdminRegras />} />
           <Route path="*" element={<NaoEncontrada />} />
         </Route>
       </Routes>
