@@ -5,6 +5,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, ComoGanhar } from '../componentes/ui.jsx';
 import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
+import { PaginaLista } from '../componentes/Paginas.jsx';
 
 function quem(u) {
   return u === 'eu' ? { ...EU, eu: true, nome: 'Você' } : pessoa(u);
@@ -96,9 +97,7 @@ export default function Rankings() {
   const falta = acima ? PONTOS_SEMANA[tipo][acima] - PONTOS_SEMANA[tipo].eu + 1 : 0;
 
   return (
-    <div className="conteiner pagina">
-      <CabecalhoPagina
-        titulo="Placar"
+    <PaginaLista titulo="Placar"
         apoio={`Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} ${periodo === 'semana' ? 'esta semana' : 'desde o início'}. Curtir vale +1, comentar vale +3.`}
         acoes={
           <Segmentado
@@ -110,10 +109,57 @@ export default function Rankings() {
               { valor: 'geral', nome: 'Top geral', icone: 'placar' },
             ]}
           />
-        }
-      />
-      <div className="grade-lateral">
-        <div className="pilha pilha--g">
+        } rotuloLateral="Sua posição" lateral={<>
+          <section className="card pilha" aria-labelledby="sua-posicao">
+            <h2 className="rotulo" id="sua-posicao">
+              Sua posição · {tipo}
+            </h2>
+            <div className="linha">
+              <span className="numero">{posEu + 1}º</span>
+              <div className="pilha pilha--junta">
+                <span className="subtitulo">{comPts(PONTOS_SEMANA[tipo].eu)}</span>
+                <span className="linha linha--p">
+                  <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
+                </span>
+              </div>
+            </div>
+            {acima && (
+              <div className="pilha pilha--p separador">
+                <p className="pessoa__nome">
+                  {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
+                </p>
+                <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
+                <p className="legenda">
+                  {bastamComentarios(falta)}
+                </p>
+              </div>
+            )}
+          </section>
+          <section className="card pilha oculto-ate-desktop" aria-labelledby="zera">
+            <h2 className="rotulo" id="zera">
+              A semana zera em
+            </h2>
+            <div className="contagem" role="timer" aria-label={`${plural(Number(h), 'hora', 'horas')} e ${plural(Number(m), 'minuto', 'minutos')}`}>
+              {[
+                [h, 'horas'],
+                [m, 'min'],
+                [s, 'seg'],
+              ].map(([v, n]) => (
+                <span key={n} className="contagem__bloco">
+                  <span className="numero">{v}</span>
+                  <span className="rotulo rotulo--neutro">{n}</span>
+                </span>
+              ))}
+            </div>
+            <p className="legenda">
+              Hoje, domingo · zera à meia-noite (Brasília)
+              <br />
+              <strong>Top geral não zera.</strong>
+            </p>
+          </section>
+          <ComoGanhar />
+        </>}>
+
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} />}
           {fase === 'vazio' && <Vazio icone="placar" titulo="Ninguém pontuou ainda esta semana" texto="O placar zerou na segunda. Curta e comente para abrir o pódio." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
@@ -205,59 +251,7 @@ export default function Rankings() {
               </section>
             </>
           )}
-        </div>
-
-        <aside className="pilha pilha--g" aria-label="Sua posição">
-          <section className="card pilha" aria-labelledby="sua-posicao">
-            <h2 className="rotulo" id="sua-posicao">
-              Sua posição · {tipo}
-            </h2>
-            <div className="linha">
-              <span className="numero">{posEu + 1}º</span>
-              <div className="pilha pilha--junta">
-                <span className="subtitulo">{comPts(PONTOS_SEMANA[tipo].eu)}</span>
-                <span className="linha linha--p">
-                  <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
-                </span>
-              </div>
-            </div>
-            {acima && (
-              <div className="pilha pilha--p separador">
-                <p className="pessoa__nome">
-                  {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
-                </p>
-                <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
-                <p className="legenda">
-                  {bastamComentarios(falta)}
-                </p>
-              </div>
-            )}
-          </section>
-          <section className="card pilha oculto-ate-desktop" aria-labelledby="zera">
-            <h2 className="rotulo" id="zera">
-              A semana zera em
-            </h2>
-            <div className="contagem" role="timer" aria-label={`${plural(Number(h), 'hora', 'horas')} e ${plural(Number(m), 'minuto', 'minutos')}`}>
-              {[
-                [h, 'horas'],
-                [m, 'min'],
-                [s, 'seg'],
-              ].map(([v, n]) => (
-                <span key={n} className="contagem__bloco">
-                  <span className="numero">{v}</span>
-                  <span className="rotulo rotulo--neutro">{n}</span>
-                </span>
-              ))}
-            </div>
-            <p className="legenda">
-              Hoje, domingo · zera à meia-noite (Brasília)
-              <br />
-              <strong>Top geral não zera.</strong>
-            </p>
-          </section>
-          <ComoGanhar />
-        </aside>
-      </div>
-    </div>
+        
+</PaginaLista>
   );
 }

@@ -5,6 +5,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
 import { EXTRATO, PREMIOS, formatar, comPts, umOuVarios, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { PaginaLista } from '../componentes/Paginas.jsx';
 
 const FILTROS = [
   { valor: 'tudo', nome: 'Tudo' },
@@ -22,17 +23,28 @@ export default function Carteira() {
   const dias = fase === 'vazio' ? [] : EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length);
 
   return (
-    <div className="conteiner pagina">
-      <CabecalhoPagina
-        titulo="Carteira de pontos"
+    <PaginaLista titulo="Carteira de pontos"
         apoio="Seu saldo, o que cada ação rendeu e quanto ainda dá para ganhar hoje."
         acoes={
           <Botao tipo="secundario" icone="premio" para="/premios">
             Ver prêmios
           </Botao>
-        }
-      />
-      <div className="grade-carteira">
+        } rotuloLateral="Regras" lateral={<>
+          <ComoGanhar>
+            <p className="legenda linha linha--p">
+              <Icone nome="lua" classe="ic--p" /> Os limites voltam a zero à meia-noite.
+            </p>
+            <p className="legenda linha linha--p">
+              <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
+            </p>
+          </ComoGanhar>
+          <section className="card card--dica pilha pilha--p" aria-labelledby="dica">
+            <h2 className="subtitulo" id="dica">
+              Comentar rende 3 vezes mais
+            </h2>
+            <p className="legenda">10 comentários por dia somam +30 pts.</p>
+          </section>
+        </>} antes={<div className="grade-carteira">
         <section className="card card--azul pilha" aria-labelledby="saldo">
           <h2 className="rotulo rotulo--claro" id="saldo">
             Seu saldo
@@ -104,10 +116,8 @@ export default function Carteira() {
             </div>
           </section>
         )}
-      </div>
-
-      <div className="grade-lateral">
-        <section className="card pilha pilha--g" aria-labelledby="extrato">
+      </div>}>
+<section className="card pilha pilha--g" aria-labelledby="extrato">
           <div className="linha entre">
             <h2 className="rotulo" id="extrato">
               Extrato
@@ -144,23 +154,6 @@ export default function Carteira() {
               ))
             ))}
         </section>
-        <aside className="pilha pilha--g" aria-label="Regras">
-          <ComoGanhar>
-            <p className="legenda linha linha--p">
-              <Icone nome="lua" classe="ic--p" /> Os limites voltam a zero à meia-noite.
-            </p>
-            <p className="legenda linha linha--p">
-              <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
-            </p>
-          </ComoGanhar>
-          <section className="card card--dica pilha pilha--p" aria-labelledby="dica">
-            <h2 className="subtitulo" id="dica">
-              Comentar rende 3 vezes mais
-            </h2>
-            <p className="legenda">10 comentários por dia somam +30 pts.</p>
-          </section>
-        </aside>
-      </div>
-    </div>
+</PaginaLista>
   );
 }

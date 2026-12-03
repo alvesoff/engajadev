@@ -1,7 +1,7 @@
 // Cadastro final: 3 etapas (Sua conta, Seu perfil dev, Primeiro post +10 pts), sem terminal.
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import Entrada from '../componentes/Entrada.jsx';
+import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Chips, Provisorio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, EU } from '../dados.js';
@@ -309,7 +309,7 @@ export default function Cadastro() {
     navegar('/feed');
   };
   return (
-    <Entrada
+    <PaginaEntrada
       marca="a"
       topoDireita={
         <>
@@ -354,6 +354,6 @@ export default function Cadastro() {
         {etapa === 1 && <EtapaPerfil dados={dados} setDados={setDados} avancar={() => ir(2)} voltar={() => ir(0)} />}
         {etapa === 2 && <EtapaPost dados={dados} voltar={() => ir(1)} concluir={concluir} />}
       </section>
-    </Entrada>
+    </PaginaEntrada>
   );
 }

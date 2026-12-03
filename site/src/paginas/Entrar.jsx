@@ -1,7 +1,8 @@
 // Login B (escolhido): marca gigante + placar no azul, card de vidro no meio, chamada à direita.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import Entrada, { PlacarMini } from '../componentes/Entrada.jsx';
+import { PlacarMini } from '../componentes/Entrada.jsx';
+import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo } from '../componentes/ui.jsx';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,7 +51,7 @@ export default function Entrar() {
   };
 
   return (
-    <Entrada
+    <PaginaEntrada
       marca="a"
       topoDireita={
         <>
@@ -111,6 +112,6 @@ export default function Entrar() {
           Ainda não tem conta? <Link to="/cadastro">Criar conta</Link>
         </p>
       </form>
-    </Entrada>
+    </PaginaEntrada>
   );
 }
