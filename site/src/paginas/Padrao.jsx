@@ -34,7 +34,7 @@ const CORES = [
     ['--texto-3', 'Rótulos mono neutros e metadados'],
     ['--texto-dica', 'Placeholder dos campos'],
     ['--borda', 'Contorno de cards, chips e divisórias'],
-    ['--borda-campo', 'Contorno dos campos (3:1)'],
+    ['--borda-campo', 'Contorno dos campos e chips: no mínimo 3:1 no branco, no fundo da página e na superfície 2'],
     ['--superficie-2', 'Fundo do segmentado, das abas e do selo neutro'],
   ]],
   ['Sentido', [
