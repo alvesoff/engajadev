@@ -117,6 +117,7 @@
 .requisitos { display: flex; gap: var(--e-3); flex-wrap: wrap; font-family: var(--fonte-mono); font-size: var(--t-rotulo); color: var(--texto-3); }
 .requisitos li { display: flex; gap: var(--e-1); align-items: center; }
 .requisitos li[data-ok="true"] { color: var(--sucesso); }
+.requisitos li[data-erro="true"] { color: var(--erro); } /* com erro no envio, o que falta fica em vermelho (sem frase repetida) */
 
 /* --- Selo (badge/tag) --- */
 .selo { display: inline-flex; align-items: center; gap: var(--e-1); padding: var(--e-0) var(--e-2); border-radius: var(--r-total); font-family: var(--fonte-mono); font-size: var(--t-rotulo); font-weight: var(--p-forte); line-height: var(--a-legenda); white-space: nowrap; }
