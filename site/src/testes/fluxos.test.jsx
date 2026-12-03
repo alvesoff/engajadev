@@ -888,3 +888,16 @@ describe('Admin compacto (revisão de design)', () => {
     expect(screen.getByText('Admin', { selector: '.topo .selo' })).toBeTruthy();
   });
 });
+
+describe('Admin em uma coluna (vistoria do lote 3)', () => {
+  it('abaixo de 1280 o resumo vem antes da barra de ações; rótulo sem faixa fica no meio do campo', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(telas.replace(/\s+/g, ' ')).toContain('@media (--bp-ate-largo) { .admin-regras .modelo__principal, .admin-regras .form-regras { display: contents; } .admin-regras .modelo__lateral { order: 1; } .admin-regras .acoes-form { order: 2; }');
+    const comp = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    expect(comp).toContain('.campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1 / span 2; align-self: center; }');
+    const { container } = abrir('/admin/regras');
+    expect(container.querySelector('.admin-regras form.form-regras .acoes-form')).toBeTruthy();
+  });
+});
