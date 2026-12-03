@@ -245,7 +245,7 @@ export default function Perfil() {
           </div>
           {eu && (
             <p className="legenda">
-              Este é o seu perfil como a comunidade vê. Seu saldo e extrato ficam na <Link to="/carteira">Carteira</Link>.
+              Este é o seu perfil como a comunidade vê. Seu saldo e extrato ficam na <Link to="/carteira" className="link-toque">Carteira</Link>.
             </p>
           )}
         
