@@ -133,15 +133,15 @@ describe('Feed e detalhe', () => {
 });
 
 describe('Postar link', () => {
-  it('reconhece o link e avança de Colar para Conferir', async () => {
+  it('reconhece o link e avança de Colar para Conferir e publicar', async () => {
     abrir('/postar');
     const continuar = screen.getByRole('button', { name: /^continuar$/i });
     expect(continuar.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     expect(screen.getByText(/linkedin reconhecido/i)).toBeTruthy();
-    await screen.findByDisplayValue(/filas no node/i, {}, ESPERA);
+    await screen.findByRole('button', { name: /^continuar$/i }, ESPERA);
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /confira como vai aparecer/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /confira e publique/i })).toBeTruthy();
   });
 
   it('avisa quando o link não é de uma rede aceita', () => {
@@ -439,7 +439,7 @@ describe('Feed · Layout 1 · Lista densa', () => {
   it('a prévia do Postar link é a mesma linha do feed, sem nada clicável', async () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
-    await screen.findByDisplayValue(/filas no node/i, {}, ESPERA);
+    await screen.findByText(/filas no node sem dor de cabeça/i, {}, ESPERA);
     const previa = container.querySelector('.previa');
     expect(previa.querySelector('.linha-post')).toBeTruthy();
     expect(previa.querySelectorAll('a, button').length).toBe(0);
@@ -591,7 +591,10 @@ describe('Campos do post com um limite só', () => {
   it('Postar e Cadastro (etapa 3) usam o mesmo limite e o mesmo contador no título e na descrição', async () => {
     const { REGRAS } = await import('../dados.js');
     const postar = abrir('/postar');
-    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i }, ESPERA));
+    fireEvent.change(screen.getByLabelText(/^título/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/^descrição curta/i), { target: { value: '' } });
     const noPostar = contadores(postar.container);
     postar.unmount();
     const cadastro = abrir('/cadastro?etapa=3');
@@ -621,5 +624,84 @@ describe('Gaveta no celular mostra a descrição', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
     expect(css).toMatch(/\.cabeca-post__resumo--enxuta \{[^}]*-webkit-line-clamp: var\(--linhas-resumo-gaveta\)/);
     expect(fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8')).toMatch(/--linhas-resumo-gaveta: 3;/);
+  });
+});
+
+describe('Postar link em 2 passos (decisão 7)', () => {
+  const colarLink = async () => {
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    return screen.findByRole('button', { name: /^continuar$/i }, ESPERA);
+  };
+
+  it('a barra tem 2 passos: Colar e Conferir e publicar', () => {
+    const { container } = abrir('/postar');
+    expect([...container.querySelectorAll('.passos__nome')].map((n) => n.textContent)).toEqual(['Colar', 'Conferir e publicar']);
+  });
+
+  it('Colar tem só o campo do link; título e descrição ficam para o passo 2', async () => {
+    abrir('/postar');
+    expect(screen.getByLabelText('Link do post')).toBeTruthy();
+    expect(screen.queryByLabelText(/^título/i)).toBeNull();
+    expect(screen.queryByLabelText(/^descrição curta/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /publicar/i })).toBeNull();
+  });
+
+  it('enquanto busca a prévia, o botão diz "Buscando a prévia" e a prévia mostra o carregando', async () => {
+    const { container } = abrir('/postar');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    expect(screen.getByRole('button', { name: /buscando a prévia/i }).disabled).toBe(true);
+    expect(container.querySelector('.previa[role="status"]')).toBeTruthy();
+  });
+
+  it('Conferir e publicar tem título, descrição, prévia e Publicar; publicar leva ao sucesso', async () => {
+    const { container } = abrir('/postar');
+    fireEvent.click(await colarLink());
+    expect(screen.getByDisplayValue(/filas no node/i)).toBeTruthy();
+    expect(screen.getByLabelText(/^descrição curta/i)).toBeTruthy();
+    expect(container.querySelector('.previa .linha-post')).toBeTruthy();
+    expect(screen.queryByLabelText('Link do post')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    expect(screen.getByRole('button', { name: /publicando/i })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA)).toBeTruthy();
+  });
+
+  it('sem título, Publicar avisa e não publica', async () => {
+    abrir('/postar');
+    fireEvent.click(await colarLink());
+    fireEvent.change(screen.getByLabelText(/^título/i), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    expect(screen.getByText('Dê um título ao post.')).toBeTruthy();
+  });
+
+  it('link inválido fica no passo 1 com o aviso', () => {
+    abrir('/postar');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://exemplo.com/post' } });
+    expect(screen.getByText(/não é de um post público/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^continuar$/i }).disabled).toBe(true);
+  });
+
+  it('limite do dia: aviso e campo travado', () => {
+    abrir('/postar?estado=limite');
+    expect(screen.getByText(/você já postou 5 links hoje/i)).toBeTruthy();
+    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
+  });
+
+  it('espera entre posts: depois de publicar, "Postar outro" mostra quanto falta', async () => {
+    abrir('/postar');
+    fireEvent.click(await colarLink());
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /postar outro/i }, ESPERA));
+    expect(screen.getByText(/espere 10 minutos para postar de novo/i)).toBeTruthy();
+    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
+  });
+});
+
+describe('Barra de passos com uma coluna por passo', () => {
+  it('a barra não fixa 3 colunas: 2 passos no Postar ocupam a largura toda', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.passos \{ display: grid; grid-auto-flow: column; grid-auto-columns: minmax\(0, 1fr\);/);
+    expect(css).not.toMatch(/\.passos \{[^}]*repeat\(3/);
   });
 });

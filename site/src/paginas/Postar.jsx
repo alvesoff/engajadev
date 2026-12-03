@@ -1,8 +1,9 @@
-// Postar link: visual do layout 1 + fluxo em passos do layout 2 (Colar, Conferir, Publicar) com prévia ao lado.
+// Postar link em 2 passos (decisão 7 da Gabriela): Colar e Conferir e publicar, com a prévia ao lado.
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio } from '../componentes/ui.jsx';
-import { PLATAFORMAS, EU, REGRAS, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
+import { PLATAFORMAS, EU, REGRAS, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { LinhaPost } from '../componentes/Post.jsx';
@@ -18,7 +19,7 @@ export function reconhecerLink(texto) {
   return null;
 }
 
-const PASSOS = ['Colar', 'Conferir', 'Publicar'];
+const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
 
 export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
@@ -51,6 +52,8 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
 
 export default function Postar() {
   const { limites, postar, avisar } = useEstado();
+  const [params] = useSearchParams();
+  const forcado = params.get('estado'); // ?estado=limite ou ?estado=cooldown mostram esses estados para a vistoria
   const [passo, setPasso] = useState(0);
   const [link, setLink] = useState('');
   const [tocado, setTocado] = useState(false);
@@ -59,9 +62,12 @@ export default function Postar() {
   const [resumo, setResumo] = useState('');
   const [publicando, setPublicando] = useState(false);
   const [feito, setFeito] = useState(false);
+  // Espera entre posts (REGRAS.cooldown.postMin): começa ao publicar; "Postar outro" mostra quanto falta.
+  const [espera, setEspera] = useState(forcado === 'cooldown' ? REGRAS.cooldown.postMin - 3 : 0);
   const rede = reconhecerLink(link);
   const erroLink = tocado && link && !rede ? 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.' : '';
-  const restam = limites.postsMax - limites.posts;
+  const restam = forcado === 'limite' ? 0 : limites.postsMax - limites.posts;
+  const erroTitulo = passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : '';
 
   const preencher = (valor) => {
     setLink(valor);
@@ -70,8 +76,8 @@ export default function Postar() {
       setCarregandoPrevia(true);
       setTimeout(() => {
         setCarregandoPrevia(false);
-        setTitulo((t) => t || 'Filas no Node sem dor de cabeça');
-        setResumo((r) => r || 'BullMQ, tentativas com espera crescente e o que monitorar em produção.');
+        setTitulo((v) => v || 'Filas no Node sem dor de cabeça');
+        setResumo((v) => v || 'BullMQ, tentativas com espera crescente e o que monitorar em produção.');
       }, 700);
     }
   };
@@ -86,10 +92,13 @@ export default function Postar() {
   };
 
   const publicar = () => {
+    setTocado(true);
+    if (!titulo.trim()) return;
     setPublicando(true);
     setTimeout(() => {
       setPublicando(false);
       setFeito(true);
+      setEspera(REGRAS.cooldown.postMin);
       postar();
       avisar('Post publicado no feed', REGRAS.pontos.postar);
     }, 900);
@@ -97,14 +106,26 @@ export default function Postar() {
 
   const continuar = () => {
     setTocado(true);
-    if (passo === 0 && rede && !carregandoPrevia) setPasso(1);
-    else if (passo === 1 && titulo.trim()) setPasso(2);
+    if (rede && !carregandoPrevia) {
+      setTocado(false);
+      setPasso(1);
+    }
   };
 
+  const recomecar = () => {
+    setFeito(false);
+    setPasso(0);
+    setLink('');
+    setTitulo('');
+    setResumo('');
+    setTocado(false);
+  };
+
+  // Decisão 7 da Gabriela: 2 passos. Colar = só o link (e a prévia carregando ao lado);
+  // Conferir e publicar = título, descrição, prévia do card e o Publicar.
   const cabecalhos = [
-    { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia mostra como o post fica no feed.' },
-    { titulo: 'Confira como vai aparecer', apoio: 'Ajuste o título e a descrição. A prévia mostra como o post vai aparecer no feed.' },
-    { titulo: 'Tudo pronto para publicar', apoio: `Seu post entra no feed e você ganha +${REGRAS.pontos.postar} pts na hora.` },
+    { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia carrega assim que o link é reconhecido.' },
+    { titulo: 'Confira e publique', apoio: `Ajuste o título e a descrição como vão aparecer no feed. Ao publicar, você ganha +${REGRAS.pontos.postar} pts na hora.` },
   ];
 
   if (feito) {
@@ -118,17 +139,7 @@ export default function Postar() {
               <Botao tipo="primario" para="/feed" iconeFim="direita">
                 Ver no feed
               </Botao>
-              <Botao
-                tipo="secundario"
-                onClick={() => {
-                  setFeito(false);
-                  setPasso(0);
-                  setLink('');
-                  setTitulo('');
-                  setResumo('');
-                  setTocado(false);
-                }}
-              >
+              <Botao tipo="secundario" onClick={recomecar}>
                 Postar outro
               </Botao>
             </div>
@@ -136,6 +147,15 @@ export default function Postar() {
       </PaginaPassos>
     );
   }
+
+  const bloqueio =
+    restam <= 0 ? (
+      <Alerta tipo="aviso">Você já postou {limites.postsMax} links hoje. O limite volta à meia-noite.</Alerta>
+    ) : espera > 0 ? (
+      <Alerta tipo="aviso">
+        Espere {plural(espera, 'minuto', 'minutos')} para postar de novo.
+      </Alerta>
+    ) : null;
 
   return (
     <PaginaPassos
@@ -147,58 +167,53 @@ export default function Postar() {
       rotuloFormulario="Dados do post"
       previa={<PreviaLateral rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} limites={limites} />}
     >
-        <>
-          {restam <= 0 ? (
-            <Alerta tipo="aviso">Você já postou {limites.postsMax} links hoje. O limite volta à meia-noite.</Alerta>
-          ) : (
-            <>
-              <Campo
-                rotulo="Link do post"
-                icone="link"
-                type="url"
-                inputMode="url"
-                placeholder="Cole o link do post"
-                value={link}
-                readOnly={passo > 0}
-                onChange={(e) => preencher(e.target.value)}
-                onBlur={() => setTocado(true)}
-                erro={erroLink}
-                ok={!!rede}
-                ajuda={rede ? `${rede.nome} reconhecido · link público. ${carregandoPrevia ? 'Buscando a prévia…' : 'Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'}
-                acao={
-                  passo === 0 && (
-                    <button type="button" className="campo__acao" onClick={colar}>
-                      Colar
-                    </button>
-                  )
-                }
-              />
-              <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Preenchido ao colar o link" value={titulo} onChange={(e) => setTitulo(e.target.value)} disabled={passo === 0} erro={passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : ''} />
-              <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Preenchido ao colar o link" value={resumo} onChange={(e) => setResumo(e.target.value)} disabled={passo === 0} />
-              {passo === 2 && (
-                <Alerta tipo="info">
-                  Ao publicar, o post fica visível para toda a comunidade. Você pode editar o título e a descrição depois.
-                </Alerta>
-              )}
-              <div className="acoes-form">
-                {passo > 0 && (
-                  <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(passo - 1)}>
-                    Passo anterior
-                  </Botao>
-                )}
-                {passo < 2 ? (
-                  <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={passo === 0 && (!rede || carregandoPrevia)}>
-                    Continuar
-                  </Botao>
-                ) : (
-                  <Botao tipo="primario" icone="raio" onClick={publicar} carregando={publicando}>
-                    {publicando ? 'Publicando' : `Publicar e ganhar +${REGRAS.pontos.postar}`}
-                  </Botao>
-                )}
-              </div>
-            </>
-          )}
-        </>
+        {passo === 0 ? (
+          <>
+            {bloqueio}
+            <Campo
+              rotulo="Link do post"
+              icone="link"
+              type="url"
+              inputMode="url"
+              placeholder="Cole o link do post"
+              value={link}
+              disabled={!!bloqueio}
+              onChange={(e) => preencher(e.target.value)}
+              onBlur={() => setTocado(true)}
+              erro={erroLink}
+              ok={!!rede}
+              ajuda={rede ? `${rede.nome} reconhecido · link público. ${carregandoPrevia ? 'Buscando a prévia…' : 'Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'}
+              acao={
+                !bloqueio && (
+                  <button type="button" className="campo__acao" onClick={colar}>
+                    Colar
+                  </button>
+                )
+              }
+            />
+            <div className="acoes-form">
+              <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
+                {carregandoPrevia ? 'Buscando a prévia' : 'Continuar'}
+              </Botao>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="legenda linha linha--p">
+              <Icone nome="link" classe="ic--p" /> {rede?.nome} · <span className="link-original__url">{link.replace(/^https?:\/\//, '')}</span>
+            </p>
+            <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} />
+            <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} />
+            <div className="acoes-form">
+              <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(0)} disabled={publicando}>
+                Passo anterior
+              </Botao>
+              <Botao tipo="primario" icone="raio" onClick={publicar} carregando={publicando}>
+                {publicando ? 'Publicando' : `Publicar e ganhar +${REGRAS.pontos.postar}`}
+              </Botao>
+            </div>
+          </>
+        )}
     </PaginaPassos>
   );
 }
@@ -231,7 +246,7 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites }) {
                   <span key={i} className={i < limites.posts ? 'segmentos__cheio' : ''} />
                 ))}
               </div>
-              <p className="legenda">Espera de 10 min entre um post e outro.</p>
+              <p className="legenda">Espera de {REGRAS.cooldown.postMin} min entre um post e outro.</p>
             </div>
           </div>
           <div className="pilha pilha--p">
