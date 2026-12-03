@@ -333,9 +333,6 @@ export default function Cadastro() {
           </Provisorio>
         )}
         <div className="pilha pilha--p">
-          <p className="rotulo">
-            Passo {etapa + 1} de 3 · {ETAPAS[etapa].nome}
-          </p>
           <h1 className="titulo" id="titulo-cadastro" tabIndex={-1}>
             {titulos[etapa]}
           </h1>
