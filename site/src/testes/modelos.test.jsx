@@ -159,4 +159,14 @@ describe('Vistoria do lote', () => {
     expect(css).toMatch(/@media \(--bp-medio\) \{ \.numeros \{ grid-template-columns: repeat\(4, var\(--largura-numero\)\); justify-content: start; \} \}/);
     expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
   });
+
+  it('Prêmios: chips numa linha só e a busca numa linha própria no desktop', async () => {
+    const { container } = abrir('/premios');
+    const barra = container.querySelector('.barra-premios');
+    expect(barra.firstElementChild.classList.contains('chips')).toBe(true);
+    expect(barra.lastElementChild.classList.contains('busca-premio')).toBe(true);
+    const css = await ler('../estilos/telas.css');
+    expect(css).toMatch(/\.barra-premios \{ flex-direction: column; align-items: stretch; \}/);
+    expect(css).toMatch(/\.barra-premios \.chips \{ flex-wrap: nowrap; min-width: 0; \}/);
+  });
 });
