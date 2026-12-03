@@ -100,6 +100,7 @@ const REGRAS = [
   'Botões: UMA ação principal por tela = primário (azul). Cancelar e Voltar = botão de texto. Ações de apoio = secundário de contorno, que nunca chama mais atenção que o primário. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar).',
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
+  'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Como ganhar pontos é um bloco só (curtir +1, comentar +3, postar link +10) e fica só na Carteira.',
   'Topo do app: só o saldo ("Saldo 980", abre a Carteira). A posição (3º) aparece só no Placar; nada de cartão de pontos no Feed.',
   `Marca: ${REGRA_MARCA}`,
@@ -485,7 +486,14 @@ export default function Padrao() {
           <a href="#ds-navegacao">
             <Icone nome="premio" /> Prêmios
           </a>
+          <a href="#ds-navegacao">
+            <Icone nome="carteira" /> Carteira
+          </a>
+          <a href="#ds-navegacao">
+            <Icone nome="perfil" /> Perfil
+          </a>
         </nav>
+        <p className="legenda">Desktop: Feed, Placar, Prêmios, Carteira, Perfil. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira.</p>
         <Chips rotulo="Exemplo de chips" valor={chip} onChange={setChip} opcoes={[{ valor: 'todas', nome: 'Todas' }, { valor: 'linkedin', nome: 'LinkedIn' }, { valor: 'devto', nome: 'Dev.to' }]} />
         <Segmentado rotulo="Exemplo de segmentado" valor={seg} onChange={setSeg} opcoes={[{ valor: 'a', nome: 'Top da semana', icone: 'calendario' }, { valor: 'b', nome: 'Top geral', icone: 'placar' }]} />
         <Abas idBase="ds" rotulo="Exemplo de abas" ativa={aba} onChange={setAba} abas={[{ valor: 'posts', nome: 'Posts', icone: 'grade' }, { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' }]} />
