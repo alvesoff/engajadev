@@ -103,35 +103,71 @@
 .trilha .legenda { color: var(--azul-100); }
 .previa-mini { display: flex; flex-direction: column; gap: var(--e-2); }
 
-/* --- Feed (provisório) --- */
-.faixa-azul { background: var(--degrade-marca); color: var(--azul-100); position: relative; overflow: hidden; }
-.faixa-azul .titulo { color: var(--branco); }
-.faixa-azul .apoio { color: var(--azul-100); }
-.faixa-azul__miolo { display: flex; flex-direction: column; gap: var(--e-6); padding-top: var(--e-8); padding-bottom: var(--e-8); }
-@media (--bp-desktop) { .faixa-azul__miolo { flex-direction: row; align-items: center; justify-content: space-between; padding-top: var(--e-12); padding-bottom: var(--e-12); } }
-.sua-semana { display: flex; flex-direction: column; gap: var(--e-2); min-width: var(--largura-lateral); max-width: 100%; padding: var(--e-5) var(--e-6); border-radius: var(--r-card); background: var(--vidro); border: var(--linha) solid var(--vidro-borda); color: var(--branco); text-decoration: none; }
-.sua-semana .numero, .sua-semana .subtitulo { color: var(--branco); }
-.sua-semana .mono { color: var(--azul-100); }
-@media (--bp-mini) { .sua-semana { min-width: 0; } }
+/* --- Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot) --- */
+/* Barra de filtros comum (Feed e Prêmios) */
 .barra-feed { display: flex; flex-direction: column; gap: var(--e-4); }
 @media (--bp-desktop) { .barra-feed { flex-direction: row; align-items: center; justify-content: space-between; } }
-.grade-posts { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-tablet) { .grade-posts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.card-post { display: flex; flex-direction: column; gap: var(--e-4); }
-/* Cabeça do card: rede à esquerda e selo sempre no canto direito, numa linha só (a data fica junto do autor). */
-.card-post__topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-2); }
-.card-post__topo > :first-child { justify-self: start; }
-.card-post__topo > .selo { white-space: nowrap; }
-.card-post .subtitulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; min-height: max(var(--toque), calc(var(--t-subtitulo) * var(--a-subtitulo) * var(--linhas-titulo-card))); } /* no mínimo 44 px: o título é o alvo de toque do card */
 .card-post__link { color: inherit; text-decoration: none; }
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
-.card-post__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-card); line-clamp: var(--linhas-resumo-card); overflow: hidden; min-height: calc(var(--t-legenda) * var(--a-legenda) * var(--linhas-resumo-card)); }
-.card-post > .pessoa { margin-top: auto; }
-.card-post__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); flex-wrap: wrap; row-gap: var(--e-2); } /* sem espaço, o "Abrir post" desce para a linha de baixo em vez de sair do card */
-.card-post__pe > .linha, .card-post__pe .acao-pts { flex-wrap: nowrap; white-space: nowrap; }
-@media (--bp-mini) { .card-post__abrir { display: none; } .card-post__pe .btn--texto { min-width: var(--toque); } } /* até 359 px o link vira só o ícone, sem quebrar o rodapé */
+/* Feed: filtros e ordem na largura da coluna principal; no celular a ordem abre pelo botão de seta ao lado das redes */
+.barra-feed--lista { gap: var(--e-3); }
+.barra-feed__filtros { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
+.barra-feed__filtros .chips { flex: 1; min-width: 0; }
+.barra-feed__mais { flex: none; }
+.barra-feed__mais--aberto .ic { transform: rotate(180deg); }
+.barra-feed__ordem { display: none; }
+.barra-feed__ordem--aberta { display: block; }
+.barra-feed__ordem .segmentado { display: flex; }
+@media (--bp-tablet) {
+  .barra-feed--lista { flex-direction: row; align-items: center; justify-content: space-between; }
+  .barra-feed__mais { display: none; }
+  .barra-feed__ordem { display: block; flex: none; }
+}
+@media (--bp-desktop) { .barra-feed--lista { margin-right: calc(var(--largura-lateral) + var(--e-8)); } }
+@media (--bp-celular) { .modelo--feed .cabecalho-pagina .rotulo, .modelo--feed .cabecalho-pagina .apoio, .modelo--feed .feed__postar { display: none; } } /* no celular: só o título; "Postar" fica na barra de baixo */
+/* A folha: um card só, com divisórias; no celular vai de ponta a ponta, sem cantos */
+.lista-feed { padding: 0; overflow: hidden; }
+.lista-feed--estado { padding: var(--e-16) var(--e-6); } /* vazio e erro: a folha mantém a altura de uma lista curta, como no Penpot */
+.lista-feed--estado .estado { border: 0; }
+.lista-feed__dia { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-6); border-bottom: var(--linha) solid var(--borda); }
+.lista-feed__grupo + .lista-feed__grupo .lista-feed__dia { border-top: var(--linha) solid var(--borda); }
+.lista-feed__nome-dia { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); line-height: var(--a-legenda); color: var(--texto-2); }
+.lista-feed__dia .legenda { color: var(--texto-3); white-space: nowrap; }
+.lista-feed__pulso { color: var(--azul-700); }
+.lista-feed__posts > li + li .linha-post { border-top: var(--linha) solid var(--borda); }
+.linha-post { display: grid; grid-template-columns: var(--av) minmax(0, 1fr); column-gap: var(--e-4); row-gap: var(--e-2); margin: 0 var(--e-6); padding: var(--e-5) 0; }
+.linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.linha-post__meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--e-2); font-size: var(--t-legenda); line-height: var(--a-legenda); }
+.linha-post__autor { --linhas-nome: 1; font-weight: var(--p-semi); color: var(--texto); }
+.linha-post__onde { color: var(--texto-3); }
+.linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
+.linha-post__resumo { display: none; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-lista); line-clamp: var(--linhas-resumo-lista); overflow: hidden; color: var(--texto-2); }
+.linha-post__acoes { grid-column: 2; display: flex; align-items: center; gap: var(--e-1); }
+.linha-post--esqueleto .linha-post__corpo { gap: var(--e-2); }
+.esqueleto.avatar { border-radius: var(--r-total); }
+.esqueleto--curta { width: 40%; }
+.esqueleto--acoes { width: var(--largura-esqueleto-acoes); }
+@media (--bp-tablet) { .linha-post__resumo { display: -webkit-box; } }
+@media (--bp-medio) {
+  .linha-post { grid-template-columns: var(--av) minmax(0, 1fr) auto; }
+  .linha-post__acoes { grid-column: 3; grid-row: 1; align-self: start; }
+}
+@media (--bp-celular) {
+  .modelo--feed .lista-feed { margin-inline: calc(var(--e-4) * -1); border-radius: 0; border-inline: 0; box-shadow: none; }
+  .lista-feed__dia { padding-inline: var(--e-4); }
+  .linha-post { margin-inline: var(--e-4); grid-template-columns: var(--av-p) minmax(0, 1fr); column-gap: var(--e-3); }
+  .linha-post .avatar { --tam: var(--av-p); font-size: var(--t-rotulo); }
+}
+/* Lateral: "Mais comentados hoje" */
+.mais-comentados__lista { display: flex; flex-direction: column; margin-top: var(--e-2); }
+.mais-comentados__item { display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-4) 0; }
+.mais-comentados__item + .mais-comentados__item { border-top: var(--linha) solid var(--borda); }
+.mais-comentados__item:last-child { padding-bottom: 0; }
+.mais-comentados__link { display: block; padding-block: calc((var(--toque) - 1lh) / 2); margin-block: calc((var(--toque) - 1lh) / -2); font-weight: var(--p-semi); line-height: var(--a-subtitulo); color: var(--texto); text-decoration: none; }
+.mais-comentados__link:hover { text-decoration: underline; }
+.mais-comentados .legenda { color: var(--texto-3); }
 .topo-semana__falta { margin: var(--e-4) 0 var(--e-2); }
 
 /* --- Detalhe do post --- */

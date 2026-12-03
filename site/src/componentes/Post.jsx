@@ -6,39 +6,67 @@ import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Va
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, formatar, comPts, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
-export function CardPost({ post, espera }) {
+// Linha do post na lista do feed (Layout 1 · Lista densa): avatar, "Autor  Rede · há 2 h", título (até 2 linhas),
+// resumo de uma linha e as ações quietas à direita (no celular, embaixo do título). Sem selo de pontos.
+// previa = mesma linha, sem nada clicável (prévia do Postar link e do Cadastro).
+export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false }) {
   const { curtidos, totais, curtir } = useEstado();
   const navegar = useNavigate();
-  const autor = pessoa(post.autor);
-  const t = totais[post.id];
+  const autor = autorDado || pessoa(post.autor);
+  const rede = nomeDaRede(post.plataforma);
+  const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
+  const idTitulo = `post-${post.id}`;
   return (
-    <article className="card card-post" aria-labelledby={`post-${post.id}`}>
-      <div className="card-post__topo">
-        <Plataforma id={post.plataforma} />
-        <span className="selo selo--pts">
-          <Icone nome="raio" classe="ic--p" /> vale até +4 pts
-        </span>
+    <article className="linha-post" aria-labelledby={idTitulo}>
+      <Avatar pessoa={autor} />
+      <div className="linha-post__corpo">
+        <p className="linha-post__meta">
+          <span className="linha-post__autor nome-pessoa" title={autor.nome}>
+            {autor.nome}
+          </span>
+          <span className="linha-post__onde">
+            {rede} · {hora || post.quando}
+          </span>
+        </p>
+        <h3 className="subtitulo linha-post__titulo" id={idTitulo}>
+          {previa ? (
+            post.titulo
+          ) : (
+            <Link className="card-post__link" to={`/feed/p/${post.id}`}>
+              {post.titulo}
+            </Link>
+          )}
+        </h3>
+        {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
       </div>
-      <h3 className="subtitulo" id={`post-${post.id}`}>
-        <Link className="card-post__link" to={`/feed/p/${post.id}`}>
-          {post.titulo}
-        </Link>
-      </h3>
-      <p className="legenda card-post__resumo">{post.resumo}</p>
-      <Pessoa pessoa={autor} meta={`@${autor.usuario} · ${post.quando}`} tamanho="p" />
-      <div className="linha entre card-post__pe">
-        <span className="linha linha--p">
-          <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} espera={espera} />
-          <AcaoComentar total={t.comentarios} onClick={() => navegar(`/feed/p/${post.id}`, { state: { comentar: true } })} />
-        </span>
-        <a className="btn btn--texto" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-          <span className="card-post__abrir" aria-hidden="true">Abrir</span>
-          <span className="sr-only">Abrir post (abre em nova aba)</span>
-          <Icone nome="externo" />
-        </a>
-      </div>
+      {previa ? (
+        <div className="linha-post__acoes" aria-hidden="true">
+          <span className="acao-pts acao-pts--quieta">
+            <Icone nome="coracao" /> <span>0</span>
+          </span>
+          <span className="acao-pts acao-pts--quieta">
+            <Icone nome="comentario" /> <span>0</span>
+          </span>
+          <span className="btn btn--icone">
+            <Icone nome="externo" />
+          </span>
+        </div>
+      ) : (
+        <div className="linha-post__acoes">
+          <AcaoCurtir quieta total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} espera={espera} />
+          <AcaoComentar quieta total={t.comentarios} onClick={() => navegar(`/feed/p/${post.id}`, { state: { comentar: true } })} />
+          <a className="btn btn--icone" href={`https://${post.url}`} target="_blank" rel="noreferrer" aria-label={`Abrir o post no ${rede} (abre em nova aba)`} title={`Abrir no ${rede}`}>
+            <Icone nome="externo" />
+          </a>
+        </div>
+      )}
     </article>
   );
+}
+
+// Nome da rede como aparece na linha do post ("LinkedIn", "Dev.to", "Instagram", "X").
+export function nomeDaRede(id) {
+  return PLATAFORMAS[id]?.nome || id;
 }
 
 export function LinkOriginal({ post }) {
@@ -108,9 +136,6 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
             <Icone nome="enviar" classe="so-celular" />
             <span className="oculto-celular">Comentar</span>
             <span className="sr-only so-celular">Comentar</span>
-            <span className="selo selo--no-primario oculto-celular" aria-label="vale 3 pontos">
-              +3
-            </span>
           </button>
         </div>
         {mensagem}
@@ -134,9 +159,6 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
         <button type="submit" className="btn btn--primario">
           <Icone nome="comentario" />
           <span>Comentar</span>
-          <span className="selo selo--no-primario" aria-label="vale 3 pontos">
-            +3
-          </span>
         </button>
       </div>
     </form>

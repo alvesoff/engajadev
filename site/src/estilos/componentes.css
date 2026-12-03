@@ -161,6 +161,10 @@
 .acao-pts[aria-pressed="true"] { background: var(--erro-fundo); border-color: var(--erro-borda); }
 .acao-pts[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 .acao-pts[aria-disabled="true"] { border-style: dashed; color: var(--texto-3); font-family: var(--fonte-mono); font-size: var(--t-legenda); cursor: not-allowed; }
+.acao-pts--quieta { border-color: transparent; background: transparent; padding: 0 var(--e-2); color: var(--texto-2); font-family: var(--fonte-mono); font-size: var(--t-legenda); } /* lista do feed: só ícone e número */
+.acao-pts--quieta:hover { border-color: transparent; background: var(--superficie-2); }
+.acao-pts--quieta[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--curtir); }
+.acao-pts--quieta[aria-disabled="true"] { border-color: transparent; }
 
 /* --- Estados: carregando, vazio, erro --- */
 .esqueleto { background: linear-gradient(90deg, var(--esqueleto-1) 25%, var(--esqueleto-2) 45%, var(--esqueleto-1) 65%); background-size: 300% 100%; animation: brilho 1.4s ease-in-out infinite; border-radius: var(--r-secundario); }
