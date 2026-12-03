@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Selo, Avatar, Chips, Provisorio } from '../componentes/ui.jsx';
+import { Botao, Campo, Selo, Avatar, Chips } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_DESCRICAO, REGRAS, EU } from '../dados.js';
 import { reconhecerLink, Previa } from './Postar.jsx';
 import { useEstado } from '../estado.jsx';
@@ -327,11 +327,6 @@ export default function Cadastro() {
     >
       <section className="card card--vidro form-entrada" aria-labelledby="titulo-cadastro">
         <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" />
-        {etapa > 0 && (
-          <Provisorio>
-            <strong>Provisório.</strong> A versão final desta etapa ainda vai sair do Penpot.
-          </Provisorio>
-        )}
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-cadastro" tabIndex={-1}>
             {titulos[etapa]}

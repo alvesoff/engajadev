@@ -2,7 +2,7 @@
 import { useMemo, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Provisorio, Carregando, Vazio, Erro, Gaveta, Progresso, Avatar } from '../componentes/ui.jsx';
+import { Botao, Chips, Segmentado, Carregando, Vazio, Erro, Gaveta, Progresso, Avatar } from '../componentes/ui.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 import { CardPost, CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje } from '../componentes/Post.jsx';
 import { POSTS, EU, PLATAFORMAS, post as acharPost, formatar, plural, umOuVarios, placarDaSemana, frasePlacar } from '../dados.js';
@@ -139,11 +139,6 @@ export default function Feed() {
               </Link>
             </div>
           </section>
-      }
-      antes={
-      <Provisorio>
-        <strong>Feed provisório.</strong> Mais opções de layout estão vindo do Penpot; esta versão é só para navegar entre as telas.
-      </Provisorio>
       }
       barra={
       <div className="barra-feed">

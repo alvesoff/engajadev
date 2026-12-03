@@ -79,12 +79,6 @@ export function Rodape() {
       <div className="conteiner">
         <span>iniciativa independente · comunidade AceleraDev</span>
         <span className="linha linha--p">
-          <Link to="/padrao" className="btn btn--texto">
-            Padrão visual
-          </Link>
-          <Link to="/admin/regras" className="btn btn--texto">
-            Regras (admin)
-          </Link>
           <Link to="/entrar" className="btn btn--texto">
             Sair
           </Link>

@@ -1,5 +1,4 @@
 // Arranjo das telas de entrada (Login e Cadastro): painel azul da marca à esquerda, card no meio, texto à direita.
-import { Link } from 'react-router-dom';
 import { Marca, MarcaGigante, MarcaA, Avatar, Selo } from './ui.jsx';
 import { EU, formatar, placarDaSemana } from '../dados.js';
 
@@ -60,7 +59,7 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
         <aside className="entrada__lateral">{lateral}</aside>
       </div>
       <footer className="entrada__rodape rotulo rotulo--neutro">
-        iniciativa independente · comunidade AceleraDev · <Link to="/padrao">padrão visual</Link>
+        iniciativa independente · comunidade AceleraDev
       </footer>
     </div>
   );
