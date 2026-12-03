@@ -190,3 +190,23 @@ describe('Vistoria do lote', () => {
     expect(audit).toMatch(/placeholder maior que o campo/);
   });
 });
+
+describe('/padrao no celular', () => {
+  it('índice vertical com todas as seções, cada link levando a uma seção que existe', () => {
+    const { container } = abrir('/padrao');
+    const nav = container.querySelector('nav.ds-indice');
+    const links = [...nav.querySelectorAll('ol.ds-indice__lista > li > a.ds-indice__link')];
+    expect(links).toHaveLength(16);
+    for (const a of links) expect(container.querySelector(a.getAttribute('href'))).not.toBeNull();
+    expect(container.querySelector('#ds-modelos')).not.toBeNull();
+    expect(container.querySelector('nav.chips[aria-label="Seções do padrão"]')).toBeNull();
+  });
+
+  it('o índice é uma coluna só no celular, com 44 px por item', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.ds-indice__lista \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+    expect(css).toMatch(/\.ds-indice__link \{[^}]*min-height: var\(--toque\);/);
+  });
+});
