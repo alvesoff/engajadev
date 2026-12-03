@@ -280,7 +280,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio > :not(.card-premio__imagem) { margin: 0 var(--e-3); }
 .card-premio__imagem { position: relative; height: var(--imagem-premio); border-radius: var(--r-botao); display: grid; place-items: center; color: var(--azul-700); background: var(--fundo-premio-azul); }
 .card-premio__imagem--ciano { background: var(--fundo-premio-ciano); color: var(--ciano-700); }
-.card-premio__selo { position: absolute; left: var(--e-3); top: var(--e-3); background: var(--branco); }
+.card-premio__selo { align-self: flex-start; } /* escassez junto do preço */
+.ic--premio { width: var(--ic-premio); height: var(--ic-premio); }
 .card-premio__pe { margin-top: auto; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
 .resumo-resgate { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); }
 .resumo-resgate div { display: flex; justify-content: space-between; gap: var(--e-3); }
