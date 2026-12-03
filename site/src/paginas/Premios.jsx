@@ -193,7 +193,7 @@ export default function Premios() {
 
           {aba === 'catalogo' ? (
             <>
-              <div className="barra-feed">
+              <div className="barra-feed barra-premios">
                 <Chips opcoes={CATEGORIAS} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
                 <div className="busca-premio">
                   <Campo rotulo="Buscar prêmio" icone="busca" type="search" placeholder="Caneca, mentoria…" value={busca} onChange={(e) => setBusca(e.target.value)} />

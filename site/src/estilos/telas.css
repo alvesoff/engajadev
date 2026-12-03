@@ -403,3 +403,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
 .selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
 
+/* Prêmios: chips numa linha só (rolam com a borda esmaecida se não couberem) e a busca numa linha própria, embaixo */
+@media (--bp-desktop) {
+  .barra-premios { flex-direction: column; align-items: stretch; }
+  .barra-premios .chips { flex-wrap: nowrap; min-width: 0; }
+}
