@@ -92,15 +92,48 @@ export const RESGATES = [
   { premio: 'mentoria', pts: 900, status: 'Agendada' },
 ];
 
+// "Agora" dos dados de exemplo: UM dia e hora só para o site todo (Carteira, Placar, notificações).
+// Domingo à tarde: o Placar da semana zera à meia-noite, na virada para segunda (REGRAS.reset).
+export const AGORA = new Date(2026, 11, 6, 14, 27, 52);
+const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const diasAtras = (n) => new Date(AGORA.getFullYear(), AGORA.getMonth(), AGORA.getDate() - n);
+// "dom, 6 dez" (n dias atrás)
+export const diaCurto = (n = 0) => {
+  const d = diasAtras(n);
+  return `${DIAS_CURTOS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]}`;
+};
+// "domingo" (n dias atrás)
+export const diaDaSemana = (n = 0) => DIAS_LONGOS[diasAtras(n).getDay()];
+// Segundos até o próximo reset semanal (dia e hora de REGRAS.reset).
+export function segundosAteReset() {
+  const alvo = DIAS_LONGOS.indexOf(REGRAS.reset.semanalDia);
+  const [h, m] = REGRAS.reset.semanalHora.split(':').map(Number);
+  const fim = new Date(AGORA);
+  fim.setHours(h, m, 0, 0);
+  let dias = (alvo - AGORA.getDay() + 7) % 7;
+  if (dias === 0 && fim <= AGORA) dias = 7;
+  fim.setDate(fim.getDate() + dias);
+  return Math.round((fim - AGORA) / 1000);
+}
+// "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
+export function fraseReset() {
+  const { semanalDia, semanalHora, fuso } = REGRAS.reset;
+  const amanha = DIAS_LONGOS[(AGORA.getDay() + 1) % 7];
+  const quando = amanha === semanalDia && semanalHora === '00:00' ? 'zera à meia-noite' : `zera ${semanalDia} às ${semanalHora}`;
+  return `Hoje, ${diaDaSemana()} · ${quando} (${fuso})`;
+}
+
 export const EXTRATO = [
-  { dia: 'Hoje · ter, 1 dez', total: 20, itens: [
+  { dia: `Hoje · ${diaCurto(0)}`, total: 20, itens: [
     { tipo: 'comentario', texto: 'Comentou em “Como cortei 40% do tempo de build do monorepo”', meta: 'Post de Bia Ramos · 14:32', pts: 3 },
     { tipo: 'curtida', texto: 'Curtiu “Como cortei 40% do tempo de build do monorepo”', meta: 'Post de Bia Ramos · 14:30', pts: 1 },
     { tipo: 'post', texto: 'Publicou “Filas no Node sem dor de cabeça”', meta: 'Dev.to · 09:12', pts: 10 },
     { tipo: 'comentario', texto: 'Comentou em “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 08:48', pts: 3 },
     { tipo: 'comentario', texto: 'Comentou em “Testes de contrato na prática com Node”', meta: 'Post de Caio Mendes · 08:20', pts: 3 },
   ] },
-  { dia: 'Ontem · seg, 30 nov', total: 28, itens: [
+  { dia: `Ontem · ${diaCurto(1)}`, total: 28, itens: [
     { tipo: 'comentario', texto: 'Comentou em “Feature flags sem dívida técnica”', meta: 'Post de Theo Lima · 18:20', pts: 3 },
     { tipo: 'curtida', texto: 'Curtiu “SQL que não mente: dashboards honestos”', meta: 'Post de Juliana Prado · 17:02', pts: 1 },
     { tipo: 'post', texto: 'Publicou “Como revisar PR sem travar o time”', meta: 'LinkedIn · 10:15', pts: 10 },
@@ -152,7 +185,7 @@ export const NOTIFICACOES = [
   { id: 'n4', tipo: 'curtida', quem: 'dudaalves', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: 'há 3 h', grupo: 'Hoje', lida: true, para: '/p/filas-sem-dor' },
   { id: 'n5', tipo: 'pontos', quem: null, texto: 'Você ganhou +28 pts com curtidas e comentários', quando: 'ontem, 21:40', grupo: 'Ontem', lida: true, para: '/carteira' },
   { id: 'n6', tipo: 'premio', quem: null, texto: 'Prêmio liberado: o Kit de adesivos já cabe no seu saldo', quando: 'ontem, 18:02', grupo: 'Ontem', lida: true, para: '/premios' },
-  { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: 'sáb, 10:15', grupo: 'Antes', lida: true, para: '/p/filas-sem-dor' },
+  { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: `${diaCurto(2).split(',')[0]}, 10:15`, grupo: 'Antes', lida: true, para: '/p/filas-sem-dor' },
 ];
 
 // Regras do jogo: fonte única dos valores de pontos, limites, cooldown, Top geral e prazos de reset.

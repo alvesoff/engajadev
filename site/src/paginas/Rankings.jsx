@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, ComoGanhar } from '../componentes/ui.jsx';
-import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios } from '../dados.js';
+import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -32,7 +32,7 @@ function Variacao({ v }) {
 }
 
 function useContagem() {
-  const [seg, setSeg] = useState(9 * 3600 + 32 * 60 + 8);
+  const [seg, setSeg] = useState(segundosAteReset);
   useEffect(() => {
     const t = setInterval(() => setSeg((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(t);
@@ -152,7 +152,7 @@ export default function Rankings() {
               ))}
             </div>
             <p className="legenda">
-              Hoje, domingo · zera à meia-noite (Brasília)
+              {fraseReset()}
               <br />
               <strong>Top geral não zera.</strong>
             </p>

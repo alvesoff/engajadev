@@ -60,3 +60,25 @@ describe('Modelos de página', () => {
     }
   });
 });
+
+describe('Formulário em passos', () => {
+  it('no Postar link a barra de passos é o primeiro item do bloco do formulário e há uma saída só', () => {
+    const { container, getAllByText, queryByText } = abrir('/postar');
+    const formulario = container.querySelector('.modelo-passos__formulario');
+    expect(formulario.firstElementChild.classList.contains('passos')).toBe(true);
+    expect(container.querySelector('.modelo-passos__previa .passos')).toBeNull();
+    expect(container.querySelector('.modelo').firstElementChild.classList.contains('modelo__voltar')).toBe(true);
+    expect(getAllByText('Voltar ao feed')).toHaveLength(1);
+    expect(queryByText('Cancelar')).toBeNull();
+  });
+
+  it('no Cadastro a mesma barra de passos fica no topo do cartão do formulário', () => {
+    for (const etapa of [1, 2, 3]) {
+      const { container } = abrir(`/cadastro?etapa=${etapa}`);
+      const cartao = container.querySelector('.form-entrada');
+      expect(cartao.firstElementChild.classList.contains('passos')).toBe(true);
+      expect(cartao.querySelector('[aria-current="step"]').textContent).toContain(['Sua conta', 'Seu perfil dev', 'Primeiro post'][etapa - 1]);
+      cleanup();
+    }
+  });
+});

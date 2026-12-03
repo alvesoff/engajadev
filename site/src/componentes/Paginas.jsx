@@ -1,7 +1,7 @@
 // Modelos de página: TODA tela usa um destes quatro arranjos (medidas na /padrao, seção "Modelos de página").
 // a) PaginaEntrada  · Login e Cadastro: painel azul com a marca + cartão do formulário.
 // b) PaginaLista    · Feed, Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
-// c) PaginaPassos   · Postar link (e Cadastro 2 e 3, dentro da PaginaEntrada): título + passos + formulário + prévia ao lado.
+// c) PaginaPassos   · Postar link: Voltar + título; formulário (barra de passos no topo) + prévia ao lado.
 // d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, página não encontrada:
 //                     "Voltar" (quando há para onde voltar) + um objeto só.
 // Grade fixa: largura máxima 1312 px; margens 16 / 32 / 64 px (celular / a partir de 768 / a partir de 1280);
@@ -9,6 +9,7 @@
 // entre cards de uma mesma coluna, 24 px. No celular a coluna lateral vem SEMPRE depois do conteúdo principal.
 import { useNavigate } from 'react-router-dom';
 import Entrada from './Entrada.jsx';
+import Icone from './Icone.jsx';
 import { Botao, CabecalhoPagina } from './ui.jsx';
 
 export const PaginaEntrada = Entrada;
@@ -75,18 +76,36 @@ export function PaginaLista({ topo, rotulo, titulo, apoio, acoes, antes, barra, 
   );
 }
 
-// c) Formulário em passos: cabeçalho e passos na mesma linha; formulário e prévia lado a lado (metade cada).
-// Sem "passos" (tela de concluído), o cabeçalho fica sozinho.
-export function PaginaPassos({ rotulo, titulo, apoio, passos, previa, antes, children }) {
+// Barra de passos: SEMPRE no topo do bloco do formulário, igual em todas as telas de passos (Postar link e Cadastro).
+export function BarraPassos({ passos, atual, rotulo = 'Passos' }) {
+  return (
+    <ol className="passos" aria-label={rotulo}>
+      {passos.map((p, i) => (
+        <li key={p} className={`passos__item ${i < atual ? 'passos__item--feito' : ''} ${i === atual ? 'passos__item--atual' : ''}`} aria-current={i === atual ? 'step' : undefined}>
+          <span className="passos__numero" aria-hidden="true">
+            {i < atual ? <Icone nome="check" classe="ic--p" /> : i + 1}
+          </span>
+          <span>{p}</span>
+          {i < atual && <span className="sr-only">(feito)</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// c) Formulário em passos: "Voltar" (a única saída do fluxo) + título; embaixo, o bloco do formulário
+// (com a barra de passos no topo) e a prévia lado a lado, metade cada. Sem "passos" (tela de concluído), o bloco fica sem barra.
+export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, children }) {
   return (
     <div className="conteiner pagina modelo modelo--passos">
-      <div className="modelo-passos__cabeca">
-        <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} />
-        {passos}
-      </div>
+      {voltar}
+      <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} />
       {antes}
       <div className="modelo-passos__grade">
-        {children}
+        <section className="card modelo-passos__formulario" aria-label={rotuloFormulario}>
+          {passos}
+          {children}
+        </section>
         <div className="modelo-passos__previa">{previa}</div>
       </div>
     </div>
