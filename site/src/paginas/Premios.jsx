@@ -28,10 +28,15 @@ function CardPremio({ premio, saldo, onResgatar }) {
           </span>
         </div>
       )}
-      <div className="linha entre card-premio__pe">
+      <div className="card-premio__pe">
         <span className="pilha pilha--junta">
           <span className="mono destaque">{formatar(premio.pts)} pts</span>
-          {premio.selo && <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>}
+          {/* a linha do selo existe em todos os cards (vazia quando não há selo): o rodapé tem a mesma altura em toda a fileira */}
+          {premio.selo ? (
+            <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>
+          ) : (
+            <span className="selo card-premio__selo card-premio__selo--vaga" aria-hidden="true">&nbsp;</span>
+          )}
         </span>
         {falta > 0 ? (
           <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>

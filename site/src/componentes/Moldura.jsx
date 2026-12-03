@@ -25,6 +25,8 @@ const ITENS_BAIXO = [
 
 export function Topo() {
   const { saldo } = useEstado();
+  // No Admin o topo não mostra os pontos de quem administra: mostra que é o Admin.
+  const admin = useLocation().pathname.startsWith('/admin');
   return (
     <header className="topo">
       <div className="conteiner topo__barra">
@@ -38,6 +40,9 @@ export function Topo() {
           ))}
         </nav>
         <div className="topo__direita">
+          {admin ? (
+            <span className="selo selo--info">Admin</span>
+          ) : (
           <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
             <span>
@@ -47,6 +52,7 @@ export function Topo() {
               <span className={`mono ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
             </span>
           </Link>
+          )}
           <Sino />
           <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label="Meu perfil">
             <Avatar pessoa={{ ...EU, eu: true }} />

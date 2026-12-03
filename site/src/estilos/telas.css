@@ -37,7 +37,7 @@
 .modelo__voltar { align-self: flex-start; }
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (--bp-desktop) {
+@media (--bp-largo) {
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
   .modelo-passos__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
@@ -75,7 +75,7 @@
   .entrada__topo { padding: var(--e-6) var(--e-8); }
   .entrada__grade { padding: 0 var(--e-8) var(--e-10); }
 }
-@media (--bp-desktop) {
+@media (--bp-largo) {
   .entrada__azul { inset: 0 auto 0 0; width: 40%; height: auto; }
   .entrada__marca-celular { visibility: hidden; }
   .entrada--marca-a .entrada__topo { flex-direction: row; justify-content: space-between; padding-top: var(--e-6); }
@@ -218,7 +218,7 @@
 /* Perfil: os 4 números numa linha só, embaixo da bio, a partir de 768 (sem coluna em pé nem buraco ao lado da bio) */
 @media (--bp-medio) { .numeros { grid-template-columns: repeat(4, var(--largura-numero)); justify-content: start; } }
 
-@media (--bp-desktop) {
+@media (--bp-largo) {
   .perfil__cabeca { flex-direction: row; align-items: flex-start; padding: 0 var(--e-10); }
   .perfil__info { padding-top: calc(var(--av-xg) / 2 + var(--e-4)); }
   .perfil__bio-numeros .apoio { max-width: var(--largura-texto); }
@@ -281,8 +281,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio__imagem { position: relative; height: var(--imagem-premio); border-radius: var(--r-botao); display: grid; place-items: center; color: var(--azul-700); background: var(--fundo-premio-azul); }
 .card-premio__imagem--ciano { background: var(--fundo-premio-ciano); color: var(--ciano-700); }
 .card-premio__selo { align-self: flex-start; } /* escassez junto do preço */
+.card-premio__selo--vaga { visibility: hidden; }
 .ic--premio { width: var(--ic-premio); height: var(--ic-premio); }
-.card-premio__pe { margin-top: auto; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
+/* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
+.card-premio__pe { margin-top: auto; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); display: grid; gap: var(--e-3); }
+.card-premio__pe .btn { width: 100%; }
 .resumo-resgate { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); }
 .resumo-resgate div { display: flex; justify-content: space-between; gap: var(--e-3); }
 .resumo-resgate dd { margin: 0; }
@@ -400,8 +403,15 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-estados-botao__linha { display: grid; grid-template-columns: repeat(4, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }
 /* Cadastro · etapas 2 e 3 (provisórias) e Admin de regras (provisório) */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; } /* chips alinhados com os rótulos */
-.grade-redes, .grade-regras { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-tablet) { .grade-regras { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* as redes ficam numa coluna: o card do cadastro é estreito */
+.grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
+/* Admin: uma tabela compacta por grupo, uma regra por linha, com divisória */
+.tabela-regras { display: flex; flex-direction: column; }
+.tabela-regras > * + * { border-top: var(--linha) solid var(--borda); padding-top: var(--e-3); margin-top: var(--e-3); }
+/* desktop largo: duas colunas de linhas (abaixo de 1280 o rótulo ficaria espremido) */
+@media (--bp-largo) {
+  .tabela-regras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
+  .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
+}
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
 .lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -413,7 +423,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* A área de texto cresce com o texto: nenhuma linha aparece cortada. */
 .campo__caixa textarea { field-sizing: content; }
 /* Entrada (Login e Cadastro): o cartão e o texto da direita começam na mesma linha, no topo da grade. */
-@media (--bp-desktop) {
+@media (--bp-largo) {
   .entrada__grade { padding-top: var(--e-12); }
   .entrada__centro, .entrada__lateral { align-self: start; }
 }
@@ -446,7 +456,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
 
 /* Prêmios: chips numa linha só (rolam com a borda esmaecida se não couberem) e a busca numa linha própria, embaixo */
-@media (--bp-desktop) {
+@media (--bp-largo) {
   .barra-premios { flex-direction: column; align-items: stretch; }
   .barra-premios .chips { flex-wrap: nowrap; min-width: 0; }
 }

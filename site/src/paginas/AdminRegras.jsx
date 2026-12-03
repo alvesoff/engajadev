@@ -147,11 +147,7 @@ export default function AdminRegras() {
     <PaginaLista rotulo="Admin"
         titulo="Regras do jogo"
         apoio="Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar."
-        acoes={
-          <Botao tipo="primario" icone="check" onClick={revisar} disabled={!podeAplicar}>
-            Revisar e aplicar
-          </Botao>
-        } rotuloLateral="Resumo" lateral={<>
+        rotuloLateral="Resumo" lateral={<>
           <section className="card pilha" aria-labelledby="resumo-mudancas">
             <h2 className="rotulo" id="resumo-mudancas">
               Mudanças não aplicadas
@@ -204,17 +200,19 @@ export default function AdminRegras() {
                 </h2>
                 <p className="legenda">{g.apoio}</p>
               </div>
-              <div className="grade-regras">
+              <div className="tabela-regras">
                 {g.campos.map((c) => (
                   <Campo
                     key={chave(c)}
                     id={`regra-${chave(c)}`}
                     rotulo={c.rotulo}
+                    emLinha
+                    sufixo={c.unidade}
                     inputMode="numeric"
                     value={rascunho[chave(c)]}
                     onChange={mudar(chave(c))}
                     erro={erros[chave(c)]}
-                    ajuda={rascunho[chave(c)] !== base[chave(c)] ? `Antes: ${valorLegivel(base[chave(c)])} ${c.unidade}` : `${c.unidade} · de ${formatar(c.faixa.min)} a ${formatar(c.faixa.max)}`}
+                    ajuda={rascunho[chave(c)] !== base[chave(c)] ? `Antes: ${valorLegivel(base[chave(c)])} ${c.unidade}` : `De ${formatar(c.faixa.min)} a ${formatar(c.faixa.max)}`}
                   />
                 ))}
               </div>
@@ -227,9 +225,9 @@ export default function AdminRegras() {
               </h2>
               <p className="legenda">Quando os limites do dia e o Placar da semana voltam a zero (horário de {salvas.reset.fuso}). O Top geral não zera.</p>
             </div>
-            <div className="grade-regras">
-              <Campo id="regra-reset.diario" rotulo="Limites do dia zeram às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.diario']} onChange={mudar('reset.diario')} erro={erros['reset.diario']} />
-              <Campo id="regra-reset.semanalHora" rotulo="Placar da semana zera às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.semanalHora']} onChange={mudar('reset.semanalHora')} erro={erros['reset.semanalHora']} />
+            <div className="tabela-regras">
+              <Campo id="regra-reset.diario" emLinha rotulo="Limites do dia zeram às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.diario']} onChange={mudar('reset.diario')} erro={erros['reset.diario']} />
+              <Campo id="regra-reset.semanalHora" emLinha rotulo="Placar da semana zera às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.semanalHora']} onChange={mudar('reset.semanalHora')} erro={erros['reset.semanalHora']} />
             </div>
             <fieldset className="grupo">
               <legend className="grupo__titulo">Dia do reset semanal</legend>

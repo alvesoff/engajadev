@@ -856,3 +856,35 @@ describe('Cards de prêmio mais limpos (revisão de design)', () => {
     expect(caneca.querySelector('.card-premio__imagem .selo')).toBeNull();
   });
 });
+
+describe('Rodapé do card de prêmio com a mesma altura (vistoria do lote 2)', () => {
+  it('todo card tem a linha do selo; sem selo ela fica vazia e invisível', async () => {
+    const { container } = abrir('/premios');
+    await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    for (const c of container.querySelectorAll('.card-premio')) expect(c.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
+    const vaga = container.querySelector('.card-premio__selo--vaga');
+    expect(vaga.getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('Admin compacto (revisão de design)', () => {
+  it('um "Revisar e aplicar" só, no fim do formulário', () => {
+    abrir('/admin/regras');
+    expect(screen.getAllByRole('button', { name: /revisar e aplicar/i })).toHaveLength(1);
+  });
+
+  it('cada regra numa linha, com a unidade dentro do campo e a faixa como dica', () => {
+    const { container } = abrir('/admin/regras');
+    const curtir = screen.getByLabelText('Curtir um post').closest('.campo');
+    expect(curtir.classList.contains('campo--linha')).toBe(true);
+    expect(curtir.querySelector('.campo__sufixo').textContent).toBe('pts');
+    expect(curtir.querySelector('.campo__ajuda').textContent).toMatch(/^De 0 a 50$/);
+    expect(container.querySelectorAll('.tabela-regras .campo--linha').length).toBeGreaterThanOrEqual(13);
+  });
+
+  it('o topo do Admin não mostra os pontos de quem administra', () => {
+    abrir('/admin/regras');
+    expect(screen.queryByRole('link', { name: /saldo .* abrir carteira/i })).toBeNull();
+    expect(screen.getByText('Admin', { selector: '.topo .selo' })).toBeTruthy();
+  });
+});

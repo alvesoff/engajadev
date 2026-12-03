@@ -169,6 +169,7 @@
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
+  --largura-campo-curto: 168px; /* campo de número com a unidade dentro (Admin de regras) */
   --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */

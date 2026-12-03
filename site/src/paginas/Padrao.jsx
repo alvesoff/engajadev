@@ -102,6 +102,7 @@ const REGRAS = [
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Postar link em 2 passos: Colar (só o link) e Conferir e publicar (título, descrição, prévia e Publicar). O Cadastro segue com as 3 etapas dele.',
   REGRA_ASSINATURA,
+  'Campo de número (Admin): em linha, rótulo à esquerda e campo curto à direita, com a unidade dentro do campo e a faixa como dica.',
   'Fileira que rola para o lado: além do esmaecido na borda, o item cortado fica sempre à mostra sob ele (--espiar), nunca um corte limpo que pareça o fim.',
   'Card de prêmio: bloco de ícone baixo, sem rótulo de categoria (o filtro já diz) e escassez (Poucas unidades) junto do preço.',
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
@@ -436,6 +437,7 @@ export default function Padrao() {
           <Campo rotulo="Link · certo" icone="link" defaultValue="linkedin.com/posts/ana" ok ajuda="LinkedIn reconhecido · link público." />
           <Campo rotulo="Descrição · com contador" multilinha contador={`0/${LIMITE_DESCRICAO}`} placeholder="Uma frase curta" />
           <Campo rotulo="Link · desativado (travado)" icone="link" placeholder="Cole o link do post" disabled ajuda="Libera de novo em 7 minutos." />
+          <Campo rotulo="Número em linha · unidade dentro (Admin)" emLinha sufixo="pts" inputMode="numeric" defaultValue="3" ajuda="De 0 a 50" />
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
               <label className="caixa-marcar__alvo">

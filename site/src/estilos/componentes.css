@@ -116,6 +116,13 @@
 .campo__caixa:has(:disabled) { background: var(--superficie-2); border-color: var(--borda); cursor: not-allowed; }
 .campo__caixa :disabled { color: var(--texto-3); cursor: not-allowed; }
 .campo__caixa :disabled::placeholder { color: var(--texto-3); }
+.campo__sufixo { color: var(--texto-2); font-size: var(--t-campo); white-space: nowrap; }
+/* Campo em linha: rótulo à esquerda, campo curto à direita, ajuda embaixo do rótulo */
+.campo--linha { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-campo-curto); column-gap: var(--e-4); row-gap: var(--e-1); align-items: center; }
+.campo--linha { row-gap: 0; }
+.campo--linha .campo__rotulo { grid-column: 1; grid-row: 1; align-self: end; }
+.campo--linha .campo__caixa { grid-column: 2; grid-row: 1 / span 2; }
+.campo--linha .campo__ajuda { grid-column: 1; grid-row: 2; align-self: start; }
 .campo--erro .campo__caixa { border-color: var(--erro); box-shadow: 0 0 0 var(--anel) var(--anel-erro); }
 .campo--erro .campo__ajuda { color: var(--erro); font-weight: var(--p-semi); }
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }

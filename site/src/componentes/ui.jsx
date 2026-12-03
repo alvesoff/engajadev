@@ -107,7 +107,8 @@ export function BotaoIcone({ icone, rotulo, tamanho, ...resto }) {
 }
 
 /* ---------- Campo ---------- */
-export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, multilinha = false, id, ...resto }) {
+// sufixo: unidade dentro do campo ("pts", "segundos"). emLinha: rótulo à esquerda e campo curto à direita (tabela de valores, como no Admin).
+export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, sufixo, emLinha = false, multilinha = false, id, ...resto }) {
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
@@ -116,7 +117,7 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, multilin
   const mensagem = textoErro || ajuda;
   const Elemento = multilinha ? 'textarea' : 'input';
   return (
-    <div className={`campo ${erro ? 'campo--erro' : ''} ${ok && !erro ? 'campo--ok' : ''}`}>
+    <div className={`campo ${emLinha ? 'campo--linha' : ''} ${erro ? 'campo--erro' : ''} ${ok && !erro ? 'campo--ok' : ''}`}>
       <label className="campo__rotulo" htmlFor={idCampo}>
         <span>{rotulo}</span>
         {contador && <span className="campo__contador">{contador}</span>}
@@ -124,6 +125,7 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, multilin
       <div className="campo__caixa">
         {icone && <Icone nome={icone} />}
         <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-describedby={mensagem ? idAjuda : undefined} {...resto} />
+        {sufixo && <span className="campo__sufixo" aria-hidden="true">{sufixo}</span>}
         {acao}
       </div>
       {mensagem && (
