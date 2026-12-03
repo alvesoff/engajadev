@@ -843,3 +843,16 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(status.querySelector('.card')).toBeNull();
   });
 });
+
+describe('Cards de prêmio mais limpos (revisão de design)', () => {
+  it('sem rótulo de categoria repetindo o filtro; "Poucas unidades" fica junto do preço', async () => {
+    const { container } = abrir('/premios');
+    await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    const cards = [...container.querySelectorAll('.card-premio')];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const c of cards) expect(c.querySelector('.rotulo')?.textContent || '').not.toMatch(/^(Brindes|Experiências|Cursos|Destaques)$/);
+    const caneca = cards.find((c) => /Caneca EngajaDev/.test(c.textContent));
+    expect(caneca.querySelector('.card-premio__pe .selo').textContent).toBe('Poucas unidades');
+    expect(caneca.querySelector('.card-premio__imagem .selo')).toBeNull();
+  });
+});

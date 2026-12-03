@@ -217,6 +217,17 @@ function auditar() {
     if (!visivel(el)) continue;
     if (el.scrollWidth > el.clientWidth + 1 && !el.dataset.esmaece) achados.push({ tipo: 'fileira rola sem esmaecido', el: nome(el), texto: amostra(el.textContent) });
   }
+  // 19) fileira que rola: o item cortado na borda precisa aparecer o bastante (24 px) para o esmaecido mostrar que continua;
+  //     se o corte cai no fim de um item, a fileira parece acabar ali (ex.: "Posts" escondido nos filtros do extrato em 390)
+  for (const el of document.querySelectorAll('.chips, .segmentado, .abas')) {
+    if (!visivel(el) || el.scrollWidth <= el.clientWidth + 1 || el.scrollLeft > 0) continue;
+    const borda = el.getBoundingClientRect().right;
+    const cortado = [...el.children].find((f) => f.getBoundingClientRect().right > borda + 0.5);
+    if (cortado) {
+      const aparece = borda - cortado.getBoundingClientRect().left;
+      if (aparece < 24) achados.push({ tipo: 'fileira rola sem sinal (item cortado quase some)', el: nome(el), texto: `${amostra(cortado.textContent)} aparece ${Math.max(0, Math.round(aparece))} px` });
+    }
+  }
   // 9) avatar do topo (o seu) e sobre fundo azul (pódio): círculo com contraste mínimo de 3:1 contra o fundo.
   //    Os avatares do painel do sino ficam sobre branco, como em qualquer lista, e não entram aqui.
   const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
