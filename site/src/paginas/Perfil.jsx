@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
-import { POSTS, CONQUISTAS, pessoa, formatar, comPts, plural, EU } from '../dados.js';
+import { POSTS, CONQUISTAS, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, plural, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 
@@ -209,7 +209,7 @@ export default function Perfil() {
                 <Vazio
                   icone="link"
                   titulo={eu ? 'Você ainda não postou' : `${p.nome.split(' ')[0]} ainda não postou`}
-                  texto={eu ? 'Seu primeiro post vale +10 pts.' : 'Quando postar, os links aparecem aqui.'}
+                  texto={eu ? `Seu 1º post vale +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` : 'Quando postar, os links aparecem aqui.'}
                   acao={eu && <Botao tipo="primario" icone="link" para="/postar">Postar link</Botao>}
                 />
               ))}
@@ -229,16 +229,16 @@ export default function Perfil() {
             {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && (
               <ul className="card lista-div atividade">
                 <li>
-                  <Icone nome="comentario" /> <span className="cresce">Comentou em “Testes de contrato na prática com Node”</span> <span className="selo selo--pts">+3</span>
+                  <Icone nome="comentario" /> <span className="cresce">Comentou em “Testes de contrato na prática com Node”</span> <span className="selo selo--pts">+{REGRAS.pontos.comentar}</span>
                 </li>
                 <li>
-                  <Icone nome="link" /> <span className="cresce">Postou “{POSTS.find((x) => x.autor === p.usuario)?.titulo || 'Filas no Node sem dor de cabeça'}”</span> <span className="selo selo--pts">+10</span>
+                  <Icone nome="link" /> <span className="cresce">Postou “{POSTS.find((x) => x.autor === p.usuario)?.titulo || 'Filas no Node sem dor de cabeça'}”</span> <span className="selo selo--pts">+{REGRAS.pontos.postar}</span>
                 </li>
                 <li>
                   <Icone nome="coroa" /> <span className="cresce">Entrou no pódio da semana</span> <span className="selo selo--info">Conquista</span>
                 </li>
                 <li>
-                  <Icone nome="coracao" /> <span className="cresce">Curtiu “7 atalhos do VS Code que uso todo dia”</span> <span className="selo selo--pts">+1</span>
+                  <Icone nome="coracao" /> <span className="cresce">Curtiu “7 atalhos do VS Code que uso todo dia”</span> <span className="selo selo--pts">+{REGRAS.pontos.curtir}</span>
                 </li>
               </ul>
             )}

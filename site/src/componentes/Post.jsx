@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
-import { pessoa, COMENTARIOS, PLATAFORMAS, EU, formatar, comPts, plural } from '../dados.js';
+import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
 // Linha do post na lista do feed (Layout 1 · Lista densa): avatar, "Autor  Rede · há 2 h", título (até 2 linhas),
@@ -154,7 +154,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       {mensagem}
       <div className="comentar-caixa__pe">
         <span className="rotulo rotulo--neutro">
-          +3 pts por comentário · {limites.comentarios} de {limites.comentariosMax} hoje
+          +{REGRAS.pontos.comentar} pts por comentário · {limites.comentarios} de {limites.comentariosMax} hoje
         </span>
         <button type="submit" className="btn btn--primario">
           <Icone nome="comentario" />
@@ -188,7 +188,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
       </div>
       {modo === 'pagina' && form}
       {lista.length === 0 ? (
-        <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto="Seja a primeira pessoa: um comentário útil vale +3 pts para você." />
+        <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto={`Seja a primeira pessoa: um comentário útil vale +${REGRAS.pontos.comentar} pts para você.`} />
       ) : (
         <ul className="lista-div comentarios">
           {lista.map((c, i) => (
@@ -202,7 +202,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
                     </span>
                     <span className="pessoa__meta">· {c.quando}</span>
                   </span>
-                  <span className="selo selo--pts">+3 pts</span>
+                  <span className="selo selo--pts">+{REGRAS.pontos.comentar} pts</span>
                 </div>
                 <p>{c.texto}</p>
                 {!c.p.eu && (
@@ -270,7 +270,8 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
 export function PontosPost({ post }) {
   const { totais } = useEstado();
   const t = totais[post.id];
-  const pc = t.comentarios * 3;
+  const pc = t.comentarios * REGRAS.pontos.comentar;
+  const pcur = t.curtidas * REGRAS.pontos.curtir;
   const total = t.curtidas + pc;
   const idTitulo = useId();
   return (
@@ -300,14 +301,14 @@ export function PontosPost({ post }) {
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome">Comentários</span>
-            <span className="mono">{formatar(t.comentarios)} × 3 pts = {formatar(pc)}</span>
+            <span className="mono">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
           </div>
           <Progresso valor={pc} max={total} rotulo="Pontos de comentários" variante="escuro" />
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome">Curtidas</span>
-            <span className="mono">{formatar(t.curtidas)} × 1 pt = {formatar(t.curtidas)}</span>
+            <span className="mono">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
           </div>
           <Progresso valor={t.curtidas} max={total} rotulo="Pontos de curtidas" variante="suave" />
         </div>
@@ -315,7 +316,7 @@ export function PontosPost({ post }) {
       <div className="alerta alerta--ok pontos-post__dica">
         <Icone nome="raio" />
         <span>
-          Comentar vale 3× mais que curtir<span className="oculto-ate-desktop">: cada comentário útil rende +3 pts para você</span>.
+          Comentar vale {REGRAS.pontos.comentar / REGRAS.pontos.curtir}× mais que curtir<span className="oculto-ate-desktop">: cada comentário útil rende +{REGRAS.pontos.comentar} pts para você</span>.
         </span>
       </div>
     </section>
