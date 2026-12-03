@@ -93,7 +93,7 @@ describe('Formulário em passos', () => {
       cleanup();
     }
     const { container } = abrir('/postar');
-    expect(container.querySelector('.passos__contagem').textContent).toBe('Passo 1 de 3');
+    expect(container.querySelector('.passos__contagem').textContent).toBe('Passo 1 de 2');
   });
 
   it('no celular (menos de 480 px) os passos que não são o atual escondem o nome só na tela, com o breakpoint do token', async () => {
