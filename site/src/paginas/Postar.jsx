@@ -53,20 +53,24 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
 export default function Postar() {
   const { limites, postar, avisar } = useEstado();
   const [params] = useSearchParams();
-  const forcado = params.get('estado'); // ?estado=limite ou ?estado=cooldown mostram esses estados para a vistoria
-  const [passo, setPasso] = useState(0);
-  const [link, setLink] = useState('');
+  const forcado = params.get('estado'); // ?estado=limite, ?estado=cooldown e ?estado=conferir abrem esses estados (vistoria e auditoria)
+  const conferir = forcado === 'conferir';
+  const [passo, setPasso] = useState(conferir ? 1 : 0);
+  const [link, setLink] = useState(conferir ? EXEMPLO : '');
   const [tocado, setTocado] = useState(false);
   const [carregandoPrevia, setCarregandoPrevia] = useState(false);
-  const [titulo, setTitulo] = useState('');
-  const [resumo, setResumo] = useState('');
+  const [titulo, setTitulo] = useState(conferir ? 'Filas no Node sem dor de cabeça' : '');
+  const [resumo, setResumo] = useState(conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
   const [publicando, setPublicando] = useState(false);
   const [feito, setFeito] = useState(false);
   // Espera entre posts (REGRAS.cooldown.postMin): começa ao publicar; "Postar outro" mostra quanto falta.
   const [espera, setEspera] = useState(forcado === 'cooldown' ? REGRAS.cooldown.postMin - 3 : 0);
   const rede = reconhecerLink(link);
   const erroLink = tocado && link && !rede ? 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.' : '';
-  const restam = forcado === 'limite' ? 0 : limites.postsMax - limites.posts;
+  // Um dado só para o aviso de limite e o card "Limite de hoje" ao lado.
+  const postados = forcado === 'limite' ? limites.postsMax : limites.posts;
+  const hoje = { ...limites, posts: postados };
+  const restam = limites.postsMax - postados;
   const erroTitulo = passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : '';
 
   const preencher = (valor) => {
@@ -165,7 +169,7 @@ export default function Postar() {
       voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}
       passos={<BarraPassos passos={PASSOS} atual={passo} rotulo="Passos para postar" />}
       rotuloFormulario="Dados do post"
-      previa={<PreviaLateral rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} limites={limites} />}
+      previa={<PreviaLateral rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} limites={hoje} />}
     >
         {passo === 0 ? (
           <>
@@ -182,7 +186,10 @@ export default function Postar() {
               onBlur={() => setTocado(true)}
               erro={erroLink}
               ok={!!rede}
-              ajuda={rede ? `${rede.nome} reconhecido · link público. ${carregandoPrevia ? 'Buscando a prévia…' : 'Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'}
+              ajuda={
+                bloqueio ? undefined /* travado: o aviso acima já diz quando libera */
+                  : rede ? `${rede.nome} reconhecido · link público. ${carregandoPrevia ? 'Buscando a prévia…' : 'Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
+              }
               acao={
                 !bloqueio && (
                   <button type="button" className="campo__acao" onClick={colar}>
@@ -199,8 +206,11 @@ export default function Postar() {
           </>
         ) : (
           <>
-            <p className="legenda linha linha--p">
-              <Icone nome="link" classe="ic--p" /> {rede?.nome} · <span className="link-original__url">{link.replace(/^https?:\/\//, '')}</span>
+            <p className="legenda linha-link-post">
+              <span className="linha-link-post__rede">
+                <Icone nome="link" classe="ic--p" /> {rede?.nome} ·
+              </span>
+              <span className="linha-link-post__url">{link.replace(/^https?:\/\//, '')}</span>
             </p>
             <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} />

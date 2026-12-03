@@ -113,6 +113,10 @@
 .campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none; }
 .campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-campo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
+/* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
+.campo__caixa:has(:disabled) { background: var(--superficie-2); border-color: var(--borda); cursor: not-allowed; }
+.campo__caixa :disabled { color: var(--texto-3); cursor: not-allowed; }
+.campo__caixa :disabled::placeholder { color: var(--texto-3); }
 .campo--erro .campo__caixa { border-color: var(--erro); box-shadow: 0 0 0 var(--anel) var(--anel-erro); }
 .campo--erro .campo__ajuda { color: var(--erro); font-weight: var(--p-semi); }
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }

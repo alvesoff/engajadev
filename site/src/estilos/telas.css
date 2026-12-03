@@ -330,6 +330,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* --- Detalhe do post (final do Penpot): página inteira e gaveta --- */
 .cabeca-post { display: flex; flex-direction: column; gap: var(--e-5); }
 .cabeca-post__links { gap: var(--e-3); }
+/* Postar, passo 2: rede e link numa linha; a rede nunca quebra e o link (base = largura inteira dele) desce inteiro para a linha de baixo quando não cabe ao lado */
+.linha-link-post { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e-2); row-gap: var(--e-1); margin: 0; }
+.linha-link-post__rede { display: inline-flex; align-items: center; gap: var(--e-1); white-space: nowrap; }
+.linha-link-post__url { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--azul-700); font-weight: var(--p-semi); }
 @media (--bp-celular) { .cabeca-post__resumo--enxuta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-gaveta); line-clamp: var(--linhas-resumo-gaveta); overflow: hidden; } }
 @media (--bp-celular) {
   .link-original .btn { width: 100%; }
