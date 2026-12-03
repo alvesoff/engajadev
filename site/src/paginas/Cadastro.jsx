@@ -98,9 +98,11 @@ function EtapaConta({ dados, setDados, avancar }) {
       <Campo id="cad-confirmar" rotulo="Confirmar senha" icone="cadeado" type={ver ? 'text' : 'password'} autoComplete="new-password" placeholder="Repita a senha" value={dados.confirmar} onChange={mudar('confirmar')} erro={erros.confirmar} />
       <div className="pilha pilha--p">
         <div className="caixa-marcar">
-          <input id="cad-termos" type="checkbox" checked={dados.termos} onChange={mudar('termos')} aria-invalid={erros.termos ? true : undefined} aria-describedby={erros.termos ? 'cad-termos-erro' : undefined} />
+          <label className="caixa-marcar__alvo">
+            <input id="cad-termos" type="checkbox" checked={dados.termos} onChange={mudar('termos')} aria-invalid={erros.termos ? true : undefined} aria-describedby={erros.termos ? 'cad-termos-erro' : undefined} />
+          </label>
           <label htmlFor="cad-termos">
-            Li e aceito os <Link to="/cadastro">Termos de uso</Link> e a <Link to="/cadastro">Política de privacidade</Link>.
+            Li e aceito os <Link to="/cadastro" className="link-toque">Termos de uso</Link> e a <Link to="/cadastro" className="link-toque">Política de privacidade</Link>.
           </label>
         </div>
         {erros.termos && (

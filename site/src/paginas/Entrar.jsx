@@ -109,7 +109,7 @@ export default function Entrar() {
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
         <p className="legenda centro mostra-celular">
-          Ainda não tem conta? <Link to="/cadastro">Criar conta</Link>
+          Ainda não tem conta? <Link to="/cadastro" className="link-toque">Criar conta</Link>
         </p>
       </form>
     </PaginaEntrada>

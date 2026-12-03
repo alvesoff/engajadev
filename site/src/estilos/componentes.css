@@ -113,6 +113,8 @@
 .campo--erro .campo__ajuda { color: var(--erro); font-weight: var(--p-semi); }
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }
 .caixa-marcar { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-campo); color: var(--texto-2); }
+.link-toque { display: inline-block; padding-block: calc((var(--toque) - 1lh) / 2); margin-block: calc((var(--toque) - 1lh) / -2); } /* link no meio do texto: 44 px de altura clicável sem mudar o visual */
+.caixa-marcar__alvo { display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); margin: calc((var(--toque) - var(--marcador)) / -2); cursor: pointer; } /* caixa de marcar: 44 x 44 clicável, o quadradinho continua com 24 */
 .caixa-marcar input { width: var(--marcador); height: var(--marcador); margin: 0; flex: none; accent-color: var(--azul-700); }
 .requisitos { display: flex; gap: var(--e-3); flex-wrap: wrap; font-family: var(--fonte-mono); font-size: var(--t-rotulo); color: var(--texto-3); }
 .requisitos li { display: flex; gap: var(--e-1); align-items: center; }
@@ -148,7 +150,6 @@
 .progresso__valor { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ciano-700), var(--azul-700)); }
 .progresso--claro { background: var(--vidro-trilho); }
 .progresso--claro .progresso__valor { background: var(--ciano-400); }
-.progresso--curtir .progresso__valor { background: var(--curtir); }
 
 /* --- Ação de pontos: curtir +1 e comentar +3 --- */
 .acao-pts { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-3); border: var(--linha) solid var(--borda); background: var(--branco); border-radius: var(--r-total); font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); text-decoration: none; }
