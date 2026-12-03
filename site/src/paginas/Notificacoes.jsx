@@ -1,5 +1,6 @@
 // Tela de Notificações: o destino do sino no celular e do "Ver todas" do painel.
 import { CabecalhoPagina } from '../componentes/ui.jsx';
+import { plural } from '../dados.js';
 import { ListaNotificacoes, MarcarTodas, VoltarNotificacoes } from '../componentes/Notificacoes.jsx';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
@@ -11,7 +12,7 @@ export default function Notificacoes() {
       <VoltarNotificacoes />
       <CabecalhoPagina
         titulo="Notificações"
-        apoio={naoLidas ? `${naoLidas} não lidas. Toque numa notificação para abrir o post ou a tela.` : 'Tudo lido por aqui.'}
+        apoio={naoLidas ? `${plural(naoLidas, 'não lida', 'não lidas')}. Toque numa notificação para abrir o post ou a tela.` : 'Tudo lido por aqui.'}
         acoes={<MarcarTodas />}
       />
       <section className="card" aria-label="Lista de notificações">

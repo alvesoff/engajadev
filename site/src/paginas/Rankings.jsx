@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, ComoGanhar } from '../componentes/ui.jsx';
-import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar } from '../dados.js';
+import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 
 function quem(u) {
@@ -57,10 +57,10 @@ function LinhaRanking({ u, pos, tipo }) {
           {p.nome}
         </span>
         <span className="legenda oculto-celular">
-          {formatar(curt)} curtidas · {formatar(com)} comentários
+          {plural(curt, 'curtida', 'curtidas')} · {plural(com, 'comentário', 'comentários')}
         </span>
         <span className="legenda so-celular">
-          {formatar(curt)} curt. · {formatar(com)} coment.
+          {plural(curt, 'curt.', 'curt.')} · {plural(com, 'coment.', 'coment.')}
         </span>
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
@@ -227,7 +227,9 @@ export default function Rankings() {
                   {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
                 </p>
                 <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
-                <p className="legenda">Bastam {Math.ceil(falta / 3)} comentários (+3 cada).</p>
+                <p className="legenda">
+                  {bastamComentarios(falta)}
+                </p>
               </div>
             )}
           </section>
@@ -235,7 +237,7 @@ export default function Rankings() {
             <h2 className="rotulo" id="zera">
               A semana zera em
             </h2>
-            <div className="contagem" role="timer" aria-label={`${Number(h)} horas e ${Number(m)} minutos`}>
+            <div className="contagem" role="timer" aria-label={`${plural(Number(h), 'hora', 'horas')} e ${plural(Number(m), 'minuto', 'minutos')}`}>
               {[
                 [h, 'horas'],
                 [m, 'min'],

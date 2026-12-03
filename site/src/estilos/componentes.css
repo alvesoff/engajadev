@@ -312,3 +312,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 [data-esmaece="fim"] { mask-image: linear-gradient(to right, var(--branco) calc(100% - var(--esmaecido)), transparent); }
 [data-esmaece="inicio"] { mask-image: linear-gradient(to left, var(--branco) calc(100% - var(--esmaecido)), transparent); }
 [data-esmaece="inicio fim"] { mask-image: linear-gradient(to right, transparent, var(--branco) var(--esmaecido), var(--branco) calc(100% - var(--esmaecido)), transparent); }
+
+/* Avatar "Você" sobre fundo azul (pódio, faixas e cards azuis): fundo branco e iniciais azuis, para o círculo não sumir.
+   Mínimo de 3:1 entre o círculo e o fundo, conferido pela auditoria (npm run estouro). */
+.card--azul .avatar--voce, .faixa-azul .avatar--voce { background: var(--branco); color: var(--azul-700); }

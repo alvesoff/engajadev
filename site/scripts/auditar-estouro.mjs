@@ -212,6 +212,35 @@ function auditar() {
     if (!visivel(el)) continue;
     if (el.scrollWidth > el.clientWidth + 1 && !el.dataset.esmaece) achados.push({ tipo: 'fileira rola sem esmaecido', el: nome(el), texto: amostra(el.textContent) });
   }
+  // 9) avatar no topo e sobre fundo azul (pódio, faixas): círculo com contraste mínimo de 3:1 contra o fundo
+  const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => {
+    const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const contraste = (a, b) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  for (const av of document.querySelectorAll('.topo .avatar, .card--azul .avatar, .faixa-azul .avatar')) {
+    if (!visivel(av)) continue;
+    const s = estilo(av);
+    const cor = rgb(s.backgroundColor).slice(0, 3);
+    const borda = parseFloat(s.borderTopWidth) >= 2 ? rgb(s.borderTopColor).slice(0, 3) : null;
+    let fundos = [];
+    for (let a = av.parentElement; a && !fundos.length; a = a.parentElement) {
+      const sa = estilo(a);
+      const cores = sa.backgroundImage !== 'none' ? sa.backgroundImage.match(/rgba?\([^)]+\)/g) || [] : [];
+      if (cores.length) fundos = cores.map((c) => rgb(c).slice(0, 3));
+      else {
+        const bg = rgb(sa.backgroundColor);
+        if (bg.length === 3 || bg[3] > 0.5) fundos = [bg.slice(0, 3)];
+      }
+    }
+    if (!fundos.length) fundos = [[255, 255, 255]];
+    const minimo = Math.min(...fundos.map((f) => Math.max(contraste(cor, f), borda ? contraste(borda, f) : 0)));
+    if (minimo < 3) achados.push({ tipo: 'avatar com pouco contraste', el: nome(av), texto: `${amostra(av.textContent)} ${minimo.toFixed(2)}:1` });
+  }
   return achados;
 }
 
