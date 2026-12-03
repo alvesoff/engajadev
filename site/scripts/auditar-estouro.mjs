@@ -1,0 +1,249 @@
+// Auditoria de texto estourando o bloco: abre TODAS as telas e estados (gaveta, modal, aviso, erros, vazios,
+// carregando, painel do sino) em 320, 360, 390, 768, 1280 e 1440 px, com os textos de exemplo e com textos longos
+// (?longos: nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, em português e inglês).
+// Acusa: texto cortado pelo próprio elemento, texto fora do bloco (card, botão, chip, selo, aviso, campo...),
+// texto para fora da tela e texto sobre texto. Falha (código 1) se achar qualquer estouro.
+// Uso: npm run estouro            (gera o build antes: npm run build)
+//      npm run estouro -- --relatorio caminho/relatorio.md
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+
+const args = process.argv.slice(2);
+const iRel = args.indexOf('--relatorio');
+const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-estouro.md');
+const LARGURAS = [320, 360, 390, 768, 1280, 1440];
+const PORTA = 5420;
+
+const clicar = (seletor) => async (p) => {
+  await p.locator(seletor).first().click();
+  await p.waitForTimeout(250);
+};
+const preencher = (pares, enviar) => async (p) => {
+  for (const [sel, valor] of pares) await p.fill(sel, valor);
+  if (enviar) await p.locator(enviar).first().click();
+  await p.waitForTimeout(250);
+};
+
+// [nome, rota, ação opcional, só a partir de (px)]
+const CENARIOS = [
+  ['login', '/entrar'],
+  ['login-erros', '/entrar', clicar('form button[type=submit]')],
+  ['cadastro-1', '/cadastro'],
+  ['cadastro-1-erros', '/cadastro', clicar('form button[type=submit]')],
+  ['cadastro-2', '/cadastro?etapa=2'],
+  ['cadastro-2-erros', '/cadastro?etapa=2', preencher([['#cad-usuario', 'biaramos'], ['#cad-rede-linkedin', 'instagram.com/nao-e-linkedin']], 'form button[type=submit]')],
+  ['cadastro-3', '/cadastro?etapa=3'],
+  ['cadastro-3-erros', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://exemplo.com/post'], ['#cad-post-descricao', 'x'.repeat(200)]], 'form button[type=submit]')],
+  ['cadastro-3-previa', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://dev.to/ana/internationalization-accessibility-typescript'], ['#cad-post-titulo', 'Understanding internationalization-ready accessibility patterns for enterprise TypeScript libraries']])],
+  ['feed', '/feed'],
+  ['feed-carregando', '/feed?estado=carregando'],
+  ['feed-vazio', '/feed?estado=vazio'],
+  ['feed-erro', '/feed?estado=erro'],
+  ['feed-aviso', '/feed', clicar('.acao-pts')],
+  ['gaveta-post', '/feed/p/build-monorepo'],
+  ['detalhe', '/p/build-monorepo'],
+  ['detalhe-erro', '/p/build-monorepo?estado=erro'],
+  ['detalhe-vazio', '/p/build-monorepo?estado=vazio'],
+  ['postar', '/postar'],
+  ['postar-link', '/postar', preencher([['#postar-link, input[type=url]', 'https://www.linkedin.com/posts/internationalization-accessibility-typescript-libraries']])],
+  ['perfil', '/u/biaramos'],
+  ['perfil-vazio', '/u/biaramos?estado=vazio'],
+  ['meu-perfil', '/u/anasouza'],
+  ['placar', '/placar'],
+  ['placar-erro', '/placar?estado=erro'],
+  ['placar-vazio', '/placar?estado=vazio'],
+  ['premios', '/premios'],
+  ['premios-vazio', '/premios?estado=vazio'],
+  ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
+  ['carteira', '/carteira'],
+  ['carteira-carregando', '/carteira?estado=carregando'],
+  ['carteira-vazio', '/carteira?estado=vazio'],
+  ['carteira-erro', '/carteira?estado=erro'],
+  ['notificacoes', '/notificacoes'],
+  ['notificacoes-vazio', '/notificacoes?estado=vazio'],
+  ['notificacoes-erro', '/notificacoes?estado=erro'],
+  ['sino-painel', '/carteira', clicar('.sino__botao'), 1080],
+  ['admin', '/admin/regras'],
+  ['admin-erros', '/admin/regras', preencher([['[id="regra-pontos.comentar"]', '99'], ['[id="regra-reset.diario"]', '25:99']])],
+  ['admin-confirmar', '/admin/regras', preencher([['[id="regra-limites.curtidas"]', '25']], 'button:has-text("Revisar e aplicar")')],
+  ['padrao', '/padrao'],
+  ['nao-encontrada', '/essa-pagina-nao-existe'],
+];
+
+// Roda dentro da página: devolve a lista de estouros.
+function auditar() {
+  const TOL = 1.5;
+  const achados = [];
+  const estilo = (el) => getComputedStyle(el);
+  const visivel = (el) => {
+    const s = estilo(el);
+    if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  // texto só para leitor de tela (sr-only, recorte de 1 px) não aparece: não conta
+  const escondidoLeitor = (el) => {
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const s = estilo(a);
+      if (a.classList.contains('sr-only') || (s.clip && s.clip !== 'auto') || s.clipPath !== 'none') return true;
+    }
+    return false;
+  };
+  const corta = (s) => s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none');
+  const rolavel = (s) => ['auto', 'scroll'].includes(s.overflowX) || ['auto', 'scroll'].includes(s.overflowY);
+  const temCaixa = (el) => {
+    const s = estilo(el);
+    const fundo = s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none';
+    const borda = ['Top', 'Right', 'Bottom', 'Left'].some((l) => parseFloat(s[`border${l}Width`]) > 0);
+    return fundo || borda || s.overflowX !== 'visible' || s.overflowY !== 'visible' || ['BUTTON', 'A', 'LI'].includes(el.tagName) && (fundo || borda);
+  };
+  const nome = (el) => {
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 3).join('.') : '';
+    return `${el.tagName.toLowerCase()}${cls ? `.${cls}` : ''}`;
+  };
+  const amostra = (t) => t.replace(/\s+/g, ' ').trim().slice(0, 50);
+  const folhas = [...document.body.querySelectorAll('*')].filter(
+    (el) => !['SCRIPT', 'STYLE', 'svg', 'path', 'TEXTAREA', 'INPUT', 'OPTION'].includes(el.tagName) && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()),
+  );
+  const textos = [];
+  for (const el of folhas) {
+    if (!visivel(el) || escondidoLeitor(el)) continue;
+    const s = estilo(el);
+    const texto = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ');
+    const reticencia = s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none');
+    // 1) o próprio elemento corta o texto
+    if (!reticencia && !rolavel(s) && (s.overflowX !== 'visible' || s.overflowY !== 'visible')) {
+      if (el.scrollWidth > el.clientWidth + TOL) achados.push({ tipo: 'texto cortado (largura)', el: nome(el), texto: amostra(texto) });
+      else if (el.scrollHeight > el.clientHeight + TOL) achados.push({ tipo: 'texto cortado (altura)', el: nome(el), texto: amostra(texto) });
+    }
+    // 2) retângulos do texto x bloco que o contém
+    let bloco = el;
+    while (bloco && bloco !== document.body && !temCaixa(bloco)) bloco = bloco.parentElement;
+    const range = document.createRange();
+    const rects = [];
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      range.selectNodeContents(n);
+      rects.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+    }
+    // dentro de algo que rola (chips em linha, lista do painel), o que está fora da área visível não é estouro
+    let rolador = el;
+    while (rolador && rolador !== document.body && !rolavel(estilo(rolador))) rolador = rolador.parentElement;
+    const dentroDeRolagem = rolador && rolador !== document.body;
+    if (bloco && bloco !== document.body && !rolavel(estilo(bloco)) && !reticencia && !corta(estilo(bloco))) {
+      const b = bloco.getBoundingClientRect();
+      // na vertical, a caixa da letra pode passar da linha (entrelinha menor que a fonte) sem desenhar nada fora: desconta essa sobra
+      const altLinha = s.lineHeight === 'normal' ? parseFloat(s.fontSize) * 1.2 : parseFloat(s.lineHeight);
+      const fora = rects.find((r) => {
+        const sobra = Math.max(0, (r.height - altLinha) / 2);
+        return r.right > b.right + TOL || r.left < b.left - TOL || r.bottom > b.bottom + TOL + sobra || r.top < b.top - TOL - sobra;
+      });
+      if (fora) achados.push({ tipo: 'texto fora do bloco', el: nome(el), bloco: nome(bloco), texto: amostra(texto) });
+    }
+    if (!dentroDeRolagem && rects.some((r) => r.right > window.innerWidth + TOL || r.left < -TOL))
+      achados.push({ tipo: 'texto fora da tela', el: nome(el), texto: amostra(texto) });
+    rects.forEach((r) => textos.push({ el, r, dentroDeRolagem }));
+  }
+  // 3) texto sobre texto (elementos diferentes, nenhum dentro do outro)
+  for (let i = 0; i < textos.length; i += 1) {
+    for (let j = i + 1; j < textos.length; j += 1) {
+      const a = textos[i];
+      const c = textos[j];
+      if (a.el === c.el || a.el.contains(c.el) || c.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left);
+      const h = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top);
+      if (w > 3 && h > 3) {
+        // a camada de cima (gaveta, modal, painel, aviso) cobre a de baixo de propósito
+        const topo = document.elementFromPoint(Math.max(a.r.left, c.r.left) + w / 2, Math.max(a.r.top, c.r.top) + h / 2);
+        if (topo && (a.el.contains(topo) || c.el.contains(topo) || topo.contains(a.el) || topo.contains(c.el)) && !(a.el.contains(topo) && c.el.contains(topo))) {
+          const ambosVisiveis = [a, c].every((t) => {
+            const x = Math.max(a.r.left, c.r.left) + w / 2;
+            const y = Math.max(a.r.top, c.r.top) + h / 2;
+            const el = document.elementFromPoint(x, y);
+            return el && (t.el.contains(el) || el.contains(t.el));
+          });
+          if (ambosVisiveis) achados.push({ tipo: 'texto sobre texto', el: nome(a.el), bloco: nome(c.el), texto: `${amostra(a.el.textContent)} × ${amostra(c.el.textContent)}` });
+        }
+      }
+    }
+  }
+  return achados;
+}
+
+const servidor = await preview({ preview: { port: PORTA, strictPort: true }, logLevel: 'silent' });
+const BASE = `http://localhost:${PORTA}`;
+const navegador = await chromium.launch({ channel: 'msedge', headless: true });
+const linhas = [];
+const erros = [];
+
+async function rodarLargura(largura) {
+  const toque = largura < 1080;
+  const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => erros.push(`${largura}px: ${e.message}`));
+  for (const modo of ['exemplo', 'longos']) {
+    for (const [nome, rota, acao, minimo] of CENARIOS) {
+      if (minimo && largura < minimo) continue;
+      const url = modo === 'longos' ? `${rota}${rota.includes('?') ? '&' : '?'}longos` : rota;
+      try {
+        await p.goto(BASE + url, { waitUntil: 'networkidle' });
+        await p.waitForTimeout(rota.includes('estado=carregando') ? 100 : 450);
+        if (acao) await acao(p);
+        const achados = await p.evaluate(auditar);
+        const vistos = new Set();
+        for (const a of achados) {
+          const chave = `${a.tipo}|${a.el}|${a.texto}`;
+          if (vistos.has(chave)) continue;
+          vistos.add(chave);
+          linhas.push({ cenario: nome, rota: url, largura, modo, ...a });
+        }
+      } catch (e) {
+        erros.push(`${largura}px ${url}: ${e.message.split('\n')[0]}`);
+      }
+    }
+  }
+  await ctx.close();
+}
+
+await Promise.all(LARGURAS.map(rodarLargura));
+await navegador.close();
+await new Promise((r) => servidor.httpServer.close(r));
+
+const total = linhas.length;
+const porCenario = {};
+linhas.forEach((l) => {
+  porCenario[l.cenario] = (porCenario[l.cenario] || 0) + 1;
+});
+const md = [
+  '# Auditoria de texto estourando o bloco',
+  '',
+  `Gerada em ${new Date().toLocaleString('pt-BR')}. ${CENARIOS.length} cenários × ${LARGURAS.length} larguras (${LARGURAS.join(', ')} px) × 2 modos (textos de exemplo e textos longos).`,
+  '',
+  `**Total de estouros: ${total}**`,
+  '',
+  ...(total
+    ? [
+        '## Por cenário',
+        '',
+        '| Cenário | Estouros |',
+        '|---|---|',
+        ...Object.entries(porCenario)
+          .sort((a, b) => b[1] - a[1])
+          .map(([c, n]) => `| ${c} | ${n} |`),
+        '',
+        '## Lista (rota × largura × elemento)',
+        '',
+        '| Rota | Largura | Modo | Tipo | Elemento | Bloco | Texto |',
+        '|---|---|---|---|---|---|---|',
+        ...linhas.map((l) => `| ${l.rota} | ${l.largura} | ${l.modo} | ${l.tipo} | \`${l.el}\` | ${l.bloco ? `\`${l.bloco}\`` : ''} | ${String(l.texto).replace(/\|/g, '/')} |`),
+      ]
+    : ['Nenhum texto ultrapassa o próprio bloco em nenhuma tela, estado ou largura.']),
+  ...(erros.length ? ['', '## Cenários que não abriram', '', ...erros.map((e) => `- ${e}`)] : []),
+  '',
+].join('\n');
+fs.writeFileSync(RELATORIO, md);
+console.log(`Auditoria de estouro: ${total} estouro(s), ${erros.length} cenário(s) com erro. Relatório: ${RELATORIO}`);
+process.exit(total || erros.length ? 1 : 0);
