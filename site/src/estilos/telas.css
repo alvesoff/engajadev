@@ -398,3 +398,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
 .ds-tabela__linha--3 { align-items: start; }
 @media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }
+
+/* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
+.selo--variacao { justify-content: center; min-width: var(--largura-variacao); }

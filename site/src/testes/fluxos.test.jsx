@@ -2,6 +2,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import fs from 'node:fs';
+import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 
@@ -176,11 +178,32 @@ describe('Navegação e padrão', () => {
     }
   });
 
-  it('o placar não repete posição entre as listas', async () => {
+  it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
-    await screen.findByText(/quem está perto de você/i, {}, ESPERA);
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
     const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
-    expect(posicoes).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+    expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
+    expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
+    expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
+  });
+
+  it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {
+    abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
+    const eu = document.querySelectorAll('.lista-ranking .linha-ranking--eu');
+    expect(eu).toHaveLength(1);
+    expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
+  });
+
+  it('o selo de variação tem largura fixa (token) para alinhar os avatares', async () => {
+    abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    const selos = document.querySelectorAll('.lista-ranking .selo');
+    expect(selos.length).toBeGreaterThan(0);
+    selos.forEach((s) => expect(s.classList.contains('selo--variacao')).toBe(true));
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
   it.each(['/placar', '/premios', '/carteira'])('%s mostra o mesmo "Como ganhar pontos" com +1, +3 e +10', async (rota) => {
