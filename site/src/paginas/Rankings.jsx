@@ -96,7 +96,7 @@ export default function Rankings() {
 
   return (
     <PaginaLista titulo="Placar"
-        apoio={`Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} ${periodo === 'semana' ? 'esta semana' : 'desde o início'}. Curtir vale +1, comentar vale +3.`}
+        apoio={`Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} ${periodo === 'semana' ? 'esta semana' : 'desde o início'}.`}
         acoes={
           <Segmentado
             rotulo="Período"

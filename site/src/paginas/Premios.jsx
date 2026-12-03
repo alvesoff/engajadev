@@ -125,7 +125,7 @@ export default function Premios() {
 
   return (
     <PaginaLista titulo="Troque seus pontos por prêmios"
-        apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · você já pode resgatar ${podem}. Curtir vale +1 e comentar vale +3.`}
+        apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}
         acoes={
           <Segmentado
             rotulo="Ver"
