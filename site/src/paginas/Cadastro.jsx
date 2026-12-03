@@ -178,11 +178,11 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         ajuda="Aparece no seu perfil público e nos comentários."
       />
       <fieldset className="grupo">
-        <legend className="campo__rotulo">Cargo ou área</legend>
+        <legend className="grupo__titulo">Cargo ou área</legend>
         <Chips rotulo="Cargo ou área" opcoes={CARGOS.map((c) => ({ valor: c, nome: c }))} valor={dados.cargo} onChange={(c) => setDados({ ...dados, cargo: c })} />
       </fieldset>
       <fieldset className="grupo">
-        <legend className="campo__rotulo">Sua stack principal</legend>
+        <legend className="grupo__titulo">Sua stack principal</legend>
         <p className="legenda">Escolha até 5. Ajuda a montar o seu feed.</p>
         <div className="chips">
           {STACKS.map((s) => (
@@ -193,7 +193,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         </div>
       </fieldset>
       <fieldset className="grupo">
-        <legend className="campo__rotulo">Suas redes (opcional)</legend>
+        <legend className="grupo__titulo">Suas redes (opcional)</legend>
         <div className="grade-redes">
           {REDES_PERFIL.map((r) => (
             <Campo
@@ -310,6 +310,7 @@ export default function Cadastro() {
   };
   return (
     <Entrada
+      marca="a"
       topoDireita={
         <>
           <span className="apoio esconde-celular">Já tem conta?</span>
