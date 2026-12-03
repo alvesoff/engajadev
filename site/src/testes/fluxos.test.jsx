@@ -745,3 +745,57 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
     expect(css).toMatch(/\.linha-link-post__rede \{[^}]*white-space: nowrap;/);
   });
 });
+
+describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
+  const lerCss = async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    return ['componentes.css', 'telas.css', 'tokens.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
+  };
+
+  it('sem arco no card azul, sem pontinhos no painel azul e sem tokens desses enfeites', async () => {
+    const css = await lerCss();
+    expect(css).not.toMatch(/\.card--azul::after/);
+    expect(css).not.toMatch(/\.entrada__azul::before/);
+    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco|--pontilhado/);
+  });
+
+  it('nenhuma pílula com bolinha (●) nas telas', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const pasta = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'testes' ? [] : pasta(path.join(d, e.name))) : [path.join(d, e.name)]));
+    for (const arq of pasta(path.resolve(__dirname, '..')).filter((a) => a.endsWith('.jsx'))) {
+      expect(fs.readFileSync(arq, 'utf8'), arq).not.toMatch(/●/);
+    }
+    for (const rota of ['/entrar', '/cadastro']) {
+      const { container, unmount } = abrir(rota);
+      expect(container.textContent).not.toMatch(/●/);
+      unmount();
+    }
+  });
+
+  it('a assinatura aparece no pódio, na capa do perfil, no vazio e no carregando', async () => {
+    let r = abrir('/placar');
+    expect(await screen.findByRole('region', { name: /pódio/i }, ESPERA)).toBeTruthy();
+    expect(r.container.querySelector('.podio-card .assinatura')).toBeTruthy();
+    r.unmount();
+    r = abrir('/u/biaramos');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(r.container.querySelector('.perfil__capa .assinatura')).toBeTruthy();
+    r.unmount();
+    r = abrir('/feed?estado=vazio');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(r.container.querySelector('.estado .assinatura')).toBeTruthy();
+    r.unmount();
+    r = abrir('/feed?estado=carregando');
+    expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
+    r.unmount();
+    r = abrir('/carteira?estado=carregando');
+    expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
+  });
+
+  it('a assinatura é só enfeite: escondida do leitor de tela', () => {
+    const { container } = abrir('/u/biaramos');
+    for (const s of container.querySelectorAll('.assinatura')) expect(s.getAttribute('aria-hidden')).toBe('true');
+  });
+});

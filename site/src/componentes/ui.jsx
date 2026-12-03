@@ -37,6 +37,16 @@ export function IconePulso() {
   );
 }
 
+// Decisão 8 da Gabriela: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
+// e nos estados vazio e carregando. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
+export function Assinatura({ classe = '' }) {
+  return (
+    <svg className={`assinatura ${classe}`.trim()} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M3 22l7-9 5 6 9-12M18 7h6v6" />
+    </svg>
+  );
+}
+
 export function MarcaA({ compacta = false }) {
   return (
     <p className={`marca-a ${compacta ? 'marca-a--compacta' : ''}`.trim()} aria-label="EngajaDev">
@@ -329,6 +339,7 @@ export function Carregando({ texto = 'Carregando', blocos = 3 }) {
   return (
     <div className="pilha" role="status" aria-live="polite">
       <span className="sr-only">{texto}…</span>
+      <Assinatura classe="assinatura--carregando" />
       {Array.from({ length: blocos }, (_, i) => (
         <div key={i} className="card">
           <Esqueleto />
@@ -347,6 +358,7 @@ export function Vazio({ icone = 'info', titulo, texto, acao }) {
       <h2 className="subtitulo">{titulo}</h2>
       <p className="estado__texto">{texto}</p>
       {acao}
+      <Assinatura classe="estado__assinatura" />
     </div>
   );
 }

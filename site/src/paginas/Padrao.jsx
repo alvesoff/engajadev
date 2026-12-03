@@ -4,14 +4,14 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante,
-} from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura } from '../componentes/ui.jsx';
 import { PESSOAS, EU, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
 
 const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
+const REGRA_ASSINATURA = 'O pulso da marca vira assinatura discreta só no pódio, na capa do perfil e nos estados vazio e carregando. Nada de arcos, pontinhos ou pílulas com bolinha (decisão da Gabriela).';
 
 const CORES = [
   ['Marca', [
@@ -101,6 +101,7 @@ const REGRAS = [
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Postar link em 2 passos: Colar (só o link) e Conferir e publicar (título, descrição, prévia e Publicar). O Cadastro segue com as 3 etapas dele.',
+  REGRA_ASSINATURA,
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
   'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
@@ -253,7 +254,17 @@ export default function Padrao() {
             <MarcaGigante />
           </div>
         </div>
-        <Alerta tipo="info">Regra: {REGRA_MARCA}</Alerta>
+        <div className="ds-grade ds-marca">
+          <div className="card card--azul pilha">
+            <span className="rotulo rotulo--claro">Assinatura · sobre o azul (pódio e capa do perfil)</span>
+            <Assinatura classe="ds-assinatura--azul" />
+          </div>
+          <div className="card pilha">
+            <span className="rotulo rotulo--neutro">Assinatura · fundo claro (estados vazio e carregando)</span>
+            <Assinatura classe="estado__assinatura" />
+          </div>
+        </div>
+        <Alerta tipo="info">Regra: {REGRA_MARCA} {REGRA_ASSINATURA}</Alerta>
       </Secao>
 <Secao id="ds-cores" titulo="1 · Cores" apoio="Linha Oceano Profundo, só tema claro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
         {CORES.map(([grupo, lista]) => (

@@ -5,7 +5,7 @@
 import { useMemo, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
+import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta, Assinatura } from '../componentes/ui.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 import { LinhaPost, CabecaPost, Comentarios, nomeDaRede } from '../componentes/Post.jsx';
 import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
@@ -70,6 +70,7 @@ function ListaCarregando() {
   return (
     <div className="card lista-feed" role="status" aria-live="polite">
       <span className="sr-only">Carregando posts…</span>
+      <Assinatura classe="assinatura--carregando lista-feed__assinatura" />
       <div className="lista-feed__dia" aria-hidden="true">
         <div className="esqueleto esqueleto--linha esqueleto--curta" />
       </div>

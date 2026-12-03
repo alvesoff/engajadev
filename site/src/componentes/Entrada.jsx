@@ -1,5 +1,5 @@
 // Arranjo das telas de entrada (Login e Cadastro): painel azul da marca à esquerda, card no meio, texto à direita.
-import { Marca, MarcaGigante, MarcaA, Avatar, Selo } from './ui.jsx';
+import { Marca, MarcaGigante, MarcaA, Avatar } from './ui.jsx';
 import { EU, formatar, formatarCurto, placarDaSemana } from '../dados.js';
 
 export function PlacarMini() {
@@ -36,7 +36,6 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
         <div className="entrada__marca-celular">
           {a ? (
             <>
-              <Selo tipo="vidro">● Comunidade dev</Selo>
               <MarcaA compacta />
             </>
           ) : (
@@ -48,7 +47,6 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
       <div className="entrada__grade">
         <div className="entrada__painel">
           <div className="entrada__marca">
-            <Selo tipo="vidro">● Comunidade dev</Selo>
             {a ? <MarcaA /> : <MarcaGigante />}
           </div>
           {painel}

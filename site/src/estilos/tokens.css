@@ -61,15 +61,12 @@
   --vidro: rgba(255, 255, 255, .08);         /* selos sobre azul */
   --vidro-borda: rgba(227, 236, 250, .45);
   --vidro-trilho: rgba(227, 236, 250, .2);   /* barra de progresso sobre azul */
-  --anel-fraco: rgba(156, 192, 245, .04);    /* círculos decorativos do azul */
-  --anel-forte: rgba(156, 192, 245, .2);
   --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
   --brilho-marca: 0 0 40px rgba(156, 192, 245, .35);
   --esqueleto-1: #e3e9f2; --esqueleto-2: #f0f3f8;
   --vidro-card: rgba(255, 255, 255, .94);    /* card de vidro da Login sobre o azul */
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
-  --pontilhado: rgba(156, 192, 245, .14);    /* pontinhos do painel azul */
   --fundo-premio-azul: linear-gradient(135deg, #eaf1fd, #d3e2fa);
   --fundo-premio-ciano: linear-gradient(135deg, #e3f7f4, #c9eee8);
   --fundo-dica: linear-gradient(135deg, #eafaf7, #f3f6fa);
@@ -134,7 +131,8 @@
   --estado-icone: 56px;
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
-  --anel-decor: 380px;       /* círculo decorativo do card azul */
+  --assinatura: 24px;        /* pulso da marca como assinatura (pódio, estados vazio e carregando) */
+  --assinatura-g: 64px;      /* pulso na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
   --imagem-premio: 136px;    /* área do ícone no card de prêmio */
@@ -171,6 +169,6 @@
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
-  --rapido: .15s; --medio: .25s;
+  --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */
 }
 @media (--bp-medio) { :root { --card-respiro: 32px; } }
