@@ -255,7 +255,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         ok={!!rede}
         ajuda={rede ? `${rede.nome} reconhecido · link público.` : 'Vale post público do LinkedIn, Instagram, Dev.to ou X.'}
       />
-      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Como cortei 40% do tempo de build" value={post.titulo} onChange={mudar('titulo')} erro={erros.titulo} />
+      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} erro={erros.titulo} />
       <Campo
         id="cad-post-descricao"
         rotulo="Descrição curta"

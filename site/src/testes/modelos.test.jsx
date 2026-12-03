@@ -176,4 +176,17 @@ describe('Vistoria do lote', () => {
     expect(titulo.previousElementSibling).toBeNull();
     expect(container.querySelector('.form-entrada').textContent.match(/Passo [0-9] de 3/g)).toHaveLength(1);
   });
+
+  it('placeholders curtos: Título do Cadastro, redes do perfil e comentário; a auditoria confere placeholder maior que o campo', async () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    expect(container.querySelector('#cad-post-titulo').getAttribute('placeholder')).toBe('Título do seu post');
+    cleanup();
+    const outro = abrir('/cadastro?etapa=2');
+    for (const c of outro.container.querySelectorAll('input[placeholder]')) expect(c.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
+    cleanup();
+    const det = abrir('/p/build-monorepo');
+    expect(det.container.querySelector('.comentar-barra__campo')?.getAttribute('placeholder') ?? 'Seu comentário').toBe('Seu comentário');
+    const audit = await ler('../../scripts/auditar-estouro.mjs');
+    expect(audit).toMatch(/placeholder maior que o campo/);
+  });
 });

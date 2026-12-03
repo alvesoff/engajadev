@@ -260,6 +260,16 @@ function auditar() {
       if (Math.max(r.height, esticado) < 44 - 0.5) achados.push({ tipo: 'alvo de toque menor que 44 px', el: nome(el), texto: `${amostra(el.textContent || el.getAttribute('aria-label') || '')} (${Math.round(r.width)} x ${Math.round(r.height)})` });
     }
   }
+  // 12) placeholder maior que o campo: o texto de exemplo tem que caber inteiro na caixa (campos de uma linha)
+  const regua = document.createElement('canvas').getContext('2d');
+  for (const c of document.querySelectorAll('input[placeholder]')) {
+    if (!visivel(c) || c.value) continue;
+    const s = estilo(c);
+    regua.font = s.font || `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const largura = regua.measureText(c.placeholder).width;
+    const cabe = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    if (largura > cabe + 1) achados.push({ tipo: 'placeholder maior que o campo', el: nome(c), texto: `${amostra(c.placeholder)} (${Math.round(largura)} px em ${Math.round(cabe)} px)` });
+  }
   return achados;
 }
 
