@@ -125,8 +125,8 @@ export default function Postar() {
   };
 
   const cabecalhos = [
-    { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia aparece ao lado.' },
-    { titulo: 'Confira como vai aparecer', apoio: 'Ajuste o título e a descrição. Ao lado, o card exato que vai para o feed.' },
+    { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia mostra como o post fica no feed.' },
+    { titulo: 'Confira como vai aparecer', apoio: 'Ajuste o título e a descrição. A prévia mostra o card exato que vai para o feed.' },
     { titulo: 'Tudo pronto para publicar', apoio: 'Seu post entra no feed e você ganha +10 pts na hora.' },
   ];
 
@@ -180,7 +180,7 @@ export default function Postar() {
                 icone="link"
                 type="url"
                 inputMode="url"
-                placeholder="https://… cole o link do seu post"
+                placeholder="Cole o link do post"
                 value={link}
                 readOnly={passo > 0}
                 onChange={(e) => preencher(e.target.value)}

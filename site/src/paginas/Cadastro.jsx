@@ -243,7 +243,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         icone="link"
         type="url"
         inputMode="url"
-        placeholder="https://… cole o link do seu post"
+        placeholder="Cole o link do post"
         value={post.link}
         onChange={mudar('link')}
         erro={erros.link}

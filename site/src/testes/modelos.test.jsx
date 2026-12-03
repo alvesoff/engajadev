@@ -81,4 +81,35 @@ describe('Formulário em passos', () => {
       cleanup();
     }
   });
+
+  it('a barra de passos traz "Passo N de 3" só no passo atual e o nome de todos os passos (para leitor de tela)', () => {
+    for (const etapa of [1, 2, 3]) {
+      const { container } = abrir(`/cadastro?etapa=${etapa}`);
+      const contagens = container.querySelectorAll('.passos .passos__contagem');
+      expect(contagens).toHaveLength(1);
+      expect(contagens[0].textContent).toBe(`Passo ${etapa} de 3`);
+      expect(contagens[0].closest('.passos__item').getAttribute('aria-current')).toBe('step');
+      expect(container.querySelectorAll('.passos .passos__nome')).toHaveLength(3);
+      cleanup();
+    }
+    const { container } = abrir('/postar');
+    expect(container.querySelector('.passos__contagem').textContent).toBe('Passo 1 de 3');
+  });
+
+  it('no celular (menos de 480 px) os passos que não são o atual escondem o nome só na tela, com o breakpoint do token', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    const tokens = fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--bp-passos-compactos \(max-width: 479px\)/);
+    const bloco = css.slice(css.indexOf('@media (--bp-passos-compactos)'));
+    expect(bloco).toMatch(/\.passos__item:not\(\.passos__item--atual\) \.passos__texto \{ position: absolute;/);
+    expect(bloco).toMatch(/\.passos__contagem \{ display: block; \}/);
+  });
+
+  it('o Postar link não diz "ao lado" (no celular a prévia vem embaixo) e o placeholder do link é curto', () => {
+    const { container, queryByText } = abrir('/postar');
+    expect(queryByText(/ao lado/i)).toBeNull();
+    expect(container.querySelector('input[type="url"]').getAttribute('placeholder')).toBe('Cole o link do post');
+  });
 });

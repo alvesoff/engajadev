@@ -16,6 +16,7 @@
 @custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
 @custom-media --bp-estreito (max-width: 389px); /* celular estreito (320 a 389): topo mais enxuto */
 @custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
+@custom-media --bp-passos-compactos (max-width: 479px); /* barra de passos só com o nome do passo atual */
 
 :root {
   /* ---------- Cores · marca ---------- */
