@@ -341,6 +341,13 @@ function auditar() {
     const sozinha = [...linhasDoTitulo.values()].find((ps) => ps.length === 1 && ps[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 3);
     if (sozinha) achados.push({ tipo: 'palavra curta sozinha na linha do título', el: nome(el), texto: amostra(`${sozinha[0]} · ${el.textContent}`) });
   }
+  // 16) rótulo com a mesma Barlow do corpo (decisão 3): mesma família, largura normal (100%, nada de condensada) e sem maiúsculas forçadas
+  const doCorpo = getComputedStyle(document.body);
+  for (const el of document.querySelectorAll('.rotulo, .selo:not(.selo--pts), .btn--escuro, .plataforma, .pessoa__meta, .rodape, .requisitos, .saldo-chip__palavra')) {
+    if (!visivel(el)) continue;
+    const c = getComputedStyle(el);
+    if (c.fontFamily !== doCorpo.fontFamily || c.fontStretch !== '100%' || c.textTransform !== 'none') achados.push({ tipo: 'rótulo com fonte diferente da do corpo', el: nome(el), texto: `${amostra(el.textContent)} (${c.fontFamily.split(',')[0]}, ${c.fontStretch}, ${c.textTransform})` });
+  }
   return achados;
 }
 
