@@ -82,6 +82,7 @@
   --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /*                 tamanho              peso                  altura de linha        */
   --t-entrada: 52px;    --p-entrada: 900;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
+  --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
   --t-titulo: 32px;     --p-titulo: 900;    --a-titulo: 1.1;     /* "Entrar": UM título por tela, e números de destaque */
   --t-subtitulo: 17px;  --p-subtitulo: 700; --a-subtitulo: 1.3;  /* títulos de card, de post, de item */
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
@@ -151,7 +152,7 @@
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
-  --largura-indice: 3ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
+  --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
   --largura-variacao: 40px; /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
   --largura-aviso: 420px;

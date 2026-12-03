@@ -4,7 +4,7 @@
 // Acusa: texto cortado pelo próprio elemento, texto fora do bloco (card, botão, chip, selo, aviso, campo...),
 // texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
 // 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0", fileira que rola sem esmaecido e palavra
-// quebrada no meio (Marca, número de lista e títulos). Falha (código 1) se achar qualquer estouro.
+// quebrada no meio (Marca, número de lista e títulos) e palavra curta sozinha numa linha do título de destaque. Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
 import { chromium } from 'playwright-core';
@@ -309,6 +309,26 @@ function auditar() {
       }
     }
     if (quebrada) achados.push({ tipo: 'palavra quebrada no meio', el: nome(el), texto: amostra(quebrada) });
+  }
+  // 14) título de destaque com linha de uma palavra só de até 3 letras ("Seu post / de / tecnologia")
+  for (const el of document.querySelectorAll('h1, .titulo, .frase-entrada')) {
+    if (!visivel(el)) continue;
+    const linhasDoTitulo = new Map();
+    const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+      for (const m of no.textContent.matchAll(/\S+/g)) {
+        const faixa = document.createRange();
+        faixa.setStart(no, m.index);
+        faixa.setEnd(no, m.index + m[0].length);
+        const caixa = [...faixa.getClientRects()].find((r) => r.width > 0);
+        if (!caixa) continue;
+        const topo = Math.round(caixa.top);
+        linhasDoTitulo.set(topo, [...(linhasDoTitulo.get(topo) || []), m[0]]);
+      }
+    }
+    if (linhasDoTitulo.size < 2) continue;
+    const sozinha = [...linhasDoTitulo.values()].find((ps) => ps.length === 1 && ps[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 3);
+    if (sozinha) achados.push({ tipo: 'palavra curta sozinha na linha do título', el: nome(el), texto: amostra(`${sozinha[0]} · ${el.textContent}`) });
   }
   return achados;
 }
