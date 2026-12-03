@@ -153,7 +153,8 @@
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
-  --largura-variacao: 40px; /* selo de variação do Placar: largura fixa para alinhar os avatares */
+  --largura-variacao: 40px;
+  --largura-esqueleto-acoes: 156px; /* feed carregando: bloco das ações (curtir, comentar, abrir) */ /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
   --largura-aviso: 420px;
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
@@ -164,8 +165,8 @@
   --topo: 72px;
   --barra-baixo: 68px;
   --card-respiro: 20px;
-  --linhas-titulo-card: 2;   /* card do feed: título sempre com a altura de 2 linhas */
-  --linhas-resumo-card: 3;   /* card do feed: resumo sempre com a altura de 3 linhas */
+  --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
+  --linhas-resumo-lista: 1;  /* linha do feed: resumo em uma linha, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
