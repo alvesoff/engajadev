@@ -4,7 +4,7 @@ import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
-import { EU, formatar, formatarCurto, comPts } from '../dados.js';
+import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
 export const ITENS_MENU = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
@@ -37,7 +37,7 @@ export function Topo() {
           ))}
         </nav>
         <div className="topo__direita">
-          <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${formatar(saldo)} pontos. Semana ${formatar(semana)} pontos, ${EU.lugar}º lugar no placar. Abrir carteira`}>
+          <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Semana ${plural(semana, 'ponto', 'pontos')}, ${EU.lugar}º lugar no placar. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
             <span>
               <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-desktop' : ''}`.trim()}>Saldo </span>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, formatar, comPts, EU } from '../dados.js';
+import { EXTRATO, PREMIOS, formatar, comPts, umOuVarios, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const FILTROS = [
@@ -96,7 +96,7 @@ export default function Carteira() {
             <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}`} />
             <div className="linha entre">
               <span className="rotulo rotulo--neutro">
-                {formatar(saldo)} de {formatar(proximo.pts)} · faltam {formatar(proximo.pts - saldo)}
+                {formatar(saldo)} de {formatar(proximo.pts)} · {umOuVarios(proximo.pts - saldo, 'falta', 'faltam')} {formatar(proximo.pts - saldo)}
               </span>
               <Link to="/premios" className="btn btn--texto">
                 Ver prêmios <Icone nome="direita" />

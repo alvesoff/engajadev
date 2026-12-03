@@ -3,7 +3,7 @@
 // com validação por campo e confirmação antes de aplicar. Dados fictícios e locais (dados.js).
 import { useState } from 'react';
 import { Botao, Campo, CabecalhoPagina, Provisorio, Modal, Alerta, Chips } from '../componentes/ui.jsx';
-import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar } from '../dados.js';
+import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
 // Cada campo: onde mora em REGRAS, rótulo, unidade, faixa aceita e ajuda.
@@ -129,7 +129,7 @@ export default function AdminRegras() {
     novas.reset = { ...novas.reset, diario: rascunho['reset.diario'], semanalDia: rascunho['reset.semanalDia'], semanalHora: rascunho['reset.semanalHora'] };
     setSalvas(novas);
     setConfirmando(false);
-    avisar(`Regras aplicadas · ${mudancas.length} ${mudancas.length === 1 ? 'mudança' : 'mudanças'}`);
+    avisar(`Regras aplicadas · ${plural(mudancas.length, 'mudança', 'mudanças')}`);
   };
   const desfazer = () => setRascunho(base);
 
@@ -229,7 +229,7 @@ export default function AdminRegras() {
         <Modal titulo="Aplicar as novas regras?" onFechar={() => setConfirmando(false)}>
           <div className="pilha">
             <p className="legenda">
-              {mudancas.length} {mudancas.length === 1 ? 'mudança vale' : 'mudanças valem'} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
+              {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
             </p>
             <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
             <div className="acoes-form">

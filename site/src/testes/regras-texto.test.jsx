@@ -3,7 +3,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { placarDaSemana, frasePlacar, comPts, formatar, RANKING, PONTOS_SEMANA } from '../dados.js';
+import { placarDaSemana, frasePlacar, comPts, formatar, plural, umOuVarios, bastamComentarios, RANKING, PONTOS_SEMANA } from '../dados.js';
+import App from '../App.jsx';
 import { ItemNotificacao } from '../componentes/Notificacoes.jsx';
 
 afterEach(cleanup);
@@ -41,6 +42,33 @@ describe('Números de pontos', () => {
     expect(formatar(1234567)).toBe('1.234.567');
     expect(comPts(1234567)).toBe('1.234.567 pts');
     expect(comPts(1)).toBe('1 pt');
+  });
+});
+
+describe('Singular e plural', () => {
+  it('uma função única trata 0, 1 e vários', () => {
+    expect(plural(1, 'comentário', 'comentários')).toBe('1 comentário');
+    expect(plural(2, 'comentário', 'comentários')).toBe('2 comentários');
+    expect(plural(0, 'curtida', 'curtidas')).toBe('0 curtidas');
+    expect(plural(1234, 'post', 'posts')).toBe('1.234 posts');
+    expect(umOuVarios(1, 'Falta', 'Faltam')).toBe('Falta');
+    expect(umOuVarios(12, 'Falta', 'Faltam')).toBe('Faltam');
+    expect(bastamComentarios(1)).toBe('Basta 1 comentário (+3).');
+    expect(bastamComentarios(3)).toBe('Basta 1 comentário (+3).');
+    expect(bastamComentarios(13)).toBe('Bastam 5 comentários (+3 cada).');
+  });
+
+  it('o card Sua posição do Placar nunca diz "Bastam 1 comentários"', () => {
+    render(
+      <MemoryRouter initialEntries={['/placar']}>
+        <ProvedorEstado>
+          <App />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+    const texto = document.body.textContent;
+    expect(texto).not.toMatch(/Bastam 1 /);
+    expect(texto).not.toMatch(/(?<![0-9.])1 (comentários|curtidas|posts|pts)(?![a-zà-ú])/);
   });
 });
 

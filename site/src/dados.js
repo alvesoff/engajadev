@@ -131,8 +131,16 @@ export function post(id) {
 }
 
 export const formatar = (n) => n.toLocaleString('pt-BR');
+// Singular e plural num lugar só: toda frase com número passa por aqui (1 comentário, 2 comentários, 1.234 pts).
+export const umOuVarios = (n, um, varios) => (Math.abs(n) === 1 ? um : varios);
+export const plural = (n, um, varios) => `${formatar(n)} ${umOuVarios(n, um, varios)}`;
 // Todo número de pontos passa por aqui: 1.234.567 pts, 1 pt.
-export const comPts = (n) => `${formatar(n)} ${Math.abs(n) === 1 ? 'pt' : 'pts'}`;
+export const comPts = (n) => plural(n, 'pt', 'pts');
+// Quantos comentários (+3 cada) cobrem os pontos que faltam.
+export const bastamComentarios = (faltaPts) => {
+  const n = Math.ceil(faltaPts / 3);
+  return n === 1 ? 'Basta 1 comentário (+3).' : `Bastam ${plural(n, 'comentário', 'comentários')} (+3 cada).`;
+};
 // Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
 export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
 

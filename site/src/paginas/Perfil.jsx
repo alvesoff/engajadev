@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Selo, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
-import { POSTS, CONQUISTAS, pessoa, formatar, comPts, EU } from '../dados.js';
+import { POSTS, CONQUISTAS, pessoa, formatar, comPts, plural, EU } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 function ItemPost({ post }) {
@@ -197,7 +197,7 @@ export default function Perfil() {
                 { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
               ]}
             />
-            <span className="rotulo rotulo--neutro">{p.posts} posts · mais recentes</span>
+            <span className="rotulo rotulo--neutro">{plural(p.posts, 'post', 'posts')} · mais recentes</span>
           </div>
           <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
             {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}

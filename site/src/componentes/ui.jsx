@@ -2,7 +2,7 @@
 import { useEffect, useRef, useId } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { PLATAFORMAS, REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar } from '../dados.js';
+import { PLATAFORMAS, REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca Pulso V1 ---------- */
 export function IconeMarca() {
@@ -190,14 +190,14 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 export function AcaoCurtir({ total, curtido, onClick, espera }) {
   if (espera) {
     return (
-      <span className="acao-pts" aria-disabled="true" aria-label={`Curtir de novo em ${espera} segundos`} title={`Curtir de novo em ${espera} s`}>
+      <span className="acao-pts" aria-disabled="true" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
         <Icone nome="relogio" />
         <span aria-hidden="true">{espera} s</span>
       </span>
     );
   }
   return (
-    <button type="button" className="acao-pts" aria-pressed={curtido} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${total} curtidas, vale 1 ponto`}>
+    <button type="button" className="acao-pts" aria-pressed={curtido} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}, vale 1 ponto`}>
       <Icone nome="coracao" />
       <span className="num">{formatar(total)}</span>
       <Pontos valor={1} />
@@ -207,7 +207,7 @@ export function AcaoCurtir({ total, curtido, onClick, espera }) {
 
 export function AcaoComentar({ total, onClick }) {
   return (
-    <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${total} comentários, vale 3 pontos`}>
+    <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}, vale 3 pontos`}>
       <Icone nome="comentario" />
       <span>{formatar(total)}</span>
       <Pontos valor={3} />
