@@ -144,7 +144,7 @@ export default function AdminRegras() {
   const desfazer = () => setRascunho(base);
 
   return (
-    <PaginaLista rotulo="Admin"
+    <PaginaLista classe="admin-regras" rotulo="Admin"
         titulo="Regras do jogo"
         apoio="Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar."
         rotuloLateral="Resumo" lateral={<>
@@ -185,7 +185,7 @@ export default function AdminRegras() {
         <strong>Admin provisório.</strong> A versão final desta tela ainda vai sair do Penpot. Valores fictícios, salvos só nesta aba.
       </Provisorio>}>
 <form
-          className="pilha pilha--g"
+          className="pilha pilha--g form-regras"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();

@@ -408,6 +408,13 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .tabela-regras { display: flex; flex-direction: column; }
 .tabela-regras > * + * { border-top: var(--linha) solid var(--borda); padding-top: var(--e-3); margin-top: var(--e-3); }
 /* desktop largo: duas colunas de linhas (abaixo de 1280 o rótulo ficaria espremido) */
+/* Admin em uma coluna (abaixo de 1280): o resumo das mudanças vem logo antes de Desfazer e Revisar e aplicar.
+   Coluna principal e formulário viram "contents" para o resumo (lateral) entrar entre os grupos e a barra de ações. */
+@media (--bp-ate-largo) {
+  .admin-regras .modelo__principal, .admin-regras .form-regras { display: contents; }
+  .admin-regras .modelo__lateral { order: 1; }
+  .admin-regras .acoes-form { order: 2; }
+}
 @media (--bp-largo) {
   .tabela-regras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
   .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
