@@ -363,6 +363,20 @@ function auditar() {
     const vizinho = [ic.previousElementSibling, ic.nextElementSibling].find((v) => v && v.matches('.btn--primario, .btn--secundario') && visivel(v));
     if (vizinho && Math.abs(vizinho.getBoundingClientRect().height - r.height) > 0.5 && Math.abs(vizinho.getBoundingClientRect().top - r.top) < r.height) achados.push({ tipo: 'botão de ícone com altura diferente do botão ao lado', el: nome(ic), texto: `${ic.getAttribute('aria-label') || ''} (${Math.round(r.height)} × ${Math.round(vizinho.getBoundingClientRect().height)})` });
   }
+  // 20) cards lado a lado na mesma fileira: o rodapé (linha divisória e botões) começa na mesma altura em todos
+  const pes = [...document.querySelectorAll('[class*="__pe"]')].filter((e) => visivel(e) && e.closest('li, article, .card'));
+  const porFileira = new Map();
+  for (const pe of pes) {
+    const card = pe.closest('li, article, .card');
+    const chave = `${card.parentElement ? nome(card.parentElement) : ''}@${Math.round(card.getBoundingClientRect().top)}`;
+    if (!porFileira.has(chave)) porFileira.set(chave, []);
+    porFileira.get(chave).push(pe);
+  }
+  for (const grupo of porFileira.values()) {
+    if (grupo.length < 2) continue;
+    const topos = grupo.map((e) => e.getBoundingClientRect().top);
+    if (Math.max(...topos) - Math.min(...topos) > 0.5) achados.push({ tipo: 'rodapé de card desalinhado na fileira', el: nome(grupo[0]), texto: `diferença de ${Math.round(Math.max(...topos) - Math.min(...topos))} px` });
+  }
   // 17) barra fixa de baixo (celular): rolando até o fim, o último elemento clicável da página fica inteiro acima da barra
   const barra = document.querySelector('.barra-baixo');
   if (barra && visivel(barra)) {
