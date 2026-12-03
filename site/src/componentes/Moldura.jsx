@@ -42,8 +42,8 @@ export function Topo() {
             <span>
               {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
               <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
-              <span className={saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}>{formatar(saldo)}</span>
-              <span className={saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}>{formatarCurto(saldo)}</span>
+              <span className={`mono ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
+              <span className={`mono ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
             </span>
           </Link>
           <Sino />
@@ -77,7 +77,7 @@ export function Rodape() {
   return (
     <footer className="rodape">
       <div className="conteiner">
-        <span>iniciativa independente · comunidade AceleraDev</span>
+        <span>Iniciativa independente · comunidade AceleraDev</span>
         <span className="linha linha--p">
           <Link to="/entrar" className="btn btn--texto">
             Sair
