@@ -51,8 +51,10 @@ describe('Escala de tokens', () => {
     expect(css).toMatch(/\.marca-a \.marca-a__dev \{ color: var\(--azul-300\);/);
   });
 
-  it('sem --t-mini: a letra do logo da rede usa o rótulo (12 px)', () => {
+  it('sem --t-mini: a letra do logo da rede usa a sigla (12 px), não o rótulo de 14', () => {
     expect(tokens).not.toMatch(/--t-mini/);
+    expect(tokens).toMatch(/--t-sigla: 12px;/);
+    expect(tokens).toMatch(/--t-rotulo: 14px;/);
   });
 
   it('em só para espaçamento de letras e medidas presas à letra, nunca em tamanho de letra', () => {
@@ -93,5 +95,31 @@ describe('Título de destaque equilibrado', () => {
   it('a frase de entrada acompanha a largura da coluna e nunca passa de 52 px', () => {
     expect(tokens).toMatch(/--t-entrada-coluna:\s*clamp\(40px, 19cqi, var\(--t-entrada\)\)/);
     expect(css).toMatch(/\.frase-entrada \{ font-size: var\(--t-entrada-coluna\);/);
+  });
+});
+
+describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
+  const todo = ['componentes.css', 'telas.css', 'base.css']
+    .map((f) => path.resolve(__dirname, '../estilos', f)).filter((f) => fs.existsSync(f))
+    .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const regra = (sel) => (todo.match(new RegExp(`^${sel.replace(/[.]/g, '\.')} \{[^}]*\}`, 'm')) || [''])[0];
+
+  it('nada em maiúsculas forçadas', () => {
+    expect(todo).not.toMatch(/text-transform:\s*uppercase/);
+  });
+
+  it.each(['.rotulo', '.btn--escuro', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape', '.saldo-chip'])('%s usa Barlow, não mono', (sel) => {
+    const r = regra(sel);
+    expect(r).toMatch(/font-family: var\(--fonte\);/);
+  });
+
+  it('o rótulo é 14 semibold', () => {
+    expect(regra('.rotulo')).toMatch(/font-size: var\(--t-rotulo\); font-weight: var\(--p-rotulo\);/);
+    expect(tokens).toMatch(/--p-rotulo: 600;/);
+  });
+
+  it('mono fica nos números', () => {
+    expect(regra('.mono')).toMatch(/font-family: var\(--fonte-mono\)/);
+    expect(todo).toMatch(/\.selo--pts \{[^}]*--fonte-mono/);
   });
 });

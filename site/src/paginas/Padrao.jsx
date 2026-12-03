@@ -30,7 +30,7 @@ const CORES = [
   ]],
   ['Texto e linhas', [
     ['--texto-2', 'Frase de apoio, subtítulo da página, legendas'],
-    ['--texto-3', 'Rótulos mono neutros e metadados'],
+    ['--texto-3', 'Rótulos neutros e metadados'],
     ['--texto-dica', 'Placeholder dos campos'],
     ['--borda', 'Contorno de cards, chips e divisórias'],
     ['--borda-campo', 'Contorno dos campos e chips: no mínimo 3:1 no branco, no fundo da página e na superfície 2'],
@@ -56,7 +56,7 @@ const TIPOS = [
   ['subtitulo', 'Subtítulo', 'Um feed com os posts da comunidade', 'Título de card, de post, de item de lista.'],
   ['corpo', 'Corpo', 'Bom te ver de novo.', 'Texto corrido. Em cinza (apoio) logo abaixo do título.'],
   ['legenda', 'Legenda', 'Cole o link público de um post do LinkedIn.', 'Ajuda de campo, metadados, notas.'],
-  ['rotulo', 'Rótulo', 'Comunidade AceleraDev', 'Mono em maiúsculas: nome de seção dentro de card, passo.'],
+  ['rotulo', 'Rótulo', 'Comunidade AceleraDev', 'Barlow 14 semibold, caixa normal: nome de seção dentro de card, passo, botão escuro, selo. Nada de maiúsculas.'],
 ];
 
 const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', '--e-10', '--e-12', '--e-16'];
@@ -78,7 +78,8 @@ const REGRAS = [
   'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta").',
   'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna azul, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
-  'Dentro de card, o nome da seção é um Rótulo (mono, maiúsculas, azul). O que se lê como título de item é Subtítulo.',
+  'Dentro de card, o nome da seção é um Rótulo (Barlow 14 semibold, caixa normal, azul). O que se lê como título de item é Subtítulo.',
+  'Mono (JetBrains Mono) só em número: saldo, pontos, contador, ranking. Texto nunca vai em mono nem em maiúsculas (decisão da Gabriela).',
   'Botão primário: UMA ação principal por área (Entrar, Continuar, Publicar, Resgatar). Nunca dois primários lado a lado.',
   'Botão secundário: ação de apoio ao lado do primário (Voltar, Cancelar, Criar conta, Ver perfil).',
   'Botão de texto: navegação leve ou ação de baixo risco (Esqueci a senha, Ver placar completo, Abrir post).',
@@ -270,7 +271,7 @@ export default function Padrao() {
           <span className="rotulo rotulo--claro">--degrade-marca · fundo do card azul e do painel da Login</span>
         </div>
       </Secao>
-<Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto e títulos; JetBrains Mono para rótulos e números. Escala fixa, medida na Login.">
+<Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto, títulos e rótulos; JetBrains Mono só para números. Escala fixa, medida na Login.">
         <div className="ds-tabela" role="table" aria-label="Escala tipográfica">
           {TIPOS.map(([cls, nome, ex, uso]) => (
             <div key={cls} className="ds-tabela__linha" role="row">
