@@ -705,3 +705,43 @@ describe('Barra de passos com uma coluna por passo', () => {
     expect(css).not.toMatch(/\.passos \{[^}]*repeat\(3/);
   });
 });
+
+describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)', () => {
+  it('no limite do dia, o aviso e o card "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
+    const { container } = abrir('/postar?estado=limite');
+    expect(screen.getByText(/você já postou 5 links hoje/i)).toBeTruthy();
+    expect(screen.getByText('Você postou 5 de 5 hoje')).toBeTruthy();
+    expect(container.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(5);
+  });
+
+  it('campo travado: desativado, sem Colar e sem a ajuda de sempre; o aviso diz quando libera', () => {
+    abrir('/postar?estado=limite');
+    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
+    expect(screen.getByText(/o limite volta à meia-noite/i)).toBeTruthy();
+    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
+    cleanup();
+    abrir('/postar?estado=cooldown');
+    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
+    expect(screen.getByText(/espere 7 minutos para postar de novo/i)).toBeTruthy();
+    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
+  });
+
+  it('o campo desativado tem visual próprio no Design System (só tokens)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    expect(css).toMatch(/\.campo__caixa:has\(:disabled\) \{ background: var\(--superficie-2\); border-color: var\(--borda\); cursor: not-allowed; \}/);
+  });
+
+  it('passo 2: a rede fica num bloco que não quebra, separado do link', () => {
+    const { container } = abrir('/postar?estado=conferir');
+    const rede = container.querySelector('.linha-link-post__rede');
+    expect(rede.textContent).toMatch(/LinkedIn/);
+    expect(container.querySelector('.linha-link-post__url').textContent).toMatch(/linkedin\.com/);
+    const fs = require('node:fs');
+    const css = fs.readFileSync(require('node:path').resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.linha-link-post__rede \{[^}]*white-space: nowrap;/);
+  });
+});

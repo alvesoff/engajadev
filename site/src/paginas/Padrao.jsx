@@ -415,6 +415,7 @@ export default function Padrao() {
           <Campo rotulo="E-mail · erro" icone="email" defaultValue="ana@" erro="Digite um e-mail válido, como voce@exemplo.com." />
           <Campo rotulo="Link · certo" icone="link" defaultValue="linkedin.com/posts/ana" ok ajuda="LinkedIn reconhecido · link público." />
           <Campo rotulo="Descrição · com contador" multilinha contador={`0/${LIMITE_DESCRICAO}`} placeholder="Uma frase curta" />
+          <Campo rotulo="Link · desativado (travado)" icone="link" placeholder="Cole o link do post" disabled ajuda="Libera de novo em 7 minutos." />
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
               <label className="caixa-marcar__alvo">

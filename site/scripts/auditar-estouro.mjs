@@ -51,6 +51,9 @@ const CENARIOS = [
   ['detalhe-erro', '/p/build-monorepo?estado=erro'],
   ['detalhe-vazio', '/p/build-monorepo?estado=vazio'],
   ['postar', '/postar'],
+  ['postar-conferir', '/postar?estado=conferir'],
+  ['postar-limite', '/postar?estado=limite'],
+  ['postar-espera', '/postar?estado=cooldown'],
   ['postar-link', '/postar', preencher([['#postar-link, input[type=url]', 'https://www.linkedin.com/posts/internationalization-accessibility-typescript-libraries']])],
   ['perfil', '/u/biaramos'],
   ['perfil-vazio', '/u/biaramos?estado=vazio'],
@@ -275,7 +278,7 @@ function auditar() {
   }
   // 13) palavra quebrada no meio: a Marca e o número de lista ("01") nunca quebram; título e nome de pessoa quebram palavra só se ela,
   // sozinha, for mais larga que o bloco e tiver mais de 6 letras (palavra curta partida = bloco estreito demais = erro).
-  const NUNCA = '.marca-a, .marca-gigante, .indice-lista';
+  const NUNCA = '.marca-a, .marca-gigante, .indice-lista, .linha-link-post__rede, .plataforma';
   const TITULOS = 'h1, h2, h3, .frase-entrada, .titulo, .subtitulo, .pessoa__nome, .nome-pessoa';
   for (const el of document.querySelectorAll(`${NUNCA}, ${TITULOS}`)) {
     if (!visivel(el)) continue;
@@ -340,6 +343,19 @@ function auditar() {
     if (linhasDoTitulo.size < 2) continue;
     const sozinha = [...linhasDoTitulo.values()].find((ps) => ps.length === 1 && ps[0].replace(/[^\p{L}\p{N}]/gu, '').length <= 3);
     if (sozinha) achados.push({ tipo: 'palavra curta sozinha na linha do título', el: nome(el), texto: amostra(`${sozinha[0]} · ${el.textContent}`) });
+  }
+  // 17) barra fixa de baixo (celular): rolando até o fim, o último elemento clicável da página fica inteiro acima da barra
+  const barra = document.querySelector('.barra-baixo');
+  if (barra && visivel(barra)) {
+    const topoBarra = barra.getBoundingClientRect().top;
+    const clicaveis = [...document.querySelectorAll('main a[href], main button, main input, main textarea, main select')].filter((e) => visivel(e) && !e.closest('[aria-hidden="true"], .gaveta, .modal'));
+    const ultimo = clicaveis.sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).pop();
+    if (ultimo) {
+      const fundoPagina = document.documentElement.scrollHeight;
+      const rolagem = fundoPagina - innerHeight;
+      const baseUltimo = ultimo.getBoundingClientRect().bottom + scrollY - rolagem;
+      if (baseUltimo > topoBarra + 0.5) achados.push({ tipo: 'clicável escondido sob a barra fixa', el: nome(ultimo), texto: `${amostra(ultimo.textContent || ultimo.getAttribute('aria-label') || '')} (${Math.round(baseUltimo - topoBarra)} px)` });
+    }
   }
   // 16) rótulo com a mesma Barlow do corpo (decisão 3): mesma família, largura normal (100%, nada de condensada) e sem maiúsculas forçadas
   const doCorpo = getComputedStyle(document.body);
