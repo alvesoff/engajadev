@@ -819,3 +819,27 @@ describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
     expect(css).toMatch(/\.btn--icone-g \{ width: var\(--altura-primario\); height: var\(--altura-primario\); min-width: var\(--altura-primario\); \}/);
   });
 });
+
+describe('Carteira sem repetição e com o extrato primeiro (revisão de design)', () => {
+  it('não repete "Comentar rende 3 vezes mais" nem o "Próximo prêmio" (que é do Prêmios)', () => {
+    abrir('/carteira');
+    expect(screen.queryByText(/comentar rende 3 vezes mais/i)).toBeNull();
+    expect(screen.queryByRole('heading', { name: /próximo prêmio/i })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
+  });
+
+  it('ordem no celular (ordem da página): saldo, extrato e só depois os limites e o como ganhar', () => {
+    const { container } = abrir('/carteira');
+    const ids = [...container.querySelectorAll('h2[id]')].map((h) => h.id);
+    expect(ids.indexOf('saldo')).toBeLessThan(ids.indexOf('extrato'));
+    expect(ids.indexOf('extrato')).toBeLessThan(ids.indexOf('limites'));
+    expect(container.querySelector('.modelo__lateral #limites')).toBeTruthy();
+  });
+
+  it('carregando do extrato: só as linhas, sem card dentro do card', () => {
+    const { container } = abrir('/carteira?estado=carregando');
+    const status = container.querySelector('[aria-labelledby="extrato"] [role="status"]');
+    expect(status).toBeTruthy();
+    expect(status.querySelector('.card')).toBeNull();
+  });
+});
