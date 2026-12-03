@@ -8,7 +8,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 import { LinhaPost, CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje, nomeDaRede } from '../componentes/Post.jsx';
-import { POSTS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
 const FILTROS = [
@@ -143,7 +143,7 @@ export default function Feed() {
   const lista = useMemo(() => {
     const base = POSTS.filter((p) => filtro === 'todas' || p.plataforma === filtro);
     return ordem === 'engajados'
-      ? [...base].sort((a, b) => b.curtidas + b.comentarios * 3 - (a.curtidas + a.comentarios * 3))
+      ? [...base].sort((a, b) => b.curtidas * REGRAS.pontos.curtir + b.comentarios * REGRAS.pontos.comentar - (a.curtidas * REGRAS.pontos.curtir + a.comentarios * REGRAS.pontos.comentar))
       : [...base].sort((a, b) => idadeMin(a.quando) - idadeMin(b.quando));
   }, [filtro, ordem]);
   const mostrar = fase === 'vazio' ? [] : lista;
