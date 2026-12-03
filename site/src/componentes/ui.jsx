@@ -421,7 +421,7 @@ export function useCamada(aberta, onFechar, ref) {
   }, [aberta, onFechar, ref]);
 }
 
-// classe: 'gaveta--larga' (post sobre o feed, com coluna de pontos) e 'gaveta--folha' (no celular sobe de baixo).
+// classe: 'gaveta--leve' (post sobre o feed: 640 px, uma coluna) e 'gaveta--folha' (no celular sobe de baixo).
 export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '' }) {
   const ref = useRef(null);
   useCamada(true, onFechar, ref);

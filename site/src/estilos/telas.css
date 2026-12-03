@@ -367,16 +367,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .pontos-post .pontos-post__unidade { font-size: var(--t-corpo); }
   .pontos-post__dica { background: none; border: 0; border-top: var(--linha) solid var(--borda); border-radius: 0; padding: var(--e-3) 0 0; color: var(--ciano-700); font-weight: var(--p-forte); }
 }
-/* Gaveta do post: conteúdo + coluna de pontos (desktop) */
-.detalhe-gaveta { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 100%; }
-.detalhe-gaveta__principal { display: flex; flex-direction: column; gap: var(--e-6); padding: var(--e-6) var(--e-4) 0; }
-.detalhe-gaveta__lateral { display: none; }
-@media (--bp-tablet) { .detalhe-gaveta__principal { padding: var(--e-6) var(--e-8) 0; } }
-@media (--bp-desktop) {
-  .detalhe-gaveta { grid-template-columns: minmax(0, 1fr) var(--largura-gaveta-lateral); }
-  .detalhe-gaveta__lateral { display: flex; flex-direction: column; gap: var(--e-5); padding: var(--e-6) var(--e-4); background: var(--fundo); border-left: var(--linha) solid var(--borda); }
-  .detalhe-gaveta__compacto { display: none; }
-}
+/* Gaveta do post (decisão 6): leve, uma coluna só; pontos, autor e limites só na página inteira */
+.detalhe-gaveta { display: flex; flex-direction: column; gap: var(--e-6); flex: 1; min-height: 100%; padding: var(--e-6) var(--e-4) 0; }
+@media (--bp-tablet) { .detalhe-gaveta { padding: var(--e-6) var(--e-8) 0; } }
 
 /* Placar final (Penpot "Ranking - final") */
 .podio-card .podio-card__tipo .segmentado { background: var(--branco); }
