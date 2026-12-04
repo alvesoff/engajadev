@@ -4,7 +4,7 @@ import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
-import { useEstado } from '../estado.jsx';
+import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
 // Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
@@ -25,7 +25,7 @@ const ITENS_BAIXO = [
 ];
 
 export function Topo() {
-  const { saldo } = useEstado();
+  const { saldo } = useNumerosConta();
   // No Admin o topo não mostra os pontos de quem administra: mostra que é o Admin.
   const admin = useLocation().pathname.startsWith('/admin');
   return (

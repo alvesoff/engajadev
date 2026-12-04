@@ -23,7 +23,7 @@ export default function PostPagina() {
   return (
     <PaginaConteudo rotuloLateral="Pontos e limites" lateral={<>
           <div className="oculto-ate-desktop">
-            <PontosPost post={p} />
+            <PontosPost post={p} semComentarios={fase === 'vazio'} />
           </div>
           <LimitesHoje />
         </>} voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
@@ -38,10 +38,10 @@ export default function PostPagina() {
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
               <article className="card">
-                <CabecaPost post={p} comoTitulo="h1" comAutor />
+                <CabecaPost post={p} comoTitulo="h1" comAutor semComentarios={fase === 'vazio'} />
               </article>
               <div className="so-ate-desktop">
-                <PontosPost post={p} />
+                <PontosPost post={p} semComentarios={fase === 'vazio'} />
               </div>
               <div className="card">
                 <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />

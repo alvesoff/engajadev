@@ -5,7 +5,7 @@
 // texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
 // 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0", fileira que rola sem esmaecido e palavra
 // quebrada no meio (Marca, número de lista e títulos), palavra curta sozinha numa linha do título de destaque e número de
-// lista colado no avatar (menos de 12 px). Falha (código 1) se achar qualquer estouro.
+// lista colado no avatar (menos de 12 px); e, nos vazios, número que contradiz o estado (COERENCIA_VAZIO em cenarios.mjs). Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
 import { chromium } from 'playwright-core';
@@ -13,7 +13,7 @@ import { preview } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { CENARIOS } from './cenarios.mjs';
+import { CENARIOS, COERENCIA_VAZIO } from './cenarios.mjs';
 
 const args = process.argv.slice(2);
 const iRel = args.indexOf('--relatorio');
@@ -373,6 +373,18 @@ async function rodarLargura(largura) {
         await p.waitForTimeout(rota.includes('estado=carregando') ? 100 : 450);
         if (acao) await acao(p);
         const achados = await p.evaluate(auditar);
+        // 18) coerência do vazio: nenhum número da tela contradiz o estado (texto visível, nomes de botão e valor da busca)
+        if (modo === 'exemplo' && COERENCIA_VAZIO[nome]) {
+          const texto = await p.evaluate(() => [
+            document.body.innerText,
+            ...[...document.querySelectorAll('[aria-label]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('aria-label')),
+            ...[...document.querySelectorAll('input[type=search]')].map((e) => `Busca: ${e.value}`),
+          ].join('\n'));
+          for (const [regra, tipo] of COERENCIA_VAZIO[nome]) {
+            const m = texto.match(regra);
+            if (m) achados.push({ tipo: `número que contradiz o vazio: ${tipo}`, el: 'tela', texto: m[0].trim() || '(vazio)' });
+          }
+        }
         const vistos = new Set();
         for (const a of achados) {
           const chave = `${a.tipo}|${a.el}|${a.texto}`;
