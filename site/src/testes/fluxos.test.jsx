@@ -249,6 +249,26 @@ describe('Navegação e padrão', () => {
     abrir('/feed?estado=vazio');
     expect(await screen.findByText(/nenhum post por aqui ainda/i)).toBeTruthy();
   });
+
+  it('placar vazio ou com erro não mostra "Sua posição" nem quanto falta', async () => {
+    for (const estado of ['vazio', 'erro']) {
+      abrir(`/placar?estado=${estado}`);
+      await screen.findByRole('heading', { level: 1, name: 'Placar' }, ESPERA);
+      await screen.findByText(estado === 'vazio' ? /ninguém pontuou ainda/i : /não deu para carregar o placar/i, {}, ESPERA);
+      expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
+      expect(screen.queryByText(/faltam .* para passar/i)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('pódio: a posição fica só no degrau, sem selo numerado no avatar; pontos da lista numa linha', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByRole('heading', { name: /sua posição/i }, ESPERA);
+    expect(container.querySelectorAll('.podio__num').length).toBe(0);
+    expect(container.querySelectorAll('.podio__degrau').length).toBe(3);
+    const pts = container.querySelector('.linha-ranking__pts');
+    expect(pts.textContent.replace(/\s+/g, ' ').trim()).toMatch(/^\d[\d.]* pts$/);
+  });
 });
 
 describe('Notificações e avisos', () => {
@@ -474,7 +494,7 @@ describe('Só o saldo no topo; posição só no Placar', () => {
 
   it('o Placar continua mostrando a sua posição', async () => {
     const { container } = abrir('/placar');
-    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    await screen.findByRole('heading', { name: /sua posição/i }, ESPERA);
     expect(container.textContent).toMatch(/3º/);
   });
 });

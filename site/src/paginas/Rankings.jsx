@@ -66,8 +66,10 @@ function LinhaRanking({ u, pos, tipo }) {
         </span>
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
-        <span className="subtitulo">{formatar(PONTOS_SEMANA[tipo][u])}</span>
-        <span className="rotulo rotulo--neutro oculto-celular">pts</span>
+        <span className="linha-ranking__pts">
+          <span className="subtitulo">{formatar(PONTOS_SEMANA[tipo][u])}</span>
+          <span className="rotulo rotulo--neutro oculto-celular"> pts</span>
+        </span>
         <span className="so-celular">
           <Variacao v={VARIACAO[u]} />
         </span>
@@ -108,6 +110,8 @@ export default function Rankings() {
             ]}
           />
         } rotuloLateral="Sua posição" lateral={<>
+          {/* "Sua posição" só com o placar carregado: no vazio ninguém pontuou, no erro e no carregando não há posição para mostrar */}
+          {fase === 'pronto' && (
           <section className="card pilha" aria-labelledby="sua-posicao">
             <h2 className="rotulo" id="sua-posicao">
               Sua posição · {tipo}
@@ -133,6 +137,7 @@ export default function Rankings() {
               </div>
             )}
           </section>
+          )}
           <section className="card pilha oculto-ate-desktop" aria-labelledby="zera">
             <h2 className="rotulo" id="zera">
               A semana zera em
@@ -198,11 +203,9 @@ export default function Rankings() {
                     return (
                       <li key={podio[i]} className={`podio__lugar podio__lugar--${i + 1}`}>
                         {i === 0 && <Icone nome="coroa" classe="podio__coroa" />}
+                        {/* a posição fica só no degrau (e na coroa do 1º): sem selo numerado no avatar */}
                         <span className="podio__avatar">
                           <Avatar pessoa={p} tamanho="g" />
-                          <span className="podio__num" aria-hidden="true">
-                            {i + 1}
-                          </span>
                         </span>
                         <span className="subtitulo nome-pessoa" title={p.nome}>
                           <span className="sr-only">{i + 1}º lugar: </span>
