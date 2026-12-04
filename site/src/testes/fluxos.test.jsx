@@ -1148,3 +1148,54 @@ describe('Acessibilidade (lote 13)', () => {
     expect(pacote.scripts.verificar).toMatch(/npm run acessibilidade$/);
   });
 });
+
+describe('Desempenho e acabamento técnico (lote 14)', () => {
+  const raiz = path.resolve(__dirname, '../..');
+  const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
+
+  it('título da aba por tela, com o título do post e o nome da pessoa', async () => {
+    for (const [rota, titulo] of [
+      ['/feed', 'Feed · EngajaDev'],
+      ['/p/build-monorepo', 'Como cortei 40% do tempo de build do monorepo · EngajaDev'],
+      ['/u/biaramos', 'Bia Ramos · EngajaDev'],
+      ['/admin/regras', 'Regras do jogo · EngajaDev'],
+      ['/essa-nao-existe', 'Página não encontrada · EngajaDev'],
+    ]) {
+      const { unmount } = abrir(rota);
+      expect(document.title).toBe(titulo);
+      unmount();
+    }
+  });
+
+  it('cada tela fora da Login num arquivo próprio, com o arquivo da tela atual pedido logo no início', () => {
+    const app = ler('src/App.jsx');
+    expect(app).toMatch(/const Feed = lazy\(TELAS\.Feed\);/);
+    expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
+    expect(ler('vite.config.js')).toMatch(/rel='modulepreload'/);
+    expect(ler('src/componentes/Moldura.jsx')).toMatch(/<Suspense fallback=\{<div className="tela-carregando"/);
+  });
+
+  it('metatags, manifesto, ícone de app e robots.txt', () => {
+    const html = ler('index.html');
+    for (const t of ['name="description"', 'name="theme-color"', 'rel="icon"', 'rel="apple-touch-icon"', 'rel="manifest"']) expect(html).toContain(t);
+    const manifesto = JSON.parse(ler('public/manifest.webmanifest'));
+    expect(manifesto.icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+    for (const i of manifesto.icons) expect(fs.existsSync(path.join(raiz, 'public', i.src))).toBe(true);
+    expect(fs.existsSync(path.join(raiz, 'public/apple-touch-icon.png'))).toBe(true);
+    expect(ler('public/robots.txt')).toMatch(/User-agent: \*/);
+  });
+
+  it('fonte mono num arquivo só e orçamento de tamanho no verificar', () => {
+    const fontes = ler('src/estilos/fontes.css');
+    expect(fontes.match(/font-family:'JetBrains Mono'/g)).toHaveLength(1);
+    expect(fontes).toMatch(/font-weight:400 700;/);
+    const pacote = JSON.parse(ler('package.json'));
+    expect(pacote.scripts.verificar).toMatch(/npm run build && npm run orcamento/);
+  });
+
+  it('sem pulo de layout: a lateral espera o principal e a tela reserva a altura enquanto carrega', () => {
+    const telas = ler('src/estilos/telas.css');
+    expect(telas).toMatch(/\.modelo__grade:has\(> \.modelo__principal \.assinatura--carregando\) > \.modelo__lateral \{ display: none; \}/);
+    expect(telas).toMatch(/#conteudo > \.conteiner:has\(\.assinatura--carregando\) \{ min-height: var\(--altura-tela-carregando\); \}/);
+  });
+});

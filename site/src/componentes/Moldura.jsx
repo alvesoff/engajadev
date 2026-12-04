@@ -1,4 +1,5 @@
 // Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
+import { Suspense } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
@@ -54,7 +55,7 @@ export function Topo() {
           </Link>
           )}
           <Sino />
-          <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label="Meu perfil">
+          <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label={`Meu perfil, ${EU.iniciais}`}>
             <Avatar pessoa={{ ...EU, eu: true }} />
           </Link>
         </div>
@@ -126,7 +127,9 @@ export default function Moldura() {
       </a>
       <Topo />
       <main id="conteudo" className="com-barra" tabIndex={-1}>
-        <Outlet />
+        <Suspense fallback={<div className="tela-carregando" aria-busy="true" />}>
+          <Outlet />
+        </Suspense> {/* o topo e a barra de baixo ficam enquanto a tela carrega o próprio arquivo */}
         <Rodape />
       </main>
       <BarraBaixo />

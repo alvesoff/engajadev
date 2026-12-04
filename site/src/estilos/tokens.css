@@ -146,6 +146,7 @@
   --largura-gaveta: 784px;
   --largura-gaveta-leve: 640px; /* gaveta do post sobre o feed: uma coluna (conteúdo, ações, comentários); pontos só na página inteira */
   --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */
+  --altura-tela-carregando: 100vh; /* espaço da tela enquanto o arquivo dela chega: o rodapé não aparece no alto e depois pula (CLS) */
   --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
