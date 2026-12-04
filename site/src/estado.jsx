@@ -5,6 +5,72 @@ import { EU, POSTS, NOTIFICACOES, REGRAS } from './dados.js';
 
 const Contexto = createContext(null);
 
+// Rede simulada, para ver os estados de envio no site de demonstração:
+// ?rede=lenta = cada envio demora REDE_LENTA ms (e diz que está demorando depois de DEMORA ms);
+// ?rede=falha = o 1º envio de cada ação falha e o 2º ("Tentar de novo") passa. Sem o parâmetro, tudo é na hora.
+export const REDE_LENTA = 4000;
+export const REDE_NORMAL = 900;
+export const DEMORA = 1500;
+const jaFalhou = new Set();
+export const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
+// null = sem espera (aplica na hora); senão uma promessa que resolve (enviou) ou rejeita (falhou)
+export function esperaRede(chave) {
+  const modo = modoRede();
+  if (modo !== 'lenta' && modo !== 'falha') return null;
+  return new Promise((ok, falha) =>
+    setTimeout(() => {
+      if (modo === 'falha' && !jaFalhou.has(chave)) {
+        jaFalhou.add(chave);
+        falha(new Error('sem conexão'));
+      } else ok();
+    }, modo === 'lenta' ? REDE_LENTA : REDE_NORMAL),
+  );
+}
+
+// Envio de um formulário (comentar, publicar, resgatar): 'parado' | 'enviando' | 'falhou'; demorou = passou de DEMORA ms.
+// O que a pessoa digitou fica no formulário até o envio dar certo.
+export function useEnvio() {
+  const [fase, setFase] = useState('parado');
+  const [demorou, setDemorou] = useState(false);
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+    };
+  }, []);
+  const enviar = useCallback((chave, aplicar, espera = esperaRede(chave)) => {
+    if (!espera) {
+      setFase('parado');
+      aplicar();
+      return;
+    }
+    setFase('enviando');
+    setDemorou(false);
+    const t = setTimeout(() => vivo.current && setDemorou(true), DEMORA);
+    espera.then(
+      () => {
+        clearTimeout(t);
+        if (!vivo.current) return;
+        setFase('parado');
+        setDemorou(false);
+        aplicar();
+      },
+      () => {
+        clearTimeout(t);
+        if (!vivo.current) return;
+        setFase('falhou');
+        setDemorou(false);
+      },
+    );
+  }, []);
+  const limpar = useCallback(() => {
+    setFase('parado');
+    setDemorou(false);
+  }, []);
+  return { enviando: fase === 'enviando', falhou: fase === 'falhou', demorou, enviar, limpar };
+}
+
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo);
   // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
@@ -26,12 +92,17 @@ export function ProvedorEstado({ children }) {
 
   // Aviso (toast): NO MÁXIMO 1 por vez. Um aviso novo troca o anterior; nunca empilha.
   const timer = useRef(null);
-  const avisar = useCallback((texto, pts) => {
+  // extra.erro = aviso de falha; extra.acao = { rotulo, onClick } ("Tentar de novo"): fica mais tempo na tela para dar tempo de tocar.
+  const avisar = useCallback((texto, pts, extra = {}) => {
     seq.current += 1;
     const id = seq.current;
-    setAvisos([{ id, texto, pts }]);
+    setAvisos([{ id, texto, pts, ...extra }]);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAvisos([]), 3200);
+    timer.current = setTimeout(() => setAvisos([]), extra.acao ? 8000 : 3200);
+  }, []);
+  const fecharAviso = useCallback(() => {
+    clearTimeout(timer.current);
+    setAvisos([]);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -41,26 +112,66 @@ export function ProvedorEstado({ children }) {
   const marcarLida = useCallback((id) => setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n))), []);
   const marcarTodas = useCallback(() => setNotificacoes((l) => l.map((n) => ({ ...n, lida: true }))), []);
 
+  // marcar = true curte, false descurte (também desfaz uma curtida que não chegou ao servidor)
+  const aplicarCurtida = useCallback(
+    (id, marcar) => {
+      const d = marcar ? 1 : -1;
+      setCurtidos((s) => {
+        const n = new Set(s);
+        if (marcar) n.add(id);
+        else n.delete(id);
+        return n;
+      });
+      setTotais((t) => ({ ...t, [id]: { ...t[id], curtidas: t[id].curtidas + d } }));
+      ganhou(d * REGRAS.pontos.curtir);
+      setLimites((l) => ({ ...l, curtidas: l.curtidas + d }));
+    },
+    [ganhou],
+  );
+  // Curtida otimista: o coração muda na hora; se o envio falha, volta como estava e o aviso oferece "Tentar de novo".
+  // Enquanto envia, o mesmo coração não aceita outro toque (pendentes).
+  const [pendentes, setPendentes] = useState(() => new Set());
+  const curtirAtual = useRef(null);
   const curtir = useCallback(
     (id) => {
+      if (pendentes.has(id)) return;
       const ja = curtidos.has(id);
       if (!ja && limites.curtidas >= limites.curtidasMax) {
         avisar('Você chegou ao limite de curtidas de hoje. Volta à meia-noite.');
         return;
       }
-      setCurtidos((s) => {
-        const n = new Set(s);
-        if (ja) n.delete(id);
-        else n.add(id);
-        return n;
-      });
-      setTotais((t) => ({ ...t, [id]: { ...t[id], curtidas: t[id].curtidas + (ja ? -1 : 1) } }));
-      ganhou((ja ? -1 : 1) * REGRAS.pontos.curtir);
-      setLimites((l) => ({ ...l, curtidas: l.curtidas + (ja ? -1 : 1) }));
-      if (!ja) avisar('Curtida registrada', REGRAS.pontos.curtir);
+      aplicarCurtida(id, !ja);
+      const espera = esperaRede(`curtir:${id}`);
+      if (!espera) {
+        if (!ja) avisar('Curtida registrada', REGRAS.pontos.curtir);
+        return;
+      }
+      setPendentes((s) => new Set(s).add(id));
+      espera
+        .then(
+          () => {
+            if (!ja) avisar('Curtida registrada', REGRAS.pontos.curtir);
+          },
+          () => {
+            aplicarCurtida(id, ja);
+            const titulo = POSTS.find((p) => p.id === id)?.titulo;
+            avisar(ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.', null, {
+              erro: true,
+              acao: { rotulo: 'Tentar de novo', descricao: titulo ? `${ja ? 'Descurtir' : 'Curtir'} ${titulo}` : undefined, onClick: () => curtirAtual.current(id) },
+            });
+          },
+        )
+        .finally(() =>
+          setPendentes((s) => {
+            const n = new Set(s);
+            n.delete(id);
+            return n;
+          }),
+        );
     },
-    [curtidos, limites, avisar, ganhou],
+    [pendentes, curtidos, limites, avisar, aplicarCurtida],
   );
+  curtirAtual.current = curtir;
 
   const comentar = useCallback(
     (id) => {
@@ -90,8 +201,8 @@ export function ProvedorEstado({ children }) {
   }, []);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, postsConta, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, postsConta, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, ganhar, postar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, ganhar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

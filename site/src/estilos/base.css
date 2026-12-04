@@ -1,6 +1,8 @@
 /* Base: só usa tokens. */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--topo) + var(--folga-campo)); }
+/* campo focado com o teclado aberto: o navegador rola até ele deixando livre o topo fixo e a barra de baixo */
+@media (--bp-ate-desktop) { html { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--folga-campo)); } }
 @media (--bp-sem-movimento) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } /* uma volta só: giro e pulso infinitos em .01ms piscariam */

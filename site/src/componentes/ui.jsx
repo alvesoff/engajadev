@@ -1,5 +1,5 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
-import { useEffect, useRef, useId } from 'react';
+import { useEffect, useRef, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
@@ -205,7 +205,8 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (decisão da Gabriela: nada de +1/+3 nos botões).
 // quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
-export function AcaoCurtir({ total, curtido, onClick, espera, quieta = false }) {
+// enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
+export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, quieta = false }) {
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
@@ -216,7 +217,7 @@ export function AcaoCurtir({ total, curtido, onClick, espera, quieta = false }) 
     );
   }
   return (
-    <button type="button" className={classe} aria-pressed={curtido} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
+    <button type="button" className={`${classe}${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="coracao" />
       <span className="num">{formatar(total)}</span>
     </button>
@@ -437,6 +438,14 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   );
 }
 
+// Estado do envio de um formulário (useEnvio): conexão lenta (aviso, sem cor de erro) ou falha (erro que diz que nada se perdeu).
+// O botão do formulário mostra "Tentar de novo" na falha; aqui fica só a frase.
+export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ainda enviando; não precisa tocar de novo.' }) {
+  if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
+  if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
+  return null;
+}
+
 export function Provisorio({ children }) {
   return (
     <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
@@ -484,15 +493,69 @@ export function useCamada(aberta, onFechar, ref) {
   }, [aberta, onFechar, ref]);
 }
 
-// classe: 'gaveta--leve' (post sobre o feed: 640 px, uma coluna) e 'gaveta--folha' (no celular sobe de baixo).
+// Folha do celular: arrastar o puxador (ou a cabeça) para baixo fecha. Passou de ARRASTO_FECHA da altura,
+// ou foi um puxão rápido (VELOCIDADE_FECHA px/ms), fecha; menos que isso, volta ao lugar. O botão Fechar e o Esc continuam.
+const ARRASTO_FECHA = 0.25;
+const VELOCIDADE_FECHA = 0.5;
+const ARRASTO_MINIMO = 0.06; // fração da altura que um puxão rápido precisa andar para fechar
+function useArrastarFolha(ref, puxador, onFechar) {
+  const inicio = useRef(null);
+  const [arrasto, setArrasto] = useState(0);
+  const [saindo, setSaindo] = useState(false);
+  const fechar = () => {
+    const semMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (semMovimento) return onFechar();
+    setSaindo(true);
+    const el = ref.current;
+    const fim = () => onFechar();
+    el?.addEventListener('transitionend', fim, { once: true });
+    setTimeout(fim, 400); // se a transição não disparar (aba de fundo)
+  };
+  // só no celular: o puxador existe (display) apenas quando a gaveta é folha
+  const ativo = () => puxador.current && getComputedStyle(puxador.current).display !== 'none';
+  const onPointerDown = (e) => {
+    if (!ativo() || e.button > 0 || e.target.closest('button, a')) return;
+    inicio.current = { y: e.clientY, t: performance.now(), altura: ref.current.offsetHeight };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e) => {
+    if (inicio.current) setArrasto(Math.max(0, e.clientY - inicio.current.y));
+  };
+  const soltar = (e) => {
+    const i = inicio.current;
+    if (!i) return;
+    inicio.current = null;
+    const d = Math.max(0, e.clientY - i.y);
+    const v = d / Math.max(1, performance.now() - i.t);
+    if (d > i.altura * ARRASTO_FECHA || (v > VELOCIDADE_FECHA && d > i.altura * ARRASTO_MINIMO)) fechar();
+    else setArrasto(0);
+  };
+  const alca = { onPointerDown, onPointerMove, onPointerUp: soltar, onPointerCancel: () => { inicio.current = null; setArrasto(0); } };
+  const arrastando = inicio.current !== null && arrasto > 0;
+  const estilo = saindo ? { transform: 'translateY(100%)' } : arrasto ? { transform: `translateY(${arrasto}px)` } : undefined;
+  const altura = ref.current?.offsetHeight || 1;
+  const veu = saindo ? { opacity: 0 } : arrasto ? { opacity: Math.max(0, 1 - arrasto / altura) } : undefined;
+  return { alca, estilo, veu, arrastando, saindo };
+}
+
+// classe: 'gaveta--leve' (post sobre o feed: 640 px, uma coluna) e 'gaveta--folha' (no celular sobe de baixo e fecha ao arrastar).
 export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '' }) {
   const ref = useRef(null);
+  const puxador = useRef(null);
   useCamada(true, onFechar, ref);
+  const folha = classe.includes('gaveta--folha');
+  const { alca, estilo, veu, arrastando, saindo } = useArrastarFolha(ref, puxador, onFechar);
+  const estado = `${arrastando ? ' gaveta--arrastando' : ''}${saindo ? ' gaveta--saindo' : ''}`;
   return (
     <>
-      <div className="veu" onClick={onFechar} aria-hidden="true" />
-      <div className={`gaveta ${classe}`.trim()} role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
-        <div className="gaveta__cabeca">
+      <div className={`veu${saindo ? ' veu--saindo' : ''}`} onClick={onFechar} aria-hidden="true" style={veu} />
+      <div className={`gaveta ${classe}${estado}`.trim()} role="dialog" aria-modal="true" aria-label={titulo} ref={ref} style={estilo}>
+        {folha && (
+          <div className="gaveta__puxador" ref={puxador} aria-hidden="true" {...alca}>
+            <span />
+          </div>
+        )}
+        <div className="gaveta__cabeca" {...(folha ? alca : {})}>
           <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} data-foco-inicial />
           {cabeca}
         </div>

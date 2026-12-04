@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Selo, Avatar, Chips } from '../componentes/ui.jsx';
+import { Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_TITULO, LIMITE_DESCRICAO, REGRAS, PONTOS_PRIMEIRO_POST, EU } from '../dados.js';
 import { reconhecerLink, Previa } from './Postar.jsx';
-import { useEstado } from '../estado.jsx';
+import { useEstado, useEnvio } from '../estado.jsx';
 
 const ETAPAS = [
   { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
@@ -222,11 +222,13 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
 function EtapaPost({ dados, voltar, concluir }) {
   const [post, setPost] = useState({ link: '', titulo: '', descricao: '' });
   const [erros, setErros] = useState({});
+  const envio = useEnvio();
   const rede = reconhecerLink(post.link);
   const mudar = (campo) => (e) => setPost({ ...post, [campo]: e.target.value });
   const autor = { ...EU, nome: dados.nome || EU.nome, usuario: dados.usuario.replace(/^@/, '') || EU.usuario, iniciais: iniciaisDe(dados.nome || EU.nome) };
   const enviar = (e) => {
     e.preventDefault();
+    if (envio.enviando) return;
     const n = {};
     if (!rede) n.link = 'Link inválido. Use um link público do LinkedIn, Instagram, Dev.to ou X.';
     if (post.titulo.trim().length < 5) n.titulo = 'Dê um título com pelo menos 5 letras.';
@@ -235,7 +237,8 @@ function EtapaPost({ dados, voltar, concluir }) {
     setErros(n);
     const primeiro = Object.keys(n)[0];
     if (primeiro) document.getElementById(`cad-post-${primeiro}`)?.focus();
-    else concluir(true);
+    // com ?rede=falha o post não sai: link, título e descrição ficam no formulário e o botão vira "Tentar de novo"
+    else envio.enviar('cadastro-postar', () => concluir(true));
   };
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
@@ -252,11 +255,12 @@ function EtapaPost({ dados, voltar, concluir }) {
         placeholder="Cole o link do post"
         value={post.link}
         onChange={mudar('link')}
+        readOnly={envio.enviando}
         erro={erros.link}
         ok={!!rede}
         ajuda={rede ? `${rede.nome} reconhecido · link público.` : 'Vale post público do LinkedIn, Instagram, Dev.to ou X.'}
       />
-      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} erro={erros.titulo} contador={`${post.titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} />
+      <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} readOnly={envio.enviando} erro={erros.titulo} contador={`${post.titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} />
       <Campo
         id="cad-post-descricao"
         rotulo="Descrição curta"
@@ -264,6 +268,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         placeholder="Em uma ou duas frases, o que a pessoa vai aprender."
         value={post.descricao}
         onChange={mudar('descricao')}
+        readOnly={envio.enviando}
         erro={erros.descricao}
         contador={`${post.descricao.length}/${LIMITE_DESCRICAO}`}
         maxLength={LIMITE_DESCRICAO}
@@ -272,15 +277,16 @@ function EtapaPost({ dados, voltar, concluir }) {
         <span className="rotulo rotulo--neutro">Prévia no feed</span>
         <Previa rede={rede} titulo={post.titulo} resumo={post.descricao} autor={autor} />
       </div>
+      <AvisoEnvio envio={envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
       <div className="acoes-form">
-        <Botao tipo="texto" icone="esquerda" onClick={voltar}>
+        <Botao tipo="texto" icone="esquerda" onClick={voltar} disabled={envio.enviando}>
           Voltar
         </Botao>
-        <Botao tipo="primario" type="submit" icone="raio">
-          Publicar e ganhar +{PONTOS_PRIMEIRO_POST}
+        <Botao tipo="primario" type="submit" icone={envio.falhou ? 'recarregar' : 'raio'} carregando={envio.enviando}>
+          {envio.enviando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : `Publicar e ganhar +${PONTOS_PRIMEIRO_POST}`}
         </Botao>
       </div>
-      <button type="button" className="btn btn--texto" onClick={() => concluir(false)}>
+      <button type="button" className="btn btn--texto" onClick={() => concluir(false)} disabled={envio.enviando}>
         Pular, ir para o feed
       </button>
     </form>

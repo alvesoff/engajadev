@@ -2,9 +2,9 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
+import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
 import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
-import { useEstado, useEstadoTela } from '../estado.jsx';
+import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
@@ -110,6 +110,7 @@ export default function Premios() {
   const [escolhido, setEscolhido] = useState(null);
   const [concluido, setConcluido] = useState(null);
   const [resgates, setResgates] = useState(RESGATES);
+  const envio = useEnvio();
 
   const lista = useMemo(
     () => PREMIOS.filter((p) => (categoria === 'Todos' || p.tipo === categoria) && p.nome.toLowerCase().includes(busca.trim().toLowerCase())),
@@ -117,13 +118,20 @@ export default function Premios() {
   );
   const podem = PREMIOS.filter((p) => p.pts <= saldo).length;
 
+  // o saldo só sai quando o resgate é confirmado; se a conexão falha, nada é descontado e dá para tentar de novo
   const confirmar = () => {
-    gastar(escolhido.pts);
-    setResgates((r) => [{ premio: escolhido.id, pts: escolhido.pts, status: 'Pedido feito' }, ...r]);
-    setConcluido(escolhido);
-    setEscolhido(null);
-    avisar(`Resgate de ${escolhido.nome} confirmado`);
+    if (envio.enviando) return;
+    const premio = escolhido;
+    envio.enviar(`resgatar:${premio.id}`, () => {
+      gastar(premio.pts);
+      setResgates((r) => [{ premio: premio.id, pts: premio.pts, status: 'Pedido feito' }, ...r]);
+      setConcluido(premio);
+      setEscolhido(null);
+      avisar(`Resgate de ${premio.nome} confirmado`);
+    });
   };
+  // enquanto confirma, o modal não fecha (o pedido já saiu)
+  const fecharEscolha = () => !envio.enviando && setEscolhido(null);
 
   return (
     <PaginaLista titulo="Troque seus pontos por prêmios"
@@ -140,7 +148,7 @@ export default function Premios() {
             ]}
           />
         } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} />} depois={<>{escolhido && (
-        <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={() => setEscolhido(null)}>
+        <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={fecharEscolha}>
           <div className="pilha pilha--g">
             <p className="apoio">{escolhido.descricao}</p>
             <dl className="resumo-resgate">
@@ -157,13 +165,17 @@ export default function Premios() {
                 <dd className="mono destaque">{formatar(saldo - escolhido.pts)} pts</dd>
               </div>
             </dl>
-            <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
+            {envio.falhou || envio.demorou ? (
+              <AvisoEnvio envio={envio} falha="Não deu para confirmar o resgate: a conexão falhou. Nenhum ponto saiu do seu saldo; é só tentar de novo." demora="A conexão está lenta. Ainda confirmando; não precisa tocar de novo." />
+            ) : (
+              <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
+            )}
             <div className="acoes-form">
-              <Botao tipo="texto" onClick={() => setEscolhido(null)}>
+              <Botao tipo="texto" onClick={fecharEscolha} disabled={envio.enviando}>
                 Cancelar
               </Botao>
-              <Botao tipo="primario" icone="check" onClick={confirmar}>
-                Confirmar resgate
+              <Botao tipo="primario" icone={envio.falhou ? 'recarregar' : 'check'} onClick={confirmar} carregando={envio.enviando}>
+                {envio.enviando ? 'Confirmando' : envio.falhou ? 'Tentar de novo' : 'Confirmar resgate'}
               </Botao>
             </div>
           </div>
@@ -206,7 +218,7 @@ export default function Premios() {
               {(fase === 'vazio' || fase === 'pronto') && lista.length > 0 && (
                 <ul className="grade-premios">
                   {lista.map((p) => (
-                    <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={setEscolhido} />
+                    <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={(x) => { envio.limpar(); setEscolhido(x); }} />
                   ))}
                 </ul>
               )}
