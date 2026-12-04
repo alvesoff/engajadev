@@ -291,9 +291,22 @@ describe('Notificações e avisos', () => {
     expect(screen.getByRole('heading', { level: 1, name: /notificações/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /voltar/i })).toBeTruthy();
     expect(document.querySelector('.sino__ponto')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /marcar todas como lidas/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /marcar todas como lidas/i }, ESPERA));
     expect(document.querySelector('.sino__ponto')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^notificações$/i }).length).toBeGreaterThan(0);
+  });
+
+  it('tela de notificações: "3 não lidas." curto; no vazio e no erro, sem contagem e sem "Marcar todas"', async () => {
+    abrir('/notificacoes');
+    expect(await screen.findByText('3 não lidas.', {}, ESPERA)).toBeTruthy();
+    cleanup();
+    for (const estado of ['vazio', 'erro']) {
+      abrir(`/notificacoes?estado=${estado}`);
+      await screen.findByText(estado === 'vazio' ? /nenhuma notificação por aqui/i : /não deu para carregar as notificações/i, {}, ESPERA);
+      expect(screen.queryByText(/não lidas/i)).toBeNull();
+      expect(screen.queryByRole('button', { name: /marcar todas como lidas/i })).toBeNull();
+      cleanup();
+    }
   });
 
   it('nenhum aviso se repete: no máximo 1 por vez', async () => {
@@ -360,10 +373,11 @@ describe('Textos revisados', () => {
     expect(screen.queryByText(/cooldown|limiar/i)).toBeNull();
   });
 
-  it('notificações não dizem "Toque" (no desktop é clique)', () => {
+  it('notificações não dizem "Toque" (no desktop é clique) nem explicam o óbvio', async () => {
     abrir('/notificacoes');
+    await screen.findByText('3 não lidas.', {}, ESPERA);
     expect(screen.queryByText(/toque/i)).toBeNull();
-    expect(screen.getByText(/abra uma notificação para ir ao post/i)).toBeTruthy();
+    expect(screen.queryByText(/abra uma notificação/i)).toBeNull();
   });
 
   it('cadastro enviado vazio: "Repita a senha." e requisitos da senha em vermelho, sem frase repetida', () => {
