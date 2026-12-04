@@ -22,7 +22,7 @@ export function reconhecerLink(texto) {
 const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
 
-export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole um link público para ver como ele fica no feed.' }) {
+export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
   if (carregando) {
     return (
       <div className="card previa" role="status">
@@ -39,7 +39,7 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazi
     );
   }
   if (!rede) {
-    return <Vazio icone="olho" titulo="A prévia do card aparece aqui" texto={textoVazio} />;
+    return <Vazio icone="olho" titulo="O card aparece aqui" texto={textoVazio} />;
   }
   // A prévia é a própria linha do feed (Layout 1 · Lista densa), sem nada clicável.
   const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || 'A descrição curta aparece aqui.' };
@@ -188,7 +188,7 @@ export default function Postar() {
           limites={hoje}
           primeiroPost={primeiroPost}
           ganho={ganho}
-          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole um link público para ver como ele fica no feed.' : espera > 0 ? 'Quando a espera acabar, cole um link público para ver como ele fica no feed.' : undefined}
+          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : espera > 0 ? 'Quando a espera acabar, cole o link de um post público para ver como ele vai ficar.' : undefined}
         />
       }
     >
@@ -255,10 +255,7 @@ export default function Postar() {
 function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, primeiroPost, ganho }) {
   return (
         <>
-          <div className="linha entre">
-            <h2 className="rotulo">Prévia no feed</h2>
-            <span className="rotulo rotulo--neutro">é assim que a comunidade vai ver</span>
-          </div>
+          <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
           <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} />
           <div className="grade-2">
             <div className="card pilha pilha--p">

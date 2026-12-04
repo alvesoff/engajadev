@@ -406,11 +406,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .placar-tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
 .linha-ranking .legenda.so-celular { display: block; }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
-/* /padrao · estados dos botões: 4 colunas com rótulo (Normal, Hover, Desabilitado, Carregando) */
+/* /padrao · estados dos botões: 5 colunas com rótulo (Normal, Hover, Pressionado, Desabilitado, Carregando) */
 .ds-estados-botao { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); overflow-x: auto; }
-.ds-estados-botao__linha { display: grid; grid-template-columns: repeat(4, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }
+.ds-estados-botao__linha { display: grid; grid-template-columns: repeat(5, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }
 /* Cadastro · etapas 2 e 3 (provisórias) e Admin de regras (provisório) */
-.grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; } /* chips alinhados com os rótulos */
+.grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
 .grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
 /* Admin: uma tabela compacta por grupo, uma regra por linha, com divisória */
 .tabela-regras { display: flex; flex-direction: column; }
@@ -488,3 +488,17 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-indice__num { min-width: var(--e-8); }
 @media (--bp-tablet) { .ds-indice__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (--bp-desktop) { .ds-indice__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* --- Revisão do lote 19: alinhamentos e lateral entre 768 e 1279 --- */
+/* Placar: o fundo de hover e a linha "Você" saem para fora, mas número, nome e pontos alinham com o título do card */
+@media (--bp-tablet) { .lista-ranking { margin-inline: calc(var(--e-3) * -1); } }
+/* Perfil: botões (Compartilhar, Editar perfil / Seguir) terminam na borda da capa e da lateral, não 40 px antes */
+@media (--bp-largo) { .perfil__cabeca { padding-right: 0; } }
+/* Login e Cadastro no desktop largo: botão do topo e rodapé na mesma borda do texto da direita e da marca (64 px) */
+@media (--bp-largo) { .entrada__topo, .entrada__rodape { padding-inline: var(--e-16); } }
+/* P7 (decisão da Gabriela): de 768 a 1279 a lateral desce e os cards ficam 2 por linha, na mesma ordem;
+   card sozinho na última linha ocupa a largura toda (flex que cresce: não depende de quantos cards estão visíveis) */
+@media (--bp-medio) and (--bp-ate-largo) {
+  .modelo__lateral { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+  .modelo__lateral > * { flex: 1 1 calc((100% - var(--e-6)) / 2); }
+}

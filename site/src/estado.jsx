@@ -15,7 +15,8 @@ export function ProvedorEstado({ children }) {
     setSemana((s) => s + pts);
     setHoje((s) => s + pts);
   }, []);
-  const [curtidos, setCurtidos] = useState(() => new Set(['atalhos-vscode']));
+  // as curtidas do extrato (hoje e ontem): o coração já vem marcado nesses posts
+  const [curtidos, setCurtidos] = useState(() => new Set(['atalhos-vscode', 'sql-dashboards', 'open-source-sem-medo']));
   const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
   const [limites, setLimites] = useState(EU.limites);
   // Posts da conta (todos os dias): decide se o bônus do 1º post ainda vale.
@@ -82,8 +83,11 @@ export function ProvedorEstado({ children }) {
   const postar = useCallback((primeiroDaConta = false) => {
     setLimites((l) => ({ ...l, posts: l.posts + 1 }));
     setPostsConta((n) => n + 1);
-    ganhou(REGRAS.pontos.postar + (primeiroDaConta ? REGRAS.pontos.primeiroPost : 0));
-  }, [ganhou]);
+    // post entra no saldo e no hoje, mas não no placar Engajador (que conta só curtidas e comentários)
+    const pts = REGRAS.pontos.postar + (primeiroDaConta ? REGRAS.pontos.primeiroPost : 0);
+    setSaldo((s) => s + pts);
+    setHoje((s) => s + pts);
+  }, []);
 
   const valor = useMemo(
     () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, postsConta, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),

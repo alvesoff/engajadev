@@ -245,7 +245,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
             <>
               <span className="pessoa__meta-linha">@{autor.usuario} · {post.quando}</span>
               <span className="pessoa__meta-linha">
-                {plural(autor.posts, 'post', 'posts')} · {autor.topGeral}º no placar
+                {plural(autor.posts, 'post', 'posts')} · {autor.topGeral}º no Top geral
               </span>
             </>
           ) : (
@@ -344,27 +344,34 @@ export function LimitesHoje() {
   return (
     <section className="card pilha" aria-labelledby="limites-hoje">
       <h2 className="rotulo" id="limites-hoje">
-        Seus limites de hoje
+        Limites de hoje
       </h2>
+      {/* mesmo nome, mesma ordem e mesmo formato da Carteira (curtidas, depois comentários; "1/20") */}
       <div className="pilha pilha--p">
         <div className="linha entre">
-          <span className="pessoa__nome">Comentários</span>
+          <span className="linha linha--p pessoa__nome">
+            <Icone nome="coracao" /> Curtidas hoje
+          </span>
           <span className="mono">
-            {limites.comentarios} de {limites.comentariosMax}
+            {limites.curtidas}/{limites.curtidasMax}
           </span>
         </div>
-        <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários de hoje" />
+        <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas hoje" />
       </div>
       <div className="pilha pilha--p">
         <div className="linha entre">
-          <span className="pessoa__nome">Curtidas</span>
+          <span className="linha linha--p pessoa__nome">
+            <Icone nome="comentario" /> Comentários hoje
+          </span>
           <span className="mono">
-            {limites.curtidas} de {limites.curtidasMax}
+            {limites.comentarios}/{limites.comentariosMax}
           </span>
         </div>
-        <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas de hoje" />
+        <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários hoje" />
       </div>
-      <p className="rotulo rotulo--neutro">Voltam a zero à meia-noite</p>
+      <p className="legenda linha linha--p">
+        <Icone nome="lua" classe="ic--p" /> Os limites voltam a zero à meia-noite.
+      </p>
     </section>
   );
 }

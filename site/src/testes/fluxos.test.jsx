@@ -597,7 +597,7 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(container.textContent).toMatch(/por link publicado/);
     expect(container.textContent).not.toMatch(/até 5 por dia/);
-    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/Bônus de/);
   });
 
@@ -1037,7 +1037,7 @@ describe('Postar sem repetição (lote 10)', () => {
 
   it('com o limite atingido, a prévia vazia não pede para colar um link agora', async () => {
     abrir('/postar?estado=limite');
-    expect(await screen.findByText(/depois da meia-noite, cole um link/i, {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText(/depois da meia-noite, cole o link/i, {}, ESPERA)).toBeTruthy();
     expect(screen.queryByText('Cole um link público para ver como ele fica no feed.')).toBeNull();
   });
 });
@@ -1072,7 +1072,7 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
 
   it('Perfil não repete a contagem de posts ao lado das abas', async () => {
     const { container } = abrir('/u/biaramos');
-    expect(await screen.findByText('Mais recentes primeiro', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText('Os 3 mais recentes', {}, ESPERA)).toBeTruthy();
     expect(container.textContent).not.toMatch(/posts · mais recentes/);
   });
 
@@ -1099,7 +1099,7 @@ describe('Acessibilidade (lote 13)', () => {
   const semPulo = (lista) => lista.every((n, i) => i === 0 || n <= lista[i - 1] + 1);
 
   it('títulos em ordem, sem pular nível, no Perfil, Prêmios e Notificações', async () => {
-    for (const [rota, espera] of [['/u/biaramos', 'Mais recentes primeiro'], ['/premios', 'Caneca EngajaDev'], ['/notificacoes', 'Hoje']]) {
+    for (const [rota, espera] of [['/u/biaramos', 'Os 3 mais recentes'], ['/premios', 'Caneca EngajaDev'], ['/notificacoes', 'Hoje']]) {
       const { container, unmount } = abrir(rota);
       await screen.findAllByText(espera, {}, ESPERA);
       expect(niveis(container)[0]).toBe(1);
@@ -1249,7 +1249,7 @@ describe('Decisões da Gabriela (lote 16)', () => {
     const { container } = abrir('/p/build-monorepo');
     await screen.findByRole('heading', { level: 1, name: /Como cortei/ }, ESPERA);
     expect(screen.queryByRole('heading', { name: 'Quem postou' })).toBeNull();
-    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toMatch(/38 posts · 1º no placar/);
+    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toMatch(/38 posts · 1º no Top geral/);
     expect(screen.queryByRole('link', { name: /Ver perfil/ })).toBeNull();
   });
 
@@ -1284,10 +1284,10 @@ describe('Decisões da Gabriela (lote 16)', () => {
     expect(container.textContent).not.toMatch(/bônus/i);
   });
 
-  it('Postar: quem já postou (9 posts na conta, 2 hoje) vê +10, 2 de 5 e nenhum bônus, nem no Publicar', async () => {
+  it('Postar: quem já postou (9 posts na conta, 1 hoje) vê +10, 1 de 5 e nenhum bônus, nem no Publicar', async () => {
     const { container } = abrir('/postar?estado=conferir');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
     expect(screen.getByRole('button', { name: /publicar e ganhar \+10$/i })).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus/i);
   });
@@ -1330,7 +1330,7 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/nada por aqui ainda/i, {}, ESPERA);
     expect(container.textContent).toMatch(/0\/20/);
     expect(container.textContent).toMatch(/0\/10/);
-    expect(container.textContent).toMatch(/\+0 de \+50/);
+    expect(container.textContent).toMatch(/\+0 de \+100/);
     expect(container.textContent).not.toMatch(/\+\d+ hoje/);
     expect(screen.getByRole('link', { name: /^Saldo 0 pontos/ })).toBeTruthy();
   });
