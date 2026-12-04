@@ -242,18 +242,25 @@ export function useEsmaecer() {
     if (!el) return undefined;
     // Espiar: se o corte da borda cai bem no fim de um item, o item seguinte quase some e a fileira parece acabar.
     // Nesse caso a fileira encolhe só o necessário para o item anterior ficar cortado sob o esmaecido (--espiar visível dele escondido).
+    // Só lê e, no fim, escreve uma vez se o valor mudou: apagar a margem e medir de novo forçava um layout da
+    // página inteira por fileira (era o que mais travava a thread no celular). A margem atual entra na conta.
     const espiar = () => {
-      el.style.removeProperty('margin-right');
-      if (el.scrollLeft > 1 || el.scrollWidth - el.clientWidth <= 1) return;
-      const minimo = parseFloat(getComputedStyle(el).getPropertyValue('--espiar')) || 0;
-      const borda = el.getBoundingClientRect().right;
-      const filhos = [...el.children];
-      const i = filhos.findIndex((f) => f.getBoundingClientRect().right > borda + 0.5);
-      if (i <= 0) return;
-      const aparece = borda - filhos[i].getBoundingClientRect().left;
-      if (aparece >= minimo) return;
-      const fimAnterior = filhos[i - 1].getBoundingClientRect().right;
-      el.style.marginRight = `${borda - fimAnterior + minimo}px`;
+      const atual = parseFloat(el.style.marginRight) || 0;
+      let nova = 0;
+      const sobra = el.scrollWidth - (el.clientWidth + atual);
+      if (el.scrollLeft <= 1 && sobra > 1) {
+        const minimo = parseFloat(getComputedStyle(el).getPropertyValue('--espiar')) || 0;
+        const borda = el.getBoundingClientRect().right + atual;
+        const filhos = [...el.children];
+        const i = filhos.findIndex((f) => f.getBoundingClientRect().right > borda + 0.5);
+        if (i > 0) {
+          const aparece = borda - filhos[i].getBoundingClientRect().left;
+          if (aparece < minimo) nova = borda - filhos[i - 1].getBoundingClientRect().right + minimo;
+        }
+      }
+      if (Math.abs(nova - atual) < 0.5) return;
+      if (nova) el.style.marginRight = `${nova}px`;
+      else el.style.removeProperty('margin-right');
     };
     const medir = () => {
       const max = el.scrollWidth - el.clientWidth;
@@ -267,15 +274,14 @@ export function useEsmaecer() {
       espiar();
       medir();
     };
-    tudo();
     el.addEventListener('scroll', medir, { passive: true });
-    window.addEventListener('resize', tudo);
-    // Observa o pai: a largura disponível muda com a janela; a da própria fileira muda com o espiar.
+    // Observa o pai: a largura disponível muda com a janela. O ResizeObserver já chama uma vez ao começar a observar,
+    // no passo de desenho (com o layout pronto); sem ele (testes), mede na hora.
     const ro = typeof ResizeObserver === 'undefined' || !el.parentElement ? null : new ResizeObserver(tudo);
-    ro?.observe(el.parentElement);
+    if (ro) ro.observe(el.parentElement);
+    else tudo();
     return () => {
       el.removeEventListener('scroll', medir);
-      window.removeEventListener('resize', tudo);
       ro?.disconnect();
     };
   }, []);
@@ -359,12 +365,22 @@ export function Esqueleto({ linhas = 3, bloco = false }) {
   );
 }
 
+// Indicador de carregando: o pulso da marca (decisão 8) com o texto, centrado e legível. Antes o pulso ficava
+// sozinho, pequeno e apagado, e parecia sobra.
+export function AvisoCarregando({ texto = 'Carregando' }) {
+  return (
+    <p className="carregando-aviso">
+      <Assinatura classe="assinatura--carregando" />
+      <span>{texto}…</span>
+    </p>
+  );
+}
+
 // solto: quando o carregando já está dentro de um card, mostra só as linhas do esqueleto (nada de card dentro de card).
 export function Carregando({ texto = 'Carregando', blocos = 3, solto = false }) {
   return (
     <div className="pilha" role="status" aria-live="polite">
-      <span className="sr-only">{texto}…</span>
-      <Assinatura classe="assinatura--carregando" />
+      <AvisoCarregando texto={texto} />
       {Array.from({ length: blocos }, (_, i) =>
         solto ? (
           <Esqueleto key={i} />
