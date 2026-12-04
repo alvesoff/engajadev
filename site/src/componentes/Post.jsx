@@ -16,6 +16,7 @@ export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false
   const rede = nomeDaRede(post.plataforma);
   const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
   const idTitulo = `post-${post.id}`;
+  const Titulo = previa ? 'h2' : 'h3'; // na prévia (Postar e Cadastro) não há o título do dia antes
   return (
     <article className="linha-post" aria-labelledby={idTitulo}>
       <Avatar pessoa={autor} />
@@ -28,7 +29,7 @@ export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false
             {rede} · {hora || post.quando}
           </span>
         </p>
-        <h3 className="subtitulo linha-post__titulo" id={idTitulo}>
+        <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
           {previa ? (
             post.titulo
           ) : (
@@ -36,7 +37,7 @@ export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false
               {post.titulo}
             </Link>
           )}
-        </h3>
+        </Titulo>
         {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
       </div>
       {previa ? (

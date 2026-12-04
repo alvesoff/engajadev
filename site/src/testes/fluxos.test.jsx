@@ -1092,3 +1092,59 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
     expect(ler('componentes.css')).toMatch(/@media \(--bp-estreito\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
   });
 });
+
+describe('Acessibilidade (lote 13)', () => {
+  const ler = (arq) => fs.readFileSync(path.resolve(__dirname, '../estilos', arq), 'utf8');
+  const niveis = (c) => [...c.querySelectorAll('h1, h2, h3, h4')].map((h) => Number(h.tagName[1]));
+  const semPulo = (lista) => lista.every((n, i) => i === 0 || n <= lista[i - 1] + 1);
+
+  it('títulos em ordem, sem pular nível, no Perfil, Prêmios e Notificações', async () => {
+    for (const [rota, espera] of [['/u/biaramos', 'Mais recentes primeiro'], ['/premios', 'Caneca EngajaDev'], ['/notificacoes', 'Hoje']]) {
+      const { container, unmount } = abrir(rota);
+      await screen.findAllByText(espera, {}, ESPERA);
+      expect(niveis(container)[0]).toBe(1);
+      expect(semPulo(niveis(container))).toBe(true);
+      unmount();
+    }
+  });
+
+  it('Detalhe do post tem h1 também no erro e no carregando', async () => {
+    const erro = abrir('/p/build-monorepo?estado=erro');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Não deu para abrir o post' }, ESPERA)).toBeTruthy();
+    erro.unmount();
+    abrir('/p/build-monorepo?estado=carregando');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Post' }, ESPERA)).toBeTruthy();
+  });
+
+  it('a gaveta é um div com papel de diálogo; a marca e a espera da curtida são imagens com nome', async () => {
+    const { container } = abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    expect(gaveta.tagName).toBe('DIV');
+    for (const el of container.querySelectorAll('[aria-label]')) {
+      if (el.tagName === 'SPAN' || el.tagName === 'P' || el.tagName === 'DIV') expect(el.getAttribute('role')).toBeTruthy();
+    }
+  });
+
+  it('com o foco fora da gaveta aberta, o Tab volta para dentro dela', async () => {
+    abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    document.body.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(gaveta.contains(document.activeElement)).toBe(true);
+  });
+
+  it('aviso de publicar e de resgate é anunciado (role status)', async () => {
+    const { container } = abrir('/postar?estado=limite');
+    await screen.findByText(/o limite volta à meia-noite/i, {}, ESPERA);
+    expect(container.querySelector('.alerta--aviso').getAttribute('role')).toBe('status');
+  });
+
+  it('anel de foco acima da sombra dos componentes, foco visível no campo com erro e movimento reduzido sem loop', () => {
+    expect(ler('base.css')).toMatch(/:focus-visible \{ box-shadow: var\(--foco\) !important;/);
+    expect(ler('base.css')).toMatch(/animation-iteration-count: 1 !important;/);
+    expect(ler('componentes.css')).toMatch(/\.campo--erro \.campo__caixa:focus-within \{/);
+    expect(ler('componentes.css')).toMatch(/\.barra-baixo a\.barra-baixo__postar \.ic \{/);
+    const pacote = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'));
+    expect(pacote.scripts.verificar).toMatch(/npm run acessibilidade$/);
+  });
+});

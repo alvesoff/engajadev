@@ -359,7 +359,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-caixa__miolo { display: flex; gap: var(--e-3); align-items: flex-start; }
 .comentar-caixa__campo { flex: 1; min-width: 0; min-height: var(--area-texto); border: 0; resize: vertical; background: transparent; font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto); }
 .comentar-caixa__campo::placeholder, .comentar-barra__campo::placeholder { color: var(--texto-dica); }
-.comentar-caixa__campo:focus-visible, .comentar-barra__campo:focus-visible { box-shadow: none; outline: none; }
+.comentar-caixa__campo:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
 .comentar-caixa__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
 .comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--branco); border-top: var(--linha) solid var(--borda); }
 .comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }

@@ -17,7 +17,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
         <Icone nome={premio.icone} classe="ic--premio" />
       </div>
       <div className="pilha pilha--p cresce">
-        <h3 className="subtitulo">{premio.nome}</h3>
+        <h2 className="subtitulo">{premio.nome}</h2>
         <p className="legenda">{premio.descricao}</p>
       </div>
       {falta > 0 && (

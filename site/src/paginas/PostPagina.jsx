@@ -29,8 +29,13 @@ export default function PostPagina() {
           <LimitesHoje />
         </>} voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
 <div className="pilha pilha--g detalhe-post">
-          {fase === 'carregando' && <Carregando texto="Carregando o post" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} />}
+          {fase === 'carregando' && (
+            <>
+              <h1 className="sr-only">Post</h1>
+              <Carregando texto="Carregando o post" blocos={2} />
+            </>
+          )}
+          {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />}
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
               <article className="card">

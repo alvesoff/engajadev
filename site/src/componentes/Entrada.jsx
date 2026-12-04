@@ -45,12 +45,12 @@ export default function Entrada({ painel, topoDireita, lateral, children, marca 
         <div className="entrada__topo-direita">{topoDireita}</div>
       </header>
       <div className="entrada__grade">
-        <div className="entrada__painel">
+        <section className="entrada__painel" aria-label="Sobre o EngajaDev">
           <div className="entrada__marca">
             {a ? <MarcaA /> : <MarcaGigante />}
           </div>
           {painel}
-        </div>
+        </section>
         <main id="conteudo" className="entrada__centro" tabIndex={-1}>
           {children}
         </main>
