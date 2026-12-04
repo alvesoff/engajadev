@@ -175,7 +175,7 @@
 /* --- Detalhe do post --- */
 .link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
 .link-original__logo { width: var(--av-g); height: var(--av-g); border-radius: var(--r-botao); font-size: var(--t-subtitulo); }
-.link-original__url { color: var(--azul-700); font-weight: var(--p-forte); overflow-wrap: anywhere; }
+.link-original__url { color: var(--azul-700); font-weight: var(--p-forte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* uma linha com reticências: o endereço inteiro fica no title e no botão "Abrir no ..." */
 .comentar { display: flex; flex-direction: column; gap: var(--e-4); }
 .comentario { display: flex; gap: var(--e-3); padding: var(--e-4) 0; }
 .comentario p { overflow-wrap: anywhere; }

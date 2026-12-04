@@ -150,7 +150,10 @@ function auditar() {
       });
       if (fora) achados.push({ tipo: 'texto fora do bloco', el: nome(el), bloco: nome(bloco), texto: amostra(texto) });
     }
-    if (!dentroDeRolagem && rects.some((r) => r.right > window.innerWidth + TOL || r.left < -TOL))
+    // texto em uma linha com reticências (overflow escondido) só desenha o que cabe na própria caixa: confere a caixa, não o texto
+    const cortaComReticencias = s.textOverflow === 'ellipsis' && s.overflowX !== 'visible';
+    const medidas = cortaComReticencias ? [el.getBoundingClientRect()] : rects;
+    if (!dentroDeRolagem && medidas.some((r) => r.right > window.innerWidth + TOL || r.left < -TOL))
       achados.push({ tipo: 'texto fora da tela', el: nome(el), texto: amostra(texto) });
     // com reticências (line-clamp), as linhas cortadas não aparecem: só conta o que fica dentro da caixa do elemento
     const caixa = el.getBoundingClientRect();
