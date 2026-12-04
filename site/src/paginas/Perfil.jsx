@@ -166,7 +166,7 @@ export default function Perfil() {
                 { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
               ]}
             />
-            <span className="rotulo rotulo--neutro">{plural(p.posts, 'post', 'posts')} · mais recentes</span>
+            {aba === 'posts' && fase === 'pronto' && posts.length > 0 && <span className="rotulo rotulo--neutro">Mais recentes primeiro</span>}
           </div>
           <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
             {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}

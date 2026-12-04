@@ -112,7 +112,7 @@ export default function Carteira() {
                         </span>
                         <span className="pilha pilha--junta cresce">
                           <span className="pessoa__nome">{i.texto}</span>
-                          <span className="legenda">{i.meta}</span>
+                          <span className="legenda">{i.meta.replaceAll(' · ', ' · ')}</span>
                         </span>
                         <Pontos valor={i.pts} />
                       </li>
