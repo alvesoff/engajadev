@@ -1259,9 +1259,36 @@ describe('Decisões da Gabriela (lote 16)', () => {
     expect(container.querySelector('.mais-comentados').classList.contains('oculto-ate-desktop')).toBe(true);
   });
 
-  it('Postar: o bônus aparece e entra só para quem ainda não postou', async () => {
+  it('Postar: quem nunca postou vê +20 (10 + 10 de bônus), 0 de 5 e nenhuma espera', async () => {
     const { container } = abrir('/postar?estado=primeiro');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/Bônus de \+10 no 1º post da conta/);
+    expect(container.textContent).toMatch(/\+20pts/);
+    expect(container.textContent).toMatch(/no 1º post da conta: \+10 do post e \+10 de bônus/);
+    expect(screen.getByText('Você postou 0 de 5')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Espera de/);
+    expect(container.textContent).not.toMatch(/por link publicado/);
+  });
+
+  it('Postar: o bônus entra só no 1º post; depois dele, +10, 1 de 5 e nenhuma linha de bônus', async () => {
+    const { container } = abrir('/postar?estado=primeiro');
+    fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i }, ESPERA));
+    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
+    await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
+    expect(screen.getByText(/entraram na sua carteira\. Você postou 1 de 5 hoje\./)).toBeTruthy();
+    expect(container.textContent).toMatch(/\+20 pts entraram/);
+    fireEvent.click(screen.getByRole('button', { name: /postar outro/i }));
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
+    expect(container.textContent).toMatch(/\+10pts/);
+    expect(container.textContent).toMatch(/por link publicado/);
+    expect(container.textContent).not.toMatch(/bônus/i);
+  });
+
+  it('Postar: quem já postou (9 posts na conta, 2 hoje) vê +10, 2 de 5 e nenhum bônus, nem no Publicar', async () => {
+    const { container } = abrir('/postar?estado=conferir');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /publicar e ganhar \+10$/i })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/bônus/i);
   });
 });

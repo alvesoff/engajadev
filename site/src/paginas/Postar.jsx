@@ -51,7 +51,7 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazi
 }
 
 export default function Postar() {
-  const { limites, postar, avisar } = useEstado();
+  const { limites, postsConta, postar, avisar } = useEstado();
   const [params] = useSearchParams();
   const forcado = params.get('estado'); // ?estado=limite, ?estado=cooldown, ?estado=conferir e ?estado=primeiro abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
@@ -67,13 +67,18 @@ export default function Postar() {
   const [espera, setEspera] = useState(forcado === 'cooldown' ? REGRAS.cooldown.postMin - 3 : 0);
   const rede = reconhecerLink(link);
   const erroLink = tocado && link && !rede ? 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.' : '';
-  // Um dado só para o aviso de limite e o card "Limite de hoje" ao lado.
-  const postados = forcado === 'limite' ? limites.postsMax : limites.posts;
+  // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou (decisão da Gabriela).
+  // ?estado=primeiro simula a conta nova: 0 posts na conta e 0 hoje; o que se publica aqui soma por cima.
+  const contaNova = forcado === 'primeiro';
+  const [inicio] = useState(() => ({ conta: postsConta, hoje: limites.posts }));
+  const feitosAqui = postsConta - inicio.conta;
+  const primeiroPost = (contaNova ? 0 : inicio.conta) + feitosAqui === 0;
+  const ganho = REGRAS.pontos.postar + (primeiroPost ? REGRAS.pontos.primeiroPost : 0);
+  const [ganhoFeito, setGanhoFeito] = useState(ganho); // o aviso de publicado mostra o que entrou (+20 no 1º), mesmo com o bônus já usado
+  // Um dado só para o aviso de limite, o card "Limite de hoje" e o aviso de publicado.
+  const postados = forcado === 'limite' ? limites.postsMax : (contaNova ? 0 : inicio.hoje) + feitosAqui;
   const hoje = { ...limites, posts: postados };
   const restam = limites.postsMax - postados;
-  // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou (decisão da Gabriela).
-  const primeiroPost = forcado === 'primeiro' || EU.posts === 0;
-  const ganho = REGRAS.pontos.postar + (primeiroPost ? REGRAS.pontos.primeiroPost : 0);
   const erroTitulo = passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : '';
 
   const preencher = (valor) => {
@@ -106,6 +111,7 @@ export default function Postar() {
       setPublicando(false);
       setFeito(true);
       setEspera(REGRAS.cooldown.postMin);
+      setGanhoFeito(ganho);
       postar(primeiroPost);
       avisar('Post publicado no feed', ganho);
     }, 900);
@@ -141,7 +147,7 @@ export default function Postar() {
       <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              <strong>+{ganho} pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
+              <strong>+{ganhoFeito} pts</strong> entraram na sua carteira. Você postou {postados} de {limites.postsMax} hoje.
             </Alerta>
             <div className="linha">
               <Botao tipo="primario" para="/feed" iconeFim="direita">
@@ -181,6 +187,7 @@ export default function Postar() {
           carregando={carregandoPrevia}
           limites={hoje}
           primeiroPost={primeiroPost}
+          ganho={ganho}
           textoVazio={restam <= 0 ? 'Depois da meia-noite, cole um link público para ver como ele fica no feed.' : espera > 0 ? 'Quando a espera acabar, cole um link público para ver como ele fica no feed.' : undefined}
         />
       }
@@ -245,7 +252,7 @@ export default function Postar() {
 }
 
 // Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
-function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, primeiroPost }) {
+function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, primeiroPost, ganho }) {
   return (
         <>
           <div className="linha entre">
@@ -257,10 +264,15 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, 
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Você ganha</h3>
               <p className="numero ok">
-                +{REGRAS.pontos.postar}<small>pts</small>
+                +{ganho}<small>pts</small>
               </p>
-              <p className="legenda">por link publicado</p>
-              {primeiroPost && <p className="legenda">Bônus de +{REGRAS.pontos.primeiroPost} no 1º post da conta.</p>}
+              {primeiroPost ? (
+                <p className="legenda">
+                  no 1º post da conta: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus
+                </p>
+              ) : (
+                <p className="legenda">por link publicado</p>
+              )}
             </div>
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Limite de hoje</h3>
@@ -272,7 +284,8 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, 
                   <span key={i} className={i < limites.posts ? 'segmentos__cheio' : ''} />
                 ))}
               </div>
-              <p className="legenda">Espera de {REGRAS.cooldown.postMin} min entre um post e outro.</p>
+              {/* a espera entre posts só faz sentido depois do primeiro do dia */}
+              {limites.posts > 0 && <p className="legenda">Espera de {REGRAS.cooldown.postMin} min entre um post e outro.</p>}
             </div>
           </div>
         </>
