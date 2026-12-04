@@ -592,10 +592,12 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     }
   });
 
-  it('o Postar diz +10 por link, até 5 por dia, e o bônus só no 1º post da conta', async () => {
+  it('o Postar diz +10 por link, o limite de 5 uma vez só (no card do limite) e o bônus só no 1º post da conta', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/por link publicado · até 5 por dia/);
+    expect(container.textContent).toMatch(/por link publicado/);
+    expect(container.textContent).not.toMatch(/até 5 por dia/);
+    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
     expect(container.textContent).toMatch(/Bônus de \+10 só no 1º post da conta/);
   });
 
@@ -775,7 +777,7 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
   it('no limite do dia, o aviso e o card "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
     const { container } = abrir('/postar?estado=limite');
     expect(screen.getByText(/você já postou 5 links hoje/i)).toBeTruthy();
-    expect(screen.getByText('Você postou 5 de 5 hoje')).toBeTruthy();
+    expect(screen.getByText('Você postou 5 de 5')).toBeTruthy();
     expect(container.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(5);
   });
 
@@ -1017,5 +1019,25 @@ describe('Ponto do sino segue a lista da tela', () => {
     await screen.findByText(/nenhuma notificação por aqui/i, {}, ESPERA);
     expect(document.querySelector('.sino__ponto')).toBeNull();
     expect(screen.queryByRole('link', { name: /novas/i })).toBeNull();
+  });
+});
+
+describe('Postar sem repetição (lote 10)', () => {
+  it('as redes aceitas aparecem uma vez (na ajuda do campo) e o +10 não se repete no subtítulo', async () => {
+    const { container } = abrir('/postar');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent.match(/LinkedIn, Instagram, Dev\.to ou X/g)).toHaveLength(1);
+    expect(screen.queryByText(/antes de publicar/i)).toBeNull();
+    cleanup();
+    const conferir = abrir('/postar?estado=conferir');
+    await screen.findByRole('heading', { level: 1, name: 'Confira e publique' }, ESPERA);
+    expect(conferir.container.querySelector('.cabecalho-pagina').textContent).not.toMatch(/\+10/);
+    expect(conferir.container.querySelector('.linha-link-post__rede').textContent.trim()).toBe('LinkedIn');
+  });
+
+  it('com o limite atingido, a prévia vazia não pede para colar um link agora', async () => {
+    abrir('/postar?estado=limite');
+    expect(await screen.findByText(/depois da meia-noite, cole um link/i, {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Cole um link público para ver como ele fica no feed.')).toBeNull();
   });
 });
