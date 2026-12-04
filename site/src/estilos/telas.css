@@ -35,7 +35,9 @@
    Colunas: principal + lateral de 360 a partir de 1080 (24 entre colunas no celular, 32 no desktop);
    entre cards de uma coluna, 24. No celular a lateral vem sempre depois do principal. */
 .modelo__principal, .modelo__lateral, .modelo-passos__previa, .modelo-passos__formulario { display: flex; flex-direction: column; gap: var(--e-6); min-width: 0; }
+.tela-carregando, #conteudo > .conteiner:has(.assinatura--carregando) { min-height: var(--altura-tela-carregando); } /* enquanto carrega (arquivo da tela ou dados), o rodapé fica abaixo da dobra: não sobe e desce (CLS) */
 .modelo__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.modelo__grade:has(> .modelo__principal .assinatura--carregando) > .modelo__lateral { display: none; } /* a lateral espera o principal carregar: sem número antes do dado e sem pular de lugar (CLS) */
 .modelo__voltar { align-self: flex-start; }
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
