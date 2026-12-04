@@ -32,6 +32,17 @@ function ItemPost({ post }) {
   );
 }
 
+// Conquistas de post ('Primeiro link', '50 posts') não valem para quem ainda não postou.
+const DE_POST = new Set(['Primeiro link', '50 posts']);
+function conquistasDe(quantas, semPosts) {
+  let restam = quantas;
+  return CONQUISTAS.slice(0, 9).map((c) => {
+    const feita = restam > 0 && !(semPosts && DE_POST.has(c.nome));
+    if (feita) restam -= 1;
+    return { ...c, feita };
+  });
+}
+
 export default function Perfil() {
   const { usuario } = useParams();
   const p = pessoa(usuario);
@@ -50,9 +61,12 @@ export default function Perfil() {
   const eu = !!p.eu;
   const posts = fase === 'vazio' ? [] : POSTS.filter((x) => x.autor === p.usuario);
   const engajador = eu ? { lugar: EU.lugar, pts: EU.semana } : p.engajador;
-  const criador = eu ? { lugar: 10, pts: 214 } : p.criador;
+  // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
+  const semPosts = fase === 'vazio';
+  const criador = semPosts ? null : eu ? { lugar: 10, pts: 214 } : p.criador;
   const pontos = eu ? p.pontosTotais : p.pontos;
-  const feitas = CONQUISTAS.slice(0, 9).map((c, i) => ({ ...c, feita: i < p.conquistas }));
+  const feitas = conquistasDe(p.conquistas, semPosts);
+  const nFeitas = feitas.filter((c) => c.feita).length;
 
   const compartilhar = async () => {
     const url = window.location.href;
@@ -90,10 +104,14 @@ export default function Perfil() {
                 <span className="pilha pilha--junta cresce">
                   <span className="pessoa__nome">Criador</span>
                 </span>
-                <span className="pilha pilha--junta alinha-fim-texto">
-                  <span className="subtitulo">{criador.lugar}º</span>
-                  <span className="mono texto-2">{comPts(criador.pts)}</span>
-                </span>
+                {criador ? (
+                  <span className="pilha pilha--junta alinha-fim-texto">
+                    <span className="subtitulo">{criador.lugar}º</span>
+                    <span className="mono texto-2">{comPts(criador.pts)}</span>
+                  </span>
+                ) : (
+                  <span className="legenda alinha-fim-texto">Poste para entrar</span>
+                )}
               </li>
             </ul>
             <Link to="/placar" className="btn btn--texto">
@@ -146,7 +164,7 @@ export default function Perfil() {
                 </div>
                 <div>
                   <dt className="rotulo rotulo--neutro">Conquistas</dt>
-                  <dd className="numero">{p.conquistas} de 9</dd>
+                  <dd className="numero">{nFeitas} de 9</dd>
                 </div>
               </dl>
             </div>
@@ -204,9 +222,9 @@ export default function Perfil() {
                 <li>
                   <Icone nome="comentario" /> <span className="cresce">Comentou em “Testes de contrato na prática com Node”</span> <span className="selo selo--pts">+{REGRAS.pontos.comentar}</span>
                 </li>
-                <li>
+                {!semPosts && <li>
                   <Icone nome="link" /> <span className="cresce">Postou “{POSTS.find((x) => x.autor === p.usuario)?.titulo || 'Filas no Node sem dor de cabeça'}”</span> <span className="selo selo--pts">+{REGRAS.pontos.postar}</span>
-                </li>
+                </li>}
                 <li>
                   <Icone nome="coroa" /> <span className="cresce">Entrou no pódio da semana</span> <span className="selo selo--info">Conquista</span>
                 </li>

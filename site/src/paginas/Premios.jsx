@@ -109,7 +109,8 @@ export default function Premios() {
   const { fase, tentar } = useEstadoTela();
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
-  const [busca, setBusca] = useState('');
+  // ?estado=vazio = uma busca sem resultado: o vazio diz "tente outra busca", então a busca vem preenchida e "Limpar filtros" traz o catálogo.
+  const [busca, setBusca] = useState(fase === 'vazio' ? 'teclado mecânico' : '');
   const [escolhido, setEscolhido] = useState(null);
   const [concluido, setConcluido] = useState(null);
   const [resgates, setResgates] = useState(RESGATES);
@@ -203,10 +204,10 @@ export default function Premios() {
               </div>
               {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
               {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" onTentar={tentar} />}
-              {(fase === 'vazio' || (fase === 'pronto' && lista.length === 0)) && (
+              {(fase === 'vazio' || fase === 'pronto') && lista.length === 0 && (
                 <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
               )}
-              {fase === 'pronto' && lista.length > 0 && (
+              {(fase === 'vazio' || fase === 'pronto') && lista.length > 0 && (
                 <ul className="grade-premios">
                   {lista.map((p) => (
                     <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={setEscolhido} />
