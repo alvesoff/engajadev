@@ -124,6 +124,12 @@
 .campo--linha .campo__caixa { grid-column: 2; grid-row: 1 / span 2; }
 .campo--linha .campo__ajuda { grid-column: 1; grid-row: 2; align-self: start; }
 .campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1 / span 2; align-self: center; } /* sem faixa: rótulo no meio do campo */
+@media (--bp-estreito) { /* celular estreito: o campo desce para baixo do rótulo, para o rótulo não partir palavra */
+  .campo--linha { grid-template-columns: minmax(0, 1fr); row-gap: var(--e-2); }
+  .campo--linha .campo__rotulo, .campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1; align-self: start; }
+  .campo--linha .campo__caixa { grid-column: 1; grid-row: 2; }
+  .campo--linha .campo__ajuda { grid-row: 3; }
+}
 .campo--erro .campo__caixa { border-color: var(--erro); box-shadow: 0 0 0 var(--anel) var(--anel-erro); }
 .campo--erro .campo__ajuda { color: var(--erro); font-weight: var(--p-semi); }
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }

@@ -127,7 +127,7 @@
   .barra-feed__mais { display: none; }
   .barra-feed__ordem { display: block; flex: none; }
 }
-@media (--bp-desktop) { .barra-feed--lista { margin-right: calc(var(--largura-lateral) + var(--e-8)); } .modelo--sem-lateral .barra-feed--lista { margin-right: 0; } } /* sem lateral (vazio, erro), a barra vai até a borda do card */
+@media (--bp-largo) { .barra-feed--lista { margin-right: calc(var(--largura-lateral) + var(--e-8)); } .modelo--sem-lateral .barra-feed--lista { margin-right: 0; } } /* a lateral só fica ao lado a partir de 1280; sem lateral (vazio, erro), a barra vai até a borda do card */
 @media (--bp-celular) { .modelo--feed .cabecalho-pagina .rotulo, .modelo--feed .cabecalho-pagina .apoio { display: none; } } /* no celular: só o título */
 @media (--bp-ate-desktop) { .modelo--feed .feed__postar { display: none; } } /* abaixo de 1080 "Postar" já está na barra de baixo: nunca duas vezes */
 /* A folha: um card só, com divisórias; no celular vai de ponta a ponta, sem cantos */
@@ -377,6 +377,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .pontos-post__resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; flex: 1; }
 .pontos-post__resumo dt { font-size: var(--t-legenda); font-weight: var(--p-forte); }
 .pontos-post__resumo dd { margin: 0; font-size: var(--t-rotulo); color: var(--texto-2); }
+@media (--bp-estreito) { .pontos-post__topo { flex-direction: column; align-items: stretch; gap: var(--e-3); } } /* celular estreito: o resumo desce para baixo do total e não parte "comentários" */
 @media (--bp-ate-desktop) {
   .pontos-post .numero--g { font-size: var(--t-titulo); }
   .pontos-post .pontos-post__unidade { font-size: var(--t-corpo); }
@@ -437,10 +438,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .entrada__grade { padding-top: var(--e-12); }
   .entrada__centro, .entrada__lateral { align-self: start; }
 }
-/* Celular: no cadastro, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo. */
+/* Celular: no Cadastro e no Postar link, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo, à esquerda. */
 @media (--bp-celular) {
-  .form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; }
-  .form-entrada .acoes-form .btn--primario { width: 100%; }
+  .form-entrada .acoes-form, .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
+  .form-entrada .acoes-form .btn--primario, .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
+  .modelo-passos__formulario .acoes-form .btn--texto { align-self: flex-start; margin-inline-start: calc(var(--e-1) * -1); }
 }
 /* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular por agora): sempre à esquerda, em toda largura,
    com o texto na mesma linha dos campos (o respiro do botão fica para fora) */
