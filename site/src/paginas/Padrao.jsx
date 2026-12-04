@@ -4,14 +4,14 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura } from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura, AvisoCarregando } from '../componentes/ui.jsx';
 import { PESSOAS, EU, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { useEstado } from '../estado.jsx';
 
 const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
-const REGRA_ASSINATURA = 'O pulso da marca vira assinatura discreta só no pódio, na capa do perfil e nos estados vazio e carregando. Nada de arcos, pontinhos ou pílulas com bolinha (decisão da Gabriela).';
+const REGRA_ASSINATURA = 'O pulso da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha (decisão da Gabriela).';
 
 const CORES = [
   ['Marca', [
@@ -259,8 +259,8 @@ export default function Padrao() {
             <Assinatura classe="ds-assinatura--azul" />
           </div>
           <div className="card pilha">
-            <span className="rotulo rotulo--neutro">Assinatura · fundo claro (estados vazio e carregando)</span>
-            <Assinatura classe="estado__assinatura" />
+            <span className="rotulo rotulo--neutro">Assinatura · fundo claro (aviso de carregando)</span>
+            <AvisoCarregando />
           </div>
         </div>
         <Alerta tipo="info">Regra: {REGRA_MARCA} {REGRA_ASSINATURA}</Alerta>
