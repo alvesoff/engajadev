@@ -436,6 +436,19 @@ describe('Feed · Layout 1 · Lista densa', () => {
     expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('feed vazio: um só "Postar link" (o do vazio) e sem a lateral de mais comentados', async () => {
+    abrir('/feed?estado=vazio');
+    await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA);
+    expect(screen.getAllByRole('link', { name: /postar link/i }).length).toBe(1);
+    expect(screen.queryByRole('heading', { name: 'Mais comentados hoje' })).toBeNull();
+  });
+
+  it('feed com erro: o subtítulo não repete a mensagem de erro do card', async () => {
+    abrir('/feed?estado=erro');
+    await screen.findByText('Não deu para carregar o feed', {}, ESPERA);
+    expect(screen.queryByText(/não carregaram/i)).toBeNull();
+  });
+
   it('a prévia do Postar link é a mesma linha do feed, sem nada clicável', async () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
