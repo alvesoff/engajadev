@@ -4,13 +4,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
-import { useEstado } from '../estado.jsx';
+import { useEstado, useEnvio } from '../estado.jsx';
 
 // Linha do post na lista do feed (Layout 1 · Lista densa): avatar, "Autor  Rede · há 2 h", título (até 2 linhas),
 // resumo de uma linha e as ações quietas à direita (no celular, embaixo do título). Sem selo de pontos.
 // previa = mesma linha, sem nada clicável (prévia do Postar link e do Cadastro).
 export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false }) {
-  const { curtidos, totais, curtir } = useEstado();
+  const { curtidos, pendentes, totais, curtir } = useEstado();
   const navegar = useNavigate();
   const autor = autorDado || pessoa(post.autor);
   const rede = nomeDaRede(post.plataforma);
@@ -54,7 +54,7 @@ export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false
         </div>
       ) : (
         <div className="linha-post__acoes">
-          <AcaoCurtir quieta total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} espera={espera} />
+          <AcaoCurtir quieta total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} espera={espera} />
           <AcaoComentar quieta total={t.comentarios} onClick={() => navegar(`/feed/p/${post.id}`, { state: { comentar: true } })} />
           <a className="btn btn--icone" href={`https://${post.url}`} target="_blank" rel="noreferrer" aria-label={`Abrir o post no ${rede} (abre em nova aba)`} title={`Abrir no ${rede}`}>
             <Icone nome="externo" />
@@ -93,52 +93,83 @@ export function LinkOriginal({ post }) {
 
 // Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé) ou 'barra' (gaveta: barra fixa no pé).
 // É o ÚNICO botão primário do detalhe.
+// Envio com rede: "Enviando" (campo só de leitura), aviso de conexão lenta e, se falhar, o texto fica no campo e o botão vira "Tentar de novo".
 function FormComentario({ post, modo, focar, campo, onEnviado }) {
-  const { comentar, limites } = useEstado();
+  const { comentar } = useEstado();
+  const envio = useEnvio();
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
   const primeiro = pessoa(post.autor).nome.split(' ')[0];
   const enviar = (e) => {
     e.preventDefault();
+    if (envio.enviando) return;
     if (texto.trim().length < 10) {
       setErro('Escreva pelo menos 10 caracteres: um comentário útil vale mais.');
       return;
     }
-    if (comentar(post.id)) {
-      onEnviado(texto.trim());
-      setTexto('');
-      setErro('');
-    }
+    setErro('');
+    const final = texto.trim();
+    envio.enviar(`comentar:${post.id}`, () => {
+      if (comentar(post.id)) {
+        onEnviado(final);
+        setTexto('');
+      }
+    });
   };
   const idErro = `erro-coment-${post.id}`;
+  const problema = erro || envio.falhou;
   const comum = {
     ref: campo,
     value: texto,
     onChange: (e) => setTexto(e.target.value),
     maxLength: 280,
     autoFocus: focar,
+    readOnly: envio.enviando,
     'aria-invalid': erro ? true : undefined,
-    'aria-describedby': erro ? idErro : undefined,
+    'aria-describedby': problema || envio.demorou ? idErro : undefined,
   };
-  const mensagem = erro && (
+  // uma mensagem por vez, no mesmo lugar: erro de validação, falha de envio ou conexão lenta
+  const mensagem = erro ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
       <span>{erro}</span>
     </p>
+  ) : envio.falhou ? (
+    <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
+      <Icone nome="alerta" classe="ic--p" />
+      <span>Não deu para enviar: a conexão falhou. Seu comentário continua aqui; é só tentar de novo.</span>
+    </p>
+  ) : (
+    envio.enviando &&
+    envio.demorou && (
+      <p className="campo__ajuda" id={idErro} role="status">
+        <Icone nome="relogio" classe="ic--p" />
+        <span>A conexão está lenta. Ainda enviando; não precisa tocar de novo.</span>
+      </p>
+    )
   );
+  const rotuloBotao = envio.enviando ? 'Enviando' : envio.falhou ? 'Tentar de novo' : 'Comentar';
+  const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
+  const botao = { type: 'submit', 'aria-busy': envio.enviando || undefined };
   if (modo === 'barra') {
     return (
-      <form className="comentar-barra" onSubmit={enviar} noValidate>
+      <form className="comentar-barra" onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
         <div className="comentar-barra__linha">
           <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
             Comentar no post de {primeiro}
           </label>
           <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder="Seu comentário" {...comum} />
-          <button type="submit" className="btn btn--primario comentar-barra__enviar">
-            <Icone nome="comentario" classe="oculto-celular" />
-            <Icone nome="enviar" classe="so-celular" />
-            <span className="oculto-celular">Comentar</span>
-            <span className="sr-only so-celular">Comentar</span>
+          <button className="btn btn--primario comentar-barra__enviar" {...botao}>
+            {envio.enviando ? (
+              <span className="giro" aria-hidden="true" />
+            ) : (
+              <>
+                <Icone nome={iconeBotao} classe="oculto-celular" />
+                <Icone nome={envio.falhou ? 'recarregar' : 'enviar'} classe="so-celular" />
+              </>
+            )}
+            <span className="oculto-celular">{rotuloBotao}</span>
+            <span className="sr-only so-celular">{rotuloBotao}</span>
           </button>
         </div>
         {mensagem}
@@ -146,7 +177,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
     );
   }
   return (
-    <form className={`comentar-caixa ${erro ? 'comentar-caixa--erro' : ''}`.trim()} onSubmit={enviar} noValidate>
+    <form className={`comentar-caixa ${problema ? 'comentar-caixa--erro' : ''}`.trim()} onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
       <div className="comentar-caixa__miolo">
         <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />
         <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
@@ -159,9 +190,9 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
         <span className="rotulo rotulo--neutro">
           +{REGRAS.pontos.comentar} pts por comentário
         </span>
-        <button type="submit" className="btn btn--primario">
-          <Icone nome="comentario" />
-          <span>Comentar</span>
+        <button className="btn btn--primario" {...botao}>
+          {envio.enviando ? <span className="giro" aria-hidden="true" /> : <Icone nome={iconeBotao} />}
+          <span>{rotuloBotao}</span>
         </button>
       </div>
     </form>
@@ -230,7 +261,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
 // comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou" (decisão da Gabriela).
 export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira, semComentarios = false }) {
-  const { curtidos, totais, curtir } = useEstado();
+  const { curtidos, pendentes, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
   const Titulo = comoTitulo;
@@ -263,7 +294,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
         <LinkOriginal post={post} />
       </div>
       <div className="linha linha--p">
-        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} />
+        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
         <AcaoComentar total={t.comentarios} onClick={focarComentario} />
       </div>
       {enxuta && (
