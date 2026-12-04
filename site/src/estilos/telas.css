@@ -7,6 +7,7 @@
 .alinha-fim { align-self: flex-end; }
 .alinha-centro { align-self: center; }
 .alinha-fim-texto { text-align: right; align-items: flex-end; }
+.linha-ranking__pts { white-space: nowrap; } /* "296 pts" numa linha só */
 .centro { text-align: center; }
 .num { font-variant-numeric: tabular-nums; }
 .separador { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
@@ -251,7 +252,6 @@
 .podio__lugar .mono { color: var(--azul-100); }
 .podio__coroa { color: var(--ciano-400); }
 .podio__avatar { position: relative; margin-bottom: var(--e-1); }
-.podio__num { position: absolute; right: calc(var(--e-2) * -1); top: calc(var(--e-2) * -1); width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-total); display: grid; place-items: center; background: var(--ciano-400); color: var(--azul-950); font-size: var(--t-sigla); font-weight: var(--p-extra); border: var(--linha-forte) solid var(--azul-950); box-sizing: content-box; }
 .podio__degrau { width: 100%; margin-top: var(--e-2); display: grid; place-items: center; border-radius: var(--r-botao) var(--r-botao) 0 0; background: var(--vidro-forte); border: var(--linha) solid var(--vidro-borda); border-bottom: 0; color: var(--branco); font-size: var(--t-titulo); font-weight: var(--p-titulo); }
 .podio__lugar--1 .podio__degrau { height: var(--degrau-1); }
 .podio__lugar--2 .podio__degrau { height: var(--degrau-2); }
@@ -385,8 +385,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .podio-card .podio-card__tipo .segmentado { background: var(--branco); }
 .podio-card .podio-card__tipo .segmentado button { color: var(--texto-2); }
 .podio-card .podio-card__tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
-.podio__lugar--2 .podio__num { background: var(--azul-300); }
-.podio__lugar--3 .podio__num { background: var(--av-3); }
 @media (--bp-ate-desktop) {
   .cabecalho-pagina .segmentado { display: flex; width: 100%; }
 }
