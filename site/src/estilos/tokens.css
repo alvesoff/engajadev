@@ -18,6 +18,7 @@
 @custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
 @custom-media --bp-ate-largo (max-width: 1279px); /* abaixo do desktop largo: saldo grande no topo em forma curta */
 @custom-media --bp-passos-compactos (max-width: 479px); /* barra de passos só com o nome do passo atual */
+@custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
 
 :root {
   /* ---------- Cores · marca ---------- */
@@ -146,6 +147,9 @@
   --largura-gaveta: 784px;
   --largura-gaveta-leve: 640px; /* gaveta do post sobre o feed: uma coluna (conteúdo, ações, comentários); pontos só na página inteira */
   --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */
+  --altura-folha: 92dvh;    /* onde existe dvh: a barra do navegador que aparece e some não corta a folha */
+  --teclado: 0px;           /* parte da tela coberta pelo teclado (iOS); o useTeclado atualiza quando o teclado abre */
+  --folga-campo: 24px;      /* espaço acima e abaixo de um campo focado ao rolar até ele (topo e barra de baixo não cobrem) */
   --altura-tela-carregando: 100vh; /* espaço da tela enquanto o arquivo dela chega: o rodapé não aparece no alto e depois pula (CLS) */
   --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
@@ -165,6 +169,7 @@
   --largura-form: 456px;     /* card da Login */
   --topo: 72px;
   --barra-baixo: 68px;
+  --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
