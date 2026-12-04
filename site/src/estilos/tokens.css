@@ -131,7 +131,7 @@
   --estado-icone: 56px;
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
-  --assinatura: 24px;        /* pulso da marca como assinatura (pódio, estados vazio e carregando) */
+  --assinatura: 24px;        /* pulso da marca como assinatura (pódio e aviso de carregando) */
   --assinatura-g: 64px;      /* pulso na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */

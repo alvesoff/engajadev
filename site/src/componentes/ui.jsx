@@ -38,7 +38,7 @@ export function IconePulso() {
 }
 
 // Decisão 8 da Gabriela: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
-// e nos estados vazio e carregando. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
+// e no aviso de carregando (ao lado do texto). Fora do vazio: lá ficava apagado e solto. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
 export function Assinatura({ classe = '' }) {
   return (
     <svg className={`assinatura ${classe}`.trim()} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
@@ -403,7 +403,6 @@ export function Vazio({ icone = 'info', titulo, texto, acao }) {
       <h2 className="subtitulo">{titulo}</h2>
       <p className="estado__texto">{texto}</p>
       {acao}
-      <Assinatura classe="estado__assinatura" />
     </div>
   );
 }
