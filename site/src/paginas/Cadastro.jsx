@@ -11,7 +11,7 @@ import { useEstado } from '../estado.jsx';
 const ETAPAS = [
   { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
   { nome: 'Seu perfil dev', texto: '@usuario, área, stack e redes. Dá para fazer depois.' },
-  { nome: 'Primeiro post', texto: `Compartilhe um link e ganhe +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` },
+  { nome: 'Primeiro post', texto: 'Compartilhe um link e entre no placar com o bônus do 1º post.' },
 ];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -239,10 +239,10 @@ function EtapaPost({ dados, voltar, concluir }) {
   };
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
-      <div className="linha entre">
-        <span className="legenda">Compartilhe um post seu para abrir o placar: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus, só no 1º post da conta.</span>
-        <Selo tipo="pts">+{PONTOS_PRIMEIRO_POST} pts</Selo>
-      </div>
+      {/* o +20 aparece no botão Publicar; aqui só a conta, uma vez, com a mesma frase do Postar */}
+      <p className="legenda">
+        Compartilhe um post seu para abrir o placar. No 1º post da conta: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus.
+      </p>
       <Campo
         id="cad-post-link"
         rotulo="Link do post"

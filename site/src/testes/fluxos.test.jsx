@@ -1303,3 +1303,23 @@ describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
     },
   );
 });
+
+describe('Cadastro passo 3 sem o +20 repetido (relatório de 04/12)', () => {
+  it('a conta do bônus aparece uma vez; +20 só no botão; o painel azul não repete números', async () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    const texto = container.textContent;
+    expect(texto.match(/\+10 do post e \+10 de bônus/g)?.length).toBe(1);
+    expect(texto.match(/\+20/g)?.length).toBe(1);
+    expect(screen.getByRole('button', { name: /publicar e ganhar \+20/i })).toBeTruthy();
+  });
+});
+
+describe('Perfil vazio sem número que o contradiz (relatório de 04/12)', () => {
+  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: "ainda não postou" com 0 posts nos números', async (rota) => {
+    const { container } = abrir(rota);
+    await screen.findByText(/ainda não postou/i, {}, ESPERA);
+    const dt = [...container.querySelectorAll('.numeros dt')].find((d) => d.textContent === 'Posts');
+    expect(dt.nextElementSibling.textContent).toBe('0');
+  });
+});
