@@ -134,7 +134,7 @@ export default function Perfil() {
               <dl className="numeros">
                 <div>
                   <dt className="rotulo rotulo--neutro">Posts</dt>
-                  <dd className="numero">{p.posts}</dd>
+                  <dd className="numero">{fase === 'vazio' ? 0 : p.posts}</dd> {/* vazio: o número não contradiz "ainda não postou" */}
                 </div>
                 <div>
                   <dt className="rotulo rotulo--neutro">Pontos</dt>

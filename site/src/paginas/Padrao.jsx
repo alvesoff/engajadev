@@ -104,7 +104,7 @@ const REGRAS = [
   'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
   `Campos do post com um limite só (REGRAS.post em dados.js): título até ${LIMITE_TITULO} e descrição até ${LIMITE_DESCRICAO} caracteres, com o mesmo contador (0/${LIMITE_TITULO}, 0/${LIMITE_DESCRICAO}) no Postar link e no Cadastro; o Admin edita os dois.`,
-  'Bônus de +10 só no 1º post da conta (o Cadastro mostra +20: +10 do post e +10 de bônus), e só aparece para quem ainda não postou (no Postar, o Publicar diz +20). Não existe bônus do 1º post do dia.',
+  'Bônus de +10 só no 1º post da conta (no Cadastro, a conta "+10 do post e +10 de bônus" aparece uma vez, no formulário, e o +20 só no Publicar; o painel azul não repete números), e só aparece para quem ainda não postou (no Postar, o Publicar diz +20). Não existe bônus do 1º post do dia.',
   'Como ganhar pontos é a tabela inteira (curtir, comentar, postar e o bônus) e fica só na Carteira.',
   'Topo do app: só o saldo ("Saldo 980", abre a Carteira). A posição (3º) aparece só no Placar; nada de cartão de pontos no Feed.',
   'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o sino nunca gera aviso.',
