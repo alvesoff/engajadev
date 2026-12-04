@@ -1041,3 +1041,28 @@ describe('Postar sem repetição (lote 10)', () => {
     expect(screen.queryByText('Cole um link público para ver como ele fica no feed.')).toBeNull();
   });
 });
+
+describe('/padrao sem regra repetida e com os ajustes atuais (lote 11)', () => {
+  it('numeração sem "11b", regras sem duplicata nem contradição e ajustes por tela atualizados', async () => {
+    const { container } = abrir('/padrao');
+    await screen.findByRole('heading', { level: 1, name: 'Padrão visual' }, ESPERA);
+    expect(container.textContent).not.toMatch(/11b/);
+    const regras = [...container.querySelectorAll('.ds-regras li')].map((li) => li.textContent);
+    expect(regras.filter((r) => /44 px/.test(r))).toHaveLength(1);
+    expect(regras.filter((r) => /--espiar|esmaece/.test(r))).toHaveLength(1);
+    expect(regras.filter((r) => /^Botão (primário|secundário|de texto):/.test(r))).toHaveLength(0);
+    expect(regras.some((r) => /secundário[^.]*\(Voltar/.test(r))).toBe(false);
+    expect(container.textContent).not.toMatch(/antes da lista densa|Gaveta larga|Números 2 e 3 do pódio/);
+    const telas = container.querySelector('#ds-ajustes').closest('section');
+    expect(within(telas).getByRole('link', { name: 'Notificações' }).getAttribute('href')).toBe('/notificacoes');
+    expect(within(telas).getByRole('link', { name: 'Admin de regras' }).getAttribute('href')).toBe('/admin/regras');
+  });
+
+  it('o link do Conferir fica numa linha com reticências, como no Detalhe do post', async () => {
+    const { container } = abrir('/postar?estado=conferir');
+    await screen.findByRole('heading', { level: 1, name: 'Confira e publique' }, ESPERA);
+    expect(container.querySelector('.linha-link-post__url').getAttribute('title')).toBe('www.linkedin.com/posts/anasouza_filas-node-7a2f');
+    const css = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.linha-link-post__url \{[^}]*text-overflow: ellipsis; white-space: nowrap;/);
+  });
+});

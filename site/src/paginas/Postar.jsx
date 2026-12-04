@@ -220,7 +220,9 @@ export default function Postar() {
               <span className="linha-link-post__rede">
                 <Icone nome="link" classe="ic--p" /> {rede?.nome}
               </span>
-              <span className="linha-link-post__url">{link.replace(/^https?:\/\//, '')}</span>
+              <span className="linha-link-post__url" title={link.replace(/^https?:\/\//, '')}>
+                {link.replace(/^https?:\/\//, '')}
+              </span>
             </p>
             <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} />
