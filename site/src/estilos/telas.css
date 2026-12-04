@@ -218,7 +218,7 @@
 .perfil { display: flex; flex-direction: column; }
 .perfil__capa { height: var(--capa); border-radius: var(--r-card); padding: var(--e-4); display: flex; justify-content: flex-end; align-items: flex-start; }
 .perfil__capa .perfil__assinatura { position: absolute; right: var(--e-6); bottom: var(--e-4); width: var(--assinatura-g); height: var(--assinatura-g); color: var(--azul-300-fraco); }
-.lista-feed__assinatura { display: block; margin: var(--e-4) auto 0; }
+.lista-feed > .carregando-aviso { padding: var(--e-4) var(--e-4) 0; }
 .perfil__cabeca { display: flex; flex-direction: column; gap: var(--e-4); padding: 0 var(--e-4); margin-top: calc(var(--av-xg) / -2); position: relative; z-index: 1; }
 .perfil__info { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; flex: 1; }
 .perfil__bio-numeros { display: flex; flex-direction: column; gap: var(--e-6); }

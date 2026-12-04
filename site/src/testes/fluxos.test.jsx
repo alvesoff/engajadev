@@ -1167,9 +1167,9 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
     }
   });
 
-  it('cada tela fora da Login num arquivo próprio, com o arquivo da tela atual pedido logo no início', () => {
+  it('telas raras num arquivo próprio, com o arquivo da tela atual pedido logo no início', () => {
     const app = ler('src/App.jsx');
-    expect(app).toMatch(/const Feed = lazy\(TELAS\.Feed\);/);
+    expect(app).toMatch(/const Padrao = lazy\(TELAS\.Padrao\);/);
     expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
     expect(ler('vite.config.js')).toMatch(/rel='modulepreload'/);
     expect(ler('src/componentes/Moldura.jsx')).toMatch(/<Suspense fallback=\{<div className="tela-carregando"/);
@@ -1197,5 +1197,32 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
     const telas = ler('src/estilos/telas.css');
     expect(telas).toMatch(/\.modelo__grade:has\(> \.modelo__principal \.assinatura--carregando\) > \.modelo__lateral \{ display: none; \}/);
     expect(telas).toMatch(/#conteudo > \.conteiner:has\(\.assinatura--carregando\) \{ min-height: var\(--altura-tela-carregando\); \}/);
+  });
+});
+
+describe('Carga no celular e aviso de carregando (lote 15)', () => {
+  const raiz = path.resolve(__dirname, '../..');
+  const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
+
+  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin e 404 ficam separadas', () => {
+    const app = ler('src/App.jsx');
+    for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina']) expect(app).toMatch(new RegExp(`import ${t} from '\\./paginas/${t}\\.jsx';`));
+    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(4);
+  });
+
+  it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {
+    for (const [rota, texto] of [
+      ['/feed?estado=carregando', 'Carregando posts…'],
+      ['/premios?estado=carregando', /Carregando/],
+      ['/placar?estado=carregando', /Carregando/],
+    ]) {
+      const r = abrir(rota);
+      const aviso = r.container.querySelector('[role="status"] .carregando-aviso');
+      expect(aviso).toBeTruthy();
+      expect(aviso.querySelector('.assinatura--carregando')).toBeTruthy();
+      expect(aviso.textContent).toMatch(texto);
+      expect(r.container.querySelector('.lista-feed__assinatura')).toBeNull();
+      r.unmount();
+    }
   });
 });
