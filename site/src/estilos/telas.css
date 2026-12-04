@@ -38,6 +38,9 @@
 .tela-carregando, #conteudo > .conteiner:has(.assinatura--carregando) { min-height: var(--altura-tela-carregando); } /* enquanto carrega (arquivo da tela ou dados), o rodapé fica abaixo da dobra: não sobe e desce (CLS) */
 .modelo__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .modelo__grade:has(> .modelo__principal .assinatura--carregando) > .modelo__lateral { display: none; } /* a lateral espera o principal carregar: sem número antes do dado e sem pular de lugar (CLS) */
+/* lateral com todos os cards escondidos nessa largura some inteira: sem região vazia nem o vão do grid (Feed e Placar abaixo de 1080 e 1280) */
+@media (--bp-ate-largo) { .modelo__lateral:not(:has(> :not(.oculto-ate-largo))) { display: none; } }
+@media (--bp-ate-desktop) { .modelo__lateral:not(:has(> :not(.oculto-ate-desktop, .oculto-ate-largo))) { display: none; } }
 .modelo__voltar { align-self: flex-start; }
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -69,7 +72,6 @@
 .lista-numerada { border-top: var(--linha) solid var(--borda); border-bottom: var(--linha) solid var(--borda); }
 .placar-mini__lista { display: flex; flex-direction: column; gap: var(--e-1); margin-top: var(--e-3); }
 .placar-mini__lista li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-botao); }
-.placar-mini__eu { background: var(--superficie-2); }
 @media (--bp-desktop) and (--bp-ate-largo) { /* 1080 a 1279: a coluna azul é estreita; menos respiro para o nome caber */
   .placar-mini { padding: var(--e-4) var(--e-3); }
   .placar-mini__lista li { gap: var(--e-1); padding-inline: var(--e-2); }

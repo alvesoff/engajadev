@@ -33,6 +33,7 @@ export const CENARIOS = [
   ['postar-conferir', '/postar?estado=conferir'],
   ['postar-limite', '/postar?estado=limite'],
   ['postar-espera', '/postar?estado=cooldown'],
+  ['postar-primeiro', '/postar?estado=primeiro'],
   ['postar-link', '/postar', preencher([['#postar-link, input[type=url]', 'https://www.linkedin.com/posts/internationalization-accessibility-typescript-libraries']])],
   ['perfil', '/u/biaramos'],
   ['perfil-vazio', '/u/biaramos?estado=vazio'],

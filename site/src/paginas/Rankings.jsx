@@ -83,6 +83,37 @@ function LinhaRanking({ u, pos, tipo }) {
   );
 }
 
+// "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio (decisão da Gabriela), sem esperar as 10 linhas.
+function SuaPosicao({ id, classe, tipo, posEu, acima, falta }) {
+  return (
+    <section className={`card pilha ${classe}`} aria-labelledby={id}>
+      <h2 className="rotulo" id={id}>
+        Sua posição · {tipo}
+      </h2>
+      <div className="linha">
+        <span className="numero">{posEu + 1}º</span>
+        <div className="pilha pilha--junta">
+          <span className="subtitulo">{comPts(PONTOS_SEMANA[tipo].eu)}</span>
+          <span className="linha linha--p">
+            <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
+          </span>
+        </div>
+      </div>
+      {acima && (
+        <div className="pilha pilha--p separador">
+          <p className="pessoa__nome">
+            {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
+          </p>
+          <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
+          <p className="legenda">
+            {bastamComentarios(falta)}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Rankings() {
   const { fase, tentar } = useEstadoTela();
   const [periodo, setPeriodo] = useState('semana');
@@ -95,6 +126,7 @@ export default function Rankings() {
   const resto = ordem.slice(3);
   const acima = ordem[posEu - 1];
   const falta = acima ? PONTOS_SEMANA[tipo][acima] - PONTOS_SEMANA[tipo].eu + 1 : 0;
+  const posicao = { tipo, posEu, acima, falta };
 
   return (
     <PaginaLista titulo="Placar"
@@ -111,33 +143,7 @@ export default function Rankings() {
           />
         } rotuloLateral="Sua posição" lateral={<>
           {/* "Sua posição" só com o placar carregado: no vazio ninguém pontuou, no erro e no carregando não há posição para mostrar */}
-          {fase === 'pronto' && (
-          <section className="card pilha" aria-labelledby="sua-posicao">
-            <h2 className="rotulo" id="sua-posicao">
-              Sua posição · {tipo}
-            </h2>
-            <div className="linha">
-              <span className="numero">{posEu + 1}º</span>
-              <div className="pilha pilha--junta">
-                <span className="subtitulo">{comPts(PONTOS_SEMANA[tipo].eu)}</span>
-                <span className="linha linha--p">
-                  <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
-                </span>
-              </div>
-            </div>
-            {acima && (
-              <div className="pilha pilha--p separador">
-                <p className="pessoa__nome">
-                  {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
-                </p>
-                <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
-                <p className="legenda">
-                  {bastamComentarios(falta)}
-                </p>
-              </div>
-            )}
-          </section>
-          )}
+          {fase === 'pronto' && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" {...posicao} />}
           {/* no celular a contagem fica no selo do pódio; sem pódio (vazio, erro, carregando), o card aparece abaixo do principal */}
           <section className={`card pilha ${fase === 'pronto' ? 'oculto-ate-desktop' : ''}`.trim()} aria-labelledby="zera">
             <h2 className="rotulo" id="zera">
@@ -221,6 +227,8 @@ export default function Rankings() {
                   })}
                 </ol>
               </section>
+
+              <SuaPosicao id="sua-posicao-celular" classe="so-ate-largo" {...posicao} />
 
               <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">

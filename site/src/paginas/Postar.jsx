@@ -53,7 +53,7 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazi
 export default function Postar() {
   const { limites, postar, avisar } = useEstado();
   const [params] = useSearchParams();
-  const forcado = params.get('estado'); // ?estado=limite, ?estado=cooldown e ?estado=conferir abrem esses estados (vistoria e auditoria)
+  const forcado = params.get('estado'); // ?estado=limite, ?estado=cooldown, ?estado=conferir e ?estado=primeiro abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
   const [passo, setPasso] = useState(conferir ? 1 : 0);
   const [link, setLink] = useState(conferir ? EXEMPLO : '');
@@ -71,6 +71,9 @@ export default function Postar() {
   const postados = forcado === 'limite' ? limites.postsMax : limites.posts;
   const hoje = { ...limites, posts: postados };
   const restam = limites.postsMax - postados;
+  // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou (decisão da Gabriela).
+  const primeiroPost = forcado === 'primeiro' || EU.posts === 0;
+  const ganho = REGRAS.pontos.postar + (primeiroPost ? REGRAS.pontos.primeiroPost : 0);
   const erroTitulo = passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : '';
 
   const preencher = (valor) => {
@@ -103,8 +106,8 @@ export default function Postar() {
       setPublicando(false);
       setFeito(true);
       setEspera(REGRAS.cooldown.postMin);
-      postar();
-      avisar('Post publicado no feed', REGRAS.pontos.postar);
+      postar(primeiroPost);
+      avisar('Post publicado no feed', ganho);
     }, 900);
   };
 
@@ -138,7 +141,7 @@ export default function Postar() {
       <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              <strong>+{REGRAS.pontos.postar} pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
+              <strong>+{ganho} pts</strong> entraram na sua carteira. Você postou {limites.posts} de {limites.postsMax} hoje.
             </Alerta>
             <div className="linha">
               <Botao tipo="primario" para="/feed" iconeFim="direita">
@@ -177,6 +180,7 @@ export default function Postar() {
           resumo={resumo}
           carregando={carregandoPrevia}
           limites={hoje}
+          primeiroPost={primeiroPost}
           textoVazio={restam <= 0 ? 'Depois da meia-noite, cole um link público para ver como ele fica no feed.' : espera > 0 ? 'Quando a espera acabar, cole um link público para ver como ele fica no feed.' : undefined}
         />
       }
@@ -231,7 +235,7 @@ export default function Postar() {
                 Passo anterior
               </Botao>
               <Botao tipo="primario" icone="raio" onClick={publicar} carregando={publicando}>
-                {publicando ? 'Publicando' : `Publicar e ganhar +${REGRAS.pontos.postar}`}
+                {publicando ? 'Publicando' : `Publicar e ganhar +${ganho}`}
               </Botao>
             </div>
           </>
@@ -241,7 +245,7 @@ export default function Postar() {
 }
 
 // Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
-function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }) {
+function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, primeiroPost }) {
   return (
         <>
           <div className="linha entre">
@@ -256,7 +260,7 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }
                 +{REGRAS.pontos.postar}<small>pts</small>
               </p>
               <p className="legenda">por link publicado</p>
-              <p className="legenda">Bônus de +{REGRAS.pontos.primeiroPost} só no 1º post da conta.</p>
+              {primeiroPost && <p className="legenda">Bônus de +{REGRAS.pontos.primeiroPost} no 1º post da conta.</p>}
             </div>
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Limite de hoje</h3>

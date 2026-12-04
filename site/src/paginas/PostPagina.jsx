@@ -1,8 +1,8 @@
 // Detalhe do post em página inteira ("Detalhe do post - final" no Penpot): post e comentários + coluna de pontos.
-// No celular: post, card compacto de pontos, comentários, quem postou e limites.
+// Posts e posição de quem postou ficam junto do autor, no topo. No celular: post, card compacto de pontos, comentários e limites.
 import { useParams } from 'react-router-dom';
 import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
-import { CabecaPost, Comentarios, PontosPost, QuemPostou, LimitesHoje } from '../componentes/Post.jsx';
+import { CabecaPost, Comentarios, PontosPost, LimitesHoje } from '../componentes/Post.jsx';
 import { post as acharPost } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
@@ -21,11 +21,10 @@ export default function PostPagina() {
   }
 
   return (
-    <PaginaConteudo rotuloLateral="Pontos, autor e limites" lateral={<>
+    <PaginaConteudo rotuloLateral="Pontos e limites" lateral={<>
           <div className="oculto-ate-desktop">
             <PontosPost post={p} />
           </div>
-          <QuemPostou post={p} />
           <LimitesHoje />
         </>} voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
 <div className="pilha pilha--g detalhe-post">
@@ -39,7 +38,7 @@ export default function PostPagina() {
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
               <article className="card">
-                <CabecaPost post={p} comoTitulo="h1" />
+                <CabecaPost post={p} comoTitulo="h1" comAutor />
               </article>
               <div className="so-ate-desktop">
                 <PontosPost post={p} />
