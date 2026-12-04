@@ -191,7 +191,10 @@
 .esqueleto--linha { height: var(--esq-linha); }
 .esqueleto--titulo { height: var(--esq-titulo); width: 60%; }
 .esqueleto--bloco { height: var(--esq-bloco); border-radius: var(--r-card); }
-.estado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) dashed var(--borda-campo); border-radius: var(--r-card); background: var(--branco); }
+/* Estado vazio e de erro: card normal, igual aos outros (decisão da Gabriela); dentro de outro card, sem moldura dentro de moldura */
+.estado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
+.card .estado { box-shadow: none; } /* dentro de outro card: só a borda, sem sombra sobre sombra */
+.lista-feed--estado .estado, .notificacoes-pagina > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
 .estado__icone { width: var(--estado-icone); height: var(--estado-icone); border-radius: var(--r-total); display: grid; place-items: center; background: var(--azul-100); color: var(--azul-700); }
 /* Assinatura (decisão 8): o pulso da marca, discreto */
 .assinatura { width: var(--assinatura); height: var(--assinatura); flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

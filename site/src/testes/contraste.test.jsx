@@ -123,3 +123,26 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(todo).toMatch(/\.selo--pts \{[^}]*--fonte-mono/);
   });
 });
+
+describe('Estado vazio e de erro como card normal (decisão da Gabriela)', () => {
+  const pasta = path.resolve(__dirname, '../estilos');
+  const todo = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
+  const regra = (seletor) => {
+    const i = todo.indexOf(`\n${seletor} {`);
+    expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
+    return todo.slice(i, todo.indexOf('}', i));
+  };
+  it('borda contínua, fundo e sombra iguais aos do .card', () => {
+    const card = regra('.card');
+    const estado = regra('.estado');
+    for (const prop of ['background', 'border', 'border-radius', 'box-shadow']) {
+      const valor = (r) => r.match(new RegExp(`[{;]\s*${prop}:\s*([^;]+);`))?.[1].trim();
+      expect(valor(estado), prop).toBe(valor(card));
+    }
+  });
+  it('nenhum vazio com borda tracejada; dentro de outro card, sem sombra; card que é só o vazio, sem moldura', () => {
+    expect(todo).not.toMatch(/\.estado[^{]*\{[^}]*dashed/);
+    expect(regra(".card .estado")).toMatch(/box-shadow: none;/);
+    expect(regra(".lista-feed--estado .estado, .notificacoes-pagina > .estado")).toMatch(/border: 0;/);
+  });
+});

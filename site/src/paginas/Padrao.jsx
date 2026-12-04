@@ -86,7 +86,7 @@ const REGRAS = [
   'Campo sempre com rótulo visível em cima; o erro aparece embaixo, em vermelho, e diz como corrigir.',
   'Pontos ganhos são sempre verdes (+1 curtir, +3 comentar, +10 postar). Sem estrelas.',
   'Cores só pelos tokens. Se faltar uma, ela entra em tokens.css e aqui, nunca solta numa tela.',
-  'Toda tela tem os três estados: carregando (esqueleto), vazio (o que fazer agora) e erro (tentar de novo).',
+  'Toda tela tem os três estados: carregando (esqueleto), vazio (o que fazer agora) e erro (tentar de novo). Vazio e erro são um card normal, igual aos outros (borda contínua, fundo branco e a sombra do card; nada de borda tracejada); dentro de outro card ficam só com a borda, sem sombra; quando o card inteiro é o vazio (Feed, Notificações), sem moldura dentro de moldura (decisão da Gabriela).',
   'Texto nunca ultrapassa o bloco: o bloco cresce (altura mínima, nunca altura fixa) ou o texto quebra; resumo longo usa reticências. Palavra, link ou número sem espaço quebram em qualquer ponto, e todo filho de flex/grid pode encolher. No topo, com número grande, o resumo da semana encolhe com reticências e o celular mostra o número curto (1,2 mi). A auditoria npm run estouro confere todas as telas e estados em 320 a 1440 px, com textos longos em português e inglês, e falha se algum texto sair do bloco.',
   'Nome de pessoa: no máximo 2 linhas, com reticências; o nome completo fica no title (e inteiro para o leitor de tela). Título de post dentro de uma notificação: no máximo 2 linhas, com reticências, igual à linha do Feed.',
   'Todo número de pontos passa pela mesma formatação (formatar e comPts em dados.js): 1.234.567 pts e 1 pt, sempre com ponto de milhar.',
