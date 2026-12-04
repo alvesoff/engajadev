@@ -76,7 +76,8 @@ export function ItemNotificacao({ n, onAbrir }) {
 
 // fase: 'carregando' | 'vazio' | 'erro' | 'pronto'. limite: quantas mostrar (o painel mostra as mais novas).
 // Grupo sem item nunca mostra título.
-export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite }) {
+export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, nivel = 3 }) {
+  const Titulo = `h${nivel}`; // no painel do sino o título do painel é h2; na página, h1, então os grupos são h2
   const { notificacoes: todas, marcarLida } = useEstado();
   const notificacoes = limite ? todas.slice(0, limite) : todas;
   const abrir = (n) => {
@@ -94,7 +95,7 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite }
         if (!itens.length) return null;
         return (
           <section key={g} className="pilha pilha--p" aria-label={g}>
-            <h3 className="rotulo rotulo--neutro">{g}</h3>
+            <Titulo className="rotulo rotulo--neutro">{g}</Titulo>
             <ul className="lista-notif">
               {itens.map((n) => (
                 <ItemNotificacao key={n.id} n={n} onAbrir={abrir} />
