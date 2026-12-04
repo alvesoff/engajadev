@@ -18,6 +18,8 @@ export function ProvedorEstado({ children }) {
   const [curtidos, setCurtidos] = useState(() => new Set(['atalhos-vscode']));
   const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
   const [limites, setLimites] = useState(EU.limites);
+  // Posts da conta (todos os dias): decide se o bônus do 1º post ainda vale.
+  const [postsConta, setPostsConta] = useState(EU.posts);
   const [avisos, setAvisos] = useState([]);
   const seq = useRef(0);
 
@@ -79,12 +81,13 @@ export function ProvedorEstado({ children }) {
   // primeiroDaConta: o bônus do 1º post entra uma vez só (Cadastro, etapa 3).
   const postar = useCallback((primeiroDaConta = false) => {
     setLimites((l) => ({ ...l, posts: l.posts + 1 }));
+    setPostsConta((n) => n + 1);
     ganhou(REGRAS.pontos.postar + (primeiroDaConta ? REGRAS.pontos.primeiroPost : 0));
   }, [ganhou]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, postsConta, avisos, avisar, curtir, comentar, gastar, ganhar, postar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, totais, limites, postsConta, avisos, avisar, curtir, comentar, gastar, ganhar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
