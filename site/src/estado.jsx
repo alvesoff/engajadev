@@ -1,6 +1,6 @@
 // Estado local do site de demonstração: saldo, curtidas, limites e avisos (toast).
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { EU, POSTS, NOTIFICACOES, REGRAS } from './dados.js';
 
 const Contexto = createContext(null);
@@ -115,4 +115,16 @@ export function useEstadoTela(espera = 450) {
     setTimeout(() => setFase('pronto'), espera);
   }, [espera]);
   return { fase, tentar };
+}
+
+// Números da conta como a tela deve mostrar. A Carteira vazia (?estado=vazio, extrato sem nada) é a conta
+// que nunca ganhou ponto: saldo 0, +0 hoje e limites em 0, também no saldo do topo.
+export function useNumerosConta() {
+  const { saldo, hoje, limites } = useEstado();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  if (pathname.startsWith('/carteira') && params.get('estado') === 'vazio') {
+    return { saldo: 0, hoje: 0, limites: { ...limites, curtidas: 0, comentarios: 0, posts: 0 } };
+  }
+  return { saldo, hoje, limites };
 }

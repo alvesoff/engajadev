@@ -229,10 +229,10 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 // A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
 // comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou" (decisão da Gabriela).
-export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira }) {
+export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira, semComentarios = false }) {
   const { curtidos, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
-  const t = totais[post.id];
+  const t = totaisVisiveis(totais[post.id], post, semComentarios);
   const Titulo = comoTitulo;
   const rede = PLATAFORMAS[post.plataforma];
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
@@ -283,9 +283,9 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
 
 // "Pontos deste post": o ÚNICO lugar com "84 pts gerados" e "Comentar vale 3x".
 // No celular vira o card compacto (número + duas colunas + dica numa linha).
-export function PontosPost({ post }) {
+export function PontosPost({ post, semComentarios = false }) {
   const { totais } = useEstado();
-  const t = totais[post.id];
+  const t = totaisVisiveis(totais[post.id], post, semComentarios);
   const pc = t.comentarios * REGRAS.pontos.comentar;
   const pcur = t.curtidas * REGRAS.pontos.curtir;
   const total = t.curtidas + pc;
@@ -367,4 +367,10 @@ export function LimitesHoje() {
       <p className="rotulo rotulo--neutro">Voltam a zero à meia-noite</p>
     </section>
   );
+}
+
+// Detalhe vazio (?estado=vazio, "Ninguém comentou ainda"): o balão e os pontos do post contam só os comentários
+// feitos ali, para nenhum número contradizer o vazio.
+function totaisVisiveis(t, post, semComentarios) {
+  return semComentarios ? { ...t, comentarios: Math.max(0, t.comentarios - (post.comentarios || 0)) } : t;
 }

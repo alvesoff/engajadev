@@ -1323,3 +1323,44 @@ describe('Perfil vazio sem número que o contradiz (relatório de 04/12)', () =>
     expect(dt.nextElementSibling.textContent).toBe('0');
   });
 });
+
+describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
+  it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0, também no topo', async () => {
+    const { container } = abrir('/carteira?estado=vazio');
+    await screen.findByText(/nada por aqui ainda/i, {}, ESPERA);
+    expect(container.textContent).toMatch(/0\/20/);
+    expect(container.textContent).toMatch(/0\/10/);
+    expect(container.textContent).toMatch(/\+0 de \+50/);
+    expect(container.textContent).not.toMatch(/\+\d+ hoje/);
+    expect(screen.getByRole('link', { name: /^Saldo 0 pontos/ })).toBeTruthy();
+  });
+
+  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: Criador sem posição ("Poste para entrar"), sem conquista nem atividade de post', async (rota) => {
+    const { container } = abrir(rota);
+    await screen.findByText(/ainda não postou/i, {}, ESPERA);
+    expect(screen.getByText('Poste para entrar')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /conquistas/i }));
+    const primeiro = [...container.querySelectorAll('.conquista')].find((c) => c.textContent.includes('Primeiro link'));
+    expect(primeiro.textContent).toMatch(/Bloqueada/);
+    const feitas = container.querySelectorAll('.conquista:not(.conquista--bloqueada)').length;
+    const dt = [...container.querySelectorAll('.numeros dt')].find((d) => d.textContent === 'Conquistas');
+    expect(dt.nextElementSibling.textContent).toBe(`${feitas} de 9`);
+    fireEvent.click(screen.getByRole('tab', { name: /atividade/i }));
+    expect(container.textContent).not.toMatch(/Postou “/);
+  });
+
+  it('Detalhe sem comentários: balão e pontos do post com 0 comentários', async () => {
+    const { container } = abrir('/p/build-monorepo?estado=vazio');
+    await screen.findByText(/ninguém comentou ainda/i, {}, ESPERA);
+    expect(screen.getAllByRole('button', { name: 'Comentar, 0 comentários' }).length).toBeGreaterThan(0);
+    expect(container.textContent).not.toMatch(/[1-9]\d* × 3 pts/);
+  });
+
+  it('Prêmios vazio é uma busca sem resultado; Limpar filtros traz o catálogo', async () => {
+    const { container } = abrir('/premios?estado=vazio');
+    await screen.findByText(/nenhum prêmio encontrado/i, {}, ESPERA);
+    expect(screen.getByLabelText(/buscar prêmio/i).value).not.toBe('');
+    fireEvent.click(screen.getByRole('button', { name: /limpar filtros/i }));
+    expect(container.querySelectorAll('.grade-premios li').length).toBeGreaterThan(0);
+  });
+});
