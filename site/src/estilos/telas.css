@@ -211,9 +211,6 @@
 .segmentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--e-1); }
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
 .segmentos .segmentos__cheio { background: var(--azul-700); }
-.lista-checagem { display: flex; flex-direction: column; gap: var(--e-2); }
-.lista-checagem li { display: flex; align-items: center; gap: var(--e-2); font-weight: var(--p-semi); }
-.lista-checagem .ic { color: var(--azul-700); }
 
 /* --- Perfil público --- */
 .perfil { display: flex; flex-direction: column; }
@@ -444,11 +441,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-celular) {
   .form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; }
   .form-entrada .acoes-form .btn--primario { width: 100%; }
-  .form-entrada .acoes-form .btn--texto { align-self: center; }
 }
-/* botão de texto no formulário de entrada: o texto começa na mesma linha dos campos (o respiro do botão fica para fora) */
-.form-entrada .btn--texto { margin-inline-start: calc(var(--e-1) * -1); }
-@media (--bp-celular) { .form-entrada .pilha > .btn--texto.alinha-centro { align-self: center; } .form-entrada .acoes-form .btn--texto, .form-entrada .btn--texto.alinha-centro { margin-inline-start: 0; } } /* Voltar e Pular centralizados, abaixo do botão principal */
+/* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular por agora): sempre à esquerda, em toda largura,
+   com o texto na mesma linha dos campos (o respiro do botão fica para fora) */
+.form-entrada .btn--texto { align-self: flex-start; margin-inline-start: calc(var(--e-1) * -1); }
 
 /* /padrao · Modelos de página: esquema de cada modelo e tabela de 3 colunas (tela × modelo × ajuste) */
 .ds-modelos { display: grid; gap: var(--e-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-coluna-estado)), 1fr)); }

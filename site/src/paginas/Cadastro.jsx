@@ -212,7 +212,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
           Continuar
         </Botao>
       </div>
-      <button type="button" className="btn btn--texto alinha-centro" onClick={avancar}>
+      <button type="button" className="btn btn--texto" onClick={avancar}>
         Pular por agora
       </button>
     </form>
@@ -280,7 +280,7 @@ function EtapaPost({ dados, voltar, concluir }) {
           Publicar e ganhar +{PONTOS_PRIMEIRO_POST}
         </Botao>
       </div>
-      <button type="button" className="btn btn--texto alinha-centro" onClick={() => concluir(false)}>
+      <button type="button" className="btn btn--texto" onClick={() => concluir(false)}>
         Pular, ir para o feed
       </button>
     </form>

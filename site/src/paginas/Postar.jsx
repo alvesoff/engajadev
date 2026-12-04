@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio } from '../componentes/ui.jsx';
-import { PLATAFORMAS, EU, REGRAS, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO, plural } from '../dados.js';
+import { PLATAFORMAS, EU, REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { LinhaPost } from '../componentes/Post.jsx';
@@ -22,7 +22,7 @@ export function reconhecerLink(texto) {
 const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
 
-export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
+export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole um link público para ver como ele fica no feed.' }) {
   if (carregando) {
     return (
       <div className="card previa" role="status">
@@ -39,7 +39,7 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU }) {
     );
   }
   if (!rede) {
-    return <Vazio icone="olho" titulo="A prévia do card aparece aqui" texto="Cole um link público para ver como ele fica no feed." />;
+    return <Vazio icone="olho" titulo="A prévia do card aparece aqui" texto={textoVazio} />;
   }
   // A prévia é a própria linha do feed (Layout 1 · Lista densa), sem nada clicável.
   const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || 'A descrição curta aparece aqui.' };
@@ -128,8 +128,9 @@ export default function Postar() {
   // Decisão 7 da Gabriela: 2 passos. Colar = só o link (e a prévia carregando ao lado);
   // Conferir e publicar = título, descrição, prévia do card e o Publicar.
   const cabecalhos = [
-    { titulo: 'Cole o link do seu post', apoio: 'Vale post público do LinkedIn, Instagram, Dev.to ou X. A prévia carrega assim que o link é reconhecido.' },
-    { titulo: 'Confira e publique', apoio: `Ajuste o título e a descrição como vão aparecer no feed. Ao publicar, você ganha +${REGRAS.pontos.postar} pts na hora.` },
+    // as redes aceitas ficam só na ajuda do campo; o +10 fica só no card "Você ganha" e no botão Publicar
+    { titulo: 'Cole o link do seu post', apoio: 'A prévia carrega assim que o link é reconhecido.' },
+    { titulo: 'Confira e publique', apoio: 'Ajuste o título e a descrição como vão aparecer no feed.' },
   ];
 
   if (feito) {
@@ -169,7 +170,16 @@ export default function Postar() {
       voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}
       passos={<BarraPassos passos={PASSOS} atual={passo} rotulo="Passos para postar" />}
       rotuloFormulario="Dados do post"
-      previa={<PreviaLateral rede={rede} titulo={titulo} resumo={resumo} carregando={carregandoPrevia} limites={hoje} />}
+      previa={
+        <PreviaLateral
+          rede={rede}
+          titulo={titulo}
+          resumo={resumo}
+          carregando={carregandoPrevia}
+          limites={hoje}
+          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole um link público para ver como ele fica no feed.' : espera > 0 ? 'Quando a espera acabar, cole um link público para ver como ele fica no feed.' : undefined}
+        />
+      }
     >
         {passo === 0 ? (
           <>
@@ -208,7 +218,7 @@ export default function Postar() {
           <>
             <p className="legenda linha-link-post">
               <span className="linha-link-post__rede">
-                <Icone nome="link" classe="ic--p" /> {rede?.nome} ·
+                <Icone nome="link" classe="ic--p" /> {rede?.nome}
               </span>
               <span className="linha-link-post__url">{link.replace(/^https?:\/\//, '')}</span>
             </p>
@@ -229,27 +239,27 @@ export default function Postar() {
 }
 
 // Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
-function PreviaLateral({ rede, titulo, resumo, carregando, limites }) {
+function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }) {
   return (
         <>
           <div className="linha entre">
             <h2 className="rotulo">Prévia no feed</h2>
             <span className="rotulo rotulo--neutro">é assim que a comunidade vai ver</span>
           </div>
-          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} />
+          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} />
           <div className="grade-2">
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Você ganha</h3>
               <p className="numero ok">
                 +{REGRAS.pontos.postar}<small>pts</small>
               </p>
-              <p className="legenda">por link publicado · {TABELA_REGRAS.find((r) => r.acao === 'postar').limite}</p>
+              <p className="legenda">por link publicado</p>
               <p className="legenda">Bônus de +{REGRAS.pontos.primeiroPost} só no 1º post da conta.</p>
             </div>
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Limite de hoje</h3>
               <p className="subtitulo">
-                Você postou {limites.posts} de {limites.postsMax} hoje
+                Você postou {limites.posts} de {limites.postsMax}
               </p>
               <div className="segmentos" aria-hidden="true">
                 {Array.from({ length: limites.postsMax }, (_, i) => (
@@ -258,20 +268,6 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites }) {
               </div>
               <p className="legenda">Espera de {REGRAS.cooldown.postMin} min entre um post e outro.</p>
             </div>
-          </div>
-          <div className="pilha pilha--p">
-            <h3 className="rotulo rotulo--neutro">Antes de publicar</h3>
-            <ul className="lista-checagem">
-              <li>
-                <Icone nome="link" classe="ic--p" /> Um link por post
-              </li>
-              <li>
-                <Icone nome="olho" classe="ic--p" /> Só links públicos
-              </li>
-              <li>
-                <Icone nome="check" classe="ic--p" /> LinkedIn, Instagram, Dev.to ou X
-              </li>
-            </ul>
           </div>
         </>
   );
