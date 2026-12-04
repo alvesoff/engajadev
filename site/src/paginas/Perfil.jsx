@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
-import { POSTS, CONQUISTAS, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, plural, EU } from '../dados.js';
+import { POSTS, COMENTARIOS, EXTRATO, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, conquistasDe } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 
@@ -32,15 +32,23 @@ function ItemPost({ post }) {
   );
 }
 
-// Conquistas de post ('Primeiro link', '50 posts') não valem para quem ainda não postou.
-const DE_POST = new Set(['Primeiro link', '50 posts']);
-function conquistasDe(quantas, semPosts) {
-  let restam = quantas;
-  return CONQUISTAS.slice(0, 9).map((c) => {
-    const feita = restam > 0 && !(semPosts && DE_POST.has(c.nome));
-    if (feita) restam -= 1;
-    return { ...c, feita };
-  });
+const ICONE_ACAO = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
+// Atividade da pessoa, tirada dos mesmos dados das outras telas: o extrato (Ana), os posts e os comentários de cada um.
+// "Entrou no pódio" só para quem está do 1º ao 3º (Engajador, ou Criador para quem postou).
+function atividadeDe(p, semPosts) {
+  const itens = [];
+  if (p.eu) {
+    EXTRATO[0].itens.filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
+      .forEach((i) => itens.push({ icone: ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
+  } else {
+    const post = semPosts ? null : POSTS.find((x) => x.autor === p.usuario);
+    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: REGRAS.pontos.postar });
+    const comentou = POSTS.find((x) => (COMENTARIOS[x.id] || []).some((c) => c.autor === p.usuario));
+    if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: REGRAS.pontos.comentar });
+  }
+  const podio = [p.engajador?.lugar, semPosts ? null : p.criador?.lugar].some((l) => l && l <= 3);
+  if (podio) itens.push({ icone: 'coroa', texto: 'Entrou no pódio da semana', conquista: true });
+  return itens;
 }
 
 export default function Perfil() {
@@ -60,12 +68,13 @@ export default function Perfil() {
   }
   const eu = !!p.eu;
   const posts = fase === 'vazio' ? [] : POSTS.filter((x) => x.autor === p.usuario);
-  const engajador = eu ? { lugar: EU.lugar, pts: EU.semana } : p.engajador;
+  const engajador = p.engajador;
   // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
   const semPosts = fase === 'vazio';
-  const criador = semPosts ? null : eu ? { lugar: 10, pts: 214 } : p.criador;
-  const pontos = eu ? p.pontosTotais : p.pontos;
-  const feitas = conquistasDe(p.conquistas, semPosts);
+  const criador = semPosts ? null : p.criador;
+  const pontos = p.pontos;
+  const feitas = conquistasDe(p, semPosts);
+  const atividade = atividadeDe(p, semPosts);
   const nFeitas = feitas.filter((c) => c.feita).length;
 
   const compartilhar = async () => {
@@ -184,7 +193,10 @@ export default function Perfil() {
                 { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
               ]}
             />
-            {aba === 'posts' && fase === 'pronto' && posts.length > 0 && <span className="rotulo rotulo--neutro">Mais recentes primeiro</span>}
+            {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
+            {aba === 'posts' && fase === 'pronto' && posts.length > 0 && (
+              <span className="rotulo rotulo--neutro">{posts.length < p.posts ? (posts.length === 1 ? 'O mais recente' : `Os ${posts.length} mais recentes`) : 'Mais recentes primeiro'}</span>
+            )}
           </div>
           <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
             {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}
@@ -219,18 +231,12 @@ export default function Perfil() {
             )}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && (
               <ul className="card lista-div atividade">
-                <li>
-                  <Icone nome="comentario" /> <span className="cresce">Comentou em “Testes de contrato na prática com Node”</span> <span className="selo selo--pts">+{REGRAS.pontos.comentar}</span>
-                </li>
-                {!semPosts && <li>
-                  <Icone nome="link" /> <span className="cresce">Postou “{POSTS.find((x) => x.autor === p.usuario)?.titulo || 'Filas no Node sem dor de cabeça'}”</span> <span className="selo selo--pts">+{REGRAS.pontos.postar}</span>
-                </li>}
-                <li>
-                  <Icone nome="coroa" /> <span className="cresce">Entrou no pódio da semana</span> <span className="selo selo--info">Conquista</span>
-                </li>
-                <li>
-                  <Icone nome="coracao" /> <span className="cresce">Curtiu “7 atalhos do VS Code que uso todo dia”</span> <span className="selo selo--pts">+{REGRAS.pontos.curtir}</span>
-                </li>
+                {atividade.map((i) => (
+                  <li key={i.texto}>
+                    <Icone nome={i.icone} /> <span className="cresce">{i.texto}</span>{' '}
+                    {i.conquista ? <span className="selo selo--info">Conquista</span> : <span className="selo selo--pts">+{i.pts}</span>}
+                  </li>
+                ))}
               </ul>
             )}
           </div>

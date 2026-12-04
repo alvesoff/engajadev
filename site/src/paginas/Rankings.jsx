@@ -3,13 +3,17 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura } from '../componentes/ui.jsx';
-import { RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset } from '../dados.js';
+import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
 function quem(u) {
   return u === 'eu' ? { ...EU, eu: true, nome: 'Você' } : pessoa(u);
 }
+
+// Top da semana: pontos do Engajador ou do Criador nesta semana. Top geral: pontos totais desde o início (não zera),
+// numa lista só (sem Engajador/Criador e sem variação do dia).
+const pontosDe = (tipo, u) => (tipo === 'geral' ? quem(u).pontos : PONTOS_SEMANA[tipo][u]);
 
 // Selo de variação com largura fixa (igual ao Penpot): "▲ 2", "▼ 1" e "=" ocupam o mesmo espaço e os avatares ficam alinhados.
 function Variacao({ v }) {
@@ -47,32 +51,43 @@ function useContagem() {
 function LinhaRanking({ u, pos, tipo }) {
   const p = quem(u);
   const [curt, com] = ACOES_SEMANA[u];
+  const geral = tipo === 'geral';
   const conteudo = (
     <>
       <span className="mono texto-2 linha-ranking__pos">{String(pos).padStart(2, '0')}</span>
-      <span className="oculto-celular">
-        <Variacao v={VARIACAO[u]} />
-      </span>
+      {!geral && (
+        <span className="oculto-celular">
+          <Variacao v={VARIACAO[u]} />
+        </span>
+      )}
       <Avatar pessoa={p} />
       <span className="pilha pilha--junta cresce">
         <span className="pessoa__nome nome-pessoa" title={p.nome}>
           {p.nome}
         </span>
-        <span className="legenda oculto-celular">
-          {plural(curt, 'curtida', 'curtidas')} · {plural(com, 'comentário', 'comentários')}
-        </span>
-        <span className="legenda so-celular">
-          {plural(curt, 'curt.', 'curt.')} · {plural(com, 'coment.', 'coment.')}
-        </span>
+        {geral ? (
+          <span className="legenda linha-ranking__legenda-geral">{plural(p.posts, 'post', 'posts')}</span>
+        ) : (
+          <>
+            <span className="legenda oculto-celular">
+              {plural(curt, 'curtida', 'curtidas')} · {plural(com, 'comentário', 'comentários')}
+            </span>
+            <span className="legenda so-celular">
+              {plural(curt, 'curt.', 'curt.')} · {plural(com, 'coment.', 'coment.')}
+            </span>
+          </>
+        )}
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
         <span className="linha-ranking__pts">
-          <span className="subtitulo">{formatar(PONTOS_SEMANA[tipo][u])}</span>
+          <span className="subtitulo">{formatar(pontosDe(tipo, u))}</span>
           <span className="rotulo rotulo--neutro oculto-celular"> pts</span>
         </span>
-        <span className="so-celular">
-          <Variacao v={VARIACAO[u]} />
-        </span>
+        {!geral && (
+          <span className="so-celular">
+            <Variacao v={VARIACAO[u]} />
+          </span>
+        )}
       </span>
     </>
   );
@@ -88,23 +103,25 @@ function SuaPosicao({ id, classe, tipo, posEu, acima, falta }) {
   return (
     <section className={`card pilha ${classe}`} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
-        Sua posição · {tipo}
+        Sua posição · {tipo === 'geral' ? 'Top geral' : tipo}
       </h2>
       <div className="linha">
         <span className="numero">{posEu + 1}º</span>
         <div className="pilha pilha--junta">
-          <span className="subtitulo">{comPts(PONTOS_SEMANA[tipo].eu)}</span>
-          <span className="linha linha--p">
-            <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
-          </span>
+          <span className="subtitulo">{comPts(pontosDe(tipo, 'eu'))}</span>
+          {tipo !== 'geral' && (
+            <span className="linha linha--p">
+              <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
+            </span>
+          )}
         </div>
       </div>
       {acima && (
         <div className="pilha pilha--p separador">
           <p className="pessoa__nome">
-            {PONTOS_SEMANA[tipo][acima] === PONTOS_SEMANA[tipo].eu ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
+            {pontosDe(tipo, acima) === pontosDe(tipo, 'eu') ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
           </p>
-          <Progresso valor={PONTOS_SEMANA[tipo].eu} max={PONTOS_SEMANA[tipo][acima] + 1} rotulo="Progresso até a próxima posição" />
+          <Progresso valor={pontosDe(tipo, 'eu')} max={pontosDe(tipo, acima) + 1} rotulo="Progresso até a próxima posição" />
           <p className="legenda">
             {bastamComentarios(falta)}
           </p>
@@ -117,20 +134,22 @@ function SuaPosicao({ id, classe, tipo, posEu, acima, falta }) {
 export default function Rankings() {
   const { fase, tentar } = useEstadoTela();
   const [periodo, setPeriodo] = useState('semana');
-  const [tipo, setTipo] = useState('engajador');
+  const [tipoSemana, setTipo] = useState('engajador');
   const { h, m, s } = useContagem();
-  const ordem = RANKING.semana[tipo];
+  const geral = periodo === 'geral';
+  const tipo = geral ? 'geral' : tipoSemana;
+  const ordem = geral ? RANKING_GERAL : RANKING.semana[tipo];
   const podio = ordem.slice(0, 3);
   const posEu = ordem.indexOf('eu');
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
   const acima = ordem[posEu - 1];
-  const falta = acima ? PONTOS_SEMANA[tipo][acima] - PONTOS_SEMANA[tipo].eu + 1 : 0;
+  const falta = acima ? pontosDe(tipo, acima) - pontosDe(tipo, 'eu') + 1 : 0;
   const posicao = { tipo, posEu, acima, falta };
 
   return (
     <PaginaLista titulo="Placar"
-        apoio={`Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} ${periodo === 'semana' ? 'esta semana' : 'desde o início'}.`}
+        apoio={geral ? 'Quem mais pontuou desde o início.' : `Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} esta semana.`}
         acoes={
           <Segmentado
             rotulo="Período"
@@ -174,7 +193,7 @@ export default function Rankings() {
           {fase === 'vazio' && <Vazio icone="placar" titulo="Ninguém pontuou ainda esta semana" texto="O placar zerou na segunda. Curta e comente para abrir o pódio." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
           {fase === 'pronto' && (
             <>
-              <div className="so-ate-desktop placar-tipo">
+              {!geral && <div className="so-ate-desktop placar-tipo">
                 <Segmentado
                   rotulo="Tipo de placar"
                   bloco
@@ -185,10 +204,10 @@ export default function Rankings() {
                     { valor: 'criador', nome: 'Criador', icone: 'megafone' },
                   ]}
                 />
-              </div>
+              </div>}
               <section className="card card--azul podio-card" aria-label={`Pódio ${tipo}`}>
                 <div className="linha entre">
-                  <span className="oculto-ate-desktop podio-card__tipo">
+                  {geral ? <span className="selo selo--vidro">Desde o início</span> : <span className="oculto-ate-desktop podio-card__tipo">
                     <Segmentado
                     rotulo="Tipo de placar"
                     valor={tipo}
@@ -198,10 +217,10 @@ export default function Rankings() {
                       { valor: 'criador', nome: 'Criador', icone: 'megafone' },
                     ]}
                   />
-                  </span>
-                  <span className="selo selo--vidro so-ate-desktop">
+                  </span>}
+                  {!geral && <span className="selo selo--vidro so-ate-desktop">
                     <Icone nome="relogio" classe="ic--p" /> Zera em {Number(h)}h {m}min
-                  </span>
+                  </span>}
                   <Assinatura classe="podio-card__assinatura" />
                 </div>
                 <ol className="podio">
@@ -218,7 +237,7 @@ export default function Rankings() {
                           <span className="sr-only">{i + 1}º lugar: </span>
                           {p.nome}
                         </span>
-                        <span className="mono">{comPts(PONTOS_SEMANA[tipo][podio[i]])}</span>
+                        <span className="mono">{comPts(pontosDe(tipo, podio[i]))}</span>
                         <span className="podio__degrau" aria-hidden="true">
                           {i + 1}
                         </span>
@@ -233,7 +252,7 @@ export default function Rankings() {
               <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
                   <h2 className="rotulo" id="lista-completa">
-                    Do 4º ao {ordem.length}º · {tipo}
+                    Do 4º ao {ordem.length}º · {geral ? 'Top geral' : tipo}
                   </h2>
                   <span className="rotulo rotulo--neutro">
                     1.284 devs<span className="oculto-celular"> pontuaram</span>
