@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
 import { EXTRATO, REGRAS, formatar, comPts } from '../dados.js';
-import { useEstado, useEstadoTela } from '../estado.jsx';
+import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
 const FILTROS = [
@@ -15,7 +15,7 @@ const FILTROS = [
 const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
 
 export default function Carteira() {
-  const { saldo, hoje, limites } = useEstado();
+  const { saldo, hoje, limites } = useNumerosConta();
   const { fase, tentar } = useEstadoTela();
   const [filtro, setFiltro] = useState('tudo');
   const dias = fase === 'vazio' ? [] : EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length);
@@ -81,7 +81,7 @@ export default function Carteira() {
           <p className="apoio">disponíveis para trocar por prêmios</p>
           </div>
           <div className="linha linha--p">
-            <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>
+            {hoje > 0 && <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>}
           </div>
         </section>
         }>
