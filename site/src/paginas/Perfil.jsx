@@ -17,11 +17,11 @@ function ItemPost({ post }) {
           <Plataforma id={post.plataforma} />
           <span className="rotulo rotulo--neutro">{post.quando}</span>
         </div>
-        <h3 className="subtitulo">
+        <h2 className="subtitulo">
           <Link className="card-post__link" to={`/feed/p/${post.id}`}>
             {post.titulo}
           </Link>
-        </h3>
+        </h2>
         <p className="legenda">{post.resumo}</p>
       </div>
       <div className="linha linha--p">

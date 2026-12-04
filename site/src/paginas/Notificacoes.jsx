@@ -15,7 +15,7 @@ export default function Notificacoes() {
         apoio={comLista ? (naoLidas ? `${plural(naoLidas, 'não lida', 'não lidas')}.` : 'Tudo lido por aqui.') : undefined}
         acoes={comLista && <MarcarTodas />} voltar={<Voltar />} estreita>
 <section className="card notificacoes-pagina" aria-label="Lista de notificações">
-        <ListaNotificacoes fase={fase} onTentar={tentar} />
+        <ListaNotificacoes fase={fase} onTentar={tentar} nivel={2} />
       </section>
 </PaginaConteudo>
   );

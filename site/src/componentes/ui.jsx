@@ -49,7 +49,7 @@ export function Assinatura({ classe = '' }) {
 
 export function MarcaA({ compacta = false }) {
   return (
-    <p className={`marca-a ${compacta ? 'marca-a--compacta' : ''}`.trim()} aria-label="EngajaDev">
+    <p className={`marca-a ${compacta ? 'marca-a--compacta' : ''}`.trim()} role="img" aria-label="EngajaDev">
       <span className="marca-a__engaja" aria-hidden="true">Engaja</span>
       <span className="marca-a__dev" aria-hidden="true">
         {compacta ? 'Dev' : 'Dev.'} <IconePulso />
@@ -61,7 +61,7 @@ export function MarcaA({ compacta = false }) {
 /* Marca B · Pulso V1: cabeçalho do app (Marca) e painel do Cadastro (MarcaGigante). */
 export function MarcaGigante() {
   return (
-    <p className="marca-gigante" aria-label="EngajaDev">
+    <p className="marca-gigante" role="img" aria-label="EngajaDev">
       <span aria-hidden="true">Engaja</span>
       <span className="marca__dev" aria-hidden="true">
         Dev <IconeMarca />
@@ -209,7 +209,7 @@ export function AcaoCurtir({ total, curtido, onClick, espera, quieta = false }) 
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className={classe} aria-disabled="true" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
+      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
         <Icone nome="relogio" />
         <span aria-hidden="true">{espera} s</span>
       </span>
@@ -392,13 +392,14 @@ export function Vazio({ icone = 'info', titulo, texto, acao }) {
   );
 }
 
-export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar }) {
+export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar, nivel = 2 }) {
+  const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
   return (
     <div className="estado estado--erro" role="alert">
       <span className="estado__icone">
         <Icone nome="alerta" classe="ic--g" />
       </span>
-      <h2 className="subtitulo">{titulo}</h2>
+      <Titulo className="subtitulo">{titulo}</Titulo>
       <p className="estado__texto">{texto}</p>
       {onTentar && (
         <Botao tipo="secundario" icone="recarregar" onClick={onTentar}>
@@ -411,8 +412,10 @@ export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS 
 
 export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   const padrao = { info: 'info', ok: 'check', aviso: 'relogio', erro: 'alerta' }[tipo];
+  // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
+  const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={classe.includes('alerta--provisorio') ? undefined : papel}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
@@ -442,7 +445,11 @@ export function useCamada(aberta, onFechar, ref) {
         if (!lista.length) return;
         const primeiro = lista[0];
         const ultimo = lista[lista.length - 1];
-        if (e.shiftKey && document.activeElement === primeiro) {
+        // foco fora da camada (clique no topo, aberta pelo endereço): o Tab volta para dentro, não anda na página de trás
+        if (!el.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? ultimo : primeiro).focus();
+        } else if (e.shiftKey && document.activeElement === primeiro) {
           e.preventDefault();
           ultimo.focus();
         } else if (!e.shiftKey && document.activeElement === ultimo) {
@@ -469,14 +476,14 @@ export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '' }) 
   return (
     <>
       <div className="veu" onClick={onFechar} aria-hidden="true" />
-      <aside className={`gaveta ${classe}`.trim()} role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
+      <div className={`gaveta ${classe}`.trim()} role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>
         <div className="gaveta__cabeca">
           <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} data-foco-inicial />
           {cabeca}
         </div>
         <div className="gaveta__corpo">{children}</div>
         {pe && <div className="gaveta__pe">{pe}</div>}
-      </aside>
+      </div>
     </>
   );
 }
