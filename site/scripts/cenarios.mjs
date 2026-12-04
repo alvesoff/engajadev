@@ -43,6 +43,7 @@ export const CENARIOS = [
   ['placar-erro', '/placar?estado=erro'],
   ['placar-vazio', '/placar?estado=vazio'],
   ['placar-criador', '/placar', clicar('button:has-text("Criador") >> visible=true')],
+  ['placar-geral', '/placar', clicar('button:has-text("Top geral") >> visible=true')],
   ['premios', '/premios'],
   ['premios-vazio', '/premios?estado=vazio'],
   ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],

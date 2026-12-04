@@ -2,9 +2,10 @@
 import { Marca, MarcaGigante, MarcaA, Avatar } from './ui.jsx';
 import { EU, formatar, formatarCurto, placarDaSemana } from '../dados.js';
 
-// Prévia do placar na Login: só as 3 primeiras pessoas, sem "Você" (quem ainda não entrou não tem posição).
+// Prévia do placar na Login: as 3 primeiras pessoas da semana, pelo nome (sem "Você": quem ainda não entrou não tem posição).
+// A 3ª é a Ana Souza com os mesmos pontos do Placar; pular a Ana mostraria a 4ª pessoa como "03".
 export function PlacarMini() {
-  const linhas = placarDaSemana(EU.semana).filter((l) => !l.p.eu).slice(0, 3);
+  const linhas = placarDaSemana(EU.semana).map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l)).slice(0, 3);
   return (
     <section className="card placar-mini" aria-label="Placar da semana">
       <h2 className="rotulo">Placar da semana</h2>

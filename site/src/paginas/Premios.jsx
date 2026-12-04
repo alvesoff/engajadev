@@ -21,12 +21,8 @@ function CardPremio({ premio, saldo, onResgatar }) {
         <p className="legenda">{premio.descricao}</p>
       </div>
       {falta > 0 && (
-        <div className="pilha pilha--p">
-          <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}`} />
-          <span className="rotulo rotulo--neutro">
-            {formatar(saldo)} de {formatar(premio.pts)}
-          </span>
-        </div>
+        // só a barra: o preço fica no pé do card e o que falta no botão ("Faltam 220"); "980 de 1.200" repetia os dois
+        <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
       )}
       <div className="card-premio__pe">
         <span className="pilha pilha--junta">
