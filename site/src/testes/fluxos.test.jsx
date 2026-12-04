@@ -263,7 +263,7 @@ describe('Navegação e padrão', () => {
 
   it('pódio: a posição fica só no degrau, sem selo numerado no avatar; pontos da lista numa linha', async () => {
     const { container } = abrir('/placar');
-    await screen.findByRole('heading', { name: /sua posição/i }, ESPERA);
+    await screen.findAllByRole('heading', { name: /sua posição/i }, ESPERA);
     expect(container.querySelectorAll('.podio__num').length).toBe(0);
     expect(container.querySelectorAll('.podio__degrau').length).toBe(3);
     const pts = container.querySelector('.linha-ranking__pts');
@@ -508,7 +508,7 @@ describe('Só o saldo no topo; posição só no Placar', () => {
 
   it('o Placar continua mostrando a sua posição', async () => {
     const { container } = abrir('/placar');
-    await screen.findByRole('heading', { name: /sua posição/i }, ESPERA);
+    await screen.findAllByRole('heading', { name: /sua posição/i }, ESPERA);
     expect(container.textContent).toMatch(/3º/);
   });
 });
@@ -592,13 +592,13 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     }
   });
 
-  it('o Postar diz +10 por link, o limite de 5 uma vez só (no card do limite) e o bônus só no 1º post da conta', async () => {
+  it('o Postar diz +10 por link e o limite de 5 uma vez só (no card do limite); quem já postou não vê o bônus', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(container.textContent).toMatch(/por link publicado/);
     expect(container.textContent).not.toMatch(/até 5 por dia/);
     expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
-    expect(container.textContent).toMatch(/Bônus de \+10 só no 1º post da conta/);
+    expect(container.textContent).not.toMatch(/Bônus de/);
   });
 
   it('o Admin chama o bônus de "Bônus do 1º post da conta"', async () => {
@@ -1224,5 +1224,44 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
       expect(r.container.querySelector('.lista-feed__assinatura')).toBeNull();
       r.unmount();
     }
+  });
+});
+
+describe('Decisões da Gabriela (lote 16)', () => {
+  it('Placar: "Sua posição" logo abaixo do pódio até 1280 e na lateral a partir de 1280', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByRole('region', { name: /pódio/i }, ESPERA);
+    const abaixo = container.querySelector('.podio-card').nextElementSibling;
+    expect(abaixo.classList.contains('so-ate-largo')).toBe(true);
+    expect(abaixo.textContent).toMatch(/^Sua posição/);
+    expect(abaixo.nextElementSibling.classList.contains('placar-lista')).toBe(true);
+    expect(container.querySelector('.modelo__lateral [aria-labelledby="sua-posicao"]').classList.contains('oculto-ate-largo')).toBe(true);
+  });
+
+  it('Login: a prévia do placar mostra 3 pessoas, sem "Você"', () => {
+    const { container } = abrir('/entrar');
+    const itens = [...container.querySelectorAll('.placar-mini__lista li')];
+    expect(itens).toHaveLength(3);
+    for (const li of itens) expect(li.textContent).not.toMatch(/Você/);
+  });
+
+  it('Detalhe: sem o card "Quem postou"; posts e posição ficam junto do autor no topo', async () => {
+    const { container } = abrir('/p/build-monorepo');
+    await screen.findByRole('heading', { level: 1, name: /Como cortei/ }, ESPERA);
+    expect(screen.queryByRole('heading', { name: 'Quem postou' })).toBeNull();
+    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toMatch(/38 posts · 1º no placar/);
+    expect(screen.queryByRole('link', { name: /Ver perfil/ })).toBeNull();
+  });
+
+  it('Feed: "Mais comentados hoje" some abaixo de 1080', async () => {
+    const { container } = abrir('/feed');
+    await screen.findByRole('heading', { name: 'Mais comentados hoje' }, ESPERA);
+    expect(container.querySelector('.mais-comentados').classList.contains('oculto-ate-desktop')).toBe(true);
+  });
+
+  it('Postar: o bônus aparece e entra só para quem ainda não postou', async () => {
+    const { container } = abrir('/postar?estado=primeiro');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    expect(container.textContent).toMatch(/Bônus de \+10 no 1º post da conta/);
   });
 });
