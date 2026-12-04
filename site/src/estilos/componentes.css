@@ -195,7 +195,8 @@
 /* Assinatura (decisão 8): o pulso da marca, discreto */
 .assinatura { width: var(--assinatura); height: var(--assinatura); flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .estado__assinatura { color: var(--azul-200); margin-top: var(--e-2); }
-.assinatura--carregando { align-self: center; color: var(--azul-200); animation: pulsar var(--lento) ease-in-out infinite alternate; }
+.carregando-aviso { display: flex; align-items: center; justify-content: center; gap: var(--e-2); margin: 0; color: var(--texto-2); font-size: var(--t-legenda); font-weight: var(--p-semi); } /* carregando: pulso + texto, centrado */
+.assinatura--carregando { color: var(--azul-700); animation: pulsar var(--lento) ease-in-out infinite alternate; }
 @keyframes pulsar { from { opacity: .35; } to { opacity: 1; } }
 .estado--erro { border-style: solid; border-color: var(--erro-borda); }
 .estado--erro .estado__icone { background: var(--erro-fundo); color: var(--erro); }
