@@ -1,0 +1,98 @@
+// Telas e estados que as auditorias abrem (estouro e acessibilidade): [nome, rota, ação opcional, só a partir de (px)]
+export const clicar = (seletor) => async (p) => {
+  await p.locator(seletor).first().click();
+  await p.waitForTimeout(250);
+};
+export const preencher = (pares, enviar) => async (p) => {
+  for (const [sel, valor] of pares) await p.fill(sel, valor);
+  if (enviar) await p.locator(enviar).first().click();
+  await p.waitForTimeout(250);
+};
+// espera a rede simulada responder (?rede=falha: REDE_NORMAL ms) ou passar do aviso de conexão lenta (?rede=lenta: DEMORA ms)
+export const depois = (acao, ms) => async (p) => {
+  await acao(p);
+  await p.waitForTimeout(ms);
+};
+const COMENTARIO = 'Usei o cache remoto do Turborepo e caiu de 9 para 3 minutos.';
+const comentarPagina = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-caixa button[type=submit]');
+const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-barra button[type=submit]');
+const resgatar = async (p) => {
+  await clicar('.grade-premios button:not([disabled])')(p);
+  await clicar('button:has-text("Confirmar resgate")')(p);
+};
+
+export const CENARIOS = [
+  ['login', '/entrar'],
+  ['login-erros', '/entrar', clicar('form button[type=submit]')],
+  ['cadastro-1', '/cadastro'],
+  ['cadastro-1-erros', '/cadastro', clicar('form button[type=submit]')],
+  ['cadastro-2', '/cadastro?etapa=2'],
+  ['cadastro-2-erros', '/cadastro?etapa=2', preencher([['#cad-usuario', 'biaramos'], ['#cad-rede-linkedin', 'instagram.com/nao-e-linkedin']], 'form button[type=submit]')],
+  ['cadastro-3', '/cadastro?etapa=3'],
+  ['cadastro-3-erros', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://exemplo.com/post'], ['#cad-post-descricao', 'x'.repeat(200)]], 'form button[type=submit]')],
+  ['cadastro-3-previa', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://dev.to/ana/internationalization-accessibility-typescript'], ['#cad-post-titulo', 'Understanding internationalization-ready accessibility patterns for enterprise TypeScript libraries']])],
+  ['feed', '/feed'],
+  ['feed-carregando', '/feed?estado=carregando'],
+  ['feed-vazio', '/feed?estado=vazio'],
+  ['feed-erro', '/feed?estado=erro'],
+  ['feed-aviso', '/feed', clicar('.acao-pts')],
+  ['gaveta-post', '/feed/p/build-monorepo'],
+  ['detalhe', '/p/build-monorepo'],
+  ['detalhe-carregando', '/p/build-monorepo?estado=carregando'],
+  ['detalhe-erro', '/p/build-monorepo?estado=erro'],
+  ['detalhe-vazio', '/p/build-monorepo?estado=vazio'],
+  ['postar', '/postar'],
+  ['postar-conferir', '/postar?estado=conferir'],
+  ['postar-limite', '/postar?estado=limite'],
+  ['postar-espera', '/postar?estado=cooldown'],
+  ['postar-primeiro', '/postar?estado=primeiro'],
+  ['postar-link', '/postar', preencher([['#postar-link, input[type=url]', 'https://www.linkedin.com/posts/internationalization-accessibility-typescript-libraries']])],
+  ['perfil', '/u/biaramos'],
+  ['perfil-vazio', '/u/biaramos?estado=vazio'],
+  ['meu-perfil-vazio', '/u/anasouza?estado=vazio'],
+  ['meu-perfil', '/u/anasouza'],
+  ['placar', '/placar'],
+  ['placar-erro', '/placar?estado=erro'],
+  ['placar-vazio', '/placar?estado=vazio'],
+  ['placar-criador', '/placar', clicar('button:has-text("Criador") >> visible=true')],
+  ['placar-geral', '/placar', clicar('button:has-text("Top geral") >> visible=true')],
+  ['premios', '/premios'],
+  ['premios-vazio', '/premios?estado=vazio'],
+  ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
+  ['carteira', '/carteira'],
+  ['carteira-carregando', '/carteira?estado=carregando'],
+  ['carteira-vazio', '/carteira?estado=vazio'],
+  ['carteira-erro', '/carteira?estado=erro'],
+  ['notificacoes', '/notificacoes'],
+  ['notificacoes-vazio', '/notificacoes?estado=vazio'],
+  ['notificacoes-erro', '/notificacoes?estado=erro'],
+  ['sino-painel', '/carteira', clicar('.sino__botao'), 1080],
+  ['admin', '/admin/regras'],
+  ['admin-erros', '/admin/regras', preencher([['[id="regra-pontos.comentar"]', '99'], ['[id="regra-reset.diario"]', '25:99']])],
+  ['admin-confirmar', '/admin/regras', preencher([['[id="regra-limites.curtidas"]', '25']], 'button:has-text("Revisar e aplicar")')],
+  ['padrao', '/padrao'],
+  ['nao-encontrada', '/essa-pagina-nao-existe'],
+  // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
+  ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
+  ['comentar-falha', '/p/build-monorepo?rede=falha', depois(comentarPagina, 1200)],
+  ['gaveta-comentar-falha', '/feed/p/build-monorepo?rede=falha', depois(comentarGaveta, 1200)],
+  ['curtir-falha', '/feed?rede=falha', depois(clicar('.acao-pts[aria-pressed="false"]'), 1200)],
+  ['postar-lenta', '/postar?estado=conferir&rede=lenta', depois(clicar('button:has-text("Publicar e ganhar")'), 1800)],
+  ['postar-falha', '/postar?estado=conferir&rede=falha', depois(clicar('button:has-text("Publicar e ganhar")'), 1200)],
+  ['cadastro-3-falha', '/cadastro?etapa=3&rede=falha', depois(preencher([['#cad-post-link', 'https://dev.to/ana/filas-no-node'], ['#cad-post-titulo', 'Filas no Node sem dor de cabeça']], 'form button[type=submit]'), 1200)],
+  ['premios-lenta', '/premios?rede=lenta', depois(resgatar, 1800)],
+  ['premios-falha', '/premios?rede=falha', depois(resgatar, 1200)],
+];
+
+// Coerência dos vazios: nenhum número da tela contradiz o estado. Para cada vazio, o que NÃO pode aparecer
+// (no texto visível e nos nomes dos botões). A auditoria de estouro confere em todas as larguras.
+export const COERENCIA_VAZIO = {
+  'feed-vazio': [[/Mais comentados/, 'lateral de mais comentados num feed sem posts'], [/[1-9]\d* comentários?/, 'contagem de comentários sem post']],
+  'detalhe-vazio': [[/Comentar, [1-9]\d* comentários?/, 'balão com comentários e "Ninguém comentou ainda"'], [/[1-9]\d* comentários?\b/, 'comentários contados no vazio'], [/[1-9]\d*\s*×\s*3 pts/, 'pontos de comentário no vazio']],
+  'perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
+  'meu-perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
+  'placar-vazio': [[/\d+º/, 'posição num placar vazio'], [/Faltam \d+/, '"faltam X pts" num placar vazio']],
+  'premios-vazio': [[/^Busca: $/m, '"Nenhum prêmio encontrado" com a busca vazia']],
+  'carteira-vazio': [[/\b[1-9]\d*\/20\b/, 'curtidas de hoje com extrato vazio'], [/\b[1-9]\d*\/10\b/, 'comentários de hoje com extrato vazio'], [/\+[1-9][\d.]* hoje/, 'ganho de hoje com extrato vazio'], [/\+[1-9][\d.]* de \+/, 'pontos de hoje com extrato vazio'], [/Saldo [1-9]/, 'saldo com extrato vazio'], [/^[1-9][\d.]*\s*pts$/m, 'saldo com extrato vazio']],
+  'notificacoes-vazio': [[/[1-9]\d* não lidas?/, 'contagem de não lidas sem notificação'], [/Marcar todas/, '"Marcar todas" sem notificação']],
+};

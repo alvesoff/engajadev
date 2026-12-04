@@ -1,0 +1,212 @@
+// Modelos de página: toda tela usa um dos quatro modelos, e no código (e no celular) a lateral vem depois do principal.
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ProvedorEstado } from '../estado.jsx';
+import App from '../App.jsx';
+
+afterEach(cleanup);
+
+function abrir(rota) {
+  return render(
+    <MemoryRouter initialEntries={[rota]}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+}
+
+const TELAS = [
+  ['/entrar', 'entrada'],
+  ['/cadastro', 'entrada'],
+  ['/feed', 'modelo--lista'],
+  ['/placar', 'modelo--lista'],
+  ['/premios', 'modelo--lista'],
+  ['/carteira', 'modelo--lista'],
+  ['/admin/regras', 'modelo--lista'],
+  ['/postar', 'modelo--passos'],
+  ['/p/build-monorepo', 'modelo--conteudo'],
+  ['/u/biaramos', 'modelo--conteudo'],
+  ['/notificacoes', 'modelo--conteudo'],
+  ['/padrao', 'modelo--conteudo'],
+  ['/essa-pagina-nao-existe', 'modelo--conteudo'],
+];
+
+describe('Modelos de página', () => {
+  it.each(TELAS)('%s usa o modelo %s', (rota, modelo) => {
+    const { container } = abrir(rota);
+    expect(container.querySelector(`.${modelo}`)).not.toBeNull();
+  });
+
+  it('na grade, o conteúdo principal vem sempre antes da coluna lateral', () => {
+    for (const [rota] of TELAS) {
+      const { container } = abrir(rota);
+      container.querySelectorAll('.modelo__grade').forEach((g) => {
+        expect(g.firstElementChild.classList.contains('modelo__principal')).toBe(true);
+        expect(g.lastElementChild.classList.contains('modelo__lateral')).toBe(true);
+      });
+      cleanup();
+    }
+  });
+
+  it('"Voltar" fica acima do título nas telas de conteúdo que têm para onde voltar', () => {
+    for (const rota of ['/p/build-monorepo', '/notificacoes']) {
+      const { container } = abrir(rota);
+      const voltar = container.querySelector('.modelo__voltar');
+      expect(voltar).not.toBeNull();
+      expect(container.querySelector('.modelo').firstElementChild).toBe(voltar);
+      cleanup();
+    }
+  });
+});
+
+describe('Formulário em passos', () => {
+  it('no Postar link a barra de passos é o primeiro item do bloco do formulário e há uma saída só', () => {
+    const { container, getAllByText, queryByText } = abrir('/postar');
+    const formulario = container.querySelector('.modelo-passos__formulario');
+    expect(formulario.firstElementChild.classList.contains('passos')).toBe(true);
+    expect(container.querySelector('.modelo-passos__previa .passos')).toBeNull();
+    expect(container.querySelector('.modelo').firstElementChild.classList.contains('modelo__voltar')).toBe(true);
+    expect(getAllByText('Voltar ao feed')).toHaveLength(1);
+    expect(queryByText('Cancelar')).toBeNull();
+  });
+
+  it('no Cadastro a mesma barra de passos fica no topo do cartão do formulário', () => {
+    for (const etapa of [1, 2, 3]) {
+      const { container } = abrir(`/cadastro?etapa=${etapa}`);
+      const cartao = container.querySelector('.form-entrada');
+      expect(cartao.firstElementChild.classList.contains('passos')).toBe(true);
+      expect(cartao.querySelector('[aria-current="step"]').textContent).toContain(['Sua conta', 'Seu perfil dev', 'Primeiro post'][etapa - 1]);
+      cleanup();
+    }
+  });
+
+  it('a barra de passos traz "Passo N de 3" só no passo atual e o nome de todos os passos (para leitor de tela)', () => {
+    for (const etapa of [1, 2, 3]) {
+      const { container } = abrir(`/cadastro?etapa=${etapa}`);
+      const contagens = container.querySelectorAll('.passos .passos__contagem');
+      expect(contagens).toHaveLength(1);
+      expect(contagens[0].textContent).toBe(`Passo ${etapa} de 3`);
+      expect(contagens[0].closest('.passos__item').getAttribute('aria-current')).toBe('step');
+      expect(container.querySelectorAll('.passos .passos__nome')).toHaveLength(3);
+      cleanup();
+    }
+    const { container } = abrir('/postar');
+    expect(container.querySelector('.passos__contagem').textContent).toBe('Passo 1 de 2');
+  });
+
+  it('no celular (menos de 480 px) os passos que não são o atual escondem o nome só na tela, com o breakpoint do token', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    const tokens = fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8');
+    expect(tokens).toMatch(/--bp-passos-compactos \(max-width: 479px\)/);
+    const bloco = css.slice(css.indexOf('@media (--bp-passos-compactos)'));
+    expect(bloco).toMatch(/\.passos__item:not\(\.passos__item--atual\) \.passos__texto \{ position: absolute;/);
+    expect(bloco).toMatch(/\.passos__contagem \{ display: block; \}/);
+  });
+
+  it('nada repetido: "Passo N de 3" aparece só na barra de passos, no Postar link e no Cadastro', () => {
+    for (const rota of ['/postar', '/cadastro', '/cadastro?etapa=2', '/cadastro?etapa=3']) {
+      const { container } = abrir(rota);
+      const textos = [...container.querySelectorAll('body *')].filter((el) => el.children.length === 0 && /Passo [0-9] de [0-9]/.test(el.textContent));
+      expect(textos).toHaveLength(1);
+      expect(textos[0].classList.contains('passos__contagem')).toBe(true);
+      cleanup();
+    }
+    const { container } = abrir('/postar');
+    expect(container.querySelector('.cabecalho-pagina .rotulo').textContent).toBe('Postar link');
+  });
+
+  it('o Postar link não diz "ao lado" (no celular a prévia vem embaixo) e o placeholder do link é curto', () => {
+    const { container, queryByText } = abrir('/postar');
+    expect(queryByText(/ao lado/i)).toBeNull();
+    expect(container.querySelector('input[type="url"]').getAttribute('placeholder')).toBe('Cole o link do post');
+  });
+});
+
+describe('Coluna lateral sempre à direita', () => {
+  it.each(['/premios', '/u/biaramos', '/feed', '/placar', '/carteira', '/p/build-monorepo'])('%s: lateral à direita, sem variante de lado', (rota) => {
+    const { container } = abrir(rota);
+    container.querySelectorAll('.modelo__grade').forEach((g) => {
+      expect(g.className).toBe('modelo__grade');
+      expect(g.lastElementChild.classList.contains('modelo__lateral')).toBe(true);
+    });
+  });
+
+  it('o CSS não tem mais a variante de lateral à esquerda', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).not.toMatch(/modelo__grade--esquerda/);
+  });
+});
+
+describe('Vistoria do lote', () => {
+  const ler = async (arq) => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    return fs.readFileSync(path.resolve(__dirname, arq), 'utf8');
+  };
+
+  it('Perfil: os 4 números ficam numa linha embaixo da bio a partir de 768, sem coluna em pé ao lado', async () => {
+    const { container } = abrir('/u/biaramos');
+    const bloco = container.querySelector('.perfil__bio-numeros');
+    expect(bloco.firstElementChild.classList.contains('apoio')).toBe(true);
+    expect(bloco.lastElementChild.querySelectorAll(':scope > div')).toHaveLength(4);
+    const css = await ler('../estilos/telas.css');
+    expect(css).toMatch(/@media \(--bp-medio\) \{ \.numeros \{ grid-template-columns: repeat\(4, var\(--largura-numero\)\); justify-content: start; \} \}/);
+    expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
+  });
+
+  it('Prêmios: chips numa linha só e a busca numa linha própria no desktop', async () => {
+    const { container } = abrir('/premios');
+    const barra = container.querySelector('.barra-premios');
+    expect(barra.firstElementChild.classList.contains('chips')).toBe(true);
+    expect(barra.lastElementChild.classList.contains('busca-premio')).toBe(true);
+    const css = await ler('../estilos/telas.css');
+    expect(css).toMatch(/\.barra-premios \{ flex-direction: column; align-items: stretch; \}/);
+    expect(css).toMatch(/\.barra-premios \.chips \{ flex-wrap: nowrap; min-width: 0; \}/);
+  });
+
+  it.each([1, 2, 3])('Cadastro passo %i: nada acima do título repete o passo', (etapa) => {
+    const { container } = abrir(`/cadastro?etapa=${etapa}`);
+    const titulo = container.querySelector('#titulo-cadastro');
+    expect(titulo.previousElementSibling).toBeNull();
+    expect(container.querySelector('.form-entrada').textContent.match(/Passo [0-9] de 3/g)).toHaveLength(1);
+  });
+
+  it('placeholders curtos: Título do Cadastro, redes do perfil e comentário; a auditoria confere placeholder maior que o campo', async () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    expect(container.querySelector('#cad-post-titulo').getAttribute('placeholder')).toBe('Título do seu post');
+    cleanup();
+    const outro = abrir('/cadastro?etapa=2');
+    for (const c of outro.container.querySelectorAll('input[placeholder]')) expect(c.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
+    cleanup();
+    const det = abrir('/p/build-monorepo');
+    expect(det.container.querySelector('.comentar-barra__campo')?.getAttribute('placeholder') ?? 'Seu comentário').toBe('Seu comentário');
+    const audit = await ler('../../scripts/auditar-estouro.mjs');
+    expect(audit).toMatch(/placeholder maior que o campo/);
+  });
+});
+
+describe('/padrao no celular', () => {
+  it('índice vertical com todas as seções, cada link levando a uma seção que existe', () => {
+    const { container } = abrir('/padrao');
+    const nav = container.querySelector('nav.ds-indice');
+    const links = [...nav.querySelectorAll('ol.ds-indice__lista > li > a.ds-indice__link')];
+    expect(links).toHaveLength(16);
+    for (const a of links) expect(container.querySelector(a.getAttribute('href'))).not.toBeNull();
+    expect(container.querySelector('#ds-modelos')).not.toBeNull();
+    expect(container.querySelector('nav.chips[aria-label="Seções do padrão"]')).toBeNull();
+  });
+
+  it('o índice é uma coluna só no celular, com 44 px por item', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.ds-indice__lista \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
+    expect(css).toMatch(/\.ds-indice__link \{[^}]*min-height: var\(--toque\);/);
+  });
+});

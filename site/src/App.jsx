@@ -1,0 +1,117 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import Moldura from './componentes/Moldura.jsx';
+import { pessoa, post } from './dados.js';
+import { DA_ROTA } from './rotas-telas.js';
+// Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
+// cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
+// (só no primeiro acesso), /padrao, Admin e Página não encontrada.
+import Entrar from './paginas/Entrar.jsx';
+import Feed from './paginas/Feed.jsx';
+import PostPagina from './paginas/PostPagina.jsx';
+import Postar from './paginas/Postar.jsx';
+import Perfil from './paginas/Perfil.jsx';
+import Rankings from './paginas/Rankings.jsx';
+import Notificacoes from './paginas/Notificacoes.jsx';
+import Premios from './paginas/Premios.jsx';
+import Carteira from './paginas/Carteira.jsx';
+const TELAS = {
+  Cadastro: () => import('./paginas/Cadastro.jsx'),
+  Padrao: () => import('./paginas/Padrao.jsx'),
+  AdminRegras: () => import('./paginas/AdminRegras.jsx'),
+  NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
+};
+const Cadastro = lazy(TELAS.Cadastro);
+const Padrao = lazy(TELAS.Padrao);
+const AdminRegras = lazy(TELAS.AdminRegras);
+const NaoEncontrada = lazy(TELAS.NaoEncontrada);
+// Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
+const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
+if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
+
+const TITULOS = {
+  '/entrar': 'Entrar',
+  '/cadastro': 'Criar conta',
+  '/feed': 'Feed',
+  '/postar': 'Postar link',
+  '/placar': 'Placar',
+  '/notificacoes': 'Notificações',
+  '/premios': 'Prêmios',
+  '/carteira': 'Carteira de pontos',
+  '/padrao': 'Padrão visual',
+};
+
+// Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
+function tituloDaTela(pathname) {
+  const idPost = pathname.match(/^\/(?:feed\/)?p\/([^/]+)/)?.[1];
+  if (idPost) return post(idPost)?.titulo || 'Post';
+  const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
+  if (usuario) return pessoa(usuario)?.nome || 'Perfil';
+  if (pathname.startsWith('/admin/regras')) return 'Regras do jogo';
+  const base = Object.keys(TITULOS).find((k) => pathname.startsWith(k));
+  return base ? TITULOS[base] : 'Página não encontrada';
+}
+
+// Ao trocar de tela: volta ao topo e atualiza o título da aba (a gaveta do feed não conta como troca).
+function AoNavegar() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!pathname.startsWith('/feed/p/')) window.scrollTo(0, 0);
+    document.title = `${tituloDaTela(pathname)} · EngajaDev`;
+  }, [pathname]);
+  return null;
+}
+
+// Teclado na tela: no iOS a página não encolhe quando ele abre, então --teclado guarda a altura que ele cobre
+// e a folha do post (com a barra de comentar) sobe junto. No Android (interactive-widget=resizes-content) a página
+// já encolhe e --teclado fica 0. Com zoom de pinça não mede (a área visível muda sem teclado).
+function Teclado() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const raiz = document.documentElement;
+    const medir = () => {
+      const coberto = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      raiz.style.setProperty('--teclado', `${coberto}px`);
+    };
+    vv.addEventListener('resize', medir);
+    vv.addEventListener('scroll', medir);
+    return () => {
+      vv.removeEventListener('resize', medir);
+      vv.removeEventListener('scroll', medir);
+      raiz.style.removeProperty('--teclado');
+    };
+  }, []);
+  return null;
+}
+
+export default function App() {
+  return (
+    <>
+      <AoNavegar />
+      <Teclado />
+      <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<Navigate to="/entrar" replace />} />
+        <Route path="/entrar" element={<Entrar />} />
+        <Route path="/cadastro" element={<Cadastro />} />
+        <Route element={<Moldura />}>
+          <Route path="/feed" element={<Feed />} />
+          <Route path="/feed/p/:id" element={<Feed />} />
+          <Route path="/p/:id" element={<PostPagina />} />
+          <Route path="/postar" element={<Postar />} />
+          <Route path="/u/:usuario" element={<Perfil />} />
+          <Route path="/placar" element={<Rankings />} />
+          <Route path="/notificacoes" element={<Notificacoes />} />
+        <Route path="/rankings" element={<Navigate to="/placar" replace />} />
+          <Route path="/premios" element={<Premios />} />
+          <Route path="/carteira" element={<Carteira />} />
+          <Route path="/padrao" element={<Padrao />} />
+          <Route path="/admin/regras" element={<AdminRegras />} />
+          <Route path="*" element={<NaoEncontrada />} />
+        </Route>
+      </Routes>
+      </Suspense>
+    </>
+  );
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@engajadev/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "tokens": "node scripts/conferir-tokens.mjs",
+    "estouro": "node scripts/auditar-estouro.mjs",
+    "orcamento": "node scripts/orcamento.mjs",
+    "acessibilidade": "node scripts/auditar-acessibilidade.mjs",
+    "verificar": "npm run tokens && npm test && npm run build && npm run orcamento && npm run estouro && npm run acessibilidade"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.18.6"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "axe-core": "4.11.0",
+    "jsdom": "^26.1.0",
+    "playwright-core": "1.65.2",
+    "postcss-custom-media": "^12.0.4",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.4"
+  }
+}

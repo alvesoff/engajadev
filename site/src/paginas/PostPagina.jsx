@@ -1,0 +1,54 @@
+// Detalhe do post em página inteira ("Detalhe do post - final" no Penpot): post e comentários + coluna de pontos.
+// Posts e posição de quem postou ficam junto do autor, no topo. No celular: post, card compacto de pontos, comentários e limites.
+import { useParams } from 'react-router-dom';
+import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
+import { CabecaPost, Comentarios, PontosPost, LimitesHoje } from '../componentes/Post.jsx';
+import { post as acharPost } from '../dados.js';
+import { useEstadoTela } from '../estado.jsx';
+import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+
+export default function PostPagina() {
+  const { id } = useParams();
+  const p = acharPost(id);
+  const { fase, tentar } = useEstadoTela();
+
+  if (!p) {
+    return (
+      <PaginaConteudo >
+<Vazio icone="busca" titulo="Esse post não existe mais" texto="Ele pode ter sido removido por quem postou." acao={<Botao tipo="primario" para="/feed">Voltar ao feed</Botao>} />
+</PaginaConteudo>
+    );
+  }
+
+  return (
+    <PaginaConteudo rotuloLateral="Pontos e limites" lateral={<>
+          <div className="oculto-ate-desktop">
+            <PontosPost post={p} semComentarios={fase === 'vazio'} />
+          </div>
+          <LimitesHoje />
+        </>} voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
+<div className="pilha pilha--g detalhe-post">
+          {fase === 'carregando' && (
+            <>
+              <h1 className="sr-only">Post</h1>
+              <Carregando texto="Carregando o post" blocos={2} />
+            </>
+          )}
+          {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />}
+          {(fase === 'pronto' || fase === 'vazio') && (
+            <>
+              <article className="card">
+                <CabecaPost post={p} comoTitulo="h1" comAutor semComentarios={fase === 'vazio'} />
+              </article>
+              <div className="so-ate-desktop">
+                <PontosPost post={p} semComentarios={fase === 'vazio'} />
+              </div>
+              <div className="card">
+                <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
+              </div>
+            </>
+          )}
+        </div>
+</PaginaConteudo>
+  );
+}
