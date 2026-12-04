@@ -9,8 +9,9 @@
     "test": "vitest run",
     "tokens": "node scripts/conferir-tokens.mjs",
     "estouro": "node scripts/auditar-estouro.mjs",
+    "orcamento": "node scripts/orcamento.mjs",
     "acessibilidade": "node scripts/auditar-acessibilidade.mjs",
-    "verificar": "npm run tokens && npm test && npm run build && npm run estouro && npm run acessibilidade"
+    "verificar": "npm run tokens && npm test && npm run build && npm run orcamento && npm run estouro && npm run acessibilidade"
   },
   "dependencies": {
     "react": "^19.2.0",
