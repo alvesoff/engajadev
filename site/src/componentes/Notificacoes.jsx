@@ -1,7 +1,7 @@
 // Notificações do sino: a lista (agrupada por Hoje, Ontem e Antes), o painel do desktop e o botão do sino.
 // No desktop o sino abre um painel; no celular o sino leva à tela /notificacoes (com Voltar).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Avatar, Botao, Carregando, Vazio, Erro, useCamada } from './ui.jsx';
 import { pessoa } from '../dados.js';
@@ -151,7 +151,11 @@ export function PainelNotificacoes({ onFechar }) {
 
 // Sino do topo: botão que abre o painel (desktop) e link para a tela (celular). O sino nunca gera aviso.
 export function Sino() {
-  const { naoLidas } = useEstado();
+  const { naoLidas: lidasDoEstado } = useEstado();
+  const local = useLocation();
+  // o ponto segue a lista da tela: na tela de notificações vazia (?estado=vazio) não há não lidas
+  const telaVazia = local.pathname === '/notificacoes' && new URLSearchParams(local.search).get('estado') === 'vazio';
+  const naoLidas = telaVazia ? 0 : lidasDoEstado;
   const [aberto, setAberto] = useState(false);
   const fechar = useCallback(() => setAberto(false), []);
   const rotulo = naoLidas ? `Notificações: ${naoLidas} novas` : 'Notificações';

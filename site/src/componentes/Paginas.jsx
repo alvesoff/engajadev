@@ -80,9 +80,10 @@ export function PaginaLista({ classe = '', topo, voltar, rotulo, titulo, apoio, 
 // Barra de passos: SEMPRE no topo do bloco do formulário, igual em todas as telas de passos (Postar link e Cadastro).
 // Abaixo de 480 px: só o passo atual mostra o nome, com "Passo N de T"; os outros ficam só com o número
 // (o nome continua para leitor de tela). A partir de 480 px, a barra completa.
-export function BarraPassos({ passos, atual, rotulo = 'Passos' }) {
+// compacta = sempre "Passo N de T" (Cadastro: o card tem 456 px e três nomes não cabem sem quebrar).
+export function BarraPassos({ passos, atual, rotulo = 'Passos', compacta = false }) {
   return (
-    <ol className="passos" aria-label={rotulo}>
+    <ol className={`passos ${compacta ? 'passos--compacta' : ''}`.trim()} aria-label={rotulo}>
       {passos.map((p, i) => (
         <li key={p} className={`passos__item ${i < atual ? 'passos__item--feito' : ''} ${i === atual ? 'passos__item--atual' : ''}`} aria-current={i === atual ? 'step' : undefined}>
           <span className="passos__numero" aria-hidden="true">
