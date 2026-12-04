@@ -389,6 +389,14 @@ function auditar() {
       const baseUltimo = ultimo.getBoundingClientRect().bottom + scrollY - rolagem;
       if (baseUltimo > topoBarra + 0.5) achados.push({ tipo: 'clicável escondido sob a barra fixa', el: nome(ultimo), texto: `${amostra(ultimo.textContent || ultimo.getAttribute('aria-label') || '')} (${Math.round(baseUltimo - topoBarra)} px)` });
     }
+    // o rodapé inteiro (texto e "Sair") também fica acima da barra no fim da rolagem, inclusive quando a página é
+    // mais curta que a tela (rolagem 0: o rodapé fica onde está, a barra cobre só o pé da janela)
+    const rodape = document.querySelector('.rodape');
+    if (rodape && visivel(rodape)) {
+      const rolagem = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+      const baseRodape = rodape.getBoundingClientRect().bottom + scrollY - rolagem;
+      if (baseRodape > topoBarra + 0.5) achados.push({ tipo: 'rodapé escondido sob a barra fixa', el: nome(rodape), texto: `${Math.round(baseRodape - topoBarra)} px` });
+    }
   }
   // 16) rótulo com a mesma Barlow do corpo (decisão 3): mesma família, largura normal (100%, nada de condensada) e sem maiúsculas forçadas
   const doCorpo = getComputedStyle(document.body);
