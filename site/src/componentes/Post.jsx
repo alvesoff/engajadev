@@ -228,7 +228,8 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 // Cabeça do post: autor, título, resumo, link original e a linha de ações (contorno).
 // A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
-export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, onPaginaInteira }) {
+// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou" (decisão da Gabriela).
+export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira }) {
   const { curtidos, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
   const t = totais[post.id];
@@ -237,7 +238,21 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
     <div className="cabeca-post">
-      <Pessoa pessoa={autor} meta={`@${autor.usuario} · ${post.quando}`} />
+      <Pessoa
+        pessoa={autor}
+        meta={
+          comAutor ? (
+            <>
+              <span className="pessoa__meta-linha">@{autor.usuario} · {post.quando}</span>
+              <span className="pessoa__meta-linha">
+                {plural(autor.posts, 'post', 'posts')} · {autor.topGeral}º no placar
+              </span>
+            </>
+          ) : (
+            `@${autor.usuario} · ${post.quando}`
+          )
+        }
+      />
       <div className="pilha pilha--p">
         <Titulo className="titulo" id={idTitulo}>
           {post.titulo}
@@ -320,22 +335,6 @@ export function PontosPost({ post }) {
           Comentar vale {REGRAS.pontos.comentar / REGRAS.pontos.curtir}× mais que curtir.
         </span>
       </div>
-    </section>
-  );
-}
-
-export function QuemPostou({ post }) {
-  const autor = pessoa(post.autor);
-  const primeiro = autor.nome.split(' ')[0];
-  return (
-    <section className="card pilha" aria-labelledby={`quem-${post.id}`}>
-      <h2 className="rotulo" id={`quem-${post.id}`}>
-        Quem postou
-      </h2>
-      <Pessoa pessoa={autor} meta={`${plural(autor.posts, 'post', 'posts')} · ${autor.topGeral}º no placar`} tamanho="g" />
-      <Botao tipo="secundario" bloco para={`/u/${autor.usuario}`}>
-        Ver perfil {autor.artigo === 'o' ? 'do' : 'da'} {primeiro}
-      </Botao>
     </section>
   );
 }
