@@ -589,6 +589,24 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(await screen.findByText(/pontos deste post/i, {}, ESPERA)).toBeTruthy();
   });
 
+  it('a rede aparece uma vez só no detalhe: no link original, sem selo no canto nem no topo da gaveta', async () => {
+    const { container } = abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    expect(gaveta.querySelector('.cabeca-post .plataforma')).toBeNull();
+    expect(within(gaveta).queryByText(/post · linkedin/i)).toBeNull();
+    expect(within(gaveta).getByText('Link original')).toBeTruthy();
+    expect(container.querySelector('.link-original__url').getAttribute('title')).toBe('linkedin.com/posts/biaramos/build-monorepo');
+  });
+
+  it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
+    abrir('/p/build-monorepo');
+    expect(await screen.findByText('Os 3 mais recentes', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Comentários · 12' })).toBeTruthy();
+    expect(screen.queryByText(/de 10 hoje/i)).toBeNull();
+    expect(screen.queryByText(/rende \+3 pts/i)).toBeNull();
+    expect(screen.getByText('+3 pts por comentário')).toBeTruthy();
+  });
+
   it('a largura da gaveta leve é 640 px', () => {
     const tokens = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/tokens.css'), 'utf8');
     expect(tokens).toMatch(/--largura-gaveta-leve: 640px;/);

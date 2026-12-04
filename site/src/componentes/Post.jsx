@@ -2,7 +2,7 @@
 import { useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
+import { Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
@@ -77,8 +77,10 @@ export function LinkOriginal({ post }) {
         {p.sigla}
       </span>
       <div className="pilha pilha--p cresce">
-        <span className="rotulo rotulo--neutro">{p.dominio} · link original</span>
-        <span className="link-original__url">{post.url}</span>
+        <span className="rotulo rotulo--neutro">Link original</span>
+        <span className="link-original__url" title={post.url}>
+          {post.url}
+        </span>
       </div>
       <a className="btn btn--secundario" href={`https://${post.url}`} target="_blank" rel="noreferrer">
         <Icone nome="externo" /> Abrir no {p.nome}
@@ -154,7 +156,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       {mensagem}
       <div className="comentar-caixa__pe">
         <span className="rotulo rotulo--neutro">
-          +{REGRAS.pontos.comentar} pts por comentário · {limites.comentarios} de {limites.comentariosMax} hoje
+          +{REGRAS.pontos.comentar} pts por comentário
         </span>
         <button type="submit" className="btn btn--primario">
           <Icone nome="comentario" />
@@ -182,9 +184,11 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
         <h2 className="subtitulo" id={`coment-${post.id}`}>
-          Comentários<span className="so-celular"> · {formatar(total)}</span>
+          Comentários · {formatar(total)}
         </h2>
-        <span className="rotulo oculto-celular">{formatar(total)} · mais recentes primeiro</span>
+        {lista.length > 0 && (
+          <span className="rotulo rotulo--neutro">{lista.length < total ? `Os ${lista.length} mais recentes` : 'Mais recentes primeiro'}</span>
+        )}
       </div>
       {modo === 'pagina' && form}
       {lista.length === 0 ? (
@@ -220,7 +224,8 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
   );
 }
 
-// Cabeça do post: autor, rede, título, resumo, link original e a linha de ações (contorno).
+// Cabeça do post: autor, título, resumo, link original e a linha de ações (contorno).
+// A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
 export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, onPaginaInteira }) {
   const { curtidos, totais, curtir } = useEstado();
@@ -231,12 +236,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
     <div className="cabeca-post">
-      <div className="linha entre">
-        <Pessoa pessoa={autor} meta={`@${autor.usuario} · ${post.quando}`} />
-        <span className={enxuta ? 'oculto-celular' : ''}>
-          <Plataforma id={post.plataforma} />
-        </span>
-      </div>
+      <Pessoa pessoa={autor} meta={`@${autor.usuario} · ${post.quando}`} />
       <div className="pilha pilha--p">
         <Titulo className="titulo" id={idTitulo}>
           {post.titulo}
@@ -316,7 +316,7 @@ export function PontosPost({ post }) {
       <div className="alerta alerta--ok pontos-post__dica">
         <Icone nome="raio" />
         <span>
-          Comentar vale {REGRAS.pontos.comentar / REGRAS.pontos.curtir}× mais que curtir<span className="oculto-ate-desktop">: cada comentário útil rende +{REGRAS.pontos.comentar} pts para você</span>.
+          Comentar vale {REGRAS.pontos.comentar / REGRAS.pontos.curtir}× mais que curtir.
         </span>
       </div>
     </section>

@@ -7,7 +7,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta, Assinatura } from '../componentes/ui.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
-import { LinhaPost, CabecaPost, Comentarios, nomeDaRede } from '../componentes/Post.jsx';
+import { LinhaPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 
@@ -97,7 +97,6 @@ function GavetaPost({ id, onFechar, focar }) {
   const p = acharPost(id);
   const navegar = useNavigate();
   if (!p) return null;
-  const rede = nomeDaRede(p.plataforma);
   const paginaInteira = () => navegar(`/p/${p.id}`);
   return (
     <Gaveta
@@ -106,7 +105,7 @@ function GavetaPost({ id, onFechar, focar }) {
       classe="gaveta--leve gaveta--folha"
       cabeca={
         <>
-          <span className="rotulo cresce">Post · {rede}</span>
+          <span className="rotulo cresce">Post</span>
           <button type="button" className="btn btn--texto btn--texto-sem-linha oculto-celular" onClick={paginaInteira}>
             <Icone nome="expandir" /> Abrir em página inteira
           </button>
