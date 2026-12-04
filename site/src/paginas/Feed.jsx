@@ -1,7 +1,7 @@
 // Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2"), escolha da Gabriela.
 // Uma folha só com divisórias, agrupada por dia ("Hoje · domingo, 6 de dezembro"); cada post é uma linha de leitura
 // (autor, título, resumo) com as ações quietas à direita. Sem selos de pontos, sem cartão de pontos: o saldo fica no topo
-// do app e a posição só no Placar. Lateral à direita: "Mais comentados hoje".
+// do app e a posição só no Placar. Lateral à direita: "Mais comentados hoje", que some abaixo de 1080 (repetiria posts da lista).
 import { useMemo, useState, useCallback } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
@@ -28,7 +28,7 @@ function MaisComentados({ carregando }) {
   const { totais } = useEstado();
   if (carregando) {
     return (
-      <section className="card mais-comentados" aria-label="Mais comentados hoje" aria-busy="true">
+      <section className="card mais-comentados oculto-ate-desktop" aria-label="Mais comentados hoje" aria-busy="true">
         <div className="esqueleto esqueleto--linha esqueleto--curta" />
         {[0, 1, 2].map((i) => (
           <div key={i} className="mais-comentados__item" aria-hidden="true">
@@ -45,7 +45,7 @@ function MaisComentados({ carregando }) {
     .slice(0, 3);
   if (!hoje.length) return null;
   return (
-    <section className="card mais-comentados" aria-labelledby="mais-comentados">
+    <section className="card mais-comentados oculto-ate-desktop" aria-labelledby="mais-comentados">
       <h2 className="rotulo" id="mais-comentados">
         Mais comentados hoje
       </h2>
@@ -153,9 +153,7 @@ export default function Feed() {
       rotulo="Comunidade"
       titulo="O que a comunidade está postando"
       apoio={
-        fase === 'carregando'
-          ? 'Carregando os posts da semana.'
-          : fase === 'erro' || semPosts
+        fase === 'erro' || semPosts
             ? 'Curta e comente o que te ajudar.'
             : `${plural(POSTS.length, 'post', 'posts')} de ${redes} redes. Curta e comente o que te ajudar.`
       }

@@ -166,6 +166,7 @@
 .pessoa { display: flex; align-items: center; gap: var(--e-3); min-width: 0; text-decoration: none; color: inherit; }
 .pessoa__nome { font-weight: var(--p-forte); color: var(--texto); }
 .pessoa__meta { font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }
+.pessoa__meta-linha { display: block; } /* meta em duas linhas (autor do post na página inteira) */
 
 /* --- Barra de progresso --- */
 .progresso { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); overflow: hidden; }
@@ -295,6 +296,8 @@
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
 @media (--bp-desktop) { .so-ate-desktop { display: none !important; } }
+@media (--bp-ate-largo) { .oculto-ate-largo { display: none !important; } } /* abaixo de 1280 a lateral desce para depois do principal */
+@media (--bp-largo) { .so-ate-largo { display: none !important; } }
 @media (--bp-ate-largo) { .oculto-ate-largo { display: none !important; } }
 @media (--bp-largo) { .so-ate-largo { display: none !important; } }
 
