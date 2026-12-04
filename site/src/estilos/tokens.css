@@ -151,6 +151,7 @@
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
+  --largura-valor-regra: 56px; /* /padrao: coluna do valor (+10) na tabela de pontos */
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-esqueleto-acoes: 156px; /* feed carregando: bloco das ações (curtir, comentar, abrir) */
   --largura-acao-quieta: 76px; /* linha do feed: curtir e comentar com largura fixa (ícone + até 3 dígitos ou "10 s"), para alinhar as colunas */
