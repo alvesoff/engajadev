@@ -1,6 +1,6 @@
 // Fluxos principais do site de demonstração.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -841,7 +841,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     }
   });
 
-  it('a assinatura aparece no pódio, na capa do perfil, no vazio e no carregando', async () => {
+  it('a assinatura aparece no pódio, na capa do perfil e no carregando; nunca solta no vazio', async () => {
     let r = abrir('/placar');
     expect(await screen.findByRole('region', { name: /pódio/i }, ESPERA)).toBeTruthy();
     expect(r.container.querySelector('.podio-card .assinatura')).toBeTruthy();
@@ -852,7 +852,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     r.unmount();
     r = abrir('/feed?estado=vazio');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(r.container.querySelector('.estado .assinatura')).toBeTruthy();
+    expect(r.container.querySelector('.estado .assinatura')).toBeNull(); // no vazio ficava apagada e solta
     r.unmount();
     r = abrir('/feed?estado=carregando');
     expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
@@ -1291,4 +1291,15 @@ describe('Decisões da Gabriela (lote 16)', () => {
     expect(screen.getByRole('button', { name: /publicar e ganhar \+10$/i })).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus/i);
   });
+});
+
+describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
+  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/placar?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
+    '%s: o vazio não tem o pulso apagado embaixo do texto',
+    async (rota) => {
+      const { container } = abrir(rota);
+      await waitFor(() => expect(container.querySelector('.estado')).toBeTruthy(), ESPERA);
+      expect(container.querySelector('.estado .assinatura')).toBeNull();
+    },
+  );
 });
