@@ -101,14 +101,14 @@ export default function Entrar() {
               </button>
             }
           />
-          <Link to="/entrar" className="btn btn--texto alinha-fim">
+          <Link to="/entrar" className="btn btn--texto">
             Esqueci a senha
           </Link>
         </div>
         <Botao tipo="primario" bloco type="submit" iconeFim="direita" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
-        <p className="legenda centro mostra-celular">
+        <p className="legenda centro troca-entrada">
           Ainda não tem conta? <Link to="/cadastro" className="link-toque">Criar conta</Link>
         </p>
       </form>

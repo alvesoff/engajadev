@@ -15,6 +15,7 @@
 .grupo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .esconde-celular { display: none; }
 @media (--bp-tablet) { .esconde-celular { display: inline; } .mostra-celular { display: none; } }
+@media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
 .card--dica { background: var(--fundo-dica); border-color: var(--borda-dica); }
 .marca__quadro { fill: var(--azul-200); stroke: var(--azul-700); stroke-width: 2; }
 .marca__pulso { fill: none; stroke: var(--azul-950); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -193,6 +194,12 @@
 .passos__texto { display: flex; flex-direction: column; min-width: 0; }
 .passos__contagem { display: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); color: var(--texto-2); }
 /* Celular (menos de 480 px): só o passo atual mostra o nome, com "Passo N de T"; os outros ficam só com o número. */
+/* compacta: só o passo atual com nome e "Passo N de T" (abaixo de 480 px em toda barra; sempre no Cadastro) */
+.passos--compacta { display: flex; }
+.passos--compacta .passos__item { flex: none; }
+.passos--compacta .passos__item--atual { flex: 1 1 auto; }
+.passos--compacta .passos__item:not(.passos__item--atual) .passos__texto { position: absolute; width: var(--linha); height: var(--linha); margin: calc(var(--linha) * -1); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.passos--compacta .passos__contagem { display: block; }
 @media (--bp-passos-compactos) {
   .passos { display: flex; }
   .passos__item { flex: none; }
@@ -438,7 +445,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; }
   .form-entrada .acoes-form .btn--primario { width: 100%; }
   .form-entrada .acoes-form .btn--texto { align-self: center; }
-}@media (--bp-celular) { .form-entrada .pilha > .btn--texto.alinha-centro { align-self: center; } } /* Voltar e Pular centralizados, abaixo do botão principal */
+}
+/* botão de texto no formulário de entrada: o texto começa na mesma linha dos campos (o respiro do botão fica para fora) */
+.form-entrada .btn--texto { margin-inline-start: calc(var(--e-1) * -1); }
+@media (--bp-celular) { .form-entrada .pilha > .btn--texto.alinha-centro { align-self: center; } .form-entrada .acoes-form .btn--texto, .form-entrada .btn--texto.alinha-centro { margin-inline-start: 0; } } /* Voltar e Pular centralizados, abaixo do botão principal */
 
 /* /padrao · Modelos de página: esquema de cada modelo e tabela de 3 colunas (tela × modelo × ajuste) */
 .ds-modelos { display: grid; gap: var(--e-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-coluna-estado)), 1fr)); }

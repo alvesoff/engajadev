@@ -333,7 +333,7 @@ export default function Cadastro() {
       }
     >
       <section className="card card--vidro form-entrada" aria-labelledby="titulo-cadastro">
-        <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" />
+        <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" compacta />
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-cadastro" tabIndex={-1}>
             {titulos[etapa]}
@@ -342,6 +342,9 @@ export default function Cadastro() {
         {etapa === 0 && <EtapaConta dados={dados} setDados={setDados} avancar={() => ir(1)} />}
         {etapa === 1 && <EtapaPerfil dados={dados} setDados={setDados} avancar={() => ir(2)} voltar={() => ir(0)} />}
         {etapa === 2 && <EtapaPost dados={dados} voltar={() => ir(1)} concluir={concluir} />}
+        <p className="legenda centro troca-entrada">
+          Já tem conta? <Link to="/entrar" className="link-toque">Entrar</Link>
+        </p>
       </section>
     </PaginaEntrada>
   );

@@ -984,3 +984,38 @@ describe('Perfil sem repetir posição e conquistas (revisão de design)', () =>
     expect(screen.getByRole('tab', { name: /conquistas/i })).toBeTruthy();
   });
 });
+
+describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () => {
+  const css = () => require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/telas.css'), 'utf8');
+
+  it('o card do Login tem "Ainda não tem conta? Criar conta" e o do Cadastro "Já tem conta? Entrar", escondidos só a partir de 1280', () => {
+    abrir('/entrar');
+    const login = document.querySelector('.form-entrada .troca-entrada');
+    expect(login.textContent).toBe('Ainda não tem conta? Criar conta');
+    expect(within(login).getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/cadastro');
+    cleanup();
+    abrir('/cadastro');
+    const cadastro = document.querySelector('.form-entrada .troca-entrada');
+    expect(cadastro.textContent).toBe('Já tem conta? Entrar');
+    expect(within(cadastro).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
+    expect(css()).toMatch(/@media \(--bp-largo\) \{ \.troca-entrada \{ display: none; \} \}/);
+  });
+
+  it('a barra de passos do Cadastro é sempre a compacta ("Passo 1 de 3"); a do Postar não', () => {
+    const { container } = abrir('/cadastro');
+    expect(container.querySelector('.passos').className).toMatch(/passos--compacta/);
+    expect(container.querySelector('.passos__contagem').textContent).toBe('Passo 1 de 3');
+    cleanup();
+    const postar = abrir('/postar');
+    expect(postar.container.querySelector('.passos').className).not.toMatch(/passos--compacta/);
+  });
+});
+
+describe('Ponto do sino segue a lista da tela', () => {
+  it('na tela de notificações vazia o sino fica sem ponto', async () => {
+    abrir('/notificacoes?estado=vazio');
+    await screen.findByText(/nenhuma notificação por aqui/i, {}, ESPERA);
+    expect(document.querySelector('.sino__ponto')).toBeNull();
+    expect(screen.queryByRole('link', { name: /novas/i })).toBeNull();
+  });
+});
