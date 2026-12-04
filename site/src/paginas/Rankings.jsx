@@ -138,7 +138,8 @@ export default function Rankings() {
             )}
           </section>
           )}
-          <section className="card pilha oculto-ate-desktop" aria-labelledby="zera">
+          {/* no celular a contagem fica no selo do pódio; sem pódio (vazio, erro, carregando), o card aparece abaixo do principal */}
+          <section className={`card pilha ${fase === 'pronto' ? 'oculto-ate-desktop' : ''}`.trim()} aria-labelledby="zera">
             <h2 className="rotulo" id="zera">
               A semana zera em
             </h2>

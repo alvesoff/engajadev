@@ -133,6 +133,7 @@
 .lista-feed { padding: 0; overflow: hidden; }
 .lista-feed--estado { padding: var(--e-16) var(--e-6); } /* vazio e erro: a folha mantém a altura de uma lista curta, como no Penpot */
 .lista-feed--estado .estado { border: 0; }
+.notificacoes-pagina > .estado { border: 0; } /* vazio e erro dentro do card da lista: sem moldura dentro de moldura */
 .lista-feed__dia { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-6); border-bottom: var(--linha) solid var(--borda); }
 .lista-feed__grupo + .lista-feed__grupo .lista-feed__dia { border-top: var(--linha) solid var(--borda); }
 .lista-feed__nome-dia { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); line-height: var(--a-legenda); color: var(--texto-2); }
