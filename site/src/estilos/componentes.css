@@ -109,7 +109,7 @@
 .campo__caixa input, .campo__caixa textarea { flex: 1; min-width: 0; border: 0; background: transparent; padding: var(--e-3) 0; font-size: var(--t-corpo); }
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
 .campo__caixa input::placeholder, .campo__caixa textarea::placeholder { color: var(--texto-dica); }
-.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none; }
+.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; } /* o anel fica na caixa (:focus-within) */
 .campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-campo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
@@ -131,6 +131,7 @@
   .campo--linha .campo__ajuda { grid-row: 3; }
 }
 .campo--erro .campo__caixa { border-color: var(--erro); box-shadow: 0 0 0 var(--anel) var(--anel-erro); }
+.campo--erro .campo__caixa:focus-within { box-shadow: 0 0 0 var(--linha) var(--erro), 0 0 0 calc(var(--anel) + var(--linha)) var(--anel-erro); } /* com erro e foco: a borda vermelha engrossa, para o foco não sumir */
 .campo--erro .campo__ajuda { color: var(--erro); font-weight: var(--p-semi); }
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }
 .caixa-marcar { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-campo); color: var(--texto-2); }
@@ -177,11 +178,11 @@
 .acao-pts:hover { border-color: var(--borda-campo); }
 .acao-pts[aria-pressed="true"] { background: var(--erro-fundo); border-color: var(--erro-borda); }
 .acao-pts[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
-.acao-pts[aria-disabled="true"] { border-style: dashed; color: var(--texto-3); font-family: var(--fonte-mono); font-size: var(--t-legenda); cursor: not-allowed; }
+.acao-pts--espera { border-style: dashed; color: var(--texto-3); font-family: var(--fonte-mono); font-size: var(--t-legenda); cursor: not-allowed; }
 .acao-pts--quieta { border-color: transparent; background: transparent; padding: 0 var(--e-2); color: var(--texto-2); font-family: var(--fonte-mono); font-size: var(--t-legenda); } /* lista do feed: só ícone e número */
 .acao-pts--quieta:hover { border-color: transparent; background: var(--superficie-2); }
 .acao-pts--quieta[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--curtir); }
-.acao-pts--quieta[aria-disabled="true"] { border-color: transparent; }
+.acao-pts--quieta.acao-pts--espera { border-color: transparent; }
 
 /* --- Estados: carregando, vazio, erro --- */
 .esqueleto { background: linear-gradient(90deg, var(--esqueleto-1) 25%, var(--esqueleto-2) 45%, var(--esqueleto-1) 65%); background-size: 300% 100%; animation: brilho 1.4s ease-in-out infinite; border-radius: var(--r-secundario); }
@@ -233,7 +234,7 @@
 .barra-baixo a .ic { box-sizing: content-box; padding: var(--e-1) var(--e-3); border-radius: var(--r-total); }
 .barra-baixo a[aria-current="page"] { color: var(--azul-700); font-weight: var(--p-forte); }
 .barra-baixo a[aria-current="page"] .ic { background: var(--azul-100); }
-.barra-baixo .barra-baixo__postar .ic { background: var(--azul-700); color: var(--branco); border-radius: var(--r-botao); }
+.barra-baixo a.barra-baixo__postar .ic { background: var(--azul-700); color: var(--branco); border-radius: var(--r-botao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
 @media (--bp-desktop) { .barra-baixo { display: none; } }
 .com-barra { padding-bottom: calc(var(--barra-baixo) + var(--e-6)); }
 @media (--bp-desktop) { .com-barra { padding-bottom: 0; } }
