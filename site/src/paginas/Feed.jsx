@@ -145,24 +145,28 @@ export default function Feed() {
   // primeiro post da lista com espera de 10 s para curtir de novo (estado de exemplo do cooldown)
   const idEspera = lista[1]?.id;
 
+  // sem nenhum post: o vazio traz o único "Postar link" e a lateral some (não há "mais comentados" num feed vazio)
+  const semPosts = fase === 'vazio';
   const grupos = ordem === 'recentes' ? agruparPorDia(mostrar) : [{ chave: 'engajados', nome: 'Mais engajados da semana', hoje: false, posts: mostrar }];
 
   return (
     <PaginaLista
-      classe="modelo--feed"
+      classe={`modelo--feed ${fase === 'erro' || semPosts ? 'modelo--sem-lateral' : ''}`.trim()}
       rotulo="Comunidade"
       titulo="O que a comunidade está postando"
       apoio={
         fase === 'carregando'
           ? 'Carregando os posts da semana.'
-          : fase === 'erro'
-            ? 'Os posts não carregaram agora.'
+          : fase === 'erro' || semPosts
+            ? 'Curta e comente o que te ajudar.'
             : `${plural(POSTS.length, 'post', 'posts')} de ${redes} redes. Curta e comente o que te ajudar.`
       }
       acoes={
-        <Botao tipo="primario" iconeFim="direita" para="/postar" classe="feed__postar">
-          Postar link
-        </Botao>
+        !semPosts && (
+          <Botao tipo="primario" iconeFim="direita" para="/postar" classe="feed__postar">
+            Postar link
+          </Botao>
+        )
       }
       barra={
         <div className="barra-feed barra-feed--lista">
@@ -182,7 +186,7 @@ export default function Feed() {
           </div>
         </div>
       }
-      lateral={fase === 'erro' ? null : <MaisComentados carregando={fase === 'carregando'} />}
+      lateral={fase === 'erro' || semPosts ? null : <MaisComentados carregando={fase === 'carregando'} />}
       rotuloLateral="Mais comentados hoje"
       aoVivo
       depois={id && <GavetaPost id={id} onFechar={fechar} focar={local.state?.comentar} />}
@@ -212,7 +216,7 @@ export default function Feed() {
               titulo={`Ninguém postou do ${nomeFiltro} esta semana`}
               texto={`Quando alguém postar um link do ${nomeFiltro}, ele aparece aqui. Que tal ser a primeira pessoa?`}
               acao={
-                <Botao tipo="primario" iconeFim="direita" onClick={() => setFiltro('todas')}>
+                <Botao tipo="secundario" onClick={() => setFiltro('todas')}>
                   Ver todas as redes
                 </Botao>
               }
