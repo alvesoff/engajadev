@@ -62,10 +62,34 @@ function AoNavegar() {
   return null;
 }
 
+// Teclado na tela: no iOS a página não encolhe quando ele abre, então --teclado guarda a altura que ele cobre
+// e a folha do post (com a barra de comentar) sobe junto. No Android (interactive-widget=resizes-content) a página
+// já encolhe e --teclado fica 0. Com zoom de pinça não mede (a área visível muda sem teclado).
+function Teclado() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const raiz = document.documentElement;
+    const medir = () => {
+      const coberto = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      raiz.style.setProperty('--teclado', `${coberto}px`);
+    };
+    vv.addEventListener('resize', medir);
+    vv.addEventListener('scroll', medir);
+    return () => {
+      vv.removeEventListener('resize', medir);
+      vv.removeEventListener('scroll', medir);
+      raiz.style.removeProperty('--teclado');
+    };
+  }, []);
+  return null;
+}
+
 export default function App() {
   return (
     <>
       <AoNavegar />
+      <Teclado />
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Navigate to="/entrar" replace />} />

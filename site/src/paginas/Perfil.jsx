@@ -8,7 +8,7 @@ import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 
 function ItemPost({ post }) {
-  const { curtidos, totais, curtir } = useEstado();
+  const { curtidos, pendentes, totais, curtir } = useEstado();
   const t = totais[post.id];
   return (
     <li className="card item-post">
@@ -25,7 +25,7 @@ function ItemPost({ post }) {
         <p className="legenda">{post.resumo}</p>
       </div>
       <div className="linha linha--p">
-        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} onClick={() => curtir(post.id)} />
+        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
         <AcaoComentar total={t.comentarios} onClick={() => document.querySelector(`[href="/feed/p/${post.id}"]`)?.click()} />
       </div>
     </li>

@@ -178,6 +178,8 @@
 .acao-pts:hover { border-color: var(--borda-campo); }
 .acao-pts[aria-pressed="true"] { background: var(--erro-fundo); border-color: var(--erro-borda); }
 .acao-pts[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
+.acao-pts--enviando { cursor: progress; } /* curtida esperando a rede: o coração já mudou; o pulso do ícone mostra que ainda está indo */
+.acao-pts--enviando .ic { animation: pulsar var(--lento) ease-in-out infinite alternate; }
 .acao-pts--espera { border-style: dashed; color: var(--texto-3); font-family: var(--fonte-mono); font-size: var(--t-legenda); cursor: not-allowed; }
 .acao-pts--quieta { border-color: transparent; background: transparent; padding: 0 var(--e-2); color: var(--texto-2); font-family: var(--fonte-mono); font-size: var(--t-legenda); } /* lista do feed: só ícone e número */
 .acao-pts--quieta:hover { border-color: transparent; background: var(--superficie-2); }
@@ -231,7 +233,12 @@
 @media (--bp-mini) { .topo .marca__texto { display: none; } }
 
 /* --- Barra inferior (celular) --- */
-.barra-baixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-topo); background: var(--topo-fundo); border-top: var(--linha) solid var(--borda); padding-bottom: env(safe-area-inset-bottom); }
+.barra-baixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-topo); background: var(--topo-fundo); border-top: var(--linha) solid var(--borda); padding-bottom: var(--borda-segura); }
+/* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário */
+@media (--tela-de-toque) and (--bp-ate-desktop) {
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .avisos { bottom: calc(var(--e-4) + var(--teclado)); }
+}
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }
 .barra-baixo a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); min-height: var(--barra-baixo); color: var(--texto-2); text-decoration: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .barra-baixo a .ic { box-sizing: content-box; padding: var(--e-1) var(--e-3); border-radius: var(--r-total); }
@@ -239,7 +246,7 @@
 .barra-baixo a[aria-current="page"] .ic { background: var(--azul-100); }
 .barra-baixo a.barra-baixo__postar .ic { background: var(--azul-700); color: var(--branco); border-radius: var(--r-botao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
 @media (--bp-desktop) { .barra-baixo { display: none; } }
-.com-barra { padding-bottom: calc(var(--barra-baixo) + var(--e-6)); }
+.com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-6)); }
 @media (--bp-desktop) { .com-barra { padding-bottom: 0; } }
 
 /* --- Rodapé --- */
@@ -262,10 +269,15 @@
 @keyframes entrar-dir { from { transform: translateX(var(--e-10)); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* --- Aviso (toast) --- */
-.avisos { position: fixed; z-index: var(--z-aviso); left: 50%; transform: translateX(-50%); bottom: calc(var(--barra-baixo) + var(--e-4)); display: flex; flex-direction: column; gap: var(--e-2); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); pointer-events: none; }
+.avisos { position: fixed; z-index: var(--z-aviso); left: 50%; transform: translateX(-50%); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-4)); display: flex; flex-direction: column; gap: var(--e-2); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); pointer-events: none; }
 @media (--bp-desktop) { .avisos { bottom: var(--e-6); } }
 .aviso { pointer-events: auto; display: flex; gap: var(--e-3); align-items: center; padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); background: var(--azul-950); color: var(--branco); box-shadow: var(--sombra-flutuante); font-weight: var(--p-semi); animation: surgir var(--rapido) ease-out; }
 .aviso .selo--pts { background: var(--ciano-400); color: var(--azul-950); }
+.aviso--erro > .ic:first-child { color: var(--erro-borda); } /* falha: mesmo aviso escuro, ícone de alerta em vermelho claro (contraste sobre o azul-950) */
+.aviso__acao { display: inline-flex; align-items: center; gap: var(--e-1); flex: none; min-height: var(--toque); margin: calc(var(--e-2) * -1) calc(var(--e-2) * -1) calc(var(--e-2) * -1) 0; padding: 0 var(--e-2); border: 0; border-radius: var(--r-botao); background: none; color: var(--branco); font: inherit; font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); white-space: nowrap; }
+.aviso__acao:hover { background: var(--azul-900); }
+.aviso__acao:active { background: var(--azul-700); }
+.aviso__acao:focus-visible { outline: var(--anel) solid var(--ciano-400); outline-offset: 0; box-shadow: none; }
 
 .lista-div > li + li { border-top: var(--linha) solid var(--borda); }
 
@@ -312,11 +324,19 @@
 /* --- Gaveta larga (post sobre o feed) e folha do celular --- */
 .gaveta--leve { width: min(100%, var(--largura-gaveta-leve)); }
 .gaveta--leve .gaveta__corpo { padding: 0; display: flex; flex-direction: column; }
+.gaveta__puxador { display: none; }
 @media (--bp-celular) {
-  .gaveta--folha { top: auto; height: var(--altura-folha); border-radius: var(--r-card) var(--r-card) 0 0; animation: subir var(--medio) ease-out; }
-  .gaveta--folha::before { content: ""; align-self: center; width: var(--puxador); height: var(--e-1); margin-top: var(--e-2); border-radius: var(--r-total); background: var(--borda-campo); }
-  .gaveta--folha .gaveta__cabeca { flex-direction: row-reverse; border-bottom: 0; }
+  /* com o teclado aberto (iOS), a folha sobe junto: --teclado é a altura que o teclado cobre (useTeclado) */
+  .gaveta--folha { top: auto; bottom: var(--teclado); height: calc(var(--altura-folha) - var(--teclado)); border-radius: var(--r-card) var(--r-card) 0 0; animation: subir var(--medio) ease-out; transition: transform var(--medio) ease-out; }
+  .gaveta--folha.gaveta--arrastando { transition: none; }
+  /* puxador: arrastar para baixo fecha; a cabeça também arrasta (fora o botão Fechar e os links) */
+  .gaveta--folha .gaveta__puxador { display: flex; justify-content: center; padding: var(--e-2) 0 var(--e-1); cursor: grab; touch-action: none; }
+  .gaveta--folha .gaveta__puxador span { width: var(--puxador); height: var(--e-1); border-radius: var(--r-total); background: var(--borda-campo); }
+  .gaveta--folha.gaveta--arrastando .gaveta__puxador { cursor: grabbing; }
+  .gaveta--folha .gaveta__cabeca { flex-direction: row-reverse; border-bottom: 0; touch-action: none; }
 }
+.veu--saindo { transition: opacity var(--medio) ease-out; }
+.gaveta__corpo, .modal { overscroll-behavior: contain; } /* rolar até o fim da gaveta não rola a página de trás */
 @keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
 
 .btn--texto:disabled { text-decoration: none; color: var(--texto-2); }

@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Alerta, Vazio } from '../componentes/ui.jsx';
+import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
 import { PLATAFORMAS, EU, REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO, plural } from '../dados.js';
-import { useEstado } from '../estado.jsx';
+import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { LinhaPost } from '../componentes/Post.jsx';
 
@@ -61,7 +61,8 @@ export default function Postar() {
   const [carregandoPrevia, setCarregandoPrevia] = useState(false);
   const [titulo, setTitulo] = useState(conferir ? 'Filas no Node sem dor de cabeça' : '');
   const [resumo, setResumo] = useState(conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
-  const [publicando, setPublicando] = useState(false);
+  const envio = useEnvio();
+  const publicando = envio.enviando;
   const [feito, setFeito] = useState(false);
   // Espera entre posts (REGRAS.cooldown.postMin): começa ao publicar; "Postar outro" mostra quanto falta.
   const [espera, setEspera] = useState(forcado === 'cooldown' ? REGRAS.cooldown.postMin - 3 : 0);
@@ -105,16 +106,19 @@ export default function Postar() {
 
   const publicar = () => {
     setTocado(true);
-    if (!titulo.trim()) return;
-    setPublicando(true);
-    setTimeout(() => {
-      setPublicando(false);
-      setFeito(true);
-      setEspera(REGRAS.cooldown.postMin);
-      setGanhoFeito(ganho);
-      postar(primeiroPost);
-      avisar('Post publicado no feed', ganho);
-    }, 900);
+    if (!titulo.trim() || publicando) return;
+    // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha, link, título e descrição ficam como estão
+    envio.enviar(
+      'postar',
+      () => {
+        setFeito(true);
+        setEspera(REGRAS.cooldown.postMin);
+        setGanhoFeito(ganho);
+        postar(primeiroPost);
+        avisar('Post publicado no feed', ganho);
+      },
+      esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL)),
+    );
   };
 
   const continuar = () => {
@@ -235,14 +239,15 @@ export default function Postar() {
                 {link.replace(/^https?:\/\//, '')}
               </span>
             </p>
-            <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} />
-            <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} />
+            <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} readOnly={publicando} />
+            <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
+            <AvisoEnvio envio={envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
             <div className="acoes-form">
               <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(0)} disabled={publicando}>
                 Passo anterior
               </Botao>
-              <Botao tipo="primario" icone="raio" onClick={publicar} carregando={publicando}>
-                {publicando ? 'Publicando' : `Publicar e ganhar +${ganho}`}
+              <Botao tipo="primario" icone={envio.falhou ? 'recarregar' : 'raio'} onClick={publicar} carregando={publicando}>
+                {publicando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : `Publicar e ganhar +${ganho}`}
               </Botao>
             </div>
           </>

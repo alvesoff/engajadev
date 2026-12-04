@@ -8,6 +8,18 @@ export const preencher = (pares, enviar) => async (p) => {
   if (enviar) await p.locator(enviar).first().click();
   await p.waitForTimeout(250);
 };
+// espera a rede simulada responder (?rede=falha: REDE_NORMAL ms) ou passar do aviso de conexão lenta (?rede=lenta: DEMORA ms)
+export const depois = (acao, ms) => async (p) => {
+  await acao(p);
+  await p.waitForTimeout(ms);
+};
+const COMENTARIO = 'Usei o cache remoto do Turborepo e caiu de 9 para 3 minutos.';
+const comentarPagina = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-caixa button[type=submit]');
+const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-barra button[type=submit]');
+const resgatar = async (p) => {
+  await clicar('.grade-premios button:not([disabled])')(p);
+  await clicar('button:has-text("Confirmar resgate")')(p);
+};
 
 export const CENARIOS = [
   ['login', '/entrar'],
@@ -60,6 +72,16 @@ export const CENARIOS = [
   ['admin-confirmar', '/admin/regras', preencher([['[id="regra-limites.curtidas"]', '25']], 'button:has-text("Revisar e aplicar")')],
   ['padrao', '/padrao'],
   ['nao-encontrada', '/essa-pagina-nao-existe'],
+  // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
+  ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
+  ['comentar-falha', '/p/build-monorepo?rede=falha', depois(comentarPagina, 1200)],
+  ['gaveta-comentar-falha', '/feed/p/build-monorepo?rede=falha', depois(comentarGaveta, 1200)],
+  ['curtir-falha', '/feed?rede=falha', depois(clicar('.acao-pts[aria-pressed="false"]'), 1200)],
+  ['postar-lenta', '/postar?estado=conferir&rede=lenta', depois(clicar('button:has-text("Publicar e ganhar")'), 1800)],
+  ['postar-falha', '/postar?estado=conferir&rede=falha', depois(clicar('button:has-text("Publicar e ganhar")'), 1200)],
+  ['cadastro-3-falha', '/cadastro?etapa=3&rede=falha', depois(preencher([['#cad-post-link', 'https://dev.to/ana/filas-no-node'], ['#cad-post-titulo', 'Filas no Node sem dor de cabeça']], 'form button[type=submit]'), 1200)],
+  ['premios-lenta', '/premios?rede=lenta', depois(resgatar, 1800)],
+  ['premios-falha', '/premios?rede=falha', depois(resgatar, 1200)],
 ];
 
 // Coerência dos vazios: nenhum número da tela contradiz o estado. Para cada vazio, o que NÃO pode aparecer

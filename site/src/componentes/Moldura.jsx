@@ -104,15 +104,30 @@ export function Rodape() {
   );
 }
 
+// Aviso de falha (erro): ícone de alerta e, quando dá para repetir, o botão "Tentar de novo" dentro do aviso.
 export function Avisos() {
-  const { avisos } = useEstado();
+  const { avisos, fecharAviso } = useEstado();
   return (
     <div className="avisos" role="status" aria-live="polite">
       {avisos.map((a) => (
-        <div key={a.id} className="aviso">
-          <Icone nome={a.pts ? 'check' : 'info'} />
+        <div key={a.id} className={`aviso ${a.erro ? 'aviso--erro' : ''}`.trim()}>
+          <Icone nome={a.erro ? 'alerta' : a.pts ? 'check' : 'info'} />
           <span className="cresce">{a.texto}</span>
           {a.pts && <span className="selo selo--pts">+{comPts(a.pts)}</span>}
+          {a.acao && (
+            <button
+              type="button"
+              className="aviso__acao"
+              aria-label={a.acao.descricao ? `${a.acao.rotulo}: ${a.acao.descricao}` : undefined}
+              onClick={() => {
+                fecharAviso();
+                a.acao.onClick();
+              }}
+            >
+              <Icone nome="recarregar" classe="ic--p" />
+              {a.acao.rotulo}
+            </button>
+          )}
         </div>
       ))}
     </div>
