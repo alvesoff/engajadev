@@ -1066,3 +1066,29 @@ describe('/padrao sem regra repetida e com os ajustes atuais (lote 11)', () => {
     expect(css).toMatch(/\.linha-link-post__url \{[^}]*text-overflow: ellipsis; white-space: nowrap;/);
   });
 });
+
+describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
+  const ler = (arq) => require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos', arq), 'utf8');
+
+  it('Perfil não repete a contagem de posts ao lado das abas', async () => {
+    const { container } = abrir('/u/biaramos');
+    expect(await screen.findByText('Mais recentes primeiro', {}, ESPERA)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/posts · mais recentes/);
+  });
+
+  it('Carteira: a hora do extrato não começa a linha com o ponto', async () => {
+    const { container } = abrir('/carteira');
+    expect((await screen.findAllByText(/Post de Bia Ramos/, {}, ESPERA)).length).toBeGreaterThan(0);
+    const metas = [...container.querySelectorAll('.extrato__item .legenda')].map((m) => m.textContent);
+    expect(metas.length).toBeGreaterThan(0);
+    expect(metas.every((m) => !m.includes(' · '))).toBe(true);
+  });
+
+  it('barra do Feed só reserva a lateral quando ela fica ao lado (1280), e os ajustes de celular estreito existem', () => {
+    const telas = ler('telas.css');
+    expect(telas).toMatch(/@media \(--bp-largo\) \{ \.barra-feed--lista \{ margin-right/);
+    expect(telas).toMatch(/@media \(--bp-estreito\) \{ \.pontos-post__topo \{ flex-direction: column;/);
+    expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column-reverse;/);
+    expect(ler('componentes.css')).toMatch(/@media \(--bp-estreito\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
+  });
+});
