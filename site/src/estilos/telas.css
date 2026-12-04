@@ -125,8 +125,9 @@
   .barra-feed__mais { display: none; }
   .barra-feed__ordem { display: block; flex: none; }
 }
-@media (--bp-desktop) { .barra-feed--lista { margin-right: calc(var(--largura-lateral) + var(--e-8)); } }
-@media (--bp-celular) { .modelo--feed .cabecalho-pagina .rotulo, .modelo--feed .cabecalho-pagina .apoio, .modelo--feed .feed__postar { display: none; } } /* no celular: só o título; "Postar" fica na barra de baixo */
+@media (--bp-desktop) { .barra-feed--lista { margin-right: calc(var(--largura-lateral) + var(--e-8)); } .modelo--sem-lateral .barra-feed--lista { margin-right: 0; } } /* sem lateral (vazio, erro), a barra vai até a borda do card */
+@media (--bp-celular) { .modelo--feed .cabecalho-pagina .rotulo, .modelo--feed .cabecalho-pagina .apoio { display: none; } } /* no celular: só o título */
+@media (--bp-ate-desktop) { .modelo--feed .feed__postar { display: none; } } /* abaixo de 1080 "Postar" já está na barra de baixo: nunca duas vezes */
 /* A folha: um card só, com divisórias; no celular vai de ponta a ponta, sem cantos */
 .lista-feed { padding: 0; overflow: hidden; }
 .lista-feed--estado { padding: var(--e-16) var(--e-6); } /* vazio e erro: a folha mantém a altura de uma lista curta, como no Penpot */
@@ -145,6 +146,7 @@
 .linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
 .linha-post__resumo { display: none; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-lista); line-clamp: var(--linhas-resumo-lista); overflow: hidden; color: var(--texto-2); }
 .linha-post__acoes { grid-column: 2; display: flex; align-items: center; gap: var(--e-1); }
+.lista-feed__posts .acao-pts--quieta { min-width: var(--largura-acao-quieta); justify-content: flex-start; } /* contador com largura fixa: coração e balão na mesma coluna em todas as linhas */
 .linha-post--esqueleto .linha-post__corpo { gap: var(--e-2); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
