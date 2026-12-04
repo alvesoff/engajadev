@@ -16,22 +16,21 @@ export const EU = {
   stack: ['Node.js', 'TypeScript', 'PostgreSQL'],
   github: 'anasouza-dev',
   posts: 9,
-  pontosTotais: 4310,
-  topGeral: 5,
-  conquistas: 4,
-  limites: { curtidas: 8, curtidasMax: 20, comentarios: 4, comentariosMax: 10, posts: 2, postsMax: 5 },
+  // pontosTotais (saldo + o que já resgatou), topGeral e conquistas saem dos outros dados (fim do arquivo).
+  // Hoje, o mesmo do extrato: 1 curtida, 3 comentários e 1 post (= EU.hoje).
+  limites: { curtidas: 1, curtidasMax: 20, comentarios: 3, comentariosMax: 10, posts: 1, postsMax: 5 },
 };
 
 export const PESSOAS = {
-  biaramos: { usuario: 'biaramos', nome: 'Bia Ramos', iniciais: 'BR', cor: 1, cidade: 'Recife, PE', desde: 'mar. 2026', bio: 'Dev front-end. Escrevo sobre monorepos, performance e React, sempre com os erros do caminho.', posts: 38, pontos: 12480, topGeral: 1, conquistas: 6, engajador: { lugar: 1, pts: 342 }, criador: { lugar: 2, pts: 884 } },
-  caiomendes: { usuario: 'caiomendes', artigo: 'o', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, topGeral: 2, conquistas: 5, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
-  dudaalves: { usuario: 'dudaalves', nome: 'Duda Alves', iniciais: 'DA', cor: 4, cidade: 'Salvador, BA', desde: 'mai. 2026', bio: 'Open source nas horas vagas, back-end no resto do tempo.', posts: 17, pontos: 7020, topGeral: 6, conquistas: 4, engajador: { lugar: 4, pts: 296 }, criador: { lugar: 1, pts: 920 } },
-  theolima: { usuario: 'theolima', artigo: 'o', nome: 'Theo Lima', iniciais: 'TL', cor: 3, cidade: 'Curitiba, PR', desde: 'jun. 2026', bio: 'Estudando algoritmos todo dia, um pouco por vez.', posts: 12, pontos: 5480, topGeral: 8, conquistas: 3, engajador: { lugar: 5, pts: 281 }, criador: { lugar: 6, pts: 402 } },
-  rafanunes: { usuario: 'rafanunes', artigo: 'o', nome: 'Rafa Nunes', iniciais: 'RN', cor: 2, cidade: 'Fortaleza, CE', desde: 'jun. 2026', bio: 'Acessibilidade e formulários que não dão raiva.', posts: 15, pontos: 6150, topGeral: 7, conquistas: 4, engajador: { lugar: 6, pts: 264 }, criador: { lugar: 3, pts: 701 } },
-  liatorres: { usuario: 'liatorres', nome: 'Lia Torres', iniciais: 'LT', cor: 3, cidade: 'São Paulo, SP', desde: 'jul. 2026', bio: 'VS Code, atalhos e produtividade sem frescura.', posts: 11, pontos: 4870, topGeral: 9, conquistas: 3, engajador: { lugar: 7, pts: 247 }, criador: { lugar: 5, pts: 455 } },
-  marcosvieira: { usuario: 'marcosvieira', artigo: 'o', nome: 'Marcos Vieira', iniciais: 'MV', cor: 5, cidade: 'Goiânia, GO', desde: 'ago. 2026', bio: 'Mobile com Flutter e Kotlin.', posts: 7, pontos: 3020, topGeral: 11, conquistas: 2, engajador: { lugar: 8, pts: 233 }, criador: { lugar: 8, pts: 310 } },
-  julianaprado: { usuario: 'julianaprado', nome: 'Juliana Prado', iniciais: 'JP', cor: 6, cidade: 'Florianópolis, SC', desde: 'set. 2026', bio: 'Dados, SQL e dashboards honestos.', posts: 6, pontos: 2650, topGeral: 12, conquistas: 2, engajador: { lugar: 9, pts: 219 }, criador: { lugar: 7, pts: 344 } },
-  pedrocosta: { usuario: 'pedrocosta', artigo: 'o', nome: 'Pedro Costa', iniciais: 'PC', cor: 4, cidade: 'Manaus, AM', desde: 'set. 2026', bio: 'DevOps aprendendo em público.', posts: 4, pontos: 1980, topGeral: 14, conquistas: 1, engajador: { lugar: 10, pts: 204 }, criador: { lugar: 9, pts: 260 } },
+  biaramos: { usuario: 'biaramos', nome: 'Bia Ramos', iniciais: 'BR', cor: 1, cidade: 'Recife, PE', desde: 'mar. 2026', bio: 'Dev front-end. Escrevo sobre monorepos, performance e React, sempre com os erros do caminho.', posts: 38, pontos: 12480, engajador: { lugar: 1, pts: 342 }, criador: { lugar: 2, pts: 884 } },
+  caiomendes: { usuario: 'caiomendes', artigo: 'o', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
+  dudaalves: { usuario: 'dudaalves', nome: 'Duda Alves', iniciais: 'DA', cor: 4, cidade: 'Salvador, BA', desde: 'mai. 2026', bio: 'Open source nas horas vagas, back-end no resto do tempo.', posts: 17, pontos: 7020, engajador: { lugar: 4, pts: 296 }, criador: { lugar: 1, pts: 920 } },
+  theolima: { usuario: 'theolima', artigo: 'o', nome: 'Theo Lima', iniciais: 'TL', cor: 3, cidade: 'Curitiba, PR', desde: 'jun. 2026', bio: 'Estudando algoritmos todo dia, um pouco por vez.', posts: 12, pontos: 5480, engajador: { lugar: 5, pts: 281 }, criador: { lugar: 6, pts: 402 } },
+  rafanunes: { usuario: 'rafanunes', artigo: 'o', nome: 'Rafa Nunes', iniciais: 'RN', cor: 2, cidade: 'Fortaleza, CE', desde: 'jun. 2026', bio: 'Acessibilidade e formulários que não dão raiva.', posts: 15, pontos: 6150, engajador: { lugar: 6, pts: 264 }, criador: { lugar: 3, pts: 701 } },
+  liatorres: { usuario: 'liatorres', nome: 'Lia Torres', iniciais: 'LT', cor: 3, cidade: 'São Paulo, SP', desde: 'jul. 2026', bio: 'VS Code, atalhos e produtividade sem frescura.', posts: 11, pontos: 4870, engajador: { lugar: 7, pts: 247 }, criador: { lugar: 5, pts: 455 } },
+  marcosvieira: { usuario: 'marcosvieira', artigo: 'o', nome: 'Marcos Vieira', iniciais: 'MV', cor: 5, cidade: 'Goiânia, GO', desde: 'ago. 2026', bio: 'Mobile com Flutter e Kotlin.', posts: 7, pontos: 3020, engajador: { lugar: 8, pts: 233 }, criador: { lugar: 8, pts: 310 } },
+  julianaprado: { usuario: 'julianaprado', nome: 'Juliana Prado', iniciais: 'JP', cor: 6, cidade: 'Florianópolis, SC', desde: 'set. 2026', bio: 'Dados, SQL e dashboards honestos.', posts: 6, pontos: 2650, engajador: { lugar: 9, pts: 219 }, criador: { lugar: 7, pts: 344 } },
+  pedrocosta: { usuario: 'pedrocosta', artigo: 'o', nome: 'Pedro Costa', iniciais: 'PC', cor: 4, cidade: 'Manaus, AM', desde: 'set. 2026', bio: 'DevOps aprendendo em público.', posts: 4, pontos: 1980, engajador: { lugar: 10, pts: 204 }, criador: { lugar: 9, pts: 260 } },
 };
 
 export const PLATAFORMAS = {
@@ -43,15 +42,16 @@ export const PLATAFORMAS = {
 
 export const POSTS = [
   { id: 'build-monorepo', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 2 h', titulo: 'Como cortei 40% do tempo de build do monorepo', resumo: 'Cache remoto, builds incrementais e um pipeline enxuto, com os erros do caminho. Em três semanas o build caiu de 14 para 8 minutos.', url: 'linkedin.com/posts/biaramos/build-monorepo', curtidas: 48, comentarios: 12 },
-  { id: 'open-source-sem-medo', autor: 'dudaalves', plataforma: 'linkedin', quando: 'ontem', titulo: 'Primeira contribuição open source, sem medo', resumo: 'Como escolher uma issue, falar com quem mantém o projeto e ter o PR aceito.', url: 'linkedin.com/posts/dudaalves/open-source', curtidas: 33, comentarios: 15 },
+  { id: 'open-source-sem-medo', autor: 'dudaalves', plataforma: 'linkedin', quando: 'ontem', hora: '11:40', titulo: 'Primeira contribuição open source, sem medo', resumo: 'Como escolher uma issue, falar com quem mantém o projeto e ter o PR aceito.', url: 'linkedin.com/posts/dudaalves/open-source', curtidas: 33, comentarios: 15 },
   { id: 'atalhos-vscode', autor: 'liatorres', plataforma: 'instagram', quando: 'há 8 h', titulo: '7 atalhos do VS Code que uso todo dia', resumo: 'Do multicursor ao terminal dividido: os atalhos que mais me pouparam tempo.', url: 'instagram.com/p/atalhos-vscode', curtidas: 77, comentarios: 18 },
   { id: 'testes-contrato-node', autor: 'caiomendes', plataforma: 'devto', quando: 'há 5 h', titulo: 'Testes de contrato na prática com Node', resumo: 'Pact, um provedor e dois consumidores: o que mudou no nosso deploy.', url: 'dev.to/caiomendes/testes-de-contrato', curtidas: 29, comentarios: 9 },
   { id: 'formularios-acessiveis', autor: 'rafanunes', plataforma: 'linkedin', quando: 'há 5 h', titulo: 'Acessibilidade em formulários: o básico que falta', resumo: 'Rótulos, foco visível e mensagens de erro que ajudam de verdade.', url: 'linkedin.com/posts/rafanunes/formularios', curtidas: 41, comentarios: 11 },
   { id: 'estudos-algoritmos', autor: 'theolima', plataforma: 'x', quando: 'há 6 h', titulo: 'Como organizo meus estudos de algoritmos', resumo: 'Uma rotina curta por dia rende mais que maratonas no fim de semana.', url: 'x.com/theolima/status/1862', curtidas: 22, comentarios: 6 },
-  { id: 'filas-sem-dor', autor: 'anasouza', plataforma: 'devto', quando: 'há 1 dia', titulo: 'Filas no Node sem dor de cabeça', resumo: 'BullMQ, tentativas com espera crescente e o que monitorar em produção.', url: 'dev.to/anasouza/filas-sem-dor', curtidas: 19, comentarios: 4 },
-  { id: 'turborepo-ou-nx', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 3 dias', titulo: 'Turborepo ou Nx? O que aprendi migrando dois times', resumo: 'Os critérios que usamos, o que deu errado na primeira tentativa e o que faríamos diferente.', url: 'linkedin.com/posts/biaramos/turborepo-nx', curtidas: 61, comentarios: 19 },
-  { id: 'testes-afetados-ci', autor: 'biaramos', plataforma: 'devto', quando: 'há 1 semana', titulo: 'Rode só os testes afetados no CI', resumo: 'Um passo a passo para cortar a fila de testes sem perder a confiança no merge.', url: 'dev.to/biaramos/testes-afetados', curtidas: 37, comentarios: 9 },
-  { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
+  { id: 'filas-sem-dor', autor: 'anasouza', plataforma: 'devto', quando: 'há 5 h', titulo: 'Filas no Node sem dor de cabeça', resumo: 'BullMQ, tentativas com espera crescente e o que monitorar em produção.', url: 'dev.to/anasouza/filas-sem-dor', curtidas: 19, comentarios: 4 },
+  { id: 'turborepo-ou-nx', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 3 dias', hora: '19:05', titulo: 'Turborepo ou Nx? O que aprendi migrando dois times', resumo: 'Os critérios que usamos, o que deu errado na primeira tentativa e o que faríamos diferente.', url: 'linkedin.com/posts/biaramos/turborepo-nx', curtidas: 61, comentarios: 19 },
+  { id: 'testes-afetados-ci', autor: 'biaramos', plataforma: 'devto', quando: 'há 1 semana', hora: '08:30', titulo: 'Rode só os testes afetados no CI', resumo: 'Um passo a passo para cortar a fila de testes sem perder a confiança no merge.', url: 'dev.to/biaramos/testes-afetados', curtidas: 37, comentarios: 9 },
+  { id: 'revisar-pr', autor: 'anasouza', plataforma: 'linkedin', quando: 'há 2 dias', hora: '09:05', titulo: 'Como revisar PR sem travar o time', resumo: 'Revisão em blocos pequenos, combinados claros e o que deixar para o linter.', url: 'linkedin.com/posts/anasouza/revisar-pr', curtidas: 24, comentarios: 5 },
+  { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', hora: '16:20', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
 ];
 
 export const COMENTARIOS = {
@@ -59,6 +59,53 @@ export const COMENTARIOS = {
     { autor: 'rafanunes', quando: 'há 5 min', texto: 'Passei pelo mesmo erro de cache invalidado a cada commit. O seu passo a passo resolveu aqui.' },
     { autor: 'theolima', quando: 'há 18 min', texto: 'Quanto do ganho veio do cache e quanto veio de enxugar o pipeline? Daria um ótimo segundo post.' },
     { autor: 'caiomendes', quando: 'há 40 min', texto: 'Vou testar o cache remoto no nosso CI amanhã. Valeu por mostrar os números.' },
+  ],
+  // Os comentários da Ana ('eu') são os mesmos do extrato da Carteira (mesmo post, mesmo horário).
+  'open-source-sem-medo': [
+    { autor: 'eu', quando: 'há 5 h', texto: 'A parte de conversar com quem mantém o projeto antes do PR mudou tudo para mim.' },
+    { autor: 'pedrocosta', quando: 'ontem, 20:10', texto: 'Separei uma issue com a etiqueta good first issue para tentar esta semana.' },
+    { autor: 'liatorres', quando: 'ontem, 14:02', texto: 'Faltou só dizer quanto tempo levou até o PR ser aceito. Fiquei curiosa.' },
+  ],
+  'atalhos-vscode': [
+    { autor: 'marcosvieira', quando: 'há 1 h', texto: 'O multicursor com Ctrl+D eu não conhecia. Já está no meu dia a dia.' },
+    { autor: 'julianaprado', quando: 'há 3 h', texto: 'Terminal dividido salvou minha tarde de ontem.' },
+    { autor: 'caiomendes', quando: 'há 6 h', texto: 'Tem como mostrar o atalho de renomear símbolo também?' },
+  ],
+  'testes-contrato-node': [
+    { autor: 'biaramos', quando: 'há 2 h', texto: 'Vocês rodam o Pact no CI de cada consumidor ou num pipeline à parte?' },
+    { autor: 'eu', quando: 'há 3 h', texto: 'Usamos algo parecido com filas: o contrato pegou uma mudança de campo antes do deploy.' },
+    { autor: 'dudaalves', quando: 'há 4 h', texto: 'Ótimo exemplo com dois consumidores. Fica bem mais claro.' },
+  ],
+  'formularios-acessiveis': [
+    { autor: 'eu', quando: 'há 37 min', texto: 'A dica da mensagem de erro ligada ao campo resolveu um bug antigo nosso.' },
+    { autor: 'liatorres', quando: 'há 2 h', texto: 'Foco visível é o que mais vejo faltar. Obrigada por insistir nisso.' },
+    { autor: 'pedrocosta', quando: 'há 4 h', texto: 'Salvei para mostrar no time de produto.' },
+  ],
+  'estudos-algoritmos': [
+    { autor: 'julianaprado', quando: 'há 1 h', texto: 'Rotina curta funciona mesmo. Comecei com 20 minutos por dia.' },
+    { autor: 'marcosvieira', quando: 'há 5 h', texto: 'Qual lista de exercícios você segue?' },
+  ],
+  'filas-sem-dor': [
+    { autor: 'biaramos', quando: 'há 5 min', texto: 'A parte das tentativas com espera crescente me poupou um incidente. Valeu!' },
+    { autor: 'caiomendes', quando: 'há 20 min', texto: 'Como você testa os jobs que falham? Daria um bom próximo post.' },
+    { autor: 'julianaprado', quando: 'há 1 h', texto: 'O que monitorar em produção foi a melhor parte.' },
+  ],
+  'turborepo-ou-nx': [
+    { autor: 'eu', quando: 'ontem, 18:20', texto: 'A comparação de cache entre os dois foi o que eu precisava para decidir.' },
+    { autor: 'rafanunes', quando: 'sex, 09:40', texto: 'Migramos para o Nx no ano passado e passamos pelos mesmos erros.' },
+    { autor: 'caiomendes', quando: 'qui, 21:12', texto: 'O que faria diferente na primeira tentativa?' },
+  ],
+  'testes-afetados-ci': [
+    { autor: 'eu', quando: 'ontem, 21:10', texto: 'Apliquei no nosso monorepo e a fila caiu pela metade.' },
+    { autor: 'theolima', quando: 'qua, 19:30', texto: 'Funciona com testes de integração também?' },
+  ],
+  'revisar-pr': [
+    { autor: 'caiomendes', quando: 'sex, 11:30', texto: 'PR pequeno e combinado claro: assino embaixo.' },
+    { autor: 'rafanunes', quando: 'sex, 10:02', texto: 'Vou propor a parte do linter na próxima retro.' },
+  ],
+  'sql-dashboards': [
+    { autor: 'theolima', quando: 'sex, 18:44', texto: 'A segunda consulta me pegou. Vou revisar os nossos painéis.' },
+    { autor: 'biaramos', quando: 'sex, 17:10', texto: 'Dashboard honesto devia ser regra. Ótimo post.' },
   ],
 };
 
@@ -126,30 +173,32 @@ export function fraseReset() {
 }
 
 export const EXTRATO = [
-  { dia: `Hoje · ${diaCurto(0)}`, total: 20, itens: [
-    { tipo: 'comentario', texto: 'Comentou em “Como cortei 40% do tempo de build do monorepo”', meta: 'Post de Bia Ramos · 14:32', pts: 3 },
-    { tipo: 'curtida', texto: 'Curtiu “Como cortei 40% do tempo de build do monorepo”', meta: 'Post de Bia Ramos · 14:30', pts: 1 },
-    { tipo: 'post', texto: 'Publicou “Filas no Node sem dor de cabeça”', meta: 'Dev.to · 09:12', pts: 10 },
-    { tipo: 'comentario', texto: 'Comentou em “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 08:48', pts: 3 },
-    { tipo: 'comentario', texto: 'Comentou em “Testes de contrato na prática com Node”', meta: 'Post de Caio Mendes · 08:20', pts: 3 },
+  // Hoje = EU.limites (1 curtida, 3 comentários, 1 post) e EU.hoje; horários antes do AGORA (14:27) e depois do post.
+  { dia: `Hoje · ${diaCurto(0)}`, itens: [
+    { tipo: 'comentario', post: 'formularios-acessiveis', texto: 'Comentou em “Acessibilidade em formulários: o básico que falta”', meta: 'Post de Rafa Nunes · 13:50', pts: 3 },
+    { tipo: 'curtida', post: 'atalhos-vscode', texto: 'Curtiu “7 atalhos do VS Code que uso todo dia”', meta: 'Post de Lia Torres · 13:41', pts: 1 },
+    { tipo: 'comentario', post: 'testes-contrato-node', texto: 'Comentou em “Testes de contrato na prática com Node”', meta: 'Post de Caio Mendes · 11:05', pts: 3 },
+    { tipo: 'post', post: 'filas-sem-dor', texto: 'Publicou “Filas no Node sem dor de cabeça”', meta: 'Dev.to · 09:12', pts: 10 },
+    { tipo: 'comentario', post: 'open-source-sem-medo', texto: 'Comentou em “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 08:48', pts: 3 },
   ] },
-  { dia: `Ontem · ${diaCurto(1)}`, total: 28, itens: [
-    { tipo: 'comentario', texto: 'Comentou em “Feature flags sem dívida técnica”', meta: 'Post de Theo Lima · 18:20', pts: 3 },
-    { tipo: 'curtida', texto: 'Curtiu “SQL que não mente: dashboards honestos”', meta: 'Post de Juliana Prado · 17:02', pts: 1 },
-    { tipo: 'post', texto: 'Publicou “Como revisar PR sem travar o time”', meta: 'LinkedIn · 10:15', pts: 10 },
+  { dia: `Ontem · ${diaCurto(1)}`, itens: [
+    { tipo: 'comentario', post: 'testes-afetados-ci', texto: 'Comentou em “Rode só os testes afetados no CI”', meta: 'Post de Bia Ramos · 21:10', pts: 3 },
+    { tipo: 'comentario', post: 'turborepo-ou-nx', texto: 'Comentou em “Turborepo ou Nx? O que aprendi migrando dois times”', meta: 'Post de Bia Ramos · 18:20', pts: 3 },
+    { tipo: 'curtida', post: 'sql-dashboards', texto: 'Curtiu “SQL que não mente: dashboards honestos”', meta: 'Post de Juliana Prado · 17:02', pts: 1 },
+    { tipo: 'curtida', post: 'open-source-sem-medo', texto: 'Curtiu “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 16:45', pts: 1 },
   ] },
-];
+].map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) })); // total do dia = soma dos itens (nunca escrito à mão)
 
 export const CONQUISTAS = [
-  { nome: 'Primeiro link', icone: 'link', feita: true },
-  { nome: 'Comentarista', icone: 'comentario', feita: true },
-  { nome: '10 conversas', icone: 'atividade', feita: true },
-  { nome: 'Top 10 da semana', icone: 'placar', feita: true },
-  { nome: '100 curtidas', icone: 'coracao', feita: true },
-  { nome: 'Pódio', icone: 'coroa', feita: true },
-  { nome: '50 posts', icone: 'grade', feita: false },
-  { nome: 'Mentora', icone: 'video', feita: false },
-  { nome: '1 ano de casa', icone: 'calendario', feita: false },
+  { nome: 'Primeiro link', icone: 'link' },
+  { nome: 'Comentarista', icone: 'comentario' },
+  { nome: '10 conversas', icone: 'atividade' },
+  { nome: 'Top 10 da semana', icone: 'placar' },
+  { nome: '100 curtidas', icone: 'coracao' },
+  { nome: 'Pódio', icone: 'coroa' },
+  { nome: '50 posts', icone: 'grade' },
+  { nome: 'Mentora', icone: 'video' },
+  { nome: '1 ano de casa', icone: 'calendario' },
 ];
 
 export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Go', 'PostgreSQL', 'Docker', 'Flutter', 'Kotlin', 'AWS'];
@@ -184,9 +233,9 @@ export const NOTIFICACOES = [
   { id: 'n2', tipo: 'comentario', quem: 'caiomendes', texto: 'comentou no seu post “Filas no Node sem dor de cabeça”', quando: 'há 20 min', grupo: 'Hoje', lida: false, para: '/p/filas-sem-dor' },
   { id: 'n3', tipo: 'placar', quem: null, texto: 'Você subiu 2 posições e está em 3º no Placar da semana', quando: 'há 2 h', grupo: 'Hoje', lida: false, para: '/placar' },
   { id: 'n4', tipo: 'curtida', quem: 'dudaalves', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: 'há 3 h', grupo: 'Hoje', lida: true, para: '/p/filas-sem-dor' },
-  { id: 'n5', tipo: 'pontos', quem: null, texto: 'Você ganhou +28 pts com curtidas e comentários', quando: 'ontem, 21:40', grupo: 'Ontem', lida: true, para: '/carteira' },
+  { id: 'n5', tipo: 'pontos', quem: null, texto: `Você ganhou +${EXTRATO[1].total} pts com curtidas e comentários`, quando: 'ontem, 21:40', grupo: 'Ontem', lida: true, para: '/carteira' },
   { id: 'n6', tipo: 'premio', quem: null, texto: 'Prêmio liberado: o Kit de adesivos já cabe no seu saldo', quando: 'ontem, 18:02', grupo: 'Ontem', lida: true, para: '/premios' },
-  { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Filas no Node sem dor de cabeça”', quando: `${diaCurto(2).split(',')[0]}, 10:15`, grupo: 'Antes', lida: true, para: '/p/filas-sem-dor' },
+  { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Como revisar PR sem travar o time”', quando: `${diaCurto(2).split(',')[0]}, 10:15`, grupo: 'Antes', lida: true, para: '/p/revisar-pr' },
 ];
 
 // Regras do jogo: fonte única dos valores de pontos, limites, cooldown, Top geral e prazos de reset.
@@ -272,8 +321,41 @@ for (const tipo of ['engajador', 'criador']) {
   RANKING.semana[tipo].forEach((u, i) => {
     if (u === 'eu') {
       if (tipo === 'engajador') EU.lugar = i + 1;
+      else EU.criador = { lugar: i + 1, pts: PONTOS_SEMANA.criador.eu };
     } else if (PESSOAS[u]) PESSOAS[u][tipo].lugar = i + 1;
   });
+}
+EU.engajador = { lugar: EU.lugar, pts: EU.semana };
+
+// Pontos totais da Ana = saldo + o que já resgatou (o Perfil, a Carteira e os Prêmios contam a mesma história).
+EU.pontosTotais = EU.saldo + RESGATES.reduce((s, r) => s + r.pts, 0);
+EU.pontos = EU.pontosTotais;
+// Top geral: ordem dos pontos totais de todo mundo (o Placar "Top geral", o Perfil e o Detalhe usam o mesmo número).
+export const RANKING_GERAL = [...Object.keys(PESSOAS), 'eu'].sort((a, b) => (b === 'eu' ? EU.pontos : PESSOAS[b].pontos) - (a === 'eu' ? EU.pontos : PESSOAS[a].pontos));
+RANKING_GERAL.forEach((u, i) => {
+  if (u === 'eu') EU.topGeral = i + 1;
+  else PESSOAS[u].topGeral = i + 1;
+});
+
+// Conquistas de cada pessoa saem dos próprios números (nada marcado à mão):
+// pódio = 1º a 3º no Engajador ou no Criador; sem post não há conquista de post nem lugar de criador.
+const CURTIDAS_SEMANA = (u) => ACOES_SEMANA[u === EU.usuario ? 'eu' : u]?.[0] ?? 0;
+const COMENTARIOS_SEMANA = (u) => ACOES_SEMANA[u === EU.usuario ? 'eu' : u]?.[1] ?? 0;
+export function conquistasDe(p, semPosts = false) {
+  const posts = semPosts ? 0 : p.posts;
+  const lugares = [p.engajador?.lugar, semPosts ? null : p.criador?.lugar].filter(Boolean);
+  const regra = {
+    link: posts >= 1,
+    comentario: COMENTARIOS_SEMANA(p.usuario) >= 1,
+    atividade: COMENTARIOS_SEMANA(p.usuario) >= 10,
+    placar: lugares.some((l) => l <= 10),
+    coracao: CURTIDAS_SEMANA(p.usuario) >= 100,
+    coroa: lugares.some((l) => l <= 3),
+    grade: posts >= 50,
+    video: false,
+    calendario: false,
+  };
+  return CONQUISTAS.map((c) => ({ ...c, feita: regra[c.icone] ?? false }));
 }
 
 // Top da semana (Feed e Login): as pessoas e você, em ordem de pontos.
@@ -306,13 +388,19 @@ export function frasePlacar(lista) {
 
 // Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
 // contada do mesmo AGORA dos exemplos. Texto que não dá para ler vai para o fim da lista.
-export function idadeMin(quando) {
+// Post de outro dia pode trazer a hora ("21:40"): a idade conta daquele horário, para a lista não mostrar
+// todos os dias anteriores com a mesma hora do AGORA.
+export function idadeMin(quando, hora) {
   const t = String(quando).toLowerCase();
   if (t === 'agora') return 0;
-  if (t === 'ontem') return 24 * 60;
-  const m = t.match(/há ([0-9]+) (min|h|dia|dias|semana|semanas)\b/);
+  const m = t === 'ontem' ? ['', '1', 'dia'] : t.match(/há ([0-9]+) (min|h|dia|dias|semana|semanas)\b/);
   if (!m) return Number.MAX_SAFE_INTEGER;
-  return { min: 1, h: 60, dia: 1440, dias: 1440, semana: 10080, semanas: 10080 }[m[2]] * Number(m[1]);
+  const minutos = { min: 1, h: 60, dia: 1440, dias: 1440, semana: 10080, semanas: 10080 }[m[2]] * Number(m[1]);
+  if (!hora || minutos < 1440) return minutos;
+  const [h, mi] = hora.split(':').map(Number);
+  const dia = new Date(AGORA.getTime() - minutos * 60000);
+  dia.setHours(h, mi, 0, 0);
+  return (AGORA - dia) / 60000; // sem arredondar: o horário do post volta exato ("11:40", não "11:39")
 }
 
 const NOMES_DIA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -320,8 +408,8 @@ const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho'
 const doisDigitos = (n) => String(n).padStart(2, '0');
 
 // Dia do post para o grupo da lista: "Hoje · domingo, 6 de dezembro", "Ontem · sábado, 5 de dezembro" ou "Quinta-feira, 3 de dezembro".
-export function diaDoPost(quando) {
-  const momento = new Date(AGORA.getTime() - idadeMin(quando) * 60000);
+export function diaDoPost(quando, horaDoPost) {
+  const momento = new Date(AGORA.getTime() - idadeMin(quando, horaDoPost) * 60000);
   const dia = new Date(momento.getFullYear(), momento.getMonth(), momento.getDate());
   const hoje = new Date(AGORA.getFullYear(), AGORA.getMonth(), AGORA.getDate());
   const atras = Math.round((hoje - dia) / 86400000);
@@ -336,7 +424,7 @@ export function diaDoPost(quando) {
 export function agruparPorDia(posts) {
   const grupos = [];
   for (const p of posts) {
-    const d = diaDoPost(p.quando);
+    const d = diaDoPost(p.quando, p.hora);
     const ultimo = grupos[grupos.length - 1];
     if (ultimo && ultimo.chave === d.chave) ultimo.posts.push(p);
     else grupos.push({ ...d, posts: [p] });

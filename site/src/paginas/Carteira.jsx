@@ -18,7 +18,11 @@ export default function Carteira() {
   const { saldo, hoje, limites } = useNumerosConta();
   const { fase, tentar } = useEstadoTela();
   const [filtro, setFiltro] = useState('tudo');
-  const dias = fase === 'vazio' ? [] : EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length);
+  // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
+  const dias = fase === 'vazio' ? [] : EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length).map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) }));
+  // limites de hoje com os posts: a soma do card é o mesmo "+N hoje" do saldo
+  const ptsHoje = limites.curtidas * REGRAS.pontos.curtir + limites.comentarios * REGRAS.pontos.comentar + limites.posts * REGRAS.pontos.postar;
+  const ptsMax = limites.curtidasMax * REGRAS.pontos.curtir + limites.comentariosMax * REGRAS.pontos.comentar + limites.postsMax * REGRAS.pontos.postar;
 
   return (
     <PaginaLista titulo="Carteira de pontos"
@@ -33,7 +37,7 @@ export default function Carteira() {
               <h2 className="rotulo" id="limites">
                 Limites de hoje
               </h2>
-              <span className="rotulo rotulo--neutro">+{formatar(limites.curtidas * REGRAS.pontos.curtir + limites.comentarios * REGRAS.pontos.comentar)} de +{comPts(limites.curtidasMax * REGRAS.pontos.curtir + limites.comentariosMax * REGRAS.pontos.comentar)}</span>
+              <span className="rotulo rotulo--neutro">+{formatar(ptsHoje)} de +{comPts(ptsMax)}</span>
             </div>
             <div className="pilha pilha--p">
               <div className="linha entre">
@@ -58,6 +62,18 @@ export default function Carteira() {
               </div>
               <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários hoje" />
               <span className="legenda">+{REGRAS.pontos.comentar} cada · ainda dá para ganhar +{comPts((limites.comentariosMax - limites.comentarios) * REGRAS.pontos.comentar)} hoje</span>
+            </div>
+            <div className="pilha pilha--p">
+              <div className="linha entre">
+                <span className="linha linha--p pessoa__nome">
+                  <Icone nome="link" /> Posts hoje
+                </span>
+                <span className="mono">
+                  {limites.posts}/{limites.postsMax}
+                </span>
+              </div>
+              <Progresso valor={limites.posts} max={limites.postsMax} rotulo="Posts hoje" />
+              <span className="legenda">+{REGRAS.pontos.postar} cada · ainda dá para ganhar +{comPts((limites.postsMax - limites.posts) * REGRAS.pontos.postar)} hoje</span>
             </div>
           </section>
           <ComoGanhar>

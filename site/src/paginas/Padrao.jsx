@@ -110,6 +110,8 @@ const REGRAS = [
   'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o sino nunca gera aviso.',
   'Notificações: no desktop o sino abre um painel e fica no estado aberto (fundo azul-100, borda azul, aria-expanded=true); no celular leva à tela /notificacoes com Voltar. Grupo sem item nunca mostra título. Notificação do sistema usa o ícone do tipo na cor do tipo, sem selinho. Não lida = fundo azul claro, texto forte e ponto azul. O ponto vermelho do sino some quando tudo está lido.',
   'Endereço de link (link original, linha do link no Conferir): uma linha com reticências; o endereço inteiro fica no title e no botão "Abrir no ...".',
+  'Números da mesma pessoa contam uma história só (dados.js): o "+N hoje" do saldo é a soma do extrato de hoje e dos limites (curtidas, comentários e posts); o total de cada dia do extrato é a soma do que está listado (também com filtro); pontos totais = saldo + resgates; Top geral = ordem dos pontos totais; conquistas e atividade do perfil saem dos números da pessoa (Pódio só do 1º ao 3º); post com comentários sempre lista os mais recentes; nenhum horário depois do "agora" dos dados.',
+  'Estados de todo botão: normal, hover, pressionado (o primário escurece e baixa a sombra; contorno, ícone e chip ganham fundo), foco (anel) e desativado (não reage a hover nem a clique). Limites de hoje com o mesmo nome, ordem (curtidas, comentários) e formato (1/20) na Carteira e no Detalhe.',
   'Só tema claro, por enquanto. Marca e pulso como assinatura: regra na seção 0.',
 ];
 
@@ -138,13 +140,14 @@ const GRADE = [
   ['Largura máxima', '1312 px de conteúdo (o .conteiner).'],
   ['Margens laterais', '16 px no celular · 32 px a partir de 768 · 64 px a partir de 1280.'],
   ['Distância entre blocos', '24 px no celular · 32 px a partir de 768 (título, aviso, filtros, grade).'],
-  ['Colunas (Lista e Conteúdo)', 'Principal + lateral de 360 px a partir de 1080, com a lateral SEMPRE à direita (sem opção de lado); 24 px entre colunas no celular e 32 px no desktop; 24 px entre cards de uma coluna.'],
+  ['Colunas (Lista e Conteúdo)', 'Principal + lateral de 360 px a partir de 1280, com a lateral SEMPRE à direita (sem opção de lado); 24 px entre colunas no celular e 32 px no desktop; 24 px entre cards de uma coluna.'],
   ['Colunas (Passos)', 'Voltar e título em cima, na largura toda; embaixo, o bloco do formulário e a prévia em duas metades iguais a partir de 1080, 32 px entre elas.'],
   ['Barra de passos', 'Sempre o primeiro item do bloco do formulário, o mesmo componente (BarraPassos) no Postar link e no Cadastro. Uma saída só no fluxo: o Voltar do modelo; dentro do formulário, só "Passo anterior". Abaixo de 480 px, só o passo atual mostra o nome, com "Passo N de T" em cima; os outros ficam só com o número (o nome continua para leitor de tela). A partir de 480 px, a barra completa com os nomes; o Cadastro usa sempre a compacta (BarraPassos compacta), porque três nomes não cabem no card de 456 px. Textos de apoio não dizem "ao lado": no celular a prévia vem embaixo.'],
   ['Coluna estreita', '720 px no centro (Notificações e página não encontrada).'],
   ['Título e ação principal', 'Título sempre no topo à esquerda; a ação principal da tela fica à direita no desktop, alinhada ao TOPO do bloco do título (o rótulo, ou o título quando não há rótulo), e embaixo do subtítulo no celular.'],
   ['"Voltar"', 'Botão de texto sem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
-  ['Celular', 'Uma coluna; a coluna lateral vem SEMPRE depois do conteúdo principal.'],
+  ['De 768 a 1279 (P7)', 'A lateral desce para depois do principal e os cards dela ficam 2 por linha, na mesma ordem e com o mesmo conteúdo (24 px entre eles); card sozinho na última linha ocupa a largura toda.'],
+  ['Celular', 'Uma coluna (abaixo de 768, 1 card por linha); a coluna lateral vem SEMPRE depois do conteúdo principal.'],
 ];
 const MODELOS = [
   { id: 'entrada', nome: 'a) Entrada', comp: '<PaginaEntrada>', uso: 'Login e Cadastro', esquema: ['painel', 'cartao', 'texto'] },
@@ -156,7 +159,7 @@ const TELAS_MODELO = [
   ['Login', 'Entrada', 'Passou a usar <PaginaEntrada>; arranjo igual (marca à esquerda, cartão no meio, texto à direita).'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do cartão, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no cartão. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
   ['Feed', 'Lista com coluna lateral', 'Layout 1 · Lista densa (Penpot "Feed - 5 layouts v2"): cabeçalho padrão com "Postar link" alinhado ao topo; filtros e ordem na largura da coluna principal; uma folha só com divisórias, agrupada por dia; "Mais comentados hoje" na lateral à direita, só a partir de 1080 (abaixo disso repetiria posts da lista). Saiu a faixa azul e o cartão de pontos.'],
-  ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; "A semana zera em" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º) e uma lista só do 4º em diante no principal, sem repetir o top 3 (saiu "Quem está perto de você"; a sua linha é o destaque azul na lista); selo de variação com largura fixa de 40 px, avatares alinhados; "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; a contagem na lateral; 32 px entre colunas.'],
+  ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; "A semana zera em" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º) e uma lista só do 4º em diante no principal, sem repetir o top 3 (saiu "Quem está perto de você"; a sua linha é o destaque azul na lista); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; a contagem na lateral; 32 px entre colunas.'],
   ['Prêmios', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; carteira na coluna lateral à DIREITA no desktop (decisão da Gabriela: lateral sempre à direita; antes à esquerda); no celular o catálogo vem primeiro e a carteira depois, com "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); resumo do saldo na largura toda antes da grade; extrato no principal; 32 px entre colunas.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal, resumo das mudanças na lateral; confirmação fora da grade; 32 px entre colunas.'],
@@ -173,7 +176,7 @@ const AJUSTES = [
   ['Login', 'Usa a Marca A (Engaja branco + Dev. azul suave, sem brilho, sem estrelas); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
   ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E". Barra de passos sempre compacta ("Passo N de 3").'],
   ['Feed', 'Lista densa (decisão 1): uma folha só com divisórias, agrupada por dia; ações quietas à direita com contadores de largura fixa (coração e balão na mesma coluna). "Postar link" é o primário do topo só a partir de 1080 (abaixo, a barra de baixo tem Postar). Vazio: um só "Postar link", sem a lateral e sem a contagem de posts no subtítulo; erro: o subtítulo não repete a mensagem.'],
-  ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Seus limites; posts e posição no placar de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
+  ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Continuar/Publicar = primário. As redes aceitas ficam só na ajuda do campo; o +10 só no card Você ganha e no Publicar; o limite só no card Limite de hoje. No limite ou na espera, a prévia vazia diz quando dá para colar de novo.'],
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
   ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: dentro do pódio no desktop, fora e em largura total no celular. "Zera em 9h 32min" só no celular; no desktop o card "A semana zera em" com "Hoje, domingo · zera à meia-noite (Brasília)" e "Top geral não zera.". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Sem pódio (vazio, erro), a lateral fica só com a contagem, que no celular vem abaixo do principal. Pontos lidos de uma fonte única de dados.'],
@@ -381,7 +384,7 @@ export default function Padrao() {
         </div>
         <div className="ds-estados-botao" role="table" aria-label="Estados dos botões">
           <div className="ds-estados-botao__linha" role="row">
-            {['Normal', 'Hover', 'Desabilitado', 'Carregando'].map((c) => (
+            {['Normal', 'Hover', 'Pressionado', 'Desabilitado', 'Carregando'].map((c) => (
               <span key={c} role="columnheader" className="legenda">
                 {c}
               </span>
@@ -401,6 +404,9 @@ export default function Padrao() {
                 <Botao tipo={tipo} classe="btn--mostra-hover" tabIndex={-1} {...extra}>{nome}</Botao>
               </span>
               <span role="cell">
+                <Botao tipo={tipo} classe="btn--mostra-ativo" tabIndex={-1} {...extra}>{nome}</Botao>
+              </span>
+              <span role="cell">
                 <Botao tipo={tipo} icone={tipo === 'texto' ? undefined : 'cadeado'} disabled>
                   {tipo === 'primario' || tipo === 'secundario' ? 'Faltam 220' : nome}
                 </Botao>
@@ -413,6 +419,7 @@ export default function Padrao() {
           <div className="ds-estados-botao__linha" role="row">
             <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link" /></span>
             <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link (hover)" className="btn btn--icone btn--mostra-hover" tabIndex={-1} /></span>
+            <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link (pressionado)" className="btn btn--icone btn--mostra-ativo" tabIndex={-1} /></span>
             <span role="cell"><BotaoIcone icone="compartilhar" rotulo="Copiar link (desabilitado)" disabled /></span>
             <span role="cell">
               <button type="button" className="btn btn--icone" aria-label="Copiando link" aria-busy="true">

@@ -39,7 +39,7 @@ function MaisComentados({ carregando }) {
       </section>
     );
   }
-  const hoje = POSTS.filter((p) => diaDoPost(p.quando).hoje)
+  const hoje = POSTS.filter((p) => diaDoPost(p.quando, p.hora).hoje)
     .map((p) => ({ p, n: totais[p.id]?.comentarios ?? p.comentarios }))
     .sort((a, b) => b.n - a.n)
     .slice(0, 3);
@@ -135,7 +135,7 @@ export default function Feed() {
     const base = POSTS.filter((p) => filtro === 'todas' || p.plataforma === filtro);
     return ordem === 'engajados'
       ? [...base].sort((a, b) => b.curtidas * REGRAS.pontos.curtir + b.comentarios * REGRAS.pontos.comentar - (a.curtidas * REGRAS.pontos.curtir + a.comentarios * REGRAS.pontos.comentar))
-      : [...base].sort((a, b) => idadeMin(a.quando) - idadeMin(b.quando));
+      : [...base].sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora));
   }, [filtro, ordem]);
   const mostrar = fase === 'vazio' ? [] : lista;
   const redes = new Set(POSTS.map((p) => p.plataforma)).size;
@@ -234,7 +234,7 @@ export default function Feed() {
               <ul className="lista-feed__posts">
                 {g.posts.map((p) => (
                   <li key={p.id}>
-                    <LinhaPost post={p} hora={ordem === 'recentes' ? diaDoPost(p.quando).hora : undefined} espera={p.id === idEspera ? 10 : undefined} />
+                    <LinhaPost post={p} hora={ordem === 'recentes' ? diaDoPost(p.quando, p.hora).hora : undefined} espera={p.id === idEspera ? 10 : undefined} />
                   </li>
                 ))}
               </ul>
