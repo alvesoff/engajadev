@@ -412,3 +412,44 @@ export function LimitesHoje() {
 function totaisVisiveis(t, post, semComentarios) {
   return semComentarios ? { ...t, comentarios: Math.max(0, t.comentarios - (post.comentarios || 0)) } : t;
 }
+
+// Link colado no Postar e no Cadastro: devolve a rede reconhecida (só post público das 4 redes) ou null.
+export function reconhecerLink(texto) {
+  const t = (texto || '').trim().toLowerCase();
+  if (!/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}\/\S+/.test(t)) return null;
+  const host = t.replace(/^https?:\/\//, '').replace(/^www\./, '');
+  if (host.startsWith('linkedin.com/')) return { id: 'linkedin', ...PLATAFORMAS.linkedin };
+  if (host.startsWith('instagram.com/')) return { id: 'instagram', ...PLATAFORMAS.instagram };
+  if (host.startsWith('dev.to/')) return { id: 'devto', ...PLATAFORMAS.devto };
+  if (host.startsWith('x.com/') || host.startsWith('twitter.com/')) return { id: 'x', ...PLATAFORMAS.x };
+  return null;
+}
+
+// Prévia do post no feed (Postar link e Cadastro etapa 3): carregando, vazio ou a própria linha do feed sem nada clicável.
+export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
+  if (carregando) {
+    return (
+      <div className="card previa" role="status">
+        <span className="sr-only">Carregando a prévia…</span>
+        <div className="pilha" aria-hidden="true">
+          <div className="linha">
+            <span className="esqueleto avatar" />
+            <div className="esqueleto esqueleto--linha cresce" />
+          </div>
+          <div className="esqueleto esqueleto--titulo" />
+          <div className="esqueleto esqueleto--linha" />
+        </div>
+      </div>
+    );
+  }
+  if (!rede) {
+    return <Vazio icone="olho" titulo="O card aparece aqui" texto={textoVazio} />;
+  }
+  // A prévia é a própria linha do feed (Layout 1 · Lista densa), sem nada clicável.
+  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || 'A descrição curta aparece aqui.' };
+  return (
+    <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
+      <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
+    </div>
+  );
+}

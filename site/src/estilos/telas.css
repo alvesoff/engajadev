@@ -16,7 +16,6 @@
 .esconde-celular { display: none; }
 @media (--bp-tablet) { .esconde-celular { display: inline; } .mostra-celular { display: none; } }
 @media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
-.card--dica { background: var(--fundo-dica); border-color: var(--borda-dica); }
 .marca__quadro { fill: var(--azul-200); stroke: var(--azul-700); stroke-width: 2; }
 .marca__pulso { fill: none; stroke: var(--azul-950); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -322,6 +321,16 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-tablet) { .ds-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (--bp-desktop) { .ds-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* blocos largos (prévia do post, pontos do post): 1 por linha abaixo de 1080 (como no Postar e no Detalhe), 2 por linha a partir dele */
+@media (--bp-tablet) { .ds-grade--duas { grid-template-columns: minmax(0, 1fr); } }
+@media (--bp-desktop) { .ds-grade--duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ds-placar-mini { max-width: var(--largura-lateral); } /* a largura da coluna azul da Login */
+@media (--bp-celular) { /* no celular a /padrao usa o respiro menor da coluna azul estreita (1080 a 1279) para o nome caber */
+  .ds-placar-mini .placar-mini { padding: var(--e-4) var(--e-3); }
+  .ds-placar-mini .placar-mini__lista li { gap: var(--e-1); padding-inline: var(--e-2); }
+  .ds-placar-mini .placar-mini__lista .indice-lista { margin-right: var(--e-2); }
+}
+.ds-como-ganhar { max-width: var(--largura-lateral); } /* o card da Carteira, na largura da lateral */
 .ds-raio, .ds-sombra { width: var(--e-16); height: var(--e-16); background: var(--superficie-2); border: var(--linha) solid var(--borda-campo); }
 .ds-sombra { background: var(--branco); border-color: var(--borda); border-radius: var(--r-botao); }
 .campo--demo-foco .campo__caixa { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
@@ -468,7 +477,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
 .ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
 .ds-tabela__linha--3 { align-items: start; }
-.ds-tabela__linha.ds-tabela__linha--valor { grid-template-columns: var(--largura-valor-regra) minmax(0, 1fr); align-items: baseline; } /* tabela de pontos: o valor (+1) colado no nome da ação, em toda largura */
 @media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }
 
 /* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */

@@ -7,7 +7,7 @@ import { Botao, Campo } from '../componentes/ui.jsx';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function ChamadaEntrada() {
+function ChamadaEntrada() {
   const itens = ['Um feed com os posts da comunidade', 'Pontos a cada curtida e comentário', 'Placar semanal, toda segunda'];
   return (
     <div className="pilha pilha--g">
