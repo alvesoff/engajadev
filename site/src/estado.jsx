@@ -8,11 +8,11 @@ const Contexto = createContext(null);
 // Rede simulada, para ver os estados de envio no site de demonstração:
 // ?rede=lenta = cada envio demora REDE_LENTA ms (e diz que está demorando depois de DEMORA ms);
 // ?rede=falha = o 1º envio de cada ação falha e o 2º ("Tentar de novo") passa. Sem o parâmetro, tudo é na hora.
-export const REDE_LENTA = 4000;
+const REDE_LENTA = 4000;
 export const REDE_NORMAL = 900;
-export const DEMORA = 1500;
+const DEMORA = 1500;
 const jaFalhou = new Set();
-export const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
+const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
 // null = sem espera (aplica na hora); senão uma promessa que resolve (enviou) ou rejeita (falhou)
 export function esperaRede(chave) {
   const modo = modoRede();

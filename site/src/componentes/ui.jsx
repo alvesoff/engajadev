@@ -236,7 +236,7 @@ export function AcaoComentar({ total, onClick, quieta = false }) {
 /* ---------- Escolhas: chips, segmentado, abas ---------- */
 // Fileira que rola para o lado: marca data-esmaece="inicio", "fim" ou "inicio fim" conforme há conteúdo escondido
 // de cada lado (a borda esmaece no CSS). Sem rolagem, nada muda.
-export function useEsmaecer() {
+function useEsmaecer() {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -589,7 +589,7 @@ export function Modal({ titulo, onFechar, children }) {
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
 /* ---------- Como ganhar pontos (só na Carteira) ---------- */
 const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', postar: 'icone-quadro--ciano', bonus: 'icone-quadro--ciano' };
-export const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
+const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
 
 export function ComoGanhar({ children }) {
   const id = useId();

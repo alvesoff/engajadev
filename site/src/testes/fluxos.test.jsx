@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
+import { RANKING, PONTOS_SEMANA, EU, pessoa, frasePlacar } from '../dados.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -1236,6 +1237,18 @@ describe('Decisões da Gabriela (lote 16)', () => {
     expect(abaixo.textContent).toMatch(/^Sua posição/);
     expect(abaixo.nextElementSibling.classList.contains('placar-lista')).toBe(true);
     expect(container.querySelector('.modelo__lateral [aria-labelledby="sua-posicao"]').classList.contains('oculto-ate-largo')).toBe(true);
+  });
+
+  it('Placar: a frase de "Sua posição" é a de frasePlacar (a que o teste das regras confere), nas duas abas da semana', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByRole('region', { name: /pódio/i }, ESPERA);
+    for (const tipo of ['engajador', 'criador']) {
+      if (tipo === 'criador') fireEvent.click(screen.getAllByRole('button', { name: /Criador/ })[0]);
+      const lista = RANKING.semana[tipo].map((u) => ({ p: u === 'eu' ? { ...EU, eu: true, nome: 'Você' } : pessoa(u), pts: PONTOS_SEMANA[tipo][u] }));
+      const frase = frasePlacar(lista);
+      const card = container.querySelector('[aria-labelledby="sua-posicao"]');
+      expect(card.querySelector('.separador .pessoa__nome').textContent).toBe(frase.texto);
+    }
   });
 
   it('Login: a prévia do placar mostra 3 pessoas, sem "Você"', () => {
