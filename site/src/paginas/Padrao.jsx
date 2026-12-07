@@ -116,7 +116,7 @@ const REGRAS = [
   'Estados de todo botão: normal, hover, pressionado (o primário escurece e baixa a sombra; contorno, ícone e chip ganham fundo), foco (anel) e desativado (não reage a hover nem a clique). Limites de hoje com o mesmo nome, ordem (curtidas, comentários) e formato (1/20) na Carteira e no Detalhe.',
   'Envio pela rede (comentar, curtir, publicar, resgatar): enquanto envia, o botão mostra o giro e "Enviando", "Publicando" ou "Confirmando" e o campo fica só de leitura; passou de 1,5 s, um aviso amarelo diz que a conexão está lenta. Se falha, uma frase vermelha diz o que houve e que nada se perdeu (o texto continua no campo; nenhum ponto saiu do saldo) e o botão vira "Tentar de novo". A curtida muda na hora e, se falha, volta como estava, com um aviso que tem "Tentar de novo". Para ver: ?rede=lenta ou ?rede=falha em qualquer tela.',
   'Celular com teclado aberto: a barra de baixo sai enquanto um campo de texto está focado, a página encolhe com o teclado (interactive-widget) e o campo focado rola com folga do topo e da barra; a folha do post sobe junto com o teclado. A folha fecha ao arrastar o puxador ou a cabeça para baixo (um quarto da altura ou um puxão rápido); menos que isso, volta ao lugar. Fechar e Esc continuam.',
-  'Esta página é o catálogo inteiro: todo componente que uma tela usa aparece aqui com os estados que as telas usam (num exemplo, dentro de um exemplo, na tabela da moldura ou no esquema dos modelos), e nada aparece aqui sem uso numa tela. Componente usado por mais de uma tela mora em src/componentes. O teste padrao-cobertura falha se uma tela usar componente ou variante que não está aqui.',
+  'Esta página é o catálogo inteiro: todo componente que uma tela usa aparece aqui com os estados que as telas usam (num exemplo, dentro de um exemplo, na tabela da moldura ou no esquema dos modelos), e nada aparece aqui sem uso numa tela. Componente usado por mais de uma tela mora em src/componentes. O teste padrao-cobertura falha se uma tela usar componente ou variante que não está aqui. Também não sobra estilo: token de tokens.css ou classe CSS que nenhuma tela usa sai (só a /padrao usar não basta, fora as classes ds-* dela mesma); a auditoria npm run sobras falha se achar algum.',
   'Só tema claro, por enquanto. Marca e pulso como assinatura: regra na seção 0.',
 ];
 
@@ -319,13 +319,13 @@ export default function Padrao() {
             <div key={cls} className="ds-tabela__linha" role="row">
               <div role="cell" className="pilha pilha--p">
                 <span className="pessoa__nome">{nome}</span>
-                <code className="ds-codigo">.{cls === 'entrada' ? 'frase-entrada' : cls}</code>
+                <code className="ds-codigo">{cls === 'corpo' ? 'texto sem classe (body)' : `.${cls === 'entrada' ? 'frase-entrada' : cls}`}</code>
                 <span className="legenda">
                   <Valor token={`--t-${cls}`} /> · peso <Valor token={`--p-${cls}`} /> · linha <Valor token={`--a-${cls}`} />
                 </span>
               </div>
               <div role="cell" className="pilha pilha--p">
-                <p className={cls === 'entrada' ? 'frase-entrada' : cls}>{ex}</p>
+                <p className={cls === 'corpo' ? undefined : cls === 'entrada' ? 'frase-entrada' : cls}>{ex}</p>
                 <p className="legenda">{uso}</p>
               </div>
             </div>

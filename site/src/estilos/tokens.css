@@ -61,7 +61,6 @@
   --topo-fundo: rgba(255, 255, 255, .95);    /* menu do topo */
   --vidro: rgba(255, 255, 255, .08);         /* selos sobre azul */
   --vidro-borda: rgba(227, 236, 250, .45);
-  --vidro-trilho: rgba(227, 236, 250, .2);   /* barra de progresso sobre azul */
   --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
   --brilho-marca: 0 0 40px rgba(156, 192, 245, .35);
@@ -92,7 +91,6 @@
   --t-marca-compacta: 36px; /* Marca A no celular: menor e centralizada no topo da Login */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
   --ls-titulo: -0.03em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
-  --ls-mono: .08em; /* só em número mono; rótulo de texto não tem espaçamento extra */
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
