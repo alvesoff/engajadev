@@ -4,8 +4,6 @@
 
 /* --- Utilitários --- */
 .pilha--junta { gap: 0; }
-.alinha-fim { align-self: flex-end; }
-.alinha-centro { align-self: center; }
 .alinha-fim-texto { text-align: right; align-items: flex-end; }
 .linha-ranking__pts { white-space: nowrap; } /* "296 pts" numa linha só */
 .centro { text-align: center; }
@@ -14,7 +12,7 @@
 .erro-texto { color: var(--erro); font-weight: var(--p-semi); }
 .grupo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .esconde-celular { display: none; }
-@media (--bp-tablet) { .esconde-celular { display: inline; } .mostra-celular { display: none; } }
+@media (--bp-tablet) { .esconde-celular { display: inline; } }
 @media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
 .marca__quadro { fill: var(--azul-200); stroke: var(--azul-700); stroke-width: 2; }
 .marca__pulso { fill: none; stroke: var(--azul-950); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -106,7 +104,6 @@
 .trilha__passo--feita .trilha__numero { background: var(--ciano-400); border-color: var(--ciano-400); color: var(--azul-950); }
 .trilha .subtitulo { color: var(--branco); }
 .trilha .legenda { color: var(--azul-100); }
-.previa-mini { display: flex; flex-direction: column; gap: var(--e-2); }
 
 /* --- Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot) --- */
 /* Barra de filtros comum (Feed e Prêmios) */
@@ -174,7 +171,6 @@
 .mais-comentados__link { display: block; padding-block: calc((var(--toque) - 1lh) / 2); margin-block: calc((var(--toque) - 1lh) / -2); font-weight: var(--p-semi); line-height: var(--a-subtitulo); color: var(--texto); text-decoration: none; }
 .mais-comentados__link:hover { text-decoration: underline; }
 .mais-comentados .legenda { color: var(--texto-3); }
-.topo-semana__falta { margin: var(--e-4) 0 var(--e-2); }
 
 /* --- Detalhe do post --- */
 .link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
@@ -235,7 +231,6 @@
 .icone-quadro { width: var(--av); height: var(--av); border-radius: var(--r-botao); display: grid; place-items: center; flex: none; background: var(--azul-100); color: var(--azul-700); }
 .icone-quadro--ciano { background: var(--sucesso-fundo); color: var(--ciano-700); }
 .icone-quadro--curtir { background: var(--erro-fundo); color: var(--curtir); }
-.icone-quadro--g { width: var(--av-g); height: var(--av-g); }
 .lista-posicoes li, .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .conquista--bloqueada .icone-quadro { background: var(--superficie-2); color: var(--texto-3); }
 .item-post { display: flex; flex-direction: column; gap: var(--e-4); }

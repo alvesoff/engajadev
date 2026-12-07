@@ -15,14 +15,18 @@ Outra porta: `SITE_PORT=5420 npm run dev`.
 ## Verificar
 
 ```bash
-npm run verificar  # valores soltos fora dos tokens + testes dos fluxos + build
+npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 ```
 
 | Comando | O que faz |
 | --- | --- |
 | `npm run tokens` | Procura cor (hex, rgb) ou tamanho (px, rem, em) fora de `src/estilos/tokens.css` |
+| `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta) |
 | `npm test` | Testes dos fluxos principais (login, cadastro, feed, gaveta, postar, resgate, menu) |
 | `npm run build` | Gera `site/dist` |
+| `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
+| `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
+| `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
 
 ## Telas
 

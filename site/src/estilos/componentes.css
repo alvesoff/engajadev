@@ -23,7 +23,6 @@
 .subtitulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); letter-spacing: var(--ls-leve); color: var(--texto); }
 .frase-entrada, .titulo, h1 { text-wrap: balance; } /* título de destaque: linhas equilibradas, sem palavra curta sozinha ("de") */
 .subtitulo, .apoio, .legenda, p { text-wrap: pretty; } /* texto e subtítulo: sem palavra órfã na última linha */
-.corpo { font-size: var(--t-corpo); font-weight: var(--p-corpo); line-height: var(--a-corpo); }
 .apoio { font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto-2); }
 .legenda { font-size: var(--t-legenda); font-weight: var(--p-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
 .rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--azul-700); } /* decisão 3 da Gabriela: Barlow 14 semibold, caixa normal */
@@ -71,7 +70,6 @@
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
-.btn--texto-claro { color: var(--azul-100); }
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }
 .btn--texto[disabled] { background: none; }
@@ -170,8 +168,6 @@
 /* --- Barra de progresso --- */
 .progresso { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); overflow: hidden; }
 .progresso__valor { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ciano-700), var(--azul-700)); }
-.progresso--claro { background: var(--vidro-trilho); }
-.progresso--claro .progresso__valor { background: var(--ciano-400); }
 
 /* --- Ação de pontos: curtir +1 e comentar +3 --- */
 .acao-pts { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-3); border: var(--linha) solid var(--borda); background: var(--branco); border-radius: var(--r-total); font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); text-decoration: none; }
@@ -318,7 +314,6 @@
 .progresso--suave .progresso__valor { background: var(--azul-300); }
 .btn--texto-sem-linha { text-decoration: none; }
 .btn--texto-sem-linha:hover { text-decoration: underline; }
-.selo--no-primario { background: var(--vidro-forte); color: var(--branco); }
 .campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }
 
 /* --- Gaveta larga (post sobre o feed) e folha do celular --- */
@@ -373,7 +368,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 
 /* Avatar "Você" sobre fundo azul (pódio, faixas e cards azuis): fundo branco e iniciais azuis, para o círculo não sumir.
    Mínimo de 3:1 entre o círculo e o fundo, conferido pela auditoria (npm run estouro). */
-.card--azul .avatar--voce, .faixa-azul .avatar--voce { background: var(--branco); color: var(--azul-700); }
+.card--azul .avatar--voce { background: var(--branco); color: var(--azul-700); }
 
 /* --- Estados de toque: hover, pressionado e desativado (revisão do lote 19) ---
    Pressionado (:active) em todo botão: o primário escurece e a sombra baixa; contorno e ícone ganham o fundo azul-claro.
