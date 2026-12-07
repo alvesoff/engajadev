@@ -136,12 +136,12 @@ describe('Feed e detalhe', () => {
 describe('Postar link', () => {
   it('reconhece o link e avança de Colar para Conferir e publicar', async () => {
     abrir('/postar');
-    const continuar = screen.getByRole('button', { name: /^continuar$/i });
+    const continuar = screen.getByRole('button', { name: /^conferir o post$/i });
     expect(continuar.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     expect(screen.getByText(/linkedin reconhecido/i)).toBeTruthy();
-    await screen.findByRole('button', { name: /^continuar$/i }, ESPERA);
-    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
     expect(screen.getByRole('heading', { level: 1, name: /confira e publique/i })).toBeTruthy();
   });
 
@@ -596,7 +596,7 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
   it('o Postar diz +10 por link e o limite de 5 uma vez só (no card do limite); quem já postou não vê o bônus', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/por link publicado/);
+    expect(container.textContent).toMatch(/por post publicado/);
     expect(container.textContent).not.toMatch(/até 5 por dia/);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/Bônus de/);
@@ -660,7 +660,7 @@ describe('Campos do post com um limite só', () => {
     const { REGRAS } = await import('../dados.js');
     const postar = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
-    fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i }, ESPERA));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA));
     fireEvent.change(screen.getByLabelText(/^título/i), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText(/^descrição curta/i), { target: { value: '' } });
     const noPostar = contadores(postar.container);
@@ -698,7 +698,7 @@ describe('Gaveta no celular mostra a descrição', () => {
 describe('Postar link em 2 passos (decisão 7)', () => {
   const colarLink = async () => {
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
-    return screen.findByRole('button', { name: /^continuar$/i }, ESPERA);
+    return screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA);
   };
 
   it('a barra tem 2 passos: Colar e Conferir e publicar', () => {
@@ -745,12 +745,12 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://exemplo.com/post' } });
     expect(screen.getByText(/não é de um post público/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^continuar$/i }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: /^conferir o post$/i }).disabled).toBe(true);
   });
 
   it('limite do dia: aviso e campo travado', () => {
     abrir('/postar?estado=limite');
-    expect(screen.getByText(/você já postou 5 links hoje/i)).toBeTruthy();
+    expect(screen.getByText(/você já postou os 5 links de hoje/i)).toBeTruthy();
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
   });
 
@@ -777,7 +777,7 @@ describe('Barra de passos com uma coluna por passo', () => {
 describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)', () => {
   it('no limite do dia, o aviso e o card "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
     const { container } = abrir('/postar?estado=limite');
-    expect(screen.getByText(/você já postou 5 links hoje/i)).toBeTruthy();
+    expect(screen.getByText(/você já postou os 5 links de hoje/i)).toBeTruthy();
     expect(screen.getByText('Você postou 5 de 5')).toBeTruthy();
     expect(container.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(5);
   });
@@ -786,7 +786,7 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
     abrir('/postar?estado=limite');
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
-    expect(screen.getByText(/o limite volta à meia-noite/i)).toBeTruthy();
+    expect(screen.getByText(/o limite zera à meia-noite/i)).toBeTruthy();
     expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
     cleanup();
     abrir('/postar?estado=cooldown');
@@ -1136,7 +1136,7 @@ describe('Acessibilidade (lote 13)', () => {
 
   it('aviso de publicar e de resgate é anunciado (role status)', async () => {
     const { container } = abrir('/postar?estado=limite');
-    await screen.findByText(/o limite volta à meia-noite/i, {}, ESPERA);
+    await screen.findByText(/o limite zera à meia-noite/i, {}, ESPERA);
     expect(container.querySelector('.alerta--aviso').getAttribute('role')).toBe('status');
   });
 
@@ -1279,13 +1279,13 @@ describe('Decisões da Gabriela (lote 16)', () => {
     expect(container.textContent).toMatch(/no 1º post da conta: \+10 do post e \+10 de bônus/);
     expect(screen.getByText('Você postou 0 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/Espera de/);
-    expect(container.textContent).not.toMatch(/por link publicado/);
+    expect(container.textContent).not.toMatch(/por post publicado/);
   });
 
   it('Postar: o bônus entra só no 1º post; depois dele, +10, 1 de 5 e nenhuma linha de bônus', async () => {
     const { container } = abrir('/postar?estado=primeiro');
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'linkedin.com/posts/ana/filas' } });
-    fireEvent.click(await screen.findByRole('button', { name: /^continuar$/i }, ESPERA));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA));
     fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
     await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
     expect(screen.getByText(/entraram na sua carteira\. Você postou 1 de 5 hoje\./)).toBeTruthy();
@@ -1293,7 +1293,7 @@ describe('Decisões da Gabriela (lote 16)', () => {
     fireEvent.click(screen.getByRole('button', { name: /postar outro/i }));
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
     expect(container.textContent).toMatch(/\+10pts/);
-    expect(container.textContent).toMatch(/por link publicado/);
+    expect(container.textContent).toMatch(/por post publicado/);
     expect(container.textContent).not.toMatch(/bônus/i);
   });
 

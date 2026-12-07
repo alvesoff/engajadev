@@ -8,7 +8,7 @@ import { Botao, Campo } from '../componentes/ui.jsx';
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function ChamadaEntrada() {
-  const itens = ['Um feed com os posts da comunidade', 'Pontos a cada curtida e comentário', 'Placar semanal, toda segunda'];
+  const itens = ['Um feed com os posts da comunidade', 'Pontos a cada curtida e comentário', 'Placar que zera toda segunda'];
   return (
     <div className="pilha pilha--g">
       <p className="rotulo">Comunidade AceleraDev</p>

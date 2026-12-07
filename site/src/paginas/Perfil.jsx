@@ -212,7 +212,7 @@ export default function Perfil() {
                 <Vazio
                   icone="link"
                   titulo={eu ? 'Você ainda não postou' : `${p.nome.split(' ')[0]} ainda não postou`}
-                  texto={eu ? `Seu 1º post vale +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` : 'Quando postar, os links aparecem aqui.'}
+                  texto={eu ? `Seu 1º post vale +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` : 'Quando postar, os posts aparecem aqui.'}
                   acao={eu && <Botao tipo="primario" icone="link" para="/postar">Postar link</Botao>}
                 />
               ))}

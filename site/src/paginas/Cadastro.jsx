@@ -11,7 +11,7 @@ import { useEstado, useEnvio } from '../estado.jsx';
 const ETAPAS = [
   { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
   { nome: 'Seu perfil dev', texto: '@usuario, área, stack e redes. Dá para fazer depois.' },
-  { nome: 'Primeiro post', texto: 'Compartilhe um link e entre no placar com o bônus do 1º post.' },
+  { nome: 'Primeiro post', texto: 'Poste o link de um post seu e ganhe o bônus do 1º post.' },
 ];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -244,7 +244,7 @@ function EtapaPost({ dados, voltar, concluir }) {
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
       {/* o +20 aparece no botão Publicar; aqui só a conta, uma vez, com a mesma frase do Postar */}
       <p className="legenda">
-        Compartilhe um post seu para abrir o placar. No 1º post da conta: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus.
+        Poste o link de um post seu e entre no placar. No 1º post da conta: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus.
       </p>
       <Campo
         id="cad-post-link"
@@ -258,7 +258,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         readOnly={envio.enviando}
         erro={erros.link}
         ok={!!rede}
-        ajuda={rede ? `${rede.nome} reconhecido · link público.` : 'Vale post público do LinkedIn, Instagram, Dev.to ou X.'}
+        ajuda={rede ? `${rede.nome} reconhecido · link público.` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'}
       />
       <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} readOnly={envio.enviando} erro={erros.titulo} contador={`${post.titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} />
       <Campo
@@ -287,7 +287,7 @@ function EtapaPost({ dados, voltar, concluir }) {
         </Botao>
       </div>
       <button type="button" className="btn btn--texto" onClick={() => concluir(false)} disabled={envio.enviando}>
-        Pular, ir para o feed
+        Pular e ir para o feed
       </button>
     </form>
   );
