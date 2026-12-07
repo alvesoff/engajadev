@@ -66,7 +66,7 @@ export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false
 }
 
 // Nome da rede como aparece na linha do post ("LinkedIn", "Dev.to", "Instagram", "X").
-export function nomeDaRede(id) {
+function nomeDaRede(id) {
   return PLATAFORMAS[id]?.nome || id;
 }
 

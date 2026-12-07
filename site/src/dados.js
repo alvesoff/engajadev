@@ -14,7 +14,6 @@ export const EU = {
   desde: 'out. 2026',
   bio: 'Dev back-end. Escrevo sobre Node, filas e testes que não quebram a cada refatoração.',
   stack: ['Node.js', 'TypeScript', 'PostgreSQL'],
-  github: 'anasouza-dev',
   posts: 9,
   // pontosTotais (saldo + o que já resgatou), topGeral e conquistas saem dos outros dados (fim do arquivo).
   // Hoje, o mesmo do extrato: 1 curtida, 3 comentários e 1 post (= EU.hoje).
@@ -23,21 +22,21 @@ export const EU = {
 
 export const PESSOAS = {
   biaramos: { usuario: 'biaramos', nome: 'Bia Ramos', iniciais: 'BR', cor: 1, cidade: 'Recife, PE', desde: 'mar. 2026', bio: 'Dev front-end. Escrevo sobre monorepos, performance e React, sempre com os erros do caminho.', posts: 38, pontos: 12480, engajador: { lugar: 1, pts: 342 }, criador: { lugar: 2, pts: 884 } },
-  caiomendes: { usuario: 'caiomendes', artigo: 'o', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
+  caiomendes: { usuario: 'caiomendes', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
   dudaalves: { usuario: 'dudaalves', nome: 'Duda Alves', iniciais: 'DA', cor: 4, cidade: 'Salvador, BA', desde: 'mai. 2026', bio: 'Open source nas horas vagas, back-end no resto do tempo.', posts: 17, pontos: 7020, engajador: { lugar: 4, pts: 296 }, criador: { lugar: 1, pts: 920 } },
-  theolima: { usuario: 'theolima', artigo: 'o', nome: 'Theo Lima', iniciais: 'TL', cor: 3, cidade: 'Curitiba, PR', desde: 'jun. 2026', bio: 'Estudando algoritmos todo dia, um pouco por vez.', posts: 12, pontos: 5480, engajador: { lugar: 5, pts: 281 }, criador: { lugar: 6, pts: 402 } },
-  rafanunes: { usuario: 'rafanunes', artigo: 'o', nome: 'Rafa Nunes', iniciais: 'RN', cor: 2, cidade: 'Fortaleza, CE', desde: 'jun. 2026', bio: 'Acessibilidade e formulários que não dão raiva.', posts: 15, pontos: 6150, engajador: { lugar: 6, pts: 264 }, criador: { lugar: 3, pts: 701 } },
+  theolima: { usuario: 'theolima', nome: 'Theo Lima', iniciais: 'TL', cor: 3, cidade: 'Curitiba, PR', desde: 'jun. 2026', bio: 'Estudando algoritmos todo dia, um pouco por vez.', posts: 12, pontos: 5480, engajador: { lugar: 5, pts: 281 }, criador: { lugar: 6, pts: 402 } },
+  rafanunes: { usuario: 'rafanunes', nome: 'Rafa Nunes', iniciais: 'RN', cor: 2, cidade: 'Fortaleza, CE', desde: 'jun. 2026', bio: 'Acessibilidade e formulários que não dão raiva.', posts: 15, pontos: 6150, engajador: { lugar: 6, pts: 264 }, criador: { lugar: 3, pts: 701 } },
   liatorres: { usuario: 'liatorres', nome: 'Lia Torres', iniciais: 'LT', cor: 3, cidade: 'São Paulo, SP', desde: 'jul. 2026', bio: 'VS Code, atalhos e produtividade sem frescura.', posts: 11, pontos: 4870, engajador: { lugar: 7, pts: 247 }, criador: { lugar: 5, pts: 455 } },
-  marcosvieira: { usuario: 'marcosvieira', artigo: 'o', nome: 'Marcos Vieira', iniciais: 'MV', cor: 5, cidade: 'Goiânia, GO', desde: 'ago. 2026', bio: 'Mobile com Flutter e Kotlin.', posts: 7, pontos: 3020, engajador: { lugar: 8, pts: 233 }, criador: { lugar: 8, pts: 310 } },
+  marcosvieira: { usuario: 'marcosvieira', nome: 'Marcos Vieira', iniciais: 'MV', cor: 5, cidade: 'Goiânia, GO', desde: 'ago. 2026', bio: 'Mobile com Flutter e Kotlin.', posts: 7, pontos: 3020, engajador: { lugar: 8, pts: 233 }, criador: { lugar: 8, pts: 310 } },
   julianaprado: { usuario: 'julianaprado', nome: 'Juliana Prado', iniciais: 'JP', cor: 6, cidade: 'Florianópolis, SC', desde: 'set. 2026', bio: 'Dados, SQL e dashboards honestos.', posts: 6, pontos: 2650, engajador: { lugar: 9, pts: 219 }, criador: { lugar: 7, pts: 344 } },
-  pedrocosta: { usuario: 'pedrocosta', artigo: 'o', nome: 'Pedro Costa', iniciais: 'PC', cor: 4, cidade: 'Manaus, AM', desde: 'set. 2026', bio: 'DevOps aprendendo em público.', posts: 4, pontos: 1980, engajador: { lugar: 10, pts: 204 }, criador: { lugar: 9, pts: 260 } },
+  pedrocosta: { usuario: 'pedrocosta', nome: 'Pedro Costa', iniciais: 'PC', cor: 4, cidade: 'Manaus, AM', desde: 'set. 2026', bio: 'DevOps aprendendo em público.', posts: 4, pontos: 1980, engajador: { lugar: 10, pts: 204 }, criador: { lugar: 9, pts: 260 } },
 };
 
 export const PLATAFORMAS = {
-  linkedin: { nome: 'LinkedIn', sigla: 'in', classe: '', dominio: 'linkedin.com' },
-  instagram: { nome: 'Instagram', sigla: 'IG', classe: 'plataforma__logo--rosa', dominio: 'instagram.com' },
-  devto: { nome: 'Dev.to', sigla: 'DEV', classe: 'plataforma__logo--escuro', dominio: 'dev.to' },
-  x: { nome: 'X', sigla: 'X', classe: 'plataforma__logo--escuro', dominio: 'x.com' },
+  linkedin: { nome: 'LinkedIn', sigla: 'in', classe: '' },
+  instagram: { nome: 'Instagram', sigla: 'IG', classe: 'plataforma__logo--rosa' },
+  devto: { nome: 'Dev.to', sigla: 'DEV', classe: 'plataforma__logo--escuro' },
+  x: { nome: 'X', sigla: 'X', classe: 'plataforma__logo--escuro' },
 };
 
 export const POSTS = [
@@ -189,7 +188,7 @@ export const EXTRATO = [
   ] },
 ].map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) })); // total do dia = soma dos itens (nunca escrito à mão)
 
-export const CONQUISTAS = [
+const CONQUISTAS = [
   { nome: 'Primeiro link', icone: 'link' },
   { nome: 'Comentarista', icone: 'comentario' },
   { nome: '10 conversas', icone: 'atividade' },
@@ -364,25 +363,28 @@ export function placarDaSemana(meus) {
   return todos.sort((a, b) => b.pts - a.pts);
 }
 
-// O que falta para passar quem está logo acima (nunca "faltam 0"): empate pede 1 pt; quem lidera mostra a vantagem.
+// "Sua posição" no Placar: o que falta para passar quem está logo acima (nunca "faltam 0"): empate pede 1 pt;
+// quem lidera vê a vantagem sobre o 2º. A lista vem em ordem de pontos: [{ p: pessoa (eu: true para você), pts }].
+// falta: pts para passar quem está acima (0 para quem lidera); valor e max: a barra de progresso.
 export function frasePlacar(lista) {
   const i = lista.findIndex((l) => l.p.eu);
   const primeiroNome = (l) => l.p.nome.split(' ')[0];
+  if (i < 0) return null;
   if (i === 0) {
     const segundo = lista[1];
-    if (!segundo) return { texto: 'Você lidera a semana', valor: 1, max: 1 };
+    if (!segundo) return { texto: 'Você lidera', valor: 1, max: 1, falta: 0 };
     const vantagem = lista[0].pts - segundo.pts;
     return vantagem === 0
-      ? { texto: `Empate com ${primeiroNome(segundo)} no 1º lugar · ${comPts(1)} para ficar na frente`, valor: lista[0].pts, max: lista[0].pts + 1 }
-      : { texto: `Você lidera · ${comPts(vantagem)} à frente do 2º lugar`, valor: 1, max: 1 };
+      ? { texto: `Empate com ${primeiroNome(segundo)} no 1º lugar · ${comPts(1)} para ficar na frente`, valor: lista[0].pts, max: lista[0].pts + 1, falta: 1 }
+      : { texto: `Você lidera · ${comPts(vantagem)} à frente do 2º lugar`, valor: 1, max: 1, falta: 0 };
   }
   const acima = lista[i - 1];
   const falta = acima.pts - lista[i].pts + 1;
-  const empate = acima.pts === lista[i].pts;
   return {
-    texto: empate ? `Empate com ${primeiroNome(acima)} no ${i}º lugar · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${primeiroNome(acima)} (${i}º lugar)`,
+    texto: acima.pts === lista[i].pts ? `Empate com ${primeiroNome(acima)} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${primeiroNome(acima)}`,
     valor: lista[i].pts,
     max: acima.pts + 1,
+    falta,
   };
 }
 

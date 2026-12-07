@@ -21,7 +21,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | Comando | O que faz |
 | --- | --- |
 | `npm run tokens` | Procura cor (hex, rgb) ou tamanho (px, rem, em) fora de `src/estilos/tokens.css` |
-| `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta) |
+| `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta); no código, export que ninguém importa, ícone que nenhuma tela desenha, chave de `dados.js` que ninguém lê e cenário das auditorias que aponta para tela, post, pessoa ou estado que não existe |
 | `npm test` | Testes dos fluxos principais (login, cadastro, feed, gaveta, postar, resgate, menu) |
 | `npm run build` | Gera `site/dist` |
 | `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
