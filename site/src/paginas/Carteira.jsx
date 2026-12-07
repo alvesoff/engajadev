@@ -78,7 +78,7 @@ export default function Carteira() {
           </section>
           <ComoGanhar>
             <p className="legenda linha linha--p">
-              <Icone nome="lua" classe="ic--p" /> Os limites voltam a zero à meia-noite.
+              <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
             </p>
             <p className="legenda linha linha--p">
               <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.

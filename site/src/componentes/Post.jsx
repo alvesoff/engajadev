@@ -401,7 +401,7 @@ export function LimitesHoje() {
         <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários hoje" />
       </div>
       <p className="legenda linha linha--p">
-        <Icone nome="lua" classe="ic--p" /> Os limites voltam a zero à meia-noite.
+        <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
       </p>
     </section>
   );

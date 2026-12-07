@@ -159,7 +159,7 @@ export default function AdminRegras() {
             )}
             {temErro && (
               <p className="campo__ajuda campo__ajuda--erro">
-                {Object.keys(erros).length === 1 ? 'Um valor tem erro e' : `${Object.keys(erros).length} valores têm erro e`} não entra no resumo. Corrija para poder aplicar.
+                {Object.keys(erros).length === 1 ? 'Um valor tem erro e não entra' : `${Object.keys(erros).length} valores têm erro e não entram`} no resumo. Corrija para poder aplicar.
               </p>
             )}
           </section>
@@ -223,7 +223,7 @@ export default function AdminRegras() {
               <h2 className="subtitulo" id="grupo-reset">
                 Prazos de reset
               </h2>
-              <p className="legenda">Quando os limites do dia e o Placar da semana voltam a zero (horário de {salvas.reset.fuso}). O Top geral não zera.</p>
+              <p className="legenda">Quando os limites do dia e o placar da semana zeram (horário de {salvas.reset.fuso}). O Top geral não zera.</p>
             </div>
             <div className="tabela-regras">
               <Campo id="regra-reset.diario" emLinha rotulo="Limites do dia zeram às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.diario']} onChange={mudar('reset.diario')} erro={erros['reset.diario']} />

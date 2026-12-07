@@ -87,7 +87,7 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, 
   if (fase === 'carregando') return <Carregando texto="Carregando notificações" blocos={1} />;
   if (fase === 'erro') return <Erro titulo="Não deu para carregar as notificações" onTentar={onTentar} />;
   if (fase === 'vazio' || notificacoes.length === 0)
-    return <Vazio icone="sino" titulo="Nenhuma notificação por aqui" texto="Quando alguém curtir ou comentar seus posts, aparece aqui." />;
+    return <Vazio icone="sino" titulo="Nenhuma notificação por aqui" texto="Quando alguém curtir ou comentar seus posts, você fica sabendo aqui." />;
   return (
     <div className="pilha">
       {GRUPOS.map((g) => {

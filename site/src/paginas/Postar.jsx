@@ -129,7 +129,7 @@ export default function Postar() {
 
   const bloqueio =
     restam <= 0 ? (
-      <Alerta tipo="aviso">Você já postou {limites.postsMax} links hoje. O limite volta à meia-noite.</Alerta>
+      <Alerta tipo="aviso">Você já postou os {limites.postsMax} links de hoje. O limite zera à meia-noite.</Alerta>
     ) : espera > 0 ? (
       <Alerta tipo="aviso">
         Espere {plural(espera, 'minuto', 'minutos')} para postar de novo.
@@ -174,7 +174,7 @@ export default function Postar() {
               ok={!!rede}
               ajuda={
                 bloqueio ? undefined /* travado: o aviso acima já diz quando libera */
-                  : rede ? `${rede.nome} reconhecido · link público. ${carregandoPrevia ? 'Buscando a prévia…' : 'Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
+                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
               }
               acao={
                 !bloqueio && (
@@ -186,7 +186,7 @@ export default function Postar() {
             />
             <div className="acoes-form">
               <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
-                {carregandoPrevia ? 'Buscando a prévia' : 'Continuar'}
+                {carregandoPrevia ? 'Buscando a prévia' : 'Conferir o post'}
               </Botao>
             </div>
           </>
@@ -234,7 +234,7 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, 
                   no 1º post da conta: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus
                 </p>
               ) : (
-                <p className="legenda">por link publicado</p>
+                <p className="legenda">por post publicado</p>
               )}
             </div>
             <div className="card pilha pilha--p">
