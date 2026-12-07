@@ -5,7 +5,7 @@ import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, LIMITE_TITULO, LIMITE_DESCRICAO, REGRAS, PONTOS_PRIMEIRO_POST, EU } from '../dados.js';
-import { reconhecerLink, Previa } from './Postar.jsx';
+import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 
 const ETAPAS = [

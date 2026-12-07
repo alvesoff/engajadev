@@ -4,10 +4,12 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, Provisorio, Gaveta, Modal, CabecalhoPagina, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura, AvisoCarregando } from '../componentes/ui.jsx';
-import { PESSOAS, EU, TABELA_REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
-import { PaginaConteudo } from '../componentes/Paginas.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Provisorio, Gaveta, Modal, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar } from '../componentes/ui.jsx';
+import { PESSOAS, EU, POSTS, PLATAFORMAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
+import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
+import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import { PlacarMini } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 
 const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
@@ -102,7 +104,7 @@ const REGRAS = [
   'Card de prêmio: bloco de ícone baixo, sem rótulo de categoria (o filtro já diz) e escassez (Poucas unidades) junto do preço.',
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
   'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
-  'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
+  'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo no card Como ganhar pontos, o mesmo da Carteira). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
   `Campos do post com um limite só (REGRAS.post em dados.js): título até ${LIMITE_TITULO} e descrição até ${LIMITE_DESCRICAO} caracteres, com o mesmo contador (0/${LIMITE_TITULO}, 0/${LIMITE_DESCRICAO}) no Postar link e no Cadastro; o Admin edita os dois.`,
   'Bônus de +10 só no 1º post da conta (no Cadastro, a conta "+10 do post e +10 de bônus" aparece uma vez, no formulário, e o +20 só no Publicar; o painel azul não repete números), e só aparece para quem ainda não postou (no Postar, o Publicar diz +20). Não existe bônus do 1º post do dia.',
   'Como ganhar pontos é a tabela inteira (curtir, comentar, postar e o bônus) e fica só na Carteira.',
@@ -114,6 +116,7 @@ const REGRAS = [
   'Estados de todo botão: normal, hover, pressionado (o primário escurece e baixa a sombra; contorno, ícone e chip ganham fundo), foco (anel) e desativado (não reage a hover nem a clique). Limites de hoje com o mesmo nome, ordem (curtidas, comentários) e formato (1/20) na Carteira e no Detalhe.',
   'Envio pela rede (comentar, curtir, publicar, resgatar): enquanto envia, o botão mostra o giro e "Enviando", "Publicando" ou "Confirmando" e o campo fica só de leitura; passou de 1,5 s, um aviso amarelo diz que a conexão está lenta. Se falha, uma frase vermelha diz o que houve e que nada se perdeu (o texto continua no campo; nenhum ponto saiu do saldo) e o botão vira "Tentar de novo". A curtida muda na hora e, se falha, volta como estava, com um aviso que tem "Tentar de novo". Para ver: ?rede=lenta ou ?rede=falha em qualquer tela.',
   'Celular com teclado aberto: a barra de baixo sai enquanto um campo de texto está focado, a página encolhe com o teclado (interactive-widget) e o campo focado rola com folga do topo e da barra; a folha do post sobe junto com o teclado. A folha fecha ao arrastar o puxador ou a cabeça para baixo (um quarto da altura ou um puxão rápido); menos que isso, volta ao lugar. Fechar e Esc continuam.',
+  'Esta página é o catálogo inteiro: todo componente que uma tela usa aparece aqui com os estados que as telas usam (num exemplo, dentro de um exemplo, na tabela da moldura ou no esquema dos modelos), e nada aparece aqui sem uso numa tela. Componente usado por mais de uma tela mora em src/componentes. O teste padrao-cobertura falha se uma tela usar componente ou variante que não está aqui.',
   'Só tema claro, por enquanto. Marca e pulso como assinatura: regra na seção 0.',
 ];
 
@@ -132,9 +135,22 @@ const INDICE = [
   ['camadas', '10', 'Gaveta, modal e aviso'],
   ['estados', '11', 'Estados'],
   ['notificacoes', '12', 'Notificações'],
-  ['modelos', '13', 'Modelos de página'],
-  ['regras', '14', 'Regras de uso'],
-  ['ajustes', '15', 'Ajustes por tela'],
+  ['post', '13', 'Post e comentários'],
+  ['modelos', '14', 'Modelos de página'],
+  ['regras', '15', 'Regras de uso'],
+  ['ajustes', '16', 'Ajustes por tela'],
+];
+
+// Moldura do app: estes componentes não se repetem num exemplo porque já estão nesta própria página
+// (a /padrao abre dentro da Moldura). O teste de cobertura da /padrao confere que cada um é mesmo da Moldura.
+const NA_MOLDURA = [
+  ['Moldura', 'A moldura das telas logadas: topo, conteúdo, rodapé, barra de baixo e avisos. Esta página abre dentro dela.'],
+  ['Topo', 'Topo do app: marca, menu (a partir de 1080), saldo, sino e avatar. É o topo desta página.'],
+  ['Sino', 'Sino do topo com o ponto vermelho das não lidas; abre o painel no desktop e leva a /notificacoes no celular.'],
+  ['PainelNotificacoes', 'Painel que abre do sino no desktop (as 5 mais novas e "Ver todas"). Toque no sino do topo para ver.'],
+  ['BarraBaixo', 'Barra de baixo do celular (abaixo de 1080): Feed, Placar, Postar, Carteira, Perfil. Some com o teclado aberto.'],
+  ['Rodape', 'Rodapé de todas as telas logadas. É o rodapé desta página.'],
+  ['Avisos', 'Aviso (toast) de baixo: 1 por vez. Os botões "Mostrar aviso" e "Mostrar aviso de falha" da seção 10 abrem os dois estados.'],
 ];
 
 // Modelos de página (componentes em componentes/Paginas.jsx): toda tela usa um deles.
@@ -219,6 +235,7 @@ export default function Padrao() {
   const [gaveta, setGaveta] = useState(false);
   const [modal, setModal] = useState(false);
   const [curtido, setCurtido] = useState(false);
+  const [gavetaPost, setGavetaPost] = useState(false);
 
   return (
     <PaginaConteudo rotulo="Design System · EngajaDev"
@@ -267,6 +284,10 @@ export default function Padrao() {
             <span className="rotulo rotulo--neutro">Assinatura · fundo claro (aviso de carregando)</span>
             <AvisoCarregando />
           </div>
+        </div>
+        <div className="pilha pilha--p ds-placar-mini">
+          <span className="rotulo rotulo--neutro">Prévia do placar · painel azul da Login, a partir de 1080 (as 3 primeiras da semana)</span>
+          <PlacarMini />
         </div>
         <Alerta tipo="info">Regra: {REGRA_MARCA} {REGRA_ASSINATURA}</Alerta>
       </Secao>
@@ -442,6 +463,7 @@ export default function Padrao() {
           <Campo rotulo="Link · certo" icone="link" defaultValue="linkedin.com/posts/ana" ok ajuda="LinkedIn reconhecido · link público." />
           <Campo rotulo="Descrição · com contador" multilinha contador={`0/${LIMITE_DESCRICAO}`} placeholder="Uma frase curta" />
           <Campo rotulo="Link · desativado (travado)" icone="link" placeholder="Cole o link do post" disabled ajuda="Libera de novo em 7 minutos." />
+          <Campo rotulo="Título · enviando (só leitura)" defaultValue="Filas no Node sem dor de cabeça" readOnly ajuda="Enquanto publica, o texto fica como está; se a conexão falhar, ele continua aqui." />
           <Campo rotulo="Número em linha · unidade dentro (Admin)" emLinha sufixo="pts" inputMode="numeric" defaultValue="3" ajuda="De 0 a 50" />
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
@@ -467,11 +489,6 @@ export default function Padrao() {
             </p>
             <p className="legenda">Um por tela, para o número que mais importa.</p>
           </div>
-          <div className="card card--dica pilha pilha--p">
-            <span className="rotulo">Card de dica</span>
-            <p className="subtitulo">Os limites voltam à meia-noite</p>
-            <p className="legenda">Para uma dica curta na lateral.</p>
-          </div>
         </div>
       </Secao>
 <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">
@@ -489,18 +506,31 @@ export default function Padrao() {
           <Plataforma id="devto" />
           <Plataforma id="x" />
         </div>
+        <div className="card card--azul linha">
+          <span className="rotulo rotulo--claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>
+          <Selo tipo="vidro">Novo · placar zera toda segunda</Selo>
+        </div>
         <div className="linha">
           <Avatar pessoa={PESSOAS.biaramos} tamanho="p" />
           <Avatar pessoa={PESSOAS.caiomendes} />
           <Avatar pessoa={PESSOAS.theolima} tamanho="g" />
           <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />
+          <Avatar pessoa={PESSOAS.dudaalves} tamanho="xg" />
           <Pessoa pessoa={PESSOAS.biaramos} meta="@biaramos · há 2 h" />
         </div>
         <div className="linha">
           <AcaoCurtir total={48} curtido={curtido} onClick={() => setCurtido((c) => !c)} />
           <AcaoComentar total={12} onClick={() => avisar('Exemplo: abre os comentários')} />
           <AcaoCurtir total={48} espera={10} />
+          <AcaoCurtir total={49} curtido enviando />
         </div>
+        <div className="linha">
+          <span className="rotulo rotulo--neutro">Quietas (linha do feed)</span>
+          <AcaoCurtir quieta total={48} curtido={curtido} onClick={() => setCurtido((c) => !c)} />
+          <AcaoComentar quieta total={12} onClick={() => avisar('Exemplo: abre os comentários')} />
+          <AcaoCurtir quieta total={48} espera={10} />
+        </div>
+        <p className="legenda">Curtir: normal, curtido, espera entre curtidas (10 s) e enviando (o coração já mudou e pulsa até a rede responder). Avatar: p (listas), padrão, g (pódio e cadastro) e xg (capa do perfil).</p>
         <Progresso valor={980} max={1200} rotulo="Exemplo de progresso" />
         <div className="linha">
           <span className="marca__icone-demo">
@@ -528,6 +558,32 @@ export default function Padrao() {
           </a>
         </nav>
         <p className="legenda">Desktop: Feed, Placar, Prêmios, Carteira, Perfil. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira.</p>
+        <div className="ds-tabela" role="table" aria-label="Moldura do app">
+          {NA_MOLDURA.map(([nome, uso]) => (
+            <div key={nome} className="ds-tabela__linha" role="row">
+              <code role="cell" className="ds-codigo">
+                {`<${nome}>`}
+              </code>
+              <span role="cell" className="legenda">
+                {uso}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="ds-grade">
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Voltar (acima do título)</span>
+            <Voltar para="/padrao">Voltar ao feed</Voltar>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Barra de passos (Postar link)</span>
+            <BarraPassos passos={['Colar', 'Conferir e publicar']} atual={1} rotulo="Exemplo de passos" />
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Barra de passos compacta (Cadastro)</span>
+            <BarraPassos passos={['Sua conta', 'Seu perfil dev', 'Seu primeiro post']} atual={0} rotulo="Exemplo de passos compactos" compacta />
+          </div>
+        </div>
         <Chips rotulo="Exemplo de chips" valor={chip} onChange={setChip} opcoes={[{ valor: 'todas', nome: 'Todas' }, { valor: 'linkedin', nome: 'LinkedIn' }, { valor: 'devto', nome: 'Dev.to' }]} />
         <Segmentado rotulo="Exemplo de segmentado" valor={seg} onChange={setSeg} opcoes={[{ valor: 'a', nome: 'Top da semana', icone: 'calendario' }, { valor: 'b', nome: 'Top geral', icone: 'placar' }]} />
         <Abas idBase="ds" rotulo="Exemplo de abas" ativa={aba} onChange={setAba} abas={[{ valor: 'posts', nome: 'Posts', icone: 'grade' }, { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' }]} />
@@ -546,7 +602,14 @@ export default function Padrao() {
           <Botao tipo="secundario" onClick={() => avisar('Curtida registrada', 1)}>
             Mostrar aviso
           </Botao>
+          <Botao tipo="secundario" onClick={() => avisar('Não deu para curtir. Confira a conexão.', null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: () => avisar('Curtida registrada', 1) } })}>
+            Mostrar aviso de falha
+          </Botao>
+          <Botao tipo="secundario" onClick={() => setGavetaPost(true)}>
+            Abrir gaveta do post
+          </Botao>
         </div>
+        <p className="legenda">Gaveta do post: leve (640 px) no desktop; no celular vira folha que sobe de baixo, com puxador, e fecha ao arrastar para baixo.</p>
       </Secao>
 <Secao id="ds-estados" titulo="11 · Estados: carregando, vazio, erro" apoio="Toda tela aceita ?estado=carregando, ?estado=vazio ou ?estado=erro no endereço para mostrar o estado (ex.: /feed?estado=erro).">
         <div className="ds-grade ds-grade--estados">
@@ -557,6 +620,10 @@ export default function Padrao() {
         <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
+        <span className="rotulo rotulo--neutro">Envio pela rede (useEnvio): conexão lenta e falha</span>
+        <AvisoEnvio envio={{ enviando: true, demorou: true }} falha="" />
+        <AvisoEnvio envio={{ falhou: true }} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
+        <p className="legenda">Enquanto envia, o botão do formulário mostra o giro e "Publicando" (coluna Carregando da seção 5); na falha, vira "Tentar de novo" com o ícone de recarregar, o mesmo do erro de carregar.</p>
         <Provisorio>Faixa de provisório: só para o time (/padrao e /admin); nunca aparece nas telas do usuário.</Provisorio>
       </Secao>
 <Secao id="ds-notificacoes" titulo="12 · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes (grupo sem item não mostra título; o painel mostra as 5 mais novas e Ver todas abre o resto). Notificação de pessoa: avatar + selinho do tipo. Notificação do sistema (Placar, pontos, prêmio): o ícone grande é o do tipo, na cor do tipo, sem selinho. Sino aberto: fundo azul-100, borda azul e aria-expanded=true enquanto o painel está aberto.">
@@ -587,7 +654,41 @@ export default function Padrao() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-modelos" titulo="13 · Modelos de página" apoio="Toda tela usa um dos quatro modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
+<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha do feed com as ações quietas; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
+        <div className="card lista-feed">
+          <LinhaPost post={POSTS[3]} />
+          <LinhaPost post={POSTS[4]} espera={10} />
+        </div>
+        <p className="legenda">Linha do feed: normal e com a espera entre curtidas (10 s).</p>
+        <div className="ds-grade ds-grade--duas">
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>
+            <Previa rede={{ id: 'linkedin', ...PLATAFORMAS.linkedin }} titulo="Filas no Node sem dor de cabeça" resumo="BullMQ, tentativas com espera crescente e o que monitorar." />
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Prévia no feed · buscando</span>
+            <Previa carregando />
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Prévia no feed · sem link</span>
+            <Previa />
+          </div>
+        </div>
+        <div className="card pilha">
+          <CabecaPost post={POSTS[1]} comoTitulo="h3" comAutor />
+        </div>
+        <div className="ds-grade ds-grade--duas">
+          <PontosPost post={POSTS[1]} />
+          <LimitesHoje />
+        </div>
+        <div className="card">
+          <Comentarios post={POSTS[1]} />
+        </div>
+        <div className="card">
+          <Comentarios post={POSTS[2]} vazio />
+        </div>
+      </Secao>
+<Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos quatro modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
         <div className="ds-modelos">
           {MODELOS.map((m) => (
             <div key={m.id} className="ds-modelo">
@@ -631,17 +732,9 @@ export default function Padrao() {
           ))}
         </div>
       </Secao>
-<Secao id="ds-regras" titulo="14 · Regras de uso">
-        <div className="ds-tabela" role="table" aria-label="Regras de pontos">
-          {TABELA_REGRAS.map((r) => (
-            <div key={r.acao} className="ds-tabela__linha ds-tabela__linha--valor" role="row">
-              <span role="cell" className="mono ok">+{r.pts}</span>
-              <span role="cell" className="pilha pilha--p">
-                <span className="pessoa__nome">{r.nome}</span>
-                <span className="legenda">{r.limite}</span>
-              </span>
-            </div>
-          ))}
+<Secao id="ds-regras" titulo="15 · Regras de uso">
+        <div className="ds-como-ganhar">
+          <ComoGanhar />
         </div>
         <ol className="ds-regras">
           {REGRAS.map((r) => (
@@ -649,7 +742,7 @@ export default function Padrao() {
           ))}
         </ol>
       </Secao>
-<Secao id="ds-ajustes" titulo="15 · O que foi ajustado em cada tela para seguir o padrão" apoio="A estrutura de cada tela é a escolhida no Penpot; tamanhos, botões, fontes e cores foram trocados pelos da Login.">
+<Secao id="ds-ajustes" titulo="16 · O que foi ajustado em cada tela para seguir o padrão" apoio="A estrutura de cada tela é a escolhida no Penpot; tamanhos, botões, fontes e cores foram trocados pelos da Login.">
         <div className="ds-tabela" role="table" aria-label="Ajustes por tela">
           {AJUSTES.map(([tela, ajuste]) => (
             <div key={tela} className="ds-tabela__linha" role="row">
@@ -671,6 +764,14 @@ export default function Padrao() {
           <div className="pilha">
             <p className="titulo">Título dentro da gaveta</p>
             <p className="apoio">A gaveta abre por cima da tela, sem perder o lugar. Use para ver um item de uma lista.</p>
+          </div>
+        </Gaveta>
+      )}
+{gavetaPost && (
+        <Gaveta titulo={POSTS[0].titulo} classe="gaveta--leve gaveta--folha" onFechar={() => setGavetaPost(false)} cabeca={<span className="rotulo cresce">Post</span>}>
+          <div className="detalhe-gaveta">
+            <CabecaPost post={POSTS[0]} comoTitulo="h2" enxuta onPaginaInteira={() => setGavetaPost(false)} />
+            <Comentarios post={POSTS[0]} modo="gaveta" />
           </div>
         </Gaveta>
       )}

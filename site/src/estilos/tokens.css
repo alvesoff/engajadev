@@ -70,8 +70,6 @@
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
   --fundo-premio-azul: linear-gradient(135deg, #eaf1fd, #d3e2fa);
   --fundo-premio-ciano: linear-gradient(135deg, #e3f7f4, #c9eee8);
-  --fundo-dica: linear-gradient(135deg, #eafaf7, #f3f6fa);
-  --borda-dica: #bfe8e2;
 
   --degrade-marca: radial-gradient(120% 140% at 0% 0%, var(--azul-600) 0%, var(--azul-700) 38%, var(--azul-950) 100%);
 
@@ -156,7 +154,6 @@
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
-  --largura-valor-regra: 56px; /* /padrao: coluna do valor (+10) na tabela de pontos */
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-esqueleto-acoes: 156px; /* feed carregando: bloco das ações (curtir, comentar, abrir) */
   --largura-acao-quieta: 76px; /* linha do feed: curtir e comentar com largura fixa (ícone + até 3 dígitos ou "10 s"), para alinhar as colunas */

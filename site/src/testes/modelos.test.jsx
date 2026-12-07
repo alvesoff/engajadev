@@ -196,7 +196,7 @@ describe('/padrao no celular', () => {
     const { container } = abrir('/padrao');
     const nav = container.querySelector('nav.ds-indice');
     const links = [...nav.querySelectorAll('ol.ds-indice__lista > li > a.ds-indice__link')];
-    expect(links).toHaveLength(16);
+    expect(links).toHaveLength(17); // lote 21: entrou a seção 13 · Post e comentários
     for (const a of links) expect(container.querySelector(a.getAttribute('href'))).not.toBeNull();
     expect(container.querySelector('#ds-modelos')).not.toBeNull();
     expect(container.querySelector('nav.chips[aria-label="Seções do padrão"]')).toBeNull();
