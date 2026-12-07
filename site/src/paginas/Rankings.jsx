@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura } from '../componentes/ui.jsx';
-import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar } from '../dados.js';
+import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -13,7 +13,11 @@ function quem(u) {
 
 // Top da semana: pontos do Engajador ou do Criador nesta semana. Top geral: pontos totais desde o início (não zera),
 // numa lista só (sem Engajador/Criador e sem variação do dia).
-const pontosDe = (tipo, u) => (tipo === 'geral' ? quem(u).pontos : PONTOS_SEMANA[tipo][u]);
+const pontosBase = (tipo, u) => (tipo === 'geral' ? quem(u).pontos : PONTOS_SEMANA[tipo][u]);
+const ordemBase = (tipo) => (tipo === 'geral' ? RANKING_GERAL : RANKING.semana[tipo]);
+// ?placar=lider: você em 1º, 40 pts à frente de quem era o 1º (só para ver o card de quem lidera).
+const ordemDe = (tipo) => (EXEMPLO_LIDER ? ['eu', ...ordemBase(tipo).filter((u) => u !== 'eu')] : ordemBase(tipo));
+const pontosDe = (tipo, u) => (EXEMPLO_LIDER && u === 'eu' ? pontosBase(tipo, ordemDe(tipo)[1]) + 40 : pontosBase(tipo, u));
 
 // Selo de variação com largura fixa (igual ao Penpot): "▲ 2", "▼ 1" e "=" ocupam o mesmo espaço e os avatares ficam alinhados.
 function Variacao({ v }) {
@@ -140,7 +144,7 @@ export default function Rankings() {
   const { h, m, s } = useContagem();
   const geral = periodo === 'geral';
   const tipo = geral ? 'geral' : tipoSemana;
-  const ordem = geral ? RANKING_GERAL : RANKING.semana[tipo];
+  const ordem = ordemDe(tipo);
   const podio = ordem.slice(0, 3);
   const posEu = ordem.indexOf('eu');
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
