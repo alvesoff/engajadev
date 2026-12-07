@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura } from '../componentes/ui.jsx';
-import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset } from '../dados.js';
+import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -99,7 +99,7 @@ function LinhaRanking({ u, pos, tipo }) {
 }
 
 // "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio (decisão da Gabriela), sem esperar as 10 linhas.
-function SuaPosicao({ id, classe, tipo, posEu, acima, falta }) {
+function SuaPosicao({ id, classe, tipo, posEu, frase }) {
   return (
     <section className={`card pilha ${classe}`} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
@@ -116,15 +116,17 @@ function SuaPosicao({ id, classe, tipo, posEu, acima, falta }) {
           )}
         </div>
       </div>
-      {acima && (
+      {frase && (
         <div className="pilha pilha--p separador">
-          <p className="pessoa__nome">
-            {pontosDe(tipo, acima) === pontosDe(tipo, 'eu') ? `Empate com ${quem(acima).nome.split(' ')[0]} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${quem(acima).nome.split(' ')[0]}`}
-          </p>
-          <Progresso valor={pontosDe(tipo, 'eu')} max={pontosDe(tipo, acima) + 1} rotulo="Progresso até a próxima posição" />
-          <p className="legenda">
-            {bastamComentarios(falta)}
-          </p>
+          <p className="pessoa__nome">{frase.texto}</p>
+          {frase.falta > 0 && (
+            <>
+              <Progresso valor={frase.valor} max={frase.max} rotulo="Progresso até a próxima posição" />
+              <p className="legenda">
+                {bastamComentarios(frase.falta)}
+              </p>
+            </>
+          )}
         </div>
       )}
     </section>
@@ -143,9 +145,8 @@ export default function Rankings() {
   const posEu = ordem.indexOf('eu');
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
-  const acima = ordem[posEu - 1];
-  const falta = acima ? pontosDe(tipo, acima) - pontosDe(tipo, 'eu') + 1 : 0;
-  const posicao = { tipo, posEu, acima, falta };
+  const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
+  const posicao = { tipo, posEu, frase };
 
   return (
     <PaginaLista titulo="Placar"

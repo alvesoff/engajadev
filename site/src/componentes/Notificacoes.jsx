@@ -17,7 +17,7 @@ export const TIPOS_NOTIFICACAO = {
   premio: { icone: 'premio', nome: 'Prêmio liberado', classe: '', quadro: '' },
 };
 const GRUPOS = ['Hoje', 'Ontem', 'Antes'];
-export const LIMITE_PAINEL = 5; // o painel mostra as 5 mais novas; "Ver todas" abre a tela com o resto
+const LIMITE_PAINEL = 5; // o painel mostra as 5 mais novas; "Ver todas" abre a tela com o resto
 
 // Quem fez: no máximo 2 linhas (nome completo no title). Embaixo, o que fez + o título do post (entre aspas),
 // no máximo em 2 linhas com reticências, igual ao card do Feed: o verbo nunca some.

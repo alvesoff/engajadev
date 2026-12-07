@@ -12,6 +12,14 @@ import App from '../App.jsx';
 const ROTAS = ['/cadastro', '/feed', '/p/build-monorepo', '/postar', '/u/biaramos', '/placar', '/notificacoes', '/premios', '/carteira', '/padrao', '/admin/regras', '/rota-que-nao-existe'];
 
 beforeAll(async () => {
+  // Os arquivos das telas sob demanda terminam de carregar antes (com a máquina ocupada, 30 ms não bastavam para a
+  // /padrao e a /padrao falhava ao acaso); depois disso o import() de cada React.lazy resolve na hora.
+  await Promise.all([
+    import('../paginas/Cadastro.jsx'),
+    import('../paginas/Padrao.jsx'),
+    import('../paginas/AdminRegras.jsx'),
+    import('../paginas/NaoEncontrada.jsx'),
+  ]);
   for (const rota of ROTAS) {
     render(
       <MemoryRouter initialEntries={[rota]}>

@@ -8,7 +8,7 @@ import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
 // Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
-export const ITENS_MENU = [
+const ITENS_MENU = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
   { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/premios', nome: 'Prêmios', icone: 'premio' },
