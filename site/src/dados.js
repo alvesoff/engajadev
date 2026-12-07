@@ -291,6 +291,8 @@ Object.assign(EU.limites, { curtidasMax: REGRAS.limites.curtidas, comentariosMax
 
 // Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
 // em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
+// ?placar=lider (vistoria): no Placar você lidera, com 40 pts à frente do 2º, para ver o card "Sua posição" de quem lidera.
+export const EXEMPLO_LIDER = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('placar') === 'lider';
 export const TEXTOS_LONGOS = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('longos');
 export const ERRO_LONGO =
   'Não foi possível carregar as informações agora porque a conexão com o servidor demorou mais do que o esperado; seus pontos continuam salvos e nada foi perdido. Tente de novo em alguns instantes, por favor.';
