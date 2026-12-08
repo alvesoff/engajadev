@@ -1,0 +1,186 @@
+// Revisão do lote 19: os números da mesma pessoa contam a mesma história em todas as telas
+// (Carteira, Postar, Detalhe, Perfil, Placar, Login e notificações), e os estados de toque existem no CSS.
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ProvedorEstado } from '../estado.jsx';
+import App from '../App.jsx';
+import { EU, PESSOAS, POSTS, COMENTARIOS, EXTRATO, RESGATES, NOTIFICACOES, AGORA, RANKING_GERAL, REGRAS, idadeMin, conquistasDe, pessoa } from '../dados.js';
+
+const ESPERA = { timeout: 3000 };
+const abrir = (rota) =>
+  render(
+    <MemoryRouter initialEntries={[rota]}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+afterEach(cleanup);
+const css = (arq) => fs.readFileSync(path.resolve(__dirname, '../estilos', arq), 'utf8');
+const minutos = (hhmm) => hhmm.split(':').map(Number).reduce((h, m) => h * 60 + m);
+
+describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
+  const hoje = EXTRATO[0].itens;
+  const conta = (tipo) => hoje.filter((i) => i.tipo === tipo).length;
+
+  it('o total de cada dia é a soma dos itens e o de hoje é o "+N hoje" do saldo', () => {
+    for (const d of EXTRATO) expect(d.total).toBe(d.itens.reduce((s, i) => s + i.pts, 0));
+    expect(EXTRATO[0].total).toBe(EU.hoje);
+  });
+
+  it('os limites de hoje contam o que o extrato de hoje lista', () => {
+    expect(EU.limites.curtidas).toBe(conta('curtida'));
+    expect(EU.limites.comentarios).toBe(conta('comentario'));
+    expect(EU.limites.posts).toBe(conta('post'));
+  });
+
+  it('nenhum item de hoje tem hora depois do agora, e o comentário vem depois do post comentado', () => {
+    const agora = AGORA.getHours() * 60 + AGORA.getMinutes();
+    for (const i of hoje) {
+      const hora = minutos(i.meta.split(' · ').pop());
+      expect(hora).toBeLessThanOrEqual(agora);
+      const p = POSTS.find((x) => x.id === i.post);
+      if (i.tipo !== 'post' && idadeMin(p.quando, p.hora) < 24 * 60) expect(hora).toBeGreaterThanOrEqual(agora - idadeMin(p.quando, p.hora));
+    }
+  });
+
+  it('o post publicado hoje está no grupo Hoje do feed', () => {
+    const publicado = hoje.find((i) => i.tipo === 'post');
+    const p = POSTS.find((x) => x.id === publicado.post);
+    expect(idadeMin(p.quando, p.hora)).toBeLessThan(24 * 60);
+  });
+
+  it('a notificação de pontos de ontem diz o total do extrato de ontem', () => {
+    expect(NOTIFICACOES.find((n) => n.id === 'n5').texto).toContain(`+${EXTRATO[1].total} pts`);
+  });
+
+  it('cada comentário da Ana no extrato aparece no post comentado, como "Você"', () => {
+    for (const d of EXTRATO)
+      for (const i of d.itens.filter((x) => x.tipo === 'comentario')) expect((COMENTARIOS[i.post] || []).some((c) => c.autor === 'eu')).toBe(true);
+  });
+
+  it('Carteira: limites com posts somam o mesmo "+N hoje" do saldo', async () => {
+    const { container } = abrir('/carteira');
+    await screen.findByText(/^Publicou/, {}, ESPERA);
+    expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} hoje`));
+    expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} de \\+100 pts`));
+    expect(container.textContent).toMatch(/Posts hoje/);
+  });
+
+  it('Carteira: com o filtro Curtidas, o total do dia é só o das curtidas', async () => {
+    abrir('/carteira');
+    await screen.findByText(/^Publicou/, {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Curtidas' }));
+    const ptsCurtidasHoje = EXTRATO[0].itens.filter((i) => i.tipo === 'curtida').length * REGRAS.pontos.curtir;
+    expect(screen.getAllByText(new RegExp(`^\\+${ptsCurtidasHoje} pts?$`)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(`+${EU.hoje} pts`)).toBeNull();
+  });
+
+  it('Feed: os posts curtidos no extrato já vêm com o coração marcado', async () => {
+    abrir('/feed');
+    await screen.findByRole('heading', { name: POSTS[0].titulo }, ESPERA);
+    for (const d of EXTRATO)
+      for (const i of d.itens.filter((x) => x.tipo === 'curtida')) {
+        const titulo = POSTS.find((p) => p.id === i.post).titulo;
+        const linha = screen.getAllByText(titulo).map((el) => el.closest('article')).find(Boolean);
+        expect(within(linha).getAllByRole('button', { pressed: true }).length).toBeGreaterThan(0);
+      }
+  });
+});
+
+describe('Comentários: contagem e lista nunca se contradizem', () => {
+  it.each(POSTS.filter((p) => p.comentarios > 0).map((p) => [p.id]))('%s tem comentários listados', (id) => {
+    expect((COMENTARIOS[id] || []).length).toBeGreaterThan(0);
+  });
+
+  it('Detalhe de um post que não é o do monorepo lista os comentários em vez de "Ninguém comentou ainda"', async () => {
+    abrir('/p/filas-sem-dor');
+    await screen.findByText(/Os 3 mais recentes/, {}, ESPERA);
+    expect(screen.queryByText('Ninguém comentou ainda')).toBeNull();
+    expect(screen.getByText(/Os 3 mais recentes/)).toBeTruthy();
+  });
+});
+
+describe('Pontos totais, Top geral e conquistas saem dos mesmos números', () => {
+  it('pontos totais da Ana = saldo + resgates', () => {
+    expect(EU.pontosTotais).toBe(EU.saldo + RESGATES.reduce((s, r) => s + r.pts, 0));
+  });
+
+  it('Top geral em ordem de pontos totais, sem lugar repetido', () => {
+    const pts = (u) => (u === 'eu' ? EU.pontos : PESSOAS[u].pontos);
+    RANKING_GERAL.forEach((u, i) => {
+      if (i) expect(pts(RANKING_GERAL[i - 1])).toBeGreaterThanOrEqual(pts(u));
+      expect(u === 'eu' ? EU.topGeral : PESSOAS[u].topGeral).toBe(i + 1);
+    });
+  });
+
+  it('a conquista Pódio vale para quem está do 1º ao 3º, e só para eles', () => {
+    for (const u of [...Object.keys(PESSOAS), EU.usuario]) {
+      const p = pessoa(u);
+      const podio = [p.engajador.lugar, p.criador.lugar].some((l) => l <= 3);
+      expect(conquistasDe(p).find((c) => c.icone === 'coroa').feita).toBe(podio);
+    }
+  });
+
+  it('Perfil de quem não chegou ao pódio não diz "Entrou no pódio da semana"', async () => {
+    abrir('/u/pedrocosta');
+    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
+    fireEvent.click(screen.getByRole('tab', { name: /atividade/i }));
+    expect(screen.queryByText('Entrou no pódio da semana')).toBeNull();
+  });
+
+  it('Placar: "Top geral" troca a lista para os pontos totais', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByRole('heading', { name: /do 4º ao 10º/i }, ESPERA);
+    fireEvent.click(screen.getAllByRole('button', { name: /top geral/i })[0]);
+    expect(container.textContent).toMatch(/Do 4º ao 10º · Top geral/);
+    expect(container.textContent).toMatch(new RegExp(`${EU.topGeral}º`));
+    expect(container.textContent).not.toMatch(/Engajador/);
+  });
+
+  it('Detalhe diz a posição do autor no Top geral (não "no placar", que é o da semana)', async () => {
+    const { container } = abrir('/p/open-source-sem-medo');
+    await screen.findByText(/no Top geral/, {}, ESPERA);
+    expect(container.textContent).toMatch(new RegExp(`${PESSOAS.dudaalves.topGeral}º no Top geral`));
+  });
+
+  it('Login: a prévia do placar mostra o 3º lugar real (Ana Souza, com os pontos do Placar)', () => {
+    const { container } = abrir('/entrar');
+    const lista = container.querySelector('.placar-mini__lista');
+    expect(lista.textContent).toMatch(/03.*Ana Souza.*312/);
+    expect(lista.textContent).not.toMatch(/Duda/);
+  });
+});
+
+describe('Estados de toque e lateral de 768 a 1279 (CSS)', () => {
+  it('todo botão tem estado pressionado e o desativado não reage ao hover', () => {
+    const c = css('componentes.css');
+    for (const sel of ['.btn--primario:active', '.btn--secundario:active', '.btn--texto:active', '.chip:active', '.acao-pts:active', '.btn[disabled]:hover'])
+      expect(c).toContain(sel);
+    expect(c).toMatch(/\.segmentado button:not\(\[aria-pressed="true"\]\):hover/);
+  });
+
+  it('P7: de 768 a 1279 os cards da lateral ficam 2 por linha e o que sobra ocupa a largura toda', () => {
+    const t = css('telas.css');
+    expect(t).toMatch(/@media \(--bp-medio\) and \(--bp-ate-largo\) \{\s*\.modelo__lateral \{[^}]*flex-wrap: wrap/);
+    expect(t).toMatch(/\.modelo__lateral > \* \{ flex: 1 1 calc\(\(100% - var\(--e-6\)\) \/ 2\); \}/);
+  });
+});
+
+describe('Feed e foco (lote 19)', () => {
+  it('posts de outros dias mostram a própria hora, não a hora do agora', async () => {
+    const { container } = abrir('/feed');
+    await screen.findByRole('heading', { name: POSTS[0].titulo }, ESPERA);
+    expect(container.textContent).toMatch(/LinkedIn · 11:40/);
+    expect(container.textContent).not.toMatch(/· 14:27/);
+  });
+
+  it('a fileira de chips tem folga para o anel de foco (5 px) e o segmentado usa o anel por dentro', () => {
+    const c = css('componentes.css');
+    expect(c).toMatch(/\.chips \{ padding: var\(--e-2\); margin: calc\(var\(--e-1\) - var\(--e-2\)\) calc\(var\(--e-0\) - var\(--e-2\)\); \}/);
+    expect(c).toMatch(/\.segmentado button:focus-visible, \.abas \[role="tab"\]:focus-visible \{ box-shadow: inset/);
+  });
+});

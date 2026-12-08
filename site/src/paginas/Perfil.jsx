@@ -1,0 +1,251 @@
+// Perfil público: Layout 1 "Capa + abas" (Posts, Conquistas, Atividade) com a lateral de posição.
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import Icone from '../componentes/Icone.jsx';
+import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
+import { POSTS, COMENTARIOS, EXTRATO, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, conquistasDe } from '../dados.js';
+import { useEstado, useEstadoTela } from '../estado.jsx';
+import { PaginaConteudo } from '../componentes/Paginas.jsx';
+
+function ItemPost({ post }) {
+  const { curtidos, pendentes, totais, curtir } = useEstado();
+  const t = totais[post.id];
+  return (
+    <li className="card item-post">
+      <div className="pilha pilha--p cresce">
+        <div className="linha linha--p">
+          <Plataforma id={post.plataforma} />
+          <span className="rotulo rotulo--neutro">{post.quando}</span>
+        </div>
+        <h2 className="subtitulo">
+          <Link className="card-post__link" to={`/feed/p/${post.id}`}>
+            {post.titulo}
+          </Link>
+        </h2>
+        <p className="legenda">{post.resumo}</p>
+      </div>
+      <div className="linha linha--p">
+        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
+        <AcaoComentar total={t.comentarios} onClick={() => document.querySelector(`[href="/feed/p/${post.id}"]`)?.click()} />
+      </div>
+    </li>
+  );
+}
+
+const ICONE_ACAO = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
+// Atividade da pessoa, tirada dos mesmos dados das outras telas: o extrato (Ana), os posts e os comentários de cada um.
+// "Entrou no pódio" só para quem está do 1º ao 3º (Engajador, ou Criador para quem postou).
+function atividadeDe(p, semPosts) {
+  const itens = [];
+  if (p.eu) {
+    EXTRATO[0].itens.filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
+      .forEach((i) => itens.push({ icone: ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
+  } else {
+    const post = semPosts ? null : POSTS.find((x) => x.autor === p.usuario);
+    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: REGRAS.pontos.postar });
+    const comentou = POSTS.find((x) => (COMENTARIOS[x.id] || []).some((c) => c.autor === p.usuario));
+    if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: REGRAS.pontos.comentar });
+  }
+  const podio = [p.engajador?.lugar, semPosts ? null : p.criador?.lugar].some((l) => l && l <= 3);
+  if (podio) itens.push({ icone: 'coroa', texto: 'Entrou no pódio da semana', conquista: true });
+  return itens;
+}
+
+export default function Perfil() {
+  const { usuario } = useParams();
+  const p = pessoa(usuario);
+  const { avisar } = useEstado();
+  const { fase, tentar } = useEstadoTela();
+  const [aba, setAba] = useState('posts');
+  const [seguindo, setSeguindo] = useState(false);
+
+  if (!p) {
+    return (
+      <PaginaConteudo >
+<Vazio icone="perfil" titulo="Perfil não encontrado" texto="Confira o endereço ou procure a pessoa no placar." acao={<Botao tipo="primario" para="/placar">Ver placar</Botao>} />
+</PaginaConteudo>
+    );
+  }
+  const eu = !!p.eu;
+  const posts = fase === 'vazio' ? [] : POSTS.filter((x) => x.autor === p.usuario);
+  const engajador = p.engajador;
+  // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
+  const semPosts = fase === 'vazio';
+  const criador = semPosts ? null : p.criador;
+  const pontos = p.pontos;
+  const feitas = conquistasDe(p, semPosts);
+  const atividade = atividadeDe(p, semPosts);
+  const nFeitas = feitas.filter((c) => c.feita).length;
+
+  const compartilhar = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      avisar('Link do perfil copiado');
+    } catch {
+      avisar(`Link do perfil: ${url}`);
+    }
+  };
+
+  return (
+    <PaginaConteudo rotuloLateral="Posição na semana" lateral={<>
+          <section className="card pilha" aria-labelledby="posicao">
+            <h2 className="rotulo" id="posicao">
+              Posição na semana
+            </h2>
+            <ul className="lista-div lista-posicoes">
+              <li>
+                <span className="icone-quadro">
+                  <Icone nome="raio" />
+                </span>
+                <span className="pilha pilha--junta cresce">
+                  <span className="pessoa__nome">Engajador</span>
+                </span>
+                <span className="pilha pilha--junta alinha-fim-texto">
+                  <span className="subtitulo">{engajador.lugar}º</span>
+                  <span className="mono texto-2">{comPts(engajador.pts)}</span>
+                </span>
+              </li>
+              <li>
+                <span className="icone-quadro icone-quadro--ciano">
+                  <Icone nome="megafone" />
+                </span>
+                <span className="pilha pilha--junta cresce">
+                  <span className="pessoa__nome">Criador</span>
+                </span>
+                {criador ? (
+                  <span className="pilha pilha--junta alinha-fim-texto">
+                    <span className="subtitulo">{criador.lugar}º</span>
+                    <span className="mono texto-2">{comPts(criador.pts)}</span>
+                  </span>
+                ) : (
+                  <span className="legenda alinha-fim-texto">Poste para entrar</span>
+                )}
+              </li>
+            </ul>
+            <Link to="/placar" className="btn btn--texto">
+              <Icone nome="placar" /> Ver no placar
+            </Link>
+          </section>
+        </>} antes={<section className="perfil" aria-labelledby="nome-perfil">
+        <div className="perfil__capa card--azul">
+          <Assinatura classe="perfil__assinatura" />
+        </div>
+        <div className="perfil__cabeca">
+          <Avatar pessoa={p} tamanho="xg" />
+          <div className="perfil__info">
+            <div className="linha entre perfil__nome-linha">
+              <div className="pilha pilha--p">
+                <h1 className="titulo nome-pessoa" id="nome-perfil" title={p.nome}>
+                  {p.nome}
+                </h1>
+                <p className="legenda">
+                  @{p.usuario} · {p.cidade} · Membro desde {p.desde}
+                </p>
+              </div>
+              <div className="linha linha--p">
+                <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} tamanho={eu ? undefined : 'g'} />
+                {eu ? (
+                  <Botao tipo="secundario" icone="perfil" onClick={() => avisar('Edição de perfil chega na próxima versão.')}>
+                    Editar perfil
+                  </Botao>
+                ) : (
+                  <Botao tipo="primario" icone={seguindo ? 'check' : 'mais'} aria-pressed={seguindo} onClick={() => setSeguindo((s) => !s)}>
+                    {seguindo ? 'Seguindo' : 'Seguir'}
+                  </Botao>
+                )}
+              </div>
+            </div>
+            <div className="perfil__bio-numeros">
+              <p className="apoio">{p.bio}</p>
+              <dl className="numeros">
+                <div>
+                  <dt className="rotulo rotulo--neutro">Posts</dt>
+                  <dd className="numero">{fase === 'vazio' ? 0 : p.posts}</dd> {/* vazio: o número não contradiz "ainda não postou" */}
+                </div>
+                <div>
+                  <dt className="rotulo rotulo--neutro">Pontos</dt>
+                  <dd className="numero">{formatar(pontos)}</dd>
+                </div>
+                <div>
+                  <dt className="rotulo rotulo--neutro">Top geral</dt>
+                  <dd className="numero">{p.topGeral}º</dd>
+                </div>
+                <div>
+                  <dt className="rotulo rotulo--neutro">Conquistas</dt>
+                  <dd className="numero">{nFeitas} de 9</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>}>
+
+          <div className="linha entre">
+            <Abas
+              idBase="perfil"
+              rotulo="Conteúdo do perfil"
+              ativa={aba}
+              onChange={setAba}
+              abas={[
+                { valor: 'posts', nome: 'Posts', icone: 'grade' },
+                { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' },
+                { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
+              ]}
+            />
+            {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
+            {aba === 'posts' && fase === 'pronto' && posts.length > 0 && (
+              <span className="rotulo rotulo--neutro">{posts.length < p.posts ? (posts.length === 1 ? 'O mais recente' : `Os ${posts.length} mais recentes`) : 'Mais recentes primeiro'}</span>
+            )}
+          </div>
+          <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
+            {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}
+            {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
+            {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
+              (posts.length ? (
+                <ul className="pilha">
+                  {posts.map((x) => (
+                    <ItemPost key={x.id} post={x} />
+                  ))}
+                </ul>
+              ) : (
+                <Vazio
+                  icone="link"
+                  titulo={eu ? 'Você ainda não postou' : `${p.nome.split(' ')[0]} ainda não postou`}
+                  texto={eu ? `Seu 1º post vale +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` : 'Quando postar, os posts aparecem aqui.'}
+                  acao={eu && <Botao tipo="primario" icone="link" para="/postar">Postar link</Botao>}
+                />
+              ))}
+            {(fase === 'pronto' || fase === 'vazio') && aba === 'conquistas' && (
+              <ul className="grade-conquistas">
+                {feitas.map((c) => (
+                  <li key={c.nome} className={`card conquista ${c.feita ? '' : 'conquista--bloqueada'}`}>
+                    <span className="icone-quadro">
+                      <Icone nome={c.feita ? c.icone : 'cadeado'} />
+                    </span>
+                    <span className="subtitulo">{c.nome}</span>
+                    <span className="rotulo rotulo--neutro">{c.feita ? 'Conquistada' : 'Bloqueada'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && (
+              <ul className="card lista-div atividade">
+                {atividade.map((i) => (
+                  <li key={i.texto}>
+                    <Icone nome={i.icone} /> <span className="cresce">{i.texto}</span>{' '}
+                    {i.conquista ? <span className="selo selo--info">Conquista</span> : <span className="selo selo--pts">+{i.pts}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {eu && (
+            <p className="legenda">
+              Este é o seu perfil como a comunidade vê. Seu saldo e extrato ficam na <Link to="/carteira" className="link-toque">Carteira</Link>.
+            </p>
+          )}
+        
+</PaginaConteudo>
+  );
+}

@@ -1,0 +1,16 @@
+{
+  "name": "EngajaDev",
+  "short_name": "EngajaDev",
+  "description": "Divulgue seus posts de tecnologia, engaje nos posts da comunidade e suba no placar.",
+  "lang": "pt-BR",
+  "start_url": "/feed",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#123c7a",
+  "icons": [
+    { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

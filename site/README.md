@@ -1,0 +1,56 @@
+# EngajaDev: site das telas escolhidas
+
+Todas as telas escolhidas no Penpot, navegáveis entre si, com **um padrão visual único** (o Design System em `/padrao`). Tudo roda com dados de exemplo locais: não precisa do backend.
+
+## Como subir
+
+```bash
+cd site
+npm install
+npm run dev        # http://localhost:5410
+```
+
+Outra porta: `SITE_PORT=5420 npm run dev`.
+
+## Verificar
+
+```bash
+npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
+```
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run tokens` | Procura cor (hex, rgb) ou tamanho (px, rem, em) fora de `src/estilos/tokens.css` |
+| `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta); no código, export que ninguém importa, ícone que nenhuma tela desenha, chave de `dados.js` que ninguém lê e cenário das auditorias que aponta para tela, post, pessoa ou estado que não existe |
+| `npm test` | Testes dos fluxos principais (login, cadastro, feed, gaveta, postar, resgate, menu) |
+| `npm run build` | Gera `site/dist` |
+| `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
+| `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
+| `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
+
+## Telas
+
+| Endereço | Tela | Origem no Penpot |
+| --- | --- | --- |
+| `/entrar` | Login (Marca A) | Login - Escolhido (B) |
+| `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
+| `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
+| `/feed/p/:id` | Detalhe do post em gaveta leve (640 px) sobre o feed | Detalhe do post - final |
+| `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
+| `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
+| `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
+| `/placar` | Placar: pódio, lista do 4º ao 10º e card Sua posição (`/rankings` leva para cá) | Ranking, versão final |
+| `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
+| `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
+| `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
+| `/admin/regras` | Admin de regras de pontos | — |
+| `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |
+
+Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).
+
+## Design System
+
+- `src/estilos/tokens.css`: o **único** arquivo com valores (cores, tipografia, espaços, raios, sombras, breakpoints).
+- `src/estilos/componentes.css` e `src/componentes/ui.jsx`: os componentes, feitos só com os tokens.
+- `src/estilos/telas.css`: só o arranjo das telas (grades), também só com tokens.
+- Os breakpoints ficam em `tokens.css` como `@custom-media` e o PostCSS os aplica nas `@media`.
