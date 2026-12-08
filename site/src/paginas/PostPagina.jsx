@@ -15,7 +15,7 @@ export default function PostPagina() {
   if (!p) {
     return (
       <PaginaConteudo >
-<Vazio icone="busca" titulo="Esse post não existe mais" texto="Ele pode ter sido removido por quem postou." acao={<Botao tipo="primario" para="/feed">Voltar ao feed</Botao>} />
+<Vazio nivel={1} icone="busca" titulo="Esse post não existe mais" texto="Ele pode ter sido removido por quem postou." acao={<Botao tipo="primario" para="/feed">Voltar ao feed</Botao>} />
 </PaginaConteudo>
     );
   }
