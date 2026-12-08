@@ -32,16 +32,18 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
-| `/entrar` | Login | Login - Escolhido (B) |
+| `/entrar` | Login (Marca A) | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
-| `/feed` | Feed (**provisório**) | Feed 2 · Grade de cartões |
-| `/feed/p/:id` | Detalhe do post em gaveta sobre o feed | Detalhe do post, layout 5 |
-| `/p/:id` | Detalhe do post em página inteira | Detalhe do post, layout 1 |
-| `/postar` | Postar link (Colar, Conferir, Publicar) | Postar link - final 2 |
+| `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
+| `/feed/p/:id` | Detalhe do post em gaveta leve (640 px) sobre o feed | Detalhe do post - final |
+| `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
+| `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
-| `/placar` | Placar: pódio, lista e "quem está perto de você" (`/rankings` leva para cá) | Ranking, layouts 1 e 4 |
-| `/premios` | Resgate de prêmios: vitrine + carteira lateral | Resgate de prêmios, layouts 1 e 2 |
+| `/placar` | Placar: pódio, lista do 4º ao 10º e card Sua posição (`/rankings` leva para cá) | Ranking, versão final |
+| `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
+| `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
+| `/admin/regras` | Admin de regras de pontos | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |
 
 Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).
