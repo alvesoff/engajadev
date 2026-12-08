@@ -395,13 +395,14 @@ export function Carregando({ texto = 'Carregando', blocos = 3, solto = false }) 
   );
 }
 
-export function Vazio({ icone = 'info', titulo, texto, acao }) {
+export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2 }) {
+  const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
   return (
     <div className="estado">
       <span className="estado__icone">
         <Icone nome={icone} classe="ic--g" />
       </span>
-      <h2 className="subtitulo">{titulo}</h2>
+      <Titulo className="subtitulo">{titulo}</Titulo>
       <p className="estado__texto">{texto}</p>
       {acao}
     </div>
