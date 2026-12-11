@@ -34,8 +34,10 @@ const CORES = [
     ['--texto-2', 'Frase de apoio, subtítulo da página, legendas'],
     ['--texto-3', 'Rótulos neutros e metadados'],
     ['--texto-dica', 'Placeholder dos campos'],
-    ['--borda', 'Contorno de cards, chips e divisórias'],
-    ['--borda-campo', 'Contorno dos campos e chips: no mínimo 3:1 no branco, no fundo da página e na superfície 2'],
+    ['--borda', 'Contorno de cards e divisórias (não é controle)'],
+    ['--borda-campo', 'Contorno dos campos: no mínimo 3:1 no branco, no fundo da página e na superfície 2'],
+    ['--borda-controle', 'Contorno de chip, botão de ícone e curtir/comentar com contorno: o mesmo 3:1 do campo'],
+    ['--trilho', 'Trilho da barra de progresso: visível no card branco; o preenchimento tem 3:1 sobre ele'],
     ['--superficie-2', 'Fundo do segmentado, das abas e do selo neutro'],
   ]],
   ['Sentido', [

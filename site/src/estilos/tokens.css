@@ -43,6 +43,8 @@
   --texto-dica: #6b778c;     /* placeholder dos campos: 4,5:1 sobre branco */
   --borda: #d5dce8;          /* contorno de cards, chips e divisórias */
   --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
+  --borda-controle: var(--borda-campo); /* contorno de chip, botão de ícone e ação de contorno (curtir/comentar): o mesmo 3:1 do campo, para parecer clicável */
+  --trilho: var(--azul-150);  /* trilho da barra de progresso: 1,56:1 no branco; o preenchimento (ciano-700 a azul-700) fica com 3,16:1 ou mais sobre ele */
   --superficie: var(--branco);
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
