@@ -164,6 +164,7 @@
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
+  --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 456px;     /* card da Login */
   --topo: 72px;
   --barra-baixo: 68px;

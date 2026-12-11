@@ -145,3 +145,41 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     expect(container.querySelector('section#como-ganhar')).toBeTruthy();
   });
 });
+
+describe('Prêmios: card com preço e ação na mesma linha e busca ao lado dos chips (PR2, PR3)', () => {
+  it('com saldo, "Resgatar" é primário; sem saldo, "Faltam N pts" neutro e sem cara de botão', async () => {
+    const { container } = abrir('/premios');
+    await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    const cards = [...container.querySelectorAll('.card-premio')];
+    const adesivos = cards.find((c) => /Kit de adesivos/.test(c.textContent));
+    const camiseta = cards.find((c) => /Camiseta EngajaDev/.test(c.textContent));
+    const resgatar = within(adesivos).getByRole('button', { name: 'Resgatar Kit de adesivos' });
+    expect(resgatar.classList.contains('btn--primario')).toBe(true);
+    expect(within(camiseta).queryByRole('button')).toBeNull();
+    const travado = within(camiseta).getByRole('img', { name: 'Camiseta EngajaDev: faltam 220 pontos' });
+    expect(travado.classList.contains('card-premio__travado')).toBe(true);
+    expect(travado.textContent.replace(/\s+/g, ' ').trim()).toBe('Faltam 220 pts');
+    const telas = css('telas.css');
+    expect(regra(telas, '.card-premio__travado')).toMatch(/background: var\(--superficie-2\)/);
+    expect(regra(telas, '.card-premio__travado')).not.toMatch(/border(-color)?:/);
+  });
+
+  it('preço e ação ficam no mesmo pé; a barra tem lugar em todo card', async () => {
+    const { container } = abrir('/premios');
+    await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    for (const c of container.querySelectorAll('.card-premio')) {
+      const pe = c.querySelector('.card-premio__pe');
+      expect(pe.querySelector('.card-premio__preco')).toBeTruthy();
+      expect(pe.querySelector('.card-premio__resgatar, .card-premio__travado')).toBeTruthy();
+      expect(c.querySelectorAll(':scope > .progresso')).toHaveLength(1);
+    }
+    const vaga = container.querySelector('.card-premio__barra-vaga');
+    expect(vaga.getAttribute('aria-hidden')).toBe('true');
+    expect(regra(css('telas.css'), '.card-premio__pe')).toMatch(/display: flex; flex-wrap: wrap/);
+  });
+
+  it('o kit de adesivos tem ícone de adesivo, não de documento', () => {
+    const icones = fs.readFileSync(path.resolve(__dirname, '../componentes/Icone.jsx'), 'utf8');
+    expect(icones).not.toMatch(/adesivo: 'M5 4h10l4 4v12H5zM15 4v4h4'/);
+  });
+});
