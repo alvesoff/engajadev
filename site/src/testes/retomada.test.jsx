@@ -87,3 +87,16 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(status.textContent).toBe('Nenhuma mudança');
   });
 });
+
+describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
+  it('o campo e o botão da gaveta mostram o +3 do comentário; a página inteira segue com "+3 pts por comentário"', async () => {
+    abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    expect(gaveta.querySelector('.comentar-barra__campo').getAttribute('placeholder')).toBe('Comente e ganhe +3 pts');
+    const botao = within(gaveta).getByRole('button', { name: /Comentar ?, vale 3 pts$/ }) // o jsdom põe espaço entre os spans; o navegador lê "Comentar, vale 3 pts";
+    expect(botao.querySelector('.comentar-barra__pts').textContent).toBe('+3');
+    cleanup();
+    abrir('/p/build-monorepo');
+    expect(await screen.findByText('+3 pts por comentário', {}, ESPERA)).toBeTruthy();
+  });
+});
