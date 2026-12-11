@@ -20,28 +20,36 @@ function CardPremio({ premio, saldo, onResgatar }) {
         <h2 className="subtitulo">{premio.nome}</h2>
         <p className="legenda">{premio.descricao}</p>
       </div>
-      {falta > 0 && (
-        // só a barra: o preço fica no pé do card e o que falta no botão ("Faltam 220"); "980 de 1.200" repetia os dois
+      {/* a barra tem lugar em todo card (vazio quando já dá para resgatar): o pé fica na mesma altura em toda a fileira */}
+      {falta > 0 ? (
         <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
+      ) : (
+        <div className="progresso card-premio__barra-vaga" aria-hidden="true" />
       )}
+      {/* preço e ação na mesma linha: "Resgatar" é a ação do card (primário) quando o saldo cobre; senão, o que falta, sem cara de botão */}
       <div className="card-premio__pe">
-        <span className="pilha pilha--junta">
-          <span className="mono destaque">{formatar(premio.pts)} pts</span>
-          {/* a linha do selo existe em todos os cards (vazia quando não há selo): o rodapé tem a mesma altura em toda a fileira */}
-          {premio.selo ? (
-            <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>
-          ) : (
-            <span className="selo card-premio__selo card-premio__selo--vaga" aria-hidden="true">&nbsp;</span>
-          )}
+        <span className="card-premio__preco">
+          {formatar(premio.pts)} <span className="card-premio__unidade">pts</span>
         </span>
         {falta > 0 ? (
-          <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
-            {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
-          </Botao>
+          <span className="card-premio__travado" role="img" aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
+            <Icone nome="cadeado" classe="ic--p" />
+            <span aria-hidden="true">
+              {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
+              {/* na grade de 3 colunas o card é estreito: o "pts" do preço ao lado basta */}
+              <span className="card-premio__travado-pts"> pts</span>
+            </span>
+          </span>
         ) : (
-          <Botao tipo="secundario" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
+          <Botao tipo="primario" classe="card-premio__resgatar" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
             Resgatar
           </Botao>
+        )}
+        {/* a linha do selo existe em todos os cards (vazia quando não há selo): o rodapé tem a mesma altura em toda a fileira */}
+        {premio.selo ? (
+          <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>
+        ) : (
+          <span className="selo card-premio__selo card-premio__selo--vaga" aria-hidden="true">&nbsp;</span>
         )}
       </div>
     </li>
