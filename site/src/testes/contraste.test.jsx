@@ -6,9 +6,10 @@ import path from 'node:path';
 const tokens = fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8');
 
 function valor(nome) {
-  const m = tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6})`));
+  const m = tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6}|var\\(--[a-z0-9-]+\\))`));
   if (!m) throw new Error(`token --${nome} sem cor hexadecimal`);
-  return m[1];
+  // apelido (--borda-controle: var(--borda-campo)) segue até a cor
+  return m[1].startsWith('var(') ? valor(m[1].slice(6, -1)) : m[1];
 }
 
 function luminancia(hex) {
@@ -32,6 +33,30 @@ describe('Contraste dos tokens', () => {
     ['superficie-2', 'segmentado, abas e selo neutro'],
   ])('--borda-campo tem no mínimo 3:1 sobre --%s (%s)', (fundo) => {
     expect(contraste(valor('borda-campo'), valor(fundo))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Controles e barras visíveis (auditoria G5)', () => {
+  const componentes = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+  const regra = (seletor) => {
+    const i = componentes.indexOf(`${seletor} {`);
+    expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
+    return componentes.slice(i, componentes.indexOf('}', i));
+  };
+
+  it.each(['branco', 'azul-50'])('--borda-controle tem no mínimo 3:1 sobre --%s', (fundo) => {
+    expect(contraste(valor('borda-controle'), valor(fundo))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['.chip', '.btn--icone', '.acao-pts'])('%s usa --borda-controle no contorno', (seletor) => {
+    expect(regra(seletor)).toMatch(/border: var\(--linha\) solid var\(--borda-controle\)/);
+  });
+
+  it('o trilho da barra aparece no card branco (1,5:1 ou mais) e o preenchimento se destaca dele (3:1 ou mais)', () => {
+    expect(regra('.progresso')).toMatch(/background: var\(--trilho\)/);
+    expect(contraste(valor('trilho'), valor('branco'))).toBeGreaterThanOrEqual(1.5);
+    for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), valor('trilho'))).toBeGreaterThanOrEqual(3);
+    expect(regra('.progresso--suave .progresso__valor')).toMatch(/var\(--ciano-700\)/);
   });
 });
 
