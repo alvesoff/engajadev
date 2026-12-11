@@ -205,7 +205,7 @@ describe('Navegação e padrão', () => {
   it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
+    const posicoes = [...document.querySelectorAll('.placar-lista .linha-ranking__pos')].map((e) => e.textContent);
     expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
     expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
     expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
@@ -215,7 +215,7 @@ describe('Navegação e padrão', () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
     fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
-    const eu = document.querySelectorAll('.lista-ranking .linha-ranking--eu');
+    const eu = document.querySelectorAll('.placar-lista .lista-ranking .linha-ranking--eu');
     expect(eu).toHaveLength(1);
     expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
   });
@@ -230,8 +230,8 @@ describe('Navegação e padrão', () => {
     expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
-  it('"Como ganhar pontos" com +1, +3 e +10 fica só na Carteira', async () => {
-    for (const rota of ['/placar', '/premios', '/feed']) {
+  it('"Como ganhar pontos" com +1, +3 e +10 fica na Carteira e na lateral do Placar; não no Feed nem nos Prêmios', async () => {
+    for (const rota of ['/premios', '/feed']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();

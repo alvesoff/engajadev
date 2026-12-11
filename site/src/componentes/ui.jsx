@@ -1,6 +1,6 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useRef, useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
@@ -581,14 +581,20 @@ export function Modal({ titulo, onFechar, children }) {
 }
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
-/* ---------- Como ganhar pontos (só na Carteira) ---------- */
+/* ---------- Como ganhar pontos (Carteira e lateral do Placar) ---------- */
 const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', postar: 'icone-quadro--ciano', bonus: 'icone-quadro--ciano' };
 const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
 
-export function ComoGanhar({ children }) {
+// id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
+export function ComoGanhar({ children, classe = '' }) {
   const id = useId();
+  const { hash } = useLocation();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (hash === '#como-ganhar') ref.current?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
   return (
-    <section className="card pilha" aria-labelledby={id}>
+    <section ref={ref} id="como-ganhar" className={`card pilha ${classe}`.trim()} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
         Como ganhar pontos
       </h2>

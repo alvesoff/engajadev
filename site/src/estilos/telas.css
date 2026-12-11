@@ -272,6 +272,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-ranking--eu .legenda, .linha-ranking--eu .rotulo--neutro, .linha-ranking--eu .texto-2 { color: var(--azul-100); }
 .linha-ranking--eu .avatar { background: var(--branco); color: var(--azul-700); }
 .linha-ranking__pos { width: var(--e-6); }
+.lista-ranking--perto .linha-ranking__miolo { gap: var(--e-2); padding: var(--e-2) var(--e-3); }
+.lista-ranking--perto .linha-ranking__pts { font-size: var(--t-legenda); }
+.lista-ranking--perto .linha-ranking--eu .linha-ranking__miolo { box-shadow: none; }
 .linha-ranking .legenda { display: none; }
 @media (--bp-tablet) { .linha-ranking .legenda { display: block; } }
 .contagem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
