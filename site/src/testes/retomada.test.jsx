@@ -52,3 +52,38 @@ describe('Feed: linha inteira clicável e espera da curtida com nome (F1, F3)', 
     expect(espera.querySelectorAll('svg')).toHaveLength(2); // coração apagado + relógio do tempo
   });
 });
+
+describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A2)', () => {
+  it('a tela não mostra "provisório" nem fala de Penpot; o aviso de dados fictícios fica no README', async () => {
+    const { container } = abrir('/admin/regras');
+    await screen.findByRole('heading', { level: 1, name: 'Regras do jogo' }, ESPERA);
+    expect(container.querySelector('.alerta--provisorio')).toBeNull();
+    expect(screen.queryByText(/provisório|penpot/i)).toBeNull();
+    const readme = fs.readFileSync(path.resolve(__dirname, '../../README.md'), 'utf8');
+    expect(readme).toMatch(/\/admin\/regras.*valores fictícios/);
+  });
+
+  it('a barra fica presa no pé da tela, acima do menu de baixo, e diz quantas mudanças há', async () => {
+    const telas = css('telas.css');
+    const barra = regra(telas, '.barra-aplicar');
+    expect(barra).toMatch(/position: sticky/);
+    expect(barra).toMatch(/bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-3\)\)/);
+    expect(telas).toMatch(/html:has\(\.barra-aplicar\) \{ scroll-padding-bottom:/);
+    abrir('/admin/regras');
+    await screen.findByRole('heading', { level: 1, name: 'Regras do jogo' }, ESPERA);
+    const barraEl = document.querySelector('.form-regras .barra-aplicar');
+    expect(barraEl).toBeTruthy();
+    const status = within(barraEl).getByRole('status');
+    expect(status.textContent).toBe('Nenhuma mudança');
+    const aplicar = within(barraEl).getByRole('button', { name: 'Revisar e aplicar' });
+    expect(aplicar.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Curtir um post'), { target: { value: '2' } });
+    expect(status.textContent).toBe('1 mudança para revisar');
+    expect(aplicar.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '99' } });
+    expect(status.textContent).toBe('Um valor tem erro: corrija para aplicar');
+    expect(aplicar.disabled).toBe(true);
+    fireEvent.click(within(barraEl).getByRole('button', { name: 'Desfazer' }));
+    expect(status.textContent).toBe('Nenhuma mudança');
+  });
+});
