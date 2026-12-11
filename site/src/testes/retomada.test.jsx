@@ -49,7 +49,7 @@ describe('Feed: linha inteira clicável e espera da curtida com nome (F1, F3)', 
     const espera = await screen.findByRole('img', { name: 'Espere 10 segundos para curtir de novo' }, ESPERA);
     expect(espera.getAttribute('title')).toBe('Espere 10 s para curtir de novo');
     expect(espera.textContent).toMatch(/10 s/);
-    expect(espera.querySelectorAll('svg')).toHaveLength(2); // coração apagado + relógio do tempo
+    expect(espera.querySelectorAll('svg')).toHaveLength(1); // o coração apagado (a ação que espera), não um relógio solto
   });
 });
 
