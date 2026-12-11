@@ -379,10 +379,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--branco); border-top: var(--linha) solid var(--borda); }
 .comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }
 .comentar-barra__campo { flex: 1; min-width: 0; min-height: var(--altura-campo); padding: 0 var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--branco); font-size: var(--t-corpo); }
+.comentar-barra__pts { padding: 0 var(--e-2); border-radius: var(--r-total); background: var(--vidro-forte); font-weight: var(--p-forte); } /* +3 dentro do botão primário: o mesmo ganho da página inteira */
 .comentar-barra__campo:focus { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
 @media (--bp-celular) {
   .comentar-barra { margin: auto calc(var(--e-4) * -1) 0; padding: var(--e-3) var(--e-4); }
-  .comentar-barra__enviar { min-width: var(--altura-primario); padding: 0; }
+  .comentar-barra__enviar { min-width: var(--altura-primario); padding: 0 var(--e-3); gap: var(--e-1); }
 }
 /* Pontos deste post: completo no desktop, compacto abaixo dele */
 .pontos-post { display: flex; flex-direction: column; gap: var(--e-4); }

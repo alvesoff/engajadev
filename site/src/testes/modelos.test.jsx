@@ -1,6 +1,6 @@
 // Modelos de página: toda tela usa um dos quatro modelos, e no código (e no celular) a lateral vem depois do principal.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
@@ -184,8 +184,10 @@ describe('Vistoria do lote', () => {
     const outro = abrir('/cadastro?etapa=2');
     for (const c of outro.container.querySelectorAll('input[placeholder]')) expect(c.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
     cleanup();
-    const det = abrir('/p/build-monorepo');
-    expect(det.container.querySelector('.comentar-barra__campo')?.getAttribute('placeholder') ?? 'Seu comentário').toBe('Seu comentário');
+    abrir('/feed/p/build-monorepo');
+    const campo = (await screen.findByRole('dialog', {}, { timeout: 3000 })).querySelector('.comentar-barra__campo');
+    expect(campo.getAttribute('placeholder')).toBe('Comente e ganhe +3 pts');
+    expect(campo.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
     const audit = await ler('../../scripts/auditar-estouro.mjs');
     expect(audit).toMatch(/placeholder maior que o campo/);
   });
