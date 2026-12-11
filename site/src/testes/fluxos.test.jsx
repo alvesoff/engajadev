@@ -208,7 +208,9 @@ describe('Navegação e padrão', () => {
     const posicoes = [...document.querySelectorAll('.placar-lista .linha-ranking__pos')].map((e) => e.textContent);
     expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
     expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
+    for (const perto of document.querySelectorAll('.lista-ranking--perto')) {
+      expect(perto.closest('section').querySelector('h2').textContent).toMatch(/^Sua posição/); // "Perto de você" fica dentro de "Sua posição"
+    }
   });
 
   it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {
