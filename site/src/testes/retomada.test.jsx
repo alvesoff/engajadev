@@ -100,3 +100,48 @@ describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
     expect(await screen.findByText('+3 pts por comentário', {}, ESPERA)).toBeTruthy();
   });
 });
+
+describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
+  it('"Perto de você" mostra 2 acima e 2 abaixo, com a sua linha marcada, mesmo com você no pódio', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    for (const bloco of container.querySelectorAll('.lista-ranking--perto')) {
+      const linhas = [...bloco.querySelectorAll('li')];
+      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['01', '02', '03', '04', '05']);
+      const eu = linhas.filter((l) => l.classList.contains('linha-ranking--eu'));
+      expect(eu).toHaveLength(1);
+      expect(eu[0].getAttribute('aria-current')).toBe('true');
+      expect(eu[0].textContent).toMatch(/Você/);
+      expect(linhas.indexOf(eu[0])).toBe(2);
+    }
+    expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(2); // lateral (desde 1280) e abaixo do pódio
+  });
+
+  it('em último (Criador, 10º), a janela encosta no fim: 6º ao 10º, com você na última linha', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
+    for (const bloco of container.querySelectorAll('.lista-ranking--perto')) {
+      const linhas = [...bloco.querySelectorAll('li')];
+      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['06', '07', '08', '09', '10']);
+      expect(linhas[4].classList.contains('linha-ranking--eu')).toBe(true);
+    }
+  });
+
+  it('"Como ganhar pontos" fica na lateral do Placar (desde 1080) e, abaixo disso, vira link para a Carteira', async () => {
+    abrir('/placar');
+    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    const card = titulo.closest('section');
+    expect(card.classList.contains('oculto-ate-desktop')).toBe(true);
+    for (const acao of [/curtir um post/i, /comentar um post/i, /postar um link/i]) expect(within(card).getByText(acao)).toBeTruthy();
+    const links = screen.getAllByRole('link', { name: /como ganhar pontos/i });
+    for (const l of links) {
+      expect(l.getAttribute('href')).toBe('/carteira#como-ganhar');
+      expect(l.classList.contains('so-ate-desktop')).toBe(true);
+    }
+    cleanup();
+    const { container } = abrir('/carteira#como-ganhar');
+    await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    expect(container.querySelector('section#como-ganhar')).toBeTruthy();
+  });
+});
