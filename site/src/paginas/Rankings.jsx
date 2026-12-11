@@ -122,7 +122,10 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
               <span className="pessoa__nome nome-pessoa cresce" title={p.nome}>
                 {p.nome}
               </span>
-              <span className="linha-ranking__pts mono">{comPts(pontosDe(tipo, u))}</span>
+              <span className="linha-ranking__pts mono">
+                {formatar(pontosDe(tipo, u))}
+                <span className="oculto-celular"> pts</span>
+              </span>
             </>
           );
           return (

@@ -36,6 +36,12 @@ describe('Feed: linha inteira clicável e espera da curtida com nome (F1, F3)', 
     expect(regra(telas, '.linha-post__acoes')).toMatch(/position: relative; z-index: 1/);
   });
 
+  it('o anel de foco fica na camada que cobre a linha, não no título que corta (line-clamp)', () => {
+    const telas = css('telas.css');
+    expect(regra(telas, '.linha-post .card-post__link:focus-visible')).toMatch(/box-shadow: none !important/);
+    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/box-shadow: var\(--foco\)/);
+  });
+
   it('cada linha tem um link só para o post (o resto da linha é o alvo dele)', async () => {
     const { container } = abrir('/feed');
     await screen.findAllByRole('article', {}, ESPERA);
@@ -115,6 +121,17 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
       expect(linhas.indexOf(eu[0])).toBe(2);
     }
     expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(2); // lateral (desde 1280) e abaixo do pódio
+  });
+
+  it('"Perto de você" não corta nomes: " pts" some no celular, como na lista, e o nome quebra em 2 linhas', async () => {
+    const { container } = abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    for (const pts of container.querySelectorAll('.lista-ranking--perto .linha-ranking__pts')) {
+      expect(pts.querySelector('.oculto-celular').textContent).toBe(' pts');
+    }
+    const telas = css('telas.css');
+    expect(regra(telas, '.lista-ranking--perto .nome-pessoa')).not.toMatch(/nowrap|ellipsis/);
+    expect(regra(telas, '.lista-ranking--perto .linha-ranking--eu .nome-pessoa')).toMatch(/flex-shrink: 0/);
   });
 
   it('em último (Criador, 10º), a janela encosta no fim: 6º ao 10º, com você na última linha', async () => {
