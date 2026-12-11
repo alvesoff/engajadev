@@ -49,7 +49,7 @@ describe('Feed: linha inteira clicável e espera da curtida com nome (F1, F3)', 
     const espera = await screen.findByRole('img', { name: 'Espere 10 segundos para curtir de novo' }, ESPERA);
     expect(espera.getAttribute('title')).toBe('Espere 10 s para curtir de novo');
     expect(espera.textContent).toMatch(/10 s/);
-    expect(espera.querySelectorAll('svg')).toHaveLength(1); // o coração apagado (a ação que espera), não um relógio solto
+    expect(espera.querySelectorAll('svg')).toHaveLength(1); // o coração (a ação que espera), não um relógio solto
   });
 });
 
@@ -92,7 +92,7 @@ describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
   it('o campo e o botão da gaveta mostram o +3 do comentário; a página inteira segue com "+3 pts por comentário"', async () => {
     abrir('/feed/p/build-monorepo');
     const gaveta = await screen.findByRole('dialog', {}, ESPERA);
-    expect(gaveta.querySelector('.comentar-barra__campo').getAttribute('placeholder')).toBe('Comente e ganhe +3 pts');
+    expect(gaveta.querySelector('.comentar-barra__campo').getAttribute('placeholder')).toBe('Comentário: +3 pts');
     const botao = within(gaveta).getByRole('button', { name: /Comentar ?, vale 3 pts$/ }) // o jsdom põe espaço entre os spans; o navegador lê "Comentar, vale 3 pts";
     expect(botao.querySelector('.comentar-barra__pts').textContent).toBe('+3');
     cleanup();

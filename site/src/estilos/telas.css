@@ -144,8 +144,6 @@
 .linha-post:has(.card-post__link) { position: relative; cursor: pointer; }
 .linha-post .subtitulo.linha-post__titulo { position: static; }
 .linha-post .card-post__link::after { inset: 0; height: auto; transform: none; border-radius: var(--r-secundario); }
-.linha-post .card-post__link:focus-visible { box-shadow: none !important; }
-.linha-post .card-post__link:focus-visible::after { box-shadow: var(--foco); }
 .linha-post:hover .card-post__link { text-decoration: underline; }
 .linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
 .linha-post__meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--e-2); font-size: var(--t-legenda); line-height: var(--a-legenda); }
@@ -274,6 +272,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-ranking__pos { width: var(--e-6); }
 .lista-ranking--perto .linha-ranking__miolo { gap: var(--e-2); padding: var(--e-2) var(--e-3); }
 .lista-ranking--perto .linha-ranking__pts { font-size: var(--t-legenda); }
+.lista-ranking--perto .nome-pessoa { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; } /* nome longo: reticências numa linha, sem partir a palavra */
 .lista-ranking--perto .linha-ranking--eu .linha-ranking__miolo { box-shadow: none; }
 .linha-ranking .legenda { display: none; }
 @media (--bp-tablet) { .linha-ranking .legenda { display: block; } }
@@ -392,7 +391,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-barra__campo:focus { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
 @media (--bp-celular) {
   .comentar-barra { margin: auto calc(var(--e-4) * -1) 0; padding: var(--e-3) var(--e-4); }
-  .comentar-barra__enviar { min-width: var(--altura-primario); padding: 0 var(--e-3); gap: var(--e-1); }
+  .comentar-barra__enviar { min-width: var(--altura-primario); padding: 0 var(--e-2); gap: var(--e-1); }
+  .comentar-barra__pts { padding: 0 var(--e-1); } /* botão estreito: o campo guarda espaço para "Comentário: +3 pts" inteiro em 320 */
 }
 /* Pontos deste post: completo no desktop, compacto abaixo dele */
 .pontos-post { display: flex; flex-direction: column; gap: var(--e-4); }
