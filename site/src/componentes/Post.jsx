@@ -158,7 +158,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
           <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
             Comentar no post de {primeiro}
           </label>
-          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comente e ganhe +${REGRAS.pontos.comentar} pts`} {...comum} />
+          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
           <button className="btn btn--primario comentar-barra__enviar" {...botao}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />

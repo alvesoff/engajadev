@@ -177,7 +177,6 @@
 .acao-pts--enviando { cursor: progress; } /* curtida esperando a rede: o coração já mudou; o pulso do ícone mostra que ainda está indo */
 .acao-pts--enviando .ic { animation: pulsar var(--lento) ease-in-out infinite alternate; }
 .acao-pts--espera { border-style: dashed; color: var(--texto-3); font-family: var(--fonte-mono); font-size: var(--t-legenda); cursor: not-allowed; }
-.acao-pts--espera > .ic { opacity: .45; } /* coração apagado: a curtida existe, mas ainda não dá para tocar */
 .acao-pts--quieta { border-color: transparent; background: transparent; padding: 0 var(--e-2); color: var(--texto-2); font-family: var(--fonte-mono); font-size: var(--t-legenda); } /* lista do feed: só ícone e número */
 .acao-pts--quieta:hover { border-color: transparent; background: var(--superficie-2); }
 .acao-pts--quieta[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--curtir); }
