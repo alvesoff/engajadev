@@ -436,7 +436,7 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
   const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`} role={classe.includes('alerta--provisorio') ? undefined : papel}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={papel}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
@@ -449,14 +449,6 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
   if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
   if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
   return null;
-}
-
-export function Provisorio({ children }) {
-  return (
-    <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
-      {children}
-    </Alerta>
-  );
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */

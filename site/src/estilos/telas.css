@@ -420,7 +420,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* /padrao · estados dos botões: 5 colunas com rótulo (Normal, Hover, Pressionado, Desabilitado, Carregando) */
 .ds-estados-botao { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); overflow-x: auto; }
 .ds-estados-botao__linha { display: grid; grid-template-columns: repeat(5, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }
-/* Cadastro · etapas 2 e 3 (provisórias) e Admin de regras (provisório) */
+/* Cadastro · etapas 2 e 3 e Admin de regras */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
 .grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
 /* Admin: uma tabela compacta por grupo, uma regra por linha, com divisória */
@@ -437,6 +437,18 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-largo) {
   .tabela-regras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
   .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
+}
+/* Admin: barra de ações fixa no pé da tela (acima do menu de baixo no celular; quando o teclado abre, o menu some e ela desce) */
+.barra-aplicar { position: sticky; z-index: var(--z-topo); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-3)); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); }
+@media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
+@media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
+@media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
+.barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
+.barra-aplicar__botoes { display: flex; align-items: center; gap: var(--e-2); margin-inline-start: auto; }
+@media (--bp-celular) {
+  .barra-aplicar { padding-inline-start: var(--e-4); }
+  .barra-aplicar__estado { flex-basis: 100%; }
+  .barra-aplicar__botoes { flex: 1; justify-content: space-between; }
 }
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
