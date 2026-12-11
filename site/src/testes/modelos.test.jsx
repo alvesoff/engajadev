@@ -160,14 +160,15 @@ describe('Vistoria do lote', () => {
     expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
   });
 
-  it('Prêmios: chips numa linha só e a busca numa linha própria no desktop', async () => {
+  it('Prêmios: chips numa linha só e a busca ao lado deles no desktop', async () => {
     const { container } = abrir('/premios');
     const barra = container.querySelector('.barra-premios');
     expect(barra.firstElementChild.classList.contains('chips')).toBe(true);
     expect(barra.lastElementChild.classList.contains('busca-premio')).toBe(true);
     const css = await ler('../estilos/telas.css');
-    expect(css).toMatch(/\.barra-premios \{ flex-direction: column; align-items: stretch; \}/);
-    expect(css).toMatch(/\.barra-premios \.chips \{ flex-wrap: nowrap; min-width: 0; \}/);
+    expect(css).not.toMatch(/\.barra-premios \{ flex-direction: column/);
+    expect(css).toMatch(/\.barra-premios \.chips \{ flex: none; flex-wrap: nowrap; min-width: 0; \}/);
+    expect(css).toMatch(/\.barra-premios \.busca-premio \{ flex: 1 1 var\(--largura-busca-premio\); min-width: 0; \}/);
   });
 
   it.each([1, 2, 3])('Cadastro passo %i: nada acima do título repete o passo', (etapa) => {
