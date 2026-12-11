@@ -209,7 +209,6 @@
 .alerta--aviso { background: var(--aviso-fundo); border-color: var(--aviso-borda); color: var(--aviso-texto); }
 .alerta--erro { background: var(--erro-fundo); border-color: var(--erro-borda); color: var(--erro-texto); }
 .alerta .ic { margin-top: var(--e-0); }
-.alerta--provisorio { border-style: dashed; }
 
 /* --- Menu do topo --- */
 .topo { position: sticky; top: 0; z-index: var(--z-topo); background: var(--topo-fundo); backdrop-filter: blur(var(--e-2)); border-bottom: var(--linha) solid var(--borda); }
