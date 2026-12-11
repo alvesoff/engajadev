@@ -210,9 +210,13 @@ export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, 
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
-        <Icone nome="relogio" />
-        <span aria-hidden="true">{espera} s</span>
+      // o coração fica (apagado) para dizer QUAL ação espera; o número é o tempo que falta
+      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
+        <Icone nome="coracao" />
+        <span className="acao-pts__espera" aria-hidden="true">
+          <Icone nome="relogio" classe="ic--p" />
+          {espera} s
+        </span>
       </span>
     );
   }
