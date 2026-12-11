@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura, ComoGanhar } from '../componentes/ui.jsx';
 import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -102,8 +102,43 @@ function LinhaRanking({ u, pos, tipo }) {
   );
 }
 
+// "Perto de você": 2 acima e 2 abaixo, com a sua linha em destaque. Aparece mesmo quando você está no pódio
+// (a lista do 4º em diante não te mostra) ou fora do top 10.
+function PertoDeVoce({ id, tipo, ordem, posEu }) {
+  const inicio = Math.max(0, Math.min(posEu - 2, ordem.length - 5));
+  const vizinhos = ordem.slice(inicio, inicio + 5);
+  return (
+    <div className="pilha pilha--p separador">
+      <h3 className="rotulo rotulo--neutro" id={id}>
+        Perto de você
+      </h3>
+      <ol className="lista-ranking lista-ranking--perto" aria-labelledby={id}>
+        {vizinhos.map((u, i) => {
+          const p = quem(u);
+          const conteudo = (
+            <>
+              <span className="mono texto-2 linha-ranking__pos">{String(inicio + i + 1).padStart(2, '0')}</span>
+              <Avatar pessoa={p} tamanho="p" />
+              <span className="pessoa__nome nome-pessoa cresce" title={p.nome}>
+                {p.nome}
+              </span>
+              <span className="linha-ranking__pts mono">{comPts(pontosDe(tipo, u))}</span>
+            </>
+          );
+          return (
+            <li key={u} className={`linha-ranking ${p.eu ? 'linha-ranking--eu' : ''}`.trim()} aria-current={p.eu ? 'true' : undefined}>
+              {p.eu ? <div className="linha-ranking__miolo">{conteudo}</div> : <Link className="linha-ranking__miolo" to={`/u/${p.usuario}`}>{conteudo}</Link>}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 // "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio (decisão da Gabriela), sem esperar as 10 linhas.
-function SuaPosicao({ id, classe, tipo, posEu, frase }) {
+// Abaixo de 1080 (sem o card "Como ganhar pontos" na lateral), termina com o link para a tabela da Carteira.
+function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
   return (
     <section className={`card pilha ${classe}`} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
@@ -133,6 +168,10 @@ function SuaPosicao({ id, classe, tipo, posEu, frase }) {
           )}
         </div>
       )}
+      <PertoDeVoce id={`${id}-perto`} tipo={tipo} ordem={ordem} posEu={posEu} />
+      <Link to="/carteira#como-ganhar" className="btn btn--texto so-ate-desktop">
+        Como ganhar pontos <Icone nome="direita" />
+      </Link>
     </section>
   );
 }
@@ -150,7 +189,7 @@ export default function Rankings() {
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
   const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
-  const posicao = { tipo, posEu, frase };
+  const posicao = { tipo, posEu, frase, ordem };
 
   return (
     <PaginaLista titulo="Placar"
@@ -191,6 +230,8 @@ export default function Rankings() {
               <strong>Top geral não zera.</strong>
             </p>
           </section>
+          {/* a tabela inteira, a mesma da Carteira; abaixo de 1080 vira o link no fim de "Sua posição" */}
+          {fase === 'pronto' && <ComoGanhar classe="oculto-ate-desktop" />}
         </>}>
 
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
