@@ -187,7 +187,7 @@ describe('Vistoria do lote', () => {
     cleanup();
     abrir('/feed/p/build-monorepo');
     const campo = (await screen.findByRole('dialog', {}, { timeout: 3000 })).querySelector('.comentar-barra__campo');
-    expect(campo.getAttribute('placeholder')).toBe('Comente e ganhe +3 pts');
+    expect(campo.getAttribute('placeholder')).toBe('Comentário: +3 pts');
     expect(campo.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
     const audit = await ler('../../scripts/auditar-estouro.mjs');
     expect(audit).toMatch(/placeholder maior que o campo/);

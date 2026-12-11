@@ -210,7 +210,7 @@ export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, 
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      // o coração fica (apagado) para dizer QUAL ação espera; o número é o tempo que falta
+      // o coração (no cinza da espera) diz QUAL ação espera; o número é o tempo que falta
       <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
         <Icone nome="coracao" />
         <span aria-hidden="true">{espera} s</span>
