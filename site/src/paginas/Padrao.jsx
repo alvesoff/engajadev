@@ -109,7 +109,7 @@ const REGRAS = [
   'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo no card Como ganhar pontos, o mesmo da Carteira). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
   `Campos do post com um limite só (REGRAS.post em dados.js): título até ${LIMITE_TITULO} e descrição até ${LIMITE_DESCRICAO} caracteres, com o mesmo contador (0/${LIMITE_TITULO}, 0/${LIMITE_DESCRICAO}) no Postar link e no Cadastro; o Admin edita os dois.`,
   'Bônus de +10 só no 1º post da conta (no Cadastro, a conta "+10 do post e +10 de bônus" aparece uma vez, no formulário, e o +20 só no Publicar; o painel azul não repete números), e só aparece para quem ainda não postou (no Postar, o Publicar diz +20). Não existe bônus do 1º post do dia.',
-  'Como ganhar pontos é a tabela inteira (curtir, comentar, postar e o bônus): fica na Carteira e na lateral do Placar (no celular, o Placar tem o link "Como ganhar pontos", que leva até ela na Carteira).',
+  'Como ganhar pontos é a tabela inteira (curtir, comentar, postar e o bônus): fica na Carteira e na lateral do Placar (abaixo de 1080 px, o Placar tem o link "Como ganhar pontos", que leva até ela na Carteira).',
   'Topo do app: só o saldo ("Saldo 980", abre a Carteira). A posição (3º) aparece só no Placar; nada de cartão de pontos no Feed.',
   'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o sino nunca gera aviso.',
   'Notificações: no desktop o sino abre um painel e fica no estado aberto (fundo azul-100, borda azul, aria-expanded=true); no celular leva à tela /notificacoes com Voltar. Grupo sem item nunca mostra título. Notificação do sistema usa o ícone do tipo na cor do tipo, sem selinho. Não lida = fundo azul claro, texto forte e ponto azul. O ponto vermelho do sino some quando tudo está lido.',
@@ -459,9 +459,10 @@ export default function Padrao() {
 <Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
         <div className="ds-grade ds-grade--campos">
           <Campo rotulo="E-mail · normal" icone="email" placeholder="voce@exemplo.com" />
-          <div className="campo--demo-foco">
-            <Campo rotulo="Senha · foco" icone="cadeado" type="password" defaultValue="engaja2026" acao={<button type="button" className="campo__acao">Mostrar</button>} />
-          </div>
+          {/* senha dentro de um form, como na Login: o navegador acusa campo de senha solto */}
+          <form className="campo--demo-foco" onSubmit={(e) => e.preventDefault()}>
+            <Campo rotulo="Senha · foco" icone="cadeado" type="password" autoComplete="off" defaultValue="engaja2026" acao={<button type="button" className="campo__acao">Mostrar</button>} />
+          </form>
           <Campo rotulo="E-mail · erro" icone="email" defaultValue="ana@" erro="Digite um e-mail válido, como voce@exemplo.com." />
           <Campo rotulo="Link · certo" icone="link" defaultValue="linkedin.com/posts/ana" ok ajuda="LinkedIn reconhecido · link público." />
           <Campo rotulo="Descrição · com contador" multilinha contador={`0/${LIMITE_DESCRICAO}`} placeholder="Uma frase curta" />

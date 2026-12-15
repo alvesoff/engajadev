@@ -275,7 +275,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-ranking--perto .linha-ranking__miolo { gap: var(--e-2); padding: var(--e-2) var(--e-3); }
 .lista-ranking--perto .linha-ranking__pts { font-size: var(--t-legenda); }
 .lista-ranking--perto .nome-pessoa { --linhas-nome: 2; min-width: 0; } /* como a lista principal: o nome quebra em até 2 linhas, sem cortar no meio */
-.lista-ranking--perto .linha-ranking--eu .nome-pessoa { flex-shrink: 0; } /* "Você" nunca encolhe */
+.lista-ranking--perto .linha-ranking--eu .nome-pessoa { flex: 1 0 auto; } /* "Você" nunca encolhe: base na largura do texto (a base 0 do .cresce anulava o flex-shrink) e ainda empurra os pts para a direita */
 .lista-ranking--perto .linha-ranking--eu .linha-ranking__miolo { box-shadow: none; }
 .linha-ranking .legenda { display: none; }
 @media (--bp-tablet) { .linha-ranking .legenda { display: block; } }

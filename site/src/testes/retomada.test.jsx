@@ -131,7 +131,7 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     }
     const telas = css('telas.css');
     expect(regra(telas, '.lista-ranking--perto .nome-pessoa')).not.toMatch(/nowrap|ellipsis/);
-    expect(regra(telas, '.lista-ranking--perto .linha-ranking--eu .nome-pessoa')).toMatch(/flex-shrink: 0/);
+    expect(regra(telas, '.lista-ranking--perto .linha-ranking--eu .nome-pessoa')).toMatch(/flex: 1 0 auto/);
   });
 
   it('em último (Criador, 10º), a janela encosta no fim: 6º ao 10º, com você na última linha', async () => {

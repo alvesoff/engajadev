@@ -343,7 +343,7 @@ function auditar() {
       if (baseRodape > topoBarra + 0.5) achados.push({ tipo: 'rodapé escondido sob a barra fixa', el: nome(rodape), texto: `${Math.round(baseRodape - topoBarra)} px` });
     }
   }
-  // 20) "Perto de você": nome nunca cortado. Com os dados de exemplo o nome cabe inteiro (sem reticências nem linha
+  // 21) "Perto de você": nome nunca cortado. Com os dados de exemplo o nome cabe inteiro (sem reticências nem linha
   //     escondida); com ?longos, até 2 linhas, mas sem cortar na largura, e a linha "Você" sempre inteira.
   const longos = location.search.includes('longos');
   for (const el of document.querySelectorAll('.lista-ranking--perto .nome-pessoa')) {
