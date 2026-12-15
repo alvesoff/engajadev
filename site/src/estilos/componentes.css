@@ -242,6 +242,11 @@
 .barra-baixo a.barra-baixo__postar .ic { background: var(--azul-700); color: var(--branco); border-radius: var(--r-botao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
 @media (--bp-desktop) { .barra-baixo { display: none; } }
 .com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-6)); }
+/* tela curta (404, vazios, erro): o rodapé fica no pé da janela, não no meio dela. O ::before é um espaço que cresce entre
+   a tela e o rodapé (order 1 e 2); a distância mínima continua a margem do rodapé */
+.com-barra { display: flex; flex-direction: column; min-height: calc(100dvh - var(--topo) - var(--linha)); }
+.com-barra::before { content: ''; flex: 1 0 0; order: 1; }
+.com-barra > .rodape { order: 2; }
 @media (--bp-desktop) { .com-barra { padding-bottom: 0; } }
 
 /* --- Rodapé --- */
