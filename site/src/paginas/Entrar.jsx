@@ -13,7 +13,7 @@ function ChamadaEntrada() {
     <div className="pilha pilha--g">
       <p className="rotulo">Comunidade AceleraDev</p>
       <p className="frase-entrada">
-        Seu post de tecnologia <span className="destaque">merece ser visto.</span>
+        Seu post de tecnologia, <span className="destaque">lido por quem programa.</span>
       </p>
       <p className="apoio">Divulgue seus posts, engaje nos dos colegas e suba no placar da comunidade.</p>
       <ol className="lista-numerada lista-div">

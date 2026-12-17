@@ -299,7 +299,7 @@ export default function Cadastro() {
   const pedida = Number(busca.get('etapa')) - 1;
   const [etapa, setEtapa] = useState(pedida >= 0 && pedida <= 2 ? pedida : 0);
   const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, usuario: '', cargo: '', stack: [], redes: {} });
-  const titulos = ['Comece a pontuar', 'Mostre o seu lado dev', 'Seu primeiro post'];
+  const titulos = ['Comece a pontuar', 'Conte o que você faz', 'Seu primeiro post'];
   const ir = (n) => {
     setEtapa(n);
     setTimeout(() => document.getElementById('titulo-cadastro')?.focus(), 0);
@@ -324,13 +324,12 @@ export default function Cadastro() {
       }
       painel={
         <div className="pilha pilha--g cadastro-painel">
-          <Selo tipo="vidro">Novo · placar zera toda segunda</Selo>
+          <Selo tipo="vidro">O placar zera toda segunda</Selo>
           <Trilha atual={etapa} />
         </div>
       }
       lateral={
         <div className="pilha pilha--g">
-          <p className="rotulo">Criar conta</p>
           <p className="frase-entrada">
             Crie sua conta. <span className="destaque">Entre no placar.</span>
           </p>

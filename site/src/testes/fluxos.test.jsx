@@ -55,7 +55,7 @@ describe('Cadastro', () => {
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /conte o que você faz/i })).toBeTruthy();
     expect(screen.queryByText(/provisório/i)).toBeNull();
     fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
     fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
@@ -1342,7 +1342,7 @@ describe('Perfil vazio sem número que o contradiz (relatório de 04/12)', () =>
 describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0, também no topo', async () => {
     const { container } = abrir('/carteira?estado=vazio');
-    await screen.findByText(/nada por aqui ainda/i, {}, ESPERA);
+    await screen.findByText(/seu extrato está vazio/i, {}, ESPERA);
     expect(container.textContent).toMatch(/0\/20/);
     expect(container.textContent).toMatch(/0\/10/);
     expect(container.textContent).toMatch(/\+0 de \+100/);
