@@ -1,110 +1,141 @@
-// Resgate de prêmios: Layout 1 "Vitrine em grade" com a carteira lateral do Layout 2.
+// Resgate de prêmios: o prêmio mais perto de sair em destaque, com o saldo; embaixo, a vitrine em lista agrupada por categoria
+// (no lugar da grade de cards iguais) e, na lateral, os últimos resgates.
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
-import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
+import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo } from '../componentes/ui.jsx';
+import { PREMIOS, RESGATES, formatar, plural, umOuVarios, bastamComentarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 
-const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
+const ORDEM = ['Brindes', 'Experiências', 'Cursos', 'Destaques'];
+const CATEGORIAS = ['Todos', ...ORDEM].map((c) => ({ valor: c, nome: c }));
 
-function CardPremio({ premio, saldo, onResgatar }) {
+// Destaque da vitrine: o saldo e o prêmio mais perto de sair, com a barra e quanto falta (no celular fica no topo da tela).
+// É o único lugar com "próximo prêmio": a lista embaixo só diz quanto falta em cada um.
+function Destaque({ saldo }) {
+  const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
+  const falta = proximo ? proximo.pts - saldo : 0;
+  return (
+    <section className="card destaque-premio" aria-labelledby="destaque-premio">
+      <div className="destaque-premio__saldo">
+        <p className="rotulo">Seu saldo</p>
+        <p className="numero">
+          {formatar(saldo)}
+          <small>pts</small>
+        </p>
+      </div>
+      {proximo ? (
+        <div className="destaque-premio__proximo">
+          <p className="rotulo">Mais perto de sair</p>
+          <h2 className="destaque-premio__nome" id="destaque-premio">
+            {proximo.nome}
+          </h2>
+          <p className="apoio">{proximo.descricao}</p>
+          <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}: ${formatar(saldo)} de ${formatar(proximo.pts)}`} />
+          <p className="legenda">
+            <strong className="texto">
+              {formatar(saldo)} de {formatar(proximo.pts)} pts · {umOuVarios(falta, 'falta', 'faltam')} {formatar(falta)}.
+            </strong>{' '}
+            {bastamComentarios(falta)}
+          </p>
+        </div>
+      ) : (
+        <div className="destaque-premio__proximo">
+          <h2 className="destaque-premio__nome" id="destaque-premio">
+            Seu saldo cobre o catálogo inteiro
+          </h2>
+          <p className="apoio">Escolha um prêmio na lista.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Um prêmio por linha: nome e descrição, preço e a ação na mesma linha (no celular, preço e ação descem juntos).
+function LinhaPremio({ premio, saldo, onResgatar }) {
   const falta = premio.pts - saldo;
   return (
-    <li className="card card-premio">
-      <div className={`card-premio__imagem card-premio__imagem--${premio.tipo === 'Brindes' ? 'azul' : 'ciano'}`} aria-hidden="true">
-        <Icone nome={premio.icone} classe="ic--premio" />
-      </div>
-      <div className="pilha pilha--p cresce">
-        <h2 className="subtitulo">{premio.nome}</h2>
+    <li className="linha-premio">
+      <div className="linha-premio__texto">
+        <h3 className="subtitulo">{premio.nome}</h3>
         <p className="legenda">{premio.descricao}</p>
+        {premio.selo && <span className="selo selo--aviso">{premio.selo}</span>}
       </div>
-      {/* a barra tem lugar em todo card (vazio quando já dá para resgatar): o pé fica na mesma altura em toda a fileira */}
-      {falta > 0 ? (
-        <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
-      ) : (
-        <div className="progresso card-premio__barra-vaga" aria-hidden="true" />
-      )}
-      {/* preço e ação na mesma linha: "Resgatar" (secundário, para a grade não virar uma fileira de primários iguais) quando o saldo cobre; senão, o que falta, sem cara de botão */}
-      <div className="card-premio__pe">
-        <span className="card-premio__preco">
-          {formatar(premio.pts)} <span className="card-premio__unidade">pts</span>
+      <div className="linha-premio__pe">
+        <span className="valor linha-premio__preco">
+          {formatar(premio.pts)}
+          <small> pts</small>
         </span>
         {falta > 0 ? (
-          <span className="card-premio__travado" role="img" aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
-            <Icone nome="cadeado" classe="ic--p" />
-            <span aria-hidden="true">
-              {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
-              {/* na grade de 3 colunas o card é estreito: o "pts" do preço ao lado basta */}
-              <span className="card-premio__travado-pts"> pts</span>
-            </span>
+          <span className="linha-premio__falta">
+            {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
           </span>
         ) : (
-          <Botao tipo="secundario" classe="card-premio__resgatar" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
+          <Botao tipo="secundario" classe="linha-premio__resgatar" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
             Resgatar
           </Botao>
-        )}
-        {/* a linha do selo existe em todos os cards (vazia quando não há selo): o rodapé tem a mesma altura em toda a fileira */}
-        {premio.selo ? (
-          <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>
-        ) : (
-          <span className="selo card-premio__selo card-premio__selo--vaga" aria-hidden="true">&nbsp;</span>
         )}
       </div>
     </li>
   );
 }
 
-function CarteiraLateral({ saldo, resgates }) {
-  const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
+// Uma folha só, agrupada por categoria (como o Feed por dia); dentro do grupo, do mais barato ao mais caro.
+function Vitrine({ lista, saldo, onResgatar }) {
+  const grupos = ORDEM.map((c) => ({ c, itens: lista.filter((p) => p.tipo === c).sort((a, b) => a.pts - b.pts) })).filter((g) => g.itens.length);
   return (
-    <>
-      <section className="card pilha" aria-labelledby="saldo-lateral">
-        <h2 className="rotulo" id="saldo-lateral">
-          Seu saldo
-        </h2>
-        <p className="numero">
-          {formatar(saldo)}
-          <small>pts</small>
-        </p>
-        {proximo && (
-          <div className="pilha pilha--p separador">
-            <span className="rotulo">Próximo prêmio</span>
-            <span className="subtitulo">{proximo.nome}</span>
-            <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}`} />
-            <span className="rotulo rotulo--neutro">
-              {formatar(saldo)} de {formatar(proximo.pts)} · {umOuVarios(proximo.pts - saldo, 'falta', 'faltam')} {formatar(proximo.pts - saldo)}
-            </span>
+    <div className="card lista-premios">
+      {grupos.map((g) => (
+        <section key={g.c} className="lista-premios__grupo" aria-labelledby={`grupo-${g.c}`}>
+          <div className="lista-premios__cabeca">
+            <h2 className="lista-premios__categoria" id={`grupo-${g.c}`}>
+              {g.c}
+            </h2>
+            <span className="legenda">{plural(g.itens.length, 'prêmio', 'prêmios')}</span>
           </div>
-        )}
-      </section>
-      <section className="card pilha" aria-labelledby="ultimos">
-        <h2 className="rotulo" id="ultimos">
-          Últimos resgates
-        </h2>
-        <ul className="lista-div lista-resgates">
-          {resgates.map((r, i) => {
-            const p = PREMIOS.find((x) => x.id === r.premio);
-            return (
-              <li key={i}>
-                <span className="icone-quadro">
-                  <Icone nome={p.icone} />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">{p.nome}</span>
-                  <span className="selo selo--info">{r.status}</span>
-                </span>
-                <span className="mono">−{formatar(r.pts)}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <Link to="/carteira" className="btn btn--texto">
-          <Icone nome="historico" /> Ver histórico completo
-        </Link>
-      </section>
-    </>
+          <ul className="lista-premios__itens">
+            {g.itens.map((p) => (
+              <LinhaPremio key={p.id} premio={p} saldo={saldo} onResgatar={onResgatar} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function LinhaResgate({ r, completa = false }) {
+  const p = PREMIOS.find((x) => x.id === r.premio);
+  return (
+    <li>
+      <span className="pilha pilha--junta cresce">
+        <span className={completa ? 'subtitulo' : 'pessoa__nome'}>{p.nome}</span>
+        {completa && <span className="legenda">{p.descricao}</span>}
+      </span>
+      <span className="selo selo--info">{r.status}</span>
+      <span className="valor">
+        −{formatar(r.pts)}
+        <small> pts</small>
+      </span>
+    </li>
+  );
+}
+
+function UltimosResgates({ resgates }) {
+  return (
+    <section className="card pilha" aria-labelledby="ultimos">
+      <h2 className="rotulo" id="ultimos">
+        Últimos resgates
+      </h2>
+      <ul className="lista-div lista-resgates">
+        {resgates.map((r, i) => (
+          <LinhaResgate key={i} r={r} />
+        ))}
+      </ul>
+      <Link to="/carteira" className="btn btn--texto">
+        Ver histórico completo
+      </Link>
+    </section>
   );
 }
 
@@ -155,22 +186,22 @@ export default function Premios() {
               { valor: 'resgates', nome: 'Meus resgates' },
             ]}
           />
-        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} />} depois={<>{escolhido && (
+        } rotuloLateral="Últimos resgates" lateral={<UltimosResgates resgates={resgates} />} depois={<>{escolhido && (
         <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={fecharEscolha}>
           <div className="pilha pilha--g">
             <p className="apoio">{escolhido.descricao}</p>
             <dl className="resumo-resgate">
               <div>
                 <dt>Seu saldo</dt>
-                <dd className="mono">{formatar(saldo)} pts</dd>
+                <dd className="valor">{formatar(saldo)} pts</dd>
               </div>
               <div>
                 <dt>Custo</dt>
-                <dd className="mono">−{formatar(escolhido.pts)} pts</dd>
+                <dd className="valor">−{formatar(escolhido.pts)} pts</dd>
               </div>
               <div>
                 <dt>Depois do resgate</dt>
-                <dd className="mono destaque">{formatar(saldo - escolhido.pts)} pts</dd>
+                <dd className="valor">{formatar(saldo - escolhido.pts)} pts</dd>
               </div>
             </dl>
             {envio.falhou || envio.demorou ? (
@@ -212,6 +243,7 @@ export default function Premios() {
 
           {aba === 'catalogo' ? (
             <>
+              {(fase === 'vazio' || fase === 'pronto') && <Destaque saldo={saldo} />}
               <div className="barra-feed barra-premios">
                 <Chips opcoes={CATEGORIAS} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
                 <div className="busca-premio">
@@ -224,32 +256,15 @@ export default function Premios() {
                 <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
               )}
               {(fase === 'vazio' || fase === 'pronto') && lista.length > 0 && (
-                <ul className="grade-premios">
-                  {lista.map((p) => (
-                    <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={(x) => { envio.limpar(); setEscolhido(x); }} />
-                  ))}
-                </ul>
+                <Vitrine lista={lista} saldo={saldo} onResgatar={(x) => { envio.limpar(); setEscolhido(x); }} />
               )}
             </>
           ) : (
             <section className="card" aria-label="Meus resgates">
               <ul className="lista-div lista-resgates">
-                {resgates.map((r, i) => {
-                  const p = PREMIOS.find((x) => x.id === r.premio);
-                  return (
-                    <li key={i}>
-                      <span className="icone-quadro">
-                        <Icone nome={p.icone} />
-                      </span>
-                      <span className="pilha pilha--junta cresce">
-                        <span className="subtitulo">{p.nome}</span>
-                        <span className="legenda">{p.descricao}</span>
-                      </span>
-                      <span className="selo selo--info">{r.status}</span>
-                      <span className="mono">−{formatar(r.pts)} pts</span>
-                    </li>
-                  );
-                })}
+                {resgates.map((r, i) => (
+                  <LinhaResgate key={i} r={r} completa />
+                ))}
               </ul>
             </section>
           )}

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura, ComoGanhar } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura } from '../componentes/ui.jsx';
 import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -83,9 +83,9 @@ function LinhaRanking({ u, pos, tipo }) {
         )}
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
-        <span className="linha-ranking__pts">
-          <span className="subtitulo">{formatar(pontosDe(tipo, u))}</span>
-          <span className="rotulo rotulo--neutro oculto-celular"> pts</span>
+        <span className="linha-ranking__pts valor">
+          {formatar(pontosDe(tipo, u))}
+          <small className="oculto-celular"> pts</small>
         </span>
         {!geral && (
           <span className="so-celular">
@@ -122,9 +122,9 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
               <span className="pessoa__nome nome-pessoa cresce" title={p.nome}>
                 {p.nome}
               </span>
-              <span className="linha-ranking__pts mono">
+              <span className="linha-ranking__pts valor">
                 {formatar(pontosDe(tipo, u))}
-                <span className="oculto-celular"> pts</span>
+                <small className="oculto-celular"> pts</small>
               </span>
             </>
           );
@@ -140,8 +140,9 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
 }
 
 // "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio (decisão da Gabriela), sem esperar as 10 linhas.
-// Abaixo de 1080 (sem o card "Como ganhar pontos" na lateral), termina com o link para a tabela da Carteira.
-function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
+// Um card só com a posição, quem está perto e quando a semana zera (no lugar de três cards empilhados na lateral);
+// termina com o link para a tabela de pontos da Carteira.
+function SuaPosicao({ id, classe, tipo, posEu, frase, ordem, contagem }) {
   return (
     <section className={`card pilha ${classe}`} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
@@ -172,10 +173,42 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
         </div>
       )}
       <PertoDeVoce id={`${id}-perto`} tipo={tipo} ordem={ordem} posEu={posEu} />
-      <Link to="/carteira#como-ganhar" className="btn btn--texto so-ate-desktop">
+      <div className="pilha pilha--p separador">
+        <h3 className="rotulo rotulo--neutro" id={`${id}-zera`}>
+          A semana zera em
+        </h3>
+        <Contagem contagem={contagem} />
+      </div>
+      {/* a tabela de pontos fica num lugar só, a Carteira */}
+      <Link to="/carteira#como-ganhar" className="btn btn--texto">
         Como ganhar pontos <Icone nome="direita" />
       </Link>
     </section>
+  );
+}
+
+// Contagem até o reset da semana: números com uma linha fina, sem caixinha por número.
+function Contagem({ contagem: { h, m, s } }) {
+  return (
+    <>
+      <div className="contagem" role="timer" aria-label={`${plural(Number(h), 'hora', 'horas')} e ${plural(Number(m), 'minuto', 'minutos')}`}>
+        {[
+          [h, 'horas'],
+          [m, 'min'],
+          [s, 'seg'],
+        ].map(([v, n]) => (
+          <span key={n} className="contagem__bloco">
+            <span className="numero">{v}</span>
+            <span className="rotulo rotulo--neutro">{n}</span>
+          </span>
+        ))}
+      </div>
+      <p className="legenda">
+        {fraseReset()}
+        <br />
+        <strong>Top geral não zera.</strong>
+      </p>
+    </>
   );
 }
 
@@ -183,7 +216,7 @@ export default function Rankings() {
   const { fase, tentar } = useEstadoTela();
   const [periodo, setPeriodo] = useState('semana');
   const [tipoSemana, setTipo] = useState('engajador');
-  const { h, m, s } = useContagem();
+  const contagem = useContagem();
   const geral = periodo === 'geral';
   const tipo = geral ? 'geral' : tipoSemana;
   const ordem = ordemDe(tipo);
@@ -192,7 +225,7 @@ export default function Rankings() {
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
   const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
-  const posicao = { tipo, posEu, frase, ordem };
+  const posicao = { tipo, posEu, frase, ordem, contagem };
 
   return (
     <PaginaLista titulo="Placar"
@@ -210,31 +243,15 @@ export default function Rankings() {
         } rotuloLateral="Sua posição" lateral={<>
           {/* "Sua posição" só com o placar carregado: no vazio ninguém pontuou, no erro e no carregando não há posição para mostrar */}
           {fase === 'pronto' && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" {...posicao} />}
-          {/* no celular a contagem fica no selo do pódio; sem pódio (vazio, erro, carregando), o card aparece abaixo do principal */}
-          <section className={`card pilha ${fase === 'pronto' ? 'oculto-ate-desktop' : ''}`.trim()} aria-labelledby="zera">
-            <h2 className="rotulo" id="zera">
-              A semana zera em
-            </h2>
-            <div className="contagem" role="timer" aria-label={`${plural(Number(h), 'hora', 'horas')} e ${plural(Number(m), 'minuto', 'minutos')}`}>
-              {[
-                [h, 'horas'],
-                [m, 'min'],
-                [s, 'seg'],
-              ].map(([v, n]) => (
-                <span key={n} className="contagem__bloco">
-                  <span className="numero">{v}</span>
-                  <span className="rotulo rotulo--neutro">{n}</span>
-                </span>
-              ))}
-            </div>
-            <p className="legenda">
-              {fraseReset()}
-              <br />
-              <strong>Top geral não zera.</strong>
-            </p>
-          </section>
-          {/* a tabela inteira, a mesma da Carteira; abaixo de 1080 vira o link no fim de "Sua posição" */}
-          {fase === 'pronto' && <ComoGanhar classe="oculto-ate-desktop" />}
+          {/* sem placar (vazio, erro, carregando) não há posição: a contagem fica sozinha, abaixo do principal */}
+          {fase !== 'pronto' && (
+            <section className="card pilha" aria-labelledby="zera">
+              <h2 className="rotulo" id="zera">
+                A semana zera em
+              </h2>
+              <Contagem contagem={contagem} />
+            </section>
+          )}
         </>}>
 
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
@@ -267,18 +284,15 @@ export default function Rankings() {
                     ]}
                   />
                   </span>}
-                  {!geral && <span className="selo selo--vidro so-ate-desktop">
-                    <Icone nome="relogio" classe="ic--p" /> Zera em {Number(h)}h {m}min
-                  </span>}
                   <Assinatura classe="podio-card__assinatura" />
                 </div>
+                {/* pódio baixo e sem coroa: quem lê procura o número, então os pontos são o maior texto do card */}
                 <ol className="podio">
                   {[1, 0, 2].map((i) => {
                     const p = quem(podio[i]);
                     return (
                       <li key={podio[i]} className={`podio__lugar podio__lugar--${i + 1}`}>
-                        {i === 0 && <Icone nome="coroa" classe="podio__coroa" />}
-                        {/* a posição fica só no degrau (e na coroa do 1º): sem selo numerado no avatar */}
+                        {/* a posição fica só no degrau: sem selo numerado no avatar */}
                         <span className="podio__avatar">
                           <Avatar pessoa={p} tamanho="g" />
                         </span>
@@ -286,7 +300,10 @@ export default function Rankings() {
                           <span className="sr-only">{i + 1}º lugar: </span>
                           {p.nome}
                         </span>
-                        <span className="mono">{comPts(pontosDe(tipo, podio[i]))}</span>
+                        <span className="podio__pts">
+                          <span className="numero">{formatar(pontosDe(tipo, podio[i]))}</span>
+                          <span className="rotulo rotulo--claro"> pts</span>
+                        </span>
                         <span className="podio__degrau" aria-hidden="true">
                           {i + 1}
                         </span>

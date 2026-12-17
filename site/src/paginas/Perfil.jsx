@@ -24,9 +24,10 @@ function ItemPost({ post }) {
         </h2>
         <p className="legenda">{post.resumo}</p>
       </div>
-      <div className="linha linha--p">
-        <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
-        <AcaoComentar total={t.comentarios} onClick={() => document.querySelector(`[href="/feed/p/${post.id}"]`)?.click()} />
+      {/* ações quietas, como no Feed: são os mesmos posts */}
+      <div className="linha linha--p item-post__acoes">
+        <AcaoCurtir quieta total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
+        <AcaoComentar quieta total={t.comentarios} onClick={() => document.querySelector(`[href="/feed/p/${post.id}"]`)?.click()} />
       </div>
     </li>
   );
@@ -93,38 +94,33 @@ export default function Perfil() {
             <h2 className="rotulo" id="posicao">
               Posição na semana
             </h2>
+            {/* uma linha por placar ("Engajador · 1º · 342 pts"), sem a posição empilhada sobre os pontos e sem ícone */}
             <ul className="lista-div lista-posicoes">
               <li>
-                <span className="icone-quadro">
-                  <Icone nome="raio" />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">Engajador</span>
-                </span>
-                <span className="pilha pilha--junta alinha-fim-texto">
-                  <span className="subtitulo">{engajador.lugar}º</span>
-                  <span className="mono texto-2">{comPts(engajador.pts)}</span>
+                <span className="pessoa__nome cresce">Engajador</span>
+                <span className="valor">{engajador.lugar}º</span>
+                <span className="valor posicao__pts">
+                  {formatar(engajador.pts)}
+                  <small> pts</small>
                 </span>
               </li>
               <li>
-                <span className="icone-quadro icone-quadro--ciano">
-                  <Icone nome="megafone" />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">Criador</span>
-                </span>
+                <span className="pessoa__nome cresce">Criador</span>
                 {criador ? (
-                  <span className="pilha pilha--junta alinha-fim-texto">
-                    <span className="subtitulo">{criador.lugar}º</span>
-                    <span className="mono texto-2">{comPts(criador.pts)}</span>
-                  </span>
+                  <>
+                    <span className="valor">{criador.lugar}º</span>
+                    <span className="valor posicao__pts">
+                      {formatar(criador.pts)}
+                      <small> pts</small>
+                    </span>
+                  </>
                 ) : (
-                  <span className="legenda alinha-fim-texto">Poste para entrar</span>
+                  <span className="legenda">Poste para entrar</span>
                 )}
               </li>
             </ul>
             <Link to="/placar" className="btn btn--texto">
-              <Icone nome="placar" /> Ver no placar
+              Ver no placar
             </Link>
           </section>
         </>} antes={<section className="perfil" aria-labelledby="nome-perfil">
