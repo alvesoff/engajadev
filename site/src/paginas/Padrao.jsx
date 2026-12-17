@@ -472,9 +472,9 @@ export default function Padrao() {
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
               <label className="caixa-marcar__alvo">
-                <input id="ds-marcar" type="checkbox" defaultChecked />
+                <input id="ds-marcar" type="checkbox" defaultChecked aria-labelledby="ds-marcar-texto" />
               </label>
-              <label htmlFor="ds-marcar">Caixa de marcar com rótulo clicável</label>
+              <p id="ds-marcar-texto">Caixa de marcar: alvo de 44 na caixa e o texto ligado por aria-labelledby (um rótulo só)</p>
             </div>
           </div>
         </div>
@@ -758,7 +758,7 @@ export default function Padrao() {
             </div>
           ))}
         </div>
-        <p className="legenda">
+        <p className="legenda ds-indice-telas">
           Telas: <Link className="link-toque" to="/entrar">Login</Link> · <Link className="link-toque" to="/cadastro">Cadastro</Link> · <Link className="link-toque" to="/feed">Feed</Link> · <Link className="link-toque" to="/feed/p/build-monorepo">Detalhe (gaveta)</Link> · <Link className="link-toque" to="/p/build-monorepo">Detalhe (página)</Link> · <Link className="link-toque" to="/postar">Postar link</Link> · <Link className="link-toque" to="/u/biaramos">Perfil público</Link> · <Link className="link-toque" to="/placar">Placar</Link> · <Link className="link-toque" to="/premios">Prêmios</Link> · <Link className="link-toque" to="/carteira">Carteira</Link> · <Link className="link-toque" to="/notificacoes">Notificações</Link> · <Link className="link-toque" to="/admin/regras">Admin de regras</Link>
         </p>
       </Secao>
