@@ -26,7 +26,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
       ) : (
         <div className="progresso card-premio__barra-vaga" aria-hidden="true" />
       )}
-      {/* preço e ação na mesma linha: "Resgatar" é a ação do card (primário) quando o saldo cobre; senão, o que falta, sem cara de botão */}
+      {/* preço e ação na mesma linha: "Resgatar" (secundário, para a grade não virar uma fileira de primários iguais) quando o saldo cobre; senão, o que falta, sem cara de botão */}
       <div className="card-premio__pe">
         <span className="card-premio__preco">
           {formatar(premio.pts)} <span className="card-premio__unidade">pts</span>
@@ -41,7 +41,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
             </span>
           </span>
         ) : (
-          <Botao tipo="primario" classe="card-premio__resgatar" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
+          <Botao tipo="secundario" classe="card-premio__resgatar" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
             Resgatar
           </Botao>
         )}
@@ -151,8 +151,8 @@ export default function Premios() {
             valor={aba}
             onChange={setAba}
             opcoes={[
-              { valor: 'catalogo', nome: 'Catálogo', icone: 'premio' },
-              { valor: 'resgates', nome: 'Meus resgates', icone: 'historico' },
+              { valor: 'catalogo', nome: 'Catálogo' },
+              { valor: 'resgates', nome: 'Meus resgates' },
             ]}
           />
         } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} />} depois={<>{escolhido && (

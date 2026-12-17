@@ -203,8 +203,8 @@ export default function Rankings() {
             valor={periodo}
             onChange={setPeriodo}
             opcoes={[
-              { valor: 'semana', nome: 'Top da semana', icone: 'calendario' },
-              { valor: 'geral', nome: 'Top geral', icone: 'placar' },
+              { valor: 'semana', nome: 'Top da semana' },
+              { valor: 'geral', nome: 'Top geral' },
             ]}
           />
         } rotuloLateral="Sua posição" lateral={<>
@@ -249,8 +249,8 @@ export default function Rankings() {
                   valor={tipo}
                   onChange={setTipo}
                   opcoes={[
-                    { valor: 'engajador', nome: 'Engajador', icone: 'raio' },
-                    { valor: 'criador', nome: 'Criador', icone: 'megafone' },
+                    { valor: 'engajador', nome: 'Engajador' },
+                    { valor: 'criador', nome: 'Criador' },
                   ]}
                 />
               </div>}
@@ -262,8 +262,8 @@ export default function Rankings() {
                     valor={tipo}
                     onChange={setTipo}
                     opcoes={[
-                      { valor: 'engajador', nome: 'Engajador', icone: 'raio' },
-                      { valor: 'criador', nome: 'Criador', icone: 'megafone' },
+                      { valor: 'engajador', nome: 'Engajador' },
+                      { valor: 'criador', nome: 'Criador' },
                     ]}
                   />
                   </span>}

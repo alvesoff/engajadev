@@ -55,8 +55,8 @@ const CORES = [
 ];
 
 const TIPOS = [
-  ['entrada', 'Frase de entrada', 'Seu post de tecnologia merece ser visto.', 'Só Login e Cadastro, ao lado do card.'],
-  ['titulo', 'Título', 'Entrar', 'UM por tela (o h1). Também nos números de destaque.'],
+  ['entrada', 'Frase de entrada', 'Seu post de tecnologia, lido por quem programa.', 'Só Login e Cadastro, ao lado do card.'],
+  ['titulo', 'Título', 'Entrar', 'UM por tela (o h1): 28 px no celular, 40 no desktop, peso 800. Os números de destaque usam 32 px, um degrau abaixo.'],
   ['subtitulo', 'Subtítulo', 'Um feed com os posts da comunidade', 'Título de card, de post, de item de lista.'],
   ['corpo', 'Corpo', 'Bom te ver de novo.', 'Texto corrido. Em cinza (apoio) logo abaixo do título.'],
   ['legenda', 'Legenda', 'Cole o link público de um post do LinkedIn.', 'Ajuda de campo, metadados, notas.'],
@@ -64,7 +64,7 @@ const TIPOS = [
 ];
 
 const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', '--e-10', '--e-12', '--e-16'];
-const RAIOS = [['--r-secundario', 'Botão escuro (topo da Login)'], ['--r-botao', 'Botão primário e secundário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-total', 'Selo, chip, avatar']];
+const RAIOS = [['--r-secundario', 'Botão escuro (topo da Login)'], ['--r-botao', 'Botão primário e secundário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-vidro', 'Card de vidro da Login e do Cadastro'], ['--r-total', 'Selo, chip, avatar']];
 const SOMBRAS = [['--sombra-card', 'Card'], ['--sombra-botao', 'Botão primário'], ['--sombra-flutuante', 'Gaveta, modal, aviso'], ['--sombra-leve', 'Item ativo do segmentado']];
 const BREAKPOINTS = [
   ['--bp-mini', 'até 359 px', 'Celular pequeno: a marca do menu mostra só o ícone.'],
@@ -76,14 +76,14 @@ const BREAKPOINTS = [
 ];
 
 const REGRAS = [
-  'Um título por tela: o h1 usa sempre o Título (32 px, peso 900). Nada de outro tamanho de título.',
+  'Um título por tela: o h1 usa sempre o Título (28 a 40 px, peso 800). Nada de outro tamanho de título. A escala tem saltos que se veem: 12, 14, 16, 18, 32 e 28 a 40 (sem 15 e 17, que ficavam colados no 14 e no 16).',
   'Vermelho só para erro e queda no placar: barras de progresso (curtidas, comentários, prêmio) usam azul e ciano.',
   'Alvo de toque de no mínimo 44 px e foco visível (anel azul) em tudo que é clicável: link no meio do texto com a classe link-toque, caixa de marcar dentro de um rótulo de 44 x 44 e título do card como área clicável. A auditoria (npm run estouro) acusa o que ficar abaixo.',
   'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta"). A rede do post aparece uma vez (no link original); as redes aceitas, uma vez (na ajuda do campo); pontos por ação e limite do dia, uma vez cada (o limite no card de limites).',
   'Estado vazio, erro ou carregando nunca convive com número que o contradiz: some a lateral que lista o que não existe (Mais comentados, Sua posição, Faltam X pts), a contagem de não lidas, o Marcar todas e o ponto do sino; o subtítulo não repete a mensagem do erro; e o único primário é a ação do vazio.',
   'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna azul, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
-  'Dentro de card, o nome da seção é um Rótulo (Barlow 14 semibold, caixa normal, azul). O que se lê como título de item é Subtítulo.',
+  'Dentro de card, o nome do card (h2) é o Rótulo de card: Barlow 16 bold na cor do texto, um degrau acima do que está dentro. Rótulo comum (Barlow 14 semibold, caixa normal) é cinza: azul fica para o que se clica. O que se lê como título de item é Subtítulo. Nada de rótulo acima do título da tela repetindo o menu.',
   'Mono (JetBrains Mono) só em número: saldo, pontos, contador, ranking. Texto nunca vai em mono nem em maiúsculas (decisão da Gabriela).',
   'Ação desabilitada mostra o motivo no próprio botão (ex.: "Faltam 220").',
   'Carregando: o botão mostra o giro e troca o texto ("Entrando", "Publicando") e não aceita novo clique.',
@@ -97,13 +97,13 @@ const REGRAS = [
   'Placar sempre em ordem de pontos, do maior para o menor; a posição de cada pessoa sai dessa ordem. A frase do que falta nunca diz "faltam 0": empate pede 1 pt para passar e quem lidera vê a vantagem sobre o 2º.',
   'Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo (token --esmaecido) e o item cortado fica sempre à mostra sob ele (--espiar), nunca um corte limpo que pareça o fim.',
   'Datas dos exemplos: um "agora" só (AGORA em dados.js, domingo à tarde). Carteira, Placar e notificações derivam dele; o Placar da semana zera na virada para segunda (REGRAS.reset).',
-  'Card azul (degradê da marca) no máximo um por tela, para o número que mais importa.',
-  'Botões: UMA ação principal por área = primário azul (Entrar, Continuar, Publicar, Resgatar; cada card de prêmio é uma área), nunca dois lado a lado. Ações de apoio = secundário de contorno (Ver perfil, Ver todas as redes), que nunca chama mais atenção que o primário. Cancelar, Voltar e ação de baixo risco = botão de texto (Esqueci a senha, Pular por agora), alinhado à esquerda com os campos em toda largura. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar); abaixo de 1280 o mesmo caminho fica no card ("Ainda não tem conta? Criar conta").',
+  'Card azul (azul-700 liso; o degradê fica só no painel da Login e do Cadastro) no máximo um por tela, para o número que mais importa. Card branco fica apoiado na página: borda fina, canto de 16 px e sombra quase nenhuma; sombra grande só no que flutua (gaveta, modal, aviso).',
+  'Botões: UMA ação principal por área = primário azul (Entrar, Continuar, Publicar, Confirmar resgate), nunca dois lado a lado. Ação que se repete em fileira (Resgatar em cada prêmio) é secundário: cinco primários iguais lado a lado viram ruído. Ações de apoio = secundário de contorno (Ver perfil, Ver todas as redes), que nunca chama mais atenção que o primário. Cancelar, Voltar e ação de baixo risco = botão de texto (Esqueci a senha, Pular por agora), alinhado à esquerda com os campos em toda largura. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar); abaixo de 1280 o mesmo caminho fica no card ("Ainda não tem conta? Criar conta").',
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Postar link em 2 passos: Colar (só o link) e Conferir e publicar (título, descrição, prévia e Publicar). O Cadastro segue com as 3 etapas dele.',
   'Campo de número (Admin): em linha, rótulo à esquerda e campo curto à direita, com a unidade dentro do campo e a faixa como dica.',
-  'Card de prêmio: bloco de ícone baixo, sem rótulo de categoria (o filtro já diz); preço (Barlow forte, números alinhados) e ação na mesma linha, com a escassez (Poucas unidades) logo abaixo do preço. Com saldo, "Resgatar" é primário do tamanho do secundário, um por card (é a ação daquele card); sem saldo, "Faltam 220 pts" com cadeado em fundo neutro, sem cara de botão. A barra de progresso tem lugar em todo card, vazio quando já dá para resgatar.',
+  'Card de prêmio: ícone pequeno no canto, na cor da categoria e sem faixa de fundo, sem rótulo de categoria (o filtro já diz); preço (Barlow forte, números alinhados) e ação na mesma linha, com a escassez (Poucas unidades) logo abaixo do preço. Com saldo, "Resgatar" é secundário (a ação se repete em todos os cards da grade); sem saldo, "Faltam 220 pts" com cadeado em fundo neutro, sem cara de botão. A barra de progresso tem lugar em todo card, vazio quando já dá para resgatar.',
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
   'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA tabela (TABELA_REGRAS em dados.js, mostrada abaixo no card Como ganhar pontos, o mesmo da Carteira). Cadastro, Postar, Feed, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
@@ -202,7 +202,7 @@ const AJUSTES = [
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
   ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: dentro do pódio no desktop, fora e em largura total no celular. "Zera em 9h 32min" só no celular; no desktop o card "A semana zera em" com "Hoje, domingo · zera à meia-noite (Brasília)" e "Top geral não zera.". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Sem pódio (vazio, erro), a lateral fica só com a contagem, que no celular vem abaixo do principal. Pontos lidos de uma fonte única de dados.'],
   ['Notificações', 'Coluna de 720 px; subtítulo só com a contagem ("3 não lidas."). Vazio, erro e carregando sem contagem, sem "Marcar todas" e sem o ponto do sino; vazio e erro sem a segunda moldura dentro do card.'],
-  ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = primário do card quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48.'],
+  ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48.'],
   ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
   ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, título e descrição curta com o mesmo contador do Postar (0/80 e 0/140), prévia do cartão do feed, selo "+20 pts" (+10 do post e +10 de bônus do 1º post da conta), Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
   ['Admin de regras', 'Tela em /admin/regras (aberta pelo endereço, só para o time; saiu o link "Regras (admin)" do rodapé), sem a faixa de "provisório" (o aviso de dados fictícios fica no README). Cards de pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir, hora 00:00). Resumo das mudanças ao lado; barra fixa no pé da tela com "N mudanças para revisar", "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois. Os valores vêm de REGRAS em dados.js, a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
@@ -312,8 +312,8 @@ export default function Padrao() {
             </ul>
           </div>
         ))}
-        <div className="ds-degrade card--azul">
-          <span className="rotulo rotulo--claro">--degrade-marca · fundo do card azul e do painel da Login</span>
+        <div className="ds-degrade">
+          <span className="rotulo rotulo--claro">--degrade-marca · só no painel azul da Login e do Cadastro; o card azul do app é azul-700 liso</span>
         </div>
       </Secao>
 <Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto, títulos e rótulos; JetBrains Mono só para números. Escala fixa, medida na Login.">
@@ -512,7 +512,7 @@ export default function Padrao() {
         </div>
         <div className="card card--azul linha">
           <span className="rotulo rotulo--claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>
-          <Selo tipo="vidro">Novo · placar zera toda segunda</Selo>
+          <Selo tipo="vidro">O placar zera toda segunda</Selo>
         </div>
         <div className="linha">
           <Avatar pessoa={PESSOAS.biaramos} tamanho="p" />
@@ -589,8 +589,8 @@ export default function Padrao() {
           </div>
         </div>
         <Chips rotulo="Exemplo de chips" valor={chip} onChange={setChip} opcoes={[{ valor: 'todas', nome: 'Todas' }, { valor: 'linkedin', nome: 'LinkedIn' }, { valor: 'devto', nome: 'Dev.to' }]} />
-        <Segmentado rotulo="Exemplo de segmentado" valor={seg} onChange={setSeg} opcoes={[{ valor: 'a', nome: 'Top da semana', icone: 'calendario' }, { valor: 'b', nome: 'Top geral', icone: 'placar' }]} />
-        <Abas idBase="ds" rotulo="Exemplo de abas" ativa={aba} onChange={setAba} abas={[{ valor: 'posts', nome: 'Posts', icone: 'grade' }, { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' }]} />
+        <Segmentado rotulo="Exemplo de segmentado" valor={seg} onChange={setSeg} opcoes={[{ valor: 'a', nome: 'Top da semana' }, { valor: 'b', nome: 'Top geral' }]} />
+        <Abas idBase="ds" rotulo="Exemplo de abas" ativa={aba} onChange={setAba} abas={[{ valor: 'posts', nome: 'Posts' }, { valor: 'conquistas', nome: 'Conquistas' }]} />
         <div role="tabpanel" id="ds-painel" aria-labelledby={`ds-aba-${aba}`} className="legenda">
           Painel da aba “{aba}”. Use as setas ← → para trocar de aba pelo teclado.
         </div>

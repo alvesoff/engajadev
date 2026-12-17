@@ -18,18 +18,19 @@
 
 /* --- Tipografia: uma escala só --- */
 .frase-entrada { font-size: var(--t-entrada-coluna); font-weight: var(--p-entrada); line-height: var(--a-entrada); letter-spacing: var(--ls-entrada); color: var(--texto); }
-.titulo { font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
+.titulo { font-size: var(--t-titulo-pagina); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
 .destaque { color: var(--azul-700); }
 .subtitulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); letter-spacing: var(--ls-leve); color: var(--texto); }
 .frase-entrada, .titulo, h1 { text-wrap: balance; } /* título de destaque: linhas equilibradas, sem palavra curta sozinha ("de") */
 .subtitulo, .apoio, .legenda, p { text-wrap: pretty; } /* texto e subtítulo: sem palavra órfã na última linha */
 .apoio { font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto-2); }
 .legenda { font-size: var(--t-legenda); font-weight: var(--p-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
-.rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--azul-700); } /* decisão 3 da Gabriela: Barlow 14 semibold, caixa normal */
+.rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--texto-2); } /* decisão 3 da Gabriela: Barlow 14 semibold, caixa normal; cinza, porque azul é a cor do que se clica */
+:where(h2).rotulo { font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); } /* nome do card (h2): um degrau acima do texto dele, em vez do mesmo rótulo azul pequeno em todo card */
 .rotulo--neutro { color: var(--texto-3); }
 .rotulo--claro { color: var(--azul-100); }
 .numero { font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
-.numero small { font-family: var(--fonte-mono); font-size: var(--t-corpo); font-weight: var(--p-forte); letter-spacing: 0; margin-left: var(--e-1); }
+.numero small { font-size: var(--t-corpo); font-weight: var(--p-semi); letter-spacing: 0; margin-left: var(--e-1); color: var(--texto-2); } /* a unidade ("pts") é texto: Barlow, mais leve que o número */
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
 .ok { color: var(--sucesso); }
@@ -61,7 +62,7 @@
 
 /* --- Botões: primário, secundário e texto (os da Login) --- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: nowrap; transition: background var(--rapido), box-shadow var(--rapido); }
-.btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-subtitulo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
+.btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
 .btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--azul-600); }
 /* Secundário = contorno: nunca compete com o primário. */
 .btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
@@ -91,15 +92,15 @@
 
 /* --- Card (o da Login) --- */
 .card { background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
-.card--azul { background: var(--degrade-marca); color: var(--azul-100); border-color: transparent; position: relative; overflow: hidden; }
+.card--azul { background: var(--azul-700); color: var(--azul-100); border-color: transparent; position: relative; overflow: hidden; }
 .card--azul > * { position: relative; z-index: 1; }
 .card--azul .titulo, .card--azul .numero, .card--azul .subtitulo { color: var(--branco); }
-.card--azul .apoio, .card--azul .legenda { color: var(--azul-100); }
+.card--azul .apoio, .card--azul .legenda, .card--azul .numero small { color: var(--azul-100); }
 .card__cabeca { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); margin-bottom: var(--e-4); flex-wrap: wrap; }
 
 /* --- Campo (o da Login) --- */
 .campo { display: flex; flex-direction: column; gap: var(--e-2); }
-.campo__rotulo { font-size: var(--t-campo); font-weight: var(--p-semi); display: flex; justify-content: space-between; gap: var(--e-2); color: var(--texto); }
+.campo__rotulo { font-size: var(--t-rotulo); font-weight: var(--p-semi); display: flex; justify-content: space-between; gap: var(--e-2); color: var(--texto); }
 .campo__contador { font-family: var(--fonte-mono); font-size: var(--t-rotulo); color: var(--texto-3); }
 .campo__caixa { display: flex; align-items: center; gap: var(--e-3); min-height: var(--altura-campo); padding: 0 var(--e-4); background: var(--branco); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); transition: border-color var(--rapido), box-shadow var(--rapido); }
 .campo__caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
@@ -108,13 +109,13 @@
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
 .campo__caixa input::placeholder, .campo__caixa textarea::placeholder { color: var(--texto-dica); }
 .campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; } /* o anel fica na caixa (:focus-within) */
-.campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-campo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
+.campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-rotulo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
 .campo__caixa:has(:disabled) { background: var(--superficie-2); border-color: var(--borda); cursor: not-allowed; }
 .campo__caixa :disabled { color: var(--texto-3); cursor: not-allowed; }
 .campo__caixa :disabled::placeholder { color: var(--texto-3); }
-.campo__sufixo { color: var(--texto-2); font-size: var(--t-campo); white-space: nowrap; }
+.campo__sufixo { color: var(--texto-2); font-size: var(--t-legenda); white-space: nowrap; }
 /* Campo em linha: rótulo à esquerda, campo curto à direita, ajuda embaixo do rótulo */
 .campo--linha { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-campo-curto); column-gap: var(--e-4); row-gap: 0; align-items: center; }
 .campo--linha .campo__rotulo { grid-column: 1; grid-row: 1; align-self: end; }
@@ -131,7 +132,7 @@
 .campo--erro .campo__caixa:focus-within { box-shadow: 0 0 0 var(--linha) var(--erro), 0 0 0 calc(var(--anel) + var(--linha)) var(--anel-erro); } /* com erro e foco: a borda vermelha engrossa, para o foco não sumir */
 .campo--erro .campo__ajuda { color: var(--erro); font-weight: var(--p-semi); }
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }
-.caixa-marcar { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-campo); color: var(--texto-2); }
+.caixa-marcar { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-legenda); color: var(--texto-2); }
 .link-toque { display: inline-block; padding-block: calc((var(--toque) - 1lh) / 2); margin-block: calc((var(--toque) - 1lh) / -2); } /* link no meio do texto: 44 px de altura clicável sem mudar o visual */
 .caixa-marcar__alvo { display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); margin: calc((var(--toque) - var(--marcador)) / -2); cursor: pointer; } /* caixa de marcar: 44 x 44 clicável, o quadradinho continua com 24 */
 .caixa-marcar input { width: var(--marcador); height: var(--marcador); margin: 0; flex: none; accent-color: var(--azul-700); }
@@ -167,7 +168,7 @@
 
 /* --- Barra de progresso --- */
 .progresso { height: var(--barra); border-radius: var(--r-total); background: var(--trilho); overflow: hidden; }
-.progresso__valor { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ciano-700), var(--azul-700)); }
+.progresso__valor { height: 100%; border-radius: inherit; background: var(--azul-700); } /* cor lisa: o degradê ciano-azul em toda barra era enfeite */
 
 /* --- Ação de pontos: curtir +1 e comentar +3 --- */
 .acao-pts { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); background: var(--branco); border-radius: var(--r-total); font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); text-decoration: none; }
@@ -189,7 +190,7 @@
 .esqueleto--titulo { height: var(--esq-titulo); width: 60%; }
 .esqueleto--bloco { height: var(--esq-bloco); border-radius: var(--r-card); }
 /* Estado vazio e de erro: card normal, igual aos outros (decisão da Gabriela); dentro de outro card, sem moldura dentro de moldura */
-.estado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
+.estado { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
 .card .estado { box-shadow: none; } /* dentro de outro card: só a borda, sem sombra sobre sombra */
 .lista-feed--estado .estado, .notificacoes-pagina > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
 .estado__icone { width: var(--estado-icone); height: var(--estado-icone); border-radius: var(--r-total); display: grid; place-items: center; background: var(--azul-100); color: var(--azul-700); }
@@ -201,7 +202,7 @@
 .estado--erro { border-style: solid; border-color: var(--erro-borda); }
 .estado--erro .estado__icone { background: var(--erro-fundo); color: var(--erro); }
 .estado__texto { color: var(--texto-2); max-width: var(--largura-texto); }
-.alerta { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); border: var(--linha) solid; font-size: var(--t-campo); line-height: var(--a-legenda); }
+.alerta { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); border: var(--linha) solid; font-size: var(--t-legenda); line-height: var(--a-legenda); }
 .alerta--info { background: var(--azul-100); border-color: var(--azul-150); color: var(--azul-950); }
 .alerta--ok { background: var(--sucesso-fundo); border-color: var(--sucesso-borda); color: var(--sucesso-texto); }
 .alerta--aviso { background: var(--aviso-fundo); border-color: var(--aviso-borda); color: var(--aviso-texto); }
