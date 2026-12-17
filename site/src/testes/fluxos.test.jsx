@@ -1230,7 +1230,7 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   });
 });
 
-describe('Decisões da Gabriela (lote 16)', () => {
+describe('Decisões de layout e texto (lote 16)', () => {
   it('Placar: "Sua posição" logo abaixo do pódio até 1280 e na lateral a partir de 1280', async () => {
     const { container } = abrir('/placar');
     await screen.findByRole('region', { name: /pódio/i }, ESPERA);

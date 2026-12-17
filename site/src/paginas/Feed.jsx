@@ -1,4 +1,4 @@
-// Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2"), escolha da Gabriela.
+// Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2").
 // Uma folha só com divisórias, agrupada por dia ("Hoje · domingo, 6 de dezembro"); cada post é uma linha de leitura
 // (autor, título, resumo) com as ações quietas à direita. Sem selos de pontos, sem cartão de pontos: o saldo fica no topo
 // do app e a posição só no Placar. Lateral à direita: "Mais comentados hoje", que some abaixo de 1080 (repetiria posts da lista).
@@ -111,7 +111,7 @@ function GavetaPost({ id, onFechar, focar }) {
         </>
       }
     >
-      {/* Decisão 6 da Gabriela: gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
+      {/* Gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
           Pontos deste post, quem postou e limites ficam na lateral da página inteira. */}
       <div className="detalhe-gaveta">
         <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />

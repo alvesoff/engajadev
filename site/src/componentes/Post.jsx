@@ -268,7 +268,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 // Cabeça do post: autor, título, resumo, link original e a linha de ações (contorno).
 // A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
-// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou" (decisão da Gabriela).
+// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou".
 export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira, semComentarios = false }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
