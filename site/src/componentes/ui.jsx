@@ -620,12 +620,15 @@ export function ComoGanhar({ children, classe = '' }) {
   );
 }
 
-export function CabecalhoPagina({ rotulo, titulo, apoio, acoes }) {
+// idTitulo: o h1 ganha id e aceita foco por script (tabIndex -1), para a tela levar o foco ao título quando troca de conteúdo sem trocar de rota
+export function CabecalhoPagina({ rotulo, titulo, apoio, acoes, idTitulo }) {
   return (
     <header className="cabecalho-pagina">
       <div className="pilha pilha--p">
         {rotulo && <p className="rotulo">{rotulo}</p>}
-        <h1 className="titulo">{titulo}</h1>
+        <h1 className="titulo" id={idTitulo} tabIndex={idTitulo ? -1 : undefined}>
+          {titulo}
+        </h1>
         {apoio && <p className="apoio">{apoio}</p>}
       </div>
       {acoes && <div className="cabecalho-pagina__acoes">{acoes}</div>}
