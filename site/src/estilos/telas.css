@@ -529,7 +529,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */
 .ds-indice { gap: var(--e-3); }
 .ds-indice-telas { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e-1); } /* índice das telas: linhas de 44 que não se sobrepõem (target-size) */
-.ds-indice-telas .link-toque { margin-block: 0; }
+.ds-indice-telas .link-toque { margin-block: 0; min-width: var(--toque); text-align: center; } /* nome curto (Feed, Login) com 44 de largura clicável */
 .ds-indice__lista { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--e-6); }
 .ds-indice__link { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); border-bottom: var(--linha) solid var(--borda); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
 .ds-indice__link:hover { color: var(--azul-700); }

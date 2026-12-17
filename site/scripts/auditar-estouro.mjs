@@ -1,5 +1,5 @@
 // Auditoria de texto estourando o bloco: abre TODAS as telas e estados (gaveta, modal, aviso, erros, vazios,
-// carregando, painel do sino) em 320, 360, 390, 768, 1080, 1280 e 1440 px, com os textos de exemplo e com textos longos
+// carregando, painel do sino) em 320, 360, 390, 768, 1024, 1080, 1280 e 1440 px, com os textos de exemplo e com textos longos
 // (?longos: nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, em português e inglês).
 // Acusa: texto cortado pelo próprio elemento, texto fora do bloco (card, botão, chip, selo, aviso, campo...),
 // texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
@@ -18,7 +18,7 @@ import { CENARIOS, COERENCIA_VAZIO } from './cenarios.mjs';
 const args = process.argv.slice(2);
 const iRel = args.indexOf('--relatorio');
 const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-estouro.md');
-const LARGURAS = [320, 360, 390, 768, 1080, 1280, 1440];
+const LARGURAS = [320, 360, 390, 768, 1024, 1080, 1280, 1440];
 const PORTA = 5420;
 
 
@@ -211,7 +211,7 @@ function auditar() {
     const d = Math.abs(acoes.getBoundingClientRect().top - texto.getBoundingClientRect().top);
     if (d > 2) achados.push({ tipo: 'ação fora do topo do título', el: nome(acoes), texto: `${amostra(acoes.textContent)} (${Math.round(d)} px)` });
   }
-  // 11) alvo de toque (celular, abaixo de 600 px): todo link, botão e caixa de marcar com no mínimo 44 px de altura clicável.
+  // 11) alvo de toque (celular, abaixo de 600 px): todo link, botão e caixa de marcar com no mínimo 44 x 44 px clicáveis.
   // A área clicável do título do card é o bloco do título (link esticado); a da caixa de marcar é o rótulo que a envolve.
   if (window.innerWidth < 600) {
     for (const el of document.querySelectorAll('a[href], button, input[type="checkbox"], input[type="radio"], [role="button"]')) {
@@ -219,7 +219,7 @@ function auditar() {
       const area = el.matches('input') ? el.closest('label') || el : el;
       const r = area.getBoundingClientRect();
       const esticado = el.matches('.card-post__link') ? parseFloat(getComputedStyle(el, '::after').height) || 0 : 0;
-      if (Math.max(r.height, esticado) < 44 - 0.5) achados.push({ tipo: 'alvo de toque menor que 44 px', el: nome(el), texto: `${amostra(el.textContent || el.getAttribute('aria-label') || '')} (${Math.round(r.width)} x ${Math.round(r.height)})` });
+      if (Math.max(r.height, esticado) < 44 - 0.5 || r.width < 44 - 0.5) achados.push({ tipo: 'alvo de toque menor que 44 px', el: nome(el), texto: `${amostra(el.textContent || el.getAttribute('aria-label') || '')} (${Math.round(r.width)} x ${Math.round(r.height)})` });
     }
   }
   // 12) placeholder maior que o campo: o texto de exemplo tem que caber inteiro na caixa (campos de uma linha)
