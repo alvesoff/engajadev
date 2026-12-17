@@ -1,0 +1,6 @@
+/* Ordem: tokens (único arquivo com valores) → fontes → base → componentes → arranjo das telas. */
+@import './tokens.css';
+@import './fontes.css';
+@import './base.css';
+@import './componentes.css';
+@import './telas.css';

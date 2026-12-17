@@ -1,0 +1,51 @@
+// Orçamento de tamanho do build (gzip): falha (código 1) se algum limite estourar.
+// Uso: npm run orcamento      (gera o build antes: npm run build)
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(raiz, 'dist');
+const KB = 1024;
+// Limites com folga pequena sobre o tamanho de hoje (04/12/2026): crescer além disso pede uma conversa, não um ajuste do número.
+const LIMITES = {
+  entrada: 120 * KB, // JS que toda tela baixa (React, rotas, moldura, Login e telas logadas; separar estas pesava mais no celular)
+  tela: 18 * KB, // maior arquivo de uma tela (hoje o /padrao, com 14 KB)
+  css: 14 * KB,
+  primeiraCarga: 135 * KB, // JS de entrada + CSS
+  fontes: 175 * KB, // woff2 já vem comprimido: conta o tamanho do arquivo
+};
+
+if (!fs.existsSync(dist)) {
+  console.error('Sem a pasta dist: rode npm run build antes.');
+  process.exit(1);
+}
+const gz = (arq) => zlib.gzipSync(fs.readFileSync(arq), { level: 9 }).length;
+const assets = path.join(dist, 'assets');
+const arquivos = fs.readdirSync(assets);
+const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+const entradaNome = html.match(/src="\/assets\/([^"]+\.js)"/)?.[1];
+const js = arquivos.filter((a) => a.endsWith('.js'));
+const css = arquivos.filter((a) => a.endsWith('.css')).reduce((s, a) => s + gz(path.join(assets, a)), 0);
+const entrada = gz(path.join(assets, entradaNome));
+const telas = js.filter((a) => a !== entradaNome).map((a) => [a, gz(path.join(assets, a))]).sort((x, y) => y[1] - x[1]);
+const pastaFontes = path.join(dist, 'fonts');
+const fontes = fs.existsSync(pastaFontes) ? fs.readdirSync(pastaFontes).reduce((s, a) => s + fs.statSync(path.join(pastaFontes, a)).size, 0) : 0;
+
+const medidas = [
+  ['JS de entrada', entrada, LIMITES.entrada, entradaNome],
+  ['maior tela', telas[0]?.[1] || 0, LIMITES.tela, telas[0]?.[0]],
+  ['CSS', css, LIMITES.css],
+  ['primeira carga (JS de entrada + CSS)', entrada + css, LIMITES.primeiraCarga],
+  ['fontes', fontes, LIMITES.fontes],
+];
+const kb = (n) => `${(n / KB).toFixed(1)} KB`;
+let estouros = 0;
+for (const [nome, valor, limite, arq] of medidas) {
+  const ok = valor <= limite;
+  if (!ok) estouros++;
+  console.log(`${ok ? 'ok ' : 'ESTOUROU'} ${nome}: ${kb(valor)} de ${kb(limite)}${arq ? ` (${arq})` : ''}`);
+}
+console.log(`Orçamento de tamanho: ${estouros} estouro(s); ${telas.length} arquivos de tela.`);
+process.exit(estouros ? 1 : 0);
