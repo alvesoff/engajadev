@@ -13,6 +13,7 @@
 .grupo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .esconde-celular { display: none; }
 @media (--bp-tablet) { .esconde-celular { display: inline; } }
+.troca-entrada .link-toque { min-width: var(--toque); text-align: center; } /* "Entrar" e "Criar conta" com 44 de largura clicável */
 @media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
 .marca__quadro { fill: var(--azul-200); stroke: var(--azul-700); stroke-width: 2; }
 .marca__pulso { fill: none; stroke: var(--azul-950); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -456,8 +457,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
 @media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
 @media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
-.barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
 @media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
+.barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
 .barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
 @media (--bp-celular) {
   .barra-aplicar { padding-inline-start: var(--e-4); }
@@ -521,6 +522,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */
 .ds-indice { gap: var(--e-3); }
+.ds-indice-telas { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e-1); } /* índice das telas: linhas de 44 que não se sobrepõem (target-size) */
+.ds-indice-telas .link-toque { margin-block: 0; }
 .ds-indice__lista { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--e-6); }
 .ds-indice__link { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); border-bottom: var(--linha) solid var(--borda); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
 .ds-indice__link:hover { color: var(--azul-700); }
