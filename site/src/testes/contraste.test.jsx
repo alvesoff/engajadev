@@ -149,7 +149,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
   });
 });
 
-describe('Estado vazio e de erro como card normal (decisão da Gabriela)', () => {
+describe('Estado vazio e de erro como card normal', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const todo = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
   const regra = (seletor) => {
