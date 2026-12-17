@@ -2,7 +2,7 @@
 // Edita pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset,
 // com validação por campo e confirmação antes de aplicar. Dados fictícios e locais (dados.js).
 import { useState } from 'react';
-import { Botao, Campo, CabecalhoPagina, Provisorio, Modal, Alerta, Chips } from '../componentes/ui.jsx';
+import { Botao, Campo, CabecalhoPagina, Modal, Alerta, Chips } from '../componentes/ui.jsx';
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -181,9 +181,9 @@ export default function AdminRegras() {
             </div>
           </div>
         </Modal>
-      )}</>} antes={<Provisorio>
-        <strong>Admin provisório.</strong> A versão final desta tela ainda vai sair do Penpot. Valores fictícios, salvos só nesta aba.
-      </Provisorio>}>
+      )}</>} antes={<Alerta tipo="info">
+        <strong>Modo de teste.</strong> Os valores são de exemplo e as mudanças valem só nesta aba.
+      </Alerta>}>
 <form
           className="pilha pilha--g form-regras"
           noValidate
@@ -234,7 +234,11 @@ export default function AdminRegras() {
               <Chips rotulo="Dia do reset semanal" opcoes={DIAS_SEMANA.map((d) => ({ valor: d, nome: d }))} valor={rascunho['reset.semanalDia']} onChange={(d) => setRascunho({ ...rascunho, 'reset.semanalDia': d })} />
             </fieldset>
           </section>
-          <div className="acoes-form">
+          {/* auditoria A2: barra fixa no pé da tela, com a contagem; o botão fica à vista depois de mudar um valor no topo */}
+          <div className="acoes-form acoes-form--fixa">
+            <p className="legenda acoes-form__conta" aria-live="polite">
+              {mudancas.length === 0 ? 'Nenhuma mudança' : plural(mudancas.length, 'mudança', 'mudanças')}
+            </p>
             <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
               Desfazer mudanças
             </Botao>

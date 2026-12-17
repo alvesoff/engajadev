@@ -205,10 +205,33 @@ describe('Navegação e padrão', () => {
   it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
+    const lista = document.getElementById('lista-completa').closest('section');
+    const posicoes = [...lista.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
     expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
     expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
+  });
+
+  // auditoria R2: em 3º, você só aparecia no pódio; o bloco "Perto de você" mostra 2 acima e 2 abaixo com a sua linha em destaque
+  it('no pódio, "Perto de você" mostra 2 acima e 2 abaixo, com a sua linha em destaque', async () => {
+    abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    const perto = document.getElementById('perto-de-voce').closest('section');
+    expect([...perto.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent)).toEqual(['01', '02', '03', '04', '05']);
+    expect(perto.querySelectorAll('.linha-ranking--eu')).toHaveLength(1);
+    expect(perto.querySelector('.linha-ranking--eu .linha-ranking__pos').textContent).toBe('03');
+  });
+
+  it('fora do pódio e dentro da lista, "Perto de você" não aparece (a sua linha já está na lista)', async () => {
+    abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
+    expect(document.getElementById('perto-de-voce')).toBeNull();
+  });
+
+  it('o Placar mostra "Como ganhar pontos" (auditoria R5)', async () => {
+    abrir('/placar');
+    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
+    expect(screen.getByRole('heading', { name: 'Como ganhar pontos' })).toBeTruthy();
   });
 
   it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {

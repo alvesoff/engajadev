@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Assinatura, ComoGanhar } from '../componentes/ui.jsx';
 import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -151,6 +151,10 @@ export default function Rankings() {
   const resto = ordem.slice(3);
   const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
   const posicao = { tipo, posEu, frase };
+  // auditoria R2: quando a sua linha não está na lista (você no pódio ou abaixo do último listado),
+  // o bloco "Perto de você" mostra 2 acima e 2 abaixo, com a sua linha em destaque.
+  const foraDaLista = posEu >= 0 && (posEu < 3 || posEu >= 3 + resto.length);
+  const perto = foraDaLista ? ordem.slice(Math.max(0, posEu - 2), posEu + 3).map((u) => ({ u, pos: ordem.indexOf(u) + 1 })) : [];
 
   return (
     <PaginaLista titulo="Placar"
@@ -191,6 +195,8 @@ export default function Rankings() {
               <strong>Top geral não zera.</strong>
             </p>
           </section>
+          {/* auditoria R5: o que vale cada ação, ao lado do placar (no celular, depois da lista) */}
+          {fase === 'pronto' && <ComoGanhar />}
         </>}>
 
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
@@ -253,6 +259,21 @@ export default function Rankings() {
               </section>
 
               <SuaPosicao id="sua-posicao-celular" classe="so-ate-largo" {...posicao} />
+
+              {perto.length > 0 && (
+                <section className="card placar-lista" aria-labelledby="perto-de-voce">
+                  <div className="card__cabeca">
+                    <h2 className="rotulo" id="perto-de-voce">
+                      Perto de você · {geral ? 'Top geral' : tipo}
+                    </h2>
+                  </div>
+                  <ol className="lista-ranking">
+                    {perto.map(({ u, pos }) => (
+                      <LinhaRanking key={u} u={u} pos={pos} tipo={tipo} />
+                    ))}
+                  </ol>
+                </section>
+              )}
 
               <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
