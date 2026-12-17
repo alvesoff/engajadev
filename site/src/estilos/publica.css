@@ -47,13 +47,13 @@ body:has(.publica) { background: var(--escuro-fundo); } /* sem faixa clara ao ro
 .publica__sobre { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--e-2) var(--e-3); font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--escuro-texto-2); }
 .publica__rostos { display: flex; }
 .publica__rostos .avatar { box-shadow: 0 0 0 var(--linha-forte) var(--escuro-fundo); }
-.publica__rostos .avatar + .avatar { margin-left: calc(var(--e-2) * -1); }
+.publica__rostos .avatar + .avatar { margin-left: calc(var(--e-1) * -1); } /* sobrepõe só o anel: as iniciais de todos ficam inteiras */
 .publica__vitrine-titulo { max-width: var(--largura-vitrine); font-size: var(--t-vitrine); font-weight: var(--p-extra); line-height: var(--a-vitrine); letter-spacing: var(--ls-entrada); color: var(--branco); }
 .publica__vitrine-a, .publica__vitrine-b { display: block; }
 .publica__vitrine-b { color: var(--escuro-texto-2); }
 .publica__sem-quebra { white-space: nowrap; }
 .publica__sem-quebra .marca__icone { display: inline-block; width: var(--vitrine-icone); height: var(--vitrine-icone); margin-right: var(--marca-vao); vertical-align: var(--vitrine-icone-desce); }
-.publica__chamada { max-width: var(--largura-chamada); font-size: var(--t-subtitulo); line-height: var(--a-corpo); color: var(--escuro-texto-2); }
+.publica__chamada { max-width: var(--largura-chamada); text-wrap: pretty; font-size: var(--t-subtitulo); line-height: var(--a-corpo); color: var(--escuro-texto-2); }
 .publica__acoes--centro { justify-content: center; }
 @media (--bp-celular) {
   .publica__acoes--centro { align-self: stretch; }
@@ -69,15 +69,18 @@ body:has(.publica) { background: var(--escuro-fundo); } /* sem faixa clara ao ro
 .vitrine__acoes { display: flex; gap: var(--e-4); }
 .vitrine__acoes span { display: inline-flex; align-items: center; gap: var(--e-1); }
 @media (--bp-medio) {
-  .vitrine { display: flex; justify-content: center; align-items: center; gap: 0; padding: 0 var(--e-8); }
+  .vitrine { display: flex; justify-content: center; align-items: center; gap: 0; padding: 0 var(--e-4); } /* a partir de 1080, var(--e-8) */
   .vitrine__card { flex: 0 1 var(--largura-exemplo); min-width: 0; }
   .vitrine__card--placar { position: relative; z-index: 1; flex-shrink: 0; translate: 0 calc(var(--e-6) * -1); } /* o do meio não encolhe: os nomes do placar cabem numa linha; quem encolhe são os dos lados */
-  .vitrine__card--post { margin-right: calc(var(--vitrine-sobrepoe) * -1); rotate: calc(var(--vitrine-giro) * -1); }
-  .vitrine__card--carteira { margin-left: calc(var(--vitrine-sobrepoe) * -1); rotate: var(--vitrine-giro); }
+  /* o lado que entra por trás do meio fica sem texto: o conteúdo só começa depois da sobreposição */
+  .vitrine__card--post { margin-right: calc(var(--vitrine-sobrepoe) * -1); padding-right: calc(var(--vitrine-sobrepoe) + var(--e-4)); rotate: calc(var(--vitrine-giro) * -1); }
+  .vitrine__card--carteira { margin-left: calc(var(--vitrine-sobrepoe) * -1); padding-left: calc(var(--vitrine-sobrepoe) + var(--e-4)); rotate: var(--vitrine-giro); }
+  .vitrine__card--post .plataforma { display: none; } /* no leque o post é estreito: sem o selo da rede, nome e título ficam inteiros (no celular o selo aparece) */
   /* com movimento: os dos lados se afastam e giram mais enquanto a página rola (--abre de 0 a 1) */
   [data-movimento] .vitrine__card--post { translate: calc(var(--abre, 0) * var(--vitrine-afasta) * -1) 0; rotate: calc(var(--vitrine-giro) * -1 - var(--abre, 0) * var(--vitrine-giro)); }
   [data-movimento] .vitrine__card--carteira { translate: calc(var(--abre, 0) * var(--vitrine-afasta)) 0; rotate: calc(var(--vitrine-giro) + var(--abre, 0) * var(--vitrine-giro)); }
 }
+@media (--bp-desktop) { .vitrine { padding: 0 var(--e-8); } }
 @media (--bp-largo) { .vitrine { --vitrine-afasta: var(--vitrine-afasta-largo); } }
 
 /* --- Seções --- */

@@ -335,7 +335,7 @@ export default function Inicio() {
               </span>
             </h1>
             <p className="publica__chamada">
-              Divulgue seus posts, engaje nos posts dos colegas e junte pontos para trocar por prêmio. O placar zera toda {reset.semanalDia}.
+              Divulgue seus posts, engaje nos posts dos colegas e junte pontos para trocar por prêmio.
             </p>
             <div className="publica__acoes publica__acoes--centro">
               <Botao tipo="claro" para="/cadastro" iconeFim="direita">
