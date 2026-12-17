@@ -17,7 +17,7 @@ export function PlacarMini() {
             <span className="pessoa__nome nome-pessoa cresce" title={l.p.nome}>
               {l.p.nome}
             </span>
-            <span className="mono" title={formatar(l.pts)}>{formatarCurto(l.pts)}</span>
+            <span className="pts" title={formatar(l.pts)}>{formatarCurto(l.pts)}</span>
           </li>
         ))}
       </ol>

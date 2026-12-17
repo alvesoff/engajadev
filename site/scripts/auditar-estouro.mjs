@@ -143,7 +143,7 @@ function auditar() {
     // número de 4+ dígitos sem ponto: seguido de pts/curtidas/comentários, numa faixa "de X a Y" ou sozinho num número de destaque
     const comUnidade = /(?<![\d.,:])\d{4,}(?![\d.,:])\s*(pts?\b|pontos|curtidas|comentários|curt\.|coment\.)/;
     const faixa = /\bde \d+ a \d{4,}\b|\bde \d{4,} a\b/;
-    const sozinho = /^\s*[+−-]?\d{4,}\s*$/.test(t) && /\b(numero|mono|subtitulo)\b/.test(el.className);
+    const sozinho = /^\s*[+−-]?\d{4,}\s*$/.test(t) && /\b(numero|mono|pts|subtitulo)\b/.test(el.className);
     if (comUnidade.test(t) || faixa.test(t) || sozinho) {
       achados.push({ tipo: 'número sem formatação', el: nome(el), texto: amostra(t) });
     }
@@ -151,7 +151,7 @@ function auditar() {
   // 7) placar: sempre em ordem de pontos e nunca "faltam 0"
   for (const lista of document.querySelectorAll('.placar-mini__lista')) {
     if (!visivel(lista)) continue;
-    const pts = [...lista.querySelectorAll('li')].map((li) => [...li.querySelectorAll('.mono')].pop()).filter(Boolean).map((m) => Number((m.title || m.textContent).replace(/\D/g, ''))); // forma curta ("1,2 mi"): o número inteiro fica no title
+    const pts = [...lista.querySelectorAll('li')].map((li) => [...li.querySelectorAll('.pts')].pop()).filter(Boolean).map((m) => Number((m.title || m.textContent).replace(/\D/g, ''))); // forma curta ("1,2 mi"): o número inteiro fica no title
     if (pts.some((v, i) => i > 0 && v > pts[i - 1])) achados.push({ tipo: 'placar fora de ordem', el: nome(lista), texto: pts.join(' > ') });
   }
   const corpo = document.body.innerText;

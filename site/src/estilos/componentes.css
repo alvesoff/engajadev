@@ -32,6 +32,7 @@
 .numero { font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
 .numero small { font-size: var(--t-corpo); font-weight: var(--p-semi); letter-spacing: 0; margin-left: var(--e-1); color: var(--texto-2); } /* a unidade ("pts") é texto: Barlow, mais leve que o número */
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
+.pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
 .ok { color: var(--sucesso); }
 
@@ -143,7 +144,7 @@
 
 /* --- Selo (badge/tag) --- */
 .selo { display: inline-flex; align-items: center; gap: var(--e-1); padding: var(--e-0) var(--e-2); border-radius: var(--r-total); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-legenda); white-space: nowrap; }
-.selo--pts { background: var(--sucesso-fundo); color: var(--sucesso); font-family: var(--fonte-mono); font-variant-numeric: tabular-nums; } /* selo de pontos é número: fica mono */
+.selo--pts { background: var(--sucesso-fundo); color: var(--sucesso); font-variant-numeric: tabular-nums; } /* selo de pontos é número: Barlow, algarismos de largura fixa */
 .selo--info { background: var(--azul-100); color: var(--azul-700); }
 .selo--neutro { background: var(--superficie-2); color: var(--texto-2); }
 .selo--aviso { background: var(--aviso-fundo); color: var(--aviso); }
@@ -177,8 +178,8 @@
 .acao-pts[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 .acao-pts--enviando { cursor: progress; } /* curtida esperando a rede: o coração já mudou; o pulso do ícone mostra que ainda está indo */
 .acao-pts--enviando .ic { animation: pulsar var(--lento) ease-in-out infinite alternate; }
-.acao-pts--espera { border-style: dashed; color: var(--texto-3); font-family: var(--fonte-mono); font-size: var(--t-legenda); cursor: not-allowed; }
-.acao-pts--quieta { border-color: transparent; background: transparent; padding: 0 var(--e-2); color: var(--texto-2); font-family: var(--fonte-mono); font-size: var(--t-legenda); } /* lista do feed: só ícone e número */
+.acao-pts--espera { border-style: dashed; color: var(--texto-3); font-variant-numeric: tabular-nums; font-size: var(--t-legenda); cursor: not-allowed; }
+.acao-pts--quieta { border-color: transparent; background: transparent; padding: 0 var(--e-2); color: var(--texto-2); font-variant-numeric: tabular-nums; font-size: var(--t-legenda); } /* lista do feed: só ícone e número */
 .acao-pts--quieta:hover { border-color: transparent; background: var(--superficie-2); }
 .acao-pts--quieta[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--curtir); }
 .acao-pts--quieta.acao-pts--espera { border-color: transparent; }
@@ -218,7 +219,7 @@
 .menu a[aria-current="page"] { background: var(--azul-100); color: var(--azul-700); font-weight: var(--p-forte); }
 .topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
 .saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; flex-wrap: wrap; white-space: normal; }
-.saldo-chip .mono { font-size: inherit; } /* "Saldo" em Barlow, o número em mono */
+.saldo-chip .pts { font-size: inherit; } /* "Saldo" e o número, os dois em Barlow */
 .sino { position: relative; }
 .sino__ponto { position: absolute; top: var(--e-2); right: var(--e-3); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); border: var(--linha-forte) solid var(--branco); }
 .avatar-link { display: none; border-radius: var(--r-total); }
