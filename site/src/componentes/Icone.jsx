@@ -42,7 +42,6 @@ const CAMINHOS = {
   historico: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2',
   grade: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   atividade: 'M3 12h4l3-8 4 16 3-8h4',
-  medalha: 'M8 3h8l-2 6h-4zM12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
   lua: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
 };
 

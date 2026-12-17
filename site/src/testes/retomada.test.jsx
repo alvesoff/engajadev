@@ -164,14 +164,14 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
 });
 
 describe('Prêmios: card com preço e ação na mesma linha e busca ao lado dos chips (PR2, PR3)', () => {
-  it('com saldo, "Resgatar" é primário; sem saldo, "Faltam N pts" neutro e sem cara de botão', async () => {
+  it('com saldo, "Resgatar" é secundário (a grade não vira uma fileira de primários); sem saldo, "Faltam N pts" neutro e sem cara de botão', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
     const cards = [...container.querySelectorAll('.card-premio')];
     const adesivos = cards.find((c) => /Kit de adesivos/.test(c.textContent));
     const camiseta = cards.find((c) => /Camiseta EngajaDev/.test(c.textContent));
     const resgatar = within(adesivos).getByRole('button', { name: 'Resgatar Kit de adesivos' });
-    expect(resgatar.classList.contains('btn--primario')).toBe(true);
+    expect(resgatar.classList.contains('btn--secundario')).toBe(true);
     expect(within(camiseta).queryByRole('button')).toBeNull();
     const travado = within(camiseta).getByRole('img', { name: 'Camiseta EngajaDev: faltam 220 pontos' });
     expect(travado.classList.contains('card-premio__travado')).toBe(true);
