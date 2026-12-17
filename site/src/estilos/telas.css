@@ -544,7 +544,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-largo) { .perfil__cabeca { padding-right: 0; } }
 /* Login e Cadastro no desktop largo: botão do topo e rodapé na mesma borda do texto da direita e da marca (64 px) */
 @media (--bp-largo) { .entrada__topo, .entrada__rodape { padding-inline: var(--e-16); } }
-/* P7 (decisão da Gabriela): de 768 a 1279 a lateral desce e os cards ficam 2 por linha, na mesma ordem;
+/* P7: de 768 a 1279 a lateral desce e os cards ficam 2 por linha, na mesma ordem;
    card sozinho na última linha ocupa a largura toda (flex que cresce: não depende de quantos cards estão visíveis) */
 @media (--bp-medio) and (--bp-ate-largo) {
   .modelo__lateral { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
