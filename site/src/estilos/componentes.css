@@ -25,7 +25,7 @@
 .subtitulo, .apoio, .legenda, p { text-wrap: pretty; } /* texto e subtítulo: sem palavra órfã na última linha */
 .apoio { font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto-2); }
 .legenda { font-size: var(--t-legenda); font-weight: var(--p-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
-.rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--texto-2); } /* decisão 3 da Gabriela: Barlow 14 semibold, caixa normal; cinza, porque azul é a cor do que se clica */
+.rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--texto-2); } /* rótulo: Barlow 14 semibold em caixa normal, em cinza, porque o azul fica reservado ao que se clica */
 :where(h2).rotulo { font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); } /* nome do card (h2): um degrau acima do texto dele, em vez do mesmo rótulo azul pequeno em todo card */
 .rotulo--neutro { color: var(--texto-3); }
 .rotulo--claro { color: var(--azul-100); }
@@ -36,7 +36,7 @@
 .ok { color: var(--sucesso); }
 
 /* --- Marca Pulso V1 --- */
-.marca { display: inline-flex; align-items: center; gap: var(--e-2); text-decoration: none; color: var(--texto); font-size: var(--t-marca-menu); line-height: 1; letter-spacing: var(--ls-leve); min-height: var(--toque); border-radius: var(--r-secundario); }
+.marca { display: inline-flex; align-items: center; gap: var(--e-2); text-decoration: none; color: var(--texto); font-size: var(--t-marca-menu); line-height: 1; letter-spacing: var(--ls-leve); min-height: var(--toque); min-width: var(--toque); border-radius: var(--r-secundario); }
 .marca__icone { width: var(--marca-icone); height: var(--marca-icone); flex: none; }
 .marca__engaja { font-weight: var(--p-extra); }
 .marca__dev { font-weight: var(--p-medio); color: var(--azul-700); }
@@ -189,7 +189,7 @@
 .esqueleto--linha { height: var(--esq-linha); }
 .esqueleto--titulo { height: var(--esq-titulo); width: 60%; }
 .esqueleto--bloco { height: var(--esq-bloco); border-radius: var(--r-card); }
-/* Estado vazio e de erro: card normal, igual aos outros (decisão da Gabriela); dentro de outro card, sem moldura dentro de moldura */
+/* Estado vazio e de erro: card normal, igual aos outros; dentro de outro card, sem moldura dentro de moldura */
 .estado { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
 .card .estado { box-shadow: none; } /* dentro de outro card: só a borda, sem sombra sobre sombra */
 .lista-feed--estado .estado, .notificacoes-pagina > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */

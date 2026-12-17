@@ -223,4 +223,10 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     expect(componentes).toMatch(/@media \(--bp-desktop\) \{\s+\.menu \{ display: flex; \}\s+\.avatar-link \{ display: inline-flex; align-items: center; justify-content: center; min-width: var\(--toque\); min-height: var\(--toque\); \}/);
     expect(regra(css('telas.css'), '.ds-indice-telas .link-toque')).toMatch(/margin-block: 0;/);
   });
+
+  it('a marca do topo e os nomes curtos do índice de telas têm 44 de largura clicável', () => {
+    // em 320 a marca mostra só o ícone (32 px): o mínimo de 44 vale para o link inteiro
+    expect(regra(css('componentes.css'), '.marca')).toMatch(/min-width: var\(--toque\);/);
+    expect(regra(css('telas.css'), '.ds-indice-telas .link-toque')).toMatch(/min-width: var\(--toque\);/);
+  });
 });
