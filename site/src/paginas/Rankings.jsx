@@ -125,7 +125,7 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
               <span className="pessoa__nome nome-pessoa cresce" title={p.nome}>
                 {p.nome}
               </span>
-              <span className="linha-ranking__pts mono">
+              <span className="linha-ranking__pts pts">
                 {formatar(pontosDe(tipo, u))}
                 <span className="oculto-celular"> pts</span>
               </span>
@@ -289,7 +289,7 @@ export default function Rankings() {
                           <span className="sr-only">{i + 1}º lugar: </span>
                           {p.nome}
                         </span>
-                        <span className="mono">{comPts(pontosDe(tipo, podio[i]))}</span>
+                        <span className="pts">{comPts(pontosDe(tipo, podio[i]))}</span>
                         <span className="podio__degrau" aria-hidden="true">
                           {i + 1}
                         </span>
