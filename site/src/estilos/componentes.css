@@ -69,7 +69,7 @@
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
-.btn--texto { min-height: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
+.btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }
 .btn--texto[disabled] { background: none; }
@@ -108,7 +108,7 @@
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
 .campo__caixa input::placeholder, .campo__caixa textarea::placeholder { color: var(--texto-dica); }
 .campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
-.campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-campo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
+.campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-campo); font-weight: var(--p-forte); min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
 .campo__caixa:has(:disabled) { background: var(--superficie-2); border-color: var(--borda); cursor: not-allowed; }
@@ -223,7 +223,7 @@
 .avatar-link { display: none; border-radius: var(--r-total); }
 @media (--bp-desktop) {
   .menu { display: flex; }
-  .avatar-link { display: inline-flex; }
+  .avatar-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); } /* avatar de 40 com alvo de 44 */
 }
 @media (--bp-mini) { .topo .marca__texto { display: none; } }
 
@@ -347,6 +347,7 @@
 body { overflow-wrap: break-word; }
 p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legenda, .apoio, .rotulo { overflow-wrap: anywhere; }
 .pilha > *, .linha > *, .modelo__grade > *, .modelo-passos__grade > * { min-width: 0; }
+.linha > .btn--texto { min-width: var(--toque); } /* botão de texto curto (o Sair do rodapé) continua com 44 de largura clicável dentro de .linha */
 /* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
 .topo__direita { min-width: 0; flex-shrink: 1; }
 /* Botão de ícone: quadrado e sem encolher, mesmo dentro de .linha (vem depois da regra geral de propósito) */
