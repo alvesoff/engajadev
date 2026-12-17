@@ -99,11 +99,12 @@ function EtapaConta({ dados, setDados, avancar }) {
       <div className="pilha pilha--p">
         <div className="caixa-marcar">
           <label className="caixa-marcar__alvo">
-            <input id="cad-termos" type="checkbox" checked={dados.termos} onChange={mudar('termos')} aria-invalid={erros.termos ? true : undefined} aria-describedby={erros.termos ? 'cad-termos-erro' : undefined} />
+            <input id="cad-termos" type="checkbox" checked={dados.termos} onChange={mudar('termos')} aria-labelledby="cad-termos-texto" aria-invalid={erros.termos ? true : undefined} aria-describedby={erros.termos ? 'cad-termos-erro' : undefined} />
           </label>
-          <label htmlFor="cad-termos">
+          {/* um rótulo só (aria-labelledby): o texto tem links e não fica dentro de um segundo <label>; o alvo de 44 continua no <label> da caixa */}
+          <p id="cad-termos-texto">
             Li e aceito os <Link to="/cadastro" className="link-toque">Termos de uso</Link> e a <Link to="/cadastro" className="link-toque">Política de privacidade</Link>.
-          </label>
+          </p>
         </div>
         {erros.termos && (
           <p className="campo__ajuda erro-texto" id="cad-termos-erro" role="alert">
