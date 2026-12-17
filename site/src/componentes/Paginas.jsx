@@ -34,7 +34,7 @@ export function Voltar({ para, classe = '', children = 'Voltar' }) {
 }
 
 // Principal + lateral (360 px). Sem lateral, o principal ocupa a largura toda.
-// A coluna lateral fica SEMPRE à direita (decisão da Gabriela, inclusive Prêmios e Perfil); no celular vem sempre depois.
+// A coluna lateral fica SEMPRE à direita (inclusive Prêmios e Perfil); no celular vem sempre depois.
 function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   const principal = (
     <div className="modelo__principal" aria-live={aoVivo ? 'polite' : undefined}>

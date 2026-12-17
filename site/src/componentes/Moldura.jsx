@@ -7,7 +7,7 @@ import { Sino } from './Notificacoes.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
-// Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
+// Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
 const ITENS_MENU = [
   { para: '/feed', nome: 'Feed' },
   { para: '/placar', nome: 'Placar' },
