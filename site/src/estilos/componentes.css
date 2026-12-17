@@ -322,7 +322,7 @@
 
 /* --- Gaveta larga (post sobre o feed) e folha do celular --- */
 .gaveta--leve { width: min(100%, var(--largura-gaveta-leve)); }
-.gaveta--leve .gaveta__corpo { padding: 0; display: flex; flex-direction: column; }
+.gaveta--leve .gaveta__corpo { padding: 0; display: flex; flex-direction: column; scroll-padding-bottom: calc(var(--altura-campo) + var(--e-8) * 2); } /* a barra de comentar fica presa no pé: o item focado (o último Responder) para acima dela */
 .gaveta__puxador { display: none; }
 @media (--bp-celular) {
   /* com o teclado aberto (iOS), a folha sobe junto: --teclado é a altura que o teclado cobre (useTeclado) */
