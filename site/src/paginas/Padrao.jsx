@@ -84,7 +84,7 @@ const REGRAS = [
   'Estado vazio, erro ou carregando nunca convive com número que o contradiz: some a lateral que lista o que não existe (Mais comentados, Sua posição, Faltam X pts), a contagem de não lidas, o Marcar todas e o ponto do sino; o subtítulo não repete a mensagem do erro; e o único primário é a ação do vazio.',
   'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna azul, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
   'Dentro de card, o nome do card (h2) é o Rótulo de card: Barlow 16 bold na cor do texto, um degrau acima do que está dentro. Rótulo comum (Barlow 14 semibold, caixa normal) é cinza: azul fica para o que se clica. O que se lê como título de item é Subtítulo. Nada de rótulo acima do título da tela repetindo o menu.',
-  'Mono (JetBrains Mono) só em número: saldo, pontos, contador, ranking. Texto nunca vai em mono nem em maiúsculas.',
+  'Número de pontos, saldo e valor em Barlow (classe pts), com algarismos de largura fixa (tabular-nums): o mesmo "312 pts" tem a mesma cara em todas as telas. Mono (JetBrains Mono) só em índice de lista (01, 02, 03) e contador de caracteres. Texto nunca vai em mono nem em maiúsculas.',
   'Ação desabilitada mostra o motivo no próprio botão (ex.: "Faltam 220").',
   'Carregando: o botão mostra o giro e troca o texto ("Entrando", "Publicando") e não aceita novo clique.',
   'Campo sempre com rótulo visível em cima; o erro aparece embaixo, em vermelho, e diz como corrigir.',
