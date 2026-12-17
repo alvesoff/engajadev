@@ -61,7 +61,7 @@
 .ic--g { width: var(--ic-g); height: var(--ic-g); }
 
 /* --- Botões: primário, secundário e texto (os da Login) --- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: nowrap; transition: background var(--rapido), box-shadow var(--rapido); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: normal; text-align: center; transition: background var(--rapido), box-shadow var(--rapido); }
 .btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
 .btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--azul-600); }
 /* Secundário = contorno: nunca compete com o primário. */
@@ -70,7 +70,7 @@
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
-.btn--texto { min-height: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
+.btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }
 .btn--texto[disabled] { background: none; }
@@ -103,13 +103,13 @@
 .campo__rotulo { font-size: var(--t-rotulo); font-weight: var(--p-semi); display: flex; justify-content: space-between; gap: var(--e-2); color: var(--texto); }
 .campo__contador { font-family: var(--fonte-mono); font-size: var(--t-rotulo); color: var(--texto-3); }
 .campo__caixa { display: flex; align-items: center; gap: var(--e-3); min-height: var(--altura-campo); padding: 0 var(--e-4); background: var(--branco); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); transition: border-color var(--rapido), box-shadow var(--rapido); }
-.campo__caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
+.campo__caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; } /* contorno transparente: o foco no contraste alto */
 .campo__caixa > .ic { color: var(--texto-3); }
 .campo__caixa input, .campo__caixa textarea { flex: 1; min-width: 0; border: 0; background: transparent; padding: var(--e-3) 0; font-size: var(--t-corpo); }
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
 .campo__caixa input::placeholder, .campo__caixa textarea::placeholder { color: var(--texto-dica); }
-.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; } /* o anel fica na caixa (:focus-within) */
-.campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-rotulo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
+.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
+.campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-rotulo); font-weight: var(--p-forte); min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
 .campo__caixa:has(:disabled) { background: var(--superficie-2); border-color: var(--borda); cursor: not-allowed; }
@@ -217,14 +217,14 @@
 .menu a:hover { background: var(--superficie-2); color: var(--texto); }
 .menu a[aria-current="page"] { background: var(--azul-100); color: var(--azul-700); font-weight: var(--p-forte); }
 .topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
-.saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; white-space: nowrap; }
+.saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; flex-wrap: wrap; white-space: normal; }
 .saldo-chip .mono { font-size: inherit; } /* "Saldo" em Barlow, o número em mono */
 .sino { position: relative; }
 .sino__ponto { position: absolute; top: var(--e-2); right: var(--e-3); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); border: var(--linha-forte) solid var(--branco); }
 .avatar-link { display: none; border-radius: var(--r-total); }
 @media (--bp-desktop) {
   .menu { display: flex; }
-  .avatar-link { display: inline-flex; }
+  .avatar-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); } /* avatar de 40 com alvo de 44 */
 }
 @media (--bp-mini) { .topo .marca__texto { display: none; } }
 
@@ -323,7 +323,7 @@
 
 /* --- Gaveta larga (post sobre o feed) e folha do celular --- */
 .gaveta--leve { width: min(100%, var(--largura-gaveta-leve)); }
-.gaveta--leve .gaveta__corpo { padding: 0; display: flex; flex-direction: column; }
+.gaveta--leve .gaveta__corpo { padding: 0; display: flex; flex-direction: column; scroll-padding-bottom: calc(var(--altura-campo) + var(--e-8) * 2); } /* a barra de comentar fica presa no pé: o item focado (o último Responder) para acima dela */
 .gaveta__puxador { display: none; }
 @media (--bp-celular) {
   /* com o teclado aberto (iOS), a folha sobe junto: --teclado é a altura que o teclado cobre (useTeclado) */
@@ -348,13 +348,14 @@
 body { overflow-wrap: break-word; }
 p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legenda, .apoio, .rotulo { overflow-wrap: anywhere; }
 .pilha > *, .linha > *, .modelo__grade > *, .modelo-passos__grade > * { min-width: 0; }
+.linha > .btn--texto { min-width: var(--toque); } /* botão de texto curto (o Sair do rodapé) continua com 44 de largura clicável dentro de .linha */
 /* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
 .topo__direita { min-width: 0; flex-shrink: 1; }
 /* Botão de ícone: quadrado e sem encolher, mesmo dentro de .linha (vem depois da regra geral de propósito) */
 .btn--icone { flex: none; width: var(--toque); height: var(--toque); min-width: var(--toque); }
 .btn--icone-g { width: var(--altura-primario); height: var(--altura-primario); min-width: var(--altura-primario); }
 .saldo-chip { min-width: 0; }
-.saldo-chip > span { flex: none; }
+.saldo-chip > span { flex: 0 1 auto; } /* com a letra grande do sistema, "Saldo" e o número descem de linha em vez de passar da tela */
 .sino, .avatar-link { flex: none; }
 @media (--bp-estreito) { .saldo-chip__palavra { display: none; } } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
 /* Menu do topo nunca quebra o nome do item: quem encolhe é o resumo do saldo */

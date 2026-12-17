@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
@@ -52,14 +52,28 @@ function tituloDaTela(pathname) {
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
-// Ao trocar de tela: volta ao topo e atualiza o título da aba (a gaveta do feed não conta como troca).
+// Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
+// tela não lê a troca do título num SPA). A gaveta do feed não conta como troca, nem ao abrir nem ao fechar; a carga da página
+// não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
 function AoNavegar() {
   const { pathname } = useLocation();
+  const anterior = useRef(null);
+  const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
-    if (!pathname.startsWith('/feed/p/')) window.scrollTo(0, 0);
-    document.title = `${tituloDaTela(pathname)} · EngajaDev`;
+    const titulo = tituloDaTela(pathname);
+    document.title = `${titulo} · EngajaDev`;
+    const de = anterior.current;
+    anterior.current = pathname;
+    const gaveta = (p) => p?.startsWith('/feed/p/');
+    if (gaveta(pathname)) return;
+    window.scrollTo(0, 0);
+    if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
   }, [pathname]);
-  return null;
+  return (
+    <p className="sr-only" role="status">
+      {anuncio}
+    </p>
+  );
 }
 
 // Teclado na tela: no iOS a página não encolhe quando ele abre, então --teclado guarda a altura que ele cobre
