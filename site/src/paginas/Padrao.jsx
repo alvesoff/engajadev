@@ -472,9 +472,9 @@ export default function Padrao() {
           <div className="pilha pilha--p">
             <div className="caixa-marcar">
               <label className="caixa-marcar__alvo">
-                <input id="ds-marcar" type="checkbox" defaultChecked />
+                <input id="ds-marcar" type="checkbox" defaultChecked aria-labelledby="ds-marcar-texto" />
               </label>
-              <label htmlFor="ds-marcar">Caixa de marcar com rótulo clicável</label>
+              <p id="ds-marcar-texto">Caixa de marcar: alvo de 44 na caixa e o texto ligado por aria-labelledby (um rótulo só)</p>
             </div>
           </div>
         </div>
