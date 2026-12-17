@@ -116,7 +116,7 @@
 /* Feed: filtros e ordem na largura da coluna principal; no celular a ordem abre pelo botão de seta ao lado das redes */
 .barra-feed--lista { gap: var(--e-3); }
 .barra-feed__filtros { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
-.barra-feed__filtros .chips { flex: 1; min-width: 0; }
+.barra-feed__filtros .chips { flex: 1; min-width: 0; scroll-padding-inline-end: calc(var(--toque) + var(--e-4)); } /* o chip focado para antes do Ordenar, sem ficar embaixo dele */
 .barra-feed__mais { flex: none; }
 .barra-feed__mais--aberto .ic { transform: rotate(180deg); }
 .barra-feed__ordem { display: none; }
