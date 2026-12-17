@@ -150,7 +150,6 @@ export default function Feed() {
   return (
     <PaginaLista
       classe={`modelo--feed ${fase === 'erro' || semPosts ? 'modelo--sem-lateral' : ''}`.trim()}
-      rotulo="Comunidade"
       titulo="O que a comunidade está postando"
       apoio={
         fase === 'erro' || semPosts
