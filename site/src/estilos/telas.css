@@ -244,7 +244,9 @@
 .notif__sistema { width: var(--av); height: var(--av); } /* na lista de notificações o ícone ocupa o lugar do avatar: o texto fica na mesma coluna */
 .lista-posicoes li, .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .conquista--bloqueada .icone-quadro { color: var(--texto-dica); }
-.item-post { display: flex; flex-direction: column; gap: var(--e-4); }
+.item-post { display: flex; flex-direction: column; gap: var(--e-4); padding-block: var(--e-5); }
+/* posts do perfil numa folha só, com divisórias, como o Feed (não um card solto por post) */
+.lista-posts-perfil { padding-block: 0; }
 @media (--bp-medio) { .item-post { flex-direction: row; align-items: flex-end; } }
 .grade-conquistas { display: grid; gap: var(--e-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (--bp-medio) { .grade-conquistas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
