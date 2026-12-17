@@ -102,12 +102,12 @@
 .campo__rotulo { font-size: var(--t-campo); font-weight: var(--p-semi); display: flex; justify-content: space-between; gap: var(--e-2); color: var(--texto); }
 .campo__contador { font-family: var(--fonte-mono); font-size: var(--t-rotulo); color: var(--texto-3); }
 .campo__caixa { display: flex; align-items: center; gap: var(--e-3); min-height: var(--altura-campo); padding: 0 var(--e-4); background: var(--branco); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); transition: border-color var(--rapido), box-shadow var(--rapido); }
-.campo__caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
+.campo__caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; } /* contorno transparente: o foco no contraste alto */
 .campo__caixa > .ic { color: var(--texto-3); }
 .campo__caixa input, .campo__caixa textarea { flex: 1; min-width: 0; border: 0; background: transparent; padding: var(--e-3) 0; font-size: var(--t-corpo); }
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
 .campo__caixa input::placeholder, .campo__caixa textarea::placeholder { color: var(--texto-dica); }
-.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; } /* o anel fica na caixa (:focus-within) */
+.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
 .campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-campo); font-weight: var(--p-forte); min-height: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
