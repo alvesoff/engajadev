@@ -18,6 +18,7 @@
 @custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
 @custom-media --bp-ate-largo (max-width: 1279px); /* abaixo do desktop largo: saldo grande no topo em forma curta */
 @custom-media --bp-passos-compactos (max-width: 479px); /* barra de passos só com o nome do passo atual */
+@custom-media --bp-janela-baixa (max-height: 499px); /* janela baixa: zoom de 200% em 720 × 450 e de 400% em 320 × 256 */
 @custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
 
 :root {

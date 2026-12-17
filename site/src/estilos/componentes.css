@@ -60,7 +60,7 @@
 .ic--g { width: var(--ic-g); height: var(--ic-g); }
 
 /* --- Botões: primário, secundário e texto (os da Login) --- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: nowrap; transition: background var(--rapido), box-shadow var(--rapido); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: normal; text-align: center; transition: background var(--rapido), box-shadow var(--rapido); }
 .btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-subtitulo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
 .btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--azul-600); }
 /* Secundário = contorno: nunca compete com o primário. */
@@ -216,7 +216,7 @@
 .menu a:hover { background: var(--superficie-2); color: var(--texto); }
 .menu a[aria-current="page"] { background: var(--azul-100); color: var(--azul-700); font-weight: var(--p-forte); }
 .topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
-.saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; white-space: nowrap; }
+.saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; flex-wrap: wrap; white-space: normal; }
 .saldo-chip .mono { font-size: inherit; } /* "Saldo" em Barlow, o número em mono */
 .sino { position: relative; }
 .sino__ponto { position: absolute; top: var(--e-2); right: var(--e-3); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); border: var(--linha-forte) solid var(--branco); }
@@ -353,7 +353,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .btn--icone { flex: none; width: var(--toque); height: var(--toque); min-width: var(--toque); }
 .btn--icone-g { width: var(--altura-primario); height: var(--altura-primario); min-width: var(--altura-primario); }
 .saldo-chip { min-width: 0; }
-.saldo-chip > span { flex: none; }
+.saldo-chip > span { flex: 0 1 auto; } /* com a letra grande do sistema, "Saldo" e o número descem de linha em vez de passar da tela */
 .sino, .avatar-link { flex: none; }
 @media (--bp-estreito) { .saldo-chip__palavra { display: none; } } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
 /* Menu do topo nunca quebra o nome do item: quem encolhe é o resumo do saldo */
