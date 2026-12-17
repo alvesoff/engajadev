@@ -23,19 +23,22 @@ const pontosDe = (tipo, u) => (EXEMPLO_LIDER && u === 'eu' ? pontosBase(tipo, or
 function Variacao({ v }) {
   if (v > 0)
     return (
-      <span className="selo selo--pts selo--variacao" aria-label={`subiu ${v}`}>
-        <span aria-hidden="true">▲</span> {v}
+      <span className="selo selo--pts selo--variacao">
+        <span aria-hidden="true">▲ {v}</span>
+        <span className="sr-only">subiu {v}</span>
       </span>
     );
   if (v < 0)
     return (
-      <span className="selo selo--erro selo--variacao" aria-label={`caiu ${-v}`}>
-        <span aria-hidden="true">▼</span> {-v}
+      <span className="selo selo--erro selo--variacao">
+        <span aria-hidden="true">▼ {-v}</span>
+        <span className="sr-only">caiu {-v}</span>
       </span>
     );
   return (
-    <span className="selo selo--neutro selo--variacao" aria-label="manteve a posição">
-      =
+    <span className="selo selo--neutro selo--variacao">
+      <span aria-hidden="true">=</span>
+      <span className="sr-only">manteve a posição</span>
     </span>
   );
 }
