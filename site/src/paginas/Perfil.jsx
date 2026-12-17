@@ -188,9 +188,9 @@ export default function Perfil() {
               ativa={aba}
               onChange={setAba}
               abas={[
-                { valor: 'posts', nome: 'Posts', icone: 'grade' },
-                { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' },
-                { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
+                { valor: 'posts', nome: 'Posts' },
+                { valor: 'conquistas', nome: 'Conquistas' },
+                { valor: 'atividade', nome: 'Atividade' },
               ]}
             />
             {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
