@@ -20,7 +20,7 @@ a { color: var(--azul-700); }
 strong, b { font-weight: var(--p-forte); } /* "bolder" do navegador virava 900 dentro de texto 600 */
 ul, ol { margin: 0; padding: 0; list-style: none; }
 :focus { outline: none; }
-:focus-visible { box-shadow: var(--foco) !important; border-radius: var(--r-secundario); } /* !important: a sombra própria do primário, do segmentado e das abas vinha depois e apagava o anel */
+:focus-visible { box-shadow: var(--foco) !important; border-radius: var(--r-secundario); outline: var(--anel) solid transparent; } /* !important: a sombra própria do primário, do segmentado e das abas vinha depois e apagava o anel. O contorno transparente não aparece no modo normal; no contraste alto (forced-colors) o navegador apaga a sombra e pinta o contorno com a cor do sistema */
 .sr-only { position: absolute !important; width: var(--linha); height: var(--linha); padding: 0; margin: calc(var(--linha) * -1); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .pular-link { position: absolute; left: var(--e-3); top: calc(var(--e-16) * -1); z-index: var(--z-pular); background: var(--azul-700); color: var(--branco); padding: var(--e-3) var(--e-4); border-radius: var(--r-secundario); font-weight: var(--p-forte); text-decoration: none; }
 .pular-link:focus { top: var(--e-3); }
