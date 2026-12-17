@@ -1,4 +1,5 @@
-// Modelos de página: TODA tela usa um destes quatro arranjos (medidas na /padrao, seção "Modelos de página").
+// Modelos de página: TODA tela usa um destes quatro arranjos (medidas na /padrao, seção "Modelos de página"), ou o quinto,
+// e) PaginaPublica (componentes/PaginaPublica.jsx), só da página pública.
 // a) PaginaEntrada  · Login e Cadastro: painel azul com a marca + cartão do formulário.
 // b) PaginaLista    · Feed, Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
 // c) PaginaPassos   · Postar link: Voltar + título; formulário (barra de passos no topo) + prévia ao lado.

@@ -70,6 +70,12 @@
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
+/* Sobre o fundo escuro da página pública: claro = a ação principal (fundo claro, texto azul-950); contorno-claro = a de apoio. Mesma altura do primário. */
+.btn--claro, .btn--contorno-claro { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); transition: background var(--rapido), border-color var(--rapido), transform var(--rapido); }
+.btn--claro { background: var(--azul-100); color: var(--azul-950); }
+.btn--claro:hover, .btn--claro.btn--mostra-hover { background: var(--branco); }
+.btn--contorno-claro { background: transparent; color: var(--branco); border: var(--linha) solid var(--escuro-borda-controle); }
+.btn--contorno-claro:hover, .btn--contorno-claro.btn--mostra-hover { background: var(--escuro-vidro); border-color: var(--azul-100); }
 .btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }

@@ -84,7 +84,7 @@ describe('Escala de tokens', () => {
 
   it('em só para espaçamento de letras e medidas presas à letra, nunca em tamanho de letra', () => {
     const comEm = [...tokens.matchAll(/(--[a-z0-9-]+):\s*[-.0-9]+em\b/g)].map((m) => m[1]);
-    for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante)/);
+    for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante|vitrine-icone)/); // vitrine-icone: o ícone da marca dentro do título da página pública
   });
 });
 

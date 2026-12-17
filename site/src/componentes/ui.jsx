@@ -14,9 +14,9 @@ export function IconeMarca() {
   );
 }
 
-export function Marca({ clara = false, para = '/' }) {
+export function Marca({ clara = false, para = '/', rotulo = 'EngajaDev, ir para o feed' }) {
   return (
-    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label="EngajaDev, ir para o feed">
+    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label={rotulo}>
       <IconeMarca />
       <span className="marca__texto" aria-hidden="true">
         <span className="marca__engaja">Engaja</span>
@@ -72,7 +72,8 @@ export function MarcaGigante() {
 
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
-// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
+// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login),
+// 'claro' (a ação principal sobre o fundo escuro da página pública) e 'contorno-claro' (a de apoio, ao lado dela)
 export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', ...resto }) {
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (

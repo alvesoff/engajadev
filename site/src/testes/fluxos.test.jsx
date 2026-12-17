@@ -1207,10 +1207,11 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   const raiz = path.resolve(__dirname, '../..');
   const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
 
-  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin e 404 ficam separadas', () => {
+  it('telas logadas no arquivo de entrada; só a página pública, Cadastro, /padrao, Admin e 404 ficam separadas', () => {
     const app = ler('src/App.jsx');
     for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina']) expect(app).toMatch(new RegExp(`import ${t} from '\\./paginas/${t}\\.jsx';`));
-    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(4);
+    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(5);
+    expect(app).toMatch(/Inicio: \(\) => import\('\.\/paginas\/Inicio\.jsx'\)/);
   });
 
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {

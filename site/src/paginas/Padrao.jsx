@@ -175,8 +175,10 @@ const MODELOS = [
   { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Feed, Placar, Prêmios, Carteira, Admin', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
+  { id: 'publica', nome: 'e) Página pública', comp: '<PaginaPublica>', uso: 'Início (/), para quem ainda não tem conta', esquema: ['cabeca', 'objeto', 'texto', 'cabeca'] },
 ];
 const TELAS_MODELO = [
+  ['Início (página pública)', 'Página pública', 'Modelo novo, fundo escuro: topo (marca, seções a partir de 1080, Entrar e Criar conta a partir de 600; menu abaixo de 1080), abertura centrada com três cards de exemplo, seções de 64 px (128 a partir de 1080) acima e abaixo, rodapé com a chamada final. A / deixou de levar direto para a Login.'],
   ['Login', 'Entrada', 'Passou a usar <PaginaEntrada>; arranjo igual (marca à esquerda, cartão no meio, texto à direita).'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do cartão, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no cartão. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
   ['Feed', 'Lista com coluna lateral', 'Layout 1 · Lista densa (Penpot "Feed - 5 layouts v2"): cabeçalho padrão com "Postar link" alinhado ao topo; filtros e ordem na largura da coluna principal; uma folha só com divisórias, agrupada por dia; "Mais comentados hoje" na lateral à direita, só a partir de 1080 (abaixo disso repetiria posts da lista). Saiu a faixa azul e o cartão de pontos.'],
@@ -392,6 +394,13 @@ export default function Padrao() {
             <span className="rotulo rotulo--neutro">Escuro (só no topo da Login e do Cadastro)</span>
             <Botao tipo="escuro">Criar conta</Botao>
           </div>
+          <div className="pilha pilha--p ds-escuro">
+            <span className="rotulo rotulo--claro">Sobre o escuro (só a página pública): claro + contorno claro</span>
+            <div className="linha linha--p">
+              <Botao tipo="claro" iconeFim="direita">Criar conta</Botao>
+              <Botao tipo="contorno-claro">Já tenho conta</Botao>
+            </div>
+          </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Texto</span>
             <Botao tipo="texto">Esqueci a senha</Botao>
@@ -454,7 +463,7 @@ export default function Padrao() {
             </span>
           </div>
         </div>
-        <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. O escuro fica só no topo da Login e do Cadastro.</Alerta>
+        <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. O escuro fica só no topo da Login e do Cadastro. Na página pública (fundo escuro) a ação principal é o claro, e a de apoio ao lado dele, o contorno claro.</Alerta>
       </Secao>
 <Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
         <div className="ds-grade ds-grade--campos">
@@ -691,7 +700,7 @@ export default function Padrao() {
           <Comentarios post={POSTS[2]} vazio />
         </div>
       </Secao>
-<Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos quatro modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
+<Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos cinco modelos (os quatro do app e o da página pública), com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
         <div className="ds-modelos">
           {MODELOS.map((m) => (
             <div key={m.id} className="ds-modelo">

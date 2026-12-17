@@ -71,6 +71,18 @@
   --vidro-card: rgba(255, 255, 255, .94);    /* card de vidro da Login sobre o azul */
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
 
+  /* ---------- Cores · página pública (Início, fundo escuro) ----------
+     Fundo azul-950 com texto claro; azul só no que se clica e nos detalhes. Contraste medido sobre --escuro-fundo. */
+  --escuro-fundo: var(--azul-950);
+  --escuro-superficie: #10264a;           /* faixa e card sobre o fundo escuro */
+  --escuro-texto: var(--azul-100);        /* texto corrido: 14,6:1 */
+  --escuro-texto-2: #a9b8d2;              /* texto de apoio: 8,7:1 no fundo, 7,5:1 na superfície */
+  --escuro-linha: rgba(227, 236, 250, .14);      /* divisórias (decorativas) */
+  --escuro-borda-controle: rgba(227, 236, 250, .5); /* contorno de botão sobre o escuro: 4,5:1 */
+  --escuro-vidro: rgba(227, 236, 250, .08);      /* fundo do botão de contorno ao passar o mouse */
+  --foco-escuro: 0 0 0 var(--anel) var(--azul-950), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-300);
+  --sombra-vitrine: 0 24px 48px rgba(0, 0, 0, .35); /* cards de exemplo do topo, apoiados no escuro */
+
   --degrade-marca: radial-gradient(120% 140% at 0% 0%, var(--azul-600) 0%, var(--azul-700) 38%, var(--azul-950) 100%);
 
   /* ---------- Tipografia · escala fixa (medida na Login) ---------- */
@@ -90,6 +102,10 @@
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
   --t-marca-compacta: 36px; /* Marca A no celular: menor e centralizada no topo da Login */
+  --t-vitrine: clamp(36px, calc(4.6vw + 20px), 80px);  /* título do topo da página pública (h1): 36 no celular, 80 no desktop largo */
+  --t-vitrine-secao: clamp(30px, calc(2.6vw + 20px), 56px); /* título de seção da página pública (h2) */
+  --t-marca-rodape: clamp(40px, 15vw, 216px); /* nome EngajaDev de ponta a ponta no rodapé da página pública */
+  --a-vitrine: 1.02;
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
   --ls-titulo: -0.025em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
 
@@ -174,6 +190,20 @@
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
   --largura-campo-curto: 168px; /* campo de número com a unidade dentro (Admin de regras) */
   --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
+  --largura-vitrine: 18ch;   /* título do topo da página pública: no máximo 18 caracteres por linha */
+  --largura-chamada: 40ch;   /* frase de apoio da página pública */
+  --largura-exemplo: 304px;  /* card de exemplo do topo da página pública (post, placar, carteira) */
+  --largura-duvidas: 680px;  /* coluna das perguntas da página pública */
+  --topo-publico: 80px;      /* faixa do topo da página pública */
+  --vitrine-giro: 4deg;      /* quanto os cards de exemplo do topo giram ao abrir (leque) */
+  --vitrine-afasta: 24px;    /* quanto os cards laterais se afastam do meio ao abrir (768 a 1279) */
+  --vitrine-afasta-largo: 64px; /* o mesmo a partir de 1280, com folga dos lados */
+  --vitrine-sobrepoe: 64px;  /* quanto os cards laterais entram por trás do card do meio */
+  --vitrine-icone: .78em;    /* ícone da marca dentro do título do topo */
+  --vitrine-icone-desce: -.06em; /* o ícone assenta na linha do texto */
+  --pulso-traco: 60;         /* comprimento do traço do pulso (unidades do desenho de 32): o pulso do pódio se desenha de 60 a 0 */
+  --sobe-hover: -2px;        /* botão da página pública sobe um pouco ao passar o mouse */
+  --desenho: .9s;            /* o pulso do pódio se desenha ao aparecer */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */
 }

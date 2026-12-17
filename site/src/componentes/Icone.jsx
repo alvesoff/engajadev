@@ -43,6 +43,7 @@ const CAMINHOS = {
   grade: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   atividade: 'M3 12h4l3-8 4 16 3-8h4',
   lua: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
+  menu: 'M4 7h16M4 12h16M4 17h16',
 };
 
 export default function Icone({ nome, classe = '', cheio = false }) {

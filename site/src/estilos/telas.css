@@ -511,6 +511,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-modelo__esquema--lista .ds-modelo__bloco--cabeca, .ds-modelo__esquema--passos .ds-modelo__bloco--cabeca { grid-column: 1 / -1; }
 .ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
 .ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
+.ds-modelo__esquema--publica { grid-template-rows: auto 1fr auto auto; background: var(--escuro-fundo); }
+.ds-escuro { padding: var(--e-4); border-radius: var(--r-botao); background: var(--escuro-fundo); }
 .ds-tabela__linha--3 { align-items: start; }
 @media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }
 

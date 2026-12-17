@@ -18,6 +18,7 @@ function abrir(rota) {
 }
 
 const TELAS = [
+  ['/', 'publica'],
   ['/entrar', 'entrada'],
   ['/cadastro', 'entrada'],
   ['/feed', 'modelo--lista'],

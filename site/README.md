@@ -32,6 +32,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
+| `/` | Início: página pública, fundo escuro (modelo e, Página pública), com Entrar e Criar conta | — |
 | `/entrar` | Login (Marca A) | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
