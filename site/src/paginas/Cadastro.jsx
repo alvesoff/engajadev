@@ -99,11 +99,12 @@ function EtapaConta({ dados, setDados, avancar }) {
       <div className="pilha pilha--p">
         <div className="caixa-marcar">
           <label className="caixa-marcar__alvo">
-            <input id="cad-termos" type="checkbox" checked={dados.termos} onChange={mudar('termos')} aria-invalid={erros.termos ? true : undefined} aria-describedby={erros.termos ? 'cad-termos-erro' : undefined} />
+            <input id="cad-termos" type="checkbox" checked={dados.termos} onChange={mudar('termos')} aria-labelledby="cad-termos-texto" aria-invalid={erros.termos ? true : undefined} aria-describedby={erros.termos ? 'cad-termos-erro' : undefined} />
           </label>
-          <label htmlFor="cad-termos">
+          {/* um rótulo só (aria-labelledby): o texto tem links e não fica dentro de um segundo <label>; o alvo de 44 continua no <label> da caixa */}
+          <p id="cad-termos-texto">
             Li e aceito os <Link to="/cadastro" className="link-toque">Termos de uso</Link> e a <Link to="/cadastro" className="link-toque">Política de privacidade</Link>.
-          </label>
+          </p>
         </div>
         {erros.termos && (
           <p className="campo__ajuda erro-texto" id="cad-termos-erro" role="alert">
@@ -299,7 +300,7 @@ export default function Cadastro() {
   const pedida = Number(busca.get('etapa')) - 1;
   const [etapa, setEtapa] = useState(pedida >= 0 && pedida <= 2 ? pedida : 0);
   const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, usuario: '', cargo: '', stack: [], redes: {} });
-  const titulos = ['Comece a pontuar', 'Mostre o seu lado dev', 'Seu primeiro post'];
+  const titulos = ['Comece a pontuar', 'Conte o que você faz', 'Seu primeiro post'];
   const ir = (n) => {
     setEtapa(n);
     setTimeout(() => document.getElementById('titulo-cadastro')?.focus(), 0);
@@ -324,13 +325,12 @@ export default function Cadastro() {
       }
       painel={
         <div className="pilha pilha--g cadastro-painel">
-          <Selo tipo="vidro">Novo · placar zera toda segunda</Selo>
+          <Selo tipo="vidro">O placar zera toda segunda</Selo>
           <Trilha atual={etapa} />
         </div>
       }
       lateral={
         <div className="pilha pilha--g">
-          <p className="rotulo">Criar conta</p>
           <p className="frase-entrada">
             Crie sua conta. <span className="destaque">Entre no placar.</span>
           </p>
