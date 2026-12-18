@@ -3,7 +3,7 @@
    Este é o ÚNICO arquivo com valores soltos (cores, tamanhos, sombras,
    breakpoints). Todo o resto do CSS só usa var(--...) e @media (--...).
    Base: Tela de Login ("Login - Escolhido" no Penpot), linha Oceano
-   Profundo, marca Pulso V1, só tema claro.
+   Profundo, marca Batimento duas cores, só tema claro.
    ===================================================================== */
 
 /* ---------- Breakpoints ---------- */
@@ -27,14 +27,14 @@
   --azul-900: #172b4f;   /* botão secundário ao passar o mouse */
   --azul-700: #123c7a;   /* primária: botão primário, links, rótulos, destaque do título */
   --azul-600: #1b4d96;   /* botão primário ao passar o mouse */
-  --azul-300: #9cc0f5;   /* "Dev" sobre azul (inclui o "Dev" da Marca A; o antigo azul-suave foi fundido aqui) */
-  --azul-300-fraco: rgba(156, 192, 245, .7); /* Marca A: traço do pulso, mais discreto que o nome (azul-300 a 70%) */
-  --azul-200: #c9dbf7;   /* quadrado do ícone Pulso V1 */
+  --azul-300: #9cc0f5;   /* texto de apoio sobre azul (o antigo azul-suave foi fundido aqui) */
+  --assinatura-azul: rgba(156, 192, 245, .7); /* assinatura da marca sobre azul: azul-300 a 70%, discreta */
   --azul-150: #bcd0f0;   /* borda de selo e aviso informativo */
   --azul-100: #e3ecfa;   /* linha "Você", item ativo do menu, texto sobre azul */
   --azul-50:  #f3f6fa;   /* fundo da página */
   --ciano-400: #4fd1c5;  /* detalhes sobre azul */
-  --ciano-700: #0e7c86;  /* início das barras de progresso */
+  --ciano-300: #3fbac2;  /* marca sobre azul: "Dev" e a seta do Batimento */
+  --ciano-700: #0e7c86;  /* início das barras de progresso; "Dev" e a seta da marca no fundo claro */
   --branco: #ffffff;     /* superfícies (cards, campos, menu) */
 
   /* ---------- Cores · texto e linhas ---------- */
@@ -66,7 +66,6 @@
   --vidro-borda: rgba(227, 236, 250, .45);
   --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
-  --brilho-marca: 0 0 40px rgba(156, 192, 245, .35);
   --esqueleto-1: #e3e9f2; --esqueleto-2: #f0f3f8;
   --vidro-card: rgba(255, 255, 255, .94);    /* card de vidro da Login sobre o azul */
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
@@ -89,7 +88,7 @@
   --t-marca: clamp(56px, 34cqi, 112px); /* marca gigante (Login e Cadastro): acompanha a largura da coluna azul, para "Engaja" caber inteiro (1080, 1280, 1440) */
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
-  --t-marca-compacta: 36px; /* Marca A no celular: menor e centralizada no topo da Login */
+  --t-marca-compacta: 36px; /* marca no celular: menor e centralizada no topo do Login e do Cadastro */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
   --ls-titulo: -0.025em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
 
@@ -121,7 +120,9 @@
   --toque: 44px;             /* alvo mínimo de toque */
   --ic-p: 16px; --ic: 20px; --ic-g: 28px;
   --av-p: 32px; --av: 40px; --av-g: 56px; --av-xg: 128px;
-  --marca-icone: 32px;
+  --marca-icone: 20px;          /* altura do Batimento no cabeçalho (a largura sai da proporção) */
+  --marca-icone-compacta: 30px; /* altura do Batimento na marca do celular (Login e Cadastro) */
+  --marca-proporcao: 734 / 390; /* largura / altura do desenho do Batimento */
   --logo-rede: 20px;
   --marcador: 24px;          /* caixa de marcar */
   --ponto: 9px;              /* ponto de notificação */
@@ -129,8 +130,8 @@
   --barra: 8px;              /* barra de progresso */
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
-  --assinatura: 24px;        /* pulso da marca como assinatura (pódio e aviso de carregando) */
-  --assinatura-g: 64px;      /* pulso na capa do perfil */
+  --assinatura: 14px;        /* altura do batimento como assinatura (pódio e aviso de carregando) */
+  --assinatura-g: 36px;      /* altura do batimento na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);

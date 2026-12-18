@@ -60,6 +60,22 @@ describe('Controles e barras visíveis (auditoria G5)', () => {
   });
 });
 
+describe('Marca Batimento: cores com contraste nos dois fundos', () => {
+  it('"Dev" e a seta em ciano-700 têm 4,5:1 no branco e no fundo da página', () => {
+    expect(contraste(valor('ciano-700'), valor('branco'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(valor('ciano-700'), valor('azul-50'))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('sobre o azul, "Dev" e a seta (ciano-300) têm 4,5:1 no azul-700 e 3:1 no ponto mais claro do degradê', () => {
+    expect(contraste(valor('ciano-300'), valor('azul-700'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(valor('ciano-300'), valor('azul-600'))).toBeGreaterThanOrEqual(3);
+  });
+  it('uma marca só: não sobrou a Marca A nem o Pulso V1', () => {
+    const pasta = path.resolve(__dirname, '../estilos');
+    const css = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
+    expect(css).not.toMatch(/marca-a|marca__quadro|marca__pulso|Pulso V1/);
+  });
+});
+
 describe('Escala de tokens', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const css = fs.readdirSync(pasta).filter((f) => f.endsWith('.css') && f !== 'tokens.css').map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
@@ -73,7 +89,7 @@ describe('Escala de tokens', () => {
   it('azul-suave foi fundido no azul-300 (um tom só)', () => {
     expect(tokens).not.toMatch(/--azul-suave/);
     expect(css).not.toMatch(/--azul-suave/);
-    expect(css).toMatch(/\.marca-a \.marca-a__dev \{ color: var\(--azul-300\);/);
+    expect(css).toMatch(/\.trilha__passo--atual \.trilha__numero \{ background: var\(--azul-300\);/);
   });
 
   it('sem --t-mini: a letra do logo da rede usa a sigla (12 px), não o rótulo de 14', () => {
@@ -97,7 +113,7 @@ describe('Palavra nunca quebra no meio', () => {
     return css.slice(i, css.indexOf('}', i));
   };
   it('a Marca não quebra e o tamanho acompanha a coluna azul', () => {
-    const r = regra(ler('componentes.css'), '.marca-gigante, .marca-a');
+    const r = regra(ler('componentes.css'), '.marca-gigante');
     expect(r).toMatch(/white-space:\s*nowrap/);
     expect(r).toMatch(/overflow-wrap:\s*normal/);
     expect(tokens).toMatch(/--t-marca:\s*clamp\([^)]*cqi[^)]*\)/);

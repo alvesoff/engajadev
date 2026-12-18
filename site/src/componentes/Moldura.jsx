@@ -92,6 +92,12 @@ export function Rodape() {
       <div className="conteiner">
         <span>Iniciativa independente · comunidade AceleraDev</span>
         <span className="linha linha--p">
+          <Link to="/termos" className="btn btn--texto">
+            Termos
+          </Link>
+          <Link to="/privacidade" className="btn btn--texto">
+            Privacidade
+          </Link>
           <Link to="/entrar" className="btn btn--texto">
             Sair
           </Link>

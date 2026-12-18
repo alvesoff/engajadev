@@ -4,12 +4,20 @@ import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
-/* ---------- Marca Pulso V1 ---------- */
+/* ---------- Marca: Batimento duas cores ----------
+   A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
+   Uma marca só no produto inteiro: no cabeçalho (Marca), no painel azul do Login e do Cadastro
+   (MarcaGigante) e, em traço único, como assinatura discreta (Assinatura).
+   Geometria igual à dos arquivos finais (espaço de 1024, traço 72, pontas redondas), recortada na caixa do desenho. */
+const BATIMENTO_CAIXA = '114 328 734 390';
+const BATIMENTO_LINHA = 'M150 592H300L366 504L446 682L552 364L628 552';
+const BATIMENTO_SETA = 'M628 552L812 368M686 368H812V494';
+
 export function IconeMarca() {
   return (
-    <svg className="marca__icone" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect className="marca__quadro" x="1" y="1" width="30" height="30" rx="8" />
-      <path className="marca__pulso" d="M7 21l5-6 4 4 7-8M18 11h5v5" />
+    <svg className="marca__icone" viewBox={BATIMENTO_CAIXA} aria-hidden="true" focusable="false">
+      <path className="marca__linha" d={BATIMENTO_LINHA} />
+      <path className="marca__seta" d={BATIMENTO_SETA} />
     </svg>
   );
 }
@@ -26,43 +34,32 @@ export function Marca({ clara = false, para = '/' }) {
   );
 }
 
-/* Marca A · 3b Gigante sem brilho, V1 azul suave: SÓ na tela de Login.
-   "Engaja" branco forte + "Dev." azul suave, pulso só em traço, sem brilho e sem estrelas.
-   compacta = versão do celular (uma linha, menor, centralizada). */
-export function IconePulso() {
-  return (
-    <svg className="marca-a__pulso" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M3 22l7-9 5 6 9-12M18 7h6v6" />
-    </svg>
-  );
-}
-
-// Decisão 8: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
-// e no aviso de carregando (ao lado do texto). Fora do vazio: lá ficava apagado e solto. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
+// Decisão 8: o batimento da marca como assinatura discreta, SÓ no pódio, na capa do perfil
+// e no aviso de carregando (ao lado do texto). Uma cor só (a do texto em volta).
 export function Assinatura({ classe = '' }) {
   return (
-    <svg className={`assinatura ${classe}`.trim()} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M3 22l7-9 5 6 9-12M18 7h6v6" />
+    <svg className={`assinatura ${classe}`.trim()} viewBox={BATIMENTO_CAIXA} aria-hidden="true" focusable="false">
+      <path d={BATIMENTO_LINHA} />
+      <path d={BATIMENTO_SETA} />
     </svg>
   );
 }
 
-export function MarcaA({ compacta = false }) {
-  return (
-    <p className={`marca-a ${compacta ? 'marca-a--compacta' : ''}`.trim()} role="img" aria-label="EngajaDev">
-      <span className="marca-a__engaja" aria-hidden="true">Engaja</span>
-      <span className="marca-a__dev" aria-hidden="true">
-        {compacta ? 'Dev' : 'Dev.'} <IconePulso />
-      </span>
-    </p>
-  );
-}
-
-/* Marca B · Pulso V1: cabeçalho do app (Marca) e painel do Cadastro (MarcaGigante). */
-export function MarcaGigante() {
+/* Marca grande, sobre o azul do Login e do Cadastro (versão de fundo escuro da logo).
+   compacta = celular: uma linha só, ícone à esquerda, centralizada no topo. */
+export function MarcaGigante({ compacta = false }) {
+  if (compacta) {
+    return (
+      <p className="marca-gigante marca-gigante--compacta" role="img" aria-label="EngajaDev">
+        <IconeMarca />
+        <span className="marca__engaja" aria-hidden="true">Engaja</span>
+        <span className="marca__dev" aria-hidden="true">Dev</span>
+      </p>
+    );
+  }
   return (
     <p className="marca-gigante" role="img" aria-label="EngajaDev">
-      <span aria-hidden="true">Engaja</span>
+      <span className="marca__engaja" aria-hidden="true">Engaja</span>
       <span className="marca__dev" aria-hidden="true">
         Dev <IconeMarca />
       </span>
