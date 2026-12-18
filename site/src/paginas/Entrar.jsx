@@ -8,15 +8,14 @@ import { API, servidor } from '../fonte.js';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Vitrine azul (1080+): quem é a comunidade, a frase da marca e o placar da semana logo abaixo.
+// Vitrine marinho (1080+): a frase da marca, o apoio (que diz de qual comunidade é) e o placar da semana. Sem rótulo acima do título.
 function ChamadaEntrada() {
   return (
     <div className="pilha pilha--g">
-      <p className="rotulo">Comunidade AceleraDev</p>
       <p className="frase-entrada">
         Seu post de tecnologia, <span className="destaque">lido por quem programa.</span>
       </p>
-      <p className="apoio">Divulgue seus posts, engaje nos dos colegas e suba no placar, que zera toda segunda.</p>
+      <p className="apoio">Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar, que zera toda segunda.</p>
     </div>
   );
 }
@@ -115,7 +114,7 @@ export default function Entrar() {
             {recusa}
           </Alerta>
         )}
-        <Botao tipo="primario" bloco type="submit" iconeFim="direita" carregando={enviando}>
+        <Botao tipo="primario" bloco type="submit" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
         <p className="legenda centro troca-entrada">

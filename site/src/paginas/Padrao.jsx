@@ -375,11 +375,15 @@ export default function Padrao() {
           ))}
         </ul>
       </Secao>
-<Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 52 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). O escuro é só o do topo da Login.">
+<Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 48 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). O escuro é só o do topo da Login.">
         <div className="ds-grade">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Primário</span>
-            <Botao tipo="primario" iconeFim="direita">Entrar</Botao>
+            <Botao tipo="primario">Entrar</Botao>
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Primário de passo (a seta só aparece quando há um próximo passo)</span>
+            <Botao tipo="primario" iconeFim="direita">Continuar</Botao>
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Secundário (contorno)</span>
@@ -414,7 +418,7 @@ export default function Padrao() {
             ))}
           </div>
           {[
-            ['primario', 'Entrar', 'Entrando', { iconeFim: 'direita' }],
+            ['primario', 'Entrar', 'Entrando', {}],
             ['secundario', 'Ver prêmios', 'Carregando', { icone: 'premio' }],
             ['texto', 'Esqueci a senha', 'Carregando', {}],
             ['escuro', 'Criar conta', 'Criando', {}],
