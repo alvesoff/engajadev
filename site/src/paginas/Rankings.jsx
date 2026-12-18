@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura, ComoGanhar } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura, ComoGanhar, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
@@ -65,7 +65,7 @@ function LinhaRanking({ u, pos, tipo }) {
   const geral = tipo === 'geral';
   const conteudo = (
     <>
-      <span className="mono texto-2 linha-ranking__pos">{String(pos).padStart(2, '0')}</span>
+      <span className="subtitulo texto-2 linha-ranking__pos">{String(pos).padStart(2, '0')}</span>
       {!geral && VARIACAO[u] !== undefined && (
         <span className="oculto-celular">
           <Variacao v={VARIACAO[u]} />
@@ -126,7 +126,7 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
           const p = quem(u);
           const conteudo = (
             <>
-              <span className="mono texto-2 linha-ranking__pos">{String(inicio + i + 1).padStart(2, '0')}</span>
+              <span className="subtitulo texto-2 linha-ranking__pos">{String(inicio + i + 1).padStart(2, '0')}</span>
               <Avatar pessoa={p} tamanho="p" />
               <span className="pessoa__nome nome-pessoa cresce" title={p.nome}>
                 {p.nome}
@@ -151,8 +151,9 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
 // "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio, sem esperar as 10 linhas.
 // Abaixo de 1080 (sem o card "Como ganhar pontos" na lateral), termina com o link para a tabela da Carteira.
 function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
+  const [ref, visto] = useVisto();
   return (
-    <section className={`card pilha ${classe}`} aria-labelledby={id}>
+    <section ref={ref} className={`card pilha ${classe}`} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
         Sua posição · {tipo === 'geral' ? 'Top geral' : tipo}
       </h2>
@@ -172,7 +173,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
           <p className="pessoa__nome">{frase.texto}</p>
           {frase.falta > 0 && (
             <>
-              <Progresso valor={frase.valor} max={frase.max} rotulo="Progresso até a próxima posição" />
+              <Progresso valor={frase.valor} max={frase.max} rotulo="Progresso até a próxima posição" visto={visto} />
               <p className="legenda">
                 {bastamComentarios(frase.falta)}
               </p>
@@ -198,6 +199,7 @@ export default function Rankings() {
   const ordem = ordemDe(tipo);
   const podio = ordem.slice(0, 3);
   const posEu = ordem.indexOf('eu');
+  const [refPodio, podioVisto] = useVisto();
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
   const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
@@ -267,7 +269,7 @@ export default function Rankings() {
                   ]}
                 />
               </div>}
-              <section className="card card--azul podio-card" aria-label={`Pódio ${tipo}`}>
+              <section ref={refPodio} className={`card card--azul podio-card ${podioVisto ? 'visto' : ''}`.trim()} aria-label={`Pódio ${tipo}`}>
                 <div className="linha entre">
                   {geral ? <span className="selo selo--vidro">Desde o início</span> : <span className="oculto-ate-desktop podio-card__tipo">
                     <Segmentado
@@ -299,7 +301,10 @@ export default function Rankings() {
                           <span className="sr-only">{i + 1}º lugar: </span>
                           {p.nome}
                         </span>
-                        <span className="pts">{comPts(pontosDe(tipo, podio[i]))}</span>
+                        <span className="numero">
+                          <NumeroSobe valor={pontosDe(tipo, podio[i])} visto={podioVisto} />
+                          <small>pts</small>
+                        </span>
                         <span className="podio__degrau" aria-hidden="true">
                           {i + 1}
                         </span>

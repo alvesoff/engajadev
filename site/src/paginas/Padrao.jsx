@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar } from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
@@ -97,7 +97,7 @@ const REGRAS = [
   'Placar sempre em ordem de pontos, do maior para o menor; a posição de cada pessoa sai dessa ordem. A frase do que falta nunca diz "faltam 0": empate pede 1 pt para passar e quem lidera vê a vantagem sobre o 2º.',
   'Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo (token --esmaecido) e o item cortado fica sempre à mostra sob ele (--espiar), nunca um corte limpo que pareça o fim.',
   'Datas dos exemplos: um "agora" só (AGORA em dados.js, domingo à tarde). Carteira, Placar e notificações derivam dele; o Placar da semana zera na virada para segunda (REGRAS.periodo, igual ao backend).',
-  'Card azul (azul-700 liso; o marinho fica só na vitrine da Login e do Cadastro) no máximo um por tela, para o número que mais importa. Card branco fica apoiado na página: borda fina, canto de 10 px e sem sombra; sombra grande só no que flutua (gaveta, modal, aviso).',
+  'Card azul (azul-700 liso; o marinho fica na vitrine da Login e do Cadastro e no pódio do Placar) no máximo um por tela, para o número que mais importa. Card branco fica apoiado na página: borda fina, canto de 10 px e sem sombra; sombra grande só no que flutua (gaveta, modal, aviso).',
   'Botões: UMA ação principal por área = primário azul (Entrar, Continuar, Publicar, Confirmar resgate), nunca dois lado a lado. Ação que se repete em fileira (Resgatar em cada prêmio) é secundário: cinco primários iguais lado a lado viram ruído. Ações de apoio = secundário de contorno (Ver perfil, Ver todas as redes), que nunca chama mais atenção que o primário. Cancelar, Voltar e ação de baixo risco = botão de texto (Esqueci a senha, Pular por agora), alinhado à esquerda com os campos em toda largura. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar); abaixo de 1280 o mesmo caminho fica no card ("Ainda não tem conta? Criar conta").',
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
@@ -231,6 +231,21 @@ function Secao({ id, titulo, children, apoio }) {
   );
 }
 
+// Card azul com o número que conta de 0 até o valor quando aparece (o mesmo NumeroSobe dos pontos do pódio do Placar).
+function CardAzulDemo() {
+  const [ref, visto] = useVisto();
+  return (
+    <div ref={ref} className="card card--azul pilha pilha--p">
+      <span className="rotulo rotulo--claro">Card azul</span>
+      <p className="numero">
+        <NumeroSobe valor={980} visto={visto} />
+        <small>pts</small>
+      </p>
+      <p className="legenda">Um por tela, para o número que mais importa. O número conta até o valor quando o card aparece, uma vez.</p>
+    </div>
+  );
+}
+
 export default function Padrao() {
   const { avisar } = useEstado();
   const [chip, setChip] = useState('todas');
@@ -309,9 +324,6 @@ export default function Padrao() {
             </ul>
           </div>
         ))}
-        <div className="ds-degrade">
-          <span className="rotulo rotulo--claro">--degrade-marca · marinho liso, só na vitrine da Login e do Cadastro; o card azul do app é azul-700</span>
-        </div>
       </Secao>
 <Secao id="ds-tipografia" titulo="2 · Tipografia" apoio="Barlow para texto, títulos e rótulos; JetBrains Mono só para números. Escala fixa, medida na Login.">
         <div className="ds-tabela" role="table" aria-label="Escala tipográfica">
@@ -487,13 +499,7 @@ export default function Padrao() {
             <p className="subtitulo">Título do item</p>
             <p className="legenda">Conteúdo comum de qualquer tela.</p>
           </div>
-          <div className="card card--azul pilha pilha--p">
-            <span className="rotulo rotulo--claro">Card azul</span>
-            <p className="numero">
-              980<small>pts</small>
-            </p>
-            <p className="legenda">Um por tela, para o número que mais importa.</p>
-          </div>
+          <CardAzulDemo />
         </div>
       </Secao>
 <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">

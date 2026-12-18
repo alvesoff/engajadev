@@ -249,30 +249,29 @@
 .atividade li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 
 /* --- Ranking --- */
-.podio-card { display: flex; flex-direction: column; gap: var(--e-6); }
+.podio-card { display: flex; flex-direction: column; gap: var(--e-6); background: var(--degrade-marca); } /* marinho, como a vitrine da entrada */
 .podio-card__assinatura, .ds-assinatura--azul { color: var(--assinatura-azul); }
 .podio-card__assinatura { margin-left: auto; }
-.podio-card .segmentado { background: var(--vidro-forte); }
-.podio-card .segmentado button { color: var(--azul-100); }
-.podio-card .segmentado button[aria-pressed="true"] { color: var(--azul-700); }
 .podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); align-items: end; text-align: center; }
 .podio__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
-.podio__lugar .subtitulo { color: var(--branco); overflow-wrap: anywhere; }
-.podio__lugar .mono { color: var(--azul-100); }
+.podio__lugar .subtitulo { overflow-wrap: anywhere; }
 .podio__coroa { color: var(--ciano-400); }
 .podio__avatar { position: relative; margin-bottom: var(--e-1); }
-.podio__degrau { width: 100%; margin-top: var(--e-2); display: grid; place-items: center; border-radius: var(--r-botao) var(--r-botao) 0 0; background: var(--vidro-forte); border: var(--linha) solid var(--vidro-borda); border-bottom: 0; color: var(--branco); font-size: var(--t-titulo); font-weight: var(--p-titulo); }
-.podio__lugar--1 .podio__degrau { height: var(--degrau-1); }
-.podio__lugar--2 .podio__degrau { height: var(--degrau-2); }
+.podio__degrau { width: 100%; margin-top: var(--e-2); display: grid; place-items: center; border-radius: var(--r-mini) var(--r-mini) 0 0; background: var(--azul-700); color: var(--branco); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); } /* degrau liso, sem vidro; os pontos usam o .numero (letra de placar) */
+/* O pódio sobe quando aparece: 3º, 2º e por fim o 1º. Com movimento reduzido, base.css zera o tempo e o JS já nasce "visto". */
+.podio-card:not(.visto) .podio__degrau { transform: scaleY(0); }
+.podio__lugar--1 .podio__degrau { height: var(--degrau-1); transition-delay: calc(var(--sobe-atraso) * 2); }
+.podio__lugar--2 .podio__degrau { height: var(--degrau-2); transition-delay: var(--sobe-atraso); }
 .podio__lugar--3 .podio__degrau { height: var(--degrau-3); }
 .lista-ranking { display: flex; flex-direction: column; gap: var(--e-1); }
 .linha-ranking__miolo { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
 a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-ranking--eu .linha-ranking__miolo { background: var(--azul-700); color: var(--branco); }
-.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo { color: var(--branco); }
+.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo, .linha-ranking--eu .selo--variacao { color: var(--branco); }
 .linha-ranking--eu .legenda, .linha-ranking--eu .rotulo--neutro, .linha-ranking--eu .texto-2 { color: var(--azul-100); }
 .linha-ranking--eu .avatar { background: var(--branco); color: var(--azul-700); }
-.linha-ranking__pos { width: var(--e-6); }
+.linha-ranking__pos { width: var(--e-6); } /* posição na letra de placar (.subtitulo + Barlow Condensed) */
+.linha-ranking__pos, .linha-ranking__pts .subtitulo { font-family: var(--fonte-titulo); }
 .lista-ranking--perto .linha-ranking__miolo { gap: var(--e-2); padding: var(--e-2) var(--e-3); }
 .lista-ranking--perto .linha-ranking__pts { font-size: var(--t-legenda); }
 .lista-ranking--perto .nome-pessoa { --linhas-nome: 2; min-width: 0; } /* como a lista principal: o nome quebra em até 2 linhas, sem cortar no meio */
@@ -324,7 +323,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-desktop) { .ds-cores { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ds-cores li { display: flex; gap: var(--e-3); align-items: flex-start; }
 .ds-amostra { width: var(--e-12); height: var(--e-12); border-radius: var(--r-botao); border: var(--linha) solid var(--borda); flex: none; }
-.ds-degrade { height: var(--e-16); border-radius: var(--r-botao); display: flex; align-items: center; padding: 0 var(--e-4); background: var(--degrade-marca); }
 .ds-tabela { display: flex; flex-direction: column; }
 .ds-tabela__linha > [role="cell"] { container-type: inline-size; } /* amostra da frase de entrada mede a própria coluna, como na Login */
 .ds-tabela__linha { display: grid; gap: var(--e-3); grid-template-columns: minmax(0, 1fr); padding: var(--e-4) 0; border-top: var(--linha) solid var(--borda); }
@@ -505,6 +503,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
 .selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
+.selo.selo--variacao { padding: 0; background: none; } /* só a seta e o número na cor, sem pílula */
 
 /* Prêmios: chips e busca na mesma linha; os chips ficam numa linha só (rolam com a borda esmaecida se não couberem)
    e a busca ocupa o resto, sem passar da largura da lateral */

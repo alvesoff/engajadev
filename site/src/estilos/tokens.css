@@ -144,6 +144,7 @@
   --assinatura-g: 36px;      /* altura do batimento na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
+  --sobe-duracao: 700ms; --sobe-atraso: 140ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 
   /* ---------- Layout ---------- */

@@ -100,7 +100,6 @@
 /* --- Card (o da Login) --- */
 .card { background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
 .card--azul { background: var(--azul-700); color: var(--azul-100); border-color: transparent; position: relative; overflow: hidden; }
-.card--azul > * { position: relative; z-index: 1; }
 .card--azul .titulo, .card--azul .numero, .card--azul .subtitulo { color: var(--branco); }
 .card--azul .apoio, .card--azul .legenda, .card--azul .numero small { color: var(--azul-100); }
 .card__cabeca { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); margin-bottom: var(--e-4); flex-wrap: wrap; }
@@ -155,7 +154,7 @@
 .selo--neutro { background: var(--superficie-2); color: var(--texto-2); }
 .selo--aviso { background: var(--aviso-fundo); color: var(--aviso); }
 .selo--erro { background: var(--erro-fundo); color: var(--erro); }
-.selo--vidro { background: var(--vidro); color: var(--azul-100); border: var(--linha) solid var(--vidro-borda); }
+.selo--vidro { background: var(--vidro); color: var(--azul-100); } /* sem contorno de vidro */
 .plataforma { display: inline-flex; align-items: center; gap: var(--e-2); padding: var(--e-0) var(--e-3) var(--e-0) var(--e-1); border: var(--linha) solid var(--borda); border-radius: var(--r-total); background: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-corpo); color: var(--texto); white-space: nowrap; }
 .plataforma__logo { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-mini); display: grid; place-items: center; color: var(--branco); font-family: var(--fonte); font-size: var(--t-sigla); font-weight: var(--p-forte); background: var(--azul-700); }
 .plataforma__logo--escuro { background: var(--azul-950); width: auto; min-width: var(--logo-rede); padding: 0 var(--e-1); } /* "DEV" em 12 px: a caixa cresce na largura em vez de a letra encolher fora da escala */
@@ -175,7 +174,8 @@
 
 /* --- Barra de progresso --- */
 .progresso { height: var(--barra); border-radius: var(--r-total); background: var(--trilho); overflow: hidden; }
-.progresso__valor { height: 100%; border-radius: inherit; background: var(--azul-700); } /* cor lisa: o degradê ciano-azul em toda barra era enfeite */
+.progresso__valor { height: 100%; border-radius: inherit; background: var(--azul-700); }
+.progresso__valor { transition: width var(--sobe-duracao) var(--curva); } /* enche quando a seção aparece; com movimento reduzido, base.css zera o tempo */
 
 /* --- Ação de pontos: curtir +1 e comentar +3 --- */
 .acao-pts { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); background: var(--branco); border-radius: var(--r-total); font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); text-decoration: none; }
