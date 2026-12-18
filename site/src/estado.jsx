@@ -1,7 +1,11 @@
-// Estado local do site de demonstração: saldo, curtidas, limites e avisos (toast).
+// Estado do site: saldo, curtidas, limites e avisos (toast).
+// Modo exemplo: as regras do backend (REGRAS) são simuladas aqui, sem servidor. Modo api: cada ação vai ao backend
+// (servidor, de fonte-api.js) e os números da conta voltam dele depois de cada ação.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { EU, POSTS, NOTIFICACOES, REGRAS } from './dados.js';
+import { EU, POSTS, NOTIFICACOES, REGRAS, EXTRATO, COMENTARIOS } from './dados.js';
+import { API, servidor } from './fonte.js';
+import { MOTIVOS } from './api.js';
 
 const Contexto = createContext(null);
 
@@ -28,9 +32,12 @@ export function esperaRede(chave) {
 }
 
 // Envio de um formulário (comentar, publicar, resgatar): 'parado' | 'enviando' | 'falhou'; demorou = passou de DEMORA ms.
-// O que a pessoa digitou fica no formulário até o envio dar certo.
+// O que a pessoa digitou fica no formulário até o envio dar certo. espera = promessa do envio (modo api: a chamada ao
+// servidor); aplicar recebe o que ela devolveu. recusado = a mensagem do servidor quando ele recusou (ex.: link repetido);
+// sem ela, a falha é de conexão.
 export function useEnvio() {
   const [fase, setFase] = useState('parado');
+  const [recusado, setRecusado] = useState(null);
   const [demorou, setDemorou] = useState(false);
   const vivo = useRef(true);
   useEffect(() => {
@@ -40,6 +47,7 @@ export function useEnvio() {
     };
   }, []);
   const enviar = useCallback((chave, aplicar, espera = esperaRede(chave)) => {
+    setRecusado(null);
     if (!espera) {
       setFase('parado');
       aplicar();
@@ -49,43 +57,103 @@ export function useEnvio() {
     setDemorou(false);
     const t = setTimeout(() => vivo.current && setDemorou(true), DEMORA);
     espera.then(
-      () => {
+      (valor) => {
         clearTimeout(t);
         if (!vivo.current) return;
         setFase('parado');
         setDemorou(false);
-        aplicar();
+        aplicar(valor);
       },
-      () => {
+      (e) => {
         clearTimeout(t);
         if (!vivo.current) return;
         setFase('falhou');
         setDemorou(false);
+        setRecusado(e?.status ? e : null);
       },
     );
   }, []);
   const limpar = useCallback(() => {
     setFase('parado');
     setDemorou(false);
+    setRecusado(null);
   }, []);
-  return { enviando: fase === 'enviando', falhou: fase === 'falhou', demorou, enviar, limpar };
+  return { enviando: fase === 'enviando', falhou: fase === 'falhou', recusado, demorou, enviar, limpar };
 }
+
+// Curtidas e comentários que já pontuaram antes (modo exemplo), tirados do extrato. O backend guarda isso por curtida;
+// aqui basta saber em quais posts a curtida e o comentário já renderam ponto.
+const itensExtrato = () => EXTRATO.flatMap((d, n) => d.itens.map((i) => ({ ...i, hoje: n === 0 })));
 
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo);
   // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
   const [semana, setSemana] = useState(EU.semana);
   const [hoje, setHoje] = useState(EU.hoje);
-  const ganhou = useCallback((pts) => {
+  // limites = { engajador, engajadorMax, criador, criadorMax, posts, postsMax }: pontos de hoje por papel (com o teto
+  // diário de cada um) e posts publicados hoje.
+  const [limites, setLimites] = useState(EU.limites);
+  // pts > 0 = pontos que a pessoa ganhou curtindo ou comentando (papel engajador); pts < 0 = pontos devolvidos
+  // (descurtir); hojeTambem = false quando a curtida devolvida era de outro dia.
+  const ganhou = useCallback((pts, hojeTambem = true) => {
+    if (!pts) return;
     setSaldo((s) => s + pts);
     setSemana((s) => s + pts);
-    setHoje((s) => s + pts);
+    if (hojeTambem) {
+      setHoje((s) => s + pts);
+      setLimites((l) => ({ ...l, engajador: l.engajador + pts }));
+    }
   }, []);
-  // as curtidas do extrato (hoje e ontem): o coração já vem marcado nesses posts
-  const [curtidos, setCurtidos] = useState(() => new Set(['atalhos-vscode', 'sql-dashboards', 'open-source-sem-medo']));
+  // Modo api: depois de cada ação, os números da conta voltam do servidor (ele é quem sabe quanto pontuou de verdade).
+  const sincronizar = useCallback(() => {
+    if (!API) return;
+    servidor.conta().then(
+      (c) => {
+        setSaldo(c.saldo);
+        setSemana(c.semana);
+        setHoje(c.hoje);
+        setLimites((l) => ({ ...l, ...c.limites }));
+      },
+      () => {},
+    );
+  }, []);
+  // posts com o coração marcado (modo exemplo: as curtidas do extrato; modo api: o que o servidor diz)
+  const [curtidos, setCurtidos] = useState(
+    () => new Set(EU.curtidos || itensExtrato().filter((i) => i.tipo === 'curtida').map((i) => i.post)),
+  );
+  // Modo exemplo: curtida que já pontuou (curtir de novo depois de descurtir não pontua) e quanto ela deu.
+  const pontosCurtida = useRef(null);
+  if (!pontosCurtida.current) {
+    pontosCurtida.current = new Map(itensExtrato().filter((i) => i.tipo === 'curtida').map((i) => [i.post, { pts: i.pts, hoje: i.hoje }]));
+  }
+  // Modo exemplo: posts onde um comentário da pessoa já pontuou (só 1 comentário pontua por post).
+  const comentouPontuando = useRef(null);
+  if (!comentouPontuando.current) {
+    comentouPontuando.current = new Set([
+      ...itensExtrato().filter((i) => i.tipo === 'comentario').map((i) => i.post),
+      ...Object.keys(COMENTARIOS).filter((id) => COMENTARIOS[id].some((c) => c.autor === 'eu')),
+    ]);
+  }
   const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
-  const [limites, setLimites] = useState(EU.limites);
-  // Posts da conta (todos os dias): decide se o bônus do 1º post ainda vale.
+  const totaisDe = (t, id) => t[id] || { curtidas: 0, comentarios: 0 };
+  // Modo api: quando uma tela recarrega posts do servidor (feed, detalhe, perfil), os números e o coração de cada um
+  // passam a ser os dele.
+  useEffect(() => {
+    if (!API) return undefined;
+    servidor.aoCarregarPosts = (lista) => {
+      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])) }));
+      setCurtidos((s) => {
+        const n = new Set(s);
+        for (const p of lista) if (p.curtiu) n.add(p.id);
+        else n.delete(p.id);
+        return n;
+      });
+    };
+    return () => {
+      servidor.aoCarregarPosts = null;
+    };
+  }, []);
+  // Posts da conta (todos os dias).
   const [postsConta, setPostsConta] = useState(EU.posts);
   const [avisos, setAvisos] = useState([]);
   const seq = useRef(0);
@@ -112,50 +180,79 @@ export function ProvedorEstado({ children }) {
   const marcarLida = useCallback((id) => setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n))), []);
   const marcarTodas = useCallback(() => setNotificacoes((l) => l.map((n) => ({ ...n, lida: true }))), []);
 
-  // marcar = true curte, false descurte (também desfaz uma curtida que não chegou ao servidor)
-  const aplicarCurtida = useCallback(
-    (id, marcar) => {
-      const d = marcar ? 1 : -1;
-      setCurtidos((s) => {
-        const n = new Set(s);
-        if (marcar) n.add(id);
-        else n.delete(id);
-        return n;
-      });
-      setTotais((t) => ({ ...t, [id]: { ...t[id], curtidas: t[id].curtidas + d } }));
-      ganhou(d * REGRAS.pontos.curtir);
-      setLimites((l) => ({ ...l, curtidas: l.curtidas + d }));
+  // Modo exemplo: quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, próprio post).
+  const pontosEngajando = useCallback(
+    (id, valor) => {
+      const autor = POSTS.find((p) => p.id === id)?.autor;
+      if (autor === 'eu' || autor === EU.usuario) return { pts: 0, motivo: 'proprio_post' };
+      const pts = Math.max(0, Math.min(valor, limites.engajadorMax - limites.engajador));
+      return { pts, motivo: pts < valor ? 'limite_diario_engajador' : undefined };
     },
-    [ganhou],
+    [limites],
   );
+  // Aviso do resultado de uma curtida ou comentário (os mesmos textos nos dois modos).
+  const avisarPontos = useCallback(
+    (feito, { pts, motivo }) => {
+      if (pts > 0) avisar(feito, pts);
+      else avisar(MOTIVOS[motivo] || feito);
+    },
+    [avisar],
+  );
+
+  // marcar = true curte, false descurte (também desfaz uma curtida que não chegou ao servidor)
+  const marcarCoracao = useCallback((id, marcar) => {
+    setCurtidos((s) => {
+      const n = new Set(s);
+      if (marcar) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+    setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: totaisDe(t, id).curtidas + (marcar ? 1 : -1) } }));
+  }, []);
   // Curtida otimista: o coração muda na hora; se o envio falha, volta como estava e o aviso oferece "Tentar de novo".
   // Enquanto envia, o mesmo coração não aceita outro toque (pendentes).
+  // Pontos (regras do backend): curtir pontua uma vez por post, até o teto diário; descurtir devolve o que a curtida deu;
+  // curtir de novo depois não pontua.
   const [pendentes, setPendentes] = useState(() => new Set());
   const curtirAtual = useRef(null);
   const curtir = useCallback(
     (id) => {
       if (pendentes.has(id)) return;
       const ja = curtidos.has(id);
-      if (!ja && limites.curtidas >= limites.curtidasMax) {
-        avisar('Você chegou ao limite de curtidas de hoje. Volta à meia-noite.');
-        return;
-      }
-      aplicarCurtida(id, !ja);
-      const espera = esperaRede(`curtir:${id}`);
+      marcarCoracao(id, !ja);
+      const anterior = pontosCurtida.current.get(id);
+      // modo exemplo: o resultado já é conhecido aqui
+      const resultado = ja ? null : anterior ? { pts: 0, motivo: 'ja_pontuou' } : pontosEngajando(id, REGRAS.pontos.curtir);
+      const aplicar = () => {
+        if (API) return;
+        if (ja) {
+          if (anterior?.pts) ganhou(-anterior.pts, anterior.hoje);
+          pontosCurtida.current.set(id, { pts: 0, hoje: true });
+        } else {
+          if (!anterior) pontosCurtida.current.set(id, { pts: resultado.pts, hoje: true });
+          ganhou(resultado.pts);
+          avisarPontos('Curtida registrada', resultado);
+        }
+      };
+      const espera = API ? servidor.curtir(id, !ja) : esperaRede(`curtir:${id}`);
       if (!espera) {
-        if (!ja) avisar('Curtida registrada', REGRAS.pontos.curtir);
+        aplicar();
         return;
       }
       setPendentes((s) => new Set(s).add(id));
       espera
         .then(
-          () => {
-            if (!ja) avisar('Curtida registrada', REGRAS.pontos.curtir);
+          (r) => {
+            if (!API) return aplicar();
+            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas } }));
+            if (!ja) avisarPontos('Curtida registrada', r.pontos);
+            sincronizar();
           },
-          () => {
-            aplicarCurtida(id, ja);
+          (e) => {
+            marcarCoracao(id, ja);
             const titulo = POSTS.find((p) => p.id === id)?.titulo;
-            avisar(ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.', null, {
+            const texto = e?.status ? e.message : ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.';
+            avisar(texto, null, {
               erro: true,
               acao: { rotulo: 'Tentar de novo', descricao: titulo ? `${ja ? 'Descurtir' : 'Curtir'} ${titulo}` : undefined, onClick: () => curtirAtual.current(id) },
             });
@@ -169,40 +266,57 @@ export function ProvedorEstado({ children }) {
           }),
         );
     },
-    [pendentes, curtidos, limites, avisar, aplicarCurtida],
+    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, avisarPontos, sincronizar],
   );
   curtirAtual.current = curtir;
 
+  // Comentário publicado (o envio já deu certo). resposta = o que o servidor devolveu (modo api); sem ela, o modo
+  // exemplo aplica as regras: pontua com REGRAS.limites.comentarioMinCaracteres+ caracteres, 1 comentário por post,
+  // até o teto diário. Devolve os pontos que o comentário rendeu.
   const comentar = useCallback(
-    (id) => {
-      if (limites.comentarios >= limites.comentariosMax) {
-        avisar('Você chegou ao limite de comentários de hoje.');
-        return false;
+    (id, texto, resposta) => {
+      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + 1 } }));
+      let r;
+      if (resposta) {
+        r = { pts: resposta.pontos?.engajador || 0, motivo: resposta.pontos?.motivo };
+        sincronizar();
+      } else {
+        r = pontosEngajando(id, REGRAS.pontos.comentar);
+        if (r.motivo !== 'proprio_post') {
+          if ((texto || '').trim().length < REGRAS.limites.comentarioMinCaracteres) r = { pts: 0, motivo: 'comentario_curto' };
+          else if (comentouPontuando.current.has(id)) r = { pts: 0, motivo: 'limite_comentarios_post' };
+        }
+        if (r.pts > 0) comentouPontuando.current.add(id);
+        ganhou(r.pts);
       }
-      setTotais((t) => ({ ...t, [id]: { curtidas: t[id]?.curtidas || 0, comentarios: (t[id]?.comentarios || 0) + 1 } }));
-      ganhou(REGRAS.pontos.comentar);
-      setLimites((l) => ({ ...l, comentarios: l.comentarios + 1 }));
-      avisar('Comentário publicado', REGRAS.pontos.comentar);
-      return true;
+      avisarPontos('Comentário publicado', r);
+      return r.pts;
     },
-    [limites, avisar, ganhou],
+    [pontosEngajando, ganhou, avisarPontos, sincronizar],
   );
 
-  const gastar = useCallback((pts) => setSaldo((s) => s - pts), []);
-  const ganhar = ganhou;
-  // primeiroDaConta: o bônus do 1º post entra uma vez só (Cadastro, etapa 3).
-  const postar = useCallback((primeiroDaConta = false) => {
+  const gastar = useCallback(
+    (pts) => {
+      setSaldo((s) => s - pts);
+      sincronizar();
+    },
+    [sincronizar],
+  );
+  // Post publicado: conta no limite de posts do dia. Publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend).
+  const postar = useCallback(() => {
     setLimites((l) => ({ ...l, posts: l.posts + 1 }));
     setPostsConta((n) => n + 1);
-    // post entra no saldo e no hoje, mas não no placar Engajador (que conta só curtidas e comentários)
-    const pts = REGRAS.pontos.postar + (primeiroDaConta ? REGRAS.pontos.primeiroPost : 0);
-    setSaldo((s) => s + pts);
-    setHoje((s) => s + pts);
-  }, []);
+    const pts = REGRAS.pontos.publicarPost;
+    if (pts) {
+      setSaldo((s) => s + pts);
+      setHoje((s) => s + pts);
+    }
+    sincronizar();
+  }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, ganhar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, ganhar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -210,25 +324,36 @@ export function ProvedorEstado({ children }) {
 export const useEstado = () => useContext(Contexto);
 
 // Estado de cada tela: carrega por um instante e aceita ?estado=carregando|vazio|erro para mostrar os estados.
-export function useEstadoTela(espera = 450) {
+// carregar (modo api) = função que busca no servidor o que a tela precisa; a tela fica em 'carregando' até ela
+// terminar e vai para 'erro' se ela falhar; chave = o que muda o que carregar busca (o id do post, o @ do perfil).
+// No modo exemplo, carregar é ignorado.
+export function useEstadoTela(espera = 450, carregar, chave) {
   const [params] = useSearchParams();
   const forcado = params.get('estado');
   const [fase, setFase] = useState(forcado || 'carregando');
   const [tentativa, setTentativa] = useState(0);
+  const carregarAtual = useRef(carregar);
+  carregarAtual.current = carregar;
   useEffect(() => {
-    if (forcado) {
+    if (forcado && tentativa === 0) {
       setFase(forcado);
       return undefined;
     }
     setFase('carregando');
+    if (API && carregarAtual.current) {
+      let vivo = true;
+      carregarAtual.current().then(
+        () => vivo && setFase('pronto'),
+        () => vivo && setFase('erro'),
+      );
+      return () => {
+        vivo = false;
+      };
+    }
     const t = setTimeout(() => setFase('pronto'), espera);
     return () => clearTimeout(t);
-  }, [forcado, espera, tentativa]);
-  const tentar = useCallback(() => {
-    setTentativa((n) => n + 1);
-    setFase('carregando');
-    setTimeout(() => setFase('pronto'), espera);
-  }, [espera]);
+  }, [forcado, espera, tentativa, chave]);
+  const tentar = useCallback(() => setTentativa((n) => n + 1), []);
   return { fase, tentar };
 }
 
@@ -239,7 +364,7 @@ export function useNumerosConta() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   if (pathname.startsWith('/carteira') && params.get('estado') === 'vazio') {
-    return { saldo: 0, hoje: 0, limites: { ...limites, curtidas: 0, comentarios: 0, posts: 0 } };
+    return { saldo: 0, hoje: 0, limites: { ...limites, engajador: 0, criador: 0, posts: 0 } };
   }
   return { saldo, hoje, limites };
 }

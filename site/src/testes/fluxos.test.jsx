@@ -68,13 +68,13 @@ describe('Cadastro', () => {
     expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
     fireEvent.change(document.getElementById('cad-post-titulo'), { target: { value: 'Filas no Node sem dor' } });
-    fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(170) } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
-    expect(screen.getByText(/passou de 140 caracteres/i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(520) } });
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    expect(screen.getByText(/passou de 500 caracteres/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'Um jeito simples de processar filas.' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Saldo 1.000 pontos. Abrir carteira' })).toBeTruthy(); // 980 + 10 do post + 10 de bônus do 1º post da conta
+    expect(screen.getByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' })).toBeTruthy(); // publicar não rende ponto (pontos.publicarPost = 0, igual ao backend)
   });
 });
 
@@ -83,21 +83,21 @@ describe('Admin de regras (provisório)', () => {
     abrir('/admin/regras');
     expect(screen.getByRole('heading', { level: 1, name: /regras do jogo/i })).toBeTruthy();
     const comentar = screen.getByLabelText('Comentar um post');
-    fireEvent.change(comentar, { target: { value: '99' } });
-    expect(screen.getByText(/use um valor entre 0 e 50/i)).toBeTruthy();
+    fireEvent.change(comentar, { target: { value: '5000' } });
+    expect(screen.getByText(/use um valor entre 0 e 1\.000/i)).toBeTruthy();
     // valor inválido: fora do resumo e Aplicar desativado
     const resumo = screen.getByRole('heading', { name: /mudanças não aplicadas/i }).closest('section');
-    expect(within(resumo).queryByText(/99/)).toBeNull();
+    expect(within(resumo).queryByText(/5000/)).toBeNull();
     screen.getAllByRole('button', { name: /revisar e aplicar/i }).forEach((b) => expect(b.disabled).toBe(true));
     fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.change(comentar, { target: { value: '4' } });
-    fireEvent.change(screen.getByLabelText('Curtidas por dia'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Posts por dia'), { target: { value: '6' } });
     fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     const dialogo = screen.getByRole('dialog', { name: /aplicar as novas regras/i });
     // a unidade aparece uma vez, junto do valor
-    expect(within(dialogo).getByText('Curtidas por dia')).toBeTruthy();
-    expect(within(dialogo).getByText('20 → 25 por dia')).toBeTruthy();
+    expect(within(dialogo).getByText('Posts por dia')).toBeTruthy();
+    expect(within(dialogo).getByText('5 → 6 por dia')).toBeTruthy();
     expect(within(dialogo).queryByText(/\(por dia\)/)).toBeNull();
     fireEvent.click(within(dialogo).getByRole('button', { name: /aplicar regras/i }));
     expect(await screen.findByText(/regras aplicadas · 2 mudanças/i, {}, ESPERA)).toBeTruthy();
@@ -232,7 +232,7 @@ describe('Navegação e padrão', () => {
     expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
-  it('"Como ganhar pontos" com +1, +3 e +10 fica na Carteira e na lateral do Placar; não no Feed nem nos Prêmios', async () => {
+  it('"Como ganhar pontos" com +1, +3, +1 e +2 fica na Carteira e na lateral do Placar; não no Feed nem nos Prêmios', async () => {
     for (const rota of ['/premios', '/feed']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
@@ -242,7 +242,7 @@ describe('Navegação e padrão', () => {
     abrir('/carteira');
     const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
     const bloco = titulo.closest('section');
-    for (const acao of [/curtir um post/i, /comentar um post/i, /postar um link/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
+    for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
   });
 
   it('mostra os estados de erro e vazio pelo endereço', async () => {
@@ -405,9 +405,9 @@ describe('Textos revisados', () => {
 });
 
 describe('Contraste e alvos de toque', () => {
-  it('a barra de curtidas da Carteira não usa vermelho', async () => {
+  it('a barra de pontos curtindo e comentando da Carteira não usa vermelho', async () => {
     abrir('/carteira');
-    const barra = await screen.findByRole('progressbar', { name: /curtidas hoje/i }, ESPERA);
+    const barra = await screen.findByRole('progressbar', { name: /pontos curtindo e comentando/i }, ESPERA);
     expect(barra.className).not.toMatch(/curtir|erro/);
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
     expect(css).not.toMatch(/\.progresso--curtir/);
@@ -569,15 +569,20 @@ describe('Prêmios no celular volta à Carteira', () => {
 });
 
 describe('Tabela única de regras de pontos (decisão 5)', () => {
-  it('a tabela tem curtir +1 até 20/dia, comentar +3 até 10/dia, postar +10 até 5/dia e bônus +10 só no 1º post da conta', async () => {
-    const { TABELA_REGRAS, PONTOS_PRIMEIRO_POST } = await import('../dados.js');
-    expect(TABELA_REGRAS.map((r) => [r.acao, r.pts, r.limite])).toEqual([
-      ['curtir', 1, 'até 20 por dia'],
-      ['comentar', 3, 'até 10 por dia'],
-      ['postar', 10, 'até 5 por dia'],
-      ['bonus', 10, 'só no 1º post da conta'],
+  it('a tabela segue o backend: curtir +1, comentar +3 (20+ caracteres, 1 por post), curtida recebida +1, comentário recebido +2, postar 0 e tetos de 30/60', async () => {
+    const { tabelaRegras, fraseTetos, REGRAS } = await import('../dados.js');
+    expect(tabelaRegras().map((r) => [r.acao, r.pts, r.limite])).toEqual([
+      ['curtir', 1, 'pontua uma vez por post'],
+      ['comentar', 3, 'com 20+ caracteres · 1 comentário pontua por post'],
+      ['curtidaRecebida', 1, 'num post seu'],
+      ['comentarioRecebido', 2, 'num post seu'],
     ]);
-    expect(PONTOS_PRIMEIRO_POST).toBe(20);
+    expect(fraseTetos()).toBe('Até 30 pts por dia curtindo e comentando e 60 pts por dia com o que seus posts recebem.');
+    // os mesmos números de backend/src/regras.js (ESQUEMA.padrao)
+    expect(REGRAS.pontos.publicarPost).toBe(0);
+    expect(REGRAS.limites).toMatchObject({ cooldownSegundos: 10, postsPorDia: 5, comentarioMinCaracteres: 20 });
+    expect(REGRAS.ranking.limiarTopGeral).toBe(10);
+    expect(REGRAS.texto).toMatchObject({ tituloMax: 120, descricaoMax: 500 });
   });
 
   it.each(['/postar', '/carteira', '/cadastro', '/feed', '/admin/regras'])('%s não fala em bônus do 1º post do dia', async (rota) => {
@@ -586,27 +591,30 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(container.textContent).not.toMatch(/post do dia|\+20 no 1º/i);
   });
 
-  it('a Carteira mostra a tabela inteira, com o bônus', async () => {
+  it('a Carteira mostra a tabela inteira, com os tetos do dia e sem bônus', async () => {
     abrir('/carteira');
     const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
     const bloco = titulo.closest('section');
-    for (const t of ['Curtir um post', 'até 20 por dia', 'Comentar um post', 'até 10 por dia', 'Postar um link', 'até 5 por dia', 'Bônus do 1º post', 'só no 1º post da conta']) {
+    for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário', /até 30 pts por dia curtindo e comentando/i]) {
       expect(within(bloco).getByText(t)).toBeTruthy();
     }
+    expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
   });
 
-  it('o Postar diz +10 por link e o limite de 5 uma vez só (no card do limite); quem já postou não vê o bônus', async () => {
+  it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (no card do limite)', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/por post publicado/);
+    expect(container.textContent).toMatch(/por comentário que o post receber/);
     expect(container.textContent).not.toMatch(/até 5 por dia/);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
-    expect(container.textContent).not.toMatch(/Bônus de/);
+    expect(container.textContent).not.toMatch(/bônus|por post publicado/i);
   });
 
-  it('o Admin chama o bônus de "Bônus do 1º post da conta"', async () => {
+  it('o Admin edita as chaves do backend: pontos recebidos e publicar post, sem bônus', async () => {
     abrir('/admin/regras');
-    expect(await screen.findByLabelText(/bônus do 1º post da conta/i, {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByLabelText('Receber um comentário', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByLabelText('Publicar um post')).toBeTruthy();
+    expect(screen.queryByLabelText(/bônus/i)).toBeNull();
   });
 });
 
@@ -643,7 +651,7 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(screen.getByRole('heading', { name: 'Comentários · 12' })).toBeTruthy();
     expect(screen.queryByText(/de 10 hoje/i)).toBeNull();
     expect(screen.queryByText(/rende \+3 pts/i)).toBeNull();
-    expect(screen.getByText('+3 pts por comentário')).toBeTruthy();
+    expect(screen.getByText('+3 pts com 20+ caracteres')).toBeTruthy();
   });
 
   it('a largura da gaveta leve é 640 px', () => {
@@ -670,7 +678,7 @@ describe('Campos do post com um limite só', () => {
     const cadastro = abrir('/cadastro?etapa=3');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     const noCadastro = contadores(cadastro.container);
-    const esperado = [['Título', `0/${REGRAS.post.titulo}`, REGRAS.post.titulo], ['Descrição curta', `0/${REGRAS.post.descricao}`, REGRAS.post.descricao]];
+    const esperado = [['Título', `0/${REGRAS.texto.tituloMax}`, REGRAS.texto.tituloMax], ['Descrição curta', `0/${REGRAS.texto.descricaoMax}`, REGRAS.texto.descricaoMax]];
     expect(noPostar).toEqual(esperado);
     expect(noCadastro).toEqual(esperado);
   });
@@ -730,7 +738,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     expect(screen.getByLabelText(/^descrição curta/i)).toBeTruthy();
     expect(container.querySelector('.previa .linha-post')).toBeTruthy();
     expect(screen.queryByLabelText('Link do post')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(screen.getByRole('button', { name: /publicando/i })).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA)).toBeTruthy();
   });
@@ -739,7 +747,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     abrir('/postar');
     fireEvent.click(await colarLink());
     fireEvent.change(screen.getByLabelText(/^título/i), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(screen.getByText('Dê um título ao post.')).toBeTruthy();
   });
 
@@ -756,13 +764,14 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
   });
 
-  it('espera entre posts: depois de publicar, "Postar outro" mostra quanto falta', async () => {
+  it('sem espera entre posts (como no backend): depois de publicar, "Postar outro" libera o campo e conta o post', async () => {
     abrir('/postar');
     fireEvent.click(await colarLink());
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /postar outro/i }, ESPERA));
-    expect(screen.getByText(/espere 10 minutos para postar de novo/i)).toBeTruthy();
-    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
+    expect(screen.queryByText(/espere .* para postar de novo/i)).toBeNull();
+    expect(screen.getByLabelText('Link do post').disabled).toBe(false);
+    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
   });
 });
 
@@ -789,12 +798,6 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
     expect(screen.getByText(/o limite zera à meia-noite/i)).toBeTruthy();
-    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
-    cleanup();
-    abrir('/postar?estado=cooldown');
-    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
-    expect(screen.getByText(/espere 7 minutos para postar de novo/i)).toBeTruthy();
     expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
   });
 
@@ -948,8 +951,8 @@ describe('Admin compacto (revisão de design)', () => {
     const curtir = screen.getByLabelText('Curtir um post').closest('.campo');
     expect(curtir.classList.contains('campo--linha')).toBe(true);
     expect(curtir.querySelector('.campo__sufixo').textContent).toBe('pts');
-    expect(curtir.querySelector('.campo__ajuda').textContent).toMatch(/^De 0 a 50$/);
-    expect(container.querySelectorAll('.tabela-regras .campo--linha').length).toBeGreaterThanOrEqual(13);
+    expect(curtir.querySelector('.campo__ajuda').textContent).toMatch(/^De 0 a 1\.000$/);
+    expect(container.querySelectorAll('.tabela-regras .campo--linha').length).toBeGreaterThanOrEqual(20);
   });
 
   it('o topo do Admin não mostra os pontos de quem administra', () => {
@@ -1274,36 +1277,33 @@ describe('Decisões de layout e texto (lote 16)', () => {
     expect(container.querySelector('.mais-comentados').classList.contains('oculto-ate-desktop')).toBe(true);
   });
 
-  it('Postar: quem nunca postou vê +20 (10 + 10 de bônus), 0 de 5 e nenhuma espera', async () => {
-    const { container } = abrir('/postar?estado=primeiro');
+  it('Postar: o card "Você ganha" diz o que o post rende ao receber comentários e curtidas, sem bônus nem espera', async () => {
+    const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/\+20pts/);
-    expect(container.textContent).toMatch(/no 1º post da conta: \+10 do post e \+10 de bônus/);
-    expect(screen.getByText('Você postou 0 de 5')).toBeTruthy();
-    expect(container.textContent).not.toMatch(/Espera de/);
-    expect(container.textContent).not.toMatch(/por post publicado/);
+    expect(container.textContent).toMatch(/\+2pts/);
+    expect(container.textContent).toMatch(/por comentário que o post receber; \+1 pt por curtida, até 60 pts por dia/);
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Espera de|bônus/i);
   });
 
-  it('Postar: o bônus entra só no 1º post; depois dele, +10, 1 de 5 e nenhuma linha de bônus', async () => {
-    const { container } = abrir('/postar?estado=primeiro');
+  it('Postar: publicar não rende ponto (como no backend); depois dele, 2 de 5', async () => {
+    const { container } = abrir('/postar');
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'linkedin.com/posts/ana/filas' } });
     fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA));
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
-    expect(screen.getByText(/entraram na sua carteira\. Você postou 1 de 5 hoje\./)).toBeTruthy();
-    expect(container.textContent).toMatch(/\+20 pts entraram/);
+    expect(screen.getByText(/Você postou 2 de 5 hoje\./)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/pts entraram/);
     fireEvent.click(screen.getByRole('button', { name: /postar outro/i }));
-    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
-    expect(container.textContent).toMatch(/\+10pts/);
-    expect(container.textContent).toMatch(/por post publicado/);
+    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus/i);
   });
 
-  it('Postar: quem já postou (9 posts na conta, 1 hoje) vê +10, 1 de 5 e nenhum bônus, nem no Publicar', async () => {
+  it('Postar: no conferir, o botão diz só "Publicar", sem número de pontos', async () => {
     const { container } = abrir('/postar?estado=conferir');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /publicar e ganhar \+10$/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^publicar$/i })).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus/i);
   });
 });
@@ -1319,14 +1319,14 @@ describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
   );
 });
 
-describe('Cadastro passo 3 sem o +20 repetido (relatório de 04/12)', () => {
-  it('a conta do bônus aparece uma vez; +20 só no botão; o painel azul não repete números', async () => {
+describe('Cadastro passo 3 com as regras do backend (relatório de 04/12)', () => {
+  it('o que o post rende aparece uma vez (comentário e curtida recebidos); sem bônus; o botão diz só "Publicar"', async () => {
     const { container } = abrir('/cadastro?etapa=3');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     const texto = container.textContent;
-    expect(texto.match(/\+10 do post e \+10 de bônus/g)?.length).toBe(1);
-    expect(texto.match(/\+20/g)?.length).toBe(1);
-    expect(screen.getByRole('button', { name: /publicar e ganhar \+20/i })).toBeTruthy();
+    expect(texto.match(/cada comentário que ele receber vale \+2 pts e cada curtida, \+1 pt/g)?.length).toBe(1);
+    expect(texto).not.toMatch(/bônus|\+20/i);
+    expect(screen.getByRole('button', { name: /^publicar$/i })).toBeTruthy();
   });
 });
 
@@ -1343,9 +1343,9 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0, também no topo', async () => {
     const { container } = abrir('/carteira?estado=vazio');
     await screen.findByText(/seu extrato está vazio/i, {}, ESPERA);
-    expect(container.textContent).toMatch(/0\/20/);
-    expect(container.textContent).toMatch(/0\/10/);
-    expect(container.textContent).toMatch(/\+0 de \+100/);
+    expect(container.textContent).toMatch(/0\/30/);
+    expect(container.textContent).toMatch(/0\/60/);
+    expect(container.textContent).toMatch(/\+0 de \+90 pts/);
     expect(container.textContent).not.toMatch(/\+\d+ hoje/);
     expect(screen.getByRole('link', { name: /^Saldo 0 pontos/ })).toBeTruthy();
   });

@@ -10,6 +10,7 @@ import { PaginaLista } from '../componentes/Paginas.jsx';
 import { LinhaPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { servidor } from '../fonte.js';
 
 const FILTROS = [
   { valor: 'todas', nome: 'Todas' },
@@ -125,7 +126,7 @@ export default function Feed() {
   const { id } = useParams();
   const local = useLocation();
   const navegar = useNavigate();
-  const { fase, tentar } = useEstadoTela();
+  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarFeed());
   const [filtro, setFiltro] = useState('todas');
   const [ordem, setOrdem] = useState('recentes');
   const [ordemAberta, setOrdemAberta] = useState(false);

@@ -6,7 +6,10 @@ import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Al
 import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
+import { API, servidor } from '../fonte.js';
 
+// resgate de um prêmio que saiu do catálogo (modo api): mostra o nome que o servidor mandou, com o ícone de prêmio
+const premioDo = (r) => PREMIOS.find((x) => x.id === r.premio) || { nome: r.nome, descricao: '', icone: 'premio' };
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
 function CardPremio({ premio, saldo, onResgatar }) {
@@ -85,7 +88,7 @@ function CarteiraLateral({ saldo, resgates }) {
         </h2>
         <ul className="lista-div lista-resgates">
           {resgates.map((r, i) => {
-            const p = PREMIOS.find((x) => x.id === r.premio);
+            const p = premioDo(r);
             return (
               <li key={i}>
                 <span className="icone-quadro">
@@ -110,7 +113,7 @@ function CarteiraLateral({ saldo, resgates }) {
 
 export default function Premios() {
   const { saldo, gastar, avisar } = useEstado();
-  const { fase, tentar } = useEstadoTela();
+  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPremios());
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
   // ?estado=vazio = uma busca sem resultado: o vazio diz "tente outra busca", então a busca vem preenchida e "Limpar filtros" traz o catálogo.
@@ -130,13 +133,17 @@ export default function Premios() {
   const confirmar = () => {
     if (envio.enviando) return;
     const premio = escolhido;
-    envio.enviar(`resgatar:${premio.id}`, () => {
-      gastar(premio.pts);
-      setResgates((r) => [{ premio: premio.id, pts: premio.pts, status: 'Pedido feito' }, ...r]);
-      setConcluido(premio);
-      setEscolhido(null);
-      avisar(`Resgate de ${premio.nome} confirmado`);
-    });
+    envio.enviar(
+      `resgatar:${premio.id}`,
+      () => {
+        gastar(premio.pts);
+        setResgates((r) => [{ premio: premio.id, pts: premio.pts, status: 'Pedido feito' }, ...r]);
+        setConcluido(premio);
+        setEscolhido(null);
+        avisar(`Resgate de ${premio.nome} confirmado`);
+      },
+      API ? servidor.resgatar(premio.id) : undefined,
+    );
   };
   // enquanto confirma, o modal não fecha (o pedido já saiu)
   const fecharEscolha = () => !envio.enviando && setEscolhido(null);
@@ -235,7 +242,7 @@ export default function Premios() {
             <section className="card" aria-label="Meus resgates">
               <ul className="lista-div lista-resgates">
                 {resgates.map((r, i) => {
-                  const p = PREMIOS.find((x) => x.id === r.premio);
+                  const p = premioDo(r);
                   return (
                     <li key={i}>
                       <span className="icone-quadro">
