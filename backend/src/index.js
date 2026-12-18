@@ -13,10 +13,12 @@ function lerTrustProxy(valor) {
 const trustProxy = lerTrustProxy(process.env.TRUST_PROXY);
 
 const arquivoRegras = process.env.REGRAS_PATH || './config/regras.json';
-const admins = (process.env.ADMIN_EMAILS ?? '').split(',');
+if (process.env.ADMIN_EMAILS?.trim()) {
+  console.warn('ADMIN_EMAILS não é mais usada: ninguém vira admin pelo e-mail. Use "npm run admin -- <e-mail>" numa conta que já existe.');
+}
 
 const db = abrirBanco(caminhoBanco);
-const app = criarApp({ db, trustProxy, arquivoRegras, admins });
+const app = criarApp({ db, trustProxy, arquivoRegras });
 
 app.listen(porta, () => {
   console.log(`EngajaDev API em http://localhost:${porta}`);

@@ -143,6 +143,8 @@ function migrar(db) {
   const usuarios = colunas('usuarios');
   // Perfil: uma frase sobre a pessoa (mini-portfólio).
   if (!usuarios.has('bio')) db.exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
+  // Quem administra fica marcado na própria conta (npm run admin). Ninguém vira admin ao se cadastrar.
+  if (!usuarios.has('admin')) db.exec('ALTER TABLE usuarios ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
   const posts = colunas('posts');
   // Moderação: post removido some do site, mas a linha fica (histórico e estorno de pontos).
   if (!posts.has('removido_em')) db.exec('ALTER TABLE posts ADD COLUMN removido_em INTEGER');
