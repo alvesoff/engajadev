@@ -47,7 +47,7 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 
 - A pessoa cola o link, dá um título e, se quiser, uma descrição.
 - O sistema descobre a rede pelo endereço: LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou "Blog" para o resto.
-- O mesmo link não entra duas vezes.
+- O mesmo link não entra duas vezes. Antes de gravar, o link é arrumado sempre do mesmo jeito: https, sem "www.", sem barra no fim, sem #âncora, sem parâmetros de rastreio (utm_*, fbclid e outros) e com os demais parâmetros em ordem. Assim `http://www.dev.to/ana/post/?utm_source=x` e `https://dev.to/ana/post` são o mesmo post. Links que já estavam no banco passam para essa forma ao subir a API.
 - O feed mostra os posts do mais novo para o mais antigo, com filtro por rede e botão "Carregar mais".
 
 ### Curtir, comentar e o motor de pontos
