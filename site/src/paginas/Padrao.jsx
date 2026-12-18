@@ -12,7 +12,7 @@ import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } f
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 
-const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
+const REGRA_MARCA = 'Marca A compacta no topo da Login e do Cadastro, pequena em todas as larguras: nessas telas o assunto é o formulário, não a marca. Marca B (Pulso V1) no cabeçalho do app.';
 const REGRA_ASSINATURA = 'O pulso da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha.';
 
 const CORES = [
@@ -55,16 +55,16 @@ const CORES = [
 ];
 
 const TIPOS = [
-  ['entrada', 'Frase de entrada', 'Seu post de tecnologia, lido por quem programa.', 'Só Login e Cadastro, ao lado do card.'],
+  ['entrada', 'Frase de entrada', 'Seu post de tecnologia, lido por quem programa.', 'Só Login e Cadastro, ao lado do card: apoio, sempre um degrau abaixo do título da tela (24 a 32 px).'],
   ['titulo', 'Título', 'Entrar', 'UM por tela (o h1): 28 px no celular, 40 no desktop, peso 800. Os números de destaque usam 32 px, um degrau abaixo.'],
   ['subtitulo', 'Subtítulo', 'Um feed com os posts da comunidade', 'Título de card, de post, de item de lista.'],
   ['corpo', 'Corpo', 'Bom te ver de novo.', 'Texto corrido. Em cinza (apoio) logo abaixo do título.'],
   ['legenda', 'Legenda', 'Cole o link público de um post do LinkedIn.', 'Ajuda de campo, metadados, notas.'],
-  ['rotulo', 'Rótulo', 'Comunidade AceleraDev', 'Barlow 14 semibold, caixa normal: nome de seção dentro de card, passo, botão escuro, selo. Nada de maiúsculas.'],
+  ['rotulo', 'Rótulo', 'Comunidade AceleraDev', 'Barlow 14 semibold, caixa normal: nome de seção dentro de card, passo, selo. Nada de maiúsculas.'],
 ];
 
 const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', '--e-10', '--e-12', '--e-16'];
-const RAIOS = [['--r-secundario', 'Botão escuro (topo da Login)'], ['--r-botao', 'Botão primário e secundário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-vidro', 'Card de vidro da Login e do Cadastro'], ['--r-total', 'Selo, chip, avatar']];
+const RAIOS = [['--r-secundario', 'Item do segmentado e das abas, foco'], ['--r-botao', 'Botão primário e secundário, campo, aviso'], ['--r-card', 'Card, gaveta, modal'], ['--r-vidro', 'Card de vidro da Login e do Cadastro'], ['--r-total', 'Selo, chip, avatar']];
 const SOMBRAS = [['--sombra-card', 'Card'], ['--sombra-botao', 'Botão primário'], ['--sombra-flutuante', 'Gaveta, modal, aviso'], ['--sombra-leve', 'Item ativo do segmentado']];
 const BREAKPOINTS = [
   ['--bp-mini', 'até 359 px', 'Celular pequeno: a marca do menu mostra só o ícone.'],
@@ -82,7 +82,7 @@ const REGRAS = [
   'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta"). A rede do post aparece uma vez (no link original); as redes aceitas, uma vez (na ajuda do campo); pontos por ação e limite do dia, uma vez cada (o limite no card de limites).',
   'Estado vazio, erro ou carregando nunca convive com número que o contradiz: some a lateral que lista o que não existe (Mais comentados, Sua posição, Faltam X pts), a contagem de não lidas, o Marcar todas e o ponto do sino; o subtítulo não repete a mensagem do erro; e o único primário é a ação do vazio.',
-  'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna azul, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
+  'Palavra nunca quebra no meio: a Marca não quebra (a gigante acompanha a largura da coluna onde está; a compacta da Login e do Cadastro fica numa linha), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
   'Dentro de card, o nome do card (h2) é o Rótulo de card: Barlow 16 bold na cor do texto, um degrau acima do que está dentro. Rótulo comum (Barlow 14 semibold, caixa normal) é cinza: azul fica para o que se clica. O que se lê como título de item é Subtítulo. Nada de rótulo acima do título da tela repetindo o menu.',
   'Número de pontos, saldo e valor em Barlow (classe pts), com algarismos de largura fixa (tabular-nums): o mesmo "312 pts" tem a mesma cara em todas as telas. Mono (JetBrains Mono) só em índice de lista (01, 02, 03) e contador de caracteres. Texto nunca vai em mono nem em maiúsculas.',
   'Ação desabilitada mostra o motivo no próprio botão (ex.: "Faltam 220").',
@@ -98,7 +98,7 @@ const REGRAS = [
   'Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo (token --esmaecido) e o item cortado fica sempre à mostra sob ele (--espiar), nunca um corte limpo que pareça o fim.',
   'Datas dos exemplos: um "agora" só (AGORA em dados.js, domingo à tarde). Carteira, Placar e notificações derivam dele; o Placar da semana zera na virada para segunda (REGRAS.reset).',
   'Card azul (azul-700 liso; o degradê fica só no painel da Login e do Cadastro) no máximo um por tela, para o número que mais importa. Card branco fica apoiado na página: borda fina, canto de 16 px e sombra quase nenhuma; sombra grande só no que flutua (gaveta, modal, aviso).',
-  'Botões: UMA ação principal por área = primário azul (Entrar, Continuar, Publicar, Confirmar resgate), nunca dois lado a lado. Ação que se repete em fileira (Resgatar em cada prêmio) é secundário: cinco primários iguais lado a lado viram ruído. Ações de apoio = secundário de contorno (Ver perfil, Ver todas as redes), que nunca chama mais atenção que o primário. Cancelar, Voltar e ação de baixo risco = botão de texto (Esqueci a senha, Pular por agora), alinhado à esquerda com os campos em toda largura. O botão escuro existe só no topo da Login e do Cadastro (Criar conta / Entrar); abaixo de 1280 o mesmo caminho fica no card ("Ainda não tem conta? Criar conta").',
+  'Botões: UMA ação principal por área = primário azul (Entrar, Continuar, Publicar, Confirmar resgate), nunca dois lado a lado. Ação que se repete em fileira (Resgatar em cada prêmio) é secundário: cinco primários iguais lado a lado viram ruído. Ações de apoio = secundário de contorno (Ver perfil, Ver todas as redes), que nunca chama mais atenção que o primário. Cancelar, Voltar e ação de baixo risco = botão de texto (Esqueci a senha, Pular por agora), alinhado à esquerda com os campos em toda largura. Login e Cadastro também têm um só primário (o do card): o caminho para a outra tela (Criar conta / Entrar) é secundário no topo a partir de 1280 e, abaixo disso, link no card ("Ainda não tem conta? Criar conta").',
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Postar link em 2 passos: Colar (só o link) e Conferir e publicar (título, descrição, prévia e Publicar). O Cadastro segue com as 3 etapas dele.',
@@ -177,7 +177,7 @@ const MODELOS = [
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
 ];
 const TELAS_MODELO = [
-  ['Login', 'Entrada', 'Passou a usar <PaginaEntrada>; arranjo igual (marca à esquerda, cartão no meio, texto à direita).'],
+  ['Login', 'Entrada', 'Passou a usar <PaginaEntrada>: painel azul à esquerda, cartão no meio, texto à direita, as três colunas presas à altura do cartão (o placar termina na linha de baixo do cartão; o texto começa na altura do título). Até 1279 o texto desce para a coluna do cartão, com a margem interna dos campos.'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do cartão, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no cartão. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
   ['Feed', 'Lista com coluna lateral', 'Layout 1 · Lista densa (Penpot "Feed - 5 layouts v2"): cabeçalho padrão com "Postar link" alinhado ao topo; filtros e ordem na largura da coluna principal; uma folha só com divisórias, agrupada por dia; "Mais comentados hoje" na lateral à direita, só a partir de 1080 (abaixo disso repetiria posts da lista). Saiu a faixa azul e o cartão de pontos.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; "A semana zera em" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º) e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; a contagem na lateral; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
@@ -193,9 +193,9 @@ const TELAS_MODELO = [
   ['Página não encontrada', 'Conteúdo único, estreito', 'Coluna de 720 px no centro (antes na largura toda).'],
 ];
 const AJUSTES = [
-  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada variante sobre o seu fundo e com rótulo (Marca B de fundo claro sobre o claro; Marca B e Marca A de fundo azul sobre o azul).'],
-  ['Login', 'Usa a Marca A (Engaja branco + Dev. azul suave, sem brilho, sem estrelas); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
-  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E". Barra de passos sempre compacta ("Passo N de 3").'],
+  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto e só ícone. Marca: cada variante sobre o seu fundo e com rótulo (Marca B de fundo claro sobre o claro; Marca B e Marca A de fundo azul sobre o azul).'],
+  ['Login', 'Um assunto só: o formulário. A Marca A fica compacta no topo em todas as larguras (antes, gigante no painel azul no desktop); a frase da direita desceu de 52 px para um degrau abaixo do título "Entrar" e a lista 01/02/03 virou uma frase de apoio. "Criar conta" do topo é secundário (antes, botão escuro): o único primário é o Entrar. A prévia do Placar da semana fica no painel azul, em vidro (sem card branco), terminando na linha de baixo do card, com as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição). Card com o respiro padrão (32 px) e campos de 52 px.'],
+  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" é secundário no topo a partir de 1280 (como o Criar conta da Login) e fica no card abaixo disso. Marca A compacta no topo, como na Login. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E". Barra de passos sempre compacta ("Passo N de 3").'],
   ['Feed', 'Lista densa (decisão 1): uma folha só com divisórias, agrupada por dia; ações quietas à direita com contadores de largura fixa (coração e balão na mesma coluna). "Postar link" é o primário do topo só a partir de 1080 (abaixo, a barra de baixo tem Postar). Vazio: um só "Postar link", sem a lateral e sem a contagem de posts no subtítulo; erro: o subtítulo não repete a mensagem.'],
   ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Conferir o post/Publicar = primário. As redes aceitas ficam só na ajuda do campo; o +10 só no card Você ganha e no Publicar; o limite só no card Limite de hoje. No limite ou na espera, a prévia vazia diz quando dá para colar de novo.'],
@@ -262,9 +262,9 @@ export default function Padrao() {
 <Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
         <div className="ds-grade ds-marca">
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Marca A · fundo azul · só na Login (desktop)</span>
+            <span className="rotulo rotulo--claro">Marca A · fundo azul · grande (sem uso nas telas hoje)</span>
             <MarcaA />
-            <span className="rotulo rotulo--claro">Marca A · fundo azul · celular: menor e centralizada</span>
+            <span className="rotulo rotulo--claro">Marca A · compacta · topo da Login e do Cadastro</span>
             <MarcaA compacta />
           </div>
           <div className="card pilha">
@@ -289,8 +289,10 @@ export default function Padrao() {
           </div>
         </div>
         <div className="pilha pilha--p ds-placar-mini">
-          <span className="rotulo rotulo--neutro">Prévia do placar · painel azul da Login, a partir de 1080 (as 3 primeiras da semana)</span>
-          <PlacarMini />
+          <span className="rotulo rotulo--neutro">Prévia do placar · pé do painel azul da Login, a partir de 1280 (as 3 primeiras da semana), em vidro</span>
+          <div className="ds-placar-mini__fundo">
+            <PlacarMini />
+          </div>
         </div>
         <Alerta tipo="info">Regra: {REGRA_MARCA} {REGRA_ASSINATURA}</Alerta>
       </Secao>
@@ -378,7 +380,7 @@ export default function Padrao() {
           ))}
         </ul>
       </Secao>
-<Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 52 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). O escuro é só o do topo da Login.">
+<Secao id="ds-botoes" titulo="5 · Botões" apoio="Hierarquia: primário (a ação principal, 52 px, azul, sombra) > secundário (contorno, 44 px) > texto (sublinhado). Um primário por tela, inclusive na Login e no Cadastro.">
         <div className="ds-grade">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Primário</span>
@@ -387,10 +389,6 @@ export default function Padrao() {
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Secundário (contorno)</span>
             <Botao tipo="secundario" icone="premio">Ver prêmios</Botao>
-          </div>
-          <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Escuro (só no topo da Login e do Cadastro)</span>
-            <Botao tipo="escuro">Criar conta</Botao>
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Texto</span>
@@ -420,7 +418,6 @@ export default function Padrao() {
             ['primario', 'Entrar', 'Entrando', { iconeFim: 'direita' }],
             ['secundario', 'Ver prêmios', 'Carregando', { icone: 'premio' }],
             ['texto', 'Esqueci a senha', 'Carregando', {}],
-            ['escuro', 'Criar conta', 'Criando', {}],
           ].map(([tipo, nome, carregando, extra]) => (
             <div key={tipo} className="ds-estados-botao__linha" role="row">
               <span role="cell">
@@ -454,7 +451,7 @@ export default function Padrao() {
             </span>
           </div>
         </div>
-        <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. O escuro fica só no topo da Login e do Cadastro.</Alerta>
+        <Alerta tipo="info">Regra: UMA ação principal por tela = primário. Cancelar e Voltar = botão de texto. Ações de apoio (Ver prêmios, Editar perfil, Resgatar na vitrine) = secundário de contorno, que nunca chama mais atenção que o primário. Na Login e no Cadastro, o caminho para a outra tela (Criar conta / Entrar) é secundário no topo.</Alerta>
       </Secao>
 <Secao id="ds-campos" titulo="6 · Campos" apoio="O campo da Login: rótulo em cima (15 px, 600), caixa de 52 px, raio 12, ícone à esquerda e ação à direita.">
         <div className="ds-grade ds-grade--campos">

@@ -40,9 +40,25 @@ describe('Login', () => {
 
   it('todo número de lista (01, 02, 03) usa a coluna fixa que não parte', () => {
     const { container } = abrir('/entrar');
-    const numeros = [...container.querySelectorAll('.lista-numerada li > :first-child, .placar-mini__lista li > :first-child')];
-    expect(numeros.length).toBe(6);
+    const numeros = [...container.querySelectorAll('.placar-mini__lista li > :first-child')];
+    expect(numeros.length).toBe(3);
     for (const n of numeros) expect(n.classList.contains('indice-lista')).toBe(true);
+  });
+
+  it.each([['/entrar', 'Criar conta'], ['/cadastro', 'Entrar']])('%s tem um só primário; o caminho para a outra tela é secundário no topo', (rota, outra) => {
+    const { container } = abrir(rota);
+    expect(container.querySelectorAll('.btn--primario').length).toBe(1);
+    const topo = container.querySelector('.entrada__topo-direita .btn');
+    expect(topo.classList.contains('btn--secundario')).toBe(true);
+    expect(topo.textContent).toBe(outra);
+  });
+
+  it('Login: um assunto só (marca compacta no topo, nada de marca gigante nem lista numerada)', () => {
+    const { container } = abrir('/entrar');
+    expect(container.querySelector('.entrada__topo .marca-a--compacta')).toBeTruthy();
+    expect(container.querySelector('.entrada__painel .marca-a, .marca-gigante')).toBeNull();
+    expect(container.querySelector('.entrada__lateral ol, .entrada__lateral ul')).toBeNull();
+    expect(container.querySelector('.entrada__painel .placar-mini')).toBeTruthy();
   });
 });
 

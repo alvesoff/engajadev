@@ -55,19 +55,23 @@
 .entrada__topo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-4); }
 .entrada__topo-direita { display: flex; align-items: center; gap: var(--e-3); }
 .entrada__topo-direita .apoio { color: var(--azul-100); }
-/* Login com a Marca A: no celular a marca fica menor e centralizada no topo (o "Criar conta" está no card). */
+/* Login e Cadastro com a Marca A: a marca é pequena (compacta) em todas as larguras. No celular fica centralizada no topo
+   (o "Criar conta" está no card); a partir de 1280 vai para a esquerda do topo, sobre o azul. O formulário é o assunto. */
 .entrada--marca-a .entrada__topo { flex-direction: column; justify-content: center; padding-top: var(--e-6); padding-bottom: var(--e-6); }
-.entrada--marca-a .entrada__marca-celular { display: flex; flex-direction: column; align-items: center; gap: var(--e-3); }
+.entrada--marca-a .entrada__marca-topo { display: flex; flex-direction: column; align-items: center; gap: var(--e-3); }
 .entrada--marca-a .entrada__topo-direita { display: none; }
 .entrada__grade { position: relative; z-index: 1; display: grid; gap: var(--e-6); padding: 0 var(--e-4) var(--e-8); grid-template-columns: minmax(0, 1fr); flex: 1; }
 .entrada__painel { display: none; }
 .entrada__centro { order: 1; }
-.entrada__lateral { order: 2; container-type: inline-size; }
+/* Até 1279 o texto de apoio fica na coluna do card, com a margem interna dos campos: de borda a borda ele ficava torto sob o card centrado. */
+.entrada__lateral { order: 2; container-type: inline-size; width: 100%; max-width: var(--largura-form); margin-inline: auto; padding-inline: var(--card-respiro); }
 .entrada__rodape { position: relative; z-index: 1; padding: var(--e-4); text-align: center; }
 .card--vidro { background: var(--vidro-card); backdrop-filter: blur(var(--e-4)); box-shadow: var(--sombra-flutuante); border-radius: var(--r-vidro); }
 .form-entrada { display: flex; flex-direction: column; gap: var(--e-6); width: 100%; max-width: var(--largura-form); margin: 0 auto; }
-.lista-numerada li { display: flex; gap: var(--e-4); align-items: baseline; padding: var(--e-4) 0; }
-.lista-numerada { border-top: var(--linha) solid var(--borda); border-bottom: var(--linha) solid var(--borda); }
+/* Prévia do placar no pé do painel azul: vidro sobre o azul, sem card branco nem sombra, para não disputar com o formulário */
+.placar-mini { min-width: 0; padding: var(--card-respiro); border: var(--linha) solid var(--vidro-borda); border-radius: var(--r-card); background: var(--vidro); color: var(--azul-100); }
+.placar-mini .rotulo, .placar-mini .pts { color: var(--azul-100); }
+.placar-mini .pessoa__nome { color: var(--branco); }
 .placar-mini__lista { display: flex; flex-direction: column; gap: var(--e-1); margin-top: var(--e-3); }
 .placar-mini__lista li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-botao); }
 @media (--bp-desktop) and (--bp-ate-largo) { /* 1080 a 1279: a coluna azul é estreita; menos respiro para o nome caber */
@@ -81,13 +85,16 @@
 }
 @media (--bp-largo) {
   .entrada__azul { inset: 0 auto 0 0; width: 40%; height: auto; }
-  .entrada__marca-celular { visibility: hidden; }
+  .entrada__marca-topo { visibility: hidden; } /* Marca B: a marca gigante fica no painel */
   .entrada--marca-a .entrada__topo { flex-direction: row; justify-content: space-between; padding-top: var(--e-6); }
-  .entrada--marca-a .entrada__marca-celular { display: none; }
+  .entrada--marca-a .entrada__marca-topo { visibility: visible; align-items: flex-start; }
   .entrada--marca-a .entrada__topo-direita { display: flex; margin-left: auto; }
   .entrada__topo-direita .apoio { color: var(--texto-2); }
-  .entrada__grade { grid-template-columns: minmax(0, 1fr) var(--largura-form) minmax(0, 1fr); gap: var(--e-10); padding: 0 var(--e-10) var(--e-10); align-items: center; }
-  .entrada__painel { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e-10); align-self: stretch; padding-bottom: var(--e-6); }
+  /* As três colunas ficam presas à altura do card: o conteúdo do painel azul termina na linha de baixo do card e o texto
+     da direita começa na altura do título do card (o mesmo respiro de 48 px). Nada solto no pé da tela nem boiando no meio. */
+  .entrada__grade { grid-template-columns: minmax(0, 1fr) var(--largura-form) minmax(0, 1fr); gap: var(--e-10); padding: 0 var(--e-10) var(--e-10); align-items: center; align-content: center; }
+  .entrada__painel { container-type: inline-size; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--e-10); align-self: stretch; }
+  .entrada__lateral { align-self: start; max-width: none; margin-inline: 0; padding: var(--e-12) 0 0; }
   .entrada__marca { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-4); }
   .entrada__centro, .entrada__lateral { order: 0; }
   .entrada__rodape { text-align: right; padding: var(--e-4) var(--e-10); }
@@ -345,6 +352,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-tablet) { .ds-grade--duas { grid-template-columns: minmax(0, 1fr); } }
 @media (--bp-desktop) { .ds-grade--duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ds-placar-mini { max-width: var(--largura-lateral); } /* a largura da coluna azul da Login */
+.ds-placar-mini__fundo { padding: var(--e-4); border-radius: var(--r-card); background: var(--degrade-marca); } /* o vidro do placar só se lê sobre o azul do painel */
 @media (--bp-celular) { /* no celular a /padrao usa o respiro menor da coluna azul estreita (1080 a 1279) para o nome caber */
   .ds-placar-mini .placar-mini { padding: var(--e-4) var(--e-3); }
   .ds-placar-mini .placar-mini__lista li { gap: var(--e-1); padding-inline: var(--e-2); }

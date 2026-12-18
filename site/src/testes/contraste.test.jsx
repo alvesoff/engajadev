@@ -117,8 +117,8 @@ describe('Título de destaque equilibrado', () => {
     expect(css).toMatch(/\.frase-entrada, \.titulo, h1 \{ text-wrap: balance; \}/);
     expect(css).toMatch(/\.subtitulo, \.apoio, \.legenda, p \{ text-wrap: pretty; \}/);
   });
-  it('a frase de entrada acompanha a largura da coluna e nunca passa de 52 px', () => {
-    expect(tokens).toMatch(/--t-entrada-coluna:\s*clamp\(40px, 19cqi, var\(--t-entrada\)\)/);
+  it('a frase de entrada é apoio: de 24 a 32 px, sempre abaixo do h1 da tela (28 a 40)', () => {
+    expect(tokens).toMatch(/--t-entrada-coluna:\s*clamp\(24px, calc\(1\.6vw \+ 16px\), 32px\)/);
     expect(css).toMatch(/\.frase-entrada \{ font-size: var\(--t-entrada-coluna\);/);
   });
 });
@@ -133,7 +133,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(todo).not.toMatch(/text-transform:\s*uppercase/);
   });
 
-  it.each(['.rotulo', '.btn--escuro', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape', '.saldo-chip'])('%s usa Barlow, não mono', (sel) => {
+  it.each(['.rotulo', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape', '.saldo-chip'])('%s usa Barlow, não mono', (sel) => {
     const r = regra(sel);
     expect(r).toMatch(/font-family: var\(--fonte\);/);
   });

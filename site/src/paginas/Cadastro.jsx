@@ -318,7 +318,7 @@ export default function Cadastro() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Já tem conta?</span>
-          <Botao tipo="escuro" para="/entrar">
+          <Botao tipo="secundario" para="/entrar">
             Entrar
           </Botao>
         </>

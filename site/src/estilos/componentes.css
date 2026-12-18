@@ -17,7 +17,7 @@
 .cresce { flex: 1; min-width: 0; }
 
 /* --- Tipografia: uma escala só --- */
-.frase-entrada { font-size: var(--t-entrada-coluna); font-weight: var(--p-entrada); line-height: var(--a-entrada); letter-spacing: var(--ls-entrada); color: var(--texto); }
+.frase-entrada { font-size: var(--t-entrada-coluna); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); } /* apoio, não assunto: peso e altura do título, tamanho abaixo do h1 */
 .titulo { font-size: var(--t-titulo-pagina); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
 .destaque { color: var(--azul-700); }
 .subtitulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); letter-spacing: var(--ls-leve); color: var(--texto); }
@@ -68,9 +68,6 @@
 /* Secundário = contorno: nunca compete com o primário. */
 .btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--secundario:hover, .btn--secundario.btn--mostra-hover { background: var(--azul-50); border-color: var(--azul-700); }
-/* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
-.btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
-.btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }
@@ -382,7 +379,6 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
    Desativado não reage ao hover (nem borda nem fundo mudam). */
 .btn--primario:active, .btn--primario.btn--mostra-ativo { background: var(--azul-900); box-shadow: var(--sombra-leve); }
 .btn--secundario:active, .btn--icone:active, .btn--secundario.btn--mostra-ativo, .btn--icone.btn--mostra-ativo { background: var(--azul-100); border-color: var(--azul-700); }
-.btn--escuro:active, .btn--escuro.btn--mostra-ativo { background: var(--azul-700); }
 .btn--texto:active, .btn--texto.btn--mostra-ativo { color: var(--azul-950); }
 .btn[disabled]:hover, .btn[disabled]:active, .btn[aria-disabled="true"]:hover, .btn[aria-disabled="true"]:active { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; }
 .btn--secundario[disabled]:hover, .btn--secundario[disabled]:active { border-color: var(--borda-campo); }

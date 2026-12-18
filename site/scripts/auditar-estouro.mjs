@@ -355,7 +355,7 @@ function auditar() {
   }
   // 16) rótulo com a mesma Barlow do corpo (decisão 3): mesma família, largura normal (100%, nada de condensada) e sem maiúsculas forçadas
   const doCorpo = getComputedStyle(document.body);
-  for (const el of document.querySelectorAll('.rotulo, .selo:not(.selo--pts), .btn--escuro, .plataforma, .pessoa__meta, .rodape, .requisitos, .saldo-chip__palavra')) {
+  for (const el of document.querySelectorAll('.rotulo, .selo:not(.selo--pts), .plataforma, .pessoa__meta, .rodape, .requisitos, .saldo-chip__palavra')) {
     if (!visivel(el)) continue;
     const c = getComputedStyle(el);
     if (c.fontFamily !== doCorpo.fontFamily || c.fontStretch !== '100%' || c.textTransform !== 'none') achados.push({ tipo: 'rótulo com fonte diferente da do corpo', el: nome(el), texto: `${amostra(el.textContent)} (${c.fontFamily.split(',')[0]}, ${c.fontStretch}, ${c.textTransform})` });
