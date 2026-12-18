@@ -89,6 +89,27 @@
 }
 @media (--bp-largo) { .entrada__topo-direita { display: flex; } .entrada__topo-direita .apoio { color: var(--texto-2); } }
 
+/* Entrada no chão (v3): a página toda é o marinho pontilhado; o formulário é uma folha branca com uma fita ciano
+   colada no topo; a chamada, o placar e o pulso ficam soltos no marinho, sem moldura. */
+.entrada { background: var(--pontilhado), var(--chao); color: var(--branco); }
+.entrada__topo .marca-gigante, .entrada__topo .marca-gigante .marca__texto { color: var(--branco); }
+.entrada__topo .marca-gigante .marca__dev { color: var(--ciano-300); }
+.entrada__topo .marca-gigante .marca__linha { stroke: var(--azul-300); }
+.entrada__topo .marca-gigante .marca__seta { stroke: var(--ciano-300); }
+.entrada__topo .apoio { color: var(--chao-texto); }
+.entrada__topo .btn--escuro { background: var(--branco); color: var(--azul-950); }
+.entrada__rodape { border-top-color: var(--vidro-borda); color: var(--chao-texto); }
+.entrada__rodape a { color: var(--azul-100); }
+.form-entrada { position: relative; padding: var(--e-10) var(--e-6) var(--e-8); border-radius: var(--r-folha); background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-flutuante); }
+.form-entrada::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-10); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-mini); background: var(--ciano-300); transform: rotate(-4deg); opacity: .9; }
+@media (--bp-tablet) { .form-entrada { padding: var(--e-12) var(--e-10) var(--e-10); } }
+@media (--bp-desktop) {
+  .entrada__painel { background: none; box-shadow: none; padding-inline: 0; overflow: visible; }
+  .entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
+  .entrada__painel { isolation: isolate; }
+  .placar-mini { border-radius: var(--r-folha); box-shadow: var(--sombra-flutuante); color: var(--texto); }
+}
+
 /* Cadastro: trilha das etapas e barra de etapas */
 .cadastro-painel { align-items: flex-start; color: var(--azul-100); }
 .trilha { display: flex; flex-direction: column; }
@@ -292,16 +313,23 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio > :not(.card-premio__imagem) { margin: 0 var(--e-3); }
 /* ícone do prêmio pequeno, no canto, na cor da categoria: sem a faixa em degradê no alto de todo card */
 .card-premio__imagem { position: relative; display: flex; padding: var(--e-3) var(--e-3) 0; color: var(--azul-700); }
+/* Ingresso (v3): o prêmio é um ingresso, com uma mancha atrás do ícone e o canhoto do preço separado por um picote com meia-lua dos dois lados */
+.card-premio__imagem::before { content: ''; position: absolute; z-index: 0; left: var(--e-1); top: var(--e-1); width: var(--av-g); height: var(--av-g); border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--azul-100); }
+.card-premio__imagem--ciano::before { background: var(--sucesso-fundo); }
+.card-premio__imagem .ic { position: relative; }
+.card-premio__pe::before, .card-premio__pe::after { content: ''; position: absolute; top: calc(var(--picote) / -2 - var(--linha)); width: var(--picote); height: var(--picote); border-radius: var(--r-total); background: var(--fundo); }
+.card-premio__pe::before { left: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
+.card-premio__pe::after { right: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
 .card-premio__imagem--ciano { color: var(--ciano-700); }
 .card-premio__selo { flex-basis: auto; margin-inline-end: 100%; } /* escassez logo abaixo do preço, numa linha própria (não aperta o preço e a ação) */
 .card-premio__selo--vaga { visibility: hidden; }
 .ic--premio { width: var(--ic-g); height: var(--ic-g); }
 /* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
-.card-premio__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
+.card-premio__pe { position: relative; padding-top: var(--e-4); border-top: var(--linha-forte) dashed var(--trilho); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
 .card-premio > .progresso { margin-top: auto; } /* barra e pé juntos no fim do card: o preço fica na mesma altura em toda a fileira */
 .card-premio__barra-vaga { visibility: hidden; } /* lugar da barra quando já dá para resgatar */
 @media (--bp-celular) { .card-premio__barra-vaga { display: none; } } /* uma coluna: sem vizinho para alinhar */
-.card-premio__preco { font-size: var(--t-subtitulo); font-weight: var(--p-extra); line-height: var(--altura-secundario); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
+.card-premio__preco { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--altura-secundario); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
 .card-premio__unidade { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-2); }
 .card-premio__resgatar { padding: 0 var(--e-5); } /* secundário: numa grade de prêmios, cinco primários iguais lado a lado viram ruído */
 .card-premio__travado { display: inline-flex; align-items: center; gap: var(--e-1); min-height: var(--altura-secundario); padding: 0 var(--e-3); border-radius: var(--r-botao); background: var(--superficie-2); color: var(--texto-2); font-size: var(--t-rotulo); font-weight: var(--p-semi); white-space: nowrap; } /* falta saldo: fundo neutro, sem contorno nem cara de botão */
@@ -314,6 +342,14 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .saldo-carteira { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-medio) { .saldo-carteira { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
+.saldo-carteira { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); }
+.saldo-carteira .numero { font-size: var(--t-numero-g); line-height: 1; }
+/* Recibo (v3): o extrato é um papel com a borda serrilhada em cima e embaixo, que se imprime de cima para baixo */
+.recibo { position: relative; border-radius: 0; margin-block: var(--serra); animation: imprimir var(--sobe-duracao) var(--curva) both; }
+.recibo::before, .recibo::after { content: ''; position: absolute; left: 0; right: 0; height: var(--serra); background: radial-gradient(circle at 50% 0, transparent calc(var(--serra) * .7), var(--superficie) calc(var(--serra) * .7 + var(--linha))) 0 0 / calc(var(--serra) * 2) var(--serra) repeat-x; }
+.recibo::before { top: calc(var(--serra) * -1); transform: scaleY(-1); }
+.recibo::after { bottom: calc(var(--serra) * -1); }
+@keyframes imprimir { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20% 0); } }
 
 /* --- Página Padrão (Design System) --- */
 .ds-secao { display: flex; flex-direction: column; gap: var(--e-6); scroll-margin-top: calc(var(--topo) + var(--e-4)); }
@@ -372,12 +408,20 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-celular) { .cabeca-post__resumo--enxuta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-gaveta); line-clamp: var(--linhas-resumo-gaveta); overflow: hidden; } }
 @media (--bp-celular) {
   .link-original .btn { width: 100%; }
-  .detalhe-post > .card:first-child { background: transparent; border: 0; box-shadow: none; padding: 0; }
+  .detalhe-post > .capa-post { padding: var(--e-6) var(--e-5); } /* no celular a capa continua no marinho, com respiro menor */
 }
 .comentarios-bloco { display: flex; flex-direction: column; gap: var(--e-5); }
 .comentarios-bloco__cabeca { display: flex; align-items: baseline; gap: var(--e-4); flex-wrap: wrap; }
 .comentario__cabeca { align-items: flex-start; }
 .comentario__responder { align-self: flex-start; min-height: var(--toque); font-size: var(--t-legenda); }
+/* Balões (v3): cada comentário é um balão com o avatar embaixo; o seu e o de quem postou ficam no marinho, do outro lado */
+.comentarios > li + li { border-top: 0; }
+.comentarios .comentario { align-items: flex-end; padding: var(--e-2) 0; }
+.comentario > .pilha { padding: var(--e-4) var(--e-5) var(--e-2); border-radius: var(--r-balao) var(--r-balao) var(--r-balao) var(--r-mini); background: var(--superficie-2); }
+.comentario--seu, .comentario--autor { flex-direction: row-reverse; }
+.comentario--seu > .pilha, .comentario--autor > .pilha { border-radius: var(--r-balao) var(--r-balao) var(--r-mini) var(--r-balao); background: var(--chao); color: var(--branco); }
+:is(.comentario--seu, .comentario--autor) :is(.pessoa__nome, .btn--texto) { color: var(--branco); }
+:is(.comentario--seu, .comentario--autor) .pessoa__meta { color: var(--azul-300); }
 .comentar-caixa { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--branco); }
 .comentar-caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; }
 .comentar-caixa--erro { border-color: var(--erro); }
@@ -537,3 +581,30 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .modelo__lateral { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
   .modelo__lateral > * { flex: 1 1 calc((100% - var(--e-6)) / 2); }
 }
+
+/* Capa do post (v3): o post aberto fica no marinho, como a frase da entrada; o link original e as ações viram vidro */
+.capa-post { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); color: var(--branco); }
+.capa-post .titulo, .capa-post .pessoa__nome, .capa-post .link-original__url { color: var(--branco); }
+.capa-post .apoio, .capa-post .pessoa__meta, .capa-post .rotulo--neutro { color: var(--chao-texto); }
+.capa-post .link-original { background: var(--vidro); border-color: var(--vidro-borda); }
+.capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+.capa-post .link-original .btn--secundario { background: var(--ciano-300); border-color: transparent; color: var(--azul-950); }
+
+/* Conta ao vivo do Admin (v3): números em letra de placar no chão marinho; o termo que você mudou acende em ciano */
+.equacao { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-4); }
+.equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
+.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--branco); transition: color var(--medio) var(--curva); }
+.equacao__termo--mudou b, .equacao__termo--total b { color: var(--ciano-400); }
+.equacao__termo--mudou b { animation: acender var(--sobe-duracao) var(--curva); }
+.equacao__op { padding-bottom: var(--e-6); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); color: var(--ciano-300); }
+@keyframes acender { from { transform: scale(1.15); } to { transform: none; } }
+
+/* --- Como pontuar (v3): adesivos grandes e a trilha pontilhada do que zera e do que fica --- */
+.adesivos--g .adesivo { width: var(--anel-g); height: var(--anel-g); }
+.adesivos--g .adesivo b { font-size: var(--t-numero-g); }
+.adesivos--g .adesivo span { font-size: var(--t-legenda); }
+.trilha-pontos { display: flex; flex-direction: column; }
+.trilha-pontos__passo { position: relative; display: flex; flex-direction: column; gap: var(--e-1); padding: 0 0 var(--e-6) var(--e-10); }
+.trilha-pontos__passo::before { content: ''; position: absolute; left: 0; top: var(--e-1); width: var(--e-5); height: var(--e-5); border-radius: var(--r-total); border: var(--linha-forte) solid var(--azul-700); background: var(--superficie); }
+.trilha-pontos__passo--fica::before { border-color: var(--sucesso); background: var(--sucesso); }
+.trilha-pontos__passo:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--e-5) / 2 - var(--linha)); top: var(--e-8); bottom: var(--e-1); border-left: var(--linha-forte) dotted var(--borda-campo); }

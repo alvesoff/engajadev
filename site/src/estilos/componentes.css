@@ -98,7 +98,7 @@
 .segmentado--bloco { display: flex; width: 100%; }
 
 /* --- Card (o da Login) --- */
-.card { background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
+.card { background: var(--superficie); border: var(--linha) solid transparent; border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
 .card--azul { background: var(--azul-700); color: var(--azul-100); border-color: transparent; position: relative; overflow: hidden; }
 .card--azul .titulo, .card--azul .numero, .card--azul .subtitulo { color: var(--branco); }
 .card--azul .apoio, .card--azul .legenda, .card--azul .numero small { color: var(--azul-100); }
@@ -209,6 +209,13 @@
 .estado--erro { border-style: solid; border-color: var(--erro-borda); }
 .estado--erro .estado__icone { color: var(--erro); }
 .estado__texto { color: var(--texto-2); max-width: var(--largura-texto); }
+/* Estados (v3): o vazio ganha uma mancha atrás do ícone; o erro, o pulso partido com um raio */
+.estado__icone--mancha { position: relative; padding: var(--e-3); color: var(--azul-700); }
+.estado__icone--mancha::before { content: ''; position: absolute; inset: 0; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--azul-100); }
+.estado__icone--mancha .ic { position: relative; }
+.estado__pulso { width: var(--anel-g); height: auto; }
+.estado__pulso path { fill: none; stroke: var(--azul-950); stroke-width: var(--anel); stroke-linecap: round; stroke-linejoin: round; }
+.estado__pulso .estado__raio { stroke: var(--erro); }
 .alerta { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); border: var(--linha) solid; font-size: var(--t-legenda); line-height: var(--a-legenda); }
 .alerta--info { background: var(--azul-100); border-color: var(--azul-150); color: var(--azul-950); }
 .alerta--ok { background: var(--sucesso-fundo); border-color: var(--sucesso-borda); color: var(--sucesso-texto); }
@@ -236,44 +243,50 @@
 }
 @media (--bp-mini) { .topo .marca__texto { display: none; } }
 
-/* --- Menu lateral (desktop largo, 1280+), como o painel do ProLineVoice ---
-   O topo vira uma coluna fixa à esquerda, sobre o fundo azul-claro: marca, itens do menu em linhas com ícone e,
-   no pé, saldo, avatar e sino. A tela fica num painel branco recuado, com canto e anel fino. */
-@media (--bp-largo) {
-  html { scroll-padding-top: var(--folga-campo); }
-  .topo { position: fixed; top: 0; bottom: 0; left: 0; width: var(--largura-menu-lateral); background: var(--fundo); backdrop-filter: none; border-bottom: 0; }
-  .topo .topo__barra { flex-direction: column; align-items: stretch; gap: var(--e-6); height: 100%; min-height: 0; max-width: none; padding: var(--e-5) var(--e-3) var(--e-4); overflow-y: auto; }
-  .topo .marca { align-self: flex-start; padding-inline: var(--e-2); }
-  .menu { flex-direction: column; gap: var(--e-0); margin-left: 0; }
-  .menu a { padding: 0 var(--e-3); border-radius: var(--r-secundario); }
-  .menu .ic { display: block; }
-  .menu a:hover { background: var(--superficie-2); }
-  .menu a[aria-current="page"] { background: var(--branco); box-shadow: var(--sombra-painel); } /* na coluna: o item ativo é um pedaço do painel branco */
-  .topo__direita { flex-wrap: wrap; margin: auto 0 0; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
-  .topo__direita .saldo-chip { flex: 1 1 100%; justify-content: flex-start; }
-  .topo__direita .avatar-link { order: 1; }
-  .topo__direita .sino { order: 2; margin-left: auto; }
-  .topo .painel-notif { position: fixed; top: auto; bottom: var(--e-3); right: auto; left: calc(var(--largura-menu-lateral) + var(--e-2)); max-height: calc(100vh - var(--e-8)); } /* fixo: a coluna rola e cortaria o painel */
-  .com-barra { margin: var(--respiro-painel) var(--respiro-painel) var(--respiro-painel) var(--largura-menu-lateral); min-height: calc(100dvh - var(--respiro-painel) * 2); border-radius: var(--r-painel); background: var(--superficie); box-shadow: var(--sombra-painel); }
-  .com-barra { padding-top: var(--e-8); }
-  .com-barra .conteiner { padding: 0 var(--e-8); }
-}
+/* --- Chão marinho (v3): o topo e o cabeçalho de cada tela ficam no mesmo marinho pontilhado da entrada;
+   o cabeçalho termina numa onda com o pulso da marca e a tela segue em folhas brancas sobre o fundo granulado. --- */
+body { background: var(--granulado), var(--fundo); }
+.topo { background: var(--pontilhado), var(--chao); backdrop-filter: none; border-bottom: 0; color: var(--branco); }
+.topo .marca, .topo .marca__texto { color: var(--branco); }
+.topo .marca__dev { color: var(--ciano-300); }
+.menu { padding: var(--e-1); border-radius: var(--r-total); background: var(--vidro); box-shadow: inset 0 0 0 var(--linha) var(--vidro-borda); }
+.menu a { color: var(--azul-100); }
+.menu a:hover { background: var(--vidro-forte); color: var(--branco); }
+.menu a[aria-current="page"] { background: var(--branco); color: var(--azul-950); }
+.topo .saldo-chip { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+.topo .saldo-chip .pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); font-size: var(--t-subtitulo); color: var(--ciano-400); }
+.topo .btn--icone { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+.topo .selo { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+#conteudo { overflow-x: clip; }
+.pagina { position: relative; isolation: isolate; }
+.cabecalho-pagina { position: relative; padding-bottom: var(--e-10); color: var(--branco); }
+.cabecalho-pagina::before { content: ''; position: absolute; z-index: -1; inset: -100vmax -100vmax 0; background: var(--pontilhado), var(--chao); }
+.cabecalho-pagina::after { content: ''; position: absolute; z-index: -1; left: -100vmax; right: -100vmax; top: 100%; height: var(--altura-onda); background: var(--chao); -webkit-mask: var(--onda) center / 100% 100%; mask: var(--onda) center / 100% 100%; }
+.cabecalho-pagina .titulo { color: var(--branco); }
+.cabecalho-pagina .apoio { color: var(--chao-texto); }
+.cabecalho-pagina .rotulo { color: var(--ciano-300); }
+.cabecalho-pagina + * { margin-top: var(--e-4); }
+.pagina:has(> .cabecalho-pagina) > .modelo__voltar, .cabecalho-pagina .btn--texto { color: var(--azul-100); }
+.cabecalho-pagina .btn--secundario { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+.cabecalho-pagina .btn--secundario:hover { background: var(--vidro-forte); border-color: var(--azul-100); }
+.cabecalho-pagina .btn--primario { background: var(--ciano-300); color: var(--azul-950); }
+.cabecalho-pagina .btn--primario:hover { background: var(--ciano-400); }
 
 /* --- Barra inferior (celular) --- */
-.barra-baixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-topo); background: var(--topo-fundo); border-top: var(--linha) solid var(--borda); padding-bottom: var(--borda-segura); }
+.barra-baixo { position: fixed; left: var(--e-3); right: var(--e-3); bottom: calc(var(--e-3) + var(--borda-segura)); z-index: var(--z-topo); background: var(--pontilhado), var(--chao); border-radius: var(--r-total); box-shadow: var(--sombra-flutuante); padding: 0 var(--e-2); } /* barra que flutua, redonda, no marinho (v3) */
 /* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário */
 @media (--tela-de-toque) and (--bp-ate-desktop) {
   body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
   body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .avisos { bottom: calc(var(--e-4) + var(--teclado)); }
 }
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }
-.barra-baixo a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); min-height: var(--barra-baixo); color: var(--texto-2); text-decoration: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); }
+.barra-baixo a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); min-height: var(--barra-baixo); color: var(--azul-300); text-decoration: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .barra-baixo a .ic { box-sizing: content-box; padding: var(--e-1) var(--e-3); border-radius: var(--r-total); }
-.barra-baixo a[aria-current="page"] { color: var(--azul-700); font-weight: var(--p-forte); }
-.barra-baixo a[aria-current="page"] .ic { background: var(--azul-100); }
-.barra-baixo a.barra-baixo__postar .ic { background: var(--azul-700); color: var(--branco); border-radius: var(--r-acao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
+.barra-baixo a[aria-current="page"] { color: var(--branco); font-weight: var(--p-forte); }
+.barra-baixo a[aria-current="page"] .ic { background: var(--branco); color: var(--azul-950); }
+.barra-baixo a.barra-baixo__postar .ic { background: var(--ciano-300); color: var(--azul-950); border-radius: var(--r-acao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
 @media (--bp-desktop) { .barra-baixo { display: none; } }
-.com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-6)); }
+.com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); }
 /* tela curta (404, vazios, erro): o rodapé fica no pé da janela, não no meio dela. O ::before é um espaço que cresce entre
    a tela e o rodapé (order 1 e 2); a distância mínima continua a margem do rodapé */
 .com-barra { display: flex; flex-direction: column; min-height: calc(100dvh - var(--topo) - var(--linha)); }
@@ -425,9 +438,35 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .acao-pts--espera:hover, .acao-pts--espera:active { border-color: var(--borda-controle); background: var(--branco); } /* em espera não reage */
 .acao-pts--quieta.acao-pts--espera:hover, .acao-pts--quieta.acao-pts--espera:active { border-color: transparent; background: transparent; }
 .menu a:active, .notif:active { background: var(--azul-100); }
-.barra-baixo a:active .ic { background: var(--azul-100); }
-.barra-baixo a.barra-baixo__postar:active .ic { background: var(--azul-900); }
+.barra-baixo a:active .ic { background: var(--vidro-forte); }
+.barra-baixo a.barra-baixo__postar:active .ic { background: var(--ciano-400); }
 /* Fileira de chips rola (overflow): 8 px de folga em volta para o anel de foco (5 px) não ser cortado; a margem negativa
    devolve a folga, e os chips ficam no mesmo lugar de antes (4 px acima e abaixo, 2 px dos lados) */
 .chips { padding: var(--e-2); margin: calc(var(--e-1) - var(--e-2)) calc(var(--e-0) - var(--e-2)); }
 .segmentado button:focus-visible, .abas [role="tab"]:focus-visible { box-shadow: inset 0 0 0 var(--linha-forte) var(--azul-700), inset 0 0 0 calc(var(--linha-forte) * 2) var(--branco) !important; } /* dentro da trilha que rola: anel por dentro, nunca cortado */
+
+/* --- Anel (v3): progresso redondo que enche quando aparece --- */
+.anel { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--anel-m); height: var(--anel-m); }
+.anel--g { width: var(--anel-g); height: var(--anel-g); }
+.anel--p { width: var(--anel-p); height: var(--anel-p); }
+.anel svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.anel circle { fill: none; stroke-width: var(--anel-traco); stroke-linecap: round; }
+.anel__trilho { stroke: var(--trilho); }
+.anel__valor { stroke: var(--ciano-700); stroke-dasharray: var(--v) 100; transition: stroke-dasharray var(--sobe-duracao) var(--curva); }
+.anel__miolo { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1; }
+.anel__numero { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); }
+.anel--p .anel__numero { font-size: var(--t-subtitulo); }
+.anel__legenda { margin-top: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--texto-2); }
+.card--azul .anel__trilho { stroke: var(--vidro-forte); }
+.card--azul .anel__valor { stroke: var(--ciano-300); }
+.card--azul .anel__numero { color: var(--ciano-400); }
+.card--azul .anel__legenda { color: var(--azul-100); }
+
+/* --- Adesivos (v3): selos redondos, levemente tortos, com borda tracejada por dentro --- */
+.adesivos { display: flex; flex-wrap: wrap; gap: var(--e-3); }
+.adesivo { --cor: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-2); border-radius: var(--r-total); background: var(--cor); color: var(--azul-950); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--azul-950), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
+.adesivo b { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1; }
+.adesivo span { font-size: var(--t-sigla); font-weight: var(--p-semi); }
+.adesivo:nth-child(4n + 2) { --cor: var(--av-1); transform: rotate(5deg); }
+.adesivo:nth-child(4n + 3) { --cor: var(--av-2); transform: rotate(-3deg); }
+.adesivo:nth-child(4n) { --cor: var(--av-6); transform: rotate(8deg); }

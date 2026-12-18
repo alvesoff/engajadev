@@ -1,7 +1,7 @@
 // Carteira de pontos: Layout 1 "Painel e extrato".
 import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
+import { Anel, Botao, Chips, Carregando, Erro, Vazio, Pontos, ComoGanhar } from '../componentes/ui.jsx';
 import { EXTRATO, REGRAS, formatar, comPts } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
@@ -34,9 +34,14 @@ export default function Carteira() {
     <PaginaLista titulo="Carteira de pontos"
         apoio="Seu saldo, o que cada ação rendeu e quanto ainda dá para ganhar hoje."
         acoes={
-          <Botao tipo="secundario" icone="premio" para="/premios">
-            Ver prêmios
-          </Botao>
+          <>
+            <Botao tipo="secundario" icone="info" para="/como-pontuar">
+              Como pontuar
+            </Botao>
+            <Botao tipo="secundario" icone="premio" para="/premios">
+              Ver prêmios
+            </Botao>
+          </>
         } rotuloLateral="Limites e regras" lateral={<>
           <section className="card pilha" aria-labelledby="limites">
             <div className="card__cabeca">
@@ -77,12 +82,14 @@ export default function Carteira() {
           </p>
           <p className="apoio">disponíveis para trocar por prêmios</p>
           </div>
-          <div className="linha linha--p">
-            {hoje > 0 && <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>}
-          </div>
+          <Anel tamanho="g" valor={ptsHoje} max={ptsMax || ptsHoje} rotulo={ptsMax ? `Hoje: +${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `Hoje: +${comPts(ptsHoje)}`}>
+            <span className="anel__numero">{hoje > 0 ? `+${formatar(hoje)}` : '0'}</span>
+            {' '}
+            <span className="anel__legenda">{hoje > 0 ? (ptsMax ? `hoje, de ${formatar(ptsMax)}` : 'hoje') : 'nada hoje ainda'}</span>
+          </Anel>
         </section>
         }>
-<section className="card pilha pilha--g" aria-labelledby="extrato">
+<section className="card pilha pilha--g recibo" aria-labelledby="extrato">
           <div className="linha entre">
             <h2 className="rotulo" id="extrato">
               Extrato

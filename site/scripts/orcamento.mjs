@@ -11,8 +11,8 @@ const KB = 1024;
 // Limites com folga pequena sobre o tamanho de hoje (04/12/2026): crescer além disso pede uma conversa, não um ajuste do número.
 const LIMITES = {
   entrada: 120 * KB, // JS que toda tela baixa (React, rotas, moldura, Login e telas logadas; separar estas pesava mais no celular)
-  tela: 18 * KB, // maior arquivo de uma tela (hoje o /padrao, com 14 KB)
-  css: 14 * KB,
+  tela: 19 * KB, // maior arquivo de uma tela (hoje o /padrao, com 18,2 KB desde que mostra o anel e os adesivos da v3)
+  css: 16 * KB, // 18/12/2026, visual v3 (chão marinho, onda, anel, adesivos, ingresso, recibo, balões): de 14 para 16 KB
   primeiraCarga: 135 * KB, // JS de entrada + CSS
   fontes: 175 * KB, // woff2 já vem comprimido: conta o tamanho do arquivo
 };

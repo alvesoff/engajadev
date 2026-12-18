@@ -15,6 +15,7 @@ import Rankings from './paginas/Rankings.jsx';
 import Notificacoes from './paginas/Notificacoes.jsx';
 import Premios from './paginas/Premios.jsx';
 import Carteira from './paginas/Carteira.jsx';
+import ComoPontuar from './paginas/ComoPontuar.jsx';
 const TELAS = {
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
@@ -40,6 +41,7 @@ const TITULOS = {
   '/notificacoes': 'Notificações',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
+  '/como-pontuar': 'Como pontuar',
   '/padrao': 'Padrão visual',
   '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade',
@@ -126,6 +128,7 @@ export default function App() {
         <Route path="/rankings" element={<Navigate to="/placar" replace />} />
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
+          <Route path="/como-pontuar" element={<ComoPontuar />} />
           <Route path="/padrao" element={<Padrao />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
           <Route path="*" element={<NaoEncontrada />} />

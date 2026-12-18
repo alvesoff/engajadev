@@ -76,6 +76,18 @@
   --degrade-marca: var(--azul-950); /* superfície da marca: marinho liso (o nome ficou; não há mais degradê) */
   --pulso-traco: 3px; --pulso-altura: 96px; --pulso-duracao: 1400ms; /* o pulso da vitrine */ /* azul escuro com grade de linhas, como papel milimetrado: sem degradê */
 
+  /* ---------- Chão marinho, textura e onda (v3) ---------- */
+  --chao: var(--azul-950);   /* topo e cabeçalho das telas: o mesmo marinho da entrada */
+  --chao-texto: var(--azul-300); /* apoio sobre o chão: 9,6:1 */
+  --pontilhado: radial-gradient(rgba(156, 192, 245, .16) 1px, transparent 1.5px) 0 0 / 18px 18px; /* grade de pontos sobre o marinho */
+  --granulado: radial-gradient(rgba(10, 26, 51, .05) 1px, transparent 1.5px) 0 0 / 22px 22px; /* grão leve no fundo claro */
+  --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1440v20c-120 8-260-6-380 4-40 3-52-20-62-20-12 0-14 34-30 34-14 0-16-26-28-26-16 0-40 18-100 14C640 20 400 34 200 22 120 18 60 26 0 22z'/%3E%3C/svg%3E"); /* borda de baixo do chão: uma onda com o pulso da marca no meio */
+  --altura-onda: 40px;
+  --fita: 92px; --fita-altura: 22px; /* fita ciano colada no topo da folha de entrada */
+  --anel-g: 148px; --anel-m: 96px; --anel-p: 64px; --anel-traco: 10px; /* anéis de progresso: saldo, limites, pontos */
+  --serra: 10px; /* dente da borda serrilhada do recibo */
+  --picote: 14px; /* meia-lua do picote do ingresso */
+
   /* ---------- Tipografia · escala fixa (medida na Login) ---------- */
   --fonte: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fonte-titulo: "Barlow Condensed", "Barlow", system-ui, sans-serif; /* letra de placar: títulos de tela, frase da entrada e números grandes */
@@ -103,21 +115,21 @@
 
   /* ---------- Raios ---------- */
   --r-mini: 6px;        /* logo da rede no selo */
-  --r-secundario: 8px;  /* botão secundário, itens do segmentado */
-  --r-botao: 8px;       /* aviso, alerta, item de lista com fundo */
-  --r-campo: 6px;       /* campos de texto: canto seco, como um terminal */
-  --r-painel: 10px;     /* painel branco da tela no desktop largo */
-  --r-card: 10px;       /* card, gaveta, modal: canto discreto, para o card não parecer um balão */
+  --r-secundario: 999px; /* botão secundário, itens do segmentado: pílula (v3) */
+  --r-botao: 16px;      /* aviso, alerta, item de lista com fundo */
+  --r-campo: 14px;      /* campos de texto: canto macio (v3) */
+  --r-card: 28px 12px;  /* card, gaveta, modal: folha com cantos alternados, 28 e 12 (v3), para não parecer caixa dentro de caixa */
+  --r-balao: 22px;      /* balão de comentário (um canto só fica pequeno, perto do avatar) */
+  --r-folha: 36px 14px; /* folha grande: formulário de entrada e papéis principais */
   --r-vitrine: 14px;    /* só a vitrine azul do Login e do Cadastro */
   --r-total: 999px;     /* selos, chips, avatares */
-  --r-acao: var(--r-mini); /* botões, chips e abas: canto seco de 6 px (pílula só em selo e avatar) */
+  --r-acao: var(--r-total); /* botões, chips e abas: pílula (v3) */
 
   /* ---------- Sombras ---------- */
-  --sombra-card: none; /* card apoiado na página: só a borda separa, nada flutua */
+  --sombra-card: 0 1px 0 rgba(10, 26, 51, .04), 0 22px 44px -30px rgba(10, 26, 51, .45); /* folha que flutua um pouco sobre o fundo granulado (v3) */
   --sombra-botao: 0 1px 2px rgba(10, 26, 51, .24); /* primário com peso, sem halo azul embaixo */
   --sombra-leve: 0 1px 3px rgba(10, 26, 51, .12);
   --sombra-flutuante: 0 30px 70px rgba(10, 26, 51, .28);
-  --sombra-painel: 0 1px 2px rgba(10, 26, 51, .05), 0 0 0 1px rgba(10, 26, 51, .07); /* painel branco da tela: anel fino em vez de borda */
   --sombra-vitrine: inset 0 0 0 1px rgba(156, 192, 245, .18); /* vitrine: só um fio claro por dentro, sem halo */
 
   /* ---------- Linhas ---------- */
@@ -176,8 +188,6 @@
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 380px;     /* coluna do formulário do Login e do Cadastro */
   --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
-  --largura-menu-lateral: 232px; /* menu lateral do desktop largo */
-  --respiro-painel: 8px;     /* margem em volta do painel branco da tela */
   --topo: 72px;
   --barra-baixo: 68px;
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */

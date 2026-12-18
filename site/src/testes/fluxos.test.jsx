@@ -827,11 +827,12 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     return ['componentes.css', 'telas.css', 'tokens.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
   };
 
-  it('sem arco no card azul, sem pontinhos no painel azul e sem tokens desses enfeites', async () => {
+  it('sem arco no card azul e sem tokens desses enfeites', async () => {
     const css = await lerCss();
     expect(css).not.toMatch(/\.card--azul::after/);
     expect(css).not.toMatch(/\.entrada__azul::before/);
-    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco|--pontilhado/);
+    // v3 (18/12/2026): a grade de pontos voltou, só no chão marinho (topo, cabeçalho e entrada), como textura do papel; o arco e os anéis decorativos seguem fora
+    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco/);
   });
 
   it('nenhuma pílula com bolinha (●) nas telas', async () => {

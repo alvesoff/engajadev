@@ -257,7 +257,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
       ) : (
         <ul className="lista-div comentarios">
           {lista.map((c, i) => (
-            <li key={i} className="comentario">
+            <li key={i} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
               <Avatar pessoa={c.p} />
               <div className="pilha pilha--p cresce">
                 <div className="linha entre comentario__cabeca">

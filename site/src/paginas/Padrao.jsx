@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, useVisto, NumeroSobe } from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, useVisto, NumeroSobe, Anel, Adesivos } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
@@ -64,7 +64,7 @@ const TIPOS = [
 ];
 
 const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', '--e-10', '--e-12', '--e-16'];
-const RAIOS = [['--r-secundario', 'Item do menu lateral, item ativo'], ['--r-botao', 'Aviso, alerta, item de lista com fundo'], ['--r-campo', 'Campo de texto (6 px)'], ['--r-painel', 'Painel branco da tela no desktop largo'], ['--r-card', 'Card, gaveta, modal'], ['--r-vitrine', 'Vitrine azul do Login e do Cadastro'], ['--r-total', 'Selo e avatar'], ['--r-acao', 'Todo botão, chip e segmentado: canto seco de 6 px']];
+const RAIOS = [['--r-secundario', 'Item do segmentado: pílula'], ['--r-botao', 'Aviso, alerta, item de lista com fundo'], ['--r-campo', 'Campo de texto (14 px)'], ['--r-balao', 'Balão de comentário'], ['--r-card', 'Card, gaveta, modal: cantos alternados 28 e 12'], ['--r-folha', 'Folha da entrada, capa do post, saldo: 36 e 14'], ['--r-vitrine', 'Vitrine azul do Login e do Cadastro'], ['--r-total', 'Selo, avatar, adesivo'], ['--r-acao', 'Todo botão, chip e segmentado: pílula']];
 const SOMBRAS = [['--sombra-card', 'Card'], ['--sombra-botao', 'Botão primário'], ['--sombra-flutuante', 'Gaveta, modal, aviso'], ['--sombra-leve', 'Item ativo do segmentado']];
 const BREAKPOINTS = [
   ['--bp-mini', 'até 359 px', 'Celular pequeno: a marca do menu mostra só o ícone.'],
@@ -492,7 +492,7 @@ export default function Padrao() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-cards" titulo="7 · Cards" apoio="O card da Login: branco, borda fina, raio 24, sombra suave, respiro de 32 px (20 px no celular).">
+<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: anel (saldo, limites), adesivo (quanto vale cada ação), ingresso (prêmio), recibo (extrato), balão (comentário).">
         <div className="ds-grade">
           <div className="card pilha pilha--p">
             <span className="rotulo">Card padrão</span>
@@ -500,6 +500,17 @@ export default function Padrao() {
             <p className="legenda">Conteúdo comum de qualquer tela.</p>
           </div>
           <CardAzulDemo />
+          <div className="card pilha pilha--p centro">
+            <span className="rotulo">Anel</span>
+            <Anel tamanho="g" valor={15} max={90} rotulo="Hoje: +15 de +90 pts">
+              <span className="anel__numero">+15</span>
+              <span className="anel__legenda">de 90 possíveis</span>
+            </Anel>
+          </div>
+          <div className="card pilha pilha--p">
+            <span className="rotulo">Adesivos</span>
+            <Adesivos />
+          </div>
         </div>
       </Secao>
 <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">

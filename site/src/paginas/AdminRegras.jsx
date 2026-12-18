@@ -127,6 +127,31 @@ const CABECA = {
   apoio: 'Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar.',
 };
 
+// Conta ao vivo (v3): o teto de pontos de um dia é a soma dos dois tetos; muda enquanto você edita, e o termo editado acende.
+const ENG = 'limites.pontosDiariosEngajador';
+const CRI = 'limites.pontosDiariosCriador';
+function Equacao({ rascunho, base }) {
+  const n = (k) => Math.max(0, Number(rascunho[k]) || 0);
+  const termo = (k, nome) => (
+    <span className={`equacao__termo ${rascunho[k] !== base[k] ? 'equacao__termo--mudou' : ''}`.trim()}>
+      <b>{formatar(n(k))}</b>
+      <span>{nome}</span>
+    </span>
+  );
+  return (
+    <p className="equacao" aria-label={`Teto de pontos num dia: ${formatar(n(ENG) + n(CRI))}`}>
+      {termo(ENG, 'curtindo e comentando')}
+      <span className="equacao__op" aria-hidden="true">+</span>
+      {termo(CRI, 'recebendo nos posts')}
+      <span className="equacao__op" aria-hidden="true">=</span>
+      <span className="equacao__termo equacao__termo--total">
+        <b>{formatar(n(ENG) + n(CRI))}</b>
+        <span>teto de pontos num dia</span>
+      </span>
+    </p>
+  );
+}
+
 export default function AdminRegras() {
   // modo api: as regras salvas e as faixas vêm do servidor (só admin); até chegarem, a tela carrega
   const [carga, setCarga] = useState(API ? { fase: 'carregando' } : { fase: 'pronto', regras: copiar(REGRAS), faixas: FAIXAS_REGRAS });
@@ -222,7 +247,7 @@ function Formulario({ salvasIniciais, faixas }) {
   );
 
   return (
-    <PaginaLista {...CABECA}
+    <PaginaLista {...CABECA} acoes={<Equacao rascunho={rascunho} base={base} />}
         rotuloLateral="Resumo" lateral={<>
           <section className="card pilha" aria-labelledby="resumo-mudancas">
             <h2 className="rotulo" id="resumo-mudancas">

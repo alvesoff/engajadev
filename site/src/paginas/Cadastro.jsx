@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
+import { Adesivos, Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts } from '../dados.js';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
@@ -367,9 +367,12 @@ export default function Cadastro() {
         </div>
       }
       lateral={
-        <p className="frase-entrada">
-          Crie sua conta. <span className="destaque">Entre no placar.</span>
-        </p>
+        <div className="pilha pilha--g">
+          <p className="frase-entrada">
+            Crie sua conta. <span className="destaque">Entre no placar.</span>
+          </p>
+          <Adesivos />
+        </div>
       }
     >
       <section className="form-entrada" aria-labelledby="titulo-cadastro">

@@ -242,6 +242,35 @@ export function Progresso({ valor, max, rotulo, variante = '', visto = true }) {
   );
 }
 
+// Anel (v3): progresso redondo, para saldo, limites e pontos. Enche quando aparece; o miolo leva o número.
+export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
+  const [ref, visto] = useVisto();
+  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
+  return (
+    <span ref={ref} className={`anel anel--${tamanho}`} role="img" aria-label={rotulo} style={{ '--v': visto ? pct : 0 }}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="anel__trilho" cx="50" cy="50" r="44" pathLength="100" />
+        <circle className="anel__valor" cx="50" cy="50" r="44" pathLength="100" />
+      </svg>
+      <span className="anel__miolo" aria-hidden="true">{children}</span>
+    </span>
+  );
+}
+
+// Adesivos (v3): quanto vale cada ação, em selos redondos e um pouco tortos, como adesivo colado no notebook.
+export function Adesivos({ classe = '' }) {
+  return (
+    <ul className={`adesivos ${classe}`.trim()} aria-label="Quanto vale cada ação">
+      {tabelaRegras().map((r) => (
+        <li key={r.nome} className="adesivo">
+          <b>+{formatar(r.pts)}</b>
+          <span>{r.nome}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
 // quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
@@ -440,7 +469,7 @@ export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2 }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
   return (
     <div className="estado">
-      <span className="estado__icone">
+      <span className="estado__icone estado__icone--mancha">
         <Icone nome={icone} classe="ic--g" />
       </span>
       <Titulo className="subtitulo">{titulo}</Titulo>
@@ -454,9 +483,12 @@ export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS 
   const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
   return (
     <div className="estado estado--erro" role="alert">
-      <span className="estado__icone">
-        <Icone nome="alerta" classe="ic--g" />
-      </span>
+      {/* o pulso da marca partido, com um raio vermelho no meio: a conexão caiu (enfeite, o leitor de tela pula) */}
+      <svg className="estado__pulso" viewBox="0 0 160 40" aria-hidden="true" focusable="false">
+        <path d="M2 24h52l6-12 6 18 4-6" />
+        <path className="estado__raio" d="M80 6l-8 16h10l-6 14" />
+        <path d="M94 24h14l6-10 6 18 4-8h34" />
+      </svg>
       <Titulo className="subtitulo">{titulo}</Titulo>
       <p className="estado__texto">{texto}</p>
       {onTentar && (
