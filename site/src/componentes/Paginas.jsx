@@ -2,7 +2,7 @@
 // a) PaginaEntrada  · Login e Cadastro: painel azul com a marca + cartão do formulário.
 // b) PaginaLista    · Feed, Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
 // c) PaginaPassos   · Postar link: Voltar + título; formulário (barra de passos no topo) + prévia ao lado.
-// d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, página não encontrada:
+// d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, Termos, Privacidade, página não encontrada:
 //                     "Voltar" (quando há para onde voltar) + um objeto só.
 // Grade fixa: largura máxima 1312 px; margens 16 / 32 / 64 px (celular / a partir de 768 / a partir de 1280);
 // 24 px entre blocos no celular e 32 px a partir de 768; coluna lateral de 360 px a partir de 1080;
