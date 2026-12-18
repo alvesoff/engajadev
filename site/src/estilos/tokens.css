@@ -18,6 +18,7 @@
 @custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
 @custom-media --bp-ate-largo (max-width: 1279px); /* abaixo do desktop largo: saldo grande no topo em forma curta */
 @custom-media --bp-passos-compactos (max-width: 479px); /* barra de passos só com o nome do passo atual */
+@custom-media --bp-janela-baixa (max-height: 499px); /* janela baixa: zoom de 200% em 720 × 450 e de 400% em 320 × 256 */
 @custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
 
 :root {
@@ -43,6 +44,8 @@
   --texto-dica: #6b778c;     /* placeholder dos campos: 4,5:1 sobre branco */
   --borda: #d5dce8;          /* contorno de cards, chips e divisórias */
   --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
+  --borda-controle: var(--borda-campo); /* contorno de chip, botão de ícone e ação de contorno (curtir/comentar): o mesmo 3:1 do campo, para parecer clicável */
+  --trilho: var(--azul-150);  /* trilho da barra de progresso: 1,56:1 no branco; o preenchimento (ciano-700 a azul-700) fica com 3,16:1 ou mais sobre ele */
   --superficie: var(--branco);
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
@@ -67,8 +70,6 @@
   --esqueleto-1: #e3e9f2; --esqueleto-2: #f0f3f8;
   --vidro-card: rgba(255, 255, 255, .94);    /* card de vidro da Login sobre o azul */
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
-  --fundo-premio-azul: linear-gradient(135deg, #eaf1fd, #d3e2fa);
-  --fundo-premio-ciano: linear-gradient(135deg, #e3f7f4, #c9eee8);
 
   --degrade-marca: radial-gradient(120% 140% at 0% 0%, var(--azul-600) 0%, var(--azul-700) 38%, var(--azul-950) 100%);
 
@@ -78,19 +79,19 @@
   /*                 tamanho              peso                  altura de linha        */
   --t-entrada: 52px;    --p-entrada: 900;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
-  --t-titulo: 32px;     --p-titulo: 900;    --a-titulo: 1.1;     /* "Entrar": UM título por tela, e números de destaque */
-  --t-subtitulo: 17px;  --p-subtitulo: 700; --a-subtitulo: 1.3;  /* títulos de card, de post, de item */
+  --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.1;     /* números de destaque (saldo, pontos, degrau do pódio) */
+  --t-titulo-pagina: clamp(28px, calc(2.4vw + 18px), 40px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
+  --t-subtitulo: 18px;  --p-subtitulo: 700; --a-subtitulo: 1.3;  /* títulos de card, de post, de item */
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
   --t-legenda: 14px;    --p-legenda: 400;   --a-legenda: 1.5;    /* ajudas e metadados */
   --t-rotulo: 14px;     --p-rotulo: 600;    --a-rotulo: 1.4;     /* rótulo Barlow 14 semibold, caixa normal ("Comunidade AceleraDev"); mono só em número */
   --t-sigla: 12px;     /* letra ou número dentro de bolinha de 20 a 32 px (logo da rede, passo, pódio, iniciais pequenas); não é texto corrido */
-  --t-campo: 15px;      /* rótulo de campo ("E-mail") */
   --t-marca: clamp(56px, 34cqi, 112px); /* marca gigante (Login e Cadastro): acompanha a largura da coluna azul, para "Engaja" caber inteiro (1080, 1280, 1440) */
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
   --t-marca-compacta: 36px; /* Marca A no celular: menor e centralizada no topo da Login */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
-  --ls-titulo: -0.03em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
+  --ls-titulo: -0.025em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
@@ -100,12 +101,13 @@
   --r-mini: 6px;        /* logo da rede no selo */
   --r-secundario: 8px;  /* botão secundário, itens do segmentado */
   --r-botao: 12px;      /* botão primário, campos, avisos */
-  --r-card: 24px;       /* card (o da Login) */
+  --r-card: 16px;       /* card, gaveta, modal: canto discreto, para o card não parecer um balão */
+  --r-vidro: 24px;      /* só o card de vidro da Login e do Cadastro (o desenho escolhido) */
   --r-total: 999px;     /* selos, chips, avatares */
 
   /* ---------- Sombras ---------- */
-  --sombra-card: 0 24px 56px rgba(10, 26, 51, .10), 0 2px 6px rgba(10, 26, 51, .04);
-  --sombra-botao: 0 12px 24px rgba(18, 60, 122, .28);
+  --sombra-card: 0 1px 2px rgba(10, 26, 51, .06); /* card apoiado na página: a borda separa, a sombra só assenta (nada flutua) */
+  --sombra-botao: 0 1px 2px rgba(10, 26, 51, .24); /* primário com peso, sem halo azul embaixo */
   --sombra-leve: 0 1px 3px rgba(10, 26, 51, .12);
   --sombra-flutuante: 0 30px 70px rgba(10, 26, 51, .28);
 
@@ -125,16 +127,12 @@
   --ponto: 9px;              /* ponto de notificação */
   --giro: 18px;              /* indicador de carregando */
   --barra: 8px;              /* barra de progresso */
-  --estado-icone: 56px;
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
   --assinatura: 24px;        /* pulso da marca como assinatura (pódio e aviso de carregando) */
   --assinatura-g: 64px;      /* pulso na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
-  --imagem-premio: 96px;     /* área do ícone no card de prêmio: bloco baixo, ícone grande */
-  --ic-premio: 44px;         /* ícone do card de prêmio */
-  --contagem: 88px;          /* bloco da contagem regressiva */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 
   /* ---------- Layout ---------- */
@@ -146,6 +144,7 @@
   --altura-folha: 92dvh;    /* onde existe dvh: a barra do navegador que aparece e some não corta a folha */
   --teclado: 0px;           /* parte da tela coberta pelo teclado (iOS); o useTeclado atualiza quando o teclado abre */
   --folga-campo: 24px;      /* espaço acima e abaixo de um campo focado ao rolar até ele (topo e barra de baixo não cobrem) */
+  --barra-aplicar: 120px;   /* altura da barra fixa "Revisar e aplicar" do Admin (com folga): o campo focado rola para cima dela */
   --altura-tela-carregando: 100vh; /* espaço da tela enquanto o arquivo dela chega: o rodapé não aparece no alto e depois pula (CLS) */
   --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
@@ -161,6 +160,7 @@
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
+  --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 456px;     /* card da Login */
   --topo: 72px;
   --barra-baixo: 68px;

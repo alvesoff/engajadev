@@ -9,11 +9,11 @@ import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
 // Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
 const ITENS_MENU = [
-  { para: '/feed', nome: 'Feed', icone: 'feed' },
-  { para: '/placar', nome: 'Placar', icone: 'placar' },
-  { para: '/premios', nome: 'Prêmios', icone: 'premio' },
-  { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
-  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
+  { para: '/feed', nome: 'Feed' },
+  { para: '/placar', nome: 'Placar' },
+  { para: '/premios', nome: 'Prêmios' },
+  { para: '/carteira', nome: 'Carteira' },
+  { para: `/u/${EU.usuario}`, nome: 'Perfil' },
 ];
 
 const ITENS_BAIXO = [
@@ -34,10 +34,7 @@ export function Topo() {
         <Marca para="/feed" />
         <nav className="menu" aria-label="Menu principal">
           {ITENS_MENU.map((i) => (
-            <NavLink key={i.para} to={i.para}>
-              <Icone nome={i.icone} />
-              {i.nome}
-            </NavLink>
+            <NavLink key={i.para} to={i.para}>{i.nome}</NavLink>
           ))}
         </nav>
         <div className="topo__direita">

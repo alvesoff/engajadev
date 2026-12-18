@@ -11,7 +11,7 @@ function ItemPost({ post }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const t = totais[post.id];
   return (
-    <li className="card item-post">
+    <li className="item-post">
       <div className="pilha pilha--p cresce">
         <div className="linha linha--p">
           <Plataforma id={post.plataforma} />
@@ -188,9 +188,9 @@ export default function Perfil() {
               ativa={aba}
               onChange={setAba}
               abas={[
-                { valor: 'posts', nome: 'Posts', icone: 'grade' },
-                { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' },
-                { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
+                { valor: 'posts', nome: 'Posts' },
+                { valor: 'conquistas', nome: 'Conquistas' },
+                { valor: 'atividade', nome: 'Atividade' },
               ]}
             />
             {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
@@ -203,7 +203,7 @@ export default function Perfil() {
             {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
               (posts.length ? (
-                <ul className="pilha">
+                <ul className="card lista-div lista-posts-perfil">
                   {posts.map((x) => (
                     <ItemPost key={x.id} post={x} />
                   ))}

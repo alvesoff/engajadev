@@ -1,6 +1,6 @@
 // Modelos de página: toda tela usa um dos quatro modelos, e no código (e no celular) a lateral vem depois do principal.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
@@ -160,14 +160,15 @@ describe('Vistoria do lote', () => {
     expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
   });
 
-  it('Prêmios: chips numa linha só e a busca numa linha própria no desktop', async () => {
+  it('Prêmios: chips numa linha só e a busca ao lado deles no desktop', async () => {
     const { container } = abrir('/premios');
     const barra = container.querySelector('.barra-premios');
     expect(barra.firstElementChild.classList.contains('chips')).toBe(true);
     expect(barra.lastElementChild.classList.contains('busca-premio')).toBe(true);
     const css = await ler('../estilos/telas.css');
-    expect(css).toMatch(/\.barra-premios \{ flex-direction: column; align-items: stretch; \}/);
-    expect(css).toMatch(/\.barra-premios \.chips \{ flex-wrap: nowrap; min-width: 0; \}/);
+    expect(css).not.toMatch(/\.barra-premios \{ flex-direction: column/);
+    expect(css).toMatch(/\.barra-premios \.chips \{ flex: none; flex-wrap: nowrap; min-width: 0; \}/);
+    expect(css).toMatch(/\.barra-premios \.busca-premio \{ flex: 1 1 var\(--largura-busca-premio\); min-width: 0; \}/);
   });
 
   it.each([1, 2, 3])('Cadastro passo %i: nada acima do título repete o passo', (etapa) => {
@@ -184,8 +185,10 @@ describe('Vistoria do lote', () => {
     const outro = abrir('/cadastro?etapa=2');
     for (const c of outro.container.querySelectorAll('input[placeholder]')) expect(c.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
     cleanup();
-    const det = abrir('/p/build-monorepo');
-    expect(det.container.querySelector('.comentar-barra__campo')?.getAttribute('placeholder') ?? 'Seu comentário').toBe('Seu comentário');
+    abrir('/feed/p/build-monorepo');
+    const campo = (await screen.findByRole('dialog', {}, { timeout: 3000 })).querySelector('.comentar-barra__campo');
+    expect(campo.getAttribute('placeholder')).toBe('Comentário: +3 pts');
+    expect(campo.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
     const audit = await ler('../../scripts/auditar-estouro.mjs');
     expect(audit).toMatch(/placeholder maior que o campo/);
   });
