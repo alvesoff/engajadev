@@ -1,0 +1,456 @@
+// Modo api (VITE_FONTE=api): liga as telas ao backend do EngajaDev. Carregado só nesse modo (main.jsx), antes da
+// primeira tela: busca a sessão e o que as telas leem de dados.js, troca o conteúdo daquelas estruturas pelo que o
+// servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
+// Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
+import { api } from './api.js';
+import { servidor } from './fonte.js';
+import {
+  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto,
+} from './dados.js';
+
+// Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
+Object.assign(PLATAFORMAS, {
+  youtube: { nome: 'YouTube', sigla: 'YT', classe: 'plataforma__logo--rosa' },
+  medium: { nome: 'Medium', sigla: 'M', classe: 'plataforma__logo--escuro' },
+  github: { nome: 'GitHub', sigla: 'GH', classe: 'plataforma__logo--escuro' },
+  tabnews: { nome: 'TabNews', sigla: 'TN', classe: 'plataforma__logo--escuro' },
+  outra: { nome: 'Link', sigla: '↗', classe: 'plataforma__logo--escuro' },
+});
+const REDES = [
+  ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
+  ['instagram', /(^|\.)instagram\.com$/],
+  ['devto', /(^|\.)dev\.to$/],
+  ['x', /(^|\.)(x\.com|twitter\.com)$/],
+  ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/],
+  ['medium', /(^|\.)medium\.com$/],
+  ['github', /(^|\.)github\.com$/],
+  ['tabnews', /(^|\.)tabnews\.com\.br$/],
+];
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+
+// ---------- Formatos ----------
+
+// Link como a pessoa colou: sem http(s) ganha https:// (o backend exige o esquema).
+const comEsquema = (texto) => {
+  const t = String(texto || '').trim();
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+};
+const semEsquema = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
+
+const doisDigitos = (n) => String(n).padStart(2, '0');
+const horaDe = (ms) => {
+  const d = new Date(ms);
+  return `${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}`;
+};
+const inicioDoDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+// Quantos dias de calendário antes de AGORA (0 = hoje).
+const diasAtras = (ms) => Math.round((inicioDoDia(AGORA) - inicioDoDia(new Date(ms))) / 86400000);
+
+// "agora", "há 5 min", "há 2 h", "ontem", "há 3 dias", "há 2 semanas": os mesmos textos dos dados de exemplo
+// (idadeMin, em dados.js, sabe ler). Do 2º dia em diante vai junto a hora do post.
+function quandoPost(ms) {
+  const min = Math.max(0, Math.floor((AGORA.getTime() - ms) / 60000));
+  if (min < 1) return { quando: 'agora' };
+  if (min < 60) return { quando: `há ${min} min` };
+  if (min < 1440) return { quando: `há ${Math.floor(min / 60)} h` };
+  const dias = Math.max(1, diasAtras(ms));
+  const hora = horaDe(ms);
+  if (dias === 1) return { quando: 'ontem', hora };
+  if (dias < 14) return { quando: `há ${dias} dias`, hora };
+  const semanas = Math.floor(dias / 7);
+  return { quando: semanas === 1 ? 'há 1 semana' : `há ${semanas} semanas`, hora };
+}
+// Comentário: "há 5 min", "ontem, 18:20", "sex, 09:40", "6 dez".
+function quandoComentario(ms) {
+  const { quando } = quandoPost(ms);
+  if (!quando.startsWith('há') || quando.endsWith('min') || quando.endsWith(' h') || quando === 'agora') return quando === 'ontem' ? `ontem, ${horaDe(ms)}` : quando;
+  const dias = diasAtras(ms);
+  const [semana, data] = diaCurto(dias).split(', ');
+  return dias < 7 ? `${semana}, ${horaDe(ms)}` : data;
+}
+const MESES = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+const desdeDe = (ms) => {
+  const d = new Date(ms);
+  return `${MESES[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+// Pessoa como as telas esperam: iniciais e uma das 6 cores de avatar (sempre a mesma para o mesmo @).
+function iniciais(nome) {
+  const partes = String(nome || '?').trim().split(/\s+/);
+  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toUpperCase() || '?';
+}
+const corDe = (usuario) => ([...String(usuario)].reduce((s, c) => s + c.charCodeAt(0), 0) % 6) + 1;
+const ehEu = (usuario) => !!EU.usuario && usuario === EU.usuario;
+
+// Garante a pessoa em PESSOAS (sem apagar o que já se sabe dela). Para você, os dados ficam em EU.
+function garantirPessoa({ usuario, nome }) {
+  if (ehEu(usuario)) return EU;
+  const p = PESSOAS[usuario] || (PESSOAS[usuario] = { usuario, engajador: null, criador: null });
+  Object.assign(p, { nome, iniciais: iniciais(nome), cor: corDe(usuario) });
+  return p;
+}
+
+function rotuloRede(url) {
+  try {
+    const host = new URL(comEsquema(url)).hostname.toLowerCase().replace(/\.$/, '');
+    return REDES.find(([, re]) => re.test(host))?.[0] ?? 'outra';
+  } catch {
+    return 'outra';
+  }
+}
+
+// Post do backend (postPublico) → post das telas; entra em POSTS (ou atualiza o que já estava lá).
+function guardarPost(b) {
+  garantirPessoa(b.autor);
+  const post = {
+    id: String(b.id),
+    autor: b.autor.usuario,
+    plataforma: PLATAFORMAS[b.rede] ? b.rede : 'outra',
+    ...quandoPost(b.criadoEm),
+    titulo: b.titulo,
+    resumo: b.descricao || '',
+    url: semEsquema(b.url),
+    curtidas: b.curtidas,
+    comentarios: b.comentarios,
+    curtiu: !!b.curtiu,
+    criadoEm: b.criadoEm,
+  };
+  const i = POSTS.findIndex((p) => p.id === post.id);
+  if (i >= 0) POSTS[i] = post;
+  else POSTS.push(post);
+  return post;
+}
+// Depois de guardar posts, a contagem e o coração de cada um voltam a ser os do servidor (estado.jsx ouve isto).
+function avisarPosts(lista) {
+  servidor.aoCarregarPosts?.(lista);
+}
+const ordenarPosts = () => POSTS.sort((a, b) => Number(b.id) - Number(a.id));
+
+// Comentário do backend → comentário das telas ('eu' marca os seus, como nos dados de exemplo).
+function comentarioDe(c) {
+  garantirPessoa(c.autor);
+  return { id: String(c.id), autor: ehEu(c.autor.usuario) ? 'eu' : c.autor.usuario, quando: quandoComentario(c.criadoEm), texto: c.texto };
+}
+
+// Esvazia uma estrutura sem trocar a referência (as telas já importaram ela).
+const esvaziarLista = (l) => l.splice(0, l.length);
+const esvaziarObjeto = (o) => Object.keys(o).forEach((k) => delete o[k]);
+
+// ---------- Regras ----------
+
+function aplicarRegras(r) {
+  for (const grupo of ['pontos', 'limites', 'ranking', 'periodo', 'texto']) if (r?.[grupo]) Object.assign(REGRAS[grupo], r[grupo]);
+  comTetos(EU.limites);
+}
+// GET /api/admin/regras devolve uma lista { chave: 'pontos.curtir', valor, min, max, ... }: vira as regras em grupos
+// (o mesmo formato de REGRAS) e as faixas por chave.
+function regrasDoDetalhe(detalhe) {
+  const regras = {};
+  const faixas = {};
+  for (const d of detalhe) {
+    const [grupo, nome] = d.chave.split('.');
+    (regras[grupo] ||= {})[nome] = d.valor;
+    faixas[d.chave] = [d.min, d.max];
+  }
+  return { regras, faixas };
+}
+
+// ---------- Conta, carteira e extrato ----------
+
+const TEXTO_EXTRATO = {
+  curtir: (t) => ({ tipo: 'curtida', texto: t ? `Curtiu “${t}”` : 'Curtiu um post', meta: 'Curtida' }),
+  comentar: (t) => ({ tipo: 'comentario', texto: t ? `Comentou em “${t}”` : 'Comentou em um post', meta: 'Comentário' }),
+  curtida_recebida: (t) => ({ tipo: 'recebido', icone: 'coracao', texto: t ? `Seu post “${t}” recebeu uma curtida` : 'Seu post recebeu uma curtida', meta: 'Curtida recebida' }),
+  comentario_recebido: (t) => ({ tipo: 'recebido', icone: 'comentario', texto: t ? `Seu post “${t}” recebeu um comentário` : 'Seu post recebeu um comentário', meta: 'Comentário recebido' }),
+  publicar: (t) => ({ tipo: 'post', texto: t ? `Publicou “${t}”` : 'Publicou um post', meta: 'Post publicado' }),
+};
+function aplicarExtrato(lancamentos) {
+  const dias = new Map();
+  for (const l of lancamentos) {
+    const base = (TEXTO_EXTRATO[l.tipo] || TEXTO_EXTRATO.publicar)(l.post?.titulo);
+    const n = Math.max(0, diasAtras(l.criadoEm));
+    const dia = n === 0 ? `Hoje · ${diaCurto(0)}` : n === 1 ? `Ontem · ${diaCurto(1)}` : diaCurto(n);
+    if (!dias.has(dia)) dias.set(dia, []);
+    dias.get(dia).push({ ...base, id: l.id, post: l.post ? String(l.post.id) : undefined, meta: `${base.meta} · ${horaDe(l.criadoEm)}`, pts: l.pontos });
+  }
+  esvaziarLista(EXTRATO);
+  for (const [dia, itens] of dias) EXTRATO.push({ dia, itens, total: itens.reduce((s, i) => s + i.pts, 0) });
+}
+const STATUS_RESGATE = { pendente: 'Pedido feito', entregue: 'Entregue', cancelado: 'Cancelado' };
+function aplicarResgates(resgates) {
+  esvaziarLista(RESGATES);
+  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status });
+}
+// Números da conta para o estado do site (estado.jsx: sincronizar).
+function numerosConta(c) {
+  const hojePosts = POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
+  Object.assign(EU, { saldo: c.saldo, semana: c.semana, hoje: c.hoje.engajador + c.hoje.criador, pontos: c.totalGanho, pontosTotais: c.totalGanho });
+  Object.assign(EU.limites, { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts });
+  return { saldo: EU.saldo, semana: EU.semana, hoje: EU.hoje, limites: { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts } };
+}
+async function carregarCarteira() {
+  const c = await api('/carteira');
+  aplicarExtrato(c.extrato);
+  aplicarResgates(c.resgates);
+  return numerosConta(c);
+}
+
+// ---------- Placar ----------
+
+async function carregarPlacar() {
+  const [se, sc, ge, gc] = await Promise.all([
+    api('/rankings?periodo=semana&tipo=engajador'),
+    api('/rankings?periodo=semana&tipo=criador'),
+    api('/rankings?periodo=geral&tipo=engajador'),
+    api('/rankings?periodo=geral&tipo=criador'),
+  ]);
+  for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });
+  EU.engajador = null;
+  EU.criador = null;
+  for (const [tipo, r] of [['engajador', se], ['criador', sc]]) {
+    esvaziarLista(RANKING.semana[tipo]);
+    esvaziarObjeto(PONTOS_SEMANA[tipo]);
+    for (const l of r.pessoas) {
+      const quem = ehEu(l.usuario) ? 'eu' : l.usuario;
+      garantirPessoa(l)[tipo] = { lugar: l.posicao, pts: l.pontos };
+      RANKING.semana[tipo].push(quem);
+      PONTOS_SEMANA[tipo][quem] = l.pontos;
+    }
+  }
+  EU.lugar = EU.engajador?.lugar;
+  // O backend não manda quantas pessoas pontuaram na semana: o placar mostra quantas estão na lista.
+  RANKING.pontuaram = undefined;
+  // Top geral: o backend separa engajador e criador (cada um com o mínimo de REGRAS.ranking.limiarTopGeral).
+  // O site mostra uma lista só: soma os dois placares de cada pessoa (quem aparece só em um entra com ele).
+  const geral = new Map();
+  for (const l of [...ge.pessoas, ...gc.pessoas]) geral.set(l.usuario, { l, pts: (geral.get(l.usuario)?.pts || 0) + l.pontos });
+  esvaziarLista(RANKING_GERAL);
+  [...geral.values()].sort((a, b) => b.pts - a.pts).forEach(({ l, pts }, i) => {
+    const p = garantirPessoa(l);
+    p.topGeral = i + 1;
+    if (p !== EU) p.pontos = pts;
+    RANKING_GERAL.push(p === EU ? 'eu' : l.usuario);
+  });
+  if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
+}
+
+// ---------- Feed, post e perfil ----------
+
+async function carregarFeed() {
+  const r = await api('/posts?limite=50');
+  esvaziarLista(POSTS);
+  const lista = r.posts.map(guardarPost);
+  ordenarPosts();
+  EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
+  avisarPosts(lista);
+}
+
+const postsCarregando = new Map();
+function carregarPost(id) {
+  if (!postsCarregando.has(id)) {
+    const p = api(`/posts/${encodeURIComponent(id)}`)
+      .then((r) => {
+        const post = guardarPost(r.post);
+        ordenarPosts();
+        COMENTARIOS[post.id] = r.comentarios.map(comentarioDe).reverse(); // mais recentes primeiro, como no exemplo
+        avisarPosts([post]);
+        return post;
+      })
+      .catch((e) => {
+        if (e.status === 404) return null;
+        throw e;
+      })
+      .finally(() => setTimeout(() => postsCarregando.delete(id), 0));
+    postsCarregando.set(id, p);
+  }
+  return postsCarregando.get(id);
+}
+
+async function carregarPerfil(usuario) {
+  let r;
+  try {
+    r = await api(`/usuarios/${encodeURIComponent(usuario)}`);
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+  const u = r.usuario;
+  const p = garantirPessoa(u);
+  const lugar = (x) => (x ? { lugar: x.posicao, pts: x.pontos } : null);
+  Object.assign(p, {
+    bio: u.bio || '',
+    desde: desdeDe(u.criadoEm),
+    posts: r.numeros.posts,
+    pontos: r.pontos.total,
+    engajador: lugar(r.posicoes.semana.engajador),
+    criador: lugar(r.posicoes.semana.criador),
+  });
+  if (p === EU) EU.lugar = EU.engajador?.lugar;
+  // Posição no Top geral só quando o placar geral já foi carregado (o perfil devolve um lugar por papel).
+  const lista = r.posts.map(guardarPost);
+  ordenarPosts();
+  avisarPosts(lista);
+  return p;
+}
+
+// ---------- Ações ----------
+
+Object.assign(servidor, {
+  recomecar(rota) {
+    window.location.assign(rota);
+  },
+  async entrar(email, senha) {
+    await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
+  },
+  async cadastrar({ nome, usuario, email, senha }) {
+    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha } });
+    aplicarEu(eu);
+    return eu;
+  },
+  async sair() {
+    try {
+      await api('/auth/sair', { metodo: 'POST' });
+    } finally {
+      servidor.recomecar('/entrar');
+    }
+  },
+  async conta() {
+    return carregarCarteira();
+  },
+  carregarCarteira,
+  carregarPlacar,
+  carregarFeed,
+  carregarPost,
+  carregarPerfil,
+  async carregarPremios() {
+    const [r] = await Promise.all([api('/premios'), carregarCarteira()]);
+    aplicarPremios(r.premios);
+  },
+  async curtir(id, marcar) {
+    const r = await api(`/posts/${encodeURIComponent(id)}/curtida`, { metodo: marcar ? 'POST' : 'DELETE' });
+    const post = guardarPost(r.post);
+    return { curtidas: post.curtidas, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
+  },
+  async comentar(id, texto) {
+    const r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto } });
+    (COMENTARIOS[id] ||= []).unshift(comentarioDe(r.comentario));
+    return r;
+  },
+  async postar({ url, titulo, descricao }) {
+    const r = await api('/posts', { metodo: 'POST', corpo: { url: comEsquema(url), titulo, descricao } });
+    const post = guardarPost(r.post);
+    ordenarPosts();
+    avisarPosts([post]);
+    return { post, pontos: r.pontos };
+  },
+  async resgatar(premioId) {
+    const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: {} });
+    await carregarCarteira().catch(() => {});
+    return r;
+  },
+  redeDoLink(texto) {
+    const t = String(texto || '').trim();
+    if (!t) return null;
+    try {
+      const u = new URL(comEsquema(t));
+      if ((u.protocol !== 'https:' && u.protocol !== 'http:') || !u.hostname.includes('.') || u.username || u.password) return null;
+    } catch {
+      return null;
+    }
+    const id = rotuloRede(t);
+    return { id, ...PLATAFORMAS[id] };
+  },
+  async regrasAdmin() {
+    const r = await api('/admin/regras');
+    return regrasDoDetalhe(r.regras);
+  },
+  async salvarRegrasAdmin(corpo) {
+    const r = await api('/admin/regras', { metodo: 'PUT', corpo });
+    const { regras } = regrasDoDetalhe(r.regras);
+    aplicarRegras(regras);
+    return regras;
+  },
+});
+
+// ---------- Início ----------
+
+function aplicarEu(eu) {
+  Object.assign(EU, {
+    id: eu.id,
+    usuario: eu.usuario,
+    nome: eu.nome,
+    iniciais: iniciais(eu.nome),
+    bio: eu.bio || '',
+    desde: desdeDe(eu.criadoEm),
+    admin: !!eu.admin,
+  });
+}
+
+function aplicarPremios(premios) {
+  esvaziarLista(PREMIOS);
+  for (const p of premios) {
+    if (p.ativo === false) continue;
+    PREMIOS.push({
+      id: String(p.id),
+      tipo: p.tipo === 'destaque' ? 'Destaques' : 'Brindes',
+      nome: p.nome,
+      descricao: p.descricao || '',
+      pts: p.custo,
+      icone: p.tipo === 'destaque' ? 'raio' : 'premio',
+      ...(p.estoque === 0 ? { selo: 'Esgotado' } : {}),
+    });
+  }
+}
+
+// Tira os dados de exemplo: no modo api nada do que aparece é inventado.
+function limparExemplo() {
+  esvaziarLista(POSTS);
+  esvaziarObjeto(PESSOAS);
+  esvaziarObjeto(COMENTARIOS);
+  esvaziarObjeto(VARIACAO);
+  esvaziarObjeto(ACOES_SEMANA);
+  esvaziarLista(PREMIOS);
+  esvaziarLista(RESGATES);
+  esvaziarLista(EXTRATO);
+  esvaziarLista(NOTIFICACOES); // o backend ainda não tem notificações
+  esvaziarLista(RANKING_GERAL);
+  esvaziarLista(USUARIOS_EM_USO); // quem diz se o @ está em uso é o servidor
+  for (const tipo of ['engajador', 'criador']) {
+    esvaziarLista(RANKING.semana[tipo]);
+    esvaziarObjeto(PONTOS_SEMANA[tipo]);
+  }
+  RANKING.pontuaram = undefined;
+  for (const k of ['cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
+  Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
+  Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });
+}
+
+export default async function iniciar() {
+  AGORA.setTime(Date.now());
+  limparExemplo();
+  const caminho = window.location.pathname;
+  const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
+  let eu = null;
+  try {
+    eu = await api('/auth/eu');
+  } catch (e) {
+    if (e.status !== 401) servidor.falhaInicial = e;
+  }
+  if (!eu && !publica) window.history.replaceState(null, '', '/entrar');
+  if (eu && (caminho === '/entrar' || caminho === '/')) window.history.replaceState(null, '', '/feed');
+  if (eu) aplicarEu(eu);
+  // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
+  const partes = [api('/regras').then(aplicarRegras), carregarPlacar()];
+  if (eu) {
+    // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
+    partes.push(
+      carregarFeed().then(() => Promise.all([carregarCarteira(), carregarPerfil(eu.usuario)])),
+      api('/premios').then((r) => aplicarPremios(r.premios)),
+    );
+  }
+  const resultados = await Promise.allSettled(partes);
+  const falha = resultados.find((r) => r.status === 'rejected');
+  if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;
+  comTetos(EU.limites);
+}

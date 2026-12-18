@@ -31,10 +31,11 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
     expect(EXTRATO[0].total).toBe(EU.hoje);
   });
 
-  it('os limites de hoje contam o que o extrato de hoje lista', () => {
-    expect(EU.limites.curtidas).toBe(conta('curtida'));
-    expect(EU.limites.comentarios).toBe(conta('comentario'));
-    expect(EU.limites.posts).toBe(conta('post'));
+  it('os limites de hoje contam o que o extrato de hoje lista (pontos por papel, como no backend)', () => {
+    const soma = (f) => hoje.filter(f).reduce((s, i) => s + i.pts, 0);
+    expect(EU.limites.engajador).toBe(soma((i) => i.tipo === 'curtida' || i.tipo === 'comentario'));
+    expect(EU.limites.criador).toBe(soma((i) => i.tipo === 'recebido'));
+    expect(conta('post')).toBe(0); // publicar não rende ponto, então o post de hoje não entra no extrato
   });
 
   it('nenhum item de hoje tem hora depois do agora, e o comentário vem depois do post comentado', () => {
@@ -47,10 +48,12 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
     }
   });
 
-  it('o post publicado hoje está no grupo Hoje do feed', () => {
-    const publicado = hoje.find((i) => i.tipo === 'post');
-    const p = POSTS.find((x) => x.id === publicado.post);
+  it('o post publicado hoje (o que recebe os pontos de hoje) está no grupo Hoje do feed', () => {
+    const recebido = hoje.find((i) => i.tipo === 'recebido');
+    const p = POSTS.find((x) => x.id === recebido.post);
+    expect(p.autor).toBe(EU.usuario);
     expect(idadeMin(p.quando, p.hora)).toBeLessThan(24 * 60);
+    expect(EU.limites.posts).toBe(POSTS.filter((x) => x.autor === EU.usuario && idadeMin(x.quando, x.hora) < 24 * 60 && !/ontem|dias/.test(x.quando)).length);
   });
 
   it('a notificação de pontos de ontem diz o total do extrato de ontem', () => {
@@ -64,15 +67,15 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
 
   it('Carteira: limites com posts somam o mesmo "+N hoje" do saldo', async () => {
     const { container } = abrir('/carteira');
-    await screen.findByText(/^Publicou/, {}, ESPERA);
+    await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
     expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} hoje`));
-    expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} de \\+100 pts`));
+    expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} de \\+90 pts`));
     expect(container.textContent).toMatch(/Posts hoje/);
   });
 
   it('Carteira: com o filtro Curtidas, o total do dia é só o das curtidas', async () => {
     abrir('/carteira');
-    await screen.findByText(/^Publicou/, {}, ESPERA);
+    await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
     fireEvent.click(screen.getByRole('button', { name: 'Curtidas' }));
     const ptsCurtidasHoje = EXTRATO[0].itens.filter((i) => i.tipo === 'curtida').length * REGRAS.pontos.curtir;
     expect(screen.getAllByText(new RegExp(`^\\+${ptsCurtidasHoje} pts?$`)).length).toBeGreaterThan(0);

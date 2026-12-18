@@ -1,0 +1,196 @@
+// Modo api (VITE_FONTE=api) com o fetch simulado: as telas e fonte-api.js conversam com /api no formato do backend
+// (backend/src/rotas). Cada teste carrega os módulos de novo, com VITE_FONTE=api, e começa sem nenhum dado de exemplo.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const ESPERA = { timeout: 3000 };
+const AGORA = Date.now();
+
+const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: 'Back-end.', criadoEm: AGORA - 864e5 * 30, admin: false };
+const autor = (id, nome, usuario) => ({ id, nome, usuario });
+const POST_7 = { id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: 'Como escrevo testes.', rede: 'devto', criadoEm: AGORA - 2 * 36e5, editadoEm: null, autor: autor(2, 'Bruno QA', 'brunoqa'), curtidas: 4, comentarios: 1, curtiu: false };
+const POST_8 = { id: 8, url: 'https://www.tabnews.com.br/anadev/filas', titulo: 'Filas no Node', descricao: '', rede: 'tabnews', criadoEm: AGORA - 10 * 6e4, editadoEm: null, autor: autor(1, 'Ana Dev', 'anadev'), curtidas: 0, comentarios: 0, curtiu: false };
+const REGRAS_API = {
+  pontos: { curtir: 2, comentar: 5, curtidaRecebida: 1, comentarioRecebido: 2, publicarPost: 0 },
+  limites: { pontosDiariosEngajador: 40, pontosDiariosCriador: 80, cooldownSegundos: 10, comentarioMinCaracteres: 20, comentariosPontuadosPorPost: 1, postsPorDia: 3, cadastrosPorIpHora: 10, denunciasPorDia: 10 },
+  ranking: { limiarTopGeral: 10, tamanho: 50 },
+  periodo: { inicioSemanaDia: 1, inicioSemanaHora: 0, fusoHorarioMinutos: -180 },
+  texto: { tituloMax: 120, descricaoMax: 500, comentarioMax: 1000 },
+};
+const ranking = (pessoas) => ({ periodo: 'semana', tipo: 'engajador', inicio: 0, fim: 0, minimo: 1, pessoas });
+
+// Respostas do backend por "MÉTODO /caminho". Um teste troca as que precisa.
+let rotas;
+let chamadas;
+function respostasPadrao({ logado = true } = {}) {
+  return {
+    'GET /api/auth/eu': logado ? [200, EU_API] : [401, { erro: 'Entre na sua conta para continuar.' }],
+    'GET /api/regras': [200, REGRAS_API],
+    'GET /api/posts?limite=50': [200, { posts: [POST_8, POST_7], proximo: null, destaques: [] }],
+    'GET /api/rankings?periodo=semana&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }])],
+    'GET /api/rankings?periodo=semana&tipo=criador': [200, ranking([{ posicao: 1, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 3 }])],
+    'GET /api/rankings?periodo=geral&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
+    'GET /api/rankings?periodo=geral&tipo=criador': [200, ranking([])],
+    'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, resgatado: 0, porPapel: { engajador: 6, criador: 3 }, semana: 9, hoje: { engajador: 2, criador: 1 }, extrato: [{ id: 3, tipo: 'curtir', papel: 'engajador', pontos: 2, criadoEm: AGORA - 6e4, post: { id: 7, titulo: 'Testes que não quebram' } }], proximo: 3, resgates: [] }],
+    'GET /api/premios': [200, { premios: [{ id: 1, nome: 'Adesivo', descricao: 'Um adesivo.', custo: 100, estoque: null, tipo: 'brinde', diasDestaque: null, ativo: true }] }],
+    'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 9, semana: 9, porPapel: { engajador: 6, criador: 3 } }, posicoes: { semana: { engajador: { posicao: 2, pontos: 6 }, criador: { posicao: 1, pontos: 3 } }, geral: { engajador: null, criador: null } }, numeros: { posts: 1, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 3, comentariosFeitos: 0 }, posts: [POST_8] }],
+  };
+}
+
+function responder(url, init = {}) {
+  const chave = `${init.method || 'GET'} ${url}`;
+  chamadas.push({ chave, corpo: init.body ? JSON.parse(init.body) : undefined });
+  const r = typeof rotas[chave] === 'function' ? rotas[chave](init) : rotas[chave];
+  const [status, corpo] = r || [404, { erro: `sem rota simulada: ${chave}` }];
+  return Promise.resolve(new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } }));
+}
+
+// Módulos novos com VITE_FONTE=api e o início do modo api (sessão, regras, feed...) já feito.
+async function carregar({ rota = '/feed' } = {}) {
+  window.history.replaceState(null, '', rota);
+  vi.resetModules();
+  vi.stubEnv('VITE_FONTE', 'api');
+  const fonte = await import('../fonte.js');
+  const fonteApi = await import('../fonte-api.js');
+  await fonteApi.default();
+  const dados = await import('../dados.js');
+  return { ...fonte, dados };
+}
+async function abrirTela(rota) {
+  const m = await carregar({ rota });
+  const { ProvedorEstado } = await import('../estado.jsx');
+  const { default: App } = await import('../App.jsx');
+  // a recarga de página (servidor.recomecar) vira uma chamada observável
+  m.servidor.recomecar = vi.fn();
+  render(
+    <MemoryRouter initialEntries={[window.location.pathname]}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+  return m;
+}
+
+beforeEach(() => {
+  rotas = respostasPadrao();
+  chamadas = [];
+  vi.stubGlobal('fetch', vi.fn((url, init) => responder(url, init)));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+describe('Modo api · sessão e entrar', () => {
+  it('sem sessão, qualquer tela interna vai para /entrar e nenhum dado de exemplo aparece', async () => {
+    rotas = respostasPadrao({ logado: false });
+    const { API, dados } = await carregar({ rota: '/carteira' });
+    expect(API).toBe(true);
+    expect(window.location.pathname).toBe('/entrar');
+    expect(dados.POSTS).toHaveLength(0); // sem sessão o feed nem é pedido
+    expect(dados.PESSOAS.biaramos).toBeUndefined();
+    expect(dados.EU.nome).toBe('');
+    expect(dados.NOTIFICACOES).toHaveLength(0);
+  });
+
+  it('entrar manda e-mail e senha para POST /api/auth/entrar e recarrega no feed', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/entrar'] = [200, EU_API];
+    const { servidor } = await abrirTela('/entrar');
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'anadev@exemplo.com' } });
+    fireEvent.change(screen.getByLabelText(/^senha/i), { target: { value: 'senha-forte-123' } });
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
+    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
+    expect(chamadas.find((c) => c.chave === 'POST /api/auth/entrar').corpo).toEqual({ email: 'anadev@exemplo.com', senha: 'senha-forte-123' });
+  });
+
+  it('senha errada mostra a mensagem do servidor e não sai da tela', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/entrar'] = [401, { erro: 'E-mail ou senha incorretos.' }];
+    const { servidor } = await abrirTela('/entrar');
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'anadev@exemplo.com' } });
+    fireEvent.change(screen.getByLabelText(/^senha/i), { target: { value: 'senha-errada-1' } });
+    fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
+    expect(await screen.findByText('E-mail ou senha incorretos.', {}, ESPERA)).toBeTruthy();
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+  });
+});
+
+describe('Modo api · feed, curtir e postar', () => {
+  it('o feed é o de GET /api/posts: autores, redes e números do servidor', async () => {
+    const { dados } = await carregar();
+    expect(dados.POSTS.map((p) => p.id)).toEqual(['8', '7']);
+    const p7 = dados.POSTS.find((p) => p.id === '7');
+    expect(p7).toMatchObject({ autor: 'brunoqa', plataforma: 'devto', titulo: 'Testes que não quebram', curtidas: 4, comentarios: 1, url: 'dev.to/brunoqa/testes' });
+    expect(dados.POSTS.find((p) => p.id === '8').plataforma).toBe('tabnews');
+    expect(dados.pessoa('brunoqa')).toMatchObject({ nome: 'Bruno QA', iniciais: 'BQ' });
+    expect(dados.pessoa('anadev').eu).toBe(true);
+    expect(dados.EU).toMatchObject({ usuario: 'anadev', nome: 'Ana Dev', saldo: 9, semana: 9, hoje: 3 });
+    expect(dados.EU.limites).toMatchObject({ engajador: 2, criador: 1, posts: 1 });
+  });
+
+  it('a tela do feed lista os posts do servidor', async () => {
+    await abrirTela('/feed');
+    expect((await screen.findAllByText('Testes que não quebram', {}, ESPERA)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Como cortei 40% do tempo de build/)).toBeNull();
+  });
+
+  it('curtir vai a POST /api/posts/:id/curtida e devolve a contagem e os pontos do servidor', async () => {
+    rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
+    rotas['DELETE /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 4, curtiu: false } }];
+    const { servidor } = await carregar();
+    expect(await servidor.curtir('7', true)).toEqual({ curtidas: 5, pontos: { pts: 2, motivo: undefined } });
+    expect(await servidor.curtir('7', false)).toEqual({ curtidas: 4, pontos: { pts: 0, motivo: undefined } });
+    expect(chamadas.map((c) => c.chave)).toContain('DELETE /api/posts/7/curtida');
+  });
+
+  it('curtir de novo um post que já pontuou traz o motivo do servidor', async () => {
+    rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 0, criador: 0, motivo: 'ja_pontuou' } }];
+    const { servidor } = await carregar();
+    expect((await servidor.curtir('7', true)).pontos).toEqual({ pts: 0, motivo: 'ja_pontuou' });
+  });
+
+  it('postar: link repetido (409) mostra a mensagem do servidor e mantém o que foi digitado', async () => {
+    rotas['POST /api/posts'] = [409, { erro: 'Este link já foi divulgado no EngajaDev.', campo: 'url' }];
+    await abrirTela('/postar');
+    fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'dev.to/brunoqa/testes' } });
+    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Meu post repetido' } });
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    expect(await screen.findByText('Este link já foi divulgado no EngajaDev.', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByDisplayValue('Meu post repetido')).toBeTruthy();
+    // o link vai com https:// (o backend exige o esquema)
+    expect(chamadas.find((c) => c.chave === 'POST /api/posts').corpo).toMatchObject({ url: 'https://dev.to/brunoqa/testes', titulo: 'Meu post repetido' });
+  });
+
+  it('postar com sucesso põe o post no feed', async () => {
+    const novo = { ...POST_7, id: 9, titulo: 'Post novo', autor: autor(1, 'Ana Dev', 'anadev'), criadoEm: Date.now() };
+    rotas['POST /api/posts'] = [201, { post: novo, pontos: { criador: 0 } }];
+    const { servidor, dados } = await carregar();
+    await servidor.postar({ url: 'https://dev.to/anadev/novo', titulo: 'Post novo', descricao: '' });
+    expect(dados.POSTS[0]).toMatchObject({ id: '9', autor: 'anadev', titulo: 'Post novo' });
+  });
+});
+
+describe('Modo api · regras', () => {
+  it('as regras vêm de GET /api/regras e os tetos do dia saem delas', async () => {
+    const { dados } = await carregar();
+    expect(chamadas.map((c) => c.chave)).toContain('GET /api/regras');
+    expect(dados.REGRAS.pontos).toMatchObject({ curtir: 2, comentar: 5 });
+    expect(dados.REGRAS.limites.postsPorDia).toBe(3);
+    expect(dados.EU.limites).toMatchObject({ engajadorMax: 40, criadorMax: 80, postsMax: 3 });
+    expect(dados.tabelaRegras().find((l) => l.acao === 'comentar').pts).toBe(5);
+  });
+
+  it('Como ganhar pontos mostra os valores do servidor', async () => {
+    await abrirTela('/carteira');
+    const como = (await screen.findAllByRole('heading', { name: 'Como ganhar pontos' }, ESPERA))[0].closest('section');
+    const linha = within(como).getByText('Comentar um post').closest('li');
+    expect(within(linha).getByText('+5')).toBeTruthy();
+    expect(within(within(como).getByText('Curtir um post').closest('li')).getByText('+2')).toBeTruthy();
+  });
+});

@@ -2,8 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { DA_ROTA } from './src/rotas-telas.js';
 
-// Site de demonstração das telas escolhidas: tudo com dados de exemplo locais, sem backend.
+// Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
+// as telas conversam com o backend em /api, que o servidor do Vite repassa para ENGAJADEV_API.
 const porta = Number(process.env.SITE_PORT) || 5410;
+const backend = process.env.ENGAJADEV_API || 'http://localhost:4400';
+const proxy = { '/api': { target: backend, changeOrigin: false } };
 
 // Cada tela é um arquivo próprio (code splitting). No build, o index.html ganha um script curto que pede o arquivo
 // da tela do endereço atual (e os que ela importa) junto com o JS de entrada, em vez de esperar a entrada rodar.
@@ -30,8 +33,8 @@ function pedirTelaAtual() {
 
 export default defineConfig({
   plugins: [react(), pedirTelaAtual()],
-  server: { port: porta, strictPort: true },
-  preview: { port: porta, strictPort: true },
+  server: { port: porta, strictPort: true, proxy },
+  preview: { port: porta, strictPort: true, proxy },
   test: {
     environment: 'jsdom',
     css: false,

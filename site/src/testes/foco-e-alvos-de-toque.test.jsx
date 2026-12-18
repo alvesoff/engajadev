@@ -66,7 +66,7 @@ describe('Postar: o foco vai ao título quando a tela troca', () => {
   it('depois de publicar o foco vai a "Seu post está no feed", e "Postar outro" volta a "Cole o link do seu post"', async () => {
     abrir('/postar');
     fireEvent.click(await colarLink());
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await esperarFocoNoTitulo('titulo-postar', 'Seu post está no feed');
     const outro = screen.getByRole('button', { name: /postar outro/i });
     outro.focus();
