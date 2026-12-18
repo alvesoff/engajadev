@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar } from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
@@ -12,8 +12,8 @@ import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } f
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 
-const REGRA_MARCA = 'Marca A só na Login; Marca B (Pulso V1) no cabeçalho do app (e no Cadastro).';
-const REGRA_ASSINATURA = 'O pulso da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha.';
+const REGRA_MARCA = 'Uma marca só, a logo aprovada (Batimento duas cores): no cabeçalho do app, no Login e no Cadastro. No fundo claro, linha azul e seta ciano; no azul, linha clara e seta ciano claro.';
+const REGRA_ASSINATURA = 'O batimento da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha.';
 
 const CORES = [
   ['Marca', [
@@ -21,13 +21,13 @@ const CORES = [
     ['--azul-600', 'Botão primário ao passar o mouse'],
     ['--azul-950', 'Texto principal e botão secundário'],
     ['--azul-900', 'Botão secundário ao passar o mouse'],
-    ['--azul-300', '"Dev" e detalhes sobre o azul (Marca B)'],
-    ['--azul-200', 'Quadrado do ícone Pulso V1'],
+    ['--azul-300', 'Detalhes sobre o azul (passo atual do Cadastro)'],
     ['--azul-150', 'Borda de selo e aviso informativo'],
     ['--azul-100', 'Item ativo do menu, linha "Você", texto sobre azul'],
     ['--azul-50', 'Fundo da página'],
+    ['--ciano-300', '"Dev" e a seta da marca sobre o azul'],
     ['--ciano-400', 'Detalhes sobre azul (progresso no azul)'],
-    ['--ciano-700', 'Início das barras de progresso'],
+    ['--ciano-700', '"Dev" e a seta da marca no fundo claro; início das barras de progresso'],
     ['--branco', 'Superfícies: card, campo, menu'],
   ]],
   ['Texto e linhas', [
@@ -174,7 +174,7 @@ const MODELOS = [
   { id: 'entrada', nome: 'a) Entrada', comp: '<PaginaEntrada>', uso: 'Login e Cadastro', esquema: ['painel', 'cartao', 'texto'] },
   { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Feed, Placar, Prêmios, Carteira, Admin', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
-  { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
+  { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Passou a usar <PaginaEntrada>; arranjo igual (marca à esquerda, cartão no meio, texto à direita).'],
@@ -191,11 +191,12 @@ const TELAS_MODELO = [
   ['Notificações', 'Conteúdo único, estreito', 'Coluna de 720 px; "Voltar" padrão acima do título, sem sublinhado (antes sublinhado); "Marcar todas como lidas" alinhada ao topo do título, como a ação de todas as telas.'],
   ['/padrao', 'Conteúdo único', 'Título, índice e seções numa coluna só.'],
   ['Página não encontrada', 'Conteúdo único, estreito', 'Coluna de 720 px no centro (antes na largura toda).'],
+  ['Termos de uso e Política de privacidade', 'Conteúdo único, estreito', 'Telas públicas (abrem sem conta): topo só com a marca, coluna de 720 px, um card com as seções do documento.'],
 ];
 const AJUSTES = [
-  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada variante sobre o seu fundo e com rótulo (Marca B de fundo claro sobre o claro; Marca B e Marca A de fundo azul sobre o azul).'],
-  ['Login', 'Usa a Marca A (Engaja branco + Dev. azul suave, sem brilho, sem estrelas); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
-  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. Marca Pulso V1 no lugar do "E". Barra de passos sempre compacta ("Passo N de 3").'],
+  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
+  ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
+  ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. A mesma marca do Login (Batimento), uma marca só no produto. Barra de passos sempre compacta ("Passo N de 3").'],
   ['Feed', 'Lista densa (decisão 1): uma folha só com divisórias, agrupada por dia; ações quietas à direita com contadores de largura fixa (coração e balão na mesma coluna). "Postar link" é o primário do topo só a partir de 1080 (abaixo, a barra de baixo tem Postar). Vazio: um só "Postar link", sem a lateral e sem a contagem de posts no subtítulo; erro: o subtítulo não repete a mensagem.'],
   ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Conferir o post/Publicar = primário. As redes aceitas ficam só na ajuda do campo; o +10 só no card Você ganha e no Publicar; o limite só no card Limite de hoje. No limite ou na espera, a prévia vazia diz quando dá para colar de novo.'],
@@ -259,23 +260,19 @@ export default function Padrao() {
           ))}
         </ol>
       </nav>
-<Secao id="ds-marca" titulo="0 · Marca" apoio="Duas versões, um componente cada. Marca A = 3b Gigante sem brilho, V1 azul suave. Marca B = Pulso V1.">
+<Secao id="ds-marca" titulo="0 · Marca" apoio="Uma marca só: Batimento duas cores, a logo aprovada. Duas versões de cor, uma para cada fundo.">
         <div className="ds-grade ds-marca">
-          <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Marca A · fundo azul · só na Login (desktop)</span>
-            <MarcaA />
-            <span className="rotulo rotulo--claro">Marca A · fundo azul · celular: menor e centralizada</span>
-            <MarcaA compacta />
-          </div>
           <div className="card pilha">
-            <span className="rotulo rotulo--neutro">Marca B · fundo claro · cabeçalho do app</span>
+            <span className="rotulo rotulo--neutro">Fundo claro · cabeçalho do app</span>
             <Marca para="/padrao" />
           </div>
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Marca B · fundo azul · sobre o degradê</span>
-            <Marca clara para="/padrao" />
-            <span className="rotulo rotulo--claro">Marca B · gigante · fundo azul (painel do Cadastro)</span>
+            <span className="rotulo rotulo--claro">Fundo azul · gigante · painel do Login e do Cadastro (desktop)</span>
             <MarcaGigante />
+            <span className="rotulo rotulo--claro">Fundo azul · celular: menor e centralizada</span>
+            <MarcaGigante compacta />
+            <span className="rotulo rotulo--claro">Fundo azul · tamanho do cabeçalho</span>
+            <Marca clara para="/padrao" />
           </div>
         </div>
         <div className="ds-grade ds-marca">
