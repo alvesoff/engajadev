@@ -293,7 +293,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ic--premio { width: var(--ic-premio); height: var(--ic-premio); }
 /* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
 .card-premio__pe { margin-top: auto; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); display: grid; gap: var(--e-3); }
-.card-premio__pe .btn { width: 100%; }
+.card-premio__pe .btn { width: 100%; min-height: var(--altura-secundario); } /* Resgatar primário e Faltam secundário com a mesma altura: o rodapé alinha na fileira */
 .resumo-resgate { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); }
 .resumo-resgate div { display: flex; justify-content: space-between; gap: var(--e-3); }
 .resumo-resgate dd { margin: 0; }

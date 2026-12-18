@@ -187,7 +187,7 @@ describe('Vistoria do lote', () => {
     cleanup();
     const det = abrir('/feed/p/build-monorepo');
     const barra = det.container.ownerDocument.querySelector('.comentar-barra__campo');
-    expect(barra.getAttribute('placeholder')).toBe('Comente e ganhe +3 pts'); // auditoria D1: a gaveta diz quanto vale comentar
+    expect(barra.getAttribute('placeholder')).toBe('Comentário: +3 pts'); // auditoria D1: a gaveta diz quanto vale comentar
     expect(barra.getAttribute('placeholder').length).toBeLessThanOrEqual(24);
     const audit = await ler('../../scripts/auditar-estouro.mjs');
     expect(audit).toMatch(/placeholder maior que o campo/);
