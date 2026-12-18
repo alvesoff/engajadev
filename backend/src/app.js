@@ -44,12 +44,13 @@ function protegerApi(req, res, next) {
  * @param {boolean|string|number} [opcoes.trustProxy] valor do "trust proxy" do Express
  * @param {object} [opcoes.regras] regras que valem por cima do padrão (usado nos testes)
  * @param {string} [opcoes.arquivoRegras] caminho do config/regras.json
- * @param {string[]} [opcoes.admins] e-mails de quem administra (pode mudar as regras)
  */
-export function criarApp({ db, agora = () => Date.now(), limites, trustProxy = false, regras, arquivoRegras, admins = [] } = {}) {
-  const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+export function criarApp({ db, agora = () => Date.now(), limites, trustProxy = false, regras, arquivoRegras } = {}) {
   const ctx = { db, agora, regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
-  ctx.ehAdmin = (u) => Boolean(u && listaAdmins.includes(String(u.email).toLowerCase()));
+  // Admin é a marca na conta (coluna admin), dada por quem cuida do servidor com npm run admin.
+  // Não vem do e-mail: o cadastro não confirma e-mail, então quem se cadastrasse primeiro com o
+  // e-mail de um admin viraria admin.
+  ctx.ehAdmin = (u) => Boolean(u && u.admin === 1);
   ctx.antesDeEngajar = (usuario) => conferirCooldown(ctx, usuario.id);
   ctx.antesDePostar = (usuario) => conferirLimitePosts(ctx, usuario.id);
 

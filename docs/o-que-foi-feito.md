@@ -16,7 +16,8 @@ cd backend
 npm install
 npm test                                  # 159 testes automáticos
 DB_PATH=./data/exemplo.db npm run semear  # opcional: dados de exemplo
-DB_PATH=./data/exemplo.db ADMIN_EMAILS=anadev@exemplo.com npm start
+DB_PATH=./data/exemplo.db npm run admin -- anadev@exemplo.com  # opcional: dá admin a uma conta de exemplo
+DB_PATH=./data/exemplo.db npm start
 
 # frontend (telas) em http://localhost:5400
 cd frontend
@@ -24,7 +25,7 @@ npm install
 npm run dev
 ```
 
-As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anadev@exemplo.com` entra como admin.
+As contas de exemplo usam a senha `senha-forte-123`. Com o `npm run admin` acima, `anadev@exemplo.com` entra como admin.
 
 ## O que cada parte faz
 
@@ -100,7 +101,7 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 
 - Todas as regras ficam no arquivo `backend/config/regras.json`: pontos por ação, limites por dia, espera entre ações, tamanho mínimo do comentário, posts por dia, limiar do Top Geral, dia e hora da virada da semana e fuso horário.
 - Mudou o arquivo, vale **na próxima ação**, sem reiniciar e sem mexer no código.
-- Quem está em `ADMIN_EMAILS` também muda tudo pela **tela de admin** (`/admin/regras`), que grava no banco e vale por cima do arquivo. "Restaurar" volta ao valor do arquivo.
+- Quem administra também muda tudo pela **tela de admin** (`/admin/regras`), que grava no banco e vale por cima do arquivo. "Restaurar" volta ao valor do arquivo.
 - Valor fora da faixa (ex.: pontos negativos) é recusado com mensagem clara, e nada é salvo.
 - A página **Como pontuar** mostra as regras em vigor, lidas do backend, então está sempre certa.
 
@@ -168,7 +169,7 @@ Entrar/criar conta, feed, divulgar post, post (curtir e comentar), rankings, car
 - **Duas janelas de ranking (Semana e Geral).** A visão fala em "três janelas", mas só nomeia duas. Ficamos com as duas nomeadas, para não inventar regra. Um "Top do Mês" é fácil de acrescentar depois, porque o ranking é só uma soma sobre um período.
 - **Semana virando na segunda 00:00 de Brasília.** É o padrão mais comum. Dia, hora e fuso mudam no arquivo de regras.
 - **Valores iniciais** (1 por curtida, 3 por comentário, 30/60 por dia, 10 segundos, 5 posts por dia, 10 contas novas por IP por hora, 10 denúncias por pessoa por dia, 10 pontos no Top Geral) foram escolhidos para começar. Todos mudam no arquivo ou na tela de admin.
-- **Quem é admin** é definido pela variável `ADMIN_EMAILS` do backend. É o jeito mais simples, sem precisar de uma tela de permissões agora.
+- **Quem é admin** fica marcado na própria conta, no banco, e é dado por quem cuida do servidor com `npm run admin -- <e-mail>`. Antes vinha do e-mail em `ADMIN_EMAILS`, mas o cadastro não confirma e-mail, então quem se cadastrasse primeiro com aquele e-mail virava admin.
 - **Limite diário acabou:** a curtida ou o comentário continua valendo no post, só não pontua. Se quem engajou já bateu o limite, o autor também não ganha. Isso evita usar contas "cheias" só para inflar o post de alguém.
 - **Stack:** Node.js + Express + SQLite nativo do Node no backend, React + Vite nas telas. A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Escolhemos o que roda sem instalar nada além do Node e é fácil para quem está começando. Trocar SQLite por PostgreSQL depois é simples, porque as consultas são SQL comum.
 - **Prêmios (2ª fase):**
