@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { analisarLink } from './redes.js';
 
 const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -149,6 +150,22 @@ function migrar(db) {
   if (!posts.has('removido_por')) db.exec('ALTER TABLE posts ADD COLUMN removido_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL');
   if (!posts.has('editado_em')) db.exec('ALTER TABLE posts ADD COLUMN editado_em INTEGER');
   if (!posts.has('removido_motivo')) db.exec("ALTER TABLE posts ADD COLUMN removido_motivo TEXT CHECK (removido_motivo IN ('autor', 'moderacao'))");
+  normalizarLinksAntigos(db);
+}
+
+/**
+ * Posts gravados antes da normalização do link (com www, barra no fim, ?utm...) passam para a
+ * forma nova, para o mesmo link não entrar de novo. Se dois posts antigos já são o mesmo link,
+ * o mais novo fica como está (os dois continuam no ar; nenhum é apagado).
+ */
+function normalizarLinksAntigos(db) {
+  const posts = db.prepare('SELECT id, url FROM posts ORDER BY id').all();
+  const existe = db.prepare('SELECT 1 FROM posts WHERE url = ? AND id <> ?');
+  const atualizar = db.prepare('UPDATE posts SET url = ? WHERE id = ?');
+  for (const { id, url } of posts) {
+    const nova = analisarLink(url)?.url;
+    if (nova && nova !== url && !existe.get(nova, id)) atualizar.run(nova, id);
+  }
 }
 
 /** Roda fn dentro de uma transação: ou grava tudo, ou nada. */

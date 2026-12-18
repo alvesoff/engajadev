@@ -195,7 +195,7 @@ export function rotasPosts(ctx) {
   r.put('/:id', exigirLogin, (req, res) => {
     const post = buscarPost(ctx, req.params.id, req.usuario.id);
     if (post.usuario_id !== req.usuario.id) throw erro(403, 'Só quem publicou pode editar este post.');
-    if (req.body?.url !== undefined && texto(req.body.url) !== post.url) {
+    if (req.body?.url !== undefined && texto(req.body.url) !== post.url && analisarLink(req.body.url)?.url !== post.url) {
       throw erro(400, 'O link do post não pode ser trocado. Para divulgar outro link, publique um post novo.', { campo: 'url' });
     }
     const { titulo, descricao } = validarTextos(req.body);
