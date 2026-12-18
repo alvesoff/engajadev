@@ -2,7 +2,7 @@
 import { useEffect, useRef, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { PLATAFORMAS, REGRAS, tabelaRegras, fraseTetos, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
    A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
@@ -439,8 +439,9 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
 
 // Estado do envio de um formulário (useEnvio): conexão lenta (aviso, sem cor de erro) ou falha (erro que diz que nada se perdeu).
 // O botão do formulário mostra "Tentar de novo" na falha; aqui fica só a frase.
+// recusado (modo api) = o servidor respondeu e recusou (link repetido, limite do dia): mostra a mensagem dele.
 export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ainda enviando; não precisa tocar de novo.' }) {
-  if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
+  if (envio.falhou) return <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : falha}</Alerta>;
   if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
   return null;
 }
@@ -579,8 +580,8 @@ export function Modal({ titulo, onFechar, children }) {
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
 /* ---------- Como ganhar pontos (Carteira e lateral do Placar) ---------- */
-const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', postar: 'icone-quadro--ciano', bonus: 'icone-quadro--ciano' };
-const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
+// O que a pessoa faz (curtir, comentar) e o que os posts dela recebem (ciano), como no extrato da Carteira.
+const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', curtidaRecebida: 'icone-quadro--ciano', comentarioRecebido: 'icone-quadro--ciano', publicar: 'icone-quadro--ciano' };
 
 // id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
 export function ComoGanhar({ children, classe = '' }) {
@@ -596,9 +597,9 @@ export function ComoGanhar({ children, classe = '' }) {
         Como ganhar pontos
       </h2>
       <ul className="lista-div lista-regras">
-        {REGRAS_PONTOS.map((r) => (
+        {tabelaRegras().map((r) => (
           <li key={r.nome}>
-            <span className={`icone-quadro ${r.quadro}`.trim()}>
+            <span className={`icone-quadro ${QUADRO_REGRA[r.acao]}`.trim()}>
               <Icone nome={r.icone} />
             </span>
             <span className="pilha pilha--junta cresce">
@@ -609,6 +610,7 @@ export function ComoGanhar({ children, classe = '' }) {
           </li>
         ))}
       </ul>
+      <p className="legenda">{fraseTetos()}</p>
       {children}
       <Link to="/feed" className="btn btn--texto">
         Ganhar pontos no feed <Icone nome="direita" />

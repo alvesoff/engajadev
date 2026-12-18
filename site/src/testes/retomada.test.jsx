@@ -86,7 +86,7 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     fireEvent.change(screen.getByLabelText('Curtir um post'), { target: { value: '2' } });
     expect(status.textContent).toBe('1 mudança para revisar');
     expect(aplicar.disabled).toBe(false);
-    fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '99' } });
+    fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '0' } }); // menos que curtir (2): erro
     expect(status.textContent).toBe('Um valor tem erro: corrija para aplicar');
     expect(aplicar.disabled).toBe(true);
     fireEvent.click(within(barraEl).getByRole('button', { name: 'Desfazer' }));
@@ -95,7 +95,7 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
 });
 
 describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
-  it('o campo e o botão da gaveta mostram o +3 do comentário; a página inteira segue com "+3 pts por comentário"', async () => {
+  it('o campo e o botão da gaveta mostram o +3 do comentário; a página inteira diz "+3 pts com 20+ caracteres"', async () => {
     abrir('/feed/p/build-monorepo');
     const gaveta = await screen.findByRole('dialog', {}, ESPERA);
     expect(gaveta.querySelector('.comentar-barra__campo').getAttribute('placeholder')).toBe('Comentário: +3 pts');
@@ -103,7 +103,7 @@ describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
     expect(botao.querySelector('.comentar-barra__pts').textContent).toBe('+3');
     cleanup();
     abrir('/p/build-monorepo');
-    expect(await screen.findByText('+3 pts por comentário', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText('+3 pts com 20+ caracteres', {}, ESPERA)).toBeTruthy();
   });
 });
 
@@ -150,7 +150,7 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
     const card = titulo.closest('section');
     expect(card.classList.contains('oculto-ate-desktop')).toBe(true);
-    for (const acao of [/curtir um post/i, /comentar um post/i, /postar um link/i]) expect(within(card).getByText(acao)).toBeTruthy();
+    for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(card).getByText(acao)).toBeTruthy();
     const links = screen.getAllByRole('link', { name: /como ganhar pontos/i });
     for (const l of links) {
       expect(l.getAttribute('href')).toBe('/carteira#como-ganhar');

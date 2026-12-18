@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura, ComoGanhar } from '../componentes/ui.jsx';
-import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
+import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
 function quem(u) {
@@ -19,8 +20,11 @@ const ordemBase = (tipo) => (tipo === 'geral' ? RANKING_GERAL : RANKING.semana[t
 const ordemDe = (tipo) => (EXEMPLO_LIDER ? ['eu', ...ordemBase(tipo).filter((u) => u !== 'eu')] : ordemBase(tipo));
 const pontosDe = (tipo, u) => (EXEMPLO_LIDER && u === 'eu' ? pontosBase(tipo, ordemDe(tipo)[1]) + 40 : pontosBase(tipo, u));
 
+// Variação e curtidas/comentários da semana são do modo exemplo: o backend não manda esses números, e no modo api
+// essas partes não aparecem (nada de "=" ou "0 curtidas" inventados).
 // Selo de variação com largura fixa (igual ao Penpot): "▲ 2", "▼ 1" e "=" ocupam o mesmo espaço e os avatares ficam alinhados.
 function Variacao({ v }) {
+  if (v === undefined) return null;
   if (v > 0)
     return (
       <span className="selo selo--pts selo--variacao">
@@ -57,12 +61,12 @@ function useContagem() {
 
 function LinhaRanking({ u, pos, tipo }) {
   const p = quem(u);
-  const [curt, com] = ACOES_SEMANA[u];
+  const acoes = ACOES_SEMANA[u];
   const geral = tipo === 'geral';
   const conteudo = (
     <>
       <span className="mono texto-2 linha-ranking__pos">{String(pos).padStart(2, '0')}</span>
-      {!geral && (
+      {!geral && VARIACAO[u] !== undefined && (
         <span className="oculto-celular">
           <Variacao v={VARIACAO[u]} />
         </span>
@@ -73,16 +77,18 @@ function LinhaRanking({ u, pos, tipo }) {
           {p.nome}
         </span>
         {geral ? (
-          <span className="legenda linha-ranking__legenda-geral">{plural(p.posts, 'post', 'posts')}</span>
+          p.posts !== undefined && <span className="legenda linha-ranking__legenda-geral">{plural(p.posts, 'post', 'posts')}</span>
         ) : (
-          <>
-            <span className="legenda oculto-celular">
-              {plural(curt, 'curtida', 'curtidas')} · {plural(com, 'comentário', 'comentários')}
-            </span>
-            <span className="legenda so-celular">
-              {plural(curt, 'curt.', 'curt.')} · {plural(com, 'coment.', 'coment.')}
-            </span>
-          </>
+          acoes && (
+            <>
+              <span className="legenda oculto-celular">
+                {plural(acoes[0], 'curtida', 'curtidas')} · {plural(acoes[1], 'comentário', 'comentários')}
+              </span>
+              <span className="legenda so-celular">
+                {plural(acoes[0], 'curt.', 'curt.')} · {plural(acoes[1], 'coment.', 'coment.')}
+              </span>
+            </>
+          )
         )}
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
@@ -90,7 +96,7 @@ function LinhaRanking({ u, pos, tipo }) {
           <span className="subtitulo">{formatar(pontosDe(tipo, u))}</span>
           <span className="rotulo rotulo--neutro oculto-celular"> pts</span>
         </span>
-        {!geral && (
+        {!geral && VARIACAO[u] !== undefined && (
           <span className="so-celular">
             <Variacao v={VARIACAO[u]} />
           </span>
@@ -154,7 +160,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
         <span className="numero">{posEu + 1}º</span>
         <div className="pilha pilha--junta">
           <span className="subtitulo">{comPts(pontosDe(tipo, 'eu'))}</span>
-          {tipo !== 'geral' && (
+          {tipo !== 'geral' && VARIACAO.eu !== undefined && (
             <span className="linha linha--p">
               <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
             </span>
@@ -183,7 +189,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
 }
 
 export default function Rankings() {
-  const { fase, tentar } = useEstadoTela();
+  const { fase: faseTela, tentar } = useEstadoTela(450, () => servidor.carregarPlacar());
   const [periodo, setPeriodo] = useState('semana');
   const [tipoSemana, setTipo] = useState('engajador');
   const { h, m, s } = useContagem();
@@ -196,10 +202,14 @@ export default function Rankings() {
   const resto = ordem.slice(3);
   const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
   const posicao = { tipo, posEu, frase, ordem };
+  // modo api: placar sem ninguém é o estado vazio; fora do placar (Top geral só a partir do limiar, ou sem ponto na
+  // semana), "Sua posição" não aparece
+  const fase = faseTela === 'pronto' && ordem.length === 0 ? 'vazio' : faseTela;
+  const naLista = posEu >= 0;
 
   return (
     <PaginaLista titulo="Placar"
-        apoio={geral ? 'Quem mais pontuou desde o início.' : `Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} esta semana.`}
+        apoio={geral ? `Quem mais pontuou desde o início (a partir de ${comPts(REGRAS.ranking.limiarTopGeral)}).` : `Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} esta semana.`}
         acoes={
           <Segmentado
             rotulo="Período"
@@ -212,7 +222,7 @@ export default function Rankings() {
           />
         } rotuloLateral="Sua posição" lateral={<>
           {/* "Sua posição" só com o placar carregado: no vazio ninguém pontuou, no erro e no carregando não há posição para mostrar */}
-          {fase === 'pronto' && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" {...posicao} />}
+          {fase === 'pronto' && naLista && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" {...posicao} />}
           {/* no celular a contagem fica no selo do pódio; sem pódio (vazio, erro, carregando), o card aparece abaixo do principal */}
           <section className={`card pilha ${fase === 'pronto' ? 'oculto-ate-desktop' : ''}`.trim()} aria-labelledby="zera">
             <h2 className="rotulo" id="zera">
@@ -276,7 +286,7 @@ export default function Rankings() {
                   <Assinatura classe="podio-card__assinatura" />
                 </div>
                 <ol className="podio">
-                  {[1, 0, 2].map((i) => {
+                  {[1, 0, 2].filter((i) => podio[i]).map((i) => {
                     const p = quem(podio[i]);
                     return (
                       <li key={podio[i]} className={`podio__lugar podio__lugar--${i + 1}`}>
@@ -299,15 +309,16 @@ export default function Rankings() {
                 </ol>
               </section>
 
-              <SuaPosicao id="sua-posicao-celular" classe="so-ate-largo" {...posicao} />
+              {naLista && <SuaPosicao id="sua-posicao-celular" classe="so-ate-largo" {...posicao} />}
 
+              {resto.length > 0 && (
               <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
                   <h2 className="rotulo" id="lista-completa">
                     Do 4º ao {ordem.length}º · {geral ? 'Top geral' : tipo}
                   </h2>
                   <span className="rotulo rotulo--neutro">
-                    1.284 devs<span className="oculto-celular"> pontuaram</span>
+                    {formatar(RANKING.pontuaram ?? ordem.length)} devs<span className="oculto-celular"> pontuaram</span>
                   </span>
                 </div>
                 <ol className="lista-ranking">
@@ -316,6 +327,7 @@ export default function Rankings() {
                   ))}
                 </ol>
               </section>
+              )}
             </>
           )}
         
