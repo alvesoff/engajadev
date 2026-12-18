@@ -42,3 +42,22 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run tokens
+      - run: npm run sobras
+      - run: npm test
+      - run: npm run build
+      - run: npm run orcamento
