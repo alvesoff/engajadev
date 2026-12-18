@@ -1,4 +1,4 @@
-// Arranjo das telas de entrada (Login e Cadastro): painel azul da marca à esquerda, card no meio, texto à direita.
+// Arranjo das telas de entrada (Login e Cadastro): formulário centrado e vitrine azul da marca à direita.
 import { Link } from 'react-router-dom';
 import { MarcaGigante, Avatar } from './ui.jsx';
 import { EU, formatar, formatarCurto, placarDaSemana } from '../dados.js';
@@ -31,31 +31,31 @@ export function PlacarMini() {
   );
 }
 
-// Uma marca só: a mesma logo (Batimento, versão de fundo escuro) no Login e no Cadastro.
+// Arranjo no estilo das telas de entrada do ProLineVoice: página branca, topo enxuto (marca à esquerda, troca de tela
+// à direita), formulário à esquerda e, a partir de 1080, a vitrine marinho com o pulso do Batimento no pé.
+// A marca é a mesma (Batimento), na versão escura sobre o branco.
 export default function Entrada({ painel, topoDireita, lateral, children }) {
   return (
     <div className="entrada">
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <div className="entrada__azul" aria-hidden="true" />
       <header className="entrada__topo">
-        <div className="entrada__marca-celular">
-          <MarcaGigante compacta />
-        </div>
+        <MarcaGigante compacta />
         <div className="entrada__topo-direita">{topoDireita}</div>
       </header>
       <div className="entrada__grade">
-        <section className="entrada__painel" aria-label="Sobre o EngajaDev">
-          <div className="entrada__marca">
-            <MarcaGigante />
-          </div>
-          {painel}
-        </section>
         <main id="conteudo" className="entrada__centro" tabIndex={-1}>
           {children}
         </main>
-        <aside className="entrada__lateral">{lateral}</aside>
+        <section className="entrada__painel" aria-label="Sobre o EngajaDev">
+          {lateral}
+          {painel}
+          {/* o pulso: a linha do Batimento esticada no pé da vitrine (enfeite, o leitor de tela pula) */}
+          <svg className="entrada__pulso" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path pathLength="1" d="M0 64 H300 L318 64 L334 28 L352 84 L372 12 L390 64 H436 L452 46 L466 64 H600" />
+          </svg>
+        </section>
       </div>
       <footer className="entrada__rodape rotulo rotulo--neutro">
         Iniciativa independente · comunidade AceleraDev · <Link to="/termos">Termos</Link> · <Link to="/privacidade">Privacidade</Link>

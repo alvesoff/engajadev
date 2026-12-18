@@ -40,8 +40,9 @@ describe('Login', () => {
 
   it('todo número de lista (01, 02, 03) usa a coluna fixa que não parte', () => {
     const { container } = abrir('/entrar');
-    const numeros = [...container.querySelectorAll('.lista-numerada li > :first-child, .placar-mini__lista li > :first-child')];
-    expect(numeros.length).toBe(6);
+    // estilo ProLine: a vitrine azul ficou só com a chamada e o placar da semana (a lista de 3 passos saiu)
+    const numeros = [...container.querySelectorAll('.placar-mini__lista li > :first-child')];
+    expect(numeros.length).toBe(3);
     for (const n of numeros) expect(n.classList.contains('indice-lista')).toBe(true);
   });
 });

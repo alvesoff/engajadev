@@ -367,15 +367,12 @@ export default function Cadastro() {
         </div>
       }
       lateral={
-        <div className="pilha pilha--g">
-          <p className="frase-entrada">
-            Crie sua conta. <span className="destaque">Entre no placar.</span>
-          </p>
-          <p className="apoio">Divulgue seus posts de tecnologia, engaje nos posts dos colegas e ganhe pontos a cada interação.</p>
-        </div>
+        <p className="frase-entrada">
+          Crie sua conta. <span className="destaque">Entre no placar.</span>
+        </p>
       }
     >
-      <section className="card card--vidro form-entrada" aria-labelledby="titulo-cadastro">
+      <section className="form-entrada" aria-labelledby="titulo-cadastro">
         <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" compacta />
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-cadastro" tabIndex={-1}>

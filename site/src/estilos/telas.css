@@ -27,7 +27,7 @@
 .modelo-passos__formulario .acoes-form > :only-child { margin-left: auto; } /* só a ação principal (primeiro passo): fica à direita */
 
 /* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
-   Largura máxima 1312 e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
+   Tela toda (sem largura máxima) e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
    Colunas: principal + lateral de 360 a partir de 1080 (24 entre colunas no celular, 32 no desktop);
    entre cards de uma coluna, 24. No celular a lateral vem sempre depois do principal. */
 .modelo__principal, .modelo__lateral, .modelo-passos__previa, .modelo-passos__formulario { display: flex; flex-direction: column; gap: var(--e-6); min-width: 0; }
@@ -47,51 +47,47 @@
 .grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* --- Entrada (Login e Cadastro) --- */
-.entrada { position: relative; min-height: 100vh; display: flex; flex-direction: column; background: var(--fundo); overflow: hidden; }
-.entrada__azul { position: absolute; inset: 0 0 auto 0; height: calc(var(--topo) + var(--e-16) * 2); background: var(--degrade-marca); }
-.entrada__topo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-4); }
-.entrada__topo-direita { display: flex; align-items: center; gap: var(--e-3); }
-.entrada__topo-direita .apoio { color: var(--azul-100); }
-/* Login e Cadastro: no celular a marca fica menor e centralizada no topo (o "Criar conta" e o "Entrar" estão no card). */
-.entrada .entrada__topo { flex-direction: column; justify-content: center; padding-top: var(--e-6); padding-bottom: var(--e-6); }
-.entrada .entrada__marca-celular { display: flex; flex-direction: column; align-items: center; gap: var(--e-3); }
-.entrada .entrada__topo-direita { display: none; }
-.entrada__grade { position: relative; z-index: 1; display: grid; gap: var(--e-6); padding: 0 var(--e-4) var(--e-8); grid-template-columns: minmax(0, 1fr); flex: 1; }
+/* --- Entrada (Login e Cadastro), no estilo das telas de entrada do ProLineVoice ---
+   Página branca; topo enxuto com a marca escura à esquerda e a troca de tela à direita (a partir de 1280);
+   formulário sem card, alinhado à esquerda; a partir de 1080, a vitrine azul-escura com grade de linhas ocupa a
+   altura toda à direita, numa grade assimétrica (5 para 6). Rodapé fino com linha em cima. */
+.entrada { min-height: 100vh; display: flex; flex-direction: column; background: var(--fundo-entrada); }
+.entrada__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-4); }
+.entrada__topo-direita { display: none; align-items: center; gap: var(--e-3); }
+.entrada__topo .marca-gigante { color: var(--texto); }
+.entrada__topo .marca-gigante .marca__dev { color: var(--ciano-700); }
+.entrada__topo .marca-gigante .marca__linha { stroke: var(--azul-700); }
+.entrada__topo .marca-gigante .marca__seta { stroke: var(--ciano-700); }
+.entrada__grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-10); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-6) var(--e-4) var(--e-12); flex: 1; align-items: start; }
+.entrada__centro { display: flex; justify-content: center; }
 .entrada__painel { display: none; }
-.entrada__centro { order: 1; }
-.entrada__lateral { order: 2; container-type: inline-size; }
-.entrada__rodape { position: relative; z-index: 1; padding: var(--e-4); text-align: center; }
-.card--vidro { background: var(--vidro-card); backdrop-filter: blur(var(--e-4)); box-shadow: var(--sombra-flutuante); border-radius: var(--r-vidro); }
-.form-entrada { display: flex; flex-direction: column; gap: var(--e-6); width: 100%; max-width: var(--largura-form); margin: 0 auto; }
-.lista-numerada li { display: flex; gap: var(--e-4); align-items: baseline; padding: var(--e-4) 0; }
-.lista-numerada { border-top: var(--linha) solid var(--borda); border-bottom: var(--linha) solid var(--borda); }
+.entrada__pulso { display: none; }
+@keyframes pulso-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.entrada__rodape { padding: var(--e-4); border-top: var(--linha) solid var(--borda); text-align: center; }
+.form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: 100%; max-width: var(--largura-form); }
 .placar-mini__lista { display: flex; flex-direction: column; gap: var(--e-1); margin-top: var(--e-3); }
 .placar-mini__lista li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-botao); }
-@media (--bp-desktop) and (--bp-ate-largo) { /* 1080 a 1279: a coluna azul é estreita; menos respiro para o nome caber */
-  .placar-mini { padding: var(--e-4) var(--e-3); }
-  .placar-mini__lista li { gap: var(--e-1); padding-inline: var(--e-2); }
-  .placar-mini__lista .indice-lista { margin-right: var(--e-2); } /* número e avatar com os mesmos 12 px do 1280 */
-}
 @media (--bp-tablet) {
   .entrada__topo { padding: var(--e-6) var(--e-8); }
-  .entrada__grade { padding: 0 var(--e-8) var(--e-10); }
+  .entrada__grade { padding: var(--e-10) var(--e-8) var(--e-16); }
 }
-@media (--bp-largo) {
-  .entrada__azul { inset: 0 auto 0 0; width: 40%; height: auto; }
-  .entrada__marca-celular { visibility: hidden; }
-  .entrada .entrada__topo { flex-direction: row; justify-content: space-between; padding-top: var(--e-6); }
-  .entrada .entrada__marca-celular { display: none; }
-  .entrada .entrada__topo-direita { display: flex; margin-left: auto; }
-  .entrada__topo-direita .apoio { color: var(--texto-2); }
-  .entrada__grade { grid-template-columns: minmax(0, 1fr) var(--largura-form) minmax(0, 1fr); gap: var(--e-10); padding: 0 var(--e-10) var(--e-10); align-items: center; }
-  .entrada__painel { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e-10); align-self: stretch; padding-bottom: var(--e-6); }
-  .entrada__marca { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-4); }
-  .entrada__centro, .entrada__lateral { order: 0; }
-  .entrada__rodape { text-align: right; padding: var(--e-4) var(--e-10); }
-  .form-entrada { padding: var(--e-12); }
+@media (--bp-desktop) {
+  .entrada__topo { padding-inline: var(--e-10); }
+  .entrada__grade { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--e-16); padding-inline: var(--e-10); align-items: stretch; }
+  .entrada__centro { justify-content: flex-start; align-items: center; padding-left: var(--e-10); } /* formulário à esquerda, no meio da altura: composição de revista, não tudo centrado */
+  .entrada__painel { container-type: inline-size; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e-8); width: 100%; padding: var(--e-12) var(--e-10) calc(var(--pulso-altura) + var(--e-8)); border-radius: var(--r-vitrine); background: var(--degrade-marca); box-shadow: var(--sombra-vitrine); }
+  /* texto da chamada sobre o azul (o placar da semana é um card branco e mantém as cores dele) */
+  .entrada__painel > .pilha > .rotulo { color: var(--azul-300); }
+  .entrada__painel .frase-entrada { color: var(--branco); }
+  .entrada__painel .frase-entrada .destaque { color: inherit; } /* frase toda em branco: o ciano fica só no pulso */
+  .entrada__painel > .pilha > .apoio { color: var(--azul-100); }
+  /* o pulso: a linha do Batimento atravessa o pé da vitrine e se desenha uma vez quando a tela abre */
+  .entrada__pulso { display: block; position: absolute; left: 0; right: 0; bottom: var(--e-6); width: 100%; height: var(--pulso-altura); color: var(--ciano-300); }
+  .entrada__pulso path { fill: none; stroke: currentColor; stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
+  @media (prefers-reduced-motion: reduce) { .entrada__pulso path { animation: none; } }
+  .entrada__rodape { padding-inline: var(--e-10); }
 }
-@media (--bp-largo) { .entrada__grade { padding: 0 var(--e-16) var(--e-10); } }
+@media (--bp-largo) { .entrada__topo-direita { display: flex; } .entrada__topo-direita .apoio { color: var(--texto-2); } }
 
 /* Cadastro: trilha das etapas e barra de etapas */
 .cadastro-painel { align-items: flex-start; color: var(--azul-100); }
@@ -292,7 +288,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-desktop) { .busca-premio { max-width: var(--largura-lateral); } .busca-premio .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } }
 .grade-premios { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-largo) { .grade-premios { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (--bp-largo) { .grade-premios { grid-template-columns: repeat(auto-fill, minmax(var(--largura-card-premio), 1fr)); } } /* tela toda: cabem mais colunas em tela larga, sem card estreito que quebra o rodapé */
 .card-premio { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-2) var(--e-2) var(--e-5); }
 .card-premio > :not(.card-premio__imagem) { margin: 0 var(--e-3); }
 /* ícone do prêmio pequeno, no canto, na cor da categoria: sem a faixa em degradê no alto de todo card */
@@ -479,11 +475,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .grupo__titulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); color: var(--texto); margin-bottom: var(--e-3); }
 /* A área de texto cresce com o texto: nenhuma linha aparece cortada. */
 .campo__caixa textarea { field-sizing: content; }
-/* Entrada (Login e Cadastro): o cartão e o texto da direita começam na mesma linha, no topo da grade. */
-@media (--bp-largo) {
-  .entrada__grade { padding-top: var(--e-12); }
-  .entrada__centro, .entrada__lateral { align-self: start; }
-}
 /* Celular: no Cadastro e no Postar link, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo, à esquerda. */
 @media (--bp-celular) {
   .form-entrada .acoes-form, .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
@@ -502,9 +493,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-modelo__bloco--painel { background: var(--azul-700); border-color: var(--azul-700); }
 .ds-modelo__bloco--cabeca, .ds-modelo__bloco--voltar { min-height: var(--e-3); background: var(--azul-100); border-color: var(--azul-100); }
 .ds-modelo__bloco--voltar { width: 40%; }
-.ds-modelo__esquema--entrada { grid-template-columns: 2fr 3fr 2fr; }
-.ds-modelo__esquema--entrada .ds-modelo__bloco--cartao { margin: var(--e-3) 0; }
-.ds-modelo__esquema--entrada .ds-modelo__bloco--texto { margin: var(--e-6) 0; background: transparent; border-style: dashed; }
+.ds-modelo__esquema--entrada { grid-template-columns: 1fr 1fr; background: var(--branco); }
+.ds-modelo__esquema--entrada .ds-modelo__bloco--cartao { margin: var(--e-3) var(--e-6); border-style: dashed; }
+.ds-modelo__esquema--entrada .ds-modelo__bloco--painel { margin: var(--e-2); border-radius: var(--r-card); }
 .ds-modelo__esquema--lista { grid-template-columns: 2fr 1fr; grid-template-rows: auto 1fr; }
 .ds-modelo__esquema--lista .ds-modelo__bloco--cabeca, .ds-modelo__esquema--passos .ds-modelo__bloco--cabeca { grid-column: 1 / -1; }
 .ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
@@ -519,7 +510,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
    e a busca ocupa o resto, sem passar da largura da lateral */
 @media (--bp-largo) {
   .barra-premios .chips { flex: none; flex-wrap: nowrap; min-width: 0; }
-  .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: 0; }
+  .barra-premios { flex-wrap: wrap; }
+  .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: var(--largura-busca-premio); } /* sem espaço ao lado dos chips, a busca desce de linha em vez de virar só a lupa */
   .card-premio__travado { padding: 0 var(--e-2); }
   .card-premio__travado-pts { display: none; }
 }
@@ -540,8 +532,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-tablet) { .lista-ranking { margin-inline: calc(var(--e-3) * -1); } }
 /* Perfil: botões (Compartilhar, Editar perfil / Seguir) terminam na borda da capa e da lateral, não 40 px antes */
 @media (--bp-largo) { .perfil__cabeca { padding-right: 0; } }
-/* Login e Cadastro no desktop largo: botão do topo e rodapé na mesma borda do texto da direita e da marca (64 px) */
-@media (--bp-largo) { .entrada__topo, .entrada__rodape { padding-inline: var(--e-16); } }
 /* P7: de 768 a 1279 a lateral desce e os cards ficam 2 por linha, na mesma ordem;
    card sozinho na última linha ocupa a largura toda (flex que cresce: não depende de quantos cards estão visíveis) */
 @media (--bp-medio) and (--bp-ate-largo) {
