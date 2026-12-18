@@ -113,6 +113,12 @@
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
+/* Feed (auditoria F1): a linha inteira abre o post. O link do título estica até a borda da linha; curtir, comentar e abrir na rede ficam por cima. */
+.linha-post:has(.card-post__link) { position: relative; }
+.linha-post .subtitulo:has(> .card-post__link) { position: static; }
+.linha-post .card-post__link::after { inset: 0; height: auto; transform: none; }
+.linha-post .linha-post__acoes { position: relative; z-index: 1; }
+.linha-post:has(.card-post__link):hover .card-post__link { text-decoration: underline; }
 /* Feed: filtros e ordem na largura da coluna principal; no celular a ordem abre pelo botão de seta ao lado das redes */
 .barra-feed--lista { gap: var(--e-3); }
 .barra-feed__filtros { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
@@ -283,10 +289,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio__imagem--ciano { background: var(--fundo-premio-ciano); color: var(--ciano-700); }
 .card-premio__selo { align-self: flex-start; } /* escassez junto do preço */
 .card-premio__selo--vaga { visibility: hidden; }
+.progresso--vaga { visibility: hidden; } /* a barra reservada nos cards que já dá para resgatar */
 .ic--premio { width: var(--ic-premio); height: var(--ic-premio); }
 /* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
 .card-premio__pe { margin-top: auto; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); display: grid; gap: var(--e-3); }
-.card-premio__pe .btn { width: 100%; }
+.card-premio__pe .btn { width: 100%; min-height: var(--altura-secundario); } /* Resgatar primário e Faltam secundário com a mesma altura: o rodapé alinha na fileira */
 .resumo-resgate { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); }
 .resumo-resgate div { display: flex; justify-content: space-between; gap: var(--e-3); }
 .resumo-resgate dd { margin: 0; }
@@ -427,6 +434,15 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .admin-regras .modelo__lateral { order: 1; }
   .admin-regras .acoes-form { order: 2; }
 }
+/* Admin (auditoria A2): a barra de ações fica presa no pé da tela enquanto o formulário rola; no celular, acima da barra de baixo */
+.acoes-form--fixa { position: sticky; bottom: 0; z-index: 1; margin-inline: calc(var(--e-4) * -1); padding: var(--e-3) var(--e-4); padding-bottom: calc(var(--e-3) + var(--borda-segura)); background: var(--topo-fundo); backdrop-filter: blur(var(--e-2)); }
+.acoes-form__conta { margin-right: auto; }
+@media (--bp-ate-desktop) {
+  .acoes-form--fixa { bottom: calc(var(--barra-baixo) + var(--borda-segura)); padding-bottom: var(--e-3); }
+}
+@media (--tela-de-toque) and (--bp-ate-desktop) {
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .acoes-form--fixa { bottom: 0; } /* teclado aberto: a barra de baixo sai */
+}
 @media (--bp-largo) {
   .tabela-regras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
   .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
@@ -477,10 +493,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
 .selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
 
-/* Prêmios: chips numa linha só (rolam com a borda esmaecida se não couberem) e a busca numa linha própria, embaixo */
+/* Prêmios (auditoria PR3): chips e busca na mesma linha; os chips ficam numa linha só e rolam com a borda esmaecida se não couberem */
 @media (--bp-largo) {
-  .barra-premios { flex-direction: column; align-items: stretch; }
-  .barra-premios .chips { flex-wrap: nowrap; min-width: 0; }
+  .barra-premios .chips { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
+  .barra-premios .busca-premio { flex: 0 0 var(--largura-busca-premio); }
 }
 
 /* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */

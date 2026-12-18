@@ -152,13 +152,16 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
   const botao = { type: 'submit', 'aria-busy': envio.enviando || undefined };
   if (modo === 'barra') {
+    // auditoria D1: a gaveta diz quanto vale comentar, como a página inteira ("+3 pts por comentário")
+    const vale = `+${REGRAS.pontos.comentar}`;
+    const rotuloBarra = envio.enviando || envio.falhou ? rotuloBotao : `${rotuloBotao} ${vale}`;
     return (
       <form className="comentar-barra" onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
         <div className="comentar-barra__linha">
           <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
             Comentar no post de {primeiro}
           </label>
-          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder="Seu comentário" {...comum} />
+          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comentário: ${vale} pts`} {...comum} />
           <button className="btn btn--primario comentar-barra__enviar" {...botao}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
@@ -168,8 +171,8 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
                 <Icone nome={envio.falhou ? 'recarregar' : 'enviar'} classe="so-celular" />
               </>
             )}
-            <span className="oculto-celular">{rotuloBotao}</span>
-            <span className="sr-only so-celular">{rotuloBotao}</span>
+            <span className="oculto-celular">{rotuloBarra}</span>
+            <span className="sr-only so-celular">{envio.enviando || envio.falhou ? rotuloBotao : `${rotuloBotao} e ganhar ${vale} pts`}</span>
           </button>
         </div>
         {mensagem}

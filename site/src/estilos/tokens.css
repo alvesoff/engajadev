@@ -43,6 +43,9 @@
   --texto-dica: #6b778c;     /* placeholder dos campos: 4,5:1 sobre branco */
   --borda: #d5dce8;          /* contorno de cards, chips e divisórias */
   --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
+  --borda-controle: var(--borda-campo); /* contorno de chip, botão de ícone e ação (curtir, comentar): 3,40:1 no branco (WCAG 1.4.11); --borda fica só em card e divisória */
+  --borda-controle-hover: var(--azul-700);
+  --trilho: var(--azul-150); /* trilho da barra de progresso: 1,56:1 no branco; o preenchido fica a 3:1 ou mais do trilho (ciano-700 3,16:1, azul-700 6,87:1) */
   --superficie: var(--branco);
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
@@ -161,6 +164,7 @@
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
+  --largura-busca-premio: 280px; /* busca dos Prêmios ao lado dos chips (a partir de 1280) */
   --largura-form: 456px;     /* card da Login */
   --topo: 72px;
   --barra-baixo: 68px;

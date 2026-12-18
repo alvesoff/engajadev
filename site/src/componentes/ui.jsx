@@ -210,8 +210,8 @@ export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, 
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
-        <Icone nome="relogio" />
+      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
+        <Icone nome="coracao" />
         <span aria-hidden="true">{espera} s</span>
       </span>
     );
@@ -432,7 +432,7 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
   const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`} role={classe.includes('alerta--provisorio') ? undefined : papel}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={papel}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
@@ -445,14 +445,6 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
   if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
   if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
   return null;
-}
-
-export function Provisorio({ children }) {
-  return (
-    <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
-      {children}
-    </Alerta>
-  );
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */

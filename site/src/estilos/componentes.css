@@ -73,16 +73,16 @@
 .btn--bloco { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; cursor: not-allowed; }
 .btn--texto[disabled] { background: none; }
-.btn--icone { min-width: var(--toque); min-height: var(--toque); padding: 0; border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda); color: var(--texto); }
-.btn--icone:hover, .btn--icone.btn--mostra-hover { border-color: var(--borda-campo); }
+.btn--icone { min-width: var(--toque); min-height: var(--toque); padding: 0; border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda-controle); color: var(--texto); }
+.btn--icone:hover, .btn--icone.btn--mostra-hover { border-color: var(--borda-controle-hover); }
 .giro { width: var(--giro); height: var(--giro); border: var(--linha-forte) solid currentColor; border-right-color: transparent; border-radius: var(--r-total); animation: giro .8s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 
 /* --- Chip de filtro, segmentado e abas --- */
 .chips { display: flex; gap: var(--e-2); overflow-x: auto; padding: var(--e-1) var(--e-0); scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); border: var(--linha) solid var(--borda); background: var(--branco); font-size: var(--t-corpo); font-weight: var(--p-semi); white-space: nowrap; color: var(--texto); }
-@media (hover: hover) { .chip:hover { border-color: var(--borda-campo); } } /* no toque o hover não fica preso no chip */
+.chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-total); border: var(--linha) solid var(--borda-controle); background: var(--branco); font-size: var(--t-corpo); font-weight: var(--p-semi); white-space: nowrap; color: var(--texto); }
+@media (hover: hover) { .chip:hover { border-color: var(--borda-controle-hover); } } /* no toque o hover não fica preso no chip */
 .chip[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); border-color: var(--azul-700); }
 .segmentado, .abas { display: inline-flex; padding: var(--e-1); border-radius: var(--r-botao); background: var(--superficie-2); gap: var(--e-1); max-width: 100%; overflow-x: auto; }
 .segmentado button, .abas [role="tab"] { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); flex: 1; min-height: var(--toque); padding: 0 var(--e-4); border: 0; border-radius: var(--r-secundario); background: transparent; color: var(--texto-2); font-size: var(--t-corpo); font-weight: var(--p-semi); white-space: nowrap; }
@@ -166,12 +166,12 @@
 .pessoa__meta-linha { display: block; } /* meta em duas linhas (autor do post na página inteira) */
 
 /* --- Barra de progresso --- */
-.progresso { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); overflow: hidden; }
+.progresso { height: var(--barra); border-radius: var(--r-total); background: var(--trilho); overflow: hidden; }
 .progresso__valor { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--ciano-700), var(--azul-700)); }
 
 /* --- Ação de pontos: curtir +1 e comentar +3 --- */
-.acao-pts { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-3); border: var(--linha) solid var(--borda); background: var(--branco); border-radius: var(--r-total); font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); text-decoration: none; }
-.acao-pts:hover { border-color: var(--borda-campo); }
+.acao-pts { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); background: var(--branco); border-radius: var(--r-total); font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); text-decoration: none; }
+.acao-pts:hover { border-color: var(--borda-controle-hover); }
 .acao-pts[aria-pressed="true"] { background: var(--erro-fundo); border-color: var(--erro-borda); }
 .acao-pts[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 .acao-pts--enviando { cursor: progress; } /* curtida esperando a rede: o coração já mudou; o pulso do ícone mostra que ainda está indo */
@@ -207,7 +207,6 @@
 .alerta--aviso { background: var(--aviso-fundo); border-color: var(--aviso-borda); color: var(--aviso-texto); }
 .alerta--erro { background: var(--erro-fundo); border-color: var(--erro-borda); color: var(--erro-texto); }
 .alerta .ic { margin-top: var(--e-0); }
-.alerta--provisorio { border-style: dashed; }
 
 /* --- Menu do topo --- */
 .topo { position: sticky; top: 0; z-index: var(--z-topo); background: var(--topo-fundo); backdrop-filter: blur(var(--e-2)); border-bottom: var(--linha) solid var(--borda); }
@@ -312,6 +311,7 @@
 .numero--g { font-size: var(--t-numero-g); line-height: 1; }
 .progresso--escuro .progresso__valor { background: var(--azul-700); }
 .progresso--suave .progresso__valor { background: var(--azul-300); }
+.progresso--escuro, .progresso--suave { background: var(--superficie-2); } /* barras de composição de "Pontos deste post": o número vem ao lado, o trilho fica neutro para o azul-300 aparecer */
 .btn--texto-sem-linha { text-decoration: none; }
 .btn--texto-sem-linha:hover { text-decoration: underline; }
 .campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }
@@ -385,7 +385,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .segmentado button:not([aria-pressed="true"]):hover, .abas [role="tab"]:not([aria-selected="true"]):hover { color: var(--texto); background: var(--azul-50); }
 .segmentado button:not([aria-pressed="true"]):active, .abas [role="tab"]:not([aria-selected="true"]):active { background: var(--branco); }
 .acao-pts:active { background: var(--superficie-2); }
-.acao-pts--espera:hover, .acao-pts--espera:active { border-color: var(--borda); background: var(--branco); } /* em espera não reage */
+.acao-pts--espera:hover, .acao-pts--espera:active { border-color: var(--borda-controle); background: var(--branco); } /* em espera não reage */
 .acao-pts--quieta.acao-pts--espera:hover, .acao-pts--quieta.acao-pts--espera:active { border-color: transparent; background: transparent; }
 .menu a:active, .notif:active { background: var(--azul-100); }
 .barra-baixo a:active .ic { background: var(--azul-100); }

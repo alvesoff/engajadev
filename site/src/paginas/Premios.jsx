@@ -20,9 +20,12 @@ function CardPremio({ premio, saldo, onResgatar }) {
         <h2 className="subtitulo">{premio.nome}</h2>
         <p className="legenda">{premio.descricao}</p>
       </div>
-      {falta > 0 && (
-        // só a barra: o preço fica no pé do card e o que falta no botão ("Faltam 220"); "980 de 1.200" repetia os dois
+      {falta > 0 ? (
+        // só a barra: o preço fica no pé do card e o que falta no botão ("Faltam 220 pts"); "980 de 1.200" repetia os dois
         <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
+      ) : (
+        // auditoria PR2: a linha da barra existe em todos os cards (vazia quando já dá para resgatar): mesma altura na fileira
+        <div className="progresso progresso--vaga" aria-hidden="true" />
       )}
       <div className="card-premio__pe">
         <span className="pilha pilha--junta">
@@ -36,10 +39,11 @@ function CardPremio({ premio, saldo, onResgatar }) {
         </span>
         {falta > 0 ? (
           <Botao tipo="secundario" icone="cadeado" disabled aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
-            {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
+            {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)} pts
           </Botao>
         ) : (
-          <Botao tipo="secundario" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
+          // auditoria PR2: com saldo, "Resgatar" é a ação principal do card; o travado fica neutro e não se confunde com ele
+          <Botao tipo="primario" onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
             Resgatar
           </Botao>
         )}

@@ -33,6 +33,23 @@ describe('Contraste dos tokens', () => {
   ])('--borda-campo tem no mínimo 3:1 sobre --%s (%s)', (fundo) => {
     expect(contraste(valor('borda-campo'), valor(fundo))).toBeGreaterThanOrEqual(3);
   });
+
+  // auditoria G5: chip, botão de ícone e ação tinham contorno em --borda (1,38:1) e o trilho da barra em --superficie-2 (1,12:1)
+  it('contorno de controle (chip, botão de ícone, curtir/comentar) usa um token de 3:1 ou mais', () => {
+    expect(tokens).toMatch(/--borda-controle: var\(--borda-campo\);/);
+    const comp = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    for (const sel of ['.chip {', '.btn--icone { min-width', '.acao-pts {']) {
+      const regra = comp.slice(comp.indexOf(sel), comp.indexOf('}', comp.indexOf(sel)));
+      expect(regra).toMatch(/border: var\(--linha\) solid var\(--borda-controle\)/);
+    }
+  });
+
+  it('trilho da barra de progresso: 1,5:1 no branco e o preenchido a 3:1 ou mais do trilho', () => {
+    expect(tokens).toMatch(/--trilho: var\(--azul-150\);/);
+    const trilho = valor('azul-150');
+    expect(contraste(trilho, valor('branco'))).toBeGreaterThanOrEqual(1.5);
+    for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), trilho)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 describe('Escala de tokens', () => {
