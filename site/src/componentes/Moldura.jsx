@@ -6,6 +6,7 @@ import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
+import { API, servidor } from '../fonte.js';
 
 // Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
 const ITENS_MENU = [
@@ -98,7 +99,16 @@ export function Rodape() {
           <Link to="/privacidade" className="btn btn--texto">
             Privacidade
           </Link>
-          <Link to="/entrar" className="btn btn--texto">
+          {/* modo api: encerra a sessão no servidor e volta ao login do zero */}
+          <Link
+            to="/entrar"
+            className="btn btn--texto"
+            onClick={(e) => {
+              if (!API) return;
+              e.preventDefault();
+              servidor.sair();
+            }}
+          >
             Sair
           </Link>
         </span>
