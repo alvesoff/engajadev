@@ -321,7 +321,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* --- Painel de saldo (Carteira e Prêmios) ---
    Celular: o saldo na faixa azul em cima e as partes embaixo, uma por linha.
-   768 a 1079: saldo à esquerda (altura toda) e as partes empilhadas à direita.
+   768 a 1079: com uma parte (Prêmios), saldo à esquerda e a parte à direita; com duas (Carteira), o saldo vira
+   uma faixa no alto, em linha, e as duas partes ficam lado a lado embaixo (sem coluna azul alta e vazia).
    A partir de 1080: saldo à esquerda e as partes lado a lado, separadas por uma linha vertical. */
 .painel-saldo { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; }
 .painel-saldo__saldo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding: var(--card-respiro); background: var(--degrade-marca); color: var(--azul-100); }
@@ -332,13 +333,14 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .painel-saldo__hoje { font-variant-numeric: tabular-nums; }
 @media (--bp-medio) {
   .painel-saldo { grid-template-columns: minmax(var(--largura-painel-saldo), max-content) minmax(0, 1fr); }
-  .painel-saldo__saldo { grid-row: span 2; }
-  .painel-saldo__numero { font-size: var(--t-numero-g); line-height: 1; }
+  .painel-saldo__numero { font-size: var(--t-numero-g); line-height: var(--a-numero-g); }
+  .painel-saldo:has(> .painel-saldo__parte + .painel-saldo__parte) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .painel-saldo:has(> .painel-saldo__parte + .painel-saldo__parte) > .painel-saldo__saldo { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--e-4); }
+  .painel-saldo__parte + .painel-saldo__parte { border-top: 0; border-left: var(--linha) solid var(--borda); }
 }
 @media (--bp-desktop) {
   .painel-saldo:has(> .painel-saldo__parte + .painel-saldo__parte) { grid-template-columns: minmax(var(--largura-painel-saldo), max-content) repeat(2, minmax(0, 1fr)); }
-  .painel-saldo__saldo { grid-row: auto; }
-  .painel-saldo__parte + .painel-saldo__parte { border-top: 0; border-left: var(--linha) solid var(--borda); }
+  .painel-saldo:has(> .painel-saldo__parte + .painel-saldo__parte) > .painel-saldo__saldo { grid-column: auto; flex-direction: column; align-items: flex-start; }
 }
 /* "980 de 1.100 pts" e "faltam 120 pts" nas pontas, embaixo da barra */
 .falta-premio { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-1) var(--e-3); margin: 0; }
@@ -589,3 +591,5 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .modelo__lateral { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
   .modelo__lateral > * { flex: 1 1 calc((100% - var(--e-6)) / 2); }
 }
+/* Limites de hoje (Carteira) é mais baixo que o Como ganhar ao lado: fica do tamanho do conteúdo, sem esticar vazio */
+@media (--bp-medio) and (--bp-ate-largo) { .carteira-limites { align-self: flex-start; } }

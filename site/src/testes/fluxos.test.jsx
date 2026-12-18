@@ -904,6 +904,19 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
   });
 
+  it('as ações listadas no painel somam o "+N" de hoje, e só o painel diz quanto ainda dá para ganhar', () => {
+    const { container } = abrir('/carteira');
+    const painel = container.querySelector('.painel-saldo');
+    const acoes = within(painel).getByRole('list', { name: /ações que ainda rendem pontos hoje/i });
+    const valores = [...acoes.querySelectorAll('.pts')].map((el) => Number(el.textContent.replace(/\D/g, '')));
+    expect(valores).toEqual([40, 21, 19]); // postar, comentar e curtir, do que vale mais ao que vale menos
+    expect(valores.reduce((a, b) => a + b, 0)).toBe(80);
+    const limites = container.querySelector('#limites').closest('section');
+    expect(limites.textContent).not.toMatch(/ainda dá para ganhar/i);
+    expect(limites.textContent).toMatch(/1\/20/);
+    expect(container.textContent.match(/ainda dá para ganhar/gi)).toHaveLength(2); // apoio do título e a parte do painel
+  });
+
   it('sem nenhuma ação de hoje (vazio), o painel mostra o dia inteiro para ganhar e o prêmio mais barato', () => {
     const { container } = abrir('/carteira?estado=vazio');
     const painel = container.querySelector('.painel-saldo');

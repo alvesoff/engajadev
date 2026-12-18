@@ -315,7 +315,7 @@
 @media (--bp-largo) { .so-ate-largo { display: none !important; } }
 
 /* --- Número grande, barras e botões sem sublinhado --- */
-.numero--g { font-size: var(--t-numero-g); line-height: 1; }
+.numero--g { font-size: var(--t-numero-g); line-height: var(--a-numero-g); }
 .progresso--escuro .progresso__valor { background: var(--azul-700); }
 .progresso--suave .progresso__valor { background: var(--ciano-700); } /* azul-300 sumia no trilho (1,19:1); ciano-700 tem 3,16:1 */
 .btn--texto-sem-linha { text-decoration: none; }
