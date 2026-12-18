@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar } from '../componentes/ui.jsx';
-import { PESSOAS, EU, POSTS, PLATAFORMAS, LIMITE_TITULO, LIMITE_DESCRICAO } from '../dados.js';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaA, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, PainelSaldo, ParteDoPainel, FaltaParaPremio } from '../componentes/ui.jsx';
+import { PESSOAS, EU, POSTS, PLATAFORMAS, LIMITE_TITULO, LIMITE_DESCRICAO, PREMIOS } from '../dados.js';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
@@ -181,8 +181,8 @@ const TELAS_MODELO = [
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do cartão, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no cartão. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
   ['Feed', 'Lista com coluna lateral', 'Layout 1 · Lista densa (Penpot "Feed - 5 layouts v2"): cabeçalho padrão com "Postar link" alinhado ao topo; filtros e ordem na largura da coluna principal; uma folha só com divisórias, agrupada por dia; "Mais comentados hoje" na lateral à direita, só a partir de 1080 (abaixo disso repetiria posts da lista). Saiu a faixa azul e o cartão de pontos.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; "A semana zera em" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º) e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; a contagem na lateral; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
-  ['Prêmios', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; carteira na coluna lateral à DIREITA no desktop (lateral sempre à direita; antes à esquerda); no celular o catálogo vem primeiro e a carteira depois, com "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
-  ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); resumo do saldo na largura toda antes da grade; extrato no principal; 32 px entre colunas.'],
+  ['Prêmios', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; painel de saldo na largura toda antes da grade, com o prêmio mais perto de você em destaque; catálogo em lista no principal e Últimos resgates na lateral à DIREITA (no celular e no tablet, depois do catálogo); "Voltar à Carteira" no topo abaixo de 1080; modal fora da grade.'],
+  ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); painel de saldo na largura toda antes da grade (saldo, próximo prêmio e quanto ainda dá para ganhar hoje); extrato no principal; 32 px entre colunas.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal, resumo das mudanças na lateral; confirmação fora da grade; 32 px entre colunas.'],
   ['Postar link', 'Formulário em passos', 'Barra de passos saiu de cima da prévia e foi para o topo do formulário; uma saída só ("Voltar ao feed" no lugar do Voltar; saíram o Cancelar e o link embaixo da prévia); voltar um passo = "Passo anterior"; formulário e prévia em duas colunas iguais com 32 px; concluído no mesmo modelo. Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado e o botão diz "Buscando a prévia"); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite do dia e espera entre posts (aviso e campo travado; ?estado=limite e ?estado=cooldown mostram), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
   ['Detalhe do post (página)', 'Conteúdo único com lateral', '"Voltar ao feed" passou a ser o Voltar padrão (link de texto acima de tudo); pontos, autor e limites na lateral; 32 px entre colunas.'],
@@ -202,8 +202,8 @@ const AJUSTES = [
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
   ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: dentro do pódio no desktop, fora e em largura total no celular. "Zera em 9h 32min" só no celular; no desktop o card "A semana zera em" com "Hoje, domingo · zera à meia-noite (Brasília)" e "Top geral não zera.". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Sem pódio (vazio, erro), a lateral fica só com a contagem, que no celular vem abaixo do principal. Pontos lidos de uma fonte única de dados.'],
   ['Notificações', 'Coluna de 720 px; subtítulo só com a contagem ("3 não lidas."). Vazio, erro e carregando sem contagem, sem "Marcar todas" e sem o ponto do sino; vazio e erro sem a segunda moldura dentro do card.'],
-  ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48.'],
-  ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
+  ['Prêmios', 'Título de 32 px mantido. No topo, o painel de saldo com o prêmio mais perto de você em destaque (barra larga e "faltam N pts" no tamanho de número). Os outros em lista, do mais barato ao mais caro, em dois grupos (cabem no saldo / ainda faltam pontos): preço e ação numa coluna fixa, "Poucas unidades" junto do nome, barra só em quem ainda não cabe. "Resgatar" = secundário quando o saldo cobre; quando não cobre, o texto "faltam N pts". No modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280.'],
+  ['Carteira', 'Título de 32 px mantido. O banner azul virou o painel de saldo: saldo de 56 px na faixa azul com "+20 hoje", o próximo prêmio com a barra e "faltam N pts", e "Hoje ainda dá para ganhar +N pts" com as duas ações que rendem mais. "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
   ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, título e descrição curta com o mesmo contador do Postar (0/80 e 0/140), prévia do cartão do feed, selo "+20 pts" (+10 do post e +10 de bônus do 1º post da conta), Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
   ['Admin de regras', 'Tela em /admin/regras (aberta pelo endereço, só para o time; saiu o link "Regras (admin)" do rodapé), sem a faixa de "provisório" (o aviso de dados fictícios fica no README). Cards de pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir, hora 00:00). Resumo das mudanças ao lado; barra fixa no pé da tela com "N mudanças para revisar", "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois. Os valores vêm de REGRAS em dados.js, a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
 ];
@@ -493,6 +493,16 @@ export default function Padrao() {
             </p>
             <p className="legenda">Um por tela, para o número que mais importa.</p>
           </div>
+        </div>
+        <div className="pilha pilha--p">
+          <span className="rotulo">Painel de saldo (Carteira e Prêmios)</span>
+          <p className="legenda">Saldo na faixa azul e, ao lado, as partes da tela. Sempre no topo, antes da grade.</p>
+          <PainelSaldo saldo={980} hoje={20}>
+            <ParteDoPainel titulo="Próximo prêmio">
+              <p className="subtitulo">{PREMIOS.find((p) => p.id === 'curso').nome}</p>
+              <FaltaParaPremio saldo={980} premio={PREMIOS.find((p) => p.id === 'curso')} />
+            </ParteDoPainel>
+          </PainelSaldo>
         </div>
       </Secao>
 <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">

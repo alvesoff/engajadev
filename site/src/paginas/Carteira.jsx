@@ -1,8 +1,9 @@
-// Carteira de pontos: Layout 1 "Painel e extrato".
+// Carteira de pontos: painel de saldo (saldo, próximo prêmio e quanto ainda dá para ganhar hoje) e, embaixo, o extrato.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Progresso, Carregando, Erro, Vazio, CabecalhoPagina, Pontos, ComoGanhar } from '../componentes/ui.jsx';
-import { EXTRATO, REGRAS, formatar, comPts } from '../dados.js';
+import { Botao, Chips, Progresso, Carregando, Erro, Vazio, Pontos, ComoGanhar, PainelSaldo, ParteDoPainel, FaltaParaPremio } from '../componentes/ui.jsx';
+import { EXTRATO, REGRAS, formatar, comPts, proximoPremio } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -23,6 +24,17 @@ export default function Carteira() {
   // limites de hoje com os posts: a soma do card é o mesmo "+N hoje" do saldo
   const ptsHoje = limites.curtidas * REGRAS.pontos.curtir + limites.comentarios * REGRAS.pontos.comentar + limites.posts * REGRAS.pontos.postar;
   const ptsMax = limites.curtidasMax * REGRAS.pontos.curtir + limites.comentariosMax * REGRAS.pontos.comentar + limites.postsMax * REGRAS.pontos.postar;
+  const ptsRestam = ptsMax - ptsHoje;
+  const proximo = proximoPremio(saldo);
+  // o que rende mais hoje: as duas ações que ainda têm limite, da que vale mais para a que vale menos (com o que ainda rendem hoje)
+  const rendeMais = [
+    { acao: 'postar', nome: 'Postar um link', icone: 'link', para: '/postar', pts: REGRAS.pontos.postar, resta: limites.postsMax - limites.posts },
+    { acao: 'comentar', nome: 'Comentar um post', icone: 'comentario', para: '/feed', pts: REGRAS.pontos.comentar, resta: limites.comentariosMax - limites.comentarios },
+    { acao: 'curtir', nome: 'Curtir um post', icone: 'coracao', para: '/feed', pts: REGRAS.pontos.curtir, resta: limites.curtidasMax - limites.curtidas },
+  ]
+    .filter((a) => a.resta > 0)
+    .sort((a, b) => b.pts - a.pts)
+    .slice(0, 2);
 
   return (
     <PaginaLista titulo="Carteira de pontos"
@@ -85,21 +97,43 @@ export default function Carteira() {
             </p>
           </ComoGanhar>
         </>} antes={
-        <section className="card card--azul saldo-carteira" aria-labelledby="saldo">
-          <div className="pilha pilha--p">
-          <h2 className="rotulo rotulo--claro" id="saldo">
-            Seu saldo
-          </h2>
-          <p className="numero">
-            {formatar(saldo)}
-            <small>pts</small>
-          </p>
-          <p className="apoio">disponíveis para trocar por prêmios</p>
-          </div>
-          <div className="linha linha--p">
-            {hoje > 0 && <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>}
-          </div>
-        </section>
+        <PainelSaldo saldo={saldo} hoje={hoje}>
+          <ParteDoPainel titulo="Próximo prêmio">
+            {proximo ? (
+              <>
+                <p className="subtitulo">{proximo.nome}</p>
+                <FaltaParaPremio saldo={saldo} premio={proximo} />
+              </>
+            ) : (
+              <p className="legenda">Seu saldo já cobre todos os prêmios do catálogo.</p>
+            )}
+          </ParteDoPainel>
+          <ParteDoPainel titulo="Hoje ainda dá para ganhar">
+            {ptsRestam > 0 ? (
+              <>
+                <p className="numero painel-saldo__hoje">
+                  <span className="ok">+{formatar(ptsRestam)}</span>
+                  <small>pts</small>
+                </p>
+                <ul className="rende-mais" aria-label="O que rende mais hoje">
+                  {rendeMais.map((a) => (
+                    <li key={a.acao}>
+                      <Link to={a.para} className="rende-mais__link">
+                        <Icone nome={a.icone} />
+                        <span className="cresce">
+                          {a.nome} <span className="rende-mais__resta">· mais {formatar(a.resta)}</span>
+                        </span>
+                        <span className="pts ok">+{formatar(a.resta * a.pts)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="legenda">Você já ganhou tudo o que dava hoje. Os limites zeram à meia-noite.</p>
+            )}
+          </ParteDoPainel>
+        </PainelSaldo>
         }>
 <section className="card pilha pilha--g" aria-labelledby="extrato">
           <div className="linha entre">

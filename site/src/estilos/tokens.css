@@ -85,6 +85,7 @@
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
   --t-legenda: 14px;    --p-legenda: 400;   --a-legenda: 1.5;    /* ajudas e metadados */
   --t-rotulo: 14px;     --p-rotulo: 600;    --a-rotulo: 1.4;     /* rótulo Barlow 14 semibold, caixa normal ("Comunidade AceleraDev"); mono só em número */
+  --t-titulo-card-g: 24px; /* nome do prêmio em destaque no painel de saldo dos Prêmios: um degrau entre o título de card (18) e o número (32) */
   --t-sigla: 12px;     /* letra ou número dentro de bolinha de 20 a 32 px (logo da rede, passo, pódio, iniciais pequenas); não é texto corrido */
   --t-marca: clamp(56px, 34cqi, 112px); /* marca gigante (Login e Cadastro): acompanha a largura da coluna azul, para "Engaja" caber inteiro (1080, 1280, 1440) */
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
@@ -127,6 +128,7 @@
   --ponto: 9px;              /* ponto de notificação */
   --giro: 18px;              /* indicador de carregando */
   --barra: 8px;              /* barra de progresso */
+  --barra-g: 12px;           /* barra de progresso do prêmio em destaque (Prêmios) */
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
   --assinatura: 24px;        /* pulso da marca como assinatura (pódio e aviso de carregando) */
@@ -160,6 +162,10 @@
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
+  --largura-painel-saldo: 264px; /* coluna azul do saldo no painel de saldo (a partir de 768); cresce se o número não couber */
+  --largura-pe-premio: 248px;   /* coluna do preço e da ação numa linha do catálogo de prêmios ("2.400 pts" + "Resgatar" ou "faltam 1.420 pts") */
+  --largura-acao-premio: 128px; /* "Resgatar" e "faltam 220 pts" com a mesma largura: o preço fica na mesma coluna em toda linha */
+  --largura-barra-premio: 360px; /* barra de progresso numa linha do catálogo: não estica até a borda da linha */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 456px;     /* card da Login */
   --topo: 72px;

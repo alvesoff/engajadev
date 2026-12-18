@@ -891,11 +891,24 @@ describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
 });
 
 describe('Carteira sem repetição e com o extrato primeiro (revisão de design)', () => {
-  it('não repete "Comentar rende 3 vezes mais" nem o "Próximo prêmio" (que é do Prêmios)', () => {
-    abrir('/carteira');
+  it('não repete "Comentar rende 3 vezes mais"; o painel de saldo tem o próximo prêmio e quanto ainda dá para ganhar hoje', () => {
+    const { container } = abrir('/carteira');
     expect(screen.queryByText(/comentar rende 3 vezes mais/i)).toBeNull();
-    expect(screen.queryByRole('heading', { name: /próximo prêmio/i })).toBeNull();
+    expect(screen.getAllByRole('heading', { name: /próximo prêmio/i })).toHaveLength(1);
+    const painel = container.querySelector('.painel-saldo');
+    expect(painel.textContent).toMatch(/Curso de testes automatizados/);
+    expect(painel.textContent.replace(/\s+/g, ' ')).toMatch(/faltam 120 pts/);
+    expect(within(painel).getByRole('heading', { name: /hoje ainda dá para ganhar/i })).toBeTruthy();
+    expect(painel.textContent).toMatch(/\+80\s*pts/); // 100 do dia (20 curtidas, 10 comentários, 5 posts) − 20 já ganhos
+    expect(within(painel).getByRole('link', { name: /postar um link/i }).getAttribute('href')).toBe('/postar');
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
+  });
+
+  it('sem nenhuma ação de hoje (vazio), o painel mostra o dia inteiro para ganhar e o prêmio mais barato', () => {
+    const { container } = abrir('/carteira?estado=vazio');
+    const painel = container.querySelector('.painel-saldo');
+    expect(painel.textContent).toMatch(/\+100\s*pts/);
+    expect(painel.textContent).toMatch(/Kit de adesivos/);
   });
 
   it('ordem no celular (ordem da página): saldo, extrato e só depois os limites e o como ganhar', () => {
@@ -914,26 +927,25 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
   });
 });
 
-describe('Cards de prêmio mais limpos (revisão de design)', () => {
-  it('sem rótulo de categoria repetindo o filtro; "Poucas unidades" fica junto do preço', async () => {
+describe('Prêmios em lista, sem cards iguais (revisão de design)', () => {
+  it('sem rótulo de categoria repetindo o filtro; "Poucas unidades" fica junto do nome', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const cards = [...container.querySelectorAll('.card-premio')];
-    expect(cards.length).toBeGreaterThan(0);
-    for (const c of cards) expect(c.querySelector('.rotulo')?.textContent || '').not.toMatch(/^(Brindes|Experiências|Cursos|Destaques)$/);
-    const caneca = cards.find((c) => /Caneca EngajaDev/.test(c.textContent));
-    expect(caneca.querySelector('.card-premio__pe .selo').textContent).toBe('Poucas unidades');
-    expect(caneca.querySelector('.card-premio__imagem .selo')).toBeNull();
+    const linhas = [...container.querySelectorAll('.linha-premio')];
+    expect(linhas.length).toBeGreaterThan(0);
+    expect(container.querySelector('.card-premio')).toBeNull();
+    for (const c of linhas) expect(c.querySelector('.rotulo')?.textContent || '').not.toMatch(/^(Brindes|Experiências|Cursos|Destaques)$/);
+    const caneca = linhas.find((c) => /Caneca EngajaDev/.test(c.textContent));
+    expect(caneca.querySelector('.linha-premio__nome .selo').textContent).toBe('Poucas unidades');
   });
-});
 
-describe('Rodapé do card de prêmio com a mesma altura (vistoria do lote 2)', () => {
-  it('todo card tem a linha do selo; sem selo ela fica vazia e invisível', async () => {
+  it('do mais barato ao mais caro, em dois grupos: cabem no saldo e ainda faltam pontos', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const c of container.querySelectorAll('.card-premio')) expect(c.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
-    const vaga = container.querySelector('.card-premio__selo--vaga');
-    expect(vaga.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('heading', { name: /cabem no seu saldo/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /ainda faltam pontos/i })).toBeTruthy();
+    const precos = [...container.querySelectorAll('.linha-premio__preco')].map((e) => Number(e.textContent.replace(/\D/g, '')));
+    expect(precos).toEqual([...precos].sort((a, b) => a - b));
   });
 });
 
@@ -1376,6 +1388,6 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/nenhum prêmio encontrado/i, {}, ESPERA);
     expect(screen.getByLabelText(/buscar prêmio/i).value).not.toBe('');
     fireEvent.click(screen.getByRole('button', { name: /limpar filtros/i }));
-    expect(container.querySelectorAll('.grade-premios li').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.lista-premios li').length).toBeGreaterThan(0);
   });
 });

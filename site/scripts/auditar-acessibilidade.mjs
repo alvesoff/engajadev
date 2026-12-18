@@ -200,7 +200,7 @@ async function rodarLargura(largura) {
   // Esc fecha a camada e o foco volta ao que abriu
   const camadas = [
     ['gaveta do post', '/feed', '.lista-feed__posts .card-post__link', '.gaveta'],
-    ['modal de resgate', '/premios', '.grade-premios button:not([disabled])', '.modal'],
+    ['modal de resgate', '/premios', '.lista-premios button:not([disabled])', '.modal'],
     ...(largura >= 1080 ? [['painel do sino', '/carteira', '.sino__botao', '.painel-notif']] : []),
   ];
   for (const [nome, rota, abre, camada] of camadas) {

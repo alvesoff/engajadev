@@ -292,34 +292,75 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* --- Prêmios --- */
 .busca-premio { width: 100%; }
 @media (--bp-desktop) { .busca-premio { max-width: var(--largura-lateral); } .busca-premio .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } }
-.grade-premios { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-tablet) { .grade-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-largo) { .grade-premios { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.card-premio { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-2) var(--e-2) var(--e-5); }
-.card-premio > :not(.card-premio__imagem) { margin: 0 var(--e-3); }
-/* ícone do prêmio pequeno, no canto, na cor da categoria: sem a faixa em degradê no alto de todo card */
-.card-premio__imagem { position: relative; display: flex; padding: var(--e-3) var(--e-3) 0; color: var(--azul-700); }
-.card-premio__imagem--ciano { color: var(--ciano-700); }
-.card-premio__selo { flex-basis: auto; margin-inline-end: 100%; } /* escassez logo abaixo do preço, numa linha própria (não aperta o preço e a ação) */
-.card-premio__selo--vaga { visibility: hidden; }
-.ic--premio { width: var(--ic-g); height: var(--ic-g); }
-/* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
-.card-premio__pe { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
-.card-premio > .progresso { margin-top: auto; } /* barra e pé juntos no fim do card: o preço fica na mesma altura em toda a fileira */
-.card-premio__barra-vaga { visibility: hidden; } /* lugar da barra quando já dá para resgatar */
-@media (--bp-celular) { .card-premio__barra-vaga { display: none; } } /* uma coluna: sem vizinho para alinhar */
-.card-premio__preco { font-size: var(--t-subtitulo); font-weight: var(--p-extra); line-height: var(--altura-secundario); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
-.card-premio__unidade { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-2); }
-.card-premio__resgatar { padding: 0 var(--e-5); } /* secundário: numa grade de prêmios, cinco primários iguais lado a lado viram ruído */
-.card-premio__travado { display: inline-flex; align-items: center; gap: var(--e-1); min-height: var(--altura-secundario); padding: 0 var(--e-3); border-radius: var(--r-botao); background: var(--superficie-2); color: var(--texto-2); font-size: var(--t-rotulo); font-weight: var(--p-semi); white-space: nowrap; } /* falta saldo: fundo neutro, sem contorno nem cara de botão */
+/* Catálogo em lista: um card, dois grupos (cabem no saldo / ainda faltam pontos), uma linha por prêmio.
+   Celular: ícone + texto; preço e ação embaixo do texto, nas pontas. A partir de 600: preço e ação numa coluna
+   de largura fixa à direita, alinhados de uma linha para a outra (com ou sem barra, com ou sem selo). */
+.lista-premios { display: flex; flex-direction: column; gap: var(--e-6); }
+.lista-premios__titulo { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
+.linha-premio { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--e-3); row-gap: var(--e-3); padding: var(--e-4) 0; }
+.linha-premio > .icone-quadro { color: var(--azul-700); }
+.linha-premio > .icone-quadro--ciano { color: var(--ciano-700); }
+.linha-premio__texto { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
+.linha-premio__texto > .progresso { margin-top: var(--e-2); max-width: var(--largura-barra-premio); }
+.linha-premio__nome, .destaque-premio__nome { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); margin: 0; font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); letter-spacing: var(--ls-leve); color: var(--texto); } /* o selo ("Poucas unidades") fica junto do nome */
+.linha-premio__pe { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-3); } /* 320: "2.400 pts" e "faltam 1.420 pts" não cabem lado a lado; o que falta desce */
+.linha-premio__preco { font-size: var(--t-subtitulo); font-weight: var(--p-extra); line-height: var(--a-subtitulo); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
+.linha-premio__unidade { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-2); }
+.linha-premio__resgatar { min-width: var(--largura-acao-premio); }
+.linha-premio__falta { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--e-1); margin-left: auto; min-width: var(--largura-acao-premio); min-height: var(--altura-secundario); font-size: var(--t-rotulo); font-weight: var(--p-semi); color: var(--texto-2); white-space: nowrap; } /* falta saldo: texto, sem cara de botão */
+@media (--bp-tablet) {
+  .linha-premio { grid-template-columns: auto minmax(0, 1fr) var(--largura-pe-premio); column-gap: var(--e-4); align-items: start; }
+  .linha-premio__pe { grid-column: 3; }
+}
+.icone-quadro--g { width: var(--av-g); height: var(--av-g); border-radius: var(--r-botao); background: var(--azul-100); color: var(--azul-700); }
+.icone-quadro--g .ic { width: var(--ic-g); height: var(--ic-g); }
 .resumo-resgate { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); }
 .resumo-resgate div { display: flex; justify-content: space-between; gap: var(--e-3); }
 .resumo-resgate dd { margin: 0; }
 .resumo-resgate div:last-child { padding-top: var(--e-2); border-top: var(--linha) solid var(--borda); font-weight: var(--p-forte); }
 
+/* --- Painel de saldo (Carteira e Prêmios) ---
+   Celular: o saldo na faixa azul em cima e as partes embaixo, uma por linha.
+   768 a 1079: saldo à esquerda (altura toda) e as partes empilhadas à direita.
+   A partir de 1080: saldo à esquerda e as partes lado a lado, separadas por uma linha vertical. */
+.painel-saldo { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; overflow: hidden; }
+.painel-saldo__saldo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-2); padding: var(--card-respiro); background: var(--degrade-marca); color: var(--azul-100); }
+.painel-saldo__numero { color: var(--branco); font-variant-numeric: tabular-nums; }
+.painel-saldo__numero small { color: var(--azul-100); }
+.painel-saldo__parte { display: flex; flex-direction: column; gap: var(--e-3); min-width: 0; padding: var(--card-respiro); }
+.painel-saldo__parte + .painel-saldo__parte { border-top: var(--linha) solid var(--borda); }
+.painel-saldo__hoje { font-variant-numeric: tabular-nums; }
+@media (--bp-medio) {
+  .painel-saldo { grid-template-columns: minmax(var(--largura-painel-saldo), max-content) minmax(0, 1fr); }
+  .painel-saldo__saldo { grid-row: span 2; }
+  .painel-saldo__numero { font-size: var(--t-numero-g); line-height: 1; }
+}
+@media (--bp-desktop) {
+  .painel-saldo:has(> .painel-saldo__parte + .painel-saldo__parte) { grid-template-columns: minmax(var(--largura-painel-saldo), max-content) repeat(2, minmax(0, 1fr)); }
+  .painel-saldo__saldo { grid-row: auto; }
+  .painel-saldo__parte + .painel-saldo__parte { border-top: 0; border-left: var(--linha) solid var(--borda); }
+}
+/* "980 de 1.100 pts" e "faltam 120 pts" nas pontas, embaixo da barra */
+.falta-premio { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-1) var(--e-3); margin: 0; }
+.falta-premio__quanto { font-size: var(--t-rotulo); font-weight: var(--p-semi); color: var(--texto-2); white-space: nowrap; }
+.falta-premio__quanto .pts { font-size: var(--t-subtitulo); font-weight: var(--p-extra); color: var(--texto); }
+.falta-premio__quanto--g .pts { font-size: var(--t-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); }
+.progresso--g { height: var(--barra-g); }
+/* Destaque dos Prêmios: ícone, nome e descrição; a barra larga e o que falta; a dica de como chegar lá */
+.destaque-premio { gap: var(--e-4); }
+.destaque-premio__cabeca { display: flex; align-items: flex-start; gap: var(--e-4); }
+.destaque-premio__nome { font-size: var(--t-titulo-card-g); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); font-weight: var(--p-extra); }
+.destaque-premio__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.destaque-premio__dica .link-toque { font-weight: var(--p-semi); }
+/* Carteira: o que rende mais hoje, cada ação leva aonde ela acontece */
+.rende-mais { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.rende-mais li + li { border-top: var(--linha) solid var(--borda); }
+.rende-mais__link { display: flex; align-items: center; gap: var(--e-2); min-height: var(--toque); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
+.rende-mais__link:hover .cresce { color: var(--azul-700); text-decoration: underline; }
+.rende-mais__link .ic { color: var(--texto-3); }
+.rende-mais__resta { color: var(--texto-2); font-weight: var(--p-legenda); }
+
 /* --- Carteira --- */
-.saldo-carteira { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-medio) { .saldo-carteira { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
 
 /* --- Página Padrão (Design System) --- */
@@ -522,8 +563,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-largo) {
   .barra-premios .chips { flex: none; flex-wrap: nowrap; min-width: 0; }
   .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: 0; }
-  .card-premio__travado { padding: 0 var(--e-2); }
-  .card-premio__travado-pts { display: none; }
 }
 
 /* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */

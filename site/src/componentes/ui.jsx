@@ -2,7 +2,7 @@
 import { useEffect, useRef, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural, comPts, umOuVarios } from '../dados.js';
 
 /* ---------- Marca Pulso V1 ---------- */
 export function IconeMarca() {
@@ -633,5 +633,58 @@ export function CabecalhoPagina({ rotulo, titulo, apoio, acoes, idTitulo }) {
       </div>
       {acoes && <div className="cabecalho-pagina__acoes">{acoes}</div>}
     </header>
+  );
+}
+
+/* ---------- Painel de saldo (Carteira e Prêmios) ---------- */
+// O saldo na faixa azul da marca (à esquerda a partir de 768 px; em cima no celular) e, ao lado, as partes que a
+// tela pede (ParteDoPainel), separadas por uma linha. Um por tela, no topo: é o número que mais importa.
+export function PainelSaldo({ saldo, hoje = 0, children }) {
+  return (
+    <section className="card painel-saldo" aria-labelledby="saldo">
+      <div className="painel-saldo__saldo">
+        <h2 className="rotulo rotulo--claro" id="saldo">
+          Seu saldo
+        </h2>
+        <p className="numero painel-saldo__numero">
+          {formatar(saldo)}
+          <small>pts</small>
+        </p>
+        {hoje > 0 && <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Uma parte do painel: rótulo (h3) em cima e o conteúdo embaixo.
+export function ParteDoPainel({ titulo, children, classe = '' }) {
+  const id = useId();
+  return (
+    <section className={`painel-saldo__parte ${classe}`.trim()} aria-labelledby={id}>
+      <h3 className="rotulo" id={id}>
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+// Quanto falta para um prêmio: a barra e, embaixo, "980 de 1.100 pts" e "faltam 120 pts" nas pontas.
+// grande = o destaque dos Prêmios (barra mais alta e o que falta no tamanho de número).
+export function FaltaParaPremio({ saldo, premio, grande = false }) {
+  const falta = premio.pts - saldo;
+  return (
+    <div className="pilha pilha--p">
+      <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)} pontos`} variante={grande ? 'g' : ''} />
+      <p className="falta-premio">
+        <span className="legenda num">
+          {formatar(saldo)} de {comPts(premio.pts)}
+        </span>
+        <span className={`falta-premio__quanto ${grande ? 'falta-premio__quanto--g' : ''}`.trim()}>
+          {umOuVarios(falta, 'falta', 'faltam')} <strong className="pts">{formatar(falta)}</strong> {umOuVarios(falta, 'pt', 'pts')}
+        </span>
+      </p>
+    </div>
   );
 }

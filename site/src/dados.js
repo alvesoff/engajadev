@@ -133,6 +133,10 @@ export const PREMIOS = [
   { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400, icone: 'moletom' },
 ];
 
+// Prêmio mais perto de você: o mais barato que o saldo ainda não cobre (o mesmo na Carteira e nos Prêmios).
+// Quando o saldo já cobre o catálogo inteiro, não há próximo (null).
+export const proximoPremio = (saldo) => PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0] || null;
+
 export const RESGATES = [
   { premio: 'caneca', pts: 650, status: 'Em separação' },
   { premio: 'mentoria', pts: 900, status: 'Agendada' },
