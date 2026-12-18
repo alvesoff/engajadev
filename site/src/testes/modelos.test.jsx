@@ -168,7 +168,8 @@ describe('Vistoria do lote', () => {
     const css = await ler('../estilos/telas.css');
     expect(css).not.toMatch(/\.barra-premios \{ flex-direction: column/);
     expect(css).toMatch(/\.barra-premios \.chips \{ flex: none; flex-wrap: nowrap; min-width: 0; \}/);
-    expect(css).toMatch(/\.barra-premios \.busca-premio \{ flex: 1 1 var\(--largura-busca-premio\); min-width: 0; \}/);
+    // ao lado dos chips quando cabe; no painel com menu lateral (1280) desce de linha em vez de encolher até virar só a lupa
+    expect(css).toMatch(/\.barra-premios \.busca-premio \{ flex: 1 1 var\(--largura-busca-premio\); min-width: var\(--largura-busca-premio\); \}/);
   });
 
   it.each([1, 2, 3])('Cadastro passo %i: nada acima do título repete o passo', (etapa) => {

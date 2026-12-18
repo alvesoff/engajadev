@@ -1,5 +1,5 @@
 // Modelos de página: TODA tela usa um destes quatro arranjos (medidas na /padrao, seção "Modelos de página").
-// a) PaginaEntrada  · Login e Cadastro: painel azul com a marca + cartão do formulário.
+// a) PaginaEntrada  · Login e Cadastro: formulário centrado na página branca + vitrine azul da marca (1080+).
 // b) PaginaLista    · Feed, Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
 // c) PaginaPassos   · Postar link: Voltar + título; formulário (barra de passos no topo) + prévia ao lado.
 // d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, Termos, Privacidade, página não encontrada:

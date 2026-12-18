@@ -190,8 +190,51 @@ export function Pessoa({ pessoa, meta, tamanho, link = true }) {
 }
 
 /* ---------- Progresso ---------- */
-export function Progresso({ valor, max, rotulo, variante = '' }) {
-  const pct = Math.max(0, Math.min(100, Math.round((valor / max) * 100)));
+/* ---------- Movimento ligado ao conteúdo ---------- */
+// Vira true uma vez, quando o elemento entra na tela. Sem IntersectionObserver (testes) ou com movimento reduzido, já nasce true:
+// nada anima e o número aparece inteiro.
+const semMovimento = () => typeof IntersectionObserver === 'undefined' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// Devolve um ref de função: funciona também quando o elemento só aparece depois (pódio que espera o placar carregar).
+export function useVisto() {
+  const [no, ref] = useState(null);
+  const [visto, setVisto] = useState(semMovimento);
+  useEffect(() => {
+    if (visto || !no) return undefined;
+    const o = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        setVisto(true);
+        o.disconnect();
+      }
+    }, { threshold: 0.35 });
+    o.observe(no);
+    return () => o.disconnect();
+  }, [visto, no]);
+  return [ref, visto];
+}
+
+// Placar eletrônico: o número sobe de 0 até o valor quando a seção aparece (e de novo se o valor trocar, como Engajador e Criador).
+export function NumeroSobe({ valor, visto }) {
+  const [direto] = useState(visto);
+  const [n, setN] = useState(visto ? valor : 0);
+  useEffect(() => {
+    if (direto) return setN(valor);
+    if (!visto) return undefined;
+    let quadro;
+    const t0 = performance.now();
+    const passo = (t) => {
+      const k = Math.min(1, (t - t0) / 900);
+      setN(Math.round(valor * (1 - (1 - k) ** 3)));
+      if (k < 1) quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(quadro);
+  }, [visto, valor, direto]);
+  return formatar(n);
+}
+
+// visto=false: a barra fica vazia e enche quando a seção aparece (a transição está em componentes.css).
+export function Progresso({ valor, max, rotulo, variante = '', visto = true }) {
+  const pct = visto ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
   return (
     <div className={`progresso ${variante ? `progresso--${variante}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor} aria-label={rotulo}>
       <div className="progresso__valor" style={{ width: `${pct}%` }} />

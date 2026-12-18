@@ -4,6 +4,9 @@
    breakpoints). Todo o resto do CSS só usa var(--...) e @media (--...).
    Base: Tela de Login ("Login - Escolhido" no Penpot), linha Oceano
    Profundo, marca Batimento duas cores, só tema claro.
+   Forma (desde o estilo ProLine): telas de entrada brancas e enxutas,
+   botões em pílula, campos de canto 14, menu lateral no desktop largo
+   com a tela num painel branco recuado. As cores continuam as mesmas.
    ===================================================================== */
 
 /* ---------- Breakpoints ---------- */
@@ -49,6 +52,7 @@
   --superficie: var(--branco);
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
+  --fundo-entrada: var(--branco); /* Login e Cadastro: página branca */
 
   /* ---------- Cores · sentido ---------- */
   --sucesso: #13704a;       --sucesso-fundo: #e3f4ea; --sucesso-borda: #b7e0c8; --sucesso-texto: #0c4a31; /* pontos ganhos */
@@ -67,19 +71,20 @@
   --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
   --esqueleto-1: #e3e9f2; --esqueleto-2: #f0f3f8;
-  --vidro-card: rgba(255, 255, 255, .94);    /* card de vidro da Login sobre o azul */
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
 
-  --degrade-marca: radial-gradient(120% 140% at 0% 0%, var(--azul-600) 0%, var(--azul-700) 38%, var(--azul-950) 100%);
+  --degrade-marca: var(--azul-950); /* superfície da marca: marinho liso (o nome ficou; não há mais degradê) */
+  --pulso-traco: 3px; --pulso-altura: 96px; --pulso-duracao: 1400ms; /* o pulso da vitrine */ /* azul escuro com grade de linhas, como papel milimetrado: sem degradê */
 
   /* ---------- Tipografia · escala fixa (medida na Login) ---------- */
   --fonte: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte-titulo: "Barlow Condensed", "Barlow", system-ui, sans-serif; /* letra de placar: títulos de tela, frase da entrada e números grandes */
   --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /*                 tamanho              peso                  altura de linha        */
-  --t-entrada: 52px;    --p-entrada: 900;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
+  --t-entrada: 52px;    --p-entrada: 800;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
   --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.1;     /* números de destaque (saldo, pontos, degrau do pódio) */
-  --t-titulo-pagina: clamp(28px, calc(2.4vw + 18px), 40px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
+  --t-titulo-pagina: clamp(34px, calc(3vw + 20px), 56px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
   --t-subtitulo: 18px;  --p-subtitulo: 700; --a-subtitulo: 1.3;  /* títulos de card, de post, de item */
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
   --t-legenda: 14px;    --p-legenda: 400;   --a-legenda: 1.5;    /* ajudas e metadados */
@@ -88,9 +93,9 @@
   --t-marca: clamp(56px, 34cqi, 112px); /* marca gigante (Login e Cadastro): acompanha a largura da coluna azul, para "Engaja" caber inteiro (1080, 1280, 1440) */
   --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
-  --t-marca-compacta: 36px; /* marca no celular: menor e centralizada no topo do Login e do Cadastro */
+  --t-marca-compacta: 26px; /* marca no topo do Login e do Cadastro, escura sobre o branco */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
-  --ls-titulo: -0.025em; --ls-entrada: -0.035em; --ls-marca: -0.04em; --ls-leve: -0.01em;
+  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em;
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
@@ -99,29 +104,34 @@
   /* ---------- Raios ---------- */
   --r-mini: 6px;        /* logo da rede no selo */
   --r-secundario: 8px;  /* botão secundário, itens do segmentado */
-  --r-botao: 12px;      /* botão primário, campos, avisos */
-  --r-card: 16px;       /* card, gaveta, modal: canto discreto, para o card não parecer um balão */
-  --r-vidro: 24px;      /* só o card de vidro da Login e do Cadastro (o desenho escolhido) */
+  --r-botao: 8px;       /* aviso, alerta, item de lista com fundo */
+  --r-campo: 6px;       /* campos de texto: canto seco, como um terminal */
+  --r-painel: 10px;     /* painel branco da tela no desktop largo */
+  --r-card: 10px;       /* card, gaveta, modal: canto discreto, para o card não parecer um balão */
+  --r-vitrine: 14px;    /* só a vitrine azul do Login e do Cadastro */
   --r-total: 999px;     /* selos, chips, avatares */
+  --r-acao: var(--r-mini); /* botões, chips e abas: canto seco de 6 px (pílula só em selo e avatar) */
 
   /* ---------- Sombras ---------- */
-  --sombra-card: 0 1px 2px rgba(10, 26, 51, .06); /* card apoiado na página: a borda separa, a sombra só assenta (nada flutua) */
+  --sombra-card: none; /* card apoiado na página: só a borda separa, nada flutua */
   --sombra-botao: 0 1px 2px rgba(10, 26, 51, .24); /* primário com peso, sem halo azul embaixo */
   --sombra-leve: 0 1px 3px rgba(10, 26, 51, .12);
   --sombra-flutuante: 0 30px 70px rgba(10, 26, 51, .28);
+  --sombra-painel: 0 1px 2px rgba(10, 26, 51, .05), 0 0 0 1px rgba(10, 26, 51, .07); /* painel branco da tela: anel fino em vez de borda */
+  --sombra-vitrine: inset 0 0 0 1px rgba(156, 192, 245, .18); /* vitrine: só um fio claro por dentro, sem halo */
 
   /* ---------- Linhas ---------- */
   --linha: 1px;  --linha-forte: 2px;  --linha-avatar: 5px;  --anel: 3px;
 
   /* ---------- Tamanhos de componentes ---------- */
-  --altura-primario: 52px;   /* botão "Entrar" */
+  --altura-primario: 48px;   /* botão "Entrar" */
   --altura-secundario: 44px; /* botão "CRIAR CONTA" */
-  --altura-campo: 52px;
+  --altura-campo: 48px;
   --toque: 44px;             /* alvo mínimo de toque */
   --ic-p: 16px; --ic: 20px; --ic-g: 28px;
   --av-p: 32px; --av: 40px; --av-g: 56px; --av-xg: 128px;
   --marca-icone: 20px;          /* altura do Batimento no cabeçalho (a largura sai da proporção) */
-  --marca-icone-compacta: 30px; /* altura do Batimento na marca do celular (Login e Cadastro) */
+  --marca-icone-compacta: 20px; /* altura do Batimento na marca do topo do Login e do Cadastro */
   --marca-proporcao: 734 / 390; /* largura / altura do desenho do Batimento */
   --logo-rede: 20px;
   --marcador: 24px;          /* caixa de marcar */
@@ -134,10 +144,11 @@
   --assinatura-g: 36px;      /* altura do batimento na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
+  --sobe-duracao: 700ms; --sobe-atraso: 140ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 
   /* ---------- Layout ---------- */
-  --largura: 1312px;
+  --largura: none; /* sem caixa de largura máxima: o conteúdo ocupa a tela toda, com as margens laterais */
   --largura-texto: 44ch;
   --largura-gaveta: 784px;
   --largura-gaveta-leve: 640px; /* gaveta do post sobre o feed: uma coluna (conteúdo, ações, comentários); pontos só na página inteira */
@@ -157,12 +168,16 @@
   --largura-acao-quieta: 76px; /* linha do feed: curtir e comentar com largura fixa (ícone + até 3 dígitos ou "10 s"), para alinhar as colunas */
   --largura-modal: 480px;
   --largura-aviso: 420px;
+  --largura-card-premio: 264px; /* coluna mínima do card de prêmio */
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
-  --largura-form: 456px;     /* card da Login */
+  --largura-form: 380px;     /* coluna do formulário do Login e do Cadastro */
+  --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
+  --largura-menu-lateral: 232px; /* menu lateral do desktop largo */
+  --respiro-painel: 8px;     /* margem em volta do painel branco da tela */
   --topo: 72px;
   --barra-baixo: 68px;
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
@@ -177,5 +192,6 @@
   --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */
+  --curva: cubic-bezier(.2, .8, .2, 1); /* curva das transições (botões, menu) */
 }
 @media (--bp-medio) { :root { --card-respiro: 32px; } }
