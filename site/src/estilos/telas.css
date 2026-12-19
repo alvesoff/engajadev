@@ -95,7 +95,7 @@
 .placar-mini__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
 .placar-mini__lugar--2 { order: -1; } /* o 2º à esquerda do 1º */
 .placar-mini__avatar { padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
-.placar-mini__posicao { font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
+.placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
 .placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
 .placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-podio); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
 .placar-mini__lugar--1 .placar-mini__pts { font-size: var(--t-numero-g); color: var(--ciano-400); }
@@ -116,7 +116,7 @@
   .entrada .frase-entrada { font-size: var(--t-entrada-g); max-width: var(--largura-frase-entrada); color: var(--branco); }
   .entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
   .entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
-  .entrada__pulso { position: absolute; z-index: -1; left: calc(var(--e-10) * -1); right: calc(var(--e-10) * -1); top: 50%; height: calc(var(--pulso-altura) * 2); transform: translateY(-50%); opacity: .55; }
+  .entrada__pulso { position: absolute; z-index: -1; left: calc(var(--e-10) * -1); right: calc(var(--e-10) * -1); top: 70%; height: calc(var(--pulso-altura) * 2); transform: translateY(-50%); opacity: .55; }
 }
 
 /* Cadastro: trilha das etapas e barra de etapas */

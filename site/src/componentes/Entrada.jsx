@@ -60,9 +60,9 @@ export default function Entrada({ painel, topoDireita, lateral, children }) {
         <section className="entrada__painel" aria-label="Sobre o EngajaDev">
           {lateral}
           {painel}
-          {/* o pulso: a linha do Batimento esticada no pé da vitrine (enfeite, o leitor de tela pula) */}
+          {/* o pulso: a linha do Batimento atravessando o fundo, com o batimento entre o formulário e o pódio (enfeite, o leitor de tela pula) */}
           <svg className="entrada__pulso" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path pathLength="1" d="M0 64 H300 L318 64 L334 28 L352 84 L372 12 L390 64 H436 L452 46 L466 64 H600" />
+            <path pathLength="1" d="M0 64 H392 L402 64 L412 28 L424 84 L438 12 L450 64 H476 L486 46 L496 64 H600" />
           </svg>
         </section>
       </div>
