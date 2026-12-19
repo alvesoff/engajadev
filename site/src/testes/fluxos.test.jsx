@@ -55,7 +55,7 @@ describe('Cadastro', () => {
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /conte o que você faz/i })).toBeTruthy();
     expect(screen.queryByText(/provisório/i)).toBeNull();
     fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
     fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
@@ -205,17 +205,19 @@ describe('Navegação e padrão', () => {
   it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
+    const posicoes = [...document.querySelectorAll('.placar-lista .linha-ranking__pos')].map((e) => e.textContent);
     expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
     expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
+    for (const perto of document.querySelectorAll('.lista-ranking--perto')) {
+      expect(perto.closest('section').querySelector('h2').textContent).toMatch(/^Sua posição/); // "Perto de você" fica dentro de "Sua posição"
+    }
   });
 
   it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
     fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
-    const eu = document.querySelectorAll('.lista-ranking .linha-ranking--eu');
+    const eu = document.querySelectorAll('.placar-lista .lista-ranking .linha-ranking--eu');
     expect(eu).toHaveLength(1);
     expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
   });
@@ -230,8 +232,8 @@ describe('Navegação e padrão', () => {
     expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
-  it('"Como ganhar pontos" com +1, +3 e +10 fica só na Carteira', async () => {
-    for (const rota of ['/placar', '/premios', '/feed']) {
+  it('"Como ganhar pontos" com +1, +3 e +10 fica na Carteira e na lateral do Placar; não no Feed nem nos Prêmios', async () => {
+    for (const rota of ['/premios', '/feed']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
@@ -889,11 +891,37 @@ describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
 });
 
 describe('Carteira sem repetição e com o extrato primeiro (revisão de design)', () => {
-  it('não repete "Comentar rende 3 vezes mais" nem o "Próximo prêmio" (que é do Prêmios)', () => {
-    abrir('/carteira');
+  it('não repete "Comentar rende 3 vezes mais"; o painel de saldo tem o próximo prêmio e quanto ainda dá para ganhar hoje', () => {
+    const { container } = abrir('/carteira');
     expect(screen.queryByText(/comentar rende 3 vezes mais/i)).toBeNull();
-    expect(screen.queryByRole('heading', { name: /próximo prêmio/i })).toBeNull();
+    expect(screen.getAllByRole('heading', { name: /próximo prêmio/i })).toHaveLength(1);
+    const painel = container.querySelector('.painel-saldo');
+    expect(painel.textContent).toMatch(/Curso de testes automatizados/);
+    expect(painel.textContent.replace(/\s+/g, ' ')).toMatch(/faltam 120 pts/);
+    expect(within(painel).getByRole('heading', { name: /hoje ainda dá para ganhar/i })).toBeTruthy();
+    expect(painel.textContent).toMatch(/\+80\s*pts/); // 100 do dia (20 curtidas, 10 comentários, 5 posts) − 20 já ganhos
+    expect(within(painel).getByRole('link', { name: /postar um link/i }).getAttribute('href')).toBe('/postar');
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
+  });
+
+  it('as ações listadas no painel somam o "+N" de hoje, e só o painel diz quanto ainda dá para ganhar', () => {
+    const { container } = abrir('/carteira');
+    const painel = container.querySelector('.painel-saldo');
+    const acoes = within(painel).getByRole('list', { name: /ações que ainda rendem pontos hoje/i });
+    const valores = [...acoes.querySelectorAll('.pts')].map((el) => Number(el.textContent.replace(/\D/g, '')));
+    expect(valores).toEqual([40, 21, 19]); // postar, comentar e curtir, do que vale mais ao que vale menos
+    expect(valores.reduce((a, b) => a + b, 0)).toBe(80);
+    const limites = container.querySelector('#limites').closest('section');
+    expect(limites.textContent).not.toMatch(/ainda dá para ganhar/i);
+    expect(limites.textContent).toMatch(/1\/20/);
+    expect(container.textContent.match(/ainda dá para ganhar/gi)).toHaveLength(2); // apoio do título e a parte do painel
+  });
+
+  it('sem nenhuma ação de hoje (vazio), o painel mostra o dia inteiro para ganhar e o prêmio mais barato', () => {
+    const { container } = abrir('/carteira?estado=vazio');
+    const painel = container.querySelector('.painel-saldo');
+    expect(painel.textContent).toMatch(/\+100\s*pts/);
+    expect(painel.textContent).toMatch(/Kit de adesivos/);
   });
 
   it('ordem no celular (ordem da página): saldo, extrato e só depois os limites e o como ganhar', () => {
@@ -912,26 +940,25 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
   });
 });
 
-describe('Cards de prêmio mais limpos (revisão de design)', () => {
-  it('sem rótulo de categoria repetindo o filtro; "Poucas unidades" fica junto do preço', async () => {
+describe('Prêmios em lista, sem cards iguais (revisão de design)', () => {
+  it('sem rótulo de categoria repetindo o filtro; "Poucas unidades" fica junto do nome', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const cards = [...container.querySelectorAll('.card-premio')];
-    expect(cards.length).toBeGreaterThan(0);
-    for (const c of cards) expect(c.querySelector('.rotulo')?.textContent || '').not.toMatch(/^(Brindes|Experiências|Cursos|Destaques)$/);
-    const caneca = cards.find((c) => /Caneca EngajaDev/.test(c.textContent));
-    expect(caneca.querySelector('.card-premio__pe .selo').textContent).toBe('Poucas unidades');
-    expect(caneca.querySelector('.card-premio__imagem .selo')).toBeNull();
+    const linhas = [...container.querySelectorAll('.linha-premio')];
+    expect(linhas.length).toBeGreaterThan(0);
+    expect(container.querySelector('.card-premio')).toBeNull();
+    for (const c of linhas) expect(c.querySelector('.rotulo')?.textContent || '').not.toMatch(/^(Brindes|Experiências|Cursos|Destaques)$/);
+    const caneca = linhas.find((c) => /Caneca EngajaDev/.test(c.textContent));
+    expect(caneca.querySelector('.linha-premio__nome .selo').textContent).toBe('Poucas unidades');
   });
-});
 
-describe('Rodapé do card de prêmio com a mesma altura (vistoria do lote 2)', () => {
-  it('todo card tem a linha do selo; sem selo ela fica vazia e invisível', async () => {
+  it('do mais barato ao mais caro, em dois grupos: cabem no saldo e ainda faltam pontos', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const c of container.querySelectorAll('.card-premio')) expect(c.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
-    const vaga = container.querySelector('.card-premio__selo--vaga');
-    expect(vaga.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('heading', { name: /cabem no seu saldo/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /ainda faltam pontos/i })).toBeTruthy();
+    const precos = [...container.querySelectorAll('.linha-premio__preco')].map((e) => Number(e.textContent.replace(/\D/g, '')));
+    expect(precos).toEqual([...precos].sort((a, b) => a - b));
   });
 });
 
@@ -1228,7 +1255,7 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   });
 });
 
-describe('Decisões da Gabriela (lote 16)', () => {
+describe('Decisões de layout e texto (lote 16)', () => {
   it('Placar: "Sua posição" logo abaixo do pódio até 1280 e na lateral a partir de 1280', async () => {
     const { container } = abrir('/placar');
     await screen.findByRole('region', { name: /pódio/i }, ESPERA);
@@ -1340,7 +1367,7 @@ describe('Perfil vazio sem número que o contradiz (relatório de 04/12)', () =>
 describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0, também no topo', async () => {
     const { container } = abrir('/carteira?estado=vazio');
-    await screen.findByText(/nada por aqui ainda/i, {}, ESPERA);
+    await screen.findByText(/seu extrato está vazio/i, {}, ESPERA);
     expect(container.textContent).toMatch(/0\/20/);
     expect(container.textContent).toMatch(/0\/10/);
     expect(container.textContent).toMatch(/\+0 de \+100/);
@@ -1374,6 +1401,6 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/nenhum prêmio encontrado/i, {}, ESPERA);
     expect(screen.getByLabelText(/buscar prêmio/i).value).not.toBe('');
     fireEvent.click(screen.getByRole('button', { name: /limpar filtros/i }));
-    expect(container.querySelectorAll('.grade-premios li').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.lista-premios li').length).toBeGreaterThan(0);
   });
 });

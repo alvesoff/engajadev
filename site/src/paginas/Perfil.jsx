@@ -11,7 +11,7 @@ function ItemPost({ post }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const t = totais[post.id];
   return (
-    <li className="card item-post">
+    <li className="item-post">
       <div className="pilha pilha--p cresce">
         <div className="linha linha--p">
           <Plataforma id={post.plataforma} />
@@ -103,7 +103,7 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{engajador.lugar}º</span>
-                  <span className="mono texto-2">{comPts(engajador.pts)}</span>
+                  <span className="pts texto-2">{comPts(engajador.pts)}</span>
                 </span>
               </li>
               <li>
@@ -116,7 +116,7 @@ export default function Perfil() {
                 {criador ? (
                   <span className="pilha pilha--junta alinha-fim-texto">
                     <span className="subtitulo">{criador.lugar}º</span>
-                    <span className="mono texto-2">{comPts(criador.pts)}</span>
+                    <span className="pts texto-2">{comPts(criador.pts)}</span>
                   </span>
                 ) : (
                   <span className="legenda alinha-fim-texto">Poste para entrar</span>
@@ -188,9 +188,9 @@ export default function Perfil() {
               ativa={aba}
               onChange={setAba}
               abas={[
-                { valor: 'posts', nome: 'Posts', icone: 'grade' },
-                { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' },
-                { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
+                { valor: 'posts', nome: 'Posts' },
+                { valor: 'conquistas', nome: 'Conquistas' },
+                { valor: 'atividade', nome: 'Atividade' },
               ]}
             />
             {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
@@ -203,7 +203,7 @@ export default function Perfil() {
             {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
               (posts.length ? (
-                <ul className="pilha">
+                <ul className="card lista-div lista-posts-perfil">
                   {posts.map((x) => (
                     <ItemPost key={x.id} post={x} />
                   ))}

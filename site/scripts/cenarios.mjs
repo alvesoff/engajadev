@@ -17,7 +17,7 @@ const COMENTARIO = 'Usei o cache remoto do Turborepo e caiu de 9 para 3 minutos.
 const comentarPagina = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-caixa button[type=submit]');
 const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-barra button[type=submit]');
 const resgatar = async (p) => {
-  await clicar('.grade-premios button:not([disabled])')(p);
+  await clicar('.lista-premios button:not([disabled])')(p);
   await clicar('button:has-text("Confirmar resgate")')(p);
 };
 
@@ -59,7 +59,7 @@ export const CENARIOS = [
   ['placar-lider', '/placar?placar=lider'],
   ['premios', '/premios'],
   ['premios-vazio', '/premios?estado=vazio'],
-  ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
+  ['premios-modal', '/premios', clicar('.lista-premios button:not([disabled])')],
   ['carteira', '/carteira'],
   ['carteira-carregando', '/carteira?estado=carregando'],
   ['carteira-vazio', '/carteira?estado=vazio'],

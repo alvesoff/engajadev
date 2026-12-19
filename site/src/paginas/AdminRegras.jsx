@@ -1,9 +1,9 @@
-// Admin de regras (PROVISÓRIO: o Penpot final desta tela ainda não existe).
+// Admin de regras (os dados são fictícios e ficam só nesta aba; o aviso disso mora no README, não na tela).
 // Edita pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset,
 // com validação por campo e confirmação antes de aplicar. Dados fictícios e locais (dados.js).
 import { useState } from 'react';
-import { Botao, Campo, CabecalhoPagina, Provisorio, Modal, Alerta, Chips } from '../componentes/ui.jsx';
-import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural } from '../dados.js';
+import { Botao, Campo, Modal, Alerta, Chips } from '../componentes/ui.jsx';
+import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
@@ -105,7 +105,7 @@ function ListaMudancas({ chaves, base, rascunho }) {
       {chaves.map((k) => (
         <li key={k}>
           <span className="pessoa__nome">{ROTULOS[k]}</span>
-          <span className="mono legenda">
+          <span className="pts legenda">
             {valorLegivel(base[k])} → {comUnidade(k, rascunho[k])}
           </span>
         </li>
@@ -142,6 +142,12 @@ export default function AdminRegras() {
     avisar(`Regras aplicadas · ${plural(mudancas.length, 'mudança', 'mudanças')}`);
   };
   const desfazer = () => setRascunho(base);
+  const nErros = Object.keys(erros).length;
+  const estadoBarra = temErro
+    ? `${umOuVarios(nErros, 'Um valor tem erro', `${nErros} valores têm erro`)}: corrija para aplicar`
+    : mudancas.length
+      ? `${plural(mudancas.length, 'mudança', 'mudanças')} para revisar`
+      : 'Nenhuma mudança';
 
   return (
     <PaginaLista classe="admin-regras" rotulo="Admin"
@@ -181,9 +187,7 @@ export default function AdminRegras() {
             </div>
           </div>
         </Modal>
-      )}</>} antes={<Provisorio>
-        <strong>Admin provisório.</strong> A versão final desta tela ainda vai sair do Penpot. Valores fictícios, salvos só nesta aba.
-      </Provisorio>}>
+      )}</>}>
 <form
           className="pilha pilha--g form-regras"
           noValidate
@@ -234,13 +238,19 @@ export default function AdminRegras() {
               <Chips rotulo="Dia do reset semanal" opcoes={DIAS_SEMANA.map((d) => ({ valor: d, nome: d }))} valor={rascunho['reset.semanalDia']} onChange={(d) => setRascunho({ ...rascunho, 'reset.semanalDia': d })} />
             </fieldset>
           </section>
-          <div className="acoes-form">
-            <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
-              Desfazer mudanças
-            </Botao>
-            <Botao tipo="primario" type="submit" icone="check" disabled={!podeAplicar}>
-              Revisar e aplicar
-            </Botao>
+          {/* barra fixa no pé: o "Revisar e aplicar" fica à mão de qualquer campo, sem rolar até o fim */}
+          <div className="acoes-form barra-aplicar">
+            <p className="barra-aplicar__estado" role="status">
+              {estadoBarra}
+            </p>
+            <div className="barra-aplicar__botoes">
+              <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
+                Desfazer
+              </Botao>
+              <Botao tipo="primario" type="submit" icone="check" disabled={!podeAplicar}>
+                Revisar e aplicar
+              </Botao>
+            </div>
           </div>
         </form>
 </PaginaLista>

@@ -1,8 +1,8 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useRef, useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural, comPts, umOuVarios } from '../dados.js';
 
 /* ---------- Marca Pulso V1 ---------- */
 export function IconeMarca() {
@@ -37,7 +37,7 @@ export function IconePulso() {
   );
 }
 
-// Decisão 8 da Gabriela: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
+// Decisão 8: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
 // e no aviso de carregando (ao lado do texto). Fora do vazio: lá ficava apagado e solto. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
 export function Assinatura({ classe = '' }) {
   return (
@@ -203,15 +203,16 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 }
 
 /* ---------- Ações de pontos ---------- */
-// Ações do post: ícone + número, sem selo de pontos (decisão da Gabriela: nada de +1/+3 nos botões).
+// Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
 // quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
 export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, quieta = false }) {
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
-        <Icone nome="relogio" />
+      // o coração (no cinza da espera) diz QUAL ação espera; o número é o tempo que falta
+      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
+        <Icone nome="coracao" />
         <span aria-hidden="true">{espera} s</span>
       </span>
     );
@@ -432,7 +433,7 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
   const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`} role={classe.includes('alerta--provisorio') ? undefined : papel}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={papel}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
@@ -445,14 +446,6 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
   if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
   if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
   return null;
-}
-
-export function Provisorio({ children }) {
-  return (
-    <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
-      {children}
-    </Alerta>
-  );
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
@@ -588,14 +581,20 @@ export function Modal({ titulo, onFechar, children }) {
 }
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
-/* ---------- Como ganhar pontos (só na Carteira) ---------- */
+/* ---------- Como ganhar pontos (Carteira e lateral do Placar) ---------- */
 const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', postar: 'icone-quadro--ciano', bonus: 'icone-quadro--ciano' };
 const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
 
-export function ComoGanhar({ children }) {
+// id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
+export function ComoGanhar({ children, classe = '' }) {
   const id = useId();
+  const { hash } = useLocation();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (hash === '#como-ganhar') ref.current?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
   return (
-    <section className="card pilha" aria-labelledby={id}>
+    <section ref={ref} id="como-ganhar" className={`card pilha ${classe}`.trim()} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
         Como ganhar pontos
       </h2>
@@ -621,15 +620,71 @@ export function ComoGanhar({ children }) {
   );
 }
 
-export function CabecalhoPagina({ rotulo, titulo, apoio, acoes }) {
+// idTitulo: o h1 ganha id e aceita foco por script (tabIndex -1), para a tela levar o foco ao título quando troca de conteúdo sem trocar de rota
+export function CabecalhoPagina({ rotulo, titulo, apoio, acoes, idTitulo }) {
   return (
     <header className="cabecalho-pagina">
       <div className="pilha pilha--p">
         {rotulo && <p className="rotulo">{rotulo}</p>}
-        <h1 className="titulo">{titulo}</h1>
+        <h1 className="titulo" id={idTitulo} tabIndex={idTitulo ? -1 : undefined}>
+          {titulo}
+        </h1>
         {apoio && <p className="apoio">{apoio}</p>}
       </div>
       {acoes && <div className="cabecalho-pagina__acoes">{acoes}</div>}
     </header>
+  );
+}
+
+/* ---------- Painel de saldo (Carteira e Prêmios) ---------- */
+// O saldo na faixa azul da marca (à esquerda a partir de 768 px; em cima no celular) e, ao lado, as partes que a
+// tela pede (ParteDoPainel), separadas por uma linha. Um por tela, no topo: é o número que mais importa.
+export function PainelSaldo({ saldo, hoje = 0, children }) {
+  return (
+    <section className="card painel-saldo" aria-labelledby="saldo">
+      <div className="painel-saldo__saldo">
+        <h2 className="rotulo rotulo--claro" id="saldo">
+          Seu saldo
+        </h2>
+        <p className="numero painel-saldo__numero">
+          {formatar(saldo)}
+          <small>pts</small>
+        </p>
+        {hoje > 0 && <span className="selo selo--vidro">+{formatar(hoje)} hoje</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Uma parte do painel: rótulo (h3) em cima e o conteúdo embaixo.
+export function ParteDoPainel({ titulo, children, classe = '' }) {
+  const id = useId();
+  return (
+    <section className={`painel-saldo__parte ${classe}`.trim()} aria-labelledby={id}>
+      <h3 className="rotulo" id={id}>
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+// Quanto falta para um prêmio: a barra e, embaixo, "980 de 1.100 pts" e "faltam 120 pts" nas pontas.
+// grande = o destaque dos Prêmios (barra mais alta e o que falta no tamanho de número).
+export function FaltaParaPremio({ saldo, premio, grande = false }) {
+  const falta = premio.pts - saldo;
+  return (
+    <div className="pilha pilha--p">
+      <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)} pontos`} variante={grande ? 'g' : ''} />
+      <p className="falta-premio">
+        <span className="legenda num">
+          {formatar(saldo)} de {comPts(premio.pts)}
+        </span>
+        <span className={`falta-premio__quanto ${grande ? 'falta-premio__quanto--g' : ''}`.trim()}>
+          {umOuVarios(falta, 'falta', 'faltam')} <strong className="pts">{formatar(falta)}</strong> {umOuVarios(falta, 'pt', 'pts')}
+        </span>
+      </p>
+    </div>
   );
 }

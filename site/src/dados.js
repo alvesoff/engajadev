@@ -133,6 +133,10 @@ export const PREMIOS = [
   { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400, icone: 'moletom' },
 ];
 
+// Prêmio mais perto de você: o mais barato que o saldo ainda não cobre (o mesmo na Carteira e nos Prêmios).
+// Quando o saldo já cobre o catálogo inteiro, não há próximo (null).
+export const proximoPremio = (saldo) => PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0] || null;
+
 export const RESGATES = [
   { premio: 'caneca', pts: 650, status: 'Em separação' },
   { premio: 'mentoria', pts: 900, status: 'Agendada' },
@@ -248,7 +252,7 @@ export const REGRAS = {
   reset: { diario: '00:00', semanalDia: 'segunda', semanalHora: '00:00', fuso: 'Brasília' },
 };
 
-// Decisão 5 da Gabriela: UMA tabela de regras de pontos. Todo texto de pontos do site (Cadastro, Postar, Feed,
+// Decisão 5: UMA tabela de regras de pontos. Todo texto de pontos do site (Cadastro, Postar, Feed,
 // Admin, Carteira) sai daqui; nada de número de ponto escrito à mão. Bônus só no 1º post da conta (não existe bônus diário).
 export const TABELA_REGRAS = [
   { acao: 'curtir', icone: 'coracao', nome: 'Curtir um post', pts: REGRAS.pontos.curtir, limite: `até ${REGRAS.limites.curtidas} por dia` },
