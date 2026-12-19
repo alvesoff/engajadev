@@ -90,7 +90,7 @@
 @media (--bp-tablet) { .form-entrada { padding: var(--e-12) var(--e-10) var(--e-10); } }
 /* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe */
 .placar-mini, .placar-mini .rotulo { color: var(--branco); }
-.placar-mini__zera { margin-left: var(--e-2); font-weight: var(--p-corpo); color: var(--chao-texto); }
+.placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
 .placar-mini__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
 .placar-mini__lugar--2 { order: -1; } /* o 2º à esquerda do 1º */
@@ -105,18 +105,20 @@
 .placar-mini__lugar--2 .placar-mini__degrau { height: var(--degrau-arco-2); transition-delay: var(--sobe-atraso); }
 .placar-mini__lugar--3 .placar-mini__degrau { height: var(--degrau-arco-3); }
 @media (--bp-desktop) {
-  /* formulário no meio da tela; a chamada à esquerda e o pódio (ou os passos do cadastro) à direita; o pulso grande
-     atravessa o fundo por trás dos três */
-  .entrada__grade { position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, var(--largura-form)) minmax(0, 1fr); gap: var(--e-16); align-items: center; }
-  .entrada__centro { grid-column: 2; grid-row: 1; }
+  /* tudo centralizado: o formulário no meio da tela, com o pulso grande atravessando o fundo por trás dele; embaixo,
+     também no meio, a chamada e o pódio da semana (ou os adesivos e os passos do cadastro) */
+  .entrada__grade { isolation: isolate; justify-items: center; gap: var(--e-12); }
+  .entrada__centro, .entrada__pulso { grid-row: 1; grid-column: 1; }
+  .entrada__centro { width: 100%; }
   .entrada__painel { display: contents; }
-  .entrada__painel > * { grid-row: 1; min-width: 0; }
-  .entrada__painel > :first-child { grid-column: 1; }
-  .entrada__painel > :nth-child(2) { grid-column: 3; }
-  .entrada .frase-entrada { font-size: var(--t-entrada-g); max-width: var(--largura-frase-entrada); color: var(--branco); }
+  .entrada__painel > * { align-items: center; max-width: var(--largura-vitrine); }
+  .entrada__painel > :first-child { text-align: center; }
+  .entrada__painel .adesivos { justify-content: center; }
+  .placar-mini { width: 100%; }
+  .entrada .frase-entrada { font-size: var(--t-entrada-g); color: var(--branco); }
   .entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
   .entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
-  .entrada__pulso { position: absolute; z-index: -1; left: calc(var(--e-10) * -1); right: calc(var(--e-10) * -1); top: 70%; height: calc(var(--pulso-altura) * 2); transform: translateY(-50%); opacity: .55; }
+  .entrada__pulso { z-index: -1; align-self: center; justify-self: stretch; width: auto; height: calc(var(--pulso-altura) * 2); margin-inline: calc(var(--e-10) * -1); opacity: .55; }
 }
 
 /* Cadastro: trilha das etapas e barra de etapas */

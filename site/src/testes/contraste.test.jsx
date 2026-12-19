@@ -117,7 +117,7 @@ describe('Palavra nunca quebra no meio', () => {
     expect(r).toMatch(/white-space:\s*nowrap/);
     expect(r).toMatch(/overflow-wrap:\s*normal/);
     expect(tokens).toMatch(/--t-marca:\s*clamp\([^)]*cqi[^)]*\)/);
-    expect(ler('telas.css')).toMatch(/\.entrada__painel \{ display: contents; \}/); // v3: a vitrine se divide em duas colunas, uma de cada lado do formulário
+    expect(ler('telas.css')).toMatch(/\.entrada__painel \{ display: contents; \}/); // v3: a chamada e o pódio ficam embaixo do formulário, tudo no meio da tela
   });
   it('o número de lista tem coluna fixa e não parte', () => {
     const r = regra(ler('componentes.css'), '.indice-lista');
