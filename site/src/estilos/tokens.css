@@ -191,7 +191,8 @@
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
-  --largura-form: 380px;     /* coluna do formulário do Login e do Cadastro */
+  --largura-form: 380px;
+  --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
   --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
   --topo: 72px;
   --barra-baixo: 68px;
