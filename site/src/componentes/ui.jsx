@@ -104,8 +104,8 @@ export function BotaoIcone({ icone, rotulo, tamanho, ...resto }) {
 }
 
 /* ---------- Campo ---------- */
-// sufixo: unidade dentro do campo ("pts", "segundos"). emLinha: rótulo à esquerda e campo curto à direita (tabela de valores, como no Admin).
-export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, sufixo, emLinha = false, multilinha = false, id, ...resto }) {
+// sufixo: unidade dentro do campo ("pts", "segundos"). inicio: botão antes do valor (o − do Admin). emLinha: rótulo à esquerda e campo curto à direita (tabela de valores, como no Admin).
+export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, sufixo, emLinha = false, multilinha = false, id, ...resto }) {
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
@@ -120,6 +120,7 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, sufixo, 
         {contador && <span className="campo__contador">{contador}</span>}
       </label>
       <div className="campo__caixa">
+        {inicio}
         {icone && <Icone nome={icone} />}
         <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-describedby={mensagem ? idAjuda : undefined} {...resto} />
         {sufixo && <span className="campo__sufixo" aria-hidden="true">{sufixo}</span>}

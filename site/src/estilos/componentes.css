@@ -123,6 +123,12 @@
 .campo__caixa :disabled::placeholder { color: var(--texto-3); }
 .campo__sufixo { color: var(--texto-2); font-size: var(--t-legenda); white-space: nowrap; }
 /* Campo em linha: rótulo à esquerda, campo curto à direita, ajuda embaixo do rótulo */
+/* − e + redondos do Admin (v3): o valor fica no meio, entre os dois */
+.campo__caixa:has(> .passo) { padding-inline: var(--e-0); }
+.campo__caixa:has(> .passo) input { text-align: center; font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); font-weight: var(--p-extra); }
+.passo { flex: none; display: grid; place-items: center; width: var(--toque); height: var(--toque); border: 0; border-radius: var(--r-total); background: var(--superficie-2); color: var(--azul-950); }
+.passo:hover { background: var(--azul-100); }
+.passo:active { background: var(--azul-150); }
 .campo--linha { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-campo-curto); column-gap: var(--e-4); row-gap: 0; align-items: center; }
 .campo--linha .campo__rotulo { grid-column: 1; grid-row: 1; align-self: end; }
 .campo--linha .campo__caixa { grid-column: 2; grid-row: 1 / span 2; }

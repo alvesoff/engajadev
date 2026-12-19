@@ -56,7 +56,14 @@
 .entrada__topo-direita { display: none; align-items: center; gap: var(--e-3); }
 .entrada__grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-10); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-6) var(--e-4) var(--e-12); flex: 1; align-items: start; }
 .entrada__centro { display: flex; justify-content: center; }
-.entrada__painel { display: none; }
+/* abaixo de 1080 a chamada e o pódio (ou os adesivos e os passos) vêm embaixo do formulário, no meio */
+.entrada__painel { display: flex; flex-direction: column; align-items: center; gap: var(--e-10); text-align: center; }
+.entrada__painel > * { align-items: center; width: 100%; max-width: var(--largura-vitrine); }
+.entrada__painel .adesivos { justify-content: center; }
+.trilha { text-align: left; }
+.entrada .frase-entrada { font-size: var(--t-entrada-g); color: var(--branco); }
+.entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
+.entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
 .entrada__pulso { display: none; }
 @keyframes pulso-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .entrada__rodape { padding: var(--e-4); border-top: var(--linha) solid var(--borda); text-align: center; }
@@ -105,20 +112,17 @@
 .placar-mini__lugar--2 .placar-mini__degrau { height: var(--degrau-arco-2); transition-delay: var(--sobe-atraso); }
 .placar-mini__lugar--3 .placar-mini__degrau { height: var(--degrau-arco-3); }
 @media (--bp-desktop) {
-  /* tudo centralizado: o formulário no meio da tela, com o pulso grande atravessando o fundo por trás dele; embaixo,
-     também no meio, a chamada e o pódio da semana (ou os adesivos e os passos do cadastro) */
-  .entrada__grade { isolation: isolate; justify-items: center; gap: var(--e-12); }
-  .entrada__centro, .entrada__pulso { grid-row: 1; grid-column: 1; }
-  .entrada__centro { width: 100%; }
+  /* formulário no meio; a chamada de um lado e o pódio (ou os adesivos e os passos do cadastro) do outro; o pulso grande
+     atravessa o fundo por trás dos três */
+  .entrada__grade { isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, var(--largura-form)) minmax(0, 1fr); gap: var(--e-12); align-items: center; }
+  .entrada__centro { grid-area: 1 / 2; }
   .entrada__painel { display: contents; }
-  .entrada__painel > * { align-items: center; max-width: var(--largura-vitrine); }
-  .entrada__painel > :first-child { text-align: center; }
-  .entrada__painel .adesivos { justify-content: center; }
-  .placar-mini { width: 100%; }
-  .entrada .frase-entrada { font-size: var(--t-entrada-g); color: var(--branco); }
-  .entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
-  .entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
-  .entrada__pulso { z-index: -1; align-self: center; justify-self: stretch; width: auto; height: calc(var(--pulso-altura) * 2); margin-inline: calc(var(--e-10) * -1); opacity: .55; }
+  .entrada__painel > * { grid-row: 1; }
+  .entrada__painel > :first-child { grid-column: 1; align-items: flex-start; text-align: left; }
+  .entrada__painel > :first-child .adesivos { justify-content: flex-start; }
+  .entrada__painel > :nth-child(2) { grid-column: 3; }
+  .entrada .frase-entrada { max-width: var(--largura-frase-entrada); }
+  .entrada__pulso { grid-area: 1 / 1 / 2 / -1; align-self: end; z-index: -1; max-width: none; width: calc(100% + var(--e-10) * 2); height: calc(var(--pulso-altura) * 2); margin-left: calc(var(--e-10) * -1); opacity: .55; }
 }
 
 /* Cadastro: trilha das etapas e barra de etapas */

@@ -94,8 +94,9 @@
   --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /*                 tamanho              peso                  altura de linha        */
   --t-entrada: 52px;    --p-entrada: 800;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
-  --t-entrada-g: clamp(52px, 4.6vw, 88px); /* frase da entrada embaixo do formulário, no meio (v3) */
-  --largura-vitrine: 720px; /* chamada e pódio da entrada, centralizados embaixo do formulário */
+  --t-entrada-g: clamp(44px, 4.6vw, 88px); /* frase da entrada (v3): ao lado do formulário no desktop, embaixo dele no celular */
+  --largura-vitrine: 560px; /* chamada e pódio da entrada embaixo do formulário (celular e tablet) */
+  --largura-frase-entrada: 14ch; /* frase da entrada em quatro linhas curtas ao lado do formulário, como no desenho v3 */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
   --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.1;     /* números de destaque (saldo, pontos, degrau do pódio) */
   --t-titulo-pagina: clamp(34px, calc(3vw + 20px), 56px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
@@ -200,7 +201,7 @@
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
-  --largura-campo-curto: 168px; /* campo de número com a unidade dentro (Admin de regras) */
+  --largura-campo-curto: 260px; /* campo de número do Admin, com o − e o + redondos dos lados e a unidade dentro */
   --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */

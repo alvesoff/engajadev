@@ -9,6 +9,7 @@ import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
+import Icone from '../componentes/Icone.jsx';
 
 // Cada campo: a chave do backend (grupo.nome), rótulo e unidade. A faixa aceita vem de FAIXAS_REGRAS (a do backend).
 const GRUPOS = [
@@ -231,8 +232,20 @@ function Formulario({ salvasIniciais, faixas }) {
     : mudancas.length
       ? `${plural(mudancas.length, 'mudança', 'mudanças')} para revisar`
       : 'Nenhuma mudança';
+  // v3: botões redondos de − e + dos dois lados do valor, de 1 em 1, sem sair da faixa aceita
+  const passo = (k, d) => () => {
+    const [min, max] = faixas[k];
+    setRascunho({ ...rascunho, [k]: String(Math.min(max, Math.max(min, (Number(rascunho[k]) || 0) + d))) });
+  };
+  const botaoPasso = (c, d) => (
+    <button type="button" className="passo" aria-label={`${d < 0 ? 'Diminuir' : 'Aumentar'} ${c.rotulo}`} onClick={passo(c.chave, d)}>
+      <Icone nome={d < 0 ? 'menos' : 'mais'} />
+    </button>
+  );
   const campo = (c) => (
     <Campo
+      inicio={botaoPasso(c, -1)}
+      acao={botaoPasso(c, 1)}
       key={c.chave}
       id={`regra-${c.chave}`}
       rotulo={c.rotulo}
