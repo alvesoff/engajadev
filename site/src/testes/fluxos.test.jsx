@@ -40,9 +40,25 @@ describe('Login', () => {
 
   it('todo número de lista (01, 02, 03) usa a coluna fixa que não parte', () => {
     const { container } = abrir('/entrar');
-    const numeros = [...container.querySelectorAll('.lista-numerada li > :first-child, .placar-mini__lista li > :first-child')];
-    expect(numeros.length).toBe(6);
+    const numeros = [...container.querySelectorAll('.placar-mini__lista li > :first-child')];
+    expect(numeros.length).toBe(3);
     for (const n of numeros) expect(n.classList.contains('indice-lista')).toBe(true);
+  });
+
+  it.each([['/entrar', 'Criar conta'], ['/cadastro', 'Entrar']])('%s tem um só primário; o caminho para a outra tela é secundário no topo', (rota, outra) => {
+    const { container } = abrir(rota);
+    expect(container.querySelectorAll('.btn--primario').length).toBe(1);
+    const topo = container.querySelector('.entrada__topo-direita .btn');
+    expect(topo.classList.contains('btn--secundario')).toBe(true);
+    expect(topo.textContent).toBe(outra);
+  });
+
+  it('Login: um assunto só (marca compacta no topo, nada de marca gigante nem lista numerada)', () => {
+    const { container } = abrir('/entrar');
+    expect(container.querySelector('.entrada__topo .marca-a--compacta')).toBeTruthy();
+    expect(container.querySelector('.entrada__painel .marca-a, .marca-gigante')).toBeNull();
+    expect(container.querySelector('.entrada__lateral ol, .entrada__lateral ul')).toBeNull();
+    expect(container.querySelector('.entrada__painel .placar-mini')).toBeTruthy();
   });
 });
 
@@ -55,7 +71,7 @@ describe('Cadastro', () => {
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /conte o que você faz/i })).toBeTruthy();
     expect(screen.queryByText(/provisório/i)).toBeNull();
     fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
     fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
@@ -205,17 +221,19 @@ describe('Navegação e padrão', () => {
   it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
+    const posicoes = [...document.querySelectorAll('.placar-lista .linha-ranking__pos')].map((e) => e.textContent);
     expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
     expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
+    for (const perto of document.querySelectorAll('.lista-ranking--perto')) {
+      expect(perto.closest('section').querySelector('h2').textContent).toMatch(/^Sua posição/); // "Perto de você" fica dentro de "Sua posição"
+    }
   });
 
   it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
     fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
-    const eu = document.querySelectorAll('.lista-ranking .linha-ranking--eu');
+    const eu = document.querySelectorAll('.placar-lista .lista-ranking .linha-ranking--eu');
     expect(eu).toHaveLength(1);
     expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
   });
@@ -230,8 +248,8 @@ describe('Navegação e padrão', () => {
     expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
-  it('"Como ganhar pontos" com +1, +3 e +10 fica só na Carteira', async () => {
-    for (const rota of ['/placar', '/premios', '/feed']) {
+  it('"Como ganhar pontos" com +1, +3 e +10 fica na Carteira e na lateral do Placar; não no Feed nem nos Prêmios', async () => {
+    for (const rota of ['/premios', '/feed']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
@@ -1228,7 +1246,7 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   });
 });
 
-describe('Decisões da Gabriela (lote 16)', () => {
+describe('Decisões de layout e texto (lote 16)', () => {
   it('Placar: "Sua posição" logo abaixo do pódio até 1280 e na lateral a partir de 1280', async () => {
     const { container } = abrir('/placar');
     await screen.findByRole('region', { name: /pódio/i }, ESPERA);
@@ -1340,7 +1358,7 @@ describe('Perfil vazio sem número que o contradiz (relatório de 04/12)', () =>
 describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0, também no topo', async () => {
     const { container } = abrir('/carteira?estado=vazio');
-    await screen.findByText(/nada por aqui ainda/i, {}, ESPERA);
+    await screen.findByText(/seu extrato está vazio/i, {}, ESPERA);
     expect(container.textContent).toMatch(/0\/20/);
     expect(container.textContent).toMatch(/0\/10/);
     expect(container.textContent).toMatch(/\+0 de \+100/);

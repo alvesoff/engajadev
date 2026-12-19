@@ -1,4 +1,5 @@
-// Login B (escolhido): marca gigante + placar no azul, card de vidro no meio, chamada à direita.
+// Login: o formulário é o assunto. Marca pequena no topo, placar da semana quieto no pé do painel azul,
+// apoio curto à direita. Um só primário na tela (o Entrar do card); o Criar conta do topo é secundário.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlacarMini } from '../componentes/Entrada.jsx';
@@ -7,23 +8,15 @@ import { Botao, Campo } from '../componentes/ui.jsx';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Apoio ao lado do card: rótulo, frase e um parágrafo. Sem lista numerada: feed, pontos e placar cabem numa frase só.
 function ChamadaEntrada() {
-  const itens = ['Um feed com os posts da comunidade', 'Pontos a cada curtida e comentário', 'Placar que zera toda segunda'];
   return (
-    <div className="pilha pilha--g">
+    <div className="pilha">
       <p className="rotulo">Comunidade AceleraDev</p>
       <p className="frase-entrada">
-        Seu post de tecnologia <span className="destaque">merece ser visto.</span>
+        Seu post de tecnologia, <span className="destaque">lido por quem programa.</span>
       </p>
-      <p className="apoio">Divulgue seus posts, engaje nos dos colegas e suba no placar da comunidade.</p>
-      <ol className="lista-numerada lista-div">
-        {itens.map((t, i) => (
-          <li key={t}>
-            <span className="mono destaque indice-lista">0{i + 1}</span>
-            <span className="subtitulo">{t}</span>
-          </li>
-        ))}
-      </ol>
+      <p className="apoio">Poste no feed da comunidade, ganhe pontos a cada curtida e comentário e suba no placar, que zera toda segunda.</p>
     </div>
   );
 }
@@ -56,7 +49,7 @@ export default function Entrar() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Ainda não tem conta?</span>
-          <Botao tipo="escuro" para="/cadastro">
+          <Botao tipo="secundario" para="/cadastro">
             Criar conta
           </Botao>
         </>

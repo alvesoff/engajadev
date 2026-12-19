@@ -6,9 +6,10 @@ import path from 'node:path';
 const tokens = fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8');
 
 function valor(nome) {
-  const m = tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6})`));
+  const m = tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6}|var\\(--[a-z0-9-]+\\))`));
   if (!m) throw new Error(`token --${nome} sem cor hexadecimal`);
-  return m[1];
+  // apelido (--borda-controle: var(--borda-campo)) segue até a cor
+  return m[1].startsWith('var(') ? valor(m[1].slice(6, -1)) : m[1];
 }
 
 function luminancia(hex) {
@@ -32,6 +33,30 @@ describe('Contraste dos tokens', () => {
     ['superficie-2', 'segmentado, abas e selo neutro'],
   ])('--borda-campo tem no mínimo 3:1 sobre --%s (%s)', (fundo) => {
     expect(contraste(valor('borda-campo'), valor(fundo))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Controles e barras visíveis (auditoria G5)', () => {
+  const componentes = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+  const regra = (seletor) => {
+    const i = componentes.indexOf(`${seletor} {`);
+    expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
+    return componentes.slice(i, componentes.indexOf('}', i));
+  };
+
+  it.each(['branco', 'azul-50'])('--borda-controle tem no mínimo 3:1 sobre --%s', (fundo) => {
+    expect(contraste(valor('borda-controle'), valor(fundo))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['.chip', '.btn--icone', '.acao-pts'])('%s usa --borda-controle no contorno', (seletor) => {
+    expect(regra(seletor)).toMatch(/border: var\(--linha\) solid var\(--borda-controle\)/);
+  });
+
+  it('o trilho da barra aparece no card branco (1,5:1 ou mais) e o preenchimento se destaca dele (3:1 ou mais)', () => {
+    expect(regra('.progresso')).toMatch(/background: var\(--trilho\)/);
+    expect(contraste(valor('trilho'), valor('branco'))).toBeGreaterThanOrEqual(1.5);
+    for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), valor('trilho'))).toBeGreaterThanOrEqual(3);
+    expect(regra('.progresso--suave .progresso__valor')).toMatch(/var\(--ciano-700\)/);
   });
 });
 
@@ -92,8 +117,8 @@ describe('Título de destaque equilibrado', () => {
     expect(css).toMatch(/\.frase-entrada, \.titulo, h1 \{ text-wrap: balance; \}/);
     expect(css).toMatch(/\.subtitulo, \.apoio, \.legenda, p \{ text-wrap: pretty; \}/);
   });
-  it('a frase de entrada acompanha a largura da coluna e nunca passa de 52 px', () => {
-    expect(tokens).toMatch(/--t-entrada-coluna:\s*clamp\(40px, 19cqi, var\(--t-entrada\)\)/);
+  it('a frase de entrada é apoio: de 24 a 32 px, sempre abaixo do h1 da tela (28 a 40)', () => {
+    expect(tokens).toMatch(/--t-entrada-coluna:\s*clamp\(24px, calc\(1\.6vw \+ 16px\), 32px\)/);
     expect(css).toMatch(/\.frase-entrada \{ font-size: var\(--t-entrada-coluna\);/);
   });
 });
@@ -108,7 +133,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(todo).not.toMatch(/text-transform:\s*uppercase/);
   });
 
-  it.each(['.rotulo', '.btn--escuro', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape', '.saldo-chip'])('%s usa Barlow, não mono', (sel) => {
+  it.each(['.rotulo', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape', '.saldo-chip'])('%s usa Barlow, não mono', (sel) => {
     const r = regra(sel);
     expect(r).toMatch(/font-family: var\(--fonte\);/);
   });
@@ -118,13 +143,18 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(tokens).toMatch(/--p-rotulo: 600;/);
   });
 
-  it('mono fica nos números', () => {
+  it('número de pontos, saldo e valor é Barlow com algarismos de largura fixa; mono só em índice de lista', () => {
+    expect(regra('.pts')).toMatch(/font-variant-numeric: tabular-nums/);
+    expect(regra('.pts')).not.toMatch(/fonte-mono/);
     expect(regra('.mono')).toMatch(/font-family: var\(--fonte-mono\)/);
-    expect(todo).toMatch(/\.selo--pts \{[^}]*--fonte-mono/);
+    for (const sel of ['.selo--pts', '.acao-pts--espera', '.acao-pts--quieta']) {
+      expect(regra(sel)).not.toMatch(/fonte-mono/);
+      expect(regra(sel)).toMatch(/tabular-nums/);
+    }
   });
 });
 
-describe('Estado vazio e de erro como card normal (decisão da Gabriela)', () => {
+describe('Estado vazio e de erro como card normal', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const todo = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
   const regra = (seletor) => {
