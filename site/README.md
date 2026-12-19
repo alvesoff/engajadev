@@ -32,6 +32,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
+| `/` | Início: página pública, fundo escuro (modelo e, Página pública), com Entrar e Criar conta | — |
 | `/entrar` | Login (Marca A) | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
@@ -43,7 +44,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
 | `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
-| `/admin/regras` | Admin de regras de pontos | — |
+| `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |
 
 Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).

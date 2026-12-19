@@ -112,7 +112,7 @@ export default function Carteira() {
           {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} />}
           {(fase === 'pronto' || fase === 'vazio') &&
             (dias.length === 0 ? (
-              <Vazio icone="carteira" titulo="Nada por aqui ainda" texto="Curta e comente posts no feed: cada ação aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
+              <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
             ) : (
               dias.map((d) => (
                 <div key={d.dia} className="pilha pilha--p">

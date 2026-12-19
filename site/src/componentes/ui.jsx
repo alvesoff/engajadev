@@ -1,6 +1,6 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useRef, useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
@@ -14,9 +14,9 @@ export function IconeMarca() {
   );
 }
 
-export function Marca({ clara = false, para = '/' }) {
+export function Marca({ clara = false, para = '/', rotulo = 'EngajaDev, ir para o feed' }) {
   return (
-    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label="EngajaDev, ir para o feed">
+    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label={rotulo}>
       <IconeMarca />
       <span className="marca__texto" aria-hidden="true">
         <span className="marca__engaja">Engaja</span>
@@ -72,7 +72,8 @@ export function MarcaGigante() {
 
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
-// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
+// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login),
+// 'claro' (a ação principal sobre o fundo escuro da página pública) e 'contorno-claro' (a de apoio, ao lado dela)
 export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', ...resto }) {
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
@@ -210,8 +211,9 @@ export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, 
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
-        <Icone nome="relogio" />
+      // o coração (no cinza da espera) diz QUAL ação espera; o número é o tempo que falta
+      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
+        <Icone nome="coracao" />
         <span aria-hidden="true">{espera} s</span>
       </span>
     );
@@ -432,7 +434,7 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
   const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`} role={classe.includes('alerta--provisorio') ? undefined : papel}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={papel}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
@@ -445,14 +447,6 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
   if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
   if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
   return null;
-}
-
-export function Provisorio({ children }) {
-  return (
-    <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
-      {children}
-    </Alerta>
-  );
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
@@ -588,14 +582,20 @@ export function Modal({ titulo, onFechar, children }) {
 }
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
-/* ---------- Como ganhar pontos (só na Carteira) ---------- */
+/* ---------- Como ganhar pontos (Carteira e lateral do Placar) ---------- */
 const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', postar: 'icone-quadro--ciano', bonus: 'icone-quadro--ciano' };
 const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
 
-export function ComoGanhar({ children }) {
+// id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
+export function ComoGanhar({ children, classe = '' }) {
   const id = useId();
+  const { hash } = useLocation();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (hash === '#como-ganhar') ref.current?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
   return (
-    <section className="card pilha" aria-labelledby={id}>
+    <section ref={ref} id="como-ganhar" className={`card pilha ${classe}`.trim()} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
         Como ganhar pontos
       </h2>
@@ -621,12 +621,15 @@ export function ComoGanhar({ children }) {
   );
 }
 
-export function CabecalhoPagina({ rotulo, titulo, apoio, acoes }) {
+// idTitulo: o h1 ganha id e aceita foco por script (tabIndex -1), para a tela levar o foco ao título quando troca de conteúdo sem trocar de rota
+export function CabecalhoPagina({ rotulo, titulo, apoio, acoes, idTitulo }) {
   return (
     <header className="cabecalho-pagina">
       <div className="pilha pilha--p">
         {rotulo && <p className="rotulo">{rotulo}</p>}
-        <h1 className="titulo">{titulo}</h1>
+        <h1 className="titulo" id={idTitulo} tabIndex={idTitulo ? -1 : undefined}>
+          {titulo}
+        </h1>
         {apoio && <p className="apoio">{apoio}</p>}
       </div>
       {acoes && <div className="cabecalho-pagina__acoes">{acoes}</div>}

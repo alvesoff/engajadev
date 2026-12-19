@@ -1,5 +1,5 @@
 // Postar link em 2 passos (decisão 7 da Gabriela): Colar e Conferir e publicar, com a prévia ao lado.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
@@ -28,6 +28,13 @@ export default function Postar() {
   // Espera entre posts (REGRAS.cooldown.postMin): começa ao publicar; "Postar outro" mostra quanto falta.
   const [espera, setEspera] = useState(forcado === 'cooldown' ? REGRAS.cooldown.postMin - 3 : 0);
   const rede = reconhecerLink(link);
+  // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
+  // que o leitor de tela lê. O efeito roda depois que a tela nova já está montada.
+  const [focoNoTitulo, setFocoNoTitulo] = useState(0);
+  useEffect(() => {
+    if (focoNoTitulo) document.getElementById('titulo-postar')?.focus();
+  }, [focoNoTitulo]);
+  const focarTitulo = () => setFocoNoTitulo((n) => n + 1);
   const erroLink = tocado && link && !rede ? 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.' : '';
   // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou (decisão da Gabriela).
   // ?estado=primeiro simula a conta nova: 0 posts na conta e 0 hoje; o que se publica aqui soma por cima.
@@ -73,6 +80,7 @@ export default function Postar() {
       'postar',
       () => {
         setFeito(true);
+        focarTitulo();
         setEspera(REGRAS.cooldown.postMin);
         setGanhoFeito(ganho);
         postar(primeiroPost);
@@ -87,6 +95,7 @@ export default function Postar() {
     if (rede && !carregandoPrevia) {
       setTocado(false);
       setPasso(1);
+      focarTitulo();
     }
   };
 
@@ -97,6 +106,7 @@ export default function Postar() {
     setTitulo('');
     setResumo('');
     setTocado(false);
+    focarTitulo();
   };
 
   // Decisão 7 da Gabriela: 2 passos. Colar = só o link (e a prévia carregando ao lado);
@@ -109,7 +119,7 @@ export default function Postar() {
 
   if (feito) {
     return (
-      <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos idTitulo="titulo-postar" rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               <strong>+{ganhoFeito} pts</strong> entraram na sua carteira. Você postou {postados} de {limites.postsMax} hoje.
@@ -138,6 +148,7 @@ export default function Postar() {
 
   return (
     <PaginaPassos
+      idTitulo="titulo-postar"
       rotulo="Postar link"
       titulo={cabecalhos[passo].titulo}
       apoio={cabecalhos[passo].apoio}
@@ -184,6 +195,10 @@ export default function Postar() {
                 )
               }
             />
+            {/* a região fica sempre na tela e só o texto muda: o leitor anuncia quando a prévia fica pronta */}
+            <p className="sr-only" role="status">
+              {rede && !carregandoPrevia && !bloqueio ? 'Prévia pronta. Pode conferir o post.' : ''}
+            </p>
             <div className="acoes-form">
               <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
                 {carregandoPrevia ? 'Buscando a prévia' : 'Conferir o post'}
@@ -204,7 +219,7 @@ export default function Postar() {
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
             <div className="acoes-form">
-              <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(0)} disabled={publicando}>
+              <Botao tipo="texto" icone="esquerda" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
                 Passo anterior
               </Botao>
               <Botao tipo="primario" icone={envio.falhou ? 'recarregar' : 'raio'} onClick={publicar} carregando={publicando}>

@@ -158,7 +158,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
           <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
             Comentar no post de {primeiro}
           </label>
-          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder="Seu comentário" {...comum} />
+          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
           <button className="btn btn--primario comentar-barra__enviar" {...botao}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
@@ -170,6 +170,15 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
             )}
             <span className="oculto-celular">{rotuloBotao}</span>
             <span className="sr-only so-celular">{rotuloBotao}</span>
+            {/* o mesmo +3 da página inteira ("+3 pts por comentário"), no botão que dá os pontos */}
+            {!envio.enviando && !envio.falhou && (
+              <>
+                <span className="comentar-barra__pts" aria-hidden="true">
+                  +{REGRAS.pontos.comentar}
+                </span>
+                <span className="sr-only">, vale {comPts(REGRAS.pontos.comentar)}</span>
+              </>
+            )}
           </button>
         </div>
         {mensagem}

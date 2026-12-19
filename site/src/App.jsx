@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
-import { DA_ROTA } from './rotas-telas.js';
+import { DA_ROTA, casaRota } from './rotas-telas.js';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
-// cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
+// cadeia antes do título) do que economizava. Ficam em arquivo próprio a página pública (/, quem já entrou não a
+// baixa) e as telas raras ou pesadas: Cadastro
 // (só no primeiro acesso), /padrao, Admin e Página não encontrada.
 import Entrar from './paginas/Entrar.jsx';
 import Feed from './paginas/Feed.jsx';
@@ -16,17 +17,19 @@ import Notificacoes from './paginas/Notificacoes.jsx';
 import Premios from './paginas/Premios.jsx';
 import Carteira from './paginas/Carteira.jsx';
 const TELAS = {
+  Inicio: () => import('./paginas/Inicio.jsx'),
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
 };
+const Inicio = lazy(TELAS.Inicio);
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
-const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
+const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => casaRota(inicio, window.location.pathname));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 
 const TITULOS = {
@@ -43,6 +46,7 @@ const TITULOS = {
 
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
 function tituloDaTela(pathname) {
+  if (pathname === '/') return 'Divulgue seus posts de tecnologia';
   const idPost = pathname.match(/^\/(?:feed\/)?p\/([^/]+)/)?.[1];
   if (idPost) return post(idPost)?.titulo || 'Post';
   const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
@@ -52,14 +56,28 @@ function tituloDaTela(pathname) {
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
-// Ao trocar de tela: volta ao topo e atualiza o título da aba (a gaveta do feed não conta como troca).
+// Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
+// tela não lê a troca do título num SPA). A gaveta do feed não conta como troca, nem ao abrir nem ao fechar; a carga da página
+// não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
 function AoNavegar() {
   const { pathname } = useLocation();
+  const anterior = useRef(null);
+  const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
-    if (!pathname.startsWith('/feed/p/')) window.scrollTo(0, 0);
-    document.title = `${tituloDaTela(pathname)} · EngajaDev`;
+    const titulo = tituloDaTela(pathname);
+    document.title = `${titulo} · EngajaDev`;
+    const de = anterior.current;
+    anterior.current = pathname;
+    const gaveta = (p) => p?.startsWith('/feed/p/');
+    if (gaveta(pathname)) return;
+    window.scrollTo(0, 0);
+    if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
   }, [pathname]);
-  return null;
+  return (
+    <p className="sr-only" role="status">
+      {anuncio}
+    </p>
+  );
 }
 
 // Teclado na tela: no iOS a página não encolhe quando ele abre, então --teclado guarda a altura que ele cobre
@@ -92,7 +110,7 @@ export default function App() {
       <Teclado />
       <Suspense fallback={null}>
       <Routes>
-        <Route path="/" element={<Navigate to="/entrar" replace />} />
+        <Route path="/" element={<Inicio />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route element={<Moldura />}>

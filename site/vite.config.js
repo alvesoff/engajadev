@@ -21,7 +21,7 @@ function pedirTelaAtual() {
           if (nome) porPagina[nome] = [parte.fileName, ...parte.imports.filter((f) => !bundle[f]?.isEntry)].map((f) => `/${f}`);
         }
         const mapa = Object.fromEntries(DA_ROTA.filter(([, pagina]) => porPagina[pagina]).map(([inicio, pagina]) => [inicio, porPagina[pagina]]));
-        const script = `<script>(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()</script>`;
+        const script = `<script>(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(k==='/'?p===k:p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()</script>`;
         return html.replace('</head>', `    ${script}\n  </head>`);
       },
     },
