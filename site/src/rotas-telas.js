@@ -6,4 +6,5 @@ export const DA_ROTA = [
   ['/admin', 'AdminRegras'],
   ['/termos', 'Legal'],
   ['/privacidade', 'Legal'],
+  ['/como-pontuar', 'ComoPontuar'],
 ];

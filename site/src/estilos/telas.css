@@ -54,10 +54,6 @@
 .entrada { min-height: 100vh; display: flex; flex-direction: column; background: var(--fundo-entrada); }
 .entrada__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-4); }
 .entrada__topo-direita { display: none; align-items: center; gap: var(--e-3); }
-.entrada__topo .marca-gigante { color: var(--texto); }
-.entrada__topo .marca-gigante .marca__dev { color: var(--ciano-700); }
-.entrada__topo .marca-gigante .marca__linha { stroke: var(--azul-700); }
-.entrada__topo .marca-gigante .marca__seta { stroke: var(--ciano-700); }
 .entrada__grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-10); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-6) var(--e-4) var(--e-12); flex: 1; align-items: start; }
 .entrada__centro { display: flex; justify-content: center; }
 .entrada__painel { display: none; }
@@ -65,29 +61,18 @@
 @keyframes pulso-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .entrada__rodape { padding: var(--e-4); border-top: var(--linha) solid var(--borda); text-align: center; }
 .form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: 100%; max-width: var(--largura-form); }
-.placar-mini__lista { display: flex; flex-direction: column; gap: var(--e-1); margin-top: var(--e-3); }
-.placar-mini__lista li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border-radius: var(--r-botao); }
 @media (--bp-tablet) {
   .entrada__topo { padding: var(--e-6) var(--e-8); }
   .entrada__grade { padding: var(--e-10) var(--e-8) var(--e-16); }
 }
 @media (--bp-desktop) {
-  .entrada__topo { padding-inline: var(--e-10); }
-  .entrada__grade { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--e-16); padding-inline: var(--e-10); align-items: stretch; }
-  .entrada__centro { justify-content: flex-start; align-items: center; padding-left: var(--e-10); } /* formulário à esquerda, no meio da altura: composição de revista, não tudo centrado */
-  .entrada__painel { container-type: inline-size; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e-8); width: 100%; padding: var(--e-12) var(--e-10) calc(var(--pulso-altura) + var(--e-8)); border-radius: var(--r-vitrine); background: var(--degrade-marca); box-shadow: var(--sombra-vitrine); }
-  /* texto da chamada sobre o azul (o placar da semana é um card branco e mantém as cores dele) */
-  .entrada__painel > .pilha > .rotulo { color: var(--azul-300); }
-  .entrada__painel .frase-entrada { color: var(--branco); }
-  .entrada__painel .frase-entrada .destaque { color: inherit; } /* frase toda em branco: o ciano fica só no pulso */
-  .entrada__painel > .pilha > .apoio { color: var(--azul-100); }
-  /* o pulso: a linha do Batimento atravessa o pé da vitrine e se desenha uma vez quando a tela abre */
-  .entrada__pulso { display: block; position: absolute; left: 0; right: 0; bottom: var(--e-6); width: 100%; height: var(--pulso-altura); color: var(--ciano-300); }
+  .entrada__topo, .entrada__grade, .entrada__rodape { padding-inline: var(--e-10); }
+  /* o pulso: a linha do Batimento se desenha uma vez quando a tela abre */
+  .entrada__pulso { display: block; color: var(--ciano-300); }
   .entrada__pulso path { fill: none; stroke: currentColor; stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
   @media (prefers-reduced-motion: reduce) { .entrada__pulso path { animation: none; } }
-  .entrada__rodape { padding-inline: var(--e-10); }
 }
-@media (--bp-largo) { .entrada__topo-direita { display: flex; } .entrada__topo-direita .apoio { color: var(--texto-2); } }
+@media (--bp-largo) { .entrada__topo-direita { display: flex; } }
 
 /* Entrada no chão (v3): a página toda é o marinho pontilhado; o formulário é uma folha branca com uma fita ciano
    colada no topo; a chamada, o placar e o pulso ficam soltos no marinho, sem moldura. */
@@ -101,13 +86,37 @@
 .entrada__rodape { border-top-color: var(--vidro-borda); color: var(--chao-texto); }
 .entrada__rodape a { color: var(--azul-100); }
 .form-entrada { position: relative; padding: var(--e-10) var(--e-6) var(--e-8); border-radius: var(--r-folha); background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-flutuante); }
-.form-entrada::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-10); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-mini); background: var(--ciano-300); transform: rotate(-4deg); opacity: .9; }
+.form-entrada::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-10); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-mini); background: var(--ciano-300); transform: rotate(-4deg); }
 @media (--bp-tablet) { .form-entrada { padding: var(--e-12) var(--e-10) var(--e-10); } }
+/* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe */
+.placar-mini, .placar-mini .rotulo { color: var(--branco); }
+.placar-mini__zera { margin-left: var(--e-2); font-weight: var(--p-corpo); color: var(--chao-texto); }
+.placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
+.placar-mini__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
+.placar-mini__lugar--2 { order: -1; } /* o 2º à esquerda do 1º */
+.placar-mini__avatar { padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
+.placar-mini__posicao { font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
+.placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
+.placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-podio); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
+.placar-mini__lugar--1 .placar-mini__pts { font-size: var(--t-numero-g); color: var(--ciano-400); }
+.placar-mini__degrau { width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), transparent); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
+.placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
+.placar-mini__lugar--1 .placar-mini__degrau { height: var(--degrau-arco-1); transition-delay: calc(var(--sobe-atraso) * 2); }
+.placar-mini__lugar--2 .placar-mini__degrau { height: var(--degrau-arco-2); transition-delay: var(--sobe-atraso); }
+.placar-mini__lugar--3 .placar-mini__degrau { height: var(--degrau-arco-3); }
 @media (--bp-desktop) {
-  .entrada__painel { background: none; box-shadow: none; padding-inline: 0; overflow: visible; }
+  /* formulário no meio da tela; a chamada à esquerda e o pódio (ou os passos do cadastro) à direita; o pulso grande
+     atravessa o fundo por trás dos três */
+  .entrada__grade { position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, var(--largura-form)) minmax(0, 1fr); gap: var(--e-16); align-items: center; }
+  .entrada__centro { grid-column: 2; grid-row: 1; }
+  .entrada__painel { display: contents; }
+  .entrada__painel > * { grid-row: 1; min-width: 0; }
+  .entrada__painel > :first-child { grid-column: 1; }
+  .entrada__painel > :nth-child(2) { grid-column: 3; }
+  .entrada .frase-entrada { font-size: var(--t-entrada-g); max-width: var(--largura-frase-entrada); color: var(--branco); }
   .entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
-  .entrada__painel { isolation: isolate; }
-  .placar-mini { border-radius: var(--r-folha); box-shadow: var(--sombra-flutuante); color: var(--texto); }
+  .entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
+  .entrada__pulso { position: absolute; z-index: -1; left: calc(var(--e-10) * -1); right: calc(var(--e-10) * -1); top: 50%; height: calc(var(--pulso-altura) * 2); transform: translateY(-50%); opacity: .55; }
 }
 
 /* Cadastro: trilha das etapas e barra de etapas */
@@ -316,7 +325,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Ingresso (v3): o prêmio é um ingresso, com uma mancha atrás do ícone e o canhoto do preço separado por um picote com meia-lua dos dois lados */
 .card-premio__imagem::before { content: ''; position: absolute; z-index: 0; left: var(--e-1); top: var(--e-1); width: var(--av-g); height: var(--av-g); border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--azul-100); }
 .card-premio__imagem--ciano::before { background: var(--sucesso-fundo); }
-.card-premio__imagem .ic { position: relative; }
+.card-premio__imagem .ic, .estado__icone--mancha .ic { position: relative; }
 .card-premio__pe::before, .card-premio__pe::after { content: ''; position: absolute; top: calc(var(--picote) / -2 - var(--linha)); width: var(--picote); height: var(--picote); border-radius: var(--r-total); background: var(--fundo); }
 .card-premio__pe::before { left: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
 .card-premio__pe::after { right: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
@@ -343,7 +352,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-medio) { .saldo-carteira { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
 .saldo-carteira { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); }
-.saldo-carteira .numero { font-size: var(--t-numero-g); line-height: 1; }
 /* Recibo (v3): o extrato é um papel com a borda serrilhada em cima e embaixo, que se imprime de cima para baixo */
 .recibo { position: relative; border-radius: 0; margin-block: var(--serra); animation: imprimir var(--sobe-duracao) var(--curva) both; }
 .recibo::before, .recibo::after { content: ''; position: absolute; left: 0; right: 0; height: var(--serra); background: radial-gradient(circle at 50% 0, transparent calc(var(--serra) * .7), var(--superficie) calc(var(--serra) * .7 + var(--linha))) 0 0 / calc(var(--serra) * 2) var(--serra) repeat-x; }
@@ -372,12 +380,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* blocos largos (prévia do post, pontos do post): 1 por linha abaixo de 1080 (como no Postar e no Detalhe), 2 por linha a partir dele */
 @media (--bp-tablet) { .ds-grade--duas { grid-template-columns: minmax(0, 1fr); } }
 @media (--bp-desktop) { .ds-grade--duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ds-placar-mini { max-width: var(--largura-lateral); } /* a largura da coluna azul da Login */
-@media (--bp-celular) { /* no celular a /padrao usa o respiro menor da coluna azul estreita (1080 a 1279) para o nome caber */
-  .ds-placar-mini .placar-mini { padding: var(--e-4) var(--e-3); }
-  .ds-placar-mini .placar-mini__lista li { gap: var(--e-1); padding-inline: var(--e-2); }
-  .ds-placar-mini .placar-mini__lista .indice-lista { margin-right: var(--e-2); }
-}
+.ds-placar-mini .placar-mini { max-width: var(--largura-lateral); padding: var(--e-6); border-radius: var(--r-folha); background: var(--pontilhado), var(--chao); } /* o pódio da Login, no marinho dele */
 .ds-como-ganhar { max-width: var(--largura-lateral); } /* o card da Carteira, na largura da lateral */
 .ds-raio, .ds-sombra { width: var(--e-16); height: var(--e-16); background: var(--superficie-2); border: var(--linha) solid var(--borda-campo); }
 .ds-sombra { background: var(--branco); border-color: var(--borda); border-radius: var(--r-botao); }
@@ -595,9 +598,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
 .equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--branco); transition: color var(--medio) var(--curva); }
 .equacao__termo--mudou b, .equacao__termo--total b { color: var(--ciano-400); }
-.equacao__termo--mudou b { animation: acender var(--sobe-duracao) var(--curva); }
 .equacao__op { padding-bottom: var(--e-6); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); color: var(--ciano-300); }
-@keyframes acender { from { transform: scale(1.15); } to { transform: none; } }
 
 /* --- Como pontuar (v3): adesivos grandes e a trilha pontilhada do que zera e do que fica --- */
 .adesivos--g .adesivo { width: var(--anel-g); height: var(--anel-g); }

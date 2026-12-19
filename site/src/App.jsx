@@ -5,7 +5,7 @@ import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
-// (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
+// (só no primeiro acesso), /padrao, Admin, Termos e Privacidade, Como pontuar e Página não encontrada.
 import Entrar from './paginas/Entrar.jsx';
 import Feed from './paginas/Feed.jsx';
 import PostPagina from './paginas/PostPagina.jsx';
@@ -15,19 +15,20 @@ import Rankings from './paginas/Rankings.jsx';
 import Notificacoes from './paginas/Notificacoes.jsx';
 import Premios from './paginas/Premios.jsx';
 import Carteira from './paginas/Carteira.jsx';
-import ComoPontuar from './paginas/ComoPontuar.jsx';
 const TELAS = {
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
+  ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
+const ComoPontuar = lazy(TELAS.ComoPontuar);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();

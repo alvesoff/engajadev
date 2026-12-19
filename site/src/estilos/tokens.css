@@ -94,6 +94,8 @@
   --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /*                 tamanho              peso                  altura de linha        */
   --t-entrada: 52px;    --p-entrada: 800;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
+  --t-entrada-g: clamp(52px, 4.6vw, 88px); /* frase da entrada na coluna da esquerda, com o formulário no meio (v3): quatro linhas */
+  --largura-frase-entrada: 14ch; /* frase da entrada em quatro linhas curtas, como no desenho v3 */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
   --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.1;     /* números de destaque (saldo, pontos, degrau do pódio) */
   --t-titulo-pagina: clamp(34px, calc(3vw + 20px), 56px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
@@ -119,9 +121,8 @@
   --r-botao: 16px;      /* aviso, alerta, item de lista com fundo */
   --r-campo: 14px;      /* campos de texto: canto macio (v3) */
   --r-card: 28px 12px;  /* card, gaveta, modal: folha com cantos alternados, 28 e 12 (v3), para não parecer caixa dentro de caixa */
-  --r-balao: 22px;      /* balão de comentário (um canto só fica pequeno, perto do avatar) */
+  --r-balao: 22px;      /* balão de comentário (um canto só fica pequeno, perto do avatar); gaveta e folha do celular */
   --r-folha: 36px 14px; /* folha grande: formulário de entrada e papéis principais */
-  --r-vitrine: 14px;    /* só a vitrine azul do Login e do Cadastro */
   --r-total: 999px;     /* selos, chips, avatares */
   --r-acao: var(--r-total); /* botões, chips e abas: pílula (v3) */
 
@@ -130,7 +131,6 @@
   --sombra-botao: 0 1px 2px rgba(10, 26, 51, .24); /* primário com peso, sem halo azul embaixo */
   --sombra-leve: 0 1px 3px rgba(10, 26, 51, .12);
   --sombra-flutuante: 0 30px 70px rgba(10, 26, 51, .28);
-  --sombra-vitrine: inset 0 0 0 1px rgba(156, 192, 245, .18); /* vitrine: só um fio claro por dentro, sem halo */
 
   /* ---------- Linhas ---------- */
   --linha: 1px;  --linha-forte: 2px;  --linha-avatar: 5px;  --anel: 3px;
@@ -156,6 +156,8 @@
   --assinatura-g: 36px;      /* altura do batimento na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
+  --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
+  --t-podio: 40px; /* pontos do 2º e do 3º no pódio da Login */
   --sobe-duracao: 700ms; --sobe-atraso: 140ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 

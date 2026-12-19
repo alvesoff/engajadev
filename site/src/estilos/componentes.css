@@ -212,7 +212,6 @@
 /* Estados (v3): o vazio ganha uma mancha atrás do ícone; o erro, o pulso partido com um raio */
 .estado__icone--mancha { position: relative; padding: var(--e-3); color: var(--azul-700); }
 .estado__icone--mancha::before { content: ''; position: absolute; inset: 0; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--azul-100); }
-.estado__icone--mancha .ic { position: relative; }
 .estado__pulso { width: var(--anel-g); height: auto; }
 .estado__pulso path { fill: none; stroke: var(--azul-950); stroke-width: var(--anel); stroke-linecap: round; stroke-linejoin: round; }
 .estado__pulso .estado__raio { stroke: var(--erro); }
@@ -301,7 +300,7 @@ body { background: var(--granulado), var(--fundo); }
 /* --- Gaveta lateral e modal --- */
 .veu { position: fixed; inset: 0; z-index: var(--z-veu); background: var(--veu); animation: surgir var(--rapido) ease-out; }
 .gaveta { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-gaveta); width: min(100%, var(--largura-gaveta)); background: var(--branco); box-shadow: var(--sombra-flutuante); display: flex; flex-direction: column; animation: entrar-dir var(--medio) ease-out; }
-@media (--bp-medio) { .gaveta { border-radius: var(--r-card) 0 0 var(--r-card); } }
+@media (--bp-medio) { .gaveta { border-radius: var(--r-balao) 0 0 var(--r-balao); } }
 .gaveta__cabeca { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) var(--e-4); border-bottom: var(--linha) solid var(--borda); }
 .gaveta__corpo { flex: 1; overflow-y: auto; padding: var(--e-6) var(--e-4); }
 .gaveta__pe { padding: var(--e-3) var(--e-4); border-top: var(--linha) solid var(--borda); }
@@ -371,7 +370,7 @@ body { background: var(--granulado), var(--fundo); }
 .gaveta__puxador { display: none; }
 @media (--bp-celular) {
   /* com o teclado aberto (iOS), a folha sobe junto: --teclado é a altura que o teclado cobre (useTeclado) */
-  .gaveta--folha { top: auto; bottom: var(--teclado); height: calc(var(--altura-folha) - var(--teclado)); border-radius: var(--r-card) var(--r-card) 0 0; animation: subir var(--medio) ease-out; transition: transform var(--medio) ease-out; }
+  .gaveta--folha { top: auto; bottom: var(--teclado); height: calc(var(--altura-folha) - var(--teclado)); border-radius: var(--r-balao) var(--r-balao) 0 0; animation: subir var(--medio) ease-out; transition: transform var(--medio) ease-out; }
   .gaveta--folha.gaveta--arrastando { transition: none; }
   /* puxador: arrastar para baixo fecha; a cabeça também arrasta (fora o botão Fechar e os links) */
   .gaveta--folha .gaveta__puxador { display: flex; justify-content: center; padding: var(--e-2) 0 var(--e-1); cursor: grab; touch-action: none; }
@@ -456,7 +455,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .anel__miolo { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1; }
 .anel__numero { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); }
 .anel--p .anel__numero { font-size: var(--t-subtitulo); }
-.anel__legenda { margin-top: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--texto-2); }
+.anel__legenda { margin-top: var(--e-1); color: var(--texto-2); }
 .card--azul .anel__trilho { stroke: var(--vidro-forte); }
 .card--azul .anel__valor { stroke: var(--ciano-300); }
 .card--azul .anel__numero { color: var(--ciano-400); }
@@ -466,7 +465,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .adesivos { display: flex; flex-wrap: wrap; gap: var(--e-3); }
 .adesivo { --cor: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-2); border-radius: var(--r-total); background: var(--cor); color: var(--azul-950); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--azul-950), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
 .adesivo b { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1; }
-.adesivo span { font-size: var(--t-sigla); font-weight: var(--p-semi); }
+.adesivo span, .anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
 .adesivo:nth-child(4n + 2) { --cor: var(--av-1); transform: rotate(5deg); }
 .adesivo:nth-child(4n + 3) { --cor: var(--av-2); transform: rotate(-3deg); }
 .adesivo:nth-child(4n) { --cor: var(--av-6); transform: rotate(8deg); }

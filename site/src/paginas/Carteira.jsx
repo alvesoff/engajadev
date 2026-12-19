@@ -76,7 +76,7 @@ export default function Carteira() {
           <h2 className="rotulo rotulo--claro" id="saldo">
             Seu saldo
           </h2>
-          <p className="numero">
+          <p className="numero numero--g">
             {formatar(saldo)}
             <small>pts</small>
           </p>
