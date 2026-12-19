@@ -247,7 +247,7 @@ export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
   const [ref, visto] = useVisto();
   const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
   return (
-    <span ref={ref} className={`anel anel--${tamanho}`} role="img" aria-label={rotulo} style={{ '--v': visto ? pct : 0 }}>
+    <span ref={ref} className={`anel anel--${tamanho}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={rotulo} style={{ '--v': visto ? pct : 0 }}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <circle className="anel__trilho" cx="50" cy="50" r="44" pathLength="100" />
         <circle className="anel__valor" cx="50" cy="50" r="44" pathLength="100" />

@@ -359,7 +359,6 @@ body { background: var(--granulado), var(--fundo); }
 /* --- Número grande, barras e botões sem sublinhado --- */
 .numero--g { font-size: var(--t-numero-g); line-height: 1; }
 .progresso--escuro .progresso__valor { background: var(--azul-700); }
-.progresso--suave .progresso__valor { background: var(--ciano-700); } /* azul-300 sumia no trilho (1,19:1); ciano-700 tem 3,16:1 */
 .btn--texto-sem-linha { text-decoration: none; }
 .btn--texto-sem-linha:hover { text-decoration: underline; }
 .campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }
@@ -469,3 +468,4 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .adesivo:nth-child(4n + 2) { --cor: var(--av-1); transform: rotate(5deg); }
 .adesivo:nth-child(4n + 3) { --cor: var(--av-2); transform: rotate(-3deg); }
 .adesivo:nth-child(4n) { --cor: var(--av-6); transform: rotate(8deg); }
+.linha-limite { display: flex; align-items: center; gap: var(--e-4); } /* limite de hoje: anel pequeno ao lado do nome e da regra */

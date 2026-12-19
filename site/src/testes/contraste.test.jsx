@@ -56,7 +56,7 @@ describe('Controles e barras visíveis (auditoria G5)', () => {
     expect(regra('.progresso')).toMatch(/background: var\(--trilho\)/);
     expect(contraste(valor('trilho'), valor('branco'))).toBeGreaterThanOrEqual(1.5);
     for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), valor('trilho'))).toBeGreaterThanOrEqual(3);
-    expect(regra('.progresso--suave .progresso__valor')).toMatch(/var\(--ciano-700\)/);
+    expect(regra('.anel__valor')).toMatch(/var\(--ciano-700\)/); // v3: o anel (limites, pontos do post) usa o mesmo par ciano-700 sobre o trilho
   });
 });
 
