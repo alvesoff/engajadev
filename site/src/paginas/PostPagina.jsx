@@ -54,7 +54,7 @@ export default function PostPagina() {
           {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />}
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
-              <article className="card">
+              <article className="card capa-post">
                 <CabecaPost post={p} comoTitulo="h1" comAutor semComentarios={fase === 'vazio'} />
               </article>
               <div className="so-ate-desktop">

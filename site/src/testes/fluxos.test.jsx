@@ -38,10 +38,10 @@ describe('Login', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
   });
 
-  it('todo número de lista (01, 02, 03) usa a coluna fixa que não parte', () => {
+  it('toda posição do pódio da Login (1º, 2º, 3º) usa a coluna fixa que não parte', () => {
     const { container } = abrir('/entrar');
-    // estilo ProLine: a vitrine azul ficou só com a chamada e o placar da semana (a lista de 3 passos saiu)
-    const numeros = [...container.querySelectorAll('.placar-mini__lista li > :first-child')];
+    // v3: o placar da semana virou pódio; cada lugar tem avatar e depois a posição
+    const numeros = [...container.querySelectorAll('.placar-mini__lista .placar-mini__posicao')];
     expect(numeros.length).toBe(3);
     for (const n of numeros) expect(n.classList.contains('indice-lista')).toBe(true);
   });
@@ -827,11 +827,12 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     return ['componentes.css', 'telas.css', 'tokens.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
   };
 
-  it('sem arco no card azul, sem pontinhos no painel azul e sem tokens desses enfeites', async () => {
+  it('sem arco no card azul e sem tokens desses enfeites', async () => {
     const css = await lerCss();
     expect(css).not.toMatch(/\.card--azul::after/);
     expect(css).not.toMatch(/\.entrada__azul::before/);
-    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco|--pontilhado/);
+    // v3 (18/12/2026): a grade de pontos voltou, só no chão marinho (topo, cabeçalho e entrada), como textura do papel; o arco e os anéis decorativos seguem fora
+    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco/);
   });
 
   it('nenhuma pílula com bolinha (●) nas telas', async () => {
@@ -1211,10 +1212,10 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   const raiz = path.resolve(__dirname, '../..');
   const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
 
-  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin, 404 e Termos/Privacidade ficam separadas', () => {
+  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin, 404, Termos/Privacidade e Como pontuar ficam separadas', () => {
     const app = ler('src/App.jsx');
     for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina']) expect(app).toMatch(new RegExp(`import ${t} from '\\./paginas/${t}\\.jsx';`));
-    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(5);
+    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(6);
   });
 
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {

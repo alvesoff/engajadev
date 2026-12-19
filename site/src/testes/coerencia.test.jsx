@@ -153,7 +153,7 @@ describe('Pontos totais, Top geral e conquistas saem dos mesmos números', () =>
   it('Login: a prévia do placar mostra o 3º lugar real (Ana Souza, com os pontos do Placar)', () => {
     const { container } = abrir('/entrar');
     const lista = container.querySelector('.placar-mini__lista');
-    expect(lista.textContent).toMatch(/03.*Ana Souza.*312/);
+    expect(lista.textContent).toMatch(/3º.*Ana Souza.*312/);
     expect(lista.textContent).not.toMatch(/Duda/);
   });
 });
