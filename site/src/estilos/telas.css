@@ -72,7 +72,7 @@
   .entrada__topo { padding: var(--e-6) var(--e-8); }
   .entrada__grade { padding: var(--e-10) var(--e-8) var(--e-16); }
 }
-@media (--bp-desktop) {
+@media (--bp-entrada) {
   .entrada__topo, .entrada__grade, .entrada__rodape { padding-inline: var(--e-10); }
   /* o pulso: a linha do Batimento se desenha uma vez quando a tela abre */
   .entrada__pulso { display: block; color: var(--ciano-300); }
@@ -105,16 +105,16 @@
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
 .placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
 .placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-podio); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
-.placar-mini__lugar--1 .placar-mini__pts { font-size: var(--t-numero-g); color: var(--ciano-400); }
+.placar-mini__lugar--1 .placar-mini__pts { font-size: var(--t-podio-1); color: var(--ciano-400); }
 .placar-mini__degrau { width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), transparent); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
 .placar-mini__lugar--1 .placar-mini__degrau { height: var(--degrau-arco-1); transition-delay: calc(var(--sobe-atraso) * 2); }
 .placar-mini__lugar--2 .placar-mini__degrau { height: var(--degrau-arco-2); transition-delay: var(--sobe-atraso); }
 .placar-mini__lugar--3 .placar-mini__degrau { height: var(--degrau-arco-3); }
-@media (--bp-desktop) {
+@media (--bp-entrada) {
   /* formulário no meio; a chamada de um lado e o pódio (ou os adesivos e os passos do cadastro) do outro; o pulso grande
      atravessa o fundo por trás dos três */
-  .entrada__grade { isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, var(--largura-form)) minmax(0, 1fr); gap: var(--e-12); align-items: center; }
+  .entrada__grade { isolation: isolate; grid-template-columns: minmax(0, 1fr) minmax(0, var(--largura-form)) minmax(0, 1fr); gap: clamp(var(--e-6), 3vw, var(--e-12)); align-items: center; }
   .entrada__centro { grid-area: 1 / 2; }
   .entrada__painel { display: contents; }
   .entrada__painel > * { grid-row: 1; }
