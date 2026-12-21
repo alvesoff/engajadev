@@ -1,4 +1,5 @@
 import { abrirBanco } from '../src/db.js';
+import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
 
 export const MIN = 60_000;
@@ -7,18 +8,30 @@ export const DIA = 24 * HORA;
 /** Quinta-feira, 19/11/2026, 12:00 em Brasília (15:00 UTC). */
 export const QUINTA_MEIO_DIA = Date.UTC(2026, 10, 19, 15, 0, 0);
 
+// Bancos de teste (PGlite na memória). Abrir um leva cerca de 1 s, então eles são reaproveitados:
+// ao devolver, o esquema é apagado e criado de novo (leva milissegundos).
+const livres = [];
+export async function bancoDeTeste() {
+  const db = livres.pop();
+  if (!db) return abrirBanco();
+  await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await migrar(db);
+  return db;
+}
+export const devolverBanco = (db) => livres.push(db);
+
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, origens } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
       this.agora += ms;
     },
   };
-  const db = abrirBanco(':memory:');
+  const db = await bancoDeTeste();
   // Nos testes o cooldown e o limite de cadastros ficam desligados, a não ser que o teste peça.
   const regrasTeste = { ...regras, limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0, ...regras?.limites } };
-  const app = criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins });
+  const app = await criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins, origens });
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
@@ -80,10 +93,8 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   }
 
   /** Soma dos pontos de uma pessoa no livro-razão, por papel. */
-  function pontosDe(id) {
-    const linhas = db
-      .prepare(`SELECT papel, COALESCE(SUM(pontos), 0) AS s FROM lancamentos WHERE usuario_id = ? GROUP BY papel`)
-      .all(id);
+  async function pontosDe(id) {
+    const linhas = await db.all(`SELECT papel, COALESCE(SUM(pontos), 0) AS s FROM lancamentos WHERE usuario_id = ? GROUP BY papel`, [id]);
     const out = { engajador: 0, criador: 0 };
     for (const l of linhas) out[l.papel] = l.s;
     return out;
@@ -91,12 +102,16 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
 
   return {
     db,
+    base,
     relogio,
     cliente,
     pessoa,
     postar,
     pontosDe,
-    fechar: () => new Promise((ok) => servidor.close(ok)),
+    fechar: async () => {
+      await new Promise((ok) => servidor.close(ok));
+      devolverBanco(db);
+    },
   };
 }
 

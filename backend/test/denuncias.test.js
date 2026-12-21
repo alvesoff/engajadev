@@ -92,7 +92,7 @@ describe('denúncias de posts', () => {
 
       assert.equal((await m.chefe.del(`/api/posts/${m.spam}`)).status, 200);
       assert.deepEqual((await m.chefe.get('/api/admin/denuncias')).body.fila, []);
-      const linhas = m.amb.db.prepare('SELECT post_id, resultado FROM denuncias ORDER BY id').all();
+      const linhas = await m.amb.db.all('SELECT post_id, resultado FROM denuncias ORDER BY id');
       assert.deepEqual(
         linhas.map((l) => [l.post_id, l.resultado]),
         [[m.spam, 'removido'], [m.spam, 'removido'], [m.bom, 'mantido']],
