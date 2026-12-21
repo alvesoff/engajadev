@@ -118,13 +118,29 @@ describe('excluir a própria conta (DELETE /api/conta)', () => {
     }
   });
 
-  test('admin pode excluir a própria conta e perde o acesso de admin', async () => {
-    const m = await montar();
+  test('admin pode excluir a própria conta e perde o acesso de admin (havendo outro admin)', async () => {
+    const m = await montar({ admins: ['chefe@exemplo.com', 'ana@exemplo.com'] });
     try {
       assert.equal((await m.chefe.get('/api/admin/premios')).status, 200);
       assert.equal((await excluir(m.chefe)).status, 204);
       assert.equal((await m.amb.db.get('SELECT COUNT(*) AS n FROM admins_concedidos WHERE usuario_id = ?', [m.chefe.id])).n, 0);
       assert.equal((await m.chefe.get('/api/admin/premios')).status, 401);
+    } finally {
+      await m.amb.fechar();
+    }
+  });
+
+  test('o único admin não exclui a conta: 409 com mensagem clara e nada muda', async () => {
+    const m = await montar();
+    try {
+      const r = await excluir(m.chefe);
+      assert.equal(r.status, 409);
+      assert.match(JSON.stringify(r.body), /única pessoa admin/);
+      assert.equal((await m.chefe.get('/api/admin/premios')).status, 200);
+      assert.equal((await m.amb.db.get('SELECT excluido_em FROM usuarios WHERE id = ?', [m.chefe.id])).excluido_em, null);
+      assert.equal((await m.amb.db.get('SELECT COUNT(*) AS n FROM admins_concedidos')).n, 1);
+      // Quem não é admin segue podendo excluir.
+      assert.equal((await excluir(m.ana)).status, 204);
     } finally {
       await m.amb.fechar();
     }

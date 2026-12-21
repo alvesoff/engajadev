@@ -152,6 +152,15 @@ O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (
    DATABASE_URL='<External Database URL>' scripts/backup-banco.sh
    ```
 
+   Em qualquer sistema (inclusive Windows), com Node 22 e o `pg_dump` instalado, dá para usar o equivalente em Node, que lê o `DATABASE_URL` da variável e também não mostra o endereço:
+
+   ```sh
+   cd backend
+   DATABASE_URL='<External Database URL>' node scripts/backup.js     # ou: npm run backup
+   ```
+
+   Sem o `pg_dump` no computador, o `backup.js` não faz nada e mostra o caminho pela Render: painel > `engajadev-banco` > **Recovery** > **Export** > criar a exportação e baixar o arquivo quando ficar pronto (opção dos planos pagos; os nomes dos botões podem mudar, confira no painel). No banco grátis só vale instalar o `postgresql-client`.
+
    Sai `backups/engajadev-AAAAMMDD-HHMMSS.dump` (a pasta `backups/` fica fora do git). O script confere se o arquivo abre, não mostra o endereço do banco e passa a senha ao `pg_dump` por variável de ambiente (`PGPASSWORD`), nunca na linha de comando; o arquivo nasce só com permissão do dono. Rode todo dia (cron, agendador de tarefas) e guarde as cópias em outro lugar. O arquivo tem e-mails e dados das contas: trate como segredo.
 3. **Restaurar** (sempre teste primeiro num banco novo e vazio; crie um na Render ou use um Postgres local):
 
