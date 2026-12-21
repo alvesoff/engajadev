@@ -97,7 +97,7 @@ describe('Item 1 · página do post', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { level: 1, name: /Não deu para abrir esta página/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voltar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
   });
 
@@ -116,7 +116,7 @@ describe('Item 1 · página do post', () => {
       </MemoryRouter>
     );
     const { rerender } = render(em('/p/1'));
-    expect(screen.getByRole('button', { name: 'Voltar' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voltar' })).toBeTruthy();
     quebra = false;
     rerender(em('/feed'));
     expect(screen.getByRole('heading', { name: 'Tela boa' })).toBeTruthy();
@@ -166,6 +166,14 @@ describe('Item 4 · servidor fora do ar', () => {
     expect(window.location.pathname).toBe('/entrar');
   });
 
+  it('a raiz / com a API fora do ar também avisa, sem ir para o login', async () => {
+    rotas['GET /api/auth/eu'] = 'cair';
+    await abrirTela('/');
+    expect(await screen.findByRole('heading', { level: 1, name: /servidor está fora do ar/i })).toBeTruthy();
+    expect(window.location.pathname).toBe('/');
+    expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
+  });
+
   it('o login continua abrindo com o servidor fora do ar', async () => {
     rotas['GET /api/auth/eu'] = 'cair';
     await abrirTela('/entrar');
@@ -198,9 +206,9 @@ describe('Item 11 · placar com singular e 4º lugar', () => {
 describe('Item 12 · iniciais do avatar sem partir emoji', () => {
   it('iniciais usa grafemas: emoji e letras compostas ficam inteiros', async () => {
     const { iniciaisDe } = await import('../dados.js');
-    expect(iniciaisDe('Fábio Çação 日本 😀')).toBe('F😀');
-    expect(iniciaisDe('😀 Ana')).toBe('😀A');
-    expect(iniciaisDe('👨‍👩‍👧 Família')).toBe('👨‍👩‍👧F');
+    expect(iniciaisDe('Fábio Çação 日本 😀')).toBe('F日');
+    expect(iniciaisDe('😀 Ana')).toBe('A');
+    expect(iniciaisDe('👨‍👩‍👧 Família')).toBe('F');
     expect(iniciaisDe('ana')).toBe('A');
     expect(iniciaisDe('  ')).toBe('');
     for (const nome of ['😀', 'Ana 🇧🇷', 'élia Souza']) expect(iniciaisDe(nome)).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]|�/);
@@ -209,7 +217,7 @@ describe('Item 12 · iniciais do avatar sem partir emoji', () => {
   it('modo api: nome com emoji no fim vira iniciais sem caractere quebrado', async () => {
     rotas['GET /api/auth/eu'] = [200, { ...EU_API, nome: 'Fábio Çação 😀' }];
     const { dados } = await abrirTela('/feed');
-    expect(dados.EU.iniciais).toBe('F😀');
+    expect(dados.EU.iniciais).toBe('FÇ');
     expect(dados.EU.iniciais).not.toMatch(/�/);
   });
 });
@@ -248,6 +256,20 @@ describe('Item 14 · comentário curto avisa antes de enviar', () => {
     await waitFor(() => expect(fetch.mock.calls.some(([u, i]) => i?.method === 'POST' && u.endsWith('/comentarios'))).toBe(true), ESPERA);
   });
 
+  it('na gaveta, com o aviso de comentário curto, o botão não promete os +3 pts', async () => {
+    await abrirTela('/feed/p/7');
+    const campo = await screen.findByLabelText(/Comentar no post de Bruno/, {}, ESPERA);
+    const botao = () => within(document.querySelector('.comentar-barra')).getByRole('button', { name: /^Comentar|^Publicar sem pontuar/ });
+    fireEvent.change(campo, { target: { value: 'curto' } });
+    expect(botao().textContent).toMatch(/\+\d/);
+    fireEvent.click(botao());
+    await screen.findByText(/não pontua/);
+    expect(botao().textContent).toMatch(/Publicar sem pontuar/);
+    expect(botao().textContent).not.toMatch(/\+\d|vale \d/);
+    fireEvent.change(campo, { target: { value: 'curto!' } });
+    expect(botao().textContent).toMatch(/\+\d/);
+  });
+
   it('comentário com 20+ caracteres envia direto, sem aviso', async () => {
     rotas['POST /api/posts/7/comentarios'] = [201, { comentario: { id: 9, texto: 'x', criadoEm: AGORA, autor: autor(1, 'Ana Dev', 'anadev') }, pontos: { engajador: 5 } }];
     await abrirTela('/p/7');
@@ -256,5 +278,13 @@ describe('Item 14 · comentário curto avisa antes de enviar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Comentar' }));
     await waitFor(() => expect(fetch.mock.calls.some(([u, i]) => i?.method === 'POST' && u.endsWith('/comentarios'))).toBe(true), ESPERA);
     expect(screen.queryByText(/não pontua: são precisos/)).toBeNull();
+  });
+});
+
+describe('Iniciais do avatar com emoji no nome', () => {
+  it('palavras sem letra não viram inicial', async () => {
+    const { iniciaisDe } = await import('../dados.js');
+    expect(iniciaisDe('😀 Silva')).toBe('S');
+    expect(iniciaisDe('Ana Dev')).toBe('AD');
   });
 });
