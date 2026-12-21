@@ -177,6 +177,18 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     });
   });
 
+  test('confirmar tem limite por rede', async () => {
+    await comAmbiente({ limites: { porEmail: 5, porIp: 50, janelaMs: 15 * MIN, confirmacoesPorIpHora: 3 } }, async (amb) => {
+      const c = amb.cliente();
+      for (let i = 0; i < 3; i++) assert.equal((await c.post('/api/auth/confirmar-email', { token: `inventado-${i}` })).status, 400);
+      const barrado = await c.post('/api/auth/confirmar-email', { token: 'mais-um' });
+      assert.equal(barrado.status, 429);
+      assert.ok(Number(barrado.headers.get('retry-after')) > 0);
+      amb.relogio.avancar(HORA + MIN);
+      assert.equal((await c.post('/api/auth/confirmar-email', { token: 'depois' })).status, 400);
+    });
+  });
+
   test('valida o token', async () => {
     await comAmbiente({}, async (amb) => {
       const c = amb.cliente();

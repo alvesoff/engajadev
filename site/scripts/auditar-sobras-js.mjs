@@ -118,8 +118,8 @@ for (const [nome, rota] of CENARIOS) {
   for (const [p, v] of new URLSearchParams(busca)) {
     if (!lidos.has(p)) { achados.push(`cenário ${nome} (${rota}): ninguém lê ?${p}`); continue; }
     // onde o valor precisa aparecer entre aspas: ?rede no estado.jsx; ?estado na tela ou num componente que ela
-    // importa (a lista de notificações trata o vazio e o erro da tela); ?etapa é um número; ?token (link do e-mail de
-    // senha nova) é um código qualquer.
+    // importa (a lista de notificações trata o vazio e o erro da tela); ?etapa é um número; ?token (links do e-mail de
+    // senha nova e de confirmar o e-mail novo) é um código qualquer.
     const ondeVale = p === 'rede' ? texto['estado.jsx']
       : [arqTela, ...importacoes.filter(([q]) => q === arqTela).map(([, alvo]) => alvo)].map((a) => texto[a] || '').join('\n');
     const tratado = p === 'etapa' ? /^\d+$/.test(v) : p === 'token' ? v.length > 0 : new RegExp(`['"]${escapar(v)}['"]`).test(ondeVale);
