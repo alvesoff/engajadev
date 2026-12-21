@@ -180,6 +180,23 @@ node scripts/fumaca.js https://<endereço-do-site>      # o fluxo completo, pelo
 - Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim. A API não tem rota para apagar conta, então a conta fica no banco (conta contra o limite de 10 cadastros por rede por hora). Para limpar as contas de teste, no banco: `DELETE FROM usuarios WHERE email LIKE 'fumaca-%@engajadev.invalid'` (sessões, posts e lançamentos dessas contas saem junto, por `ON DELETE CASCADE`). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
 - Se o `PROXY_SEGREDO` tiver sido trocado só de um lado, a fumaça pelo site falha já no cadastro (a saúde é aberta): veja [Site na Vercel](#2-site-na-vercel).
 
+### Teste de navegador (e2e de produção)
+
+Depois da fumaça, o [`site/e2e/producao.mjs`](../site/e2e/producao.mjs) abre o site publicado num navegador de verdade (Playwright) e percorre a tela como uma pessoa: cadastro de uma conta de teste, sair, entrar, feed, postar um link, placar, carteira e sair. Também falha se a página lançar erro de JavaScript.
+
+```sh
+cd site
+npm ci                                                 # só na primeira vez
+npm run e2e:producao -- https://<endereço-do-site>
+```
+
+- Só lê a URL pelo argumento. Precisa do Chrome ou do Edge instalado (ou `E2E_CANAL=chromium` com `npx playwright-core install chromium`).
+- Sai com código `0` se todos os passos passaram, `1` se algum falhou e `2` se faltou a URL.
+- Só quando um passo falha tira um screenshot, na pasta `site/e2e-saida/` (mude com `E2E_SAIDA=<pasta>`; ela está no `.gitignore`).
+- Nunca imprime senha, cookie ou e-mail: a senha é gerada na hora e o relatório mostra só o nome de cada passo, o resultado e o tempo.
+- Cada rodada cria **uma conta** (`@e2e_xxxxxxxx`, e-mail `...@engajadev.invalid`) e **um post**. A conta dá para apagar pela tela (Minha conta > Excluir minha conta), mas o teste não guarda a senha; para limpar no banco: `DELETE FROM usuarios WHERE email LIKE 'e2e-%@engajadev.invalid'`. Conta contra o limite de cadastros por rede por hora.
+- A API grátis da Render dorme: cada espera é de até 90 s (`E2E_TIMEOUT_MS` muda isso).
+
 ### Conferência manual
 
 O script não cobre o que depende de e-mail ou de administração. Teste à mão no endereço da Vercel: curtir e comentar, prêmios e resgate, Esqueci a senha (o link chega e cria a senha nova), Minha conta (trocar a senha, sair dos outros aparelhos e mudar o e-mail: o link chega no endereço novo, o antigo recebe o aviso, e depois de confirmar é preciso entrar de novo) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
