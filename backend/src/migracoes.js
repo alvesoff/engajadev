@@ -8,7 +8,7 @@
 import { analisarLink } from './redes.js';
 
 /**
- * Recalcula do zero os totais do Top Geral a partir do livro-razão. Usada na migration 6 e nas medições
+ * Recalcula do zero os totais do Top Geral a partir do livro-razão. Usada na migration 7 e nas medições
  * (que carregam muito dado com os gatilhos desligados). Pode rodar quantas vezes quiser: o resultado é sempre o mesmo.
  */
 export const RECALCULAR_PLACAR_GERAL = `
@@ -205,7 +205,7 @@ CREATE INDEX tokens_conta_usuario ON tokens_conta (usuario_id, tipo);
 `,
   },
   {
-    versao: 5,
+    versao: 6,
     nome: 'índices de desempenho',
     sql: `
 -- Só índices: nenhum dado muda. Tudo com IF NOT EXISTS, então rodar de novo (ou num banco que já tem algum deles) não quebra.
@@ -230,7 +230,7 @@ CREATE INDEX IF NOT EXISTS curtidas_ativas_usuario ON curtidas (usuario_id) WHER
 `,
   },
   {
-    versao: 6,
+    versao: 7,
     nome: 'totais do top geral',
     sql: `
 -- Total de pontos de cada pessoa em cada papel desde sempre (Top Geral e posição no perfil), mantido pelo banco:
