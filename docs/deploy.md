@@ -158,4 +158,23 @@ O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (
 
 ## Depois de publicar
 
-Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
+### Teste de fumaça (rode depois de cada deploy)
+
+O script [`backend/scripts/fumaca.js`](../backend/scripts/fumaca.js) faz o fluxo real contra o endereço no ar: `/api/saude` (e confere que mostra a versão), cadastro de uma conta de teste, sair e entrar, ler o feed, postar um link, placar, carteira, remover o post e sair. Precisa só do Node 22 (não instala nada).
+
+```sh
+cd backend
+node scripts/fumaca.js https://<endereço-do-site>      # o fluxo completo, pelo site (Vercel)
+```
+
+- Sai com código `0` se todos os passos passaram e `1` se algum falhou (código `2` se faltou a URL). Dá para usar em CI ou logo depois do deploy: `node scripts/fumaca.js https://... && echo no ar`.
+- Para conferir que o **commit certo** subiu, passe os 7 primeiros caracteres: `FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://...`. Lembre que a Render só faz deploy quando muda algo em `backend/`.
+- Direto na Render (sem passar pela Vercel) a API responde 403, menos o `/api/saude`. Para testar o endereço da Render, passe o segredo por variável de ambiente: `FUMACA_PROXY_SEGREDO='<PROXY_SEGREDO>' node scripts/fumaca.js https://engajadev-api.onrender.com`. Pelo site da Vercel isso não é necessário.
+- A API grátis da Render dorme: o primeiro pedido pode levar perto de um minuto. Cada pedido espera até 90 s (`FUMACA_TIMEOUT_MS` muda isso).
+- O relatório mostra só o nome de cada passo, o resultado e o tempo. Nunca imprime senha, cookie, segredo, e-mail ou corpo de resposta.
+- Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim. A API não tem rota para apagar conta, então a conta fica no banco (conta contra o limite de 10 cadastros por rede por hora). Para limpar as contas de teste, no banco: `DELETE FROM usuarios WHERE email LIKE 'fumaca-%@engajadev.invalid'` (sessões, posts e lançamentos dessas contas saem junto, por `ON DELETE CASCADE`). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
+- Se o `PROXY_SEGREDO` tiver sido trocado só de um lado, a fumaça pelo site falha já no cadastro (a saúde é aberta): veja [Site na Vercel](#2-site-na-vercel).
+
+### Conferência manual
+
+O script não cobre o que depende de e-mail ou de administração. Teste à mão no endereço da Vercel: curtir e comentar, prêmios e resgate, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
