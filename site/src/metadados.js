@@ -38,7 +38,9 @@ function meta(doc, seletor, atributo, nome) {
   return el;
 }
 
-export function aplicarMetadados(titulo, pathname, doc = document, origem = window.location.origin) {
+// Endereço público do site, definido no build (VITE_SITE_URL, ver docs/deploy.md): canonical e og:url não dependem do
+// endereço em que a página foi aberta (preview da Vercel, por exemplo).
+export function aplicarMetadados(titulo, pathname, doc = document, origem = __SITE_URL__) {
   const completo = `${titulo} · ${SITE}`;
   const descricao = descricaoDaRota(pathname);
   const url = origem + pathname;

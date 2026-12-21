@@ -1,7 +1,10 @@
 // Dados de exemplo, todos fictícios e locais. No modo api (VITE_FONTE=api), fonte-api.js troca o conteúdo destas
 // estruturas pelo que o backend devolve antes da primeira tela; as telas leem daqui do mesmo jeito.
+// No build do modo api os dados de exemplo nem entram no pacote (SEM_EXEMPLO é uma constante do build): as estruturas
+// nascem vazias e o fonte-api.js as preenche. Cada estrutura de exemplo fica na ponta do ternário, que o build descarta.
+const SEM_EXEMPLO = import.meta.env.VITE_FONTE === 'api';
 
-export const EU = {
+export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voce', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, limites: { engajador: 0, criador: 0, posts: 0 } } : {
   usuario: 'anasouza',
   nome: 'Ana Souza',
   email: 'ana.souza@email.com',
@@ -23,7 +26,7 @@ export const EU = {
   limites: { engajador: 10, criador: 5, posts: 1 },
 };
 
-export const PESSOAS = {
+export const PESSOAS = SEM_EXEMPLO ? {} : {
   biaramos: { usuario: 'biaramos', nome: 'Bia Ramos', iniciais: 'BR', cor: 1, cidade: 'Recife, PE', desde: 'mar. 2026', bio: 'Dev front-end. Escrevo sobre monorepos, performance e React, sempre com os erros do caminho.', posts: 38, pontos: 12480, engajador: { lugar: 1, pts: 342 }, criador: { lugar: 2, pts: 884 } },
   caiomendes: { usuario: 'caiomendes', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
   dudaalves: { usuario: 'dudaalves', nome: 'Duda Alves', iniciais: 'DA', cor: 4, cidade: 'Salvador, BA', desde: 'mai. 2026', bio: 'Open source nas horas vagas, back-end no resto do tempo.', posts: 17, pontos: 7020, engajador: { lugar: 4, pts: 296 }, criador: { lugar: 1, pts: 920 } },
@@ -42,7 +45,7 @@ export const PLATAFORMAS = {
   x: { nome: 'X', sigla: 'X', classe: 'plataforma__logo--escuro' },
 };
 
-export const POSTS = [
+export const POSTS = SEM_EXEMPLO ? [] : [
   { id: 'build-monorepo', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 2 h', titulo: 'Como cortei 40% do tempo de build do monorepo', resumo: 'Cache remoto, builds incrementais e um pipeline enxuto, com os erros do caminho. Em três semanas o build caiu de 14 para 8 minutos.', url: 'linkedin.com/posts/biaramos/build-monorepo', curtidas: 48, comentarios: 12 },
   { id: 'open-source-sem-medo', autor: 'dudaalves', plataforma: 'linkedin', quando: 'ontem', hora: '11:40', titulo: 'Primeira contribuição open source, sem medo', resumo: 'Como escolher uma issue, falar com quem mantém o projeto e ter o PR aceito.', url: 'linkedin.com/posts/dudaalves/open-source', curtidas: 33, comentarios: 15 },
   { id: 'atalhos-vscode', autor: 'liatorres', plataforma: 'instagram', quando: 'há 8 h', titulo: '7 atalhos do VS Code que uso todo dia', resumo: 'Do multicursor ao terminal dividido: os atalhos que mais me pouparam tempo.', url: 'instagram.com/p/atalhos-vscode', curtidas: 77, comentarios: 18 },
@@ -56,7 +59,7 @@ export const POSTS = [
   { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', hora: '16:20', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
 ];
 
-export const COMENTARIOS = {
+export const COMENTARIOS = SEM_EXEMPLO ? {} : {
   'build-monorepo': [
     { autor: 'rafanunes', quando: 'há 5 min', texto: 'Passei pelo mesmo erro de cache invalidado a cada commit. O seu passo a passo resolveu aqui.' },
     { autor: 'theolima', quando: 'há 18 min', texto: 'Quanto do ganho veio do cache e quanto veio de enxugar o pipeline? Daria um ótimo segundo post.' },
@@ -114,8 +117,8 @@ export const COMENTARIOS = {
 export const RANKING = {
   pontuaram: 1284, // quantas pessoas pontuaram na semana (o placar mostra só o topo); no modo api, o tamanho da lista
   semana: {
-    engajador: ['biaramos', 'caiomendes', 'eu', 'dudaalves', 'theolima', 'rafanunes', 'liatorres', 'marcosvieira', 'julianaprado', 'pedrocosta'],
-    criador: ['dudaalves', 'biaramos', 'rafanunes', 'caiomendes', 'liatorres', 'theolima', 'julianaprado', 'marcosvieira', 'pedrocosta', 'eu'],
+    engajador: SEM_EXEMPLO ? [] : ['biaramos', 'caiomendes', 'eu', 'dudaalves', 'theolima', 'rafanunes', 'liatorres', 'marcosvieira', 'julianaprado', 'pedrocosta'],
+    criador: SEM_EXEMPLO ? [] : ['dudaalves', 'biaramos', 'rafanunes', 'caiomendes', 'liatorres', 'theolima', 'julianaprado', 'marcosvieira', 'pedrocosta', 'eu'],
   },
 };
 
@@ -123,10 +126,10 @@ export const RANKING = {
 const pontosDe = (tipo, meus) => ({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
 export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), criador: pontosDe('criador', EU.criadorSemana) };
 
-export const VARIACAO = { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 };
-export const ACOES_SEMANA = { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] };
+export const VARIACAO = SEM_EXEMPLO ? {} : { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 };
+export const ACOES_SEMANA = SEM_EXEMPLO ? {} : { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] };
 
-export const PREMIOS = [
+export const PREMIOS = SEM_EXEMPLO ? [] : [
   { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650, icone: 'caneca', selo: 'Poucas unidades' },
   { id: 'camiseta', tipo: 'Brindes', nome: 'Camiseta EngajaDev', descricao: 'Algodão, do P ao GG, com a marca no peito.', pts: 1200, icone: 'camiseta' },
   { id: 'adesivos', tipo: 'Brindes', nome: 'Kit de adesivos', descricao: 'Oito adesivos de vinil para o notebook.', pts: 300, icone: 'adesivo' },
@@ -137,7 +140,7 @@ export const PREMIOS = [
   { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400, icone: 'moletom' },
 ];
 
-export const RESGATES = [
+export const RESGATES = SEM_EXEMPLO ? [] : [
   { premio: 'caneca', pts: 650, status: 'Em separação' },
   { premio: 'mentoria', pts: 900, status: 'Agendada' },
 ];
@@ -175,7 +178,7 @@ export function fraseReset() {
   return `Hoje, ${diaDaSemana()} · ${quando} (${fuso})`;
 }
 
-export const EXTRATO = [
+export const EXTRATO = SEM_EXEMPLO ? [] : [
   // Hoje = EU.limites (10 pts engajando, 5 recebidos) e EU.hoje; horários antes do AGORA (14:27).
   // Publicar não rende ponto (REGRAS.pontos.publicarPost = 0): o post de hoje não entra no extrato; os pontos dele vêm
   // das curtidas e comentários recebidos (os mesmos das notificações do sino).
@@ -252,7 +255,7 @@ export const bastamComentarios = (faltaPts) => {
 export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
 
 // Notificações (sino). tipo: comentario | curtida | pontos | placar | premio. grupo: Hoje | Ontem | Antes.
-export const NOTIFICACOES = [
+export const NOTIFICACOES = SEM_EXEMPLO ? [] : [
   { id: 'n1', tipo: 'comentario', quem: 'biaramos', texto: 'comentou no seu post “Filas no Node sem dor de cabeça”', quando: 'há 5 min', grupo: 'Hoje', lida: false, para: '/p/filas-sem-dor' },
   { id: 'n2', tipo: 'comentario', quem: 'caiomendes', texto: 'comentou no seu post “Filas no Node sem dor de cabeça”', quando: 'há 20 min', grupo: 'Hoje', lida: false, para: '/p/filas-sem-dor' },
   { id: 'n3', tipo: 'placar', quem: null, texto: 'Você subiu 2 posições e está em 3º no placar da semana', quando: 'há 2 h', grupo: 'Hoje', lida: false, para: '/placar' },
@@ -354,9 +357,9 @@ comTetos(EU.limites);
 // Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
 // em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
 // ?placar=lider (vistoria): no Placar você lidera, com 40 pts à frente do 2º, para ver o card "Sua posição" de quem lidera.
-export const EXEMPLO_LIDER = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('placar') === 'lider';
-export const TEXTOS_LONGOS = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('longos');
-export const ERRO_LONGO =
+export const EXEMPLO_LIDER = !SEM_EXEMPLO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('placar') === 'lider';
+export const TEXTOS_LONGOS = !SEM_EXEMPLO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('longos');
+export const ERRO_LONGO = SEM_EXEMPLO ? '' :
   'Não foi possível carregar as informações agora porque a conexão com o servidor demorou mais do que o esperado; seus pontos continuam salvos e nada foi perdido. Tente de novo em alguns instantes, por favor.';
 if (TEXTOS_LONGOS) {
   const TITULO_PT = 'Como reduzimos pela metade o tempo de build do nosso monorepo com cache remoto, builds incrementais e um pipeline enxuto';

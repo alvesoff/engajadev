@@ -4,6 +4,8 @@ import { render, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { PAGINAS_PUBLICAS, indexavel } from '../metadados.js';
@@ -113,5 +115,23 @@ describe('metadados por rota', () => {
   it('só as páginas públicas são indexáveis', () => {
     expect(['/entrar', '/cadastro', '/termos', '/privacidade'].every(indexavel)).toBe(true);
     expect(['/feed', '/conta', '/admin/regras', '/p/1'].some(indexavel)).toBe(false);
+  });
+});
+
+describe('endereço público do site vem do build', () => {
+  const rodar = (extra) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engajadev-site-'));
+    execFileSync(process.execPath, [path.resolve(__dirname, '../../node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], { cwd: path.resolve(__dirname, '../..'), env: { ...process.env, ...extra }, stdio: 'pipe' });
+    return (arq) => fs.readFileSync(path.join(dir, arq), 'utf8');
+  };
+  it('VITE_SITE_URL troca og:image, sitemap e robots; sem ela fica o endereço padrão', { timeout: 120000 }, () => {
+    const lido = rodar({ VITE_SITE_URL: 'https://exemplo.com.br/' });
+    expect(lido('index.html')).toContain('content="https://exemplo.com.br/icone-512.png"');
+    expect(lido('index.html')).not.toContain('engajadev.vercel.app');
+    expect(lido('robots.txt')).toContain('Sitemap: https://exemplo.com.br/sitemap.xml');
+    expect(lido('sitemap.xml')).toContain('<loc>https://exemplo.com.br/termos</loc>');
+    const padrao = rodar({ VITE_SITE_URL: '' });
+    expect(padrao('index.html')).toContain('https://engajadev.vercel.app/icone-512.png');
+    expect(padrao('sitemap.xml')).toContain('<loc>https://engajadev.vercel.app/</loc>');
   });
 });
