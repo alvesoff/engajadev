@@ -78,6 +78,7 @@ function protegerApi(req, res, next) {
  * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
+ * @param {string} [opcoes.versao] commit em produção (RENDER_GIT_COMMIT), mostrado no /api/saude
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  * @param {number} [opcoes.cacheRankingMs] por quantos ms o placar e a posição no placar ficam guardados (0 = sem cache)
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
@@ -97,6 +98,7 @@ export async function criarApp({
   limitesEmail,
   segredoProxy,
   cacheRankingMs = 0,
+  versao,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
   const ctx = {
@@ -120,7 +122,7 @@ export async function criarApp({
   app.get('/api/saude', async (_req, res) => {
     try {
       await db.get('SELECT 1 AS ok');
-      res.json({ ok: true });
+      res.json(versao ? { ok: true, versao } : { ok: true });
     } catch {
       res.status(503).json({ ok: false, erro: 'Sem conexão com o banco.' });
     }
