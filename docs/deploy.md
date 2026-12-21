@@ -69,6 +69,13 @@ A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO
 | --- | --- | --- |
 | `ENGAJADEV_API_URL` | `https://engajadev-api.onrender.com` (o endereço que a Render der) | Para onde `/api/*` é repassado |
 | `ENGAJADEV_PROXY_SEGREDO` | o mesmo valor de `PROXY_SEGREDO` da Render (segredo) | Prova para a API que o pedido veio do site |
+| `VITE_SITE_URL` (opcional) | o endereço público do site, sem barra no fim (ex.: `https://meusite.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale `https://engajadev.vercel.app` |
+
+Ao trocar para um domínio próprio, preencha `VITE_SITE_URL` com ele (e `SITE_URL` na Render) e refaça o deploy.
+
+### Quem pode aparecer nos buscadores
+
+Só `/entrar`, `/cadastro`, `/termos` e `/privacidade` (e o início). Todas as outras telas (feed, postar, placar, conta, admin etc.) saem da Vercel com o cabeçalho `X-Robots-Tag: noindex, nofollow` (regra em `site/vercel.json`), ou seja, já antes de o JavaScript rodar. O `index.html` segue com `index,follow` porque é o das páginas públicas; ao trocar de tela o app ajusta o `<meta name="robots">`.
 
 ## E-mail (Resend)
 

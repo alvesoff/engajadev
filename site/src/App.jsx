@@ -1,25 +1,26 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
-import { DA_ROTA } from './rotas-telas.js';
+import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
-// Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
-// cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
-// (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
+// Na entrada fica só o Login (primeira tela). As demais ficam em arquivo próprio: o build pede o arquivo
+// da tela do endereço atual no index.html, junto com o JS de entrada (sem cascata), e as outras telas logadas
+// (Feed e demais) são baixadas em segundo plano (prefetch) quando o navegador está ocioso.
 import Entrar from './paginas/Entrar.jsx';
-import Feed from './paginas/Feed.jsx';
-import PostPagina from './paginas/PostPagina.jsx';
-import Postar from './paginas/Postar.jsx';
-import Perfil from './paginas/Perfil.jsx';
-import Rankings from './paginas/Rankings.jsx';
-import Notificacoes from './paginas/Notificacoes.jsx';
-import Premios from './paginas/Premios.jsx';
-import Carteira from './paginas/Carteira.jsx';
+const carregarMoldura = () => import('./componentes/Moldura.jsx');
+const Moldura = lazy(carregarMoldura);
 const TELAS = {
+  Feed: () => import('./paginas/Feed.jsx'),
+  PostPagina: () => import('./paginas/PostPagina.jsx'),
+  Postar: () => import('./paginas/Postar.jsx'),
+  Perfil: () => import('./paginas/Perfil.jsx'),
+  Rankings: () => import('./paginas/Rankings.jsx'),
+  Notificacoes: () => import('./paginas/Notificacoes.jsx'),
+  Premios: () => import('./paginas/Premios.jsx'),
+  Carteira: () => import('./paginas/Carteira.jsx'),
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
@@ -29,6 +30,14 @@ const TELAS = {
   Legal: () => import('./paginas/Legal.jsx'),
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
 };
+const Feed = lazy(TELAS.Feed);
+const PostPagina = lazy(TELAS.PostPagina);
+const Postar = lazy(TELAS.Postar);
+const Perfil = lazy(TELAS.Perfil);
+const Rankings = lazy(TELAS.Rankings);
+const Notificacoes = lazy(TELAS.Notificacoes);
+const Premios = lazy(TELAS.Premios);
+const Carteira = lazy(TELAS.Carteira);
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
@@ -40,6 +49,15 @@ const RecuperarSenha = lazy(TELAS.RecuperarSenha);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
+if (atual && !SEM_MOLDURA.includes(atual[0])) carregarMoldura();
+// Telas logadas prováveis depois do Feed: baixa em segundo plano quando o navegador está ocioso (nunca disputa com a tela atual).
+function baixarTelasLogadas() {
+  const ocioso = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  ocioso(() => {
+    carregarMoldura().catch(() => {});
+    ['Feed', 'Postar', 'Rankings', 'Perfil', 'Notificacoes', 'PostPagina', 'Premios', 'Carteira'].forEach((n) => TELAS[n]().catch(() => {}));
+  });
+}
 
 const TITULOS = {
   '/entrar': 'Entrar',
@@ -135,6 +153,10 @@ function ForaDoAr() {
 
 export default function App() {
   const { pathname } = useLocation();
+  // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado.
+  useEffect(() => {
+    baixarTelasLogadas();
+  }, []);
   // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
   if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
   return (

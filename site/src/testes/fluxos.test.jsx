@@ -1218,10 +1218,15 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   const raiz = path.resolve(__dirname, '../..');
   const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
 
-  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin, Minha conta, confirmação de e-mail, 404, Termos/Privacidade e Recuperar senha ficam separadas', () => {
+  it('só o Login fica no arquivo de entrada; as outras telas e a moldura ficam separadas, com o arquivo da tela atual pedido no index.html', () => {
     const app = ler('src/App.jsx');
-    for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina']) expect(app).toMatch(new RegExp(`import ${t} from '\\./paginas/${t}\\.jsx';`));
-    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(8);
+    expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
+    const telas = app.match(/const TELAS = \{([^}]*)\}/)[1];
+    for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina', 'Perfil', 'Postar', 'Notificacoes', 'Cadastro', 'Padrao', 'AdminRegras', 'Conta', 'Legal', 'RecuperarSenha'])
+      expect(telas).toMatch(new RegExp(`${t}: \\(\\) => import\\('\\./paginas/${t}\\.jsx'\\)`));
+    expect(app).toMatch(/lazy\(carregarMoldura\)/);
+    const rotas = ler('src/rotas-telas.js');
+    for (const t of ['Feed', 'Rankings', 'Perfil', 'Postar']) expect(rotas).toContain(`'${t}'`);
   });
 
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {
