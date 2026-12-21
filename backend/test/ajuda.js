@@ -123,6 +123,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     db,
     base,
     emails,
+    transporteEmail: email,
     relogio,
     cliente,
     pessoa,
