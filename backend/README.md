@@ -1,6 +1,6 @@
 # EngajaDev: backend
 
-API do EngajaDev: contas, posts, curtidas, comentários, pontos, rankings, carteira e prêmios. Node.js + Express + SQLite nativo do Node (`node:sqlite`), sem banco externo para instalar.
+API do EngajaDev: contas, posts, curtidas, comentários, pontos, rankings, carteira e prêmios. Node.js + Express + Postgres. No desenvolvimento e nos testes o banco é o [PGlite](https://pglite.dev), um Postgres que roda dentro do Node: não precisa instalar nada. Em produção, a API usa um Postgres de verdade (`DATABASE_URL`).
 
 ## Requisitos
 
@@ -15,9 +15,9 @@ cp .env.example .env   # opcional: os valores padrão já funcionam
 npm start              # API em http://localhost:4400
 ```
 
-`npm run dev` reinicia sozinho quando um arquivo muda. O banco é criado em `data/engajadev.db` (fora do git).
+`npm run dev` reinicia sozinho quando um arquivo muda. Sem `DATABASE_URL`, o banco fica em `data/pglite` (fora do git).
 
-Para ter dados de exemplo (6 pessoas, 8 posts, curtidas, comentários e 4 prêmios) num banco vazio: `DB_PATH=./data/exemplo.db npm run semear`. As contas de exemplo usam a senha `senha-forte-123`.
+Para ter dados de exemplo (6 pessoas, 8 posts, curtidas, comentários e 4 prêmios) num banco vazio: `PGLITE_DIR=./data/exemplo npm run semear` (e suba a API com o mesmo `PGLITE_DIR`). As contas de exemplo usam a senha `senha-forte-123`.
 
 ## Testes
 
@@ -25,16 +25,32 @@ Para ter dados de exemplo (6 pessoas, 8 posts, curtidas, comentários e 4 prêmi
 npm test
 ```
 
+Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo inteiro pelo driver `pg` (o de produção), com o PGlite servido pela rede.
+
+## Banco e migrations
+
+- O esquema fica em [`src/migracoes.js`](src/migracoes.js), numa lista em ordem. Cada migration roda uma vez só e fica registrada na tabela `migracoes`.
+- A API aplica as que faltam ao subir (com uma trava, para duas instâncias não aplicarem a mesma). `npm run migrar` aplica e sai, para rodar antes no deploy.
+- Para mudar o esquema, acrescente uma migration no fim da lista. Nunca edite uma que já foi para produção.
+- Toda ação que confere um limite ou um saldo e depois grava (curtir, comentar, postar, resgatar) roda numa transação que trava a conta das pessoas envolvidas. Duas ações ao mesmo tempo esperam a vez, em vez de passar juntas do limite ou gastar os mesmos pontos.
+
 ## Configuração (.env)
 
 | Variável | Padrão | Para que serve |
 | --- | --- | --- |
 | `PORT` | `4400` | Porta da API |
-| `DB_PATH` | `./data/engajadev.db` | Arquivo do banco SQLite |
+| `DATABASE_URL` | vazio | Postgres (`postgres://...`). Vazio = PGlite local. Obrigatória em produção |
+| `DATABASE_POOL_MAX` | `10` | Conexões abertas com o Postgres |
+| `PGLITE_DIR` | `./data/pglite` | Pasta do PGlite local (só sem `DATABASE_URL`) |
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
 | `ADMIN_EMAILS` | vazio | E-mails de quem administra, separados por vírgula. Só essas pessoas mudam as regras pela tela de admin |
-| `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro |
+| `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
+| `CORS_ORIGENS` | vazio | Sites que podem chamar a API de outro domínio, separados por vírgula (ex.: `https://engajadev.vercel.app`). Vazio = nenhum. Não precisa quando o site repassa `/api` para a API (o jeito recomendado, ver [docs/deploy.md](../docs/deploy.md)) |
+| `COOKIE_SAMESITE` | `lax` | `none` só quando o site chama a API direto de outro domínio (com `CORS_ORIGENS`). Só vale em produção (HTTPS) |
+| `LOG_PEDIDOS` | ligado | Uma linha por pedido (método, caminho sem a query, status e tempo). `0` desliga |
+
+Em produção (`NODE_ENV=production`), a API não sobe sem `DATABASE_URL` e `TRUST_PROXY`, e diz o que falta.
 
 ## Rotas
 
@@ -42,6 +58,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 
 | Método | Rota | O que faz |
 | --- | --- | --- |
+| `GET` | `/api/saude` | A API e o banco estão no ar (`200`) ou não (`503`). Usada pela hospedagem |
 | `POST` | `/api/auth/cadastro` | Cria a conta (`nome`, `usuario`, `email`, `senha`) e já entra. `201` |
 | `POST` | `/api/auth/entrar` | Entra com `email` e `senha`. `200` |
 | `POST` | `/api/auth/sair` | Encerra a sessão. `204` |

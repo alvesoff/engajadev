@@ -17,50 +17,49 @@ const LIMITE_POR_PAPEL = { engajador: 'pontosDiariosEngajador', criador: 'pontos
 const ZERO = { pontos: 0, cortado: false };
 
 /** Pontos que a pessoa ainda pode ganhar hoje num papel (Infinity se não há limite). */
-export function restanteHoje(ctx, usuarioId, papel) {
+export async function restanteHoje(ctx, usuarioId, papel) {
   const r = ctx.regras();
   const limite = Number(r.limites[LIMITE_POR_PAPEL[papel]]) || 0;
   if (limite <= 0) return Infinity;
   const hoje = inicioDoDia(ctx.agora(), r.periodo.fusoHorarioMinutos);
-  const { s } = ctx.db
-    .prepare('SELECT COALESCE(SUM(pontos), 0) AS s FROM lancamentos WHERE usuario_id = ? AND papel = ? AND criado_em >= ?')
-    .get(usuarioId, papel, hoje);
+  const { s } = await ctx.db.get(
+    'SELECT COALESCE(SUM(pontos), 0) AS s FROM lancamentos WHERE usuario_id = ? AND papel = ? AND criado_em >= ?',
+    [usuarioId, papel, hoje],
+  );
   return Math.max(0, limite - s);
 }
 
 /** Grava um lançamento, cortado pelo limite diário do papel. Devolve { pontos, cortado }. */
-export function lancar(ctx, { usuarioId, tipo, papel, pontos, postId = null, refTipo = null, refId = null }) {
+export async function lancar(ctx, { usuarioId, tipo, papel, pontos, postId = null, refTipo = null, refId = null }) {
   const pedido = Math.max(0, Math.trunc(Number(pontos) || 0));
   if (pedido <= 0) return ZERO;
-  const valor = Math.min(pedido, restanteHoje(ctx, usuarioId, papel));
+  const valor = Math.min(pedido, await restanteHoje(ctx, usuarioId, papel));
   if (valor > 0) {
-    ctx.db
-      .prepare(
-        `INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, post_id, ref_tipo, ref_id, criado_em)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(usuarioId, tipo, papel, valor, postId, refTipo, refId, ctx.agora());
+    await ctx.db.run(
+      `INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, post_id, ref_tipo, ref_id, criado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [usuarioId, tipo, papel, valor, postId, refTipo, refId, ctx.agora()],
+    );
   }
   return { pontos: valor, cortado: valor < pedido };
 }
 
 /** Apaga os lançamentos de uma ação desfeita (ex.: descurtir). */
-export function estornar(ctx, refTipo, refId) {
-  ctx.db.prepare('DELETE FROM lancamentos WHERE ref_tipo = ? AND ref_id = ?').run(refTipo, refId);
+export async function estornar(ctx, refTipo, refId) {
+  await ctx.db.run('DELETE FROM lancamentos WHERE ref_tipo = ? AND ref_id = ?', [refTipo, refId]);
 }
 
 /** Cooldown: barra uma curtida ou comentário antes do tempo mínimo desde a última ação. */
-export function conferirCooldown(ctx, usuarioId) {
+export async function conferirCooldown(ctx, usuarioId) {
   const r = ctx.regras();
   const espera = Math.max(0, Number(r.limites.cooldownSegundos) || 0) * 1000;
   if (!espera) return;
-  const { ultima } = ctx.db
-    .prepare(
-      `SELECT MAX(t) AS ultima FROM (
-         SELECT MAX(criado_em) AS t FROM curtidas WHERE usuario_id = @id
-         UNION ALL SELECT MAX(criado_em) FROM comentarios WHERE usuario_id = @id)`,
-    )
-    .get({ id: usuarioId });
+  const { ultima } = await ctx.db.get(
+    `SELECT MAX(t) AS ultima FROM (
+       SELECT MAX(criado_em) AS t FROM curtidas WHERE usuario_id = @id
+       UNION ALL SELECT MAX(criado_em) FROM comentarios WHERE usuario_id = @id) AS ultimas`,
+    { id: usuarioId },
+  );
   const passou = ctx.agora() - (ultima ?? -Infinity);
   if (passou < espera) {
     const faltam = Math.ceil((espera - passou) / 1000);
@@ -72,12 +71,12 @@ export function conferirCooldown(ctx, usuarioId) {
 }
 
 /** Limite de posts por dia. */
-export function conferirLimitePosts(ctx, usuarioId) {
+export async function conferirLimitePosts(ctx, usuarioId) {
   const r = ctx.regras();
   const limite = Number(r.limites.postsPorDia) || 0;
   if (!limite) return;
   const hoje = inicioDoDia(ctx.agora(), r.periodo.fusoHorarioMinutos);
-  const { n } = ctx.db.prepare('SELECT COUNT(*) AS n FROM posts WHERE usuario_id = ? AND criado_em >= ?').get(usuarioId, hoje);
+  const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM posts WHERE usuario_id = ? AND criado_em >= ?', [usuarioId, hoje]);
   if (n >= limite) {
     throw erro(429, `Você já divulgou ${limite} ${limite === 1 ? 'post' : 'posts'} hoje. Volte amanhã!`, { motivo: 'limite_posts' });
   }
@@ -95,35 +94,36 @@ function resultado(eng, cri) {
 const travadoPeloLimite = (eng) => eng.cortado && eng.pontos === 0;
 
 /** Curtida: pontos para quem curtiu e para o autor do post. */
-export function pontuarCurtida(ctx, { curtida, post }) {
+export async function pontuarCurtida(ctx, { curtida, post }) {
   const r = ctx.regras();
   if (curtida.usuario_id === post.usuario_id) return { engajador: 0, criador: 0, motivo: 'proprio_post' };
   const base = { postId: post.id, refTipo: 'curtida', refId: curtida.id };
-  const eng = lancar(ctx, { ...base, usuarioId: curtida.usuario_id, tipo: 'curtir', papel: 'engajador', pontos: r.pontos.curtir });
+  const eng = await lancar(ctx, { ...base, usuarioId: curtida.usuario_id, tipo: 'curtir', papel: 'engajador', pontos: r.pontos.curtir });
   const cri = travadoPeloLimite(eng)
     ? ZERO
-    : lancar(ctx, { ...base, usuarioId: post.usuario_id, tipo: 'curtida_recebida', papel: 'criador', pontos: r.pontos.curtidaRecebida });
+    : await lancar(ctx, { ...base, usuarioId: post.usuario_id, tipo: 'curtida_recebida', papel: 'criador', pontos: r.pontos.curtidaRecebida });
   return resultado(eng, cri);
 }
 
 /** Comentário: pontos para quem comentou e para o autor do post. */
-export function pontuarComentario(ctx, { comentario, post }) {
+export async function pontuarComentario(ctx, { comentario, post }) {
   const r = ctx.regras();
   if (comentario.usuario_id === post.usuario_id) return { engajador: 0, criador: 0, motivo: 'proprio_post' };
   const minimo = Number(r.limites.comentarioMinCaracteres) || 0;
   if (comentario.texto.length < minimo) return { engajador: 0, criador: 0, motivo: 'comentario_curto' };
   const maxPorPost = Number(r.limites.comentariosPontuadosPorPost) || 0;
   if (maxPorPost) {
-    const { n } = ctx.db
-      .prepare(`SELECT COUNT(*) AS n FROM lancamentos WHERE usuario_id = ? AND post_id = ? AND tipo = 'comentar'`)
-      .get(comentario.usuario_id, post.id);
+    const { n } = await ctx.db.get(
+      `SELECT COUNT(*) AS n FROM lancamentos WHERE usuario_id = ? AND post_id = ? AND tipo = 'comentar'`,
+      [comentario.usuario_id, post.id],
+    );
     if (n >= maxPorPost) return { engajador: 0, criador: 0, motivo: 'limite_comentarios_post' };
   }
   const base = { postId: post.id, refTipo: 'comentario', refId: comentario.id };
-  const eng = lancar(ctx, { ...base, usuarioId: comentario.usuario_id, tipo: 'comentar', papel: 'engajador', pontos: r.pontos.comentar });
+  const eng = await lancar(ctx, { ...base, usuarioId: comentario.usuario_id, tipo: 'comentar', papel: 'engajador', pontos: r.pontos.comentar });
   const cri = travadoPeloLimite(eng)
     ? ZERO
-    : lancar(ctx, {
+    : await lancar(ctx, {
         ...base,
         usuarioId: post.usuario_id,
         tipo: 'comentario_recebido',
@@ -134,9 +134,9 @@ export function pontuarComentario(ctx, { comentario, post }) {
 }
 
 /** Publicar um post (0 pontos por padrão). */
-export function pontuarPublicacao(ctx, { post }) {
+export async function pontuarPublicacao(ctx, { post }) {
   const r = ctx.regras();
-  const cri = lancar(ctx, {
+  const cri = await lancar(ctx, {
     usuarioId: post.usuario_id,
     tipo: 'publicar',
     papel: 'criador',

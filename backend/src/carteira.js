@@ -1,18 +1,18 @@
 import { inicioDoDia, janela } from './tempo.js';
 import { totalResgatado } from './premios.js';
+import { paraId } from './erros.js';
 
 /**
  * Carteira de pontos de prêmio. É separada do ranking: a semana zera, a carteira não.
  * Saldo = tudo o que a pessoa já ganhou − o que ela já trocou por prêmios (resgates não cancelados).
  */
-export function resumoCarteira(ctx, usuarioId) {
+export async function resumoCarteira(ctx, usuarioId) {
   const r = ctx.regras();
   const agora = ctx.agora();
   const hoje = inicioDoDia(agora, r.periodo.fusoHorarioMinutos);
   const semana = janela('semana', agora, r.periodo).inicio;
-  const l = ctx.db
-    .prepare(
-      `SELECT
+  const l = await ctx.db.get(
+    `SELECT
          COALESCE(SUM(pontos), 0) AS total,
          COALESCE(SUM(CASE WHEN papel = 'engajador' THEN pontos END), 0) AS total_engajador,
          COALESCE(SUM(CASE WHEN papel = 'criador' THEN pontos END), 0) AS total_criador,
@@ -20,9 +20,9 @@ export function resumoCarteira(ctx, usuarioId) {
          COALESCE(SUM(CASE WHEN criado_em >= @hoje AND papel = 'engajador' THEN pontos END), 0) AS hoje_engajador,
          COALESCE(SUM(CASE WHEN criado_em >= @hoje AND papel = 'criador' THEN pontos END), 0) AS hoje_criador
        FROM lancamentos WHERE usuario_id = @id`,
-    )
-    .get({ id: usuarioId, hoje, semana });
-  const resgatado = totalResgatado(ctx, usuarioId);
+    { id: usuarioId, hoje, semana },
+  );
+  const resgatado = await totalResgatado(ctx, usuarioId);
   return {
     saldo: l.total - resgatado,
     totalGanho: l.total,
@@ -34,25 +34,24 @@ export function resumoCarteira(ctx, usuarioId) {
 }
 
 /** Extrato: os lançamentos mais recentes primeiro, paginado pelo id ("antes"). */
-export function extrato(ctx, usuarioId, { antes, limite = 30 } = {}) {
-  return ctx.db
-    .prepare(
-      `SELECT l.id, l.tipo, l.papel, l.pontos, l.criado_em, l.post_id, p.titulo
-       FROM lancamentos l LEFT JOIN posts p ON p.id = l.post_id
-       WHERE l.usuario_id = @id AND (@antes IS NULL OR l.id < @antes)
-       ORDER BY l.id DESC LIMIT @limite`,
-    )
-    .all({
+export async function extrato(ctx, usuarioId, { antes, limite = 30 } = {}) {
+  const linhas = await ctx.db.all(
+    `SELECT l.id, l.tipo, l.papel, l.pontos, l.criado_em, l.post_id, p.titulo
+     FROM lancamentos l LEFT JOIN posts p ON p.id = l.post_id
+     WHERE l.usuario_id = @id AND (@antes::integer IS NULL OR l.id < @antes::integer)
+     ORDER BY l.id DESC LIMIT @limite`,
+    {
       id: usuarioId,
-      antes: antes ? Number(antes) || 0 : null,
+      antes: antes ? paraId(antes) : null,
       limite: Math.min(Math.max(Number(limite) || 30, 1), 100),
-    })
-    .map((l) => ({
-      id: l.id,
-      tipo: l.tipo,
-      papel: l.papel,
-      pontos: l.pontos,
-      criadoEm: l.criado_em,
-      post: l.post_id ? { id: l.post_id, titulo: l.titulo } : null,
-    }));
+    },
+  );
+  return linhas.map((l) => ({
+    id: l.id,
+    tipo: l.tipo,
+    papel: l.papel,
+    pontos: l.pontos,
+    criadoEm: l.criado_em,
+    post: l.post_id ? { id: l.post_id, titulo: l.titulo } : null,
+  }));
 }

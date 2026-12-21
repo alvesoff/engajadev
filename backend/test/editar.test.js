@@ -17,7 +17,7 @@ describe('editar o próprio post', () => {
   after(() => amb.fechar());
 
   test('o autor corrige título e descrição; curtidas e pontos continuam; aparece como editado', async () => {
-    const pontos = { ana: amb.pontosDe(ana.id), bia: amb.pontosDe(bia.id) };
+    const pontos = { ana: await amb.pontosDe(ana.id), bia: await amb.pontosDe(bia.id) };
     assert.equal((await bia.get(`/api/posts/${post}`)).body.post.editadoEm, null);
     amb.relogio.avancar(HORA);
     const r = await bia.put(`/api/posts/${post}`, { titulo: '  Título corrigido  ', descricao: 'Agora com descrição.' });
@@ -29,8 +29,8 @@ describe('editar o próprio post', () => {
     assert.ok(r.body.post.editadoEm > r.body.post.criadoEm);
     const feed = (await ana.get('/api/posts')).body.posts;
     assert.equal(feed[0].titulo, 'Título corrigido');
-    assert.deepEqual(amb.pontosDe(ana.id), pontos.ana);
-    assert.deepEqual(amb.pontosDe(bia.id), pontos.bia);
+    assert.deepEqual(await amb.pontosDe(ana.id), pontos.ana);
+    assert.deepEqual(await amb.pontosDe(bia.id), pontos.bia);
   });
 
   test('salvar sem mudar nada não marca como editado de novo', async () => {
