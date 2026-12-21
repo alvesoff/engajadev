@@ -54,6 +54,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
 | `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
 | `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
+| `CONTATO_EMAIL` | e-mail de quem administra, citado no aviso de e-mail trocado | opcional, no painel da Render |
 | `EMAIL_TRANSPORTE` | vazia (`resend`) | opcional (`console` escreve os e-mails no log) |
 | `PORT` | definida pela Render | a Render |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
@@ -114,15 +115,18 @@ Se um dia o site precisar de algo de fora (imagem de outro domínio, fonte do Go
 
 ## Limite de tentativas
 
-Os limites ficam na memória da API (uma instância só; zeram quando ela reinicia). Estes são os das rotas que existem hoje:
+Os limites ficam na memória do processo da API e zeram quando ela reinicia. Por isso a API **tem de rodar com 1 instância e 1 processo**: com duas, cada uma conta sozinha e quem tenta adivinhar uma senha ganha o dobro de tentativas. O `render.yaml` fixa `numInstances: 1`; não ligue o escalonamento automático da Render nem defina `WEB_CONCURRENCY` maior que 1 (se definir, a API avisa no log ao subir). Para ter mais de uma instância, os limites precisam ir antes para um lugar comum (o Postgres ou um Redis).
+
 
 | Rota | Limite |
 | --- | --- |
 | Entrar | 5 erros por e-mail (50 por rede) bloqueiam por 15 minutos |
 | Trocar senha | 5 erros bloqueiam por 15 minutos |
 | Criar conta | 10 por rede, por hora (`cadastrosPorIpHora` em `backend/config/regras.json`) |
-
-As rotas de e-mail (esqueci a senha, criar senha nova, mudar e-mail, confirmar e-mail) ainda não fazem parte desta branch: estão nas branches `feat/recuperar-senha-por-email` e `feat/mudar-email-com-confirmacao`, e o limite delas será documentado quando entrarem.
+| Esqueci a senha | 3 por e-mail e 20 por rede, por hora |
+| Criar senha nova (link do e-mail) | 20 por rede, por hora |
+| Mudar e-mail | 5 pedidos por conta, por hora; a senha atual errada conta no limite de trocar senha |
+| Confirmar e-mail novo | 20 por rede, por hora |
 
 Os pedidos chegam à API pela Vercel, que manda o IP verdadeiro (`TRUST_PROXY=2`, veja acima).
 
@@ -148,4 +152,4 @@ O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (
 
 ## Depois de publicar
 
-Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
+Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira, Esqueci a senha (o link chega e cria a senha nova), Minha conta (trocar a senha, sair dos outros aparelhos e mudar o e-mail: o link chega no endereço novo, o antigo recebe o aviso, e depois de confirmar é preciso entrar de novo) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.

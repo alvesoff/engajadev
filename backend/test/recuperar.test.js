@@ -220,4 +220,13 @@ describe('transporte de e-mail', () => {
     assert.equal(problemasDoAmbiente({ SITE_URL: 'site.com' }).length, 1);
     assert.equal(problemasDoAmbiente({ EMAIL_TRANSPORTE: 'pombo' }).length, 1);
   });
+
+  test('avisa ao subir se a API roda com mais de um processo (os limites ficam na memória)', () => {
+    const ok = { NODE_ENV: 'production', DATABASE_URL: 'postgres://h/d', TRUST_PROXY: '2', PROXY_SEGREDO: 'x'.repeat(32), RESEND_API_KEY: 're_x', EMAIL_REMETENTE: 'a <a@b.com>', SITE_URL: 'https://site.com' };
+    assert.deepEqual(avisosDoAmbiente({ ...ok, WEB_CONCURRENCY: '1' }), []);
+    const [aviso, ...resto] = avisosDoAmbiente({ ...ok, WEB_CONCURRENCY: '2' });
+    assert.deepEqual(resto, []);
+    assert.match(aviso, /WEB_CONCURRENCY=2/);
+    assert.match(aviso, /1 processo e 1 instância/);
+  });
 });

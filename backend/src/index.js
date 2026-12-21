@@ -27,6 +27,7 @@ const app = await criarApp({
   segredoProxy: env.PROXY_SEGREDO || undefined,
   // A Render põe o commit do deploy nesta variável: o /api/saude mostra os 7 primeiros (dá para conferir de fora qual código está no ar).
   versao: env.RENDER_GIT_COMMIT?.slice(0, 7) || undefined,
+  contato: env.CONTATO_EMAIL?.trim() || undefined,
 });
 
 const servidor = app.listen(porta, () => {

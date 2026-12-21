@@ -22,7 +22,7 @@ export async function bancoDeTeste() {
 export const devolverBanco = (db) => livres.push(db);
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, limitesEmail, limitesApi, segredoProxy, trustProxy, versao } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, limitesEmail, limitesApi, segredoProxy, trustProxy, versao, contato } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
@@ -47,6 +47,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     segredoProxy,
     trustProxy,
     versao,
+    contato,
   });
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
