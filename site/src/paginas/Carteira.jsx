@@ -44,7 +44,7 @@ export default function Carteira() {
                 <span className="linha linha--p pessoa__nome">
                   <Icone nome="coracao" /> Curtidas hoje
                 </span>
-                <span className="mono">
+                <span className="pts">
                   {limites.curtidas}/{limites.curtidasMax}
                 </span>
               </div>
@@ -56,7 +56,7 @@ export default function Carteira() {
                 <span className="linha linha--p pessoa__nome">
                   <Icone nome="comentario" /> Comentários hoje
                 </span>
-                <span className="mono">
+                <span className="pts">
                   {limites.comentarios}/{limites.comentariosMax}
                 </span>
               </div>
@@ -68,7 +68,7 @@ export default function Carteira() {
                 <span className="linha linha--p pessoa__nome">
                   <Icone nome="link" /> Posts hoje
                 </span>
-                <span className="mono">
+                <span className="pts">
                   {limites.posts}/{limites.postsMax}
                 </span>
               </div>
@@ -112,13 +112,13 @@ export default function Carteira() {
           {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} />}
           {(fase === 'pronto' || fase === 'vazio') &&
             (dias.length === 0 ? (
-              <Vazio icone="carteira" titulo="Nada por aqui ainda" texto="Curta e comente posts no feed: cada ação aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
+              <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
             ) : (
               dias.map((d) => (
                 <div key={d.dia} className="pilha pilha--p">
                   <div className="linha entre extrato__dia">
                     <h3 className="rotulo">{d.dia}</h3>
-                    <span className="mono ok">+{comPts(d.total)}</span>
+                    <span className="pts ok">+{comPts(d.total)}</span>
                   </div>
                   <ul className="lista-div">
                     {d.itens.map((i) => (

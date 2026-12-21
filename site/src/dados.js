@@ -248,7 +248,7 @@ export const REGRAS = {
   reset: { diario: '00:00', semanalDia: 'segunda', semanalHora: '00:00', fuso: 'Brasília' },
 };
 
-// Decisão 5 da Gabriela: UMA tabela de regras de pontos. Todo texto de pontos do site (Cadastro, Postar, Feed,
+// Decisão 5: UMA tabela de regras de pontos. Todo texto de pontos do site (Cadastro, Postar, Feed,
 // Admin, Carteira) sai daqui; nada de número de ponto escrito à mão. Bônus só no 1º post da conta (não existe bônus diário).
 export const TABELA_REGRAS = [
   { acao: 'curtir', icone: 'coracao', nome: 'Curtir um post', pts: REGRAS.pontos.curtir, limite: `até ${REGRAS.limites.curtidas} por dia` },

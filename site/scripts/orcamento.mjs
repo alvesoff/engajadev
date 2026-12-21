@@ -12,7 +12,8 @@ const KB = 1024;
 const LIMITES = {
   entrada: 120 * KB, // JS que toda tela baixa (React, rotas, moldura, Login e telas logadas; separar estas pesava mais no celular)
   tela: 18 * KB, // maior arquivo de uma tela (hoje o /padrao, com 14 KB)
-  css: 14 * KB,
+  css: 14 * KB, // CSS de entrada (o do index.html), que toda tela baixa
+  cssTela: 3 * KB, // maior CSS de uma tela que carrega à parte (hoje só o da página pública)
   primeiraCarga: 135 * KB, // JS de entrada + CSS
   fontes: 175 * KB, // woff2 já vem comprimido: conta o tamanho do arquivo
 };
@@ -27,7 +28,9 @@ const arquivos = fs.readdirSync(assets);
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const entradaNome = html.match(/src="\/assets\/([^"]+\.js)"/)?.[1];
 const js = arquivos.filter((a) => a.endsWith('.js'));
-const css = arquivos.filter((a) => a.endsWith('.css')).reduce((s, a) => s + gz(path.join(assets, a)), 0);
+const cssEntrada = [...html.matchAll(/href="\/assets\/([^"]+\.css)"/g)].map((m) => m[1]);
+const css = cssEntrada.reduce((s, a) => s + gz(path.join(assets, a)), 0);
+const cssTelas = arquivos.filter((a) => a.endsWith('.css') && !cssEntrada.includes(a)).map((a) => [a, gz(path.join(assets, a))]).sort((x, y) => y[1] - x[1]);
 const entrada = gz(path.join(assets, entradaNome));
 const telas = js.filter((a) => a !== entradaNome).map((a) => [a, gz(path.join(assets, a))]).sort((x, y) => y[1] - x[1]);
 const pastaFontes = path.join(dist, 'fonts');
@@ -36,7 +39,8 @@ const fontes = fs.existsSync(pastaFontes) ? fs.readdirSync(pastaFontes).reduce((
 const medidas = [
   ['JS de entrada', entrada, LIMITES.entrada, entradaNome],
   ['maior tela', telas[0]?.[1] || 0, LIMITES.tela, telas[0]?.[0]],
-  ['CSS', css, LIMITES.css],
+  ['CSS de entrada', css, LIMITES.css],
+  ['maior CSS de tela', cssTelas[0]?.[1] || 0, LIMITES.cssTela, cssTelas[0]?.[0]],
   ['primeira carga (JS de entrada + CSS)', entrada + css, LIMITES.primeiraCarga],
   ['fontes', fontes, LIMITES.fontes],
 ];

@@ -21,7 +21,15 @@ const resgatar = async (p) => {
   await clicar('button:has-text("Confirmar resgate")')(p);
 };
 
+// Menu da página pública: só existe abaixo de 1080 (acima, as seções ficam no topo); onde não aparece, nada a abrir.
+const abrirMenuPublico = async (p) => {
+  const botao = p.locator('.publica__menu-botao');
+  if (await botao.isVisible()) await clicar('.publica__menu-botao')(p);
+};
+
 export const CENARIOS = [
+  ['inicio', '/'],
+  ['inicio-menu', '/', abrirMenuPublico],
   ['login', '/entrar'],
   ['login-erros', '/entrar', clicar('form button[type=submit]')],
   ['cadastro-1', '/cadastro'],

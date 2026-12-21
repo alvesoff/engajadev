@@ -116,10 +116,12 @@ function paradaDoTab() {
   if (el.closest('.campo--demo-foco')) return { rotulo, problema: null, chave: rotulo + Math.round(r.top) }; // amostra do estado de foco no /padrao: parece focada sempre
   if (escondido && !alvoDoAnel) return { rotulo, problema: 'parada do Tab invisível' };
   // o foco aparece se algo muda ao tirar o foco: contorno, sombra, borda ou fundo no elemento, nos filhos ou em até
-  // 3 ancestrais (campo com :focus-within, rótulo de caixa de marcar)
+  // 3 ancestrais (campo com :focus-within, rótulo de caixa de marcar). Conta também o ::before e o ::after de cada peça:
+  // o link da linha do feed desenha o anel na camada ::after que cobre a linha (o título corta com line-clamp)
   const pecas = [alvoDoAnel, ...alvoDoAnel.querySelectorAll('*')];
   for (let a = alvoDoAnel.parentElement, i = 0; a && i < 3; a = a.parentElement, i++) pecas.push(a);
-  const assinatura = () => pecas.map((x) => { const c = getComputedStyle(x); return [c.outlineStyle, c.outlineWidth, c.outlineColor, c.boxShadow, c.borderColor, c.backgroundColor].join('|'); }).join('#');
+  const tracos = (c) => [c.outlineStyle, c.outlineWidth, c.outlineColor, c.boxShadow, c.borderColor, c.backgroundColor].join('|');
+  const assinatura = () => pecas.map((x) => [tracos(getComputedStyle(x)), tracos(getComputedStyle(x, '::before')), tracos(getComputedStyle(x, '::after'))].join('/')).join('#');
   const comFoco = assinatura();
   el.blur();
   const semFoco = assinatura();

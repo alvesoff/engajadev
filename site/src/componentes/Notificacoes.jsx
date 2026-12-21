@@ -108,10 +108,17 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, 
   );
 }
 
-export function MarcarTodas() {
-  const { naoLidas, marcarTodas } = useEstado();
+// focar = id do título que recebe o foco: o botão fica desativado depois de marcar, e o foco não pode cair no body.
+// Na página é o h1; no painel do sino é o h2 do painel (o h1 da página fica fora do modal).
+export function MarcarTodas({ focar }) {
+  const { naoLidas, marcarTodas, avisar } = useEstado();
+  const marcar = () => {
+    document.getElementById(focar)?.focus();
+    marcarTodas();
+    avisar('Todas as notificações marcadas como lidas');
+  };
   return (
-    <Botao tipo="texto" icone="check" onClick={marcarTodas} disabled={naoLidas === 0}>
+    <Botao tipo="texto" icone="check" onClick={marcar} disabled={naoLidas === 0}>
       Marcar todas como lidas
     </Botao>
   );
@@ -134,10 +141,10 @@ export function PainelNotificacoes({ onFechar }) {
       <div className="veu veu--transparente" onClick={onFechar} aria-hidden="true" />
       <div className="painel-notif" role="dialog" aria-modal="true" aria-labelledby="titulo-notif" ref={ref}>
         <div className="painel-notif__cabeca">
-          <h2 className="subtitulo" id="titulo-notif">
+          <h2 className="subtitulo" id="titulo-notif" tabIndex={-1}>
             Notificações
           </h2>
-          <MarcarTodas />
+          <MarcarTodas focar="titulo-notif" />
         </div>
         <div className="painel-notif__lista">
           <ListaNotificacoes fase={fase} onTentar={carregar} onAbrir={onFechar} limite={LIMITE_PAINEL} />
