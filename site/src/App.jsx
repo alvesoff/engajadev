@@ -5,6 +5,7 @@ import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
 import { servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
+import Fronteira from './componentes/Fronteira.jsx';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
 // (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
@@ -132,6 +133,7 @@ export default function App() {
     <>
       <AoNavegar />
       <Teclado />
+      <Fronteira geral chave={pathname}>
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Navigate to="/entrar" replace />} />
@@ -157,6 +159,7 @@ export default function App() {
         </Route>
       </Routes>
       </Suspense>
+      </Fronteira>
     </>
   );
 }
