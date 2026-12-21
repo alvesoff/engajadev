@@ -18,6 +18,28 @@ describe('banco e migrations', () => {
     }
   });
 
+  test('banco com a migration de mesmo número e outro nome: para com mensagem clara', async () => {
+    const db = await abrirBanco({ migrar: false });
+    try {
+      const outra = [MIGRACOES[0], { versao: 2, nome: 'outra coisa', sql: 'SELECT 1' }];
+      await migrar(db, outra);
+      await assert.rejects(() => migrar(db), /migration 2 "outra coisa".*versão antiga do código/);
+    } finally {
+      await db.fechar();
+    }
+  });
+
+  test('texto entre aspas e comentários não viram parâmetro', async () => {
+    const db = await abrirBanco();
+    try {
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana?', 'ana', 'ana@exemplo.com', ?, 0) -- é @nome? não", ['x']);
+      assert.deepEqual(await db.get('SELECT nome, email, senha_hash FROM usuarios'), { nome: 'Ana?', email: 'ana@exemplo.com', senha_hash: 'x' });
+      assert.equal((await db.get("SELECT 'it''s @aqui?' AS t, @n::int AS n", { n: 7 })).t, "it's @aqui?");
+    } finally {
+      await db.fechar();
+    }
+  });
+
   test('migration nova entra sem perder os dados', async () => {
     const db = await abrirBanco();
     try {
