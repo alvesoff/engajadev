@@ -1,7 +1,7 @@
 /**
  * Medição de desempenho da API com bastante dado. Uso (na pasta backend):
  *   node bench/carga.js                 # todas as migrations
- *   node bench/carga.js --ate=4         # só até a migration 4 (o "antes" dos índices novos)
+ *   node bench/carga.js --ate=5         # só até a migration 5 (o "antes" dos índices novos)
  *   node bench/carga.js --cache=10000   # com o placar guardado por 10 s, como em produção
  *   node bench/carga.js --usuarios=5000 --posts=50000 --curtidas=200000 --segundos=3 --conc=4
  * Banco descartável (PGlite na memória), semeado direto por SQL. Não toca em nenhum banco de verdade.

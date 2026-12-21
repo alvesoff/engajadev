@@ -28,11 +28,11 @@ async function pessoas(db, n) {
 const lancar = (db, usuario, papel, pontos, criado, post = null) =>
   db.run('INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, post_id, criado_em) VALUES (?, ?, ?, ?, ?, ?)', [usuario, 'curtir', papel, pontos, post, criado]);
 
-describe('migrations de desempenho (5 e 6) num banco que já estava migrado', () => {
-  test('aplicam sobre o banco da versão 4 sem perder nenhum dado e deixam o resumo igual ao livro-razão', async () => {
+describe('migrations de desempenho (6 e 7) num banco que já estava migrado', () => {
+  test('aplicam sobre o banco da versão 5 sem perder nenhum dado e deixam o resumo igual ao livro-razão', async () => {
     const db = await abrirBanco({ migrar: false });
     try {
-      await migrar(db, ate(4));
+      await migrar(db, ate(5));
       await pessoas(db, 4);
       await db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, 'https://dev.to/a', 'A', 'devto', 1), (2, 'https://dev.to/b', 'B', 'devto', 2)");
       await db.run('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) VALUES (1, 2, 1, 5), (1, 3, 0, 6), (2, 1, 1, 7)');
@@ -45,7 +45,7 @@ describe('migrations de desempenho (5 e 6) num banco que já estava migrado', ()
       const antes = {};
       for (const t of ['usuarios', 'posts', 'curtidas', 'comentarios', 'lancamentos']) antes[t] = await db.all(`SELECT * FROM ${t} ORDER BY id`);
 
-      assert.deepEqual(await migrar(db), [5, 6]);
+      assert.deepEqual(await migrar(db), [6, 7]);
 
       for (const t of Object.keys(antes)) assert.deepEqual(await db.all(`SELECT * FROM ${t} ORDER BY id`), antes[t], `${t} ficou igual`);
       const resumo = await totaisDoResumo(db);
@@ -64,7 +64,7 @@ describe('migrations de desempenho (5 e 6) num banco que já estava migrado', ()
       await lancar(db, 1, 'criador', 4, 10);
       await lancar(db, 2, 'engajador', 2, 11);
       const antes = await totaisDoResumo(db);
-      for (const v of [5, 6, 5, 6]) await db.exec(MIGRACOES.find((m) => m.versao === v).sql);
+      for (const v of [6, 7, 6, 7]) await db.exec(MIGRACOES.find((m) => m.versao === v).sql);
       assert.deepEqual(await totaisDoResumo(db), antes);
       // Os gatilhos continuam ligados uma vez só (não somam em dobro).
       await lancar(db, 1, 'criador', 1, 12);
