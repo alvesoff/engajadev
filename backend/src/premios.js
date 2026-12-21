@@ -3,8 +3,8 @@
  * O saldo da carteira = tudo o que a pessoa ganhou − resgates não cancelados.
  * Resgatar não mexe no livro-razão de pontos, então rankings e limites diários não mudam.
  */
-import { erro } from './erros.js';
-import { transacao } from './db.js';
+import { erro, paraId } from './erros.js';
+import { transacao, travarPessoas } from './db.js';
 
 const DIA = 86_400_000;
 export const TIPOS_PREMIO = ['brinde', 'destaque'];
@@ -22,61 +22,62 @@ export const premioPublico = (p) => ({
 });
 
 /** Total já gasto em resgates (pendentes e entregues; cancelados voltam para o saldo). */
-export function totalResgatado(ctx, usuarioId) {
-  return ctx.db
-    .prepare(`SELECT COALESCE(SUM(custo), 0) AS s FROM resgates WHERE usuario_id = ? AND status <> 'cancelado'`)
-    .get(usuarioId).s;
+export async function totalResgatado(ctx, usuarioId) {
+  const { s } = await ctx.db.get(`SELECT COALESCE(SUM(custo), 0) AS s FROM resgates WHERE usuario_id = ? AND status <> 'cancelado'`, [usuarioId]);
+  return s;
 }
 
-function saldoAtual(ctx, usuarioId) {
-  const { ganho } = ctx.db.prepare('SELECT COALESCE(SUM(pontos), 0) AS ganho FROM lancamentos WHERE usuario_id = ?').get(usuarioId);
-  return ganho - totalResgatado(ctx, usuarioId);
+async function saldoAtual(ctx, usuarioId) {
+  const { ganho } = await ctx.db.get('SELECT COALESCE(SUM(pontos), 0) AS ganho FROM lancamentos WHERE usuario_id = ?', [usuarioId]);
+  return ganho - (await totalResgatado(ctx, usuarioId));
 }
 
 /**
- * Troca pontos por um prêmio. Tudo numa transação só (sem await no meio):
+ * Troca pontos por um prêmio. Tudo numa transação só, com a conta da pessoa travada até o fim:
  * confere o saldo, baixa o estoque e grava o resgate. Assim os mesmos pontos não são gastos duas vezes.
  */
-export function resgatar(ctx, usuario, premioId, { postId } = {}) {
-  return transacao(ctx.db, () => {
-    const premio = ctx.db.prepare('SELECT * FROM premios WHERE id = ?').get(Number(premioId) || 0);
+export function resgatar(contexto, usuario, premioId, { postId } = {}) {
+  return transacao(contexto.db, async (db) => {
+    const ctx = { ...contexto, db };
+    await travarPessoas(db, usuario.id);
+    const premio = await db.get('SELECT * FROM premios WHERE id = ?', [paraId(premioId)]);
     if (!premio || !premio.ativo) throw erro(404, 'Prêmio não encontrado.');
 
     let post = null;
     if (premio.tipo === 'destaque') {
       if (!postId) throw erro(400, 'Escolha qual dos seus posts vai ficar em destaque.', { campo: 'postId' });
-      post = ctx.db.prepare('SELECT * FROM posts WHERE id = ?').get(Number(postId) || 0);
+      post = await db.get('SELECT * FROM posts WHERE id = ?', [paraId(postId)]);
       if (!post || post.removido_em || post.usuario_id !== usuario.id) {
         throw erro(400, 'Você só pode destacar um post seu.', { campo: 'postId' });
       }
-      const ativo = ctx.db
-        .prepare(`SELECT destaque_ate FROM resgates WHERE post_id = ? AND status <> 'cancelado' AND destaque_ate > ?`)
-        .get(post.id, ctx.agora());
+      const ativo = await db.get(
+        `SELECT destaque_ate FROM resgates WHERE post_id = ? AND status <> 'cancelado' AND destaque_ate > ?`,
+        [post.id, ctx.agora()],
+      );
       if (ativo) throw erro(409, 'Este post já está em destaque.', { campo: 'postId' });
     }
 
-    const saldo = saldoAtual(ctx, usuario.id);
+    const saldo = await saldoAtual(ctx, usuario.id);
     if (saldo < premio.custo) {
       const faltam = premio.custo - saldo;
       throw erro(400, `Faltam ${faltam} ${faltam === 1 ? 'ponto' : 'pontos'} para este prêmio.`, { faltam });
     }
 
-    const { changes } = ctx.db
-      .prepare('UPDATE premios SET estoque = estoque - 1 WHERE id = ? AND estoque IS NOT NULL AND estoque > 0')
-      .run(premio.id);
+    const { changes } = await db.run('UPDATE premios SET estoque = estoque - 1 WHERE id = ? AND estoque IS NOT NULL AND estoque > 0', [
+      premio.id,
+    ]);
     if (premio.estoque !== null && changes === 0) throw erro(409, 'Este prêmio acabou. Escolha outro.');
 
     const agora = ctx.agora();
     // O destaque é entregue na hora; o brinde fica pendente até a organização entregar.
     const status = premio.tipo === 'destaque' ? 'entregue' : 'pendente';
     const destaqueAte = premio.tipo === 'destaque' ? agora + premio.dias_destaque * DIA : null;
-    const { lastInsertRowid } = ctx.db
-      .prepare(
-        `INSERT INTO resgates (usuario_id, premio_id, custo, status, post_id, destaque_ate, criado_em, atualizado_em)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(usuario.id, premio.id, premio.custo, status, post?.id ?? null, destaqueAte, agora, agora);
-    return { resgate: buscarResgate(ctx, Number(lastInsertRowid)), saldo: saldo - premio.custo };
+    const { rows } = await db.run(
+      `INSERT INTO resgates (usuario_id, premio_id, custo, status, post_id, destaque_ate, criado_em, atualizado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      [usuario.id, premio.id, premio.custo, status, post?.id ?? null, destaqueAte, agora, agora],
+    );
+    return { resgate: await buscarResgate(ctx, rows[0].id), saldo: saldo - premio.custo };
   });
 }
 
@@ -107,37 +108,35 @@ function resgatePublico(r, { comEmail = false } = {}) {
   };
 }
 
-function buscarResgate(ctx, id, opcoes) {
-  const r = ctx.db.prepare(`${SELECT_RESGATE} WHERE r.id = ?`).get(id);
+async function buscarResgate(ctx, id, opcoes) {
+  const r = await ctx.db.get(`${SELECT_RESGATE} WHERE r.id = ?`, [id]);
   return r ? resgatePublico(r, opcoes) : null;
 }
 
-export function resgatesDe(ctx, usuarioId) {
-  return ctx.db
-    .prepare(`${SELECT_RESGATE} WHERE r.usuario_id = ? ORDER BY r.id DESC LIMIT 50`)
-    .all(usuarioId)
-    .map((r) => resgatePublico(r));
+export async function resgatesDe(ctx, usuarioId) {
+  const linhas = await ctx.db.all(`${SELECT_RESGATE} WHERE r.usuario_id = ? ORDER BY r.id DESC LIMIT 50`, [usuarioId]);
+  return linhas.map((r) => resgatePublico(r));
 }
 
 /** Lista para o admin (com e-mail, para combinar a entrega). */
-export function listarResgates(ctx, { status } = {}) {
+export async function listarResgates(ctx, { status } = {}) {
   const where = status ? 'WHERE r.status = @status' : '';
-  return ctx.db
-    .prepare(`${SELECT_RESGATE} ${where} ORDER BY r.status = 'pendente' DESC, r.id DESC LIMIT 200`)
-    .all(status ? { status } : {})
-    .map((r) => resgatePublico(r, { comEmail: true }));
+  const linhas = await ctx.db.all(`${SELECT_RESGATE} ${where} ORDER BY r.status = 'pendente' DESC, r.id DESC LIMIT 200`, status ? { status } : {});
+  return linhas.map((r) => resgatePublico(r, { comEmail: true }));
 }
 
 /** Admin marca como entregue ou cancela. Só sai de "pendente"; cancelar devolve os pontos e o estoque uma vez só. */
-export function mudarStatus(ctx, id, novo) {
+export async function mudarStatus(contexto, id, novo) {
   if (!['entregue', 'cancelado'].includes(novo)) throw erro(400, 'Status inválido. Use "entregue" ou "cancelado".');
-  return transacao(ctx.db, () => {
-    const r = ctx.db.prepare('SELECT * FROM resgates WHERE id = ?').get(Number(id) || 0);
+  return transacao(contexto.db, async (db) => {
+    const ctx = { ...contexto, db };
+    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes.
+    const r = await db.get('SELECT * FROM resgates WHERE id = ? FOR UPDATE', [paraId(id)]);
     if (!r) throw erro(404, 'Resgate não encontrado.');
     if (r.status !== 'pendente') throw erro(409, `Este resgate já está ${r.status === 'entregue' ? 'entregue' : 'cancelado'}.`);
-    ctx.db.prepare('UPDATE resgates SET status = ?, atualizado_em = ? WHERE id = ?').run(novo, ctx.agora(), r.id);
+    await db.run('UPDATE resgates SET status = ?, atualizado_em = ? WHERE id = ?', [novo, ctx.agora(), r.id]);
     if (novo === 'cancelado') {
-      ctx.db.prepare('UPDATE premios SET estoque = estoque + 1 WHERE id = ? AND estoque IS NOT NULL').run(r.premio_id);
+      await db.run('UPDATE premios SET estoque = estoque + 1 WHERE id = ? AND estoque IS NOT NULL', [r.premio_id]);
     }
     return buscarResgate(ctx, r.id, { comEmail: true });
   });
@@ -179,11 +178,10 @@ export function validarPremio(corpo, atual) {
 
 /** Posts em destaque agora (resgate de destaque que ainda não venceu). */
 export function idsEmDestaque(ctx) {
-  return ctx.db
-    .prepare(
-      `SELECT r.post_id, MAX(r.destaque_ate) AS ate FROM resgates r JOIN posts p ON p.id = r.post_id
-       WHERE p.removido_em IS NULL AND r.status <> 'cancelado' AND r.destaque_ate > ?
-       GROUP BY r.post_id ORDER BY ate DESC LIMIT 5`,
-    )
-    .all(ctx.agora());
+  return ctx.db.all(
+    `SELECT r.post_id, MAX(r.destaque_ate) AS ate FROM resgates r JOIN posts p ON p.id = r.post_id
+     WHERE p.removido_em IS NULL AND r.status <> 'cancelado' AND r.destaque_ate > ?
+     GROUP BY r.post_id ORDER BY ate DESC LIMIT 5`,
+    [ctx.agora()],
+  );
 }

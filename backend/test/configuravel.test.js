@@ -70,7 +70,7 @@ describe('regras por arquivo', () => {
       const barrado = await bia.post(`/api/posts/${p2}/curtida`);
       assert.equal(barrado.status, 429);
       assert.match(barrado.body.erro, /Espere 60 segundos/);
-      assert.equal(amb.pontosDe(bia.id).engajador, 2); // o limite diário cortou o comentário de 3 para 2
+      assert.equal((await amb.pontosDe(bia.id)).engajador, 2); // o limite diário cortou o comentário de 3 para 2
 
       const geral = await amb.cliente().get('/api/rankings?periodo=geral&tipo=criador');
       assert.deepEqual(geral.body.pessoas.map((p) => p.usuario), ['ana']);

@@ -50,16 +50,15 @@ function validarPerfil(corpo) {
 
 /** Middleware: coloca req.usuario quando o cookie aponta para uma sessão válida. */
 export function carregarSessao(ctx) {
-  return (req, _res, next) => {
+  return async (req, _res, next) => {
     req.usuario = null;
     const token = lerCookie(req, COOKIE);
     if (token) {
-      const u = ctx.db
-        .prepare(
-          `SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
-           WHERE s.token_hash = ? AND s.expira_em > ?`,
-        )
-        .get(hashToken(token), ctx.agora());
+      const u = await ctx.db.get(
+        `SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+         WHERE s.token_hash = ? AND s.expira_em > ?`,
+        [hashToken(token), ctx.agora()],
+      );
       if (u) req.usuario = u;
     }
     next();
@@ -71,19 +70,26 @@ export function exigirLogin(req, _res, next) {
   next();
 }
 
+// SameSite=Lax por padrão (site e API no mesmo endereço). COOKIE_SAMESITE=none só quando o site chama a API
+// direto de outro domínio (com CORS_ORIGENS); exige HTTPS, então só vale em produção.
 function cookie(valor, maxAge) {
-  const seguro = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${COOKIE}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
+  const producao = process.env.NODE_ENV === 'production';
+  const mesmoSite = producao && process.env.COOKIE_SAMESITE === 'none' ? 'None' : 'Lax';
+  const seguro = producao ? '; Secure' : '';
+  return `${COOKIE}=${valor}; HttpOnly; SameSite=${mesmoSite}; Path=/; Max-Age=${maxAge}${seguro}`;
 }
 
-function criarSessao(ctx, res, usuarioId) {
+async function criarSessao(ctx, res, usuarioId) {
   const token = randomBytes(32).toString('base64url');
   const maxAge = SESSAO_DIAS * 86400;
   const agora = ctx.agora();
-  ctx.db
-    .prepare('INSERT INTO sessoes (token_hash, usuario_id, criado_em, expira_em) VALUES (?, ?, ?, ?)')
-    .run(hashToken(token), usuarioId, agora, agora + maxAge * 1000);
-  ctx.db.prepare('DELETE FROM sessoes WHERE expira_em <= ?').run(agora);
+  await ctx.db.run('INSERT INTO sessoes (token_hash, usuario_id, criado_em, expira_em) VALUES (?, ?, ?, ?)', [
+    hashToken(token),
+    usuarioId,
+    agora,
+    agora + maxAge * 1000,
+  ]);
+  await ctx.db.run('DELETE FROM sessoes WHERE expira_em <= ?', [agora]);
   res.setHeader('Set-Cookie', cookie(token, maxAge));
 }
 
@@ -146,6 +152,11 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     return vaga.desfazer;
   }
 
+  const jaExiste = (campo) =>
+    campo === 'email'
+      ? erro(409, 'Já existe uma conta com este e-mail. Tente entrar.', { campo: 'email' })
+      : erro(409, 'Este @usuário já está em uso. Escolha outro.', { campo: 'usuario' });
+
   r.post('/cadastro', async (req, res) => {
     const { nome, usuario, email, senha } = validarCadastro(req.body);
     let devolver;
@@ -157,23 +168,31 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     }
     let id;
     try {
-      const existe = ctx.db.prepare('SELECT usuario, email FROM usuarios WHERE usuario = ? OR email = ?').get(usuario, email);
-      if (existe) {
-        if (existe.email.toLowerCase() === email) throw erro(409, 'Já existe uma conta com este e-mail. Tente entrar.', { campo: 'email' });
-        throw erro(409, 'Este @usuário já está em uso. Escolha outro.', { campo: 'usuario' });
-      }
+      const existe = await ctx.db.get('SELECT usuario, email FROM usuarios WHERE lower(usuario) = lower(?) OR lower(email) = ?', [
+        usuario,
+        email,
+      ]);
+      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario');
       const senhaHash = await gerarHash(senha);
-      id = Number(
-        ctx.db
-          .prepare('INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES (?, ?, ?, ?, ?)')
-          .run(nome, usuario, email, senhaHash, ctx.agora()).lastInsertRowid,
-      );
+      try {
+        ({ id } = await ctx.db.get('INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES (?, ?, ?, ?, ?) RETURNING id', [
+          nome,
+          usuario,
+          email,
+          senhaHash,
+          ctx.agora(),
+        ]));
+      } catch (e) {
+        // Duas contas com o mesmo e-mail ou @usuário criadas ao mesmo tempo: o índice único segura a segunda.
+        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario');
+        throw e;
+      }
     } catch (e) {
       devolver();
       throw e;
     }
-    criarSessao(ctx, res, id);
-    const u = ctx.db.prepare('SELECT * FROM usuarios WHERE id = ?').get(id);
+    await criarSessao(ctx, res, id);
+    const u = await ctx.db.get('SELECT * FROM usuarios WHERE id = ?', [id]);
     res.status(201).json(eu(u));
   });
 
@@ -194,7 +213,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
       });
     }
 
-    const u = ctx.db.prepare('SELECT * FROM usuarios WHERE email = ?').get(email);
+    const u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(email) = ?', [email]);
     const ok = u && senha.length <= 128 ? await conferirSenha(senha, u.senha_hash) : await conferirSenhaFalsa(senha.slice(0, 128));
     if (!ok) {
       limiteEmail.falhou(chaveEmail);
@@ -202,13 +221,13 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
       throw erro(401, 'E-mail ou senha incorretos.');
     }
     limiteEmail.limpar(chaveEmail);
-    criarSessao(ctx, res, u.id);
+    await criarSessao(ctx, res, u.id);
     res.json(eu(u));
   });
 
-  r.post('/sair', (req, res) => {
+  r.post('/sair', async (req, res) => {
     const token = lerCookie(req, COOKIE);
-    if (token) ctx.db.prepare('DELETE FROM sessoes WHERE token_hash = ?').run(hashToken(token));
+    if (token) await ctx.db.run('DELETE FROM sessoes WHERE token_hash = ?', [hashToken(token)]);
     res.setHeader('Set-Cookie', cookie('', 0));
     res.status(204).end();
   });
@@ -216,34 +235,32 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
   r.get('/eu', exigirLogin, (req, res) => res.json(eu(req.usuario)));
 
   /** Editar o próprio perfil: nome e bio. O @usuário e o e-mail não mudam aqui. */
-  r.put('/perfil', exigirLogin, (req, res) => {
+  r.put('/perfil', exigirLogin, async (req, res) => {
     const { nome, bio } = validarPerfil(req.body);
-    ctx.db.prepare('UPDATE usuarios SET nome = ?, bio = ? WHERE id = ?').run(nome, bio, req.usuario.id);
-    res.json(eu(ctx.db.prepare('SELECT * FROM usuarios WHERE id = ?').get(req.usuario.id)));
+    const u = await ctx.db.get('UPDATE usuarios SET nome = ?, bio = ? WHERE id = ? RETURNING *', [nome, bio, req.usuario.id]);
+    res.json(eu(u));
   });
 
   // ---- segurança da conta ----
   const tokenAtual = (req) => hashToken(lerCookie(req, COOKIE) ?? '');
   /** Encerra as sessões da pessoa em outros aparelhos (a deste aparelho continua). */
-  const encerrarOutras = (req) =>
-    Number(
-      ctx.db
-        .prepare('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?')
-        .run(req.usuario.id, tokenAtual(req)).changes,
-    );
+  const encerrarOutras = async (req) =>
+    (await ctx.db.run('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?', [req.usuario.id, tokenAtual(req)])).changes;
   // Errar a senha atual muitas vezes bloqueia a troca (quem pegou um aparelho logado não fica chutando).
   const limiteTroca = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
 
   /** Quantos outros aparelhos estão conectados na conta. */
-  r.get('/sessoes', exigirLogin, (req, res) => {
-    const { n } = ctx.db
-      .prepare('SELECT COUNT(*) AS n FROM sessoes WHERE usuario_id = ? AND token_hash <> ? AND expira_em > ?')
-      .get(req.usuario.id, tokenAtual(req), ctx.agora());
+  r.get('/sessoes', exigirLogin, async (req, res) => {
+    const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM sessoes WHERE usuario_id = ? AND token_hash <> ? AND expira_em > ?', [
+      req.usuario.id,
+      tokenAtual(req),
+      ctx.agora(),
+    ]);
     res.json({ outras: n });
   });
 
-  r.post('/sair-dos-outros', exigirLogin, (req, res) => {
-    res.json({ encerradas: encerrarOutras(req) });
+  r.post('/sair-dos-outros', exigirLogin, async (req, res) => {
+    res.json({ encerradas: await encerrarOutras(req) });
   });
 
   /** Trocar a senha: pede a atual; ao trocar, sai dos outros aparelhos. */
@@ -270,8 +287,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     if (nova === atual) throw erro(400, 'A nova senha precisa ser diferente da atual.', { campo: 'senhaNova' });
 
     const hash = await gerarHash(nova);
-    ctx.db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(hash, req.usuario.id);
-    res.json({ ok: true, outrasSessoesEncerradas: encerrarOutras(req) });
+    await ctx.db.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
+    res.json({ ok: true, outrasSessoesEncerradas: await encerrarOutras(req) });
   });
 
   return r;
