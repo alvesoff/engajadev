@@ -10,7 +10,7 @@ import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 
 // Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
-const ITENS_MENU = [
+const itensMenu = () => [
   { para: '/feed', nome: 'Feed' },
   { para: '/placar', nome: 'Placar' },
   { para: '/premios', nome: 'Prêmios' },
@@ -18,7 +18,7 @@ const ITENS_MENU = [
   { para: `/u/${EU.usuario}`, nome: 'Perfil' },
 ];
 
-const ITENS_BAIXO = [
+const itensBaixo = () => [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
   { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/postar', nome: 'Postar', icone: 'mais', classe: 'barra-baixo__postar' },
@@ -35,7 +35,7 @@ export function Topo() {
       <div className="conteiner topo__barra">
         <Marca para="/feed" />
         <nav className="menu" aria-label="Menu principal">
-          {ITENS_MENU.map((i) => (
+          {itensMenu().map((i) => (
             <NavLink key={i.para} to={i.para}>{i.nome}</NavLink>
           ))}
         </nav>
@@ -68,7 +68,7 @@ export function BarraBaixo() {
   return (
     <nav className="barra-baixo" aria-label="Menu principal">
       <ul>
-        {ITENS_BAIXO.map((i) => (
+        {itensBaixo().map((i) => (
           <li key={i.para}>
             {i.tambem?.some((r) => pathname.startsWith(r)) ? (
               <Link to={i.para} className={i.classe} aria-current="page">
