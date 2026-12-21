@@ -23,6 +23,14 @@ describe('saúde da API', () => {
       assert.equal(r.headers.get('cache-control'), 'no-store');
     });
   });
+
+  test('GET /api/saude mostra o commit em produção, sem precisar do segredo do proxy', async () => {
+    await comAmbiente({ versao: 'abc1234', segredoProxy: 'segredo-de-teste-com-mais-de-32-caracteres' }, async (amb) => {
+      const r = await amb.cliente().get('/api/saude');
+      assert.equal(r.status, 200);
+      assert.deepEqual(r.body, { ok: true, versao: 'abc1234' });
+    });
+  });
 });
 
 describe('a API só responde pelo site', () => {

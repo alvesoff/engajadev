@@ -53,6 +53,8 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 | `EMAIL_REMETENTE` | vazio | Remetente, ex.: `EngajaDev <nao-responda@seu-dominio>` |
 | `LOG_PEDIDOS` | ligado | Uma linha por pedido (método, caminho sem a query, status e tempo). `0` desliga |
 
+Os textos dos e-mails (senha nova, confirmar e-mail novo e os dois avisos de troca de e-mail) ficam em `src/emails.js`. `npm run email:preview` grava cada um (HTML e texto puro) numa pasta temporária e mostra o endereço do `index.html` para abrir no navegador; não envia nada.
+
 Em produção (`NODE_ENV=production`), a API não sobe sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz o que falta.
 
 ## Termos de uso
@@ -134,6 +136,7 @@ Valores padrão (todos mudam no arquivo de regras ou na tela de admin):
 - **Curtida pontua uma vez só:** descurtir devolve os pontos, e curtir de novo não soma de novo.
 - **Até 5 posts por dia.**
 - **Até 10 denúncias por pessoa por dia**, para ninguém encher a fila da moderação.
+- **Limite geral por IP**: 300 leituras e 90 escritas por minuto em toda a API (`429` com `Retry-After`). Veja também [`docs/seguranca.md`](../docs/seguranca.md).
 - **Até 10 contas novas por IP por hora**, para ninguém criar contas falsas em série e usá-las para pontuar os próprios posts. Passou disso, o cadastro responde `429` com o tempo de espera.
 
 O dia vira à meia-noite de Brasília.
