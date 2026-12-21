@@ -22,7 +22,7 @@ export async function bancoDeTeste() {
 export const devolverBanco = (db) => livres.push(db);
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, limitesEmail, limitesApi, segredoProxy, trustProxy, versao } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, avisar, limitesEmail, limitesApi, segredoProxy, trustProxy, versao } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
@@ -40,6 +40,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     regras: regrasTeste,
     arquivoRegras,
     admins,
+    avisar,
     email,
     siteUrl: 'https://engajadev.exemplo/',
     limitesEmail,
@@ -97,6 +98,11 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     });
     if (r.status !== 201) throw new Error(`cadastro de ${apelido} falhou: ${r.texto}`);
     c.id = r.body.id;
+    // Nos testes, a conta com e-mail da lista é a "dona": simulamos a lista posta depois da conta e o Deploy.
+    if (admins?.some((a) => a.toLowerCase() === `${apelido}@exemplo.com`)) {
+      await db.run('DELETE FROM admin_emails_vistos WHERE email = ?', [`${apelido}@exemplo.com`]);
+      await app.locals.ctx.sincronizarAdmins();
+    }
     return c;
   }
 
