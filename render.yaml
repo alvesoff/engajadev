@@ -1,0 +1,39 @@
+# Blueprint da Render: a API do EngajaDev e o banco Postgres.
+# Na Render: New > Blueprint > este repositório e a branch. Ela cria os dois e liga o DATABASE_URL sozinha.
+# Depois de criar, preencha ADMIN_EMAILS no painel (fica de fora daqui de propósito).
+databases:
+  - name: engajadev-banco
+    databaseName: engajadev
+    user: engajadev
+    region: virginia
+    # free: some depois de 30 dias (mais 14 de carência). Para manter os dados, troque por basic-256mb (pago).
+    plan: free
+
+services:
+  - type: web
+    name: engajadev-api
+    runtime: node
+    region: virginia
+    # free: dorme depois de 15 minutos sem uso (o primeiro acesso depois demora). starter fica sempre ligada (pago).
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    # As migrations rodam ao subir (src/migracoes.js, com trava). No plano pago dá para rodar antes, com
+    # preDeployCommand: npm run migrar
+    startCommand: npm start
+    healthCheckPath: /api/saude
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: engajadev-banco
+          property: connectionString
+      # Pedidos chegam por dois proxies: a Vercel (que repassa /api) e o balanceador da Render.
+      - key: TRUST_PROXY
+        value: "2"
+      - key: ADMIN_EMAILS
+        sync: false

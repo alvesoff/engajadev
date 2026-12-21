@@ -1,8 +1,7 @@
 // Ponta a ponta com o backend de verdade (não roda no npm test comum). As chamadas saem de api.js e fonte-api.js,
 // passam pelo proxy /api do Vite e chegam ao backend. Para rodar:
-//   cd backend && DB_PATH=/tmp/e2e.db npm run semear
-//   DB_PATH=/tmp/e2e.db PORT=4499 ADMIN_EMAILS=anadev@exemplo.com node src/index.js
-//   (com o admin guardado no banco, troque ADMIN_EMAILS por: DB_PATH=/tmp/e2e.db npm run admin -- anadev@exemplo.com)
+//   cd backend && PGLITE_DIR=/tmp/e2e npm run semear
+//   PGLITE_DIR=/tmp/e2e PORT=4499 ADMIN_EMAILS=anadev@exemplo.com node src/index.js
 //   cd site && ENGAJADEV_API=http://localhost:4499 SITE_PORT=5499 npm run dev:api
 //   ENGAJADEV_E2E=http://localhost:5499 npx vitest run src/testes/e2e-api.test.jsx
 // Usa as contas do semear (senha senha-forte-123). Banco novo a cada rodada: o teste curte, comenta e posta.
