@@ -34,7 +34,7 @@ export function Voltar({ para, classe = '', children = 'Voltar' }) {
 }
 
 // Principal + lateral (360 px). Sem lateral, o principal ocupa a largura toda.
-// A coluna lateral fica SEMPRE à direita (decisão da Gabriela, inclusive Prêmios e Perfil); no celular vem sempre depois.
+// A coluna lateral fica SEMPRE à direita (inclusive Prêmios e Perfil); no celular vem sempre depois.
 function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   const principal = (
     <div className="modelo__principal" aria-live={aoVivo ? 'polite' : undefined}>
@@ -52,9 +52,9 @@ function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   );
 }
 
-function Cabeca({ rotulo, titulo, apoio, acoes }) {
+function Cabeca({ rotulo, titulo, apoio, acoes, idTitulo }) {
   if (!titulo) return null;
-  return <CabecalhoPagina rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />;
+  return <CabecalhoPagina rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />;
 }
 
 // b) Lista com coluna lateral. "topo" = faixa que fica antes do contêiner (a faixa azul do Feed traz o próprio título).
@@ -106,11 +106,11 @@ export function BarraPassos({ passos, atual, rotulo = 'Passos', compacta = false
 
 // c) Formulário em passos: "Voltar" (a única saída do fluxo) + título; embaixo, o bloco do formulário
 // (com a barra de passos no topo) e a prévia lado a lado, metade cada. Sem "passos" (tela de concluído), o bloco fica sem barra.
-export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, children }) {
+export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, idTitulo, children }) {
   return (
     <div className="conteiner pagina modelo modelo--passos">
       {voltar}
-      <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} />
+      <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} idTitulo={idTitulo} />
       {antes}
       <div className="modelo-passos__grade">
         <section className="card modelo-passos__formulario" aria-label={rotuloFormulario}>
@@ -124,12 +124,12 @@ export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloForm
 }
 
 // d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Notificações, página não encontrada).
-export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, children }) {
+export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
   return (
     <>
       <div className={`conteiner pagina modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''}`.trim()}>
         {voltar}
-        <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
+        <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />
         {antes}
         <Grade lateral={lateral} rotuloLateral={rotuloLateral}>
           {children}
