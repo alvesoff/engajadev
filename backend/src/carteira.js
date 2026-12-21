@@ -11,17 +11,23 @@ export async function resumoCarteira(ctx, usuarioId) {
   const agora = ctx.agora();
   const hoje = inicioDoDia(agora, r.periodo.fusoHorarioMinutos);
   const semana = janela('semana', agora, r.periodo).inicio;
-  const l = await ctx.db.get(
+  // Totais de sempre vêm do resumo mantido pelo banco (placar_geral); só o que é de hoje e da semana soma o livro-razão,
+  // e só a partir do início da semana (de quem tem milhares de lançamentos, lê poucas linhas).
+  const totais = await ctx.db.all('SELECT papel, total FROM placar_geral WHERE usuario_id = @id', { id: usuarioId });
+  const recentes = await ctx.db.get(
     `SELECT
-         COALESCE(SUM(pontos), 0) AS total,
-         COALESCE(SUM(CASE WHEN papel = 'engajador' THEN pontos END), 0) AS total_engajador,
-         COALESCE(SUM(CASE WHEN papel = 'criador' THEN pontos END), 0) AS total_criador,
          COALESCE(SUM(CASE WHEN criado_em >= @semana THEN pontos END), 0) AS semana,
          COALESCE(SUM(CASE WHEN criado_em >= @hoje AND papel = 'engajador' THEN pontos END), 0) AS hoje_engajador,
          COALESCE(SUM(CASE WHEN criado_em >= @hoje AND papel = 'criador' THEN pontos END), 0) AS hoje_criador
-       FROM lancamentos WHERE usuario_id = @id`,
-    { id: usuarioId, hoje, semana },
+       FROM lancamentos WHERE usuario_id = @id AND criado_em >= @recorte`,
+    { id: usuarioId, hoje, semana, recorte: Math.min(hoje, semana) },
   );
+  const doPapel = (papel) => Number(totais.find((t) => t.papel === papel)?.total ?? 0);
+  const l = { total_engajador: doPapel('engajador'), total_criador: doPapel('criador') };
+  l.total = l.total_engajador + l.total_criador;
+  l.semana = recentes.semana;
+  l.hoje_engajador = recentes.hoje_engajador;
+  l.hoje_criador = recentes.hoje_criador;
   const resgatado = await totalResgatado(ctx, usuarioId);
   return {
     saldo: l.total - resgatado,

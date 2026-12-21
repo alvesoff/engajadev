@@ -2,6 +2,7 @@ import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { ErroHttp } from './erros.js';
 import { criarLeitorRegras } from './regras.js';
+import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
 import { rotasPosts } from './rotas/posts.js';
 import { rotasRankings } from './rotas/rankings.js';
@@ -101,6 +102,7 @@ function protegerApi(req, res, next) {
  * @param {string} [opcoes.versao] commit em produção (RENDER_GIT_COMMIT), mostrado no /api/saude
  * @param {string} [opcoes.contato] e-mail de quem administra, citado no aviso de e-mail trocado
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
+ * @param {number} [opcoes.cacheRankingMs] por quantos ms o placar e a posição no placar ficam guardados (0 = sem cache)
  * @param {object} [opcoes.limitesApi] limite geral por IP { leiturasPorMin, escritasPorMin }
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
@@ -120,11 +122,20 @@ export async function criarApp({
   limitesEmail,
   limitesApi,
   segredoProxy,
+  cacheRankingMs = 0,
   versao,
   contato,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
-  const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), contato: contato || null, regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
+  const ctx = {
+    db,
+    agora,
+    email,
+    siteUrl: siteUrl.replace(/\/+$/, ''),
+    contato: contato || null,
+    regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
+    cache: criarCache({ ttlMs: cacheRankingMs, agora }),
+  };
   // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.
   let idsAdmin = new Set();
   ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && listaAdmins.includes(String(u.email).toLowerCase()));

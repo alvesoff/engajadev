@@ -52,6 +52,7 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 | `EMAIL_TRANSPORTE` | `resend` em produção, `console` fora | Como enviar e-mail. `console` escreve o e-mail no log, sem enviar |
 | `RESEND_API_KEY` | vazio | Chave da API do Resend (segredo) |
 | `EMAIL_REMETENTE` | vazio | Remetente, ex.: `EngajaDev <nao-responda@seu-dominio>` |
+| `RANKING_CACHE_SEGUNDOS` | `10` | Por quantos segundos a API guarda o placar e a posição no placar na memória. `0` desliga (o placar atualiza na hora, mas cada visita soma de novo) |
 | `LOG_PEDIDOS` | ligado | Uma linha por pedido (método, caminho sem a query, status e tempo). `0` desliga |
 
 Os textos dos e-mails (senha nova, confirmar e-mail novo e os dois avisos de troca de e-mail) ficam em `src/emails.js`. `npm run email:preview` grava cada um (HTML e texto puro) numa pasta temporária e mostra o endereço do `index.html` para abrir no navegador; não envia nada.
