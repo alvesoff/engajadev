@@ -8,6 +8,9 @@ databases:
     region: virginia
     # free: some depois de 30 dias (mais 14 de carência). Para manter os dados, troque por basic-256mb (pago).
     plan: free
+    # Lista vazia: o banco não aceita conexão de fora da Render (a API usa o endereço interno).
+    # Para abrir o banco da sua máquina por um tempo, libere o seu IP no painel (Networking > Access Control).
+    ipAllowList: []
 
 services:
   - type: web
@@ -35,5 +38,9 @@ services:
       # Pedidos chegam por dois proxies: a Vercel (que repassa /api) e o balanceador da Render.
       - key: TRUST_PROXY
         value: "2"
+      # Segredo que a Vercel manda em todo pedido (site/middleware.js). Sem ele a API recusa: quem a chamasse direto
+      # poderia inventar o IP. A Render gera o valor; copie para ENGAJADEV_PROXY_SEGREDO na Vercel.
+      - key: PROXY_SEGREDO
+        generateValue: true
       - key: ADMIN_EMAILS
         sync: false
