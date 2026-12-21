@@ -27,7 +27,7 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha'];
 
 // ---------- Formatos ----------
 
@@ -308,6 +308,13 @@ Object.assign(servidor, {
     const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
     aplicarEu(eu);
     return eu;
+  },
+  // Pede o link de senha nova. Devolve a frase do servidor (a mesma com ou sem conta).
+  async esqueciSenha(email) {
+    return (await api('/auth/esqueci-senha', { metodo: 'POST', corpo: { email } })).mensagem;
+  },
+  async redefinirSenha(token, senhaNova) {
+    await api('/auth/redefinir-senha', { metodo: 'POST', corpo: { token, senhaNova } });
   },
   async sair() {
     try {

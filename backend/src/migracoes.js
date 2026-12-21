@@ -154,6 +154,24 @@ ALTER TABLE usuarios ADD COLUMN termos_versao TEXT;
 ALTER TABLE usuarios ADD COLUMN termos_aceitos_em BIGINT;
 `,
   },
+  {
+    versao: 3,
+    nome: 'links de conta por e-mail',
+    sql: `
+-- Links mandados por e-mail (senha nova; depois, troca de e-mail). Guardamos só o sha256 do token.
+-- Cada link vale uma vez (usado_em) e até expira_em.
+CREATE TABLE tokens_conta (
+  token_hash TEXT PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL CHECK (tipo IN ('senha', 'email')),
+  email_novo TEXT,
+  criado_em BIGINT NOT NULL,
+  expira_em BIGINT NOT NULL,
+  usado_em BIGINT
+);
+CREATE INDEX tokens_conta_usuario ON tokens_conta (usuario_id, tipo);
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

@@ -35,12 +35,22 @@ Nenhuma delas é segredo para guardar no repositório: `DATABASE_URL` a Render c
 | `DATABASE_URL` | endereço interno do Postgres | a Render, pelo `render.yaml` |
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `ADMIN_EMAILS` | e-mails de quem administra | você, no painel da Render |
+| `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
+| `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
+| `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
+| `EMAIL_TRANSPORTE` | vazia (`resend`) | opcional (`console` escreve os e-mails no log) |
 | `PORT` | definida pela Render | a Render |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
 
-A API não sobe em produção sem `DATABASE_URL` e `TRUST_PROXY`, e diz no log o que falta.
+A API não sobe em produção sem `DATABASE_URL` e `TRUST_PROXY`, e diz no log o que falta. Sem `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL` ela sobe, avisa no log, e os e-mails (senha nova) não chegam.
+
+## E-mail (Resend)
+
+1. Crie a conta em resend.com e verifique o domínio do remetente (registros DNS que o Resend mostra).
+2. Crie uma chave de API (só envio) e cole em `RESEND_API_KEY` no painel da Render. Nunca no git.
+3. Preencha `EMAIL_REMETENTE` com um endereço desse domínio.
 
 ### Site (Vercel)
 

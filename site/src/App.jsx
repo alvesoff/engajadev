@@ -21,12 +21,14 @@ const TELAS = {
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
+  RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
 };
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
+const RecuperarSenha = lazy(TELAS.RecuperarSenha);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
@@ -43,6 +45,8 @@ const TITULOS = {
   '/padrao': 'Padrão visual',
   '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade',
+  '/esqueci-senha': 'Esqueci a senha',
+  '/redefinir-senha': 'Criar senha nova',
 };
 
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
@@ -115,6 +119,8 @@ export default function App() {
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/termos" element={<Legal />} />
         <Route path="/privacidade" element={<Legal />} />
+        <Route path="/esqueci-senha" element={<RecuperarSenha />} />
+        <Route path="/redefinir-senha" element={<RecuperarSenha />} />
         <Route element={<Moldura />}>
           <Route path="/feed" element={<Feed />} />
           <Route path="/feed/p/:id" element={<Feed />} />

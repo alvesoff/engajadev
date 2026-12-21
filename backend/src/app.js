@@ -9,6 +9,8 @@ import { rotasUsuarios } from './rotas/usuarios.js';
 import { rotasRegras } from './rotas/regras.js';
 import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
+import { rotasRecuperar } from './rotas/recuperar.js';
+import { transporteConsole } from './email.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -55,6 +57,9 @@ function protegerApi(req, res, next) {
  * @param {string} [opcoes.arquivoRegras] caminho do config/regras.json
  * @param {string[]} [opcoes.admins] e-mails de quem administra (pode mudar as regras)
  * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
+ * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
+ * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
+ * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  */
 export async function criarApp({
   db,
@@ -65,9 +70,12 @@ export async function criarApp({
   arquivoRegras,
   admins = [],
   registrar = false,
+  email = transporteConsole(),
+  siteUrl = 'http://localhost:5410',
+  limitesEmail,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
-  const ctx = { db, agora, regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
+  const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
   ctx.ehAdmin = (u) => Boolean(u && listaAdmins.includes(String(u.email).toLowerCase()));
   await ctx.regras.recarregar();
 
@@ -91,6 +99,7 @@ export async function criarApp({
   app.use(carregarSessao(ctx));
 
   app.use('/api/auth', rotasAuth(ctx, limites));
+  app.use('/api/auth', rotasRecuperar(ctx, limitesEmail));
   app.use('/api/posts', rotasPosts(ctx));
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));

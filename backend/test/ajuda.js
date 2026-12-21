@@ -1,6 +1,7 @@
 import { abrirBanco } from '../src/db.js';
 import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
+import { transporteMemoria } from '../src/email.js';
 
 export const MIN = 60_000;
 export const HORA = 60 * MIN;
@@ -21,7 +22,7 @@ export async function bancoDeTeste() {
 export const devolverBanco = (db) => livres.push(db);
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, limitesEmail } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
@@ -31,7 +32,18 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   const db = await bancoDeTeste();
   // Nos testes o cooldown e o limite de cadastros ficam desligados, a não ser que o teste peça.
   const regrasTeste = { ...regras, limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0, ...regras?.limites } };
-  const app = await criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins });
+  const email = transporteMemoria();
+  const app = await criarApp({
+    db,
+    agora: () => relogio.agora,
+    limites,
+    regras: regrasTeste,
+    arquivoRegras,
+    admins,
+    email,
+    siteUrl: 'https://engajadev.exemplo/',
+    limitesEmail,
+  });
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
@@ -101,9 +113,16 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     return out;
   }
 
+  /** Espera os e-mails mandados depois da resposta (o envio sai logo depois dela). */
+  async function emails() {
+    await new Promise((ok) => setTimeout(ok, 50));
+    return email.enviados;
+  }
+
   return {
     db,
     base,
+    emails,
     relogio,
     cliente,
     pessoa,
