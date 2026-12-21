@@ -1,0 +1,126 @@
+# Operação em produção (runbook)
+
+Guia rápido para quem cuida do EngajaDev no ar: onde olhar quando algo quebra e o que fazer. A publicação em si está em [deploy.md](deploy.md).
+
+```
+navegador ──> Vercel (site) ──/api/*──> Render (API) ──> Postgres da Render
+```
+
+## Logs
+
+A API escreve **uma linha JSON por pedido** na saída padrão, que a Render guarda:
+
+```json
+{"ts":"2026-12-21T14:03:11.402Z","nivel":"info","evento":"pedido","id":"7c1e…","metodo":"POST","rota":"/api/posts","status":201,"ms":35}
+```
+
+| Campo | O que é |
+| --- | --- |
+| `ts` | Hora (UTC) em que o pedido terminou |
+| `nivel` | `info` (pedido) ou `erro` (erro inesperado, status 5xx) |
+| `id` | Id do pedido. A resposta devolve o mesmo valor no cabeçalho **`X-Request-Id`** |
+| `metodo`, `rota`, `status`, `ms` | Método, rota, status HTTP e duração em milissegundos |
+
+- A `rota` é o **padrão** da rota (`/api/posts/:id`), nunca o endereço de verdade, e a query (`?...`) nunca é gravada.
+- **Nunca entram** senha, cookie, token, e-mail, IP nem corpo do pedido ou da resposta.
+- Erro inesperado (5xx) ganha uma linha `"evento":"erro"` com o mesmo `id`, o nome do erro e a **pilha** (`pilha`). E-mails, endereços de banco (`postgres://usuário:senha@…`) e valores longos que parecem token são trocados por `[e-mail-removido]`, `[endereço-removido]` e `[valor-removido]`. Mesmo assim, não cole a pilha em lugar público.
+- Se a hospedagem já mandou um `X-Request-Id` simples (letras, números, `.`, `_`, `-`, de 8 a 64 caracteres), a API o aproveita; senão cria um novo.
+- `LOG_PEDIDOS=0` desliga as linhas de pedido (as de erro continuam).
+
+### Ver os logs na Render
+
+1. Painel da Render > `engajadev-api` > **Logs**.
+2. Filtre por texto: `"nivel":"erro"` mostra só os erros; `"status":500` ou `"status":429` filtram por status; um `id` mostra tudo do mesmo pedido.
+3. Para investigar uma reclamação: peça à pessoa o horário aproximado, procure os `"nivel":"erro"` daquela hora e abra a pilha. Se ela tiver o `X-Request-Id` (aba Rede do navegador, nos cabeçalhos da resposta), procure por ele.
+4. Pedidos lentos: procure `"ms":` com valores altos. No plano grátis o primeiro pedido depois de a API dormir leva perto de um minuto; isso não é erro.
+5. Logs do site (repasse de `/api`): painel da Vercel > projeto > **Logs**.
+
+Retenção da Render é curta (algumas horas ou dias, conforme o plano): se precisar de um problema depois, copie as linhas relevantes logo.
+
+## Se a API não sobe
+
+Sintoma: `https://<site>/api/saude` não responde ou dá erro 5xx; deploy marcado como **Failed** na Render.
+
+1. Render > `engajadev-api` > **Events** (qual deploy falhou) e **Logs** (a causa).
+2. Procure a mensagem:
+   - `[configuração] …`: falta variável. Em produção a API exige `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (com pelo menos 32 caracteres). Corrija em **Environment** e faça **Manual Deploy**.
+   - `Não deu para aplicar as migrations` ou erro de SQL: veja [Se a migration falha](#se-a-migration-falha).
+   - Erro de conexão com o banco (`ECONNREFUSED`, `password authentication failed`, `ENOTFOUND`): confira se `engajadev-banco` está **Available** e se `DATABASE_URL` ainda é a do banco (veja [Se o Postgres grátis expirar](#se-o-postgres-grátis-expirar)).
+   - `npm ci` falhou no build: o `package-lock.json` não bate com o `package.json`; corrija no repositório.
+3. Se foi o último deploy que quebrou e a causa não é óbvia: **Events** > deploy anterior que funcionava > **Rollback**. Depois corrija no código com calma.
+4. Depois de subir: abra `/api/saude` (deve responder `{"ok":true,"versao":"…"}` com o commit esperado) e rode a [fumaça](#rodar-a-fumaça).
+5. `/api/saude` responde `503` com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
+6. Site responde 403 em `/api/...` mas a API está ok: o `PROXY_SEGREDO` está diferente nos dois lados ([trocar o PROXY_SEGREDO](#trocar-o-proxy_segredo)).
+7. API grátis "fora do ar" logo depois de ficar parada: ela dorme; espere até um minuto no primeiro acesso.
+
+## Se a migration falha
+
+As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas não rodam juntas) e todas as pendentes rodam juntas numa única transação: se uma falhar, **nenhuma fica aplicada** e a API não sobe. Assim o banco continua consistente.
+
+1. Leia no log a migration que falhou e a mensagem do Postgres (`Não deu para aplicar as migrations: …`).
+2. Reproduza fora da produção: rode `npm run migrar` (em `backend/`) contra um banco de teste novo (`PGLITE_DIR` vazio, sem `DATABASE_URL`) e depois contra uma cópia restaurada do backup (veja [Restaurar um backup](#restaurar-um-backup)).
+3. Corrija **criando uma migration nova** ou ajustando a que ainda não foi aplicada em produção. Nunca edite uma migration que já rodou em produção.
+4. Faça push; o deploy tenta de novo. Se precisar voltar o código, use **Rollback** na Render: o banco continua no estado anterior às migrations pendentes.
+   - Mensagem `O banco tem a migration N "x", mas o código espera "y"`: o banco foi criado por outra versão do código (ordem diferente). Confira se o deploy é da branch certa; não mexa na tabela `migracoes` sem um backup.
+5. Se a migration falhou **depois de aplicada** (dados errados, não erro): restaure o último backup num banco novo, confira, e só então decida (veja [Restaurar um backup](#restaurar-um-backup)).
+6. Antes de qualquer migration arriscada, faça um backup (`scripts/backup-banco.sh`, veja [deploy.md](deploy.md#backup-do-banco)).
+
+## Se o Postgres grátis expirar
+
+O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apagado 14 dias depois disso** (30 + 14). Não tem backup automático.
+
+- **Antes dos 30 dias:** troque o plano de `engajadev-banco` para `basic-256mb` (painel > banco > **Settings** > **Instance Type**, ou `plan:` no `render.yaml`). Sem recriar nada: os dados ficam. Anote a data de criação do banco e ponha um lembrete antes dos 30 dias.
+- **Nos 14 dias de carência (banco suspenso):** a API passa a dar erro de banco. Faça o upgrade de plano no painel: o banco volta com os dados. Faça também um backup assim que voltar.
+- **Depois dos 14 dias (banco apagado):** os dados se foram. Para voltar ao ar:
+  1. Crie um banco novo (plano pago) na Render, ou **New > Blueprint** de novo.
+  2. Se houver backup, restaure ([abaixo](#restaurar-um-backup)).
+  3. Confira que `DATABASE_URL` da `engajadev-api` aponta para o banco novo, faça **Manual Deploy** (as migrations recriam o esquema) e rode a fumaça.
+  4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
+
+## Trocar o PROXY_SEGREDO
+
+Troque quando o segredo vazar (apareceu em log, chat, print) ou quando alguém que o conhecia sair. O segredo precisa ser **igual nos dois lados**: `PROXY_SEGREDO` na Render e `ENGAJADEV_PROXY_SEGREDO` na Vercel.
+
+1. Gere um valor novo com pelo menos 32 caracteres, por exemplo: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Não cole em chat nem commit.
+2. Render > `engajadev-api` > **Environment** > `PROXY_SEGREDO` = valor novo > **Save** (a Render reinicia a API).
+3. Vercel > projeto > **Settings** > **Environment Variables** > `ENGAJADEV_PROXY_SEGREDO` = o mesmo valor > **Redeploy** do site (a variável só vale num deploy novo).
+4. Entre os passos 2 e 3 o site responde 403 nas chamadas à API. Faça os dois em sequência rápida, de preferência num horário calmo.
+5. Confira: `https://<site>/api/regras` responde as regras, e a [fumaça](#rodar-a-fumaça) passa. Se a fumaça falhar já no cadastro (e `/api/saude` estiver ok), os dois lados ainda estão diferentes.
+
+## Rodar a fumaça
+
+O teste de fumaça faz o fluxo real (saúde, cadastro, entrar, feed, postar, placar, carteira, remover, sair) contra o site no ar. Rode depois de **todo deploy** e depois de trocar segredo ou restaurar backup.
+
+```sh
+cd backend
+node scripts/fumaca.js https://<endereço-do-site>
+# conferir também o commit no ar (7 primeiros caracteres):
+FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://<endereço-do-site>
+```
+
+- Código de saída `0` = tudo passou; `1` = algum passo falhou (o relatório diz qual); `2` = faltou a URL.
+- A API grátis dorme: o primeiro pedido pode levar perto de um minuto (cada pedido espera até 90 s).
+- Cria uma conta de teste (`…@engajadev.invalid`) a cada rodada; para limpar, veja [deploy.md](deploy.md#teste-de-fumaça-rode-depois-de-cada-deploy).
+- Se falhar, pegue o horário, procure `"nivel":"erro"` nos logs da Render e siga [Se a API não sobe](#se-a-api-não-sobe).
+
+## Restaurar um backup
+
+Detalhes e pré-requisitos (`pg_dump`/`pg_restore`, liberar o seu IP no banco) estão em [deploy.md](deploy.md#backup-do-banco). Resumo:
+
+1. **Gerar** (de preferência todo dia, guardando fora da Render):
+
+   ```sh
+   DATABASE_URL='<External Database URL>' scripts/backup-banco.sh
+   ```
+
+   Sai `backups/engajadev-AAAAMMDD-HHMMSS.dump`. O arquivo tem e-mails e dados de contas: trate como segredo.
+2. **Restaurar sempre primeiro num banco novo e vazio** para conferir o backup:
+
+   ```sh
+   CONFIRMO_APAGAR=sim DATABASE_URL='<URL do banco de destino>' scripts/restaurar-banco.sh backups/engajadev-AAAAMMDD-HHMMSS.dump
+   ```
+
+3. **Voltar a produção:** com o banco de produção como destino, rode o mesmo comando (ele substitui as tabelas do backup, numa transação: se der erro, nada muda). Em seguida reinicie a API (**Manual Deploy > Restart**), confira `/api/saude` e rode a [fumaça](#rodar-a-fumaça).
+4. Em plano pago também dá para voltar a um ponto no tempo: Render > `engajadev-banco` > **Recovery**.
+5. Tire o seu IP da lista de acesso do banco (**Networking > Access Control**) quando terminar.
+6. O que foi feito depois do backup se perde: avise quem usou o site no período.

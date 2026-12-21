@@ -16,6 +16,7 @@ import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 import { sincronizarAdmins, mascararEmail } from './admins.js';
 import { criarContadorJanela } from './limite.js';
+import { criarRegistro } from './registro.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -34,16 +35,6 @@ function exigirProxy(segredo) {
     if (veio && timingSafeEqual(resumo(veio), esperado)) return next();
     next(new ErroHttp(403, 'Use o endereço do site: a API não responde a pedidos feitos direto a ela.'));
   };
-}
-
-/** Uma linha por pedido: método, caminho (sem a query, que pode ter token), status e tempo. Nada de corpo, cookie ou e-mail. */
-function registrarPedidos(req, res, next) {
-  const inicio = process.hrtime.bigint();
-  res.on('finish', () => {
-    const ms = Number(process.hrtime.bigint() - inicio) / 1e6;
-    console.log(`${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${ms.toFixed(0)}ms`);
-  });
-  next();
 }
 
 /**
@@ -97,7 +88,8 @@ function protegerApi(req, res, next) {
  * @param {string} [opcoes.arquivoRegras] caminho do config/regras.json
  * @param {(m: string) => void} [opcoes.avisar] recebe o aviso de ADMIN_EMAILS sem conta (padrão: console.warn)
  * @param {string[]} [opcoes.admins] e-mails de quem administra (pode mudar as regras)
- * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
+ * @param {boolean} [opcoes.registrar] escreve uma linha de log (JSON) por pedido; o X-Request-Id sai sempre
+ * @param {(linha: string, nivel: string) => void} [opcoes.escreverLog] para onde vão as linhas de log (padrão: console)
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
  * @param {string} [opcoes.versao] commit em produção (RENDER_GIT_COMMIT), mostrado no /api/saude
@@ -118,6 +110,7 @@ export async function criarApp({
   admins = [],
   avisar = (m) => console.warn(m),
   registrar = false,
+  escreverLog,
   email = transporteConsole(),
   siteUrl = 'http://localhost:5410',
   limitesEmail,
@@ -154,7 +147,9 @@ export async function criarApp({
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
-  if (registrar) app.use(registrarPedidos);
+  const registro = criarRegistro({ escrever: escreverLog, agora });
+  app.use(registro.comId);
+  if (registrar) app.use(registro.pedidos);
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -193,8 +188,8 @@ export async function criarApp({
     if (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) {
       return res.status(err.status).json({ erro: 'Não deu para ler os dados enviados.' });
     }
-    // Só o método, o caminho e a pilha: nada de corpo, cookie nem os detalhes do banco (que podem trazer e-mail).
-    console.error(`[erro] ${req.method} ${req.originalUrl.split('?')[0]}`, err?.stack ?? String(err?.message ?? err));
+    // Id, método, rota e pilha (com e-mails e endereços de banco removidos): nada de corpo nem cookie.
+    registro.erro(req, err);
     res.status(500).json({ erro: 'Algo deu errado no servidor. Tente de novo em instantes.' });
   });
 

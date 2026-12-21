@@ -102,9 +102,9 @@ Se a API subir com e-mail da lista sem conta, ela escreve **uma linha** no log: 
 
 ## Logs
 
-- API: painel da Render > `engajadev-api` > Logs. Uma linha por pedido (`POST /api/posts 201 35ms`), sem query, corpo, cookie ou e-mail. Erros inesperados aparecem com o detalhe (`console.error`), que pode trazer um valor que o Postgres ou o servidor de e-mail citou: não cole esse trecho em lugar público.
+- API: painel da Render > `engajadev-api` > Logs. **Uma linha JSON por pedido** (`{"ts":…,"nivel":"info","evento":"pedido","id":"…","metodo":"POST","rota":"/api/posts","status":201,"ms":35}`), sem query, corpo, cookie, token, IP ou e-mail. Toda resposta traz o mesmo `id` no cabeçalho `X-Request-Id`. Erros 5xx viram uma linha `"nivel":"erro"` com a pilha, já sem e-mails e endereços de banco, mas não cole esse trecho em lugar público.
 - Site: painel da Vercel > projeto > Logs (inclui os repasses de `/api`).
-- O log de pedidos da API não guarda e-mail, IP, token, senha, query nem corpo: só método, caminho, status e tempo (a ressalva dos erros inesperados está acima). Para desligar: `LOG_PEDIDOS=0`.
+- Para desligar as linhas de pedido: `LOG_PEDIDOS=0` (as de erro continuam). Como ler os logs e o que fazer quando algo quebra: [operacao.md](operacao.md).
 
 ## Cabeçalhos de segurança do site
 
