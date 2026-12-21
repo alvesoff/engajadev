@@ -327,34 +327,68 @@ export const useEstado = () => useContext(Contexto);
 // carregar (modo api) = função que busca no servidor o que a tela precisa; a tela fica em 'carregando' até ela
 // terminar e vai para 'erro' se ela falhar; chave = o que muda o que carregar busca (o id do post, o @ do perfil).
 // No modo exemplo, carregar é ignorado.
+// No modo api, depois de uma falha a tela tenta de novo sozinha (ATRASOS_NOVA_TENTATIVA, no máximo 3 vezes, sem piscar o
+// carregando) e tenta na hora quando o navegador avisa que a rede voltou. Acabadas as tentativas, só "Tentar de novo".
+// reconectando = true enquanto ainda há tentativa sozinha por vir (a tela avisa).
+// VITE_ESCALA_NOVA_TENTATIVA encurta as esperas nos testes (0.01 = 1/100); sem ela, valem os 2, 5 e 10 s.
+const ESCALA_NOVA_TENTATIVA = Number(import.meta.env.VITE_ESCALA_NOVA_TENTATIVA) || 1;
+const ATRASOS_NOVA_TENTATIVA = [2000, 5000, 10000].map((ms) => ms * ESCALA_NOVA_TENTATIVA);
 export function useEstadoTela(espera = 450, carregar, chave) {
   const [params] = useSearchParams();
   const forcado = params.get('estado');
   const [fase, setFase] = useState(forcado || 'carregando');
   const [tentativa, setTentativa] = useState(0);
+  const [sozinhas, setSozinhas] = useState(0); // novas tentativas sozinhas já feitas desde a última falha pedida pela pessoa
   const carregarAtual = useRef(carregar);
   carregarAtual.current = carregar;
+  const geracao = useRef(0); // muda quando a tela recarrega ou sai: resposta de uma tentativa antiga é ignorada
+  const tentarQuieta = useCallback(() => {
+    const g = geracao.current;
+    carregarAtual.current().then(
+      () => g === geracao.current && setFase('pronto'),
+      () => {},
+    );
+  }, []);
+  const automatica = API && !!carregar && !forcado;
+  useEffect(() => {
+    if (!automatica || fase !== 'erro') return undefined;
+    window.addEventListener('online', tentarQuieta);
+    let t;
+    if (sozinhas < ATRASOS_NOVA_TENTATIVA.length) {
+      t = setTimeout(() => {
+        setSozinhas((n) => n + 1);
+        tentarQuieta();
+      }, ATRASOS_NOVA_TENTATIVA[sozinhas]);
+    }
+    return () => {
+      window.removeEventListener('online', tentarQuieta);
+      clearTimeout(t);
+    };
+  }, [automatica, fase, sozinhas, tentarQuieta]);
   useEffect(() => {
     if (forcado && tentativa === 0) {
       setFase(forcado);
       return undefined;
     }
     setFase('carregando');
+    setSozinhas(0);
     if (API && carregarAtual.current) {
       let vivo = true;
+      geracao.current += 1;
       carregarAtual.current().then(
         () => vivo && setFase('pronto'),
         () => vivo && setFase('erro'),
       );
       return () => {
         vivo = false;
+        geracao.current += 1;
       };
     }
     const t = setTimeout(() => setFase('pronto'), espera);
     return () => clearTimeout(t);
   }, [forcado, espera, tentativa, chave]);
   const tentar = useCallback(() => setTentativa((n) => n + 1), []);
-  return { fase, tentar };
+  return { fase, tentar, reconectando: automatica && fase === 'erro' && sozinhas < ATRASOS_NOVA_TENTATIVA.length };
 }
 
 // Números da conta como a tela deve mostrar. A Carteira vazia (?estado=vazio, extrato sem nada) é a conta

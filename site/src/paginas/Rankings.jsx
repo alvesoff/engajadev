@@ -189,7 +189,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
 }
 
 export default function Rankings() {
-  const { fase: faseTela, tentar } = useEstadoTela(450, () => servidor.carregarPlacar());
+  const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar());
   const [periodo, setPeriodo] = useState('semana');
   const [tipoSemana, setTipo] = useState('engajador');
   const { h, m, s } = useContagem();
@@ -251,7 +251,7 @@ export default function Rankings() {
         </>}>
 
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} reconectando={reconectando} />}
           {fase === 'vazio' && <Vazio icone="placar" titulo="Ninguém pontuou ainda esta semana" texto="O placar zerou na segunda. Curta e comente para abrir o pódio." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
           {fase === 'pronto' && (
             <>
