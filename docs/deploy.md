@@ -17,7 +17,7 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
 1. Na Render: **New > Blueprint**, escolha o repositório `alvesoff/engajadev` e a branch que vai para produção. A Render lê o [`render.yaml`](../render.yaml) e cria:
    - `engajadev-banco`: o Postgres;
    - `engajadev-api`: a API, já com `DATABASE_URL` apontando para o banco.
-2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
+2. Deixe `ADMIN_EMAILS` vazio por enquanto: o admin só vale para conta que já existe (veja [Quem administra](#quem-administra-admin_emails)). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
 3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true,"versao":"…"}`, com os 7 primeiros caracteres do commit no ar.
 
    A Render só faz deploy quando o push muda algo dentro de `backend/` (o `rootDir`): um push que só mexe no site não gera deploy da API, e o `versao` continua no commit anterior.
@@ -50,7 +50,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `DATABASE_URL` | endereço interno do Postgres | a Render, pelo `render.yaml` |
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
-| `ADMIN_EMAILS` | e-mails de quem administra | você, no painel da Render |
+| `ADMIN_EMAILS` | e-mails de quem administra, depois de criarem a conta | você, no painel da Render |
 | `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
 | `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
 | `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
@@ -75,6 +75,16 @@ Ao trocar para um domínio próprio, preencha `VITE_SITE_URL` com ele (e `SITE_U
 ### Quem pode aparecer nos buscadores
 
 Só `/entrar`, `/cadastro`, `/termos` e `/privacidade` (e o início). Todas as outras telas (feed, postar, placar, conta, admin etc.) saem da Vercel com o cabeçalho `X-Robots-Tag: noindex, nofollow` (regra em `site/vercel.json`), ou seja, já antes de o JavaScript rodar. O `index.html` segue com `index,follow` porque é o das páginas públicas; ao trocar de tela o app ajusta o `<meta name="robots">`.
+
+## Quem administra (`ADMIN_EMAILS`)
+
+O admin só vale para conta que **já existia** quando o e-mail entrou na lista. Se a lista fosse definida antes da conta, quem cadastrasse aquele e-mail primeiro viraria admin; por isso a API não concede nada a e-mail sem conta. O fluxo é este:
+
+1. Quem vai administrar **cria a conta** no site (cadastro normal).
+2. Na Render, em `engajadev-api` > **Environment**, põe o e-mail em `ADMIN_EMAILS` (vários, separados por vírgula) e faz o **Deploy**. Ao subir, a API grava no banco a concessão de admin para cada conta que tem um e-mail da lista.
+3. **Tirar** um e-mail da lista e fazer o Deploy revoga o admin daquela conta. O admin também some se a conta trocar de e-mail para fora da lista.
+
+Se a API subir com e-mail da lista sem conta, ela escreve **uma linha** no log: `ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy)`, com os e-mails mascarados (`d***@e***.com`). Quem se cadastrar com esse e-mail depois **não** vira admin, nem em deploys seguintes. Se isso aconteceu (conta criada com a lista já posta), tire o e-mail da lista, faça o Deploy, confira que a conta é de quem deve ser e ponha o e-mail de volta com outro Deploy.
 
 ## E-mail (Resend)
 
