@@ -194,3 +194,14 @@ describe('Modo api · regras', () => {
     expect(within(within(como).getByText('Curtir um post').closest('li')).getByText('+2')).toBeTruthy();
   });
 });
+
+describe('Modo api · guia de design (/padrao)', () => {
+  it('não abre em branco: explica que o guia usa dados de exemplo e tem botão de voltar ao feed', async () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await abrirTela('/padrao');
+    expect(await screen.findByRole('heading', { level: 1, name: /guia de design usa dados de exemplo/i }, ESPERA)).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /Voltar ao feed/ }).length).toBeGreaterThan(0);
+    expect(erro).not.toHaveBeenCalled();
+    erro.mockRestore();
+  });
+});
