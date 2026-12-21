@@ -425,6 +425,14 @@ describe('Contraste e alvos de toque', () => {
     expect(css).toMatch(/\.caixa-marcar__alvo \{[^}]*width: var\(--toque\); height: var\(--toque\);/);
   });
 
+  it('Termos e Privacidade do rodapé das telas de entrada e o link para o outro documento têm área de toque de 44 px', () => {
+    for (const rota of ['/entrar', '/termos']) {
+      abrir(rota);
+      for (const nome of ['Termos', 'Privacidade', 'Termos de uso', 'Política de privacidade']) for (const l of screen.queryAllByRole('link', { name: nome })) expect(l.classList.contains('link-toque'), nome).toBe(true);
+      cleanup();
+    }
+  });
+
   it('o título do card é a área clicável, com no mínimo 44 px', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
     expect(css).toMatch(/\.card-post__link::after \{[^}]*height: max\(100%, var\(--toque\)\);/);

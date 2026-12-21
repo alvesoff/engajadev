@@ -407,7 +407,7 @@ export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2 }) {
   );
 }
 
-export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar, nivel = 2, acao }) {
+export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar, nivel = 2, reconectando = false, acao }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
   return (
     <div className="estado estado--erro" role="alert">
@@ -416,6 +416,7 @@ export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS 
       </span>
       <Titulo className="subtitulo">{titulo}</Titulo>
       <p className="estado__texto">{texto}</p>
+      {reconectando && <p className="estado__texto">Tentando reconectar sozinho…</p>}
       {onTentar && (
         <Botao tipo="secundario" icone="recarregar" onClick={onTentar}>
           Tentar de novo

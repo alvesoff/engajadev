@@ -113,7 +113,7 @@ function CarteiraLateral({ saldo, resgates }) {
 
 export default function Premios() {
   const { saldo, gastar, avisar } = useEstado();
-  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPremios());
+  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios());
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
   // ?estado=vazio = uma busca sem resultado: o vazio diz "tente outra busca", então a busca vem preenchida e "Limpar filtros" traz o catálogo.
@@ -232,7 +232,7 @@ export default function Premios() {
                 </div>
               </div>
               {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
-              {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" onTentar={tentar} />}
+              {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" onTentar={tentar} reconectando={reconectando} />}
               {(fase === 'vazio' || fase === 'pronto') && lista.length === 0 && (
                 <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
               )}
