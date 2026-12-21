@@ -12,6 +12,7 @@
     "migrar": "node --env-file-if-exists=.env src/migrar.js",
     "email:preview": "node src/email-preview.js",
     "semear": "node --env-file-if-exists=.env src/semear.js",
+    "fumaca": "node scripts/fumaca.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },
   "dependencies": {
