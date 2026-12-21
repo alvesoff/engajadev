@@ -13,6 +13,7 @@ import { rotasDenuncias } from './rotas/denuncias.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 import { sincronizarAdmins, mascararEmail } from './admins.js';
+import { criarContadorJanela } from './limite.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -44,6 +45,22 @@ function registrarPedidos(req, res, next) {
 }
 
 /**
+ * Limite geral por IP em toda a API (além dos limites de cada rota): segura quem martela a API com leituras
+ * (perfil e ranking fazem várias consultas) ou com escritas em série. Folgado de propósito: uso normal não chega perto.
+ */
+function limitarPorIp({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
+  const leituras = criarContadorJanela({ janelaMs: 60_000, agora });
+  const escritas = criarContadorJanela({ janelaMs: 60_000, agora });
+  return (req, res, next) => {
+    const escrita = !METODOS_SEGUROS.has(req.method);
+    const vaga = (escrita ? escritas : leituras).reservar(req.ip, escrita ? escritasPorMin : leiturasPorMin);
+    if (!vaga.esperaSegundos) return next();
+    res.setHeader('Retry-After', String(vaga.esperaSegundos));
+    next(new ErroHttp(429, 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.', { esperarSegundos: vaga.esperaSegundos }));
+  };
+}
+
+/**
  * Proteções de toda a API:
  * - cabeçalhos de segurança (sem cache de dados pessoais, sem abrir a API dentro de outro site);
  * - bloqueia pedidos que mudam dados vindos de outro site (CSRF). O navegador diz de onde veio o
@@ -56,6 +73,8 @@ function protegerApi(req, res, next) {
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Cross-Origin-Resource-Policy': 'same-origin',
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   });
   const site = req.get('sec-fetch-site');
@@ -81,6 +100,7 @@ function protegerApi(req, res, next) {
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
  * @param {string} [opcoes.versao] commit em produção (RENDER_GIT_COMMIT), mostrado no /api/saude
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
+ * @param {object} [opcoes.limitesApi] limite geral por IP { leiturasPorMin, escritasPorMin }
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
  */
@@ -97,6 +117,7 @@ export async function criarApp({
   email = transporteConsole(),
   siteUrl = 'http://localhost:5410',
   limitesEmail,
+  limitesApi,
   segredoProxy,
   versao,
 } = {}) {
@@ -132,6 +153,7 @@ export async function criarApp({
     }
   });
   if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
+  app.use('/api', limitarPorIp({ agora, ...limitesApi }));
 
   app.use(express.json({ limit: '10kb' }));
   app.use(carregarSessao(ctx));
@@ -148,11 +170,16 @@ export async function criarApp({
   app.use('/api', (_req, _res, next) => next(new ErroHttp(404, 'Rota não encontrada.')));
 
   // eslint-disable-next-line no-unused-vars
-  app.use((err, _req, res, _next) => {
+  app.use((err, req, res, _next) => {
     if (err instanceof ErroHttp) return res.status(err.status).json({ erro: err.message, ...err.extra });
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ erro: 'Os dados enviados não estão em JSON válido.' });
     if (err?.type === 'entity.too.large') return res.status(413).json({ erro: 'Os dados enviados são grandes demais.' });
-    console.error(err);
+    // Erros de leitura do pedido (corpo com codificação que não aceitamos etc.) são do cliente, não do servidor.
+    if (Number.isInteger(err?.status) && err.status >= 400 && err.status < 500) {
+      return res.status(err.status).json({ erro: 'Não deu para ler os dados enviados.' });
+    }
+    // Só o método, o caminho e a pilha: nada de corpo, cookie nem os detalhes do banco (que podem trazer e-mail).
+    console.error(`[erro] ${req.method} ${req.originalUrl.split('?')[0]}`, err?.stack ?? String(err?.message ?? err));
     res.status(500).json({ erro: 'Algo deu errado no servidor. Tente de novo em instantes.' });
   });
 

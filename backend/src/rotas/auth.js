@@ -9,7 +9,13 @@ import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } 
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
 import { limparTokensVelhos } from './recuperar.js';
 
-export const COOKIE = 'engajadev_sessao';
+const PRODUCAO = () => process.env.NODE_ENV === 'production';
+const COOKIE_ANTIGO = 'engajadev_sessao';
+/**
+ * Em produção o cookie leva o prefixo __Host-: o navegador só o aceita com Secure, Path=/ e sem Domain,
+ * e nenhum subdomínio consegue plantar um cookie com esse nome.
+ */
+export const nomeDoCookie = () => (PRODUCAO() ? `__Host-${COOKIE_ANTIGO}` : COOKIE_ANTIGO);
 const SESSAO_DIAS = 30;
 const MIN = 60_000;
 
@@ -43,6 +49,8 @@ function lerCookie(req, nome) {
   return null;
 }
 
+const tokenDoCookie = (req) => lerCookie(req, nomeDoCookie()) ?? lerCookie(req, COOKIE_ANTIGO);
+
 /** O que pode sair do servidor sobre um usuário. Nunca inclui a senha. */
 export const usuarioPublico = (u) => ({
   id: u.id,
@@ -69,7 +77,8 @@ function validarPerfil(corpo) {
 export function carregarSessao(ctx) {
   return async (req, _res, next) => {
     req.usuario = null;
-    const token = lerCookie(req, COOKIE);
+    // Quem entrou antes do prefixo __Host- continua conectada (o cookie antigo também vale, e some ao sair).
+    const token = tokenDoCookie(req);
     if (token) {
       const u = await ctx.db.get(
         `SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
@@ -87,9 +96,9 @@ export function exigirLogin(req, _res, next) {
   next();
 }
 
-function cookie(valor, maxAge) {
-  const seguro = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  return `${COOKIE}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
+function cookie(valor, maxAge, nome = nomeDoCookie()) {
+  const seguro = PRODUCAO() ? '; Secure' : '';
+  return `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
 }
 
 async function criarSessao(ctx, res, usuarioId) {
@@ -140,7 +149,7 @@ export function validarSenhaNova(senha, campo) {
  * @param {object} ctx { db, agora }
  * @param {object} limites { porEmail, porIp, janelaMs }
  */
-export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20 } = {}) {
+export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20, conflitosDeCadastroPorIpHora = 20 } = {}) {
   const r = Router();
   /** O e-mail novo que espera confirmação (o pedido mais novo ainda válido), ou null. */
   const emailPendente = async (id) =>
@@ -179,7 +188,19 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     return vaga.desfazer;
   }
 
-  const jaExiste = (campo) =>
+  // "Já existe" revela se um e-mail ou @usuário tem conta: cada rede só pode descobrir isso um número limitado de vezes por hora
+  // (passou disso, vira 429, que não diz nada sobre a conta).
+  const conflitosPorIp = criarContadorJanela({ janelaMs: 60 * MIN, agora: ctx.agora });
+  const jaExiste = (campo, ip) => {
+    const vaga = conflitosPorIp.reservar(ip, conflitosDeCadastroPorIpHora);
+    if (vaga.esperaSegundos) {
+      const e = erro(429, 'Muitas tentativas de criar conta a partir desta rede. Espere um pouco e tente de novo.', { esperarSegundos: vaga.esperaSegundos });
+      e.retryAfter = vaga.esperaSegundos;
+      return e;
+    }
+    return jaExisteMsg(campo);
+  };
+  const jaExisteMsg = (campo) =>
     campo === 'email'
       ? erro(409, 'Já existe uma conta com este e-mail. Tente entrar.', { campo: 'email' })
       : erro(409, 'Este @usuário já está em uso. Escolha outro.', { campo: 'usuario' });
@@ -199,7 +220,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         usuario,
         email,
       ]);
-      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario');
+      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario', req.ip);
       const senhaHash = await gerarHash(senha);
       try {
         const agora = ctx.agora();
@@ -210,11 +231,12 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         ));
       } catch (e) {
         // Duas contas com o mesmo e-mail ou @usuário criadas ao mesmo tempo: o índice único segura a segunda.
-        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario');
+        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario', req.ip);
         throw e;
       }
     } catch (e) {
       devolver();
+      if (e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter));
       throw e;
     }
     await criarSessao(ctx, res, id);
@@ -254,9 +276,9 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   });
 
   r.post('/sair', async (req, res) => {
-    const token = lerCookie(req, COOKIE);
+    const token = tokenDoCookie(req);
     if (token) await ctx.db.run('DELETE FROM sessoes WHERE token_hash = ?', [hashToken(token)]);
-    res.setHeader('Set-Cookie', cookie('', 0));
+    res.setHeader('Set-Cookie', nomeDoCookie() === COOKIE_ANTIGO ? [cookie('', 0)] : [cookie('', 0), cookie('', 0, COOKIE_ANTIGO)]);
     res.status(204).end();
   });
 
@@ -286,7 +308,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   });
 
   // ---- segurança da conta ----
-  const tokenAtual = (req) => hashToken(lerCookie(req, COOKIE) ?? '');
+  const tokenAtual = (req) => hashToken(tokenDoCookie(req) ?? '');
   /** Encerra as sessões da pessoa em outros aparelhos (a deste aparelho continua). */
   const encerrarOutras = async (req) =>
     (await ctx.db.run('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?', [req.usuario.id, tokenAtual(req)])).changes;

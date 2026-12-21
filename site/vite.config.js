@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { DA_ROTA } from './src/rotas-telas.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
 // as telas conversam com o backend em /api, que o servidor do Vite repassa para ENGAJADEV_API.
@@ -20,10 +22,12 @@ function pedirTelaAtual() {
         if (!bundle) return html;
         const porPagina = {};
         for (const parte of Object.values(bundle)) {
-          const nome = parte.type === 'chunk' && parte.isDynamicEntry && parte.facadeModuleId?.replace(/\\/g, '/').match(/\/src\/paginas\/(\w+)\.jsx$/)?.[1];
+          const nome = parte.type === 'chunk' && parte.isDynamicEntry && parte.facadeModuleId?.replace(/\\/g, '/').match(/\/src\/(?:paginas|componentes)\/(\w+)\.jsx$/)?.[1];
           if (nome) porPagina[nome] = [parte.fileName, ...parte.imports.filter((f) => !bundle[f]?.isEntry)].map((f) => `/${f}`);
         }
-        const mapa = Object.fromEntries(DA_ROTA.filter(([, pagina]) => porPagina[pagina]).map(([inicio, pagina]) => [inicio, porPagina[pagina]]));
+        // As telas dentro da moldura pedem também o arquivo dela (e o que ela importa), todos de uma vez.
+        const arquivos = (inicio, pagina) => [...new Set([...porPagina[pagina], ...(SEM_MOLDURA.includes(inicio) || !porPagina.Moldura ? [] : porPagina.Moldura)])];
+        const mapa = Object.fromEntries(DA_ROTA.filter(([, pagina]) => porPagina[pagina]).map(([inicio, pagina]) => [inicio, arquivos(inicio, pagina)]));
         // Arquivo próprio (e não script dentro do HTML): a política de segurança do site (vercel.json) não aceita script inline.
         const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
         const referencia = this.emitFile({ type: 'asset', name: 'pedir-tela.js', source: codigo });
@@ -34,8 +38,46 @@ function pedirTelaAtual() {
   };
 }
 
+// Endereço público do site (og:image, canonical, sitemap.xml e robots.txt). Vem da variável de build VITE_SITE_URL; sem ela,
+// vale o endereço padrão abaixo, que é o que está escrito nos arquivos (index.html, public/robots.txt, public/sitemap.xml).
+const ENDERECO_PADRAO = 'https://engajadev.vercel.app';
+const SITE_URL = (process.env.VITE_SITE_URL || ENDERECO_PADRAO).trim().replace(/\/+$/, '');
+const comEndereco = (texto) => texto.split(ENDERECO_PADRAO).join(SITE_URL);
+const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' };
+
+function enderecoDoSite() {
+  let saida = 'dist';
+  return {
+    name: 'endereco-do-site',
+    configResolved: (config) => (saida = config.build.outDir),
+    transformIndexHtml: { order: 'post', handler: comEndereco },
+    // Desenvolvimento e preview: robots.txt e sitemap.xml saem com o endereço configurado.
+    configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir)),
+    configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir)),
+    // Build: depois de o Vite copiar public/ para dist/, troca o endereço nos dois arquivos.
+    closeBundle() {
+      if (this.environment?.mode === 'dev') return;
+      for (const nome of Object.keys(ARQUIVOS_COM_ENDERECO)) {
+        const arquivo = path.resolve(saida, nome.slice(1));
+        if (fs.existsSync(arquivo)) fs.writeFileSync(arquivo, comEndereco(fs.readFileSync(arquivo, 'utf8')));
+      }
+    },
+  };
+}
+
+function servirComEndereco(pasta) {
+  return (pedido, resposta, proximo) => {
+    const nome = (pedido.url || '').split('?')[0];
+    const arquivo = path.resolve(pasta, nome.slice(1));
+    if (!ARQUIVOS_COM_ENDERECO[nome] || !fs.existsSync(arquivo)) return proximo();
+    resposta.setHeader('content-type', ARQUIVOS_COM_ENDERECO[nome]);
+    resposta.end(comEndereco(fs.readFileSync(arquivo, 'utf8')));
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), pedirTelaAtual()],
+  plugins: [react(), pedirTelaAtual(), enderecoDoSite()],
+  define: { __SITE_URL__: JSON.stringify(SITE_URL) },
   server: { port: porta, strictPort: true, proxy },
   preview: { port: porta, strictPort: true, proxy },
   test: {

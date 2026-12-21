@@ -136,3 +136,19 @@ describe('guia de deploy', () => {
     expect(guia).not.toMatch(/postgres(ql)?:\/\/[^<\s'"]+:[^<\s'"@]+@/);
   });
 });
+
+describe('Vercel: rotas privadas não saem indexáveis', () => {
+  const regra = vercel.headers.find((h) => h.headers.some((x) => x.key === 'X-Robots-Tag'));
+  const casa = (rota) => new RegExp(`^${regra.source}$`).test(rota);
+  it('manda noindex nas telas que exigem conta, antes de qualquer JS', () => {
+    expect(regra.headers.find((x) => x.key === 'X-Robots-Tag').value).toBe('noindex, nofollow');
+    for (const rota of ['/feed', '/feed/p/12', '/p/3', '/postar', '/u/ana_dev', '/placar', '/notificacoes', '/premios', '/carteira', '/conta', '/padrao', '/admin/regras', '/confirmar-email', '/esqueci-senha', '/redefinir-senha', '/qualquer-coisa']) expect(casa(rota), rota).toBe(true);
+  });
+  it('não pega as páginas públicas, /api, os arquivos de /assets, as fontes e os arquivos da raiz', () => {
+    for (const rota of ['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/api/posts', '/assets/index-abc.js', '/fonts/Barlow-400.woff2', '/robots.txt', '/sitemap.xml', '/icone-512.png']) expect(casa(rota), rota).toBe(false);
+  });
+  it('não afrouxa a política de conteúdo e não é a regra que a auditoria de acessibilidade usa', () => {
+    expect(regra.source.startsWith('/((?!api/)')).toBe(false);
+    expect(regra.headers.map((x) => x.key)).toEqual(['X-Robots-Tag']);
+  });
+});
