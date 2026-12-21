@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Vazio, Assinatura, ComoGanhar } from '../componentes/ui.jsx';
-import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -94,7 +94,7 @@ function LinhaRanking({ u, pos, tipo }) {
       <span className="pilha pilha--junta alinha-fim-texto">
         <span className="linha-ranking__pts">
           <span className="subtitulo">{formatar(pontosDe(tipo, u))}</span>
-          <span className="rotulo rotulo--neutro oculto-celular"> pts</span>
+          <span className="rotulo rotulo--neutro oculto-celular"> {umOuVarios(pontosDe(tipo, u), 'pt', 'pts')}</span>
         </span>
         {!geral && VARIACAO[u] !== undefined && (
           <span className="so-celular">
@@ -133,7 +133,7 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
               </span>
               <span className="linha-ranking__pts pts">
                 {formatar(pontosDe(tipo, u))}
-                <span className="oculto-celular"> pts</span>
+                <span className="oculto-celular"> {umOuVarios(pontosDe(tipo, u), 'pt', 'pts')}</span>
               </span>
             </>
           );
@@ -315,7 +315,7 @@ export default function Rankings() {
               <section className="card placar-lista" aria-labelledby="lista-completa">
                 <div className="card__cabeca">
                   <h2 className="rotulo" id="lista-completa">
-                    Do 4º ao {ordem.length}º · {geral ? 'Top geral' : tipo}
+                    {ordem.length === 4 ? '4º lugar' : `Do 4º ao ${ordem.length}º`} · {geral ? 'Top geral' : tipo}
                   </h2>
                   <span className="rotulo rotulo--neutro">
                     {formatar(RANKING.pontuaram ?? ordem.length)} devs<span className="oculto-celular"> pontuaram</span>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Avatar, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-import { EU, plural } from '../dados.js';
+import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 
 const NOME_MIN = 2;
@@ -12,15 +12,12 @@ const BIO_MAX = 160;
 const SENHA_MIN = 8;
 const SENHA_MAX = 128;
 
-const iniciaisDe = (nome) => {
-  const partes = nome.trim().split(/\s+/);
-  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toUpperCase() || '?';
-};
+const iniciais = (nome) => iniciaisDe(nome) || '?';
 
 // Modo exemplo: o que o backend faria, só na memória da página.
 let outrosSimulados = 2;
 const simulado = {
-  salvarPerfil: async ({ nome, bio }) => Object.assign(EU, { nome, bio, iniciais: iniciaisDe(nome) }),
+  salvarPerfil: async ({ nome, bio }) => Object.assign(EU, { nome, bio, iniciais: iniciais(nome) }),
   trocarSenha: async () => {
     const encerradas = outrosSimulados;
     outrosSimulados = 0;
