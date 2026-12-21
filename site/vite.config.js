@@ -24,8 +24,11 @@ function pedirTelaAtual() {
           if (nome) porPagina[nome] = [parte.fileName, ...parte.imports.filter((f) => !bundle[f]?.isEntry)].map((f) => `/${f}`);
         }
         const mapa = Object.fromEntries(DA_ROTA.filter(([, pagina]) => porPagina[pagina]).map(([inicio, pagina]) => [inicio, porPagina[pagina]]));
-        const script = `<script>(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()</script>`;
-        return html.replace('</head>', `    ${script}\n  </head>`);
+        // Arquivo próprio (e não script dentro do HTML): a política de segurança do site (vercel.json) não aceita script inline.
+        const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
+        const referencia = this.emitFile({ type: 'asset', name: 'pedir-tela.js', source: codigo });
+        const nome = this.getFileName(referencia);
+        return html.replace('</head>', `    <script async src="/${nome}"></script>\n  </head>`);
       },
     },
   };

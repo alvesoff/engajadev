@@ -3,8 +3,10 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
+import { aplicarMetadados } from './metadados.js';
 import { servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
+import Fronteira from './componentes/Fronteira.jsx';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
 // (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
@@ -77,7 +79,7 @@ function AoNavegar() {
   const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
     const titulo = tituloDaTela(pathname);
-    document.title = `${titulo} · EngajaDev`;
+    aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
     const gaveta = (p) => p?.startsWith('/feed/p/');
@@ -139,6 +141,7 @@ export default function App() {
     <>
       <AoNavegar />
       <Teclado />
+      <Fronteira geral chave={pathname}>
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Navigate to="/entrar" replace />} />
@@ -167,6 +170,7 @@ export default function App() {
         </Route>
       </Routes>
       </Suspense>
+      </Fronteira>
     </>
   );
 }
