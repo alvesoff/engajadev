@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Avatar, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-import { EU, plural } from '../dados.js';
+import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
 
@@ -13,15 +13,12 @@ const BIO_MAX = 160;
 const SENHA_MIN = 8;
 const SENHA_MAX = 128;
 
-const iniciaisDe = (nome) => {
-  const partes = nome.trim().split(/\s+/);
-  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toUpperCase() || '?';
-};
+const iniciais = (nome) => iniciaisDe(nome) || '?';
 
 // Modo exemplo: o que o backend faria, só na memória da página.
 let outrosSimulados = 2;
 const simulado = {
-  salvarPerfil: async ({ nome, bio }) => Object.assign(EU, { nome, bio, iniciais: iniciaisDe(nome) }),
+  salvarPerfil: async ({ nome, bio }) => Object.assign(EU, { nome, bio, iniciais: iniciais(nome) }),
   trocarSenha: async () => {
     const encerradas = outrosSimulados;
     outrosSimulados = 0;
@@ -42,6 +39,7 @@ const aparelhos = (n) => plural(n, 'aparelho', 'aparelhos');
 function useAcao() {
   const [enviando, setEnviando] = useState(false);
   const vivo = useRef(true);
+  const emVoo = useRef(false); // trava síncrona: dois cliques ou dois Enter no mesmo instante saem como um envio só
   useEffect(() => {
     vivo.current = true;
     return () => {
@@ -49,16 +47,32 @@ function useAcao() {
     };
   }, []);
   const executar = useCallback(async (fazer) => {
+    if (emVoo.current) return { ok: false, ignorado: true };
+    emVoo.current = true;
     setEnviando(true);
     try {
       return { ok: true, valor: await fazer() };
     } catch (erro) {
+      // sessão vencida ou encerrada em outro aparelho: volta para a entrada, como o resto do site
+      if (erro?.status === 401 && API) servidor.recomecar?.('/entrar');
       return { ok: false, erro };
     } finally {
+      emVoo.current = false;
       if (vivo.current) setEnviando(false);
     }
   }, []);
   return { enviando, executar };
+}
+
+// Regiões vivas sempre presentes (o leitor de tela só anuncia o que muda dentro delas): avisos e sucessos em "status", erros em "alert".
+function Resultado({ resultado }) {
+  const erro = resultado?.tipo === 'erro';
+  return (
+    <>
+      <div role="status">{resultado && !erro && <Alerta tipo={resultado.tipo} papel={false}>{resultado.texto}</Alerta>}</div>
+      <div role="alert">{erro && <Alerta tipo="erro" papel={false}>{resultado.texto}</Alerta>}</div>
+    </>
+  );
 }
 
 function CartaoPerfil() {
@@ -83,6 +97,7 @@ function CartaoPerfil() {
       return;
     }
     const r = await executar(() => acoes().salvarPerfil({ nome: nomeLimpo, bio: bioLimpa }));
+    if (r.ignorado) return;
     if (r.ok) {
       setNome(nomeLimpo);
       setBio(bioLimpa);
@@ -106,7 +121,7 @@ function CartaoPerfil() {
           <p className="legenda">O @usuário não muda. O e-mail tem o próprio cartão, logo abaixo.</p>
         </div>
         <div className="linha">
-          <Avatar pessoa={{ ...EU, nome, iniciais: iniciaisDe(nome || EU.nome || '?'), eu: true }} tamanho="g" />
+          <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />
           <span className="pilha pilha--junta cresce">
             <span className="pessoa__nome nome-pessoa">{EU.nome}</span>
             <span className="legenda">@{EU.usuario}</span>
@@ -135,9 +150,9 @@ function CartaoPerfil() {
           onChange={(e) => setBio(e.target.value)}
           erro={erros.bio}
         />
-        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+        <Resultado resultado={resultado} />
         <div className="linha">
-          <Botao tipo="primario" type="submit" carregando={enviando}>
+          <Botao tipo="primario" type="submit" carregando={enviando} disabled={enviando}>
             {enviando ? 'Salvando' : 'Salvar perfil'}
           </Botao>
         </div>
@@ -274,16 +289,19 @@ function CartaoSenha({ aoTrocar }) {
   const [erros, setErros] = useState({});
   const [resultado, setResultado] = useState(null);
   const { enviando, executar } = useAcao();
+  const [bloqueado, setBloqueado] = useState(false); // 429: o botão fica desligado até o fim da espera
+  const esperaRef = useRef(null);
+  useEffect(() => () => clearTimeout(esperaRef.current), []);
   const ids = { senhaAtual: 'conta-senha-atual', senhaNova: 'conta-senha-nova', repetir: 'conta-senha-repetir' };
 
   const trocar = async (e) => {
     e.preventDefault();
     const novos = {};
-    if (!atual) novos.senhaAtual = 'Digite sua senha atual.';
-    if (!nova) novos.senhaNova = 'Crie uma senha nova.';
-    else if (nova.length < SENHA_MIN) novos.senhaNova = `A senha nova precisa ter pelo menos ${SENHA_MIN} caracteres.`;
+    if (!atual) novos.senhaAtual = 'Informe sua senha atual.';
+    if (!nova) novos.senhaNova = 'Crie uma senha.';
+    else if (nova.length < SENHA_MIN) novos.senhaNova = `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`;
     else if (nova.length > SENHA_MAX) novos.senhaNova = `A senha pode ter no máximo ${SENHA_MAX} caracteres.`;
-    else if (nova === atual) novos.senhaNova = 'A senha nova precisa ser diferente da atual.';
+    else if (nova === atual) novos.senhaNova = 'A nova senha precisa ser diferente da atual.';
     if (nova && !novos.senhaNova && repetir !== nova) novos.repetir = 'As duas senhas novas precisam ser iguais.';
     setErros(novos);
     setResultado(null);
@@ -293,6 +311,7 @@ function CartaoSenha({ aoTrocar }) {
       return;
     }
     const r = await executar(() => acoes().trocarSenha({ senhaAtual: atual, senhaNova: nova }));
+    if (r.ignorado) return;
     if (r.ok) {
       setAtual('');
       setNova('');
@@ -305,18 +324,28 @@ function CartaoSenha({ aoTrocar }) {
       aoTrocar();
       return;
     }
-    const { campo, message, status } = r.erro;
-    if (campo && ids[campo]) {
+    const { campo, message, status, dados } = r.erro;
+    if (status === 401) {
+      setResultado({ tipo: 'erro', texto: message });
+    } else if (campo && ids[campo]) {
       setErros({ [campo]: message });
       document.getElementById(ids[campo])?.focus();
     } else if (status === 429) {
       // o bloqueio (15 min) vale só para trocar a senha: a pessoa continua conectada
-      setResultado({ tipo: 'aviso', texto: `${message} Sua sessão continua ativa: só a troca de senha fica bloqueada por esse tempo.` });
+      const segundos = Number(dados?.esperarSegundos);
+      let quando = '';
+      if (segundos > 0) {
+        const hora = new Date(Date.now() + segundos * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        quando = ` Dá para tentar de novo às ${hora}.`;
+        setBloqueado(true);
+        esperaRef.current = setTimeout(() => setBloqueado(false), segundos * 1000);
+      }
+      setResultado({ tipo: 'aviso', texto: `${message}${quando} Sua sessão continua ativa: só a troca de senha fica bloqueada por esse tempo.` });
     } else setResultado({ tipo: 'erro', texto: message });
   };
 
   const alternar = (
-    <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+    <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar senhas' : 'Mostrar senhas'} aria-controls={Object.values(ids).join(' ')}>
       {ver ? 'Ocultar' : 'Mostrar'}
     </button>
   );
@@ -366,9 +395,9 @@ function CartaoSenha({ aoTrocar }) {
           erro={erros.repetir}
           required
         />
-        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+        <Resultado resultado={resultado} />
         <div className="linha">
-          <Botao tipo="primario" type="submit" carregando={enviando}>
+          <Botao tipo="primario" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
             {enviando ? 'Trocando' : 'Trocar senha'}
           </Botao>
         </div>
@@ -405,6 +434,7 @@ function CartaoAparelhos({ versao }) {
   const sair = async () => {
     setResultado(null);
     const r = await executar(() => acoes().sairDosOutros());
+    if (r.ignorado) return;
     if (r.ok) {
       setOutras(0);
       const n = r.valor.encerradas;
@@ -424,10 +454,10 @@ function CartaoAparelhos({ versao }) {
       {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
       {fase === 'pronto' && (
         <>
-          <p className="subtitulo" aria-live="polite">
-            {outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste` : 'Só este aparelho está conectado.'}
+          <p className="subtitulo">
+            {outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste.` : 'Só este aparelho está conectado.'}
           </p>
-          {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+          <Resultado resultado={resultado} />
           <div className="linha">
             <Botao tipo="secundario" onClick={sair} disabled={outras === 0 || enviando} carregando={enviando}>
               {enviando ? 'Saindo' : 'Sair dos outros aparelhos'}

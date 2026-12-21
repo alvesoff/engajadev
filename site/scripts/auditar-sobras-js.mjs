@@ -77,7 +77,7 @@ const dados = semComentario(texto['dados.js']).replace(/'(?:[^'\\\n]|\\.)*'|"(?:
 const chaves = new Set([...dados.matchAll(/[{,]\s*(\w+)\s*:/g)].map((m) => m[1]));
 const leitura = Object.entries(texto).filter(([a]) => !ehTeste(a)).map(([a, t]) => (a === 'dados.js' ? dados : semComentario(t))).join('\n')
   .replace(/([{,]\s*)\w+\s*:/g, '$1'); // tira as definições "chave:"
-const API = new Set(['maximumFractionDigits', 'minimumFractionDigits', 'style', 'currency', 'weekday', 'day', 'month', 'year', 'hour', 'minute']);
+const API = new Set(['maximumFractionDigits', 'minimumFractionDigits', 'style', 'currency', 'weekday', 'day', 'month', 'year', 'hour', 'minute', 'granularity']);
 for (const c of chaves) {
   if (/^\d/.test(c) || API.has(c)) continue;
   if (!new RegExp(`\\b${c}\\b`).test(leitura)) achados.push(`chave ${c} (dados.js): ninguém lê`);

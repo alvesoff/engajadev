@@ -75,7 +75,7 @@ describe('Minha conta · modo api', () => {
     await abrirApi();
     expect((await screen.findByLabelText('Nome', {}, ESPERA)).value).toBe('Ana Dev');
     expect(screen.getByLabelText(/^Bio/).value).toBe('Back-end.');
-    expect(await screen.findByText('2 aparelhos conectados além deste', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText('2 aparelhos conectados além deste.', {}, ESPERA)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeTruthy();
   });
 
@@ -216,5 +216,90 @@ describe('Minha conta · modo exemplo', () => {
     expect((await screen.findByLabelText('Nome', {}, ESPERA)).value).toBe('Ana Souza');
     fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
     await waitFor(() => expect(screen.getByText(/Perfil salvo/)).toBeTruthy(), ESPERA);
+  });
+});
+
+describe('Minha conta · envio e erros', () => {
+  const preencher = async () => {
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    digitar('Senha atual', 'senha-antiga-1');
+    digitar('Senha nova', 'senha-nova-123');
+    digitar('Repita a senha nova', 'senha-nova-123');
+  };
+
+  it('duplo envio de Trocar senha manda um PUT só e mostra só o sucesso', async () => {
+    let liberar; // segura a resposta do PUT para o segundo envio chegar com o primeiro em andamento
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      if (init?.method === 'PUT' && url === '/api/auth/senha') {
+        chamadas.push({ chave: 'PUT /api/auth/senha', corpo: JSON.parse(init.body) });
+        return new Promise((resolver) => (liberar = () => resolver(new Response(JSON.stringify({ ok: true, outrasSessoesEncerradas: 0 }), { status: 200, headers: { 'content-type': 'application/json' } }))));
+      }
+      return responder(url, init);
+    }));
+    await abrirApi();
+    await preencher();
+    const botao = screen.getByRole('button', { name: 'Trocar senha' });
+    fireEvent.click(botao);
+    fireEvent.click(botao);
+    fireEvent.submit(botao.closest('form'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Trocando' }).disabled).toBe(true), ESPERA);
+    liberar();
+    expect(await screen.findByText('Senha trocada.', {}, ESPERA)).toBeTruthy();
+    expect(chamadas.filter((c) => c.chave === 'PUT /api/auth/senha')).toHaveLength(1);
+    expect(screen.queryByText('A senha atual está errada.')).toBeNull();
+  });
+
+  it('erro na troca de senha não mostra o sucesso junto', async () => {
+    rotas['PUT /api/auth/senha'] = [400, { erro: 'A senha atual está errada.', campo: 'senhaAtual' }];
+    await abrirApi();
+    await preencher();
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(await screen.findByText('A senha atual está errada.', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/Senha trocada/)).toBeNull();
+    expect(chamadas.filter((c) => c.chave === 'PUT /api/auth/senha')).toHaveLength(1);
+  });
+
+  it('401 ao trocar a senha leva a /entrar', async () => {
+    rotas['PUT /api/auth/senha'] = [401, { erro: 'Você não está conectado. Entre para continuar.' }];
+    await abrirApi();
+    const { servidor } = await import('../fonte.js');
+    const recomecar = vi.spyOn(servidor, 'recomecar').mockImplementation(() => {});
+    await preencher();
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar'), ESPERA);
+  });
+
+  it('429 mostra até que horas esperar e desliga Trocar senha', async () => {
+    rotas['PUT /api/auth/senha'] = [429, { erro: 'Muitas tentativas com a senha errada. Espere 15 minutos e tente de novo.', esperarSegundos: 900 }];
+    await abrirApi();
+    await preencher();
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    const aviso = await screen.findByText(/Dá para tentar de novo às \d{2}:\d{2}\./, {}, ESPERA);
+    expect(aviso).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Trocar senha' }).disabled).toBe(true);
+  });
+
+  it('frases de validação iguais às do backend', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(await screen.findByText('Informe sua senha atual.')).toBeTruthy();
+    expect(screen.getByText('Crie uma senha.')).toBeTruthy();
+    digitar('Senha atual', 'abcdefgh1');
+    digitar('Senha nova', 'abcdefgh1');
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(await screen.findByText('A nova senha precisa ser diferente da atual.')).toBeTruthy();
+  });
+
+  it('Mostrar senhas tem nome que muda, aria-controls nos três campos e regiões vivas sempre presentes', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    const alternar = screen.getByRole('button', { name: 'Mostrar senhas' });
+    expect(alternar.getAttribute('aria-pressed')).toBeNull();
+    expect(alternar.getAttribute('aria-controls').split(' ')).toHaveLength(3);
+    fireEvent.click(alternar);
+    expect(screen.getByRole('button', { name: 'Ocultar senhas' })).toBeTruthy();
+    expect(screen.getByLabelText('Senha nova').type).toBe('text');
+    expect(document.querySelectorAll('section [role="status"]').length).toBeGreaterThanOrEqual(3);
   });
 });
