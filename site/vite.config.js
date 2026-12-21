@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
+import path from 'node:path';
 import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
@@ -36,8 +38,46 @@ function pedirTelaAtual() {
   };
 }
 
+// Endereço público do site (og:image, canonical, sitemap.xml e robots.txt). Vem da variável de build VITE_SITE_URL; sem ela,
+// vale o endereço padrão abaixo, que é o que está escrito nos arquivos (index.html, public/robots.txt, public/sitemap.xml).
+const ENDERECO_PADRAO = 'https://engajadev.vercel.app';
+const SITE_URL = (process.env.VITE_SITE_URL || ENDERECO_PADRAO).trim().replace(/\/+$/, '');
+const comEndereco = (texto) => texto.split(ENDERECO_PADRAO).join(SITE_URL);
+const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' };
+
+function enderecoDoSite() {
+  let saida = 'dist';
+  return {
+    name: 'endereco-do-site',
+    configResolved: (config) => (saida = config.build.outDir),
+    transformIndexHtml: { order: 'post', handler: comEndereco },
+    // Desenvolvimento e preview: robots.txt e sitemap.xml saem com o endereço configurado.
+    configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir)),
+    configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir)),
+    // Build: depois de o Vite copiar public/ para dist/, troca o endereço nos dois arquivos.
+    closeBundle() {
+      if (this.environment?.mode === 'dev') return;
+      for (const nome of Object.keys(ARQUIVOS_COM_ENDERECO)) {
+        const arquivo = path.resolve(saida, nome.slice(1));
+        if (fs.existsSync(arquivo)) fs.writeFileSync(arquivo, comEndereco(fs.readFileSync(arquivo, 'utf8')));
+      }
+    },
+  };
+}
+
+function servirComEndereco(pasta) {
+  return (pedido, resposta, proximo) => {
+    const nome = (pedido.url || '').split('?')[0];
+    const arquivo = path.resolve(pasta, nome.slice(1));
+    if (!ARQUIVOS_COM_ENDERECO[nome] || !fs.existsSync(arquivo)) return proximo();
+    resposta.setHeader('content-type', ARQUIVOS_COM_ENDERECO[nome]);
+    resposta.end(comEndereco(fs.readFileSync(arquivo, 'utf8')));
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), pedirTelaAtual()],
+  plugins: [react(), pedirTelaAtual(), enderecoDoSite()],
+  define: { __SITE_URL__: JSON.stringify(SITE_URL) },
   server: { port: porta, strictPort: true, proxy },
   preview: { port: porta, strictPort: true, proxy },
   test: {

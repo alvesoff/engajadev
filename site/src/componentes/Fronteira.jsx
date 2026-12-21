@@ -5,11 +5,15 @@ import { Component } from 'react';
 import { Botao, Erro } from './ui.jsx';
 import { Voltar } from './Paginas.jsx';
 
-export default class Fronteira extends Component {
-  state = { quebrou: false };
+// Falha ao baixar o arquivo de uma tela (site atualizado no meio da visita, rede que caiu). O React.lazy guarda a recusa:
+// desenhar de novo não baixa outra vez. Por isso, nesse caso, "Tentar de novo" recarrega a página (ato da pessoa, sem laço).
+const FALHA_DE_CARGA = /imported module|module script|preload|chunk/i;
 
-  static getDerivedStateFromError() {
-    return { quebrou: true };
+export default class Fronteira extends Component {
+  state = { quebrou: false, carga: false };
+
+  static getDerivedStateFromError(erro) {
+    return { quebrou: true, carga: FALHA_DE_CARGA.test(String(erro?.message)) };
   }
 
   componentDidUpdate(anterior) {
@@ -20,6 +24,8 @@ export default class Fronteira extends Component {
     console.error('Tela com erro:', erro);
   }
 
+  tentar = () => (this.state.carga ? (this.props.recarregar || (() => location.reload()))() : this.setState({ quebrou: false }));
+
   render() {
     if (!this.state.quebrou) return this.props.children;
     // geral: a rede de segurança do app todo (Entrar, Cadastro, Termos e telas fora da moldura): página própria, no padrão,
@@ -27,14 +33,14 @@ export default class Fronteira extends Component {
     if (this.props.geral) {
       return (
         <main id="conteudo" className="conteiner pagina modelo modelo--conteudo modelo--estreita" tabIndex={-1}>
-          <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; tente de novo ou volte para o feed." onTentar={() => this.setState({ quebrou: false })} acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
+          <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; tente de novo ou volte para o feed." onTentar={this.tentar} acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
         </main>
       );
     }
     return (
       <div className="conteiner pagina modelo modelo--conteudo modelo--estreita">
         <Voltar para="/feed">Voltar</Voltar>
-        <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; volte e tente de novo." onTentar={() => this.setState({ quebrou: false })} />
+        <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; volte e tente de novo." onTentar={this.tentar} />
       </div>
     );
   }
