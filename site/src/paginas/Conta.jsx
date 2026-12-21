@@ -1,0 +1,436 @@
+// Minha conta: nome e bio, troca de senha e aparelhos conectados. Modo api: PUT /auth/perfil, PUT /auth/senha,
+// GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alerta, Avatar, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
+import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { EU, plural } from '../dados.js';
+import { API, servidor } from '../fonte.js';
+import { acoesConta } from '../conta-acoes.js';
+
+const NOME_MIN = 2;
+const NOME_MAX = 60;
+const BIO_MAX = 160;
+const SENHA_MIN = 8;
+const SENHA_MAX = 128;
+
+const iniciaisDe = (nome) => {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toUpperCase() || '?';
+};
+
+// Modo exemplo: o que o backend faria, só na memória da página.
+let outrosSimulados = 2;
+const simulado = {
+  salvarPerfil: async ({ nome, bio }) => Object.assign(EU, { nome, bio, iniciais: iniciaisDe(nome) }),
+  trocarSenha: async () => {
+    const encerradas = outrosSimulados;
+    outrosSimulados = 0;
+    return { encerradas };
+  },
+  aparelhos: async () => ({ outras: outrosSimulados }),
+  sairDosOutros: async () => {
+    const encerradas = outrosSimulados;
+    outrosSimulados = 0;
+    return { encerradas };
+  },
+};
+const acoes = () => (API ? servidor : simulado);
+
+const aparelhos = (n) => plural(n, 'aparelho', 'aparelhos');
+
+// Chamada que mostra "enviando" no botão e devolve o erro do servidor (com a mensagem em português) sem derrubar a tela.
+function useAcao() {
+  const [enviando, setEnviando] = useState(false);
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+    };
+  }, []);
+  const executar = useCallback(async (fazer) => {
+    setEnviando(true);
+    try {
+      return { ok: true, valor: await fazer() };
+    } catch (erro) {
+      return { ok: false, erro };
+    } finally {
+      if (vivo.current) setEnviando(false);
+    }
+  }, []);
+  return { enviando, executar };
+}
+
+function CartaoPerfil() {
+  const [nome, setNome] = useState(EU.nome || '');
+  const [bio, setBio] = useState(EU.bio || '');
+  const [erros, setErros] = useState({});
+  const [resultado, setResultado] = useState(null); // { tipo: 'ok' | 'erro', texto }
+  const { enviando, executar } = useAcao();
+
+  const salvar = async (e) => {
+    e.preventDefault();
+    const nomeLimpo = nome.trim();
+    const bioLimpa = bio.trim().replace(/\s+/g, ' ');
+    const novos = {};
+    if (!nomeLimpo) novos.nome = 'Informe seu nome.';
+    else if (nomeLimpo.length < NOME_MIN || nomeLimpo.length > NOME_MAX) novos.nome = `O nome deve ter de ${NOME_MIN} a ${NOME_MAX} caracteres.`;
+    if (bioLimpa.length > BIO_MAX) novos.bio = `A bio pode ter até ${BIO_MAX} caracteres.`;
+    setErros(novos);
+    setResultado(null);
+    if (Object.keys(novos).length) {
+      document.getElementById(novos.nome ? 'conta-nome' : 'conta-bio')?.focus();
+      return;
+    }
+    const r = await executar(() => acoes().salvarPerfil({ nome: nomeLimpo, bio: bioLimpa }));
+    if (r.ok) {
+      setNome(nomeLimpo);
+      setBio(bioLimpa);
+      setResultado({ tipo: 'ok', texto: 'Perfil salvo. Seu nome e sua bio já aparecem assim para a comunidade.' });
+      return;
+    }
+    const { campo, message } = r.erro;
+    if (campo === 'nome' || campo === 'bio') {
+      setErros({ [campo]: message });
+      document.getElementById(`conta-${campo}`)?.focus();
+    } else setResultado({ tipo: 'erro', texto: message });
+  };
+
+  return (
+    <section className="card" aria-labelledby="conta-perfil">
+      <form className="pilha pilha--g" onSubmit={salvar} noValidate>
+        <div className="pilha pilha--p">
+          <h2 className="rotulo" id="conta-perfil">
+            Perfil
+          </h2>
+          <p className="legenda">O @usuário não muda. O e-mail tem o próprio cartão, logo abaixo.</p>
+        </div>
+        <div className="linha">
+          <Avatar pessoa={{ ...EU, nome, iniciais: iniciaisDe(nome || EU.nome || '?'), eu: true }} tamanho="g" />
+          <span className="pilha pilha--junta cresce">
+            <span className="pessoa__nome nome-pessoa">{EU.nome}</span>
+            <span className="legenda">@{EU.usuario}</span>
+          </span>
+        </div>
+        <Campo
+          id="conta-nome"
+          rotulo="Nome"
+          icone="perfil"
+          autoComplete="name"
+          maxLength={NOME_MAX}
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          erro={erros.nome}
+          required
+        />
+        <Campo
+          id="conta-bio"
+          rotulo="Bio"
+          multilinha
+          rows={3}
+          maxLength={BIO_MAX}
+          contador={`${bio.length}/${BIO_MAX}`}
+          ajuda="Uma frase sobre você. Aparece no seu perfil."
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          erro={erros.bio}
+        />
+        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+        <div className="linha">
+          <Botao tipo="primario" type="submit" carregando={enviando}>
+            {enviando ? 'Salvando' : 'Salvar perfil'}
+          </Botao>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Mudar o e-mail: pede a senha atual; o e-mail só muda depois que a pessoa abre o link enviado ao e-mail novo.
+function CartaoEmail() {
+  const [emailNovo, setEmailNovo] = useState('');
+  const [senha, setSenha] = useState('');
+  const [ver, setVer] = useState(false);
+  const [erros, setErros] = useState({});
+  const [resultado, setResultado] = useState(null);
+  const [pendente, setPendente] = useState(EU.emailPendente || null);
+  const { enviando, executar } = useAcao();
+  const trava = useRef(false);
+  const ids = { emailNovo: 'conta-email-novo', senhaAtual: 'conta-email-senha' };
+
+  const trocar = async (e) => {
+    e.preventDefault();
+    if (trava.current) return;
+    const limpo = emailNovo.trim();
+    const novos = {};
+    if (!EMAIL_OK.test(limpo)) novos.emailNovo = 'Digite um e-mail válido, como voce@exemplo.com.';
+    else if (EU.email && limpo.toLowerCase() === EU.email.toLowerCase()) novos.emailNovo = 'Este já é o seu e-mail.';
+    if (!senha) novos.senhaAtual = 'Digite sua senha atual.';
+    setErros(novos);
+    setResultado(null);
+    const primeiro = ['emailNovo', 'senhaAtual'].find((c) => novos[c]);
+    if (primeiro) {
+      document.getElementById(ids[primeiro])?.focus();
+      return;
+    }
+    trava.current = true;
+    const r = await executar(() => acoesConta().mudarEmail({ senhaAtual: senha, emailNovo: limpo }));
+    trava.current = false;
+    if (r.ok) {
+      setSenha('');
+      setEmailNovo('');
+      setPendente(r.valor.emailNovo);
+      setResultado({ tipo: 'ok', texto: `Enviamos um link para ${r.valor.emailNovo}. Seu e-mail só muda depois que você abrir o link.` });
+      return;
+    }
+    const { campo, message, status } = r.erro;
+    if (campo && ids[campo]) {
+      setErros({ [campo]: message });
+      document.getElementById(ids[campo])?.focus();
+    } else if (campo === 'email') {
+      setErros({ emailNovo: message });
+      document.getElementById(ids.emailNovo)?.focus();
+    } else setResultado({ tipo: status === 429 ? 'aviso' : 'erro', texto: message });
+  };
+
+  return (
+    <section className="card" aria-labelledby="conta-email">
+      <form className="pilha pilha--g" onSubmit={trocar} noValidate>
+        <div className="pilha pilha--p">
+          <h2 className="rotulo" id="conta-email">
+            E-mail
+          </h2>
+          <p className="legenda">
+            Você entra com <strong className="nome-pessoa">{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao e-mail novo.
+          </p>
+        </div>
+        {pendente && !resultado && <Alerta tipo="info">Falta confirmar {pendente}. Abra o link que enviamos para esse e-mail; até lá, vale o atual.</Alerta>}
+        <Campo
+          id={ids.emailNovo}
+          rotulo="E-mail novo"
+          icone="email"
+          type="email"
+          autoComplete="email"
+          placeholder="voce@exemplo.com"
+          value={emailNovo}
+          onChange={(e) => setEmailNovo(e.target.value)}
+          erro={erros.emailNovo}
+          required
+        />
+        <Campo
+          id={ids.senhaAtual}
+          rotulo="Sua senha"
+          icone="cadeado"
+          type={ver ? 'text' : 'password'}
+          autoComplete="current-password"
+          ajuda="Pedimos a senha para ninguém trocar o seu e-mail por você."
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+          erro={erros.senhaAtual}
+          required
+          acao={
+            <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+              {ver ? 'Ocultar' : 'Mostrar'}
+            </button>
+          }
+        />
+        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+        <div className="linha">
+          <Botao tipo="primario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
+            {enviando ? 'Enviando' : 'Enviar link ao e-mail novo'}
+          </Botao>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function CartaoSenha({ aoTrocar }) {
+  const [atual, setAtual] = useState('');
+  const [nova, setNova] = useState('');
+  const [repetir, setRepetir] = useState('');
+  const [ver, setVer] = useState(false);
+  const [erros, setErros] = useState({});
+  const [resultado, setResultado] = useState(null);
+  const { enviando, executar } = useAcao();
+  const ids = { senhaAtual: 'conta-senha-atual', senhaNova: 'conta-senha-nova', repetir: 'conta-senha-repetir' };
+
+  const trocar = async (e) => {
+    e.preventDefault();
+    const novos = {};
+    if (!atual) novos.senhaAtual = 'Digite sua senha atual.';
+    if (!nova) novos.senhaNova = 'Crie uma senha nova.';
+    else if (nova.length < SENHA_MIN) novos.senhaNova = `A senha nova precisa ter pelo menos ${SENHA_MIN} caracteres.`;
+    else if (nova.length > SENHA_MAX) novos.senhaNova = `A senha pode ter no máximo ${SENHA_MAX} caracteres.`;
+    else if (nova === atual) novos.senhaNova = 'A senha nova precisa ser diferente da atual.';
+    if (nova && !novos.senhaNova && repetir !== nova) novos.repetir = 'As duas senhas novas precisam ser iguais.';
+    setErros(novos);
+    setResultado(null);
+    const primeiro = ['senhaAtual', 'senhaNova', 'repetir'].find((c) => novos[c]);
+    if (primeiro) {
+      document.getElementById(ids[primeiro])?.focus();
+      return;
+    }
+    const r = await executar(() => acoes().trocarSenha({ senhaAtual: atual, senhaNova: nova }));
+    if (r.ok) {
+      setAtual('');
+      setNova('');
+      setRepetir('');
+      const { encerradas } = r.valor;
+      setResultado({
+        tipo: 'ok',
+        texto: encerradas > 0 ? `Senha trocada. ${aparelhos(encerradas)} ${encerradas === 1 ? 'foi desconectado' : 'foram desconectados'}.` : 'Senha trocada.',
+      });
+      aoTrocar();
+      return;
+    }
+    const { campo, message, status } = r.erro;
+    if (campo && ids[campo]) {
+      setErros({ [campo]: message });
+      document.getElementById(ids[campo])?.focus();
+    } else if (status === 429) {
+      // o bloqueio (15 min) vale só para trocar a senha: a pessoa continua conectada
+      setResultado({ tipo: 'aviso', texto: `${message} Sua sessão continua ativa: só a troca de senha fica bloqueada por esse tempo.` });
+    } else setResultado({ tipo: 'erro', texto: message });
+  };
+
+  const alternar = (
+    <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+      {ver ? 'Ocultar' : 'Mostrar'}
+    </button>
+  );
+  const tipo = ver ? 'text' : 'password';
+
+  return (
+    <section className="card" aria-labelledby="conta-senha">
+      <form className="pilha pilha--g" onSubmit={trocar} noValidate>
+        <div className="pilha pilha--p">
+          <h2 className="rotulo" id="conta-senha">
+            Senha
+          </h2>
+          <p className="legenda">Ao trocar, os outros aparelhos saem da conta. Este continua conectado.</p>
+        </div>
+        <Campo
+          id={ids.senhaAtual}
+          rotulo="Senha atual"
+          icone="cadeado"
+          type={tipo}
+          autoComplete="current-password"
+          value={atual}
+          onChange={(e) => setAtual(e.target.value)}
+          erro={erros.senhaAtual}
+          required
+          acao={alternar}
+        />
+        <Campo
+          id={ids.senhaNova}
+          rotulo="Senha nova"
+          icone="cadeado"
+          type={tipo}
+          autoComplete="new-password"
+          ajuda={`Pelo menos ${SENHA_MIN} caracteres.`}
+          value={nova}
+          onChange={(e) => setNova(e.target.value)}
+          erro={erros.senhaNova}
+          required
+        />
+        <Campo
+          id={ids.repetir}
+          rotulo="Repita a senha nova"
+          icone="cadeado"
+          type={tipo}
+          autoComplete="new-password"
+          value={repetir}
+          onChange={(e) => setRepetir(e.target.value)}
+          erro={erros.repetir}
+          required
+        />
+        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+        <div className="linha">
+          <Botao tipo="primario" type="submit" carregando={enviando}>
+            {enviando ? 'Trocando' : 'Trocar senha'}
+          </Botao>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function CartaoAparelhos({ versao }) {
+  const [fase, setFase] = useState('carregando'); // carregando | pronto | erro
+  const [outras, setOutras] = useState(0);
+  const [resultado, setResultado] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
+  const { enviando, executar } = useAcao();
+
+  useEffect(() => {
+    let vivo = true;
+    setFase('carregando');
+    acoes()
+      .aparelhos()
+      .then(
+        (r) => {
+          if (!vivo) return;
+          setOutras(r.outras);
+          setFase('pronto');
+        },
+        () => vivo && setFase('erro'),
+      );
+    return () => {
+      vivo = false;
+    };
+  }, [tentativa, versao]);
+
+  const sair = async () => {
+    setResultado(null);
+    const r = await executar(() => acoes().sairDosOutros());
+    if (r.ok) {
+      setOutras(0);
+      const n = r.valor.encerradas;
+      setResultado({ tipo: 'ok', texto: n > 0 ? `${aparelhos(n)} ${n === 1 ? 'foi desconectado' : 'foram desconectados'}.` : 'Não havia outros aparelhos conectados.' });
+    } else setResultado({ tipo: 'erro', texto: r.erro.message });
+  };
+
+  return (
+    <section className="card pilha pilha--g" aria-labelledby="conta-aparelhos">
+      <div className="pilha pilha--p">
+        <h2 className="rotulo" id="conta-aparelhos">
+          Aparelhos conectados
+        </h2>
+        <p className="legenda">Se você entrou em um computador ou celular que não é seu, saia dele por aqui.</p>
+      </div>
+      {fase === 'carregando' && <Carregando texto="Buscando os aparelhos" blocos={1} solto />}
+      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
+      {fase === 'pronto' && (
+        <>
+          <p className="subtitulo" aria-live="polite">
+            {outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste` : 'Só este aparelho está conectado.'}
+          </p>
+          {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+          <div className="linha">
+            <Botao tipo="secundario" onClick={sair} disabled={outras === 0 || enviando} carregando={enviando}>
+              {enviando ? 'Saindo' : 'Sair dos outros aparelhos'}
+            </Botao>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function Conta() {
+  // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
+  const [versao, setVersao] = useState(0);
+  return (
+    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />} estreita>
+      <div className="pilha pilha--g">
+        <CartaoPerfil />
+        <CartaoEmail />
+        <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
+        <CartaoAparelhos versao={versao} />
+      </div>
+    </PaginaConteudo>
+  );
+}

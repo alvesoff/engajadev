@@ -140,7 +140,7 @@ export function validarSenhaNova(senha, campo) {
  * @param {object} ctx { db, agora }
  * @param {object} limites { porEmail, porIp, janelaMs }
  */
-export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5 } = {}) {
+export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20 } = {}) {
   const r = Router();
   /** O e-mail novo que espera confirmação (o pedido mais novo ainda válido), ou null. */
   const emailPendente = async (id) =>
@@ -347,6 +347,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   // ---- trocar o e-mail ----
   // Quantos links de troca de e-mail cada conta pode pedir por hora (ninguém usa o site para lotar a caixa de outra pessoa).
   const trocasDeEmail = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
+  // Tentativas de confirmar por rede (o token não se adivinha, mas cada tentativa abre uma transação no banco).
+  const confirmacoesPorIp = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
 
   /**
    * Pedir a troca do e-mail: pede a senha atual e manda um link para o e-mail novo.
@@ -411,6 +413,14 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
   /** Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho). */
   r.post('/confirmar-email', async (req, res) => {
+    const vaga = confirmacoesPorIp.reservar(req.ip, confirmacoesPorIpHora);
+    if (vaga.esperaSegundos) {
+      res.setHeader('Retry-After', String(vaga.esperaSegundos));
+      const minutos = Math.ceil(vaga.esperaSegundos / 60);
+      throw erro(429, `Muitos pedidos a partir desta rede. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
+        esperarSegundos: vaga.esperaSegundos,
+      });
+    }
     const token = typeof req.body?.token === 'string' ? req.body.token : '';
     if (!token || token.length > 200) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
     const agora = ctx.agora();

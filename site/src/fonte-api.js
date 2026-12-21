@@ -27,7 +27,7 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha'];
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
 
 // ---------- Formatos ----------
 
@@ -326,6 +326,36 @@ Object.assign(servidor, {
   async conta() {
     return carregarCarteira();
   },
+  // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
+  async salvarPerfil({ nome, bio }) {
+    const eu = await api('/auth/perfil', { metodo: 'PUT', corpo: { nome, bio } });
+    aplicarEu(eu);
+    return eu;
+  },
+  async trocarSenha({ senhaAtual, senhaNova }) {
+    const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
+    return { encerradas: r?.outrasSessoesEncerradas || 0 };
+  },
+  // Trocar o e-mail (backend/src/rotas/auth.js): pede o link ao e-mail novo e o confirma pelo link. Telas: Conta.jsx e ConfirmarEmail.jsx.
+  async mudarEmail({ senhaAtual, emailNovo }) {
+    const r = await api('/auth/mudar-email', { metodo: 'POST', corpo: { senhaAtual, emailNovo } });
+    EU.emailPendente = r?.emailNovo || emailNovo;
+    return { emailNovo: EU.emailPendente };
+  },
+  async confirmarEmail({ token }) {
+    const r = await api('/auth/confirmar-email', { metodo: 'POST', corpo: { token } });
+    if (r?.email) EU.email = r.email;
+    EU.emailPendente = null;
+    return { email: r?.email || '' };
+  },
+  async aparelhos() {
+    const r = await api('/auth/sessoes');
+    return { outras: r?.outras || 0 };
+  },
+  async sairDosOutros() {
+    const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
+    return { encerradas: r?.encerradas || 0 };
+  },
   carregarCarteira,
   carregarPlacar,
   carregarFeed,
@@ -390,6 +420,8 @@ function aplicarEu(eu) {
     nome: eu.nome,
     iniciais: iniciais(eu.nome),
     bio: eu.bio || '',
+    email: eu.email || '',
+    emailPendente: eu.emailPendente || null,
     desde: desdeDe(eu.criadoEm),
     admin: !!eu.admin,
   });

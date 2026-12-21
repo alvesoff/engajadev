@@ -19,6 +19,8 @@ const TELAS = {
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
+  Conta: () => import('./paginas/Conta.jsx'),
+  ConfirmarEmail: () => import('./paginas/ConfirmarEmail.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
@@ -26,6 +28,8 @@ const TELAS = {
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
+const Conta = lazy(TELAS.Conta);
+const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
 const RecuperarSenha = lazy(TELAS.RecuperarSenha);
@@ -36,12 +40,14 @@ if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 const TITULOS = {
   '/entrar': 'Entrar',
   '/cadastro': 'Criar conta',
+  '/confirmar-email': 'Confirmar e-mail',
   '/feed': 'Feed',
   '/postar': 'Postar link',
   '/placar': 'Placar',
   '/notificacoes': 'Notificações',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
+  '/conta': 'Minha conta',
   '/padrao': 'Padrão visual',
   '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade',
@@ -117,6 +123,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/entrar" replace />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/confirmar-email" element={<ConfirmarEmail />} />
         <Route path="/termos" element={<Legal />} />
         <Route path="/privacidade" element={<Legal />} />
         <Route path="/esqueci-senha" element={<RecuperarSenha />} />
@@ -132,6 +139,7 @@ export default function App() {
         <Route path="/rankings" element={<Navigate to="/placar" replace />} />
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
+          <Route path="/conta" element={<Conta />} />
           <Route path="/padrao" element={<Padrao />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
           <Route path="*" element={<NaoEncontrada />} />
