@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { CENARIOS, clicar } from './cenarios.mjs';
 
 const require = createRequire(import.meta.url);
@@ -21,7 +22,7 @@ const args = process.argv.slice(2);
 const iRel = args.indexOf('--relatorio');
 const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-acessibilidade.md');
 const LARGURAS = [390, 1280];
-const PORTA = 5421;
+const PORTA = Number(process.env.PORTA_AUDITORIA) || 5421; // PORTA_AUDITORIA: outra porta, se a padrão estiver ocupada
 const PARADAS_TAB = 60;
 
 // Roda dentro da página: contraste de ícone e de botão desativado.
@@ -146,7 +147,11 @@ function movimento() {
   return achados;
 }
 
-const servidor = await preview({ preview: { port: PORTA, strictPort: true }, logLevel: 'silent' });
+// As telas são abertas com os mesmos cabeçalhos de segurança que a Vercel manda (site/vercel.json, incluindo a CSP):
+// se uma tela precisar de algo que a política proíbe (script ou estilo inline, imagem ou fonte de fora), o console acusa e a auditoria falha.
+const vercel = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'vercel.json'), 'utf8'));
+const cabecalhosDoSite = Object.fromEntries(vercel.headers.find((h) => h.source.startsWith('/((?!api/)')).headers.map((h) => [h.key, h.value]));
+const servidor = await preview({ preview: { port: PORTA, strictPort: true, headers: cabecalhosDoSite }, logLevel: 'silent' });
 const BASE = `http://localhost:${PORTA}`;
 const navegador = await chromium.launch({ channel: 'msedge', headless: true });
 const linhas = [];
@@ -164,12 +169,15 @@ async function rodarLargura(largura) {
   const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque, reducedMotion: 'reduce' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => erros.push(`${largura}px: ${e.message}`));
+  p.on('console', (m) => {
+    if (/Content Security Policy|Refused to/i.test(m.text())) erros.push(`${largura}px CSP: ${m.text().slice(0, 160)}`);
+  });
   for (const [nome, rota, acao, minimo] of CENARIOS) {
     if (minimo && largura < minimo) continue;
     const base = { cenario: nome, rota, largura };
     try {
       await abrir(p, rota, acao);
-      await p.addScriptTag({ content: AXE });
+      await p.evaluate(AXE); // evaluate (e não script na página): a CSP não aceita script inline
       const r = await p.evaluate(async () => {
         const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
         return res.violations.map((v) => ({ id: v.id, ajuda: v.help, alvos: v.nodes.map((n) => `${n.target.join(' ')}${n.any[0]?.data?.contrastRatio ? ` (${n.any[0].data.contrastRatio}:1)` : ''}`) }));
@@ -181,7 +189,11 @@ async function rodarLargura(largura) {
       {
         await abrir(p, rota, acao);
         // sem transição: mede o estado final do foco, não o meio da troca de sombra
-        await p.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+        await p.evaluate(() => {
+          const folha = new CSSStyleSheet(); // folha construída: a CSP não aceita <style> inline
+          folha.replaceSync('*, *::before, *::after { transition: none !important; }');
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, folha];
+        });
         if (!acao) await p.locator('body').click({ position: { x: 1, y: 1 } }).catch(() => {});
         const vistas = new Set();
         for (let i = 0; i < PARADAS_TAB; i++) {

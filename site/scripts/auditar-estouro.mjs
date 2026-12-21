@@ -19,7 +19,7 @@ const args = process.argv.slice(2);
 const iRel = args.indexOf('--relatorio');
 const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-estouro.md');
 const LARGURAS = [320, 360, 390, 768, 1024, 1080, 1280, 1440];
-const PORTA = 5420;
+const PORTA = Number(process.env.PORTA_AUDITORIA) || 5420; // PORTA_AUDITORIA: outra porta, se a padrão estiver ocupada
 
 
 // Roda dentro da página: devolve a lista de estouros.
