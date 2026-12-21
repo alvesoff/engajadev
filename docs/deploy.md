@@ -17,7 +17,7 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
 1. Na Render: **New > Blueprint**, escolha o repositório `alvesoff/engajadev` e a branch que vai para produção. A Render lê o [`render.yaml`](../render.yaml) e cria:
    - `engajadev-banco`: o Postgres;
    - `engajadev-api`: a API, já com `DATABASE_URL` apontando para o banco.
-2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha.
+2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
 3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true}`.
 4. Em `engajadev-api` > **Environment**, copie o valor de `PROXY_SEGREDO`: ele vai para a Vercel no passo seguinte.
 
@@ -28,6 +28,8 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
    - `ENGAJADEV_API_URL` com o endereço da API na Render (ex.: `https://engajadev-api.onrender.com`), sem barra no fim;
    - `ENGAJADEV_PROXY_SEGREDO` com o valor de `PROXY_SEGREDO` copiado da Render.
 3. Deploy. Confira: `https://<endereço-do-site>/api/regras` responde as regras (a Vercel repassou com o segredo). O mesmo caminho direto na Render responde 403.
+
+Depois que a Vercel der o endereço do site, volte à Render (`engajadev-api` > **Environment**) e preencha `SITE_URL` com ele: é o endereço dos links dos e-mails.
 
 Se um dia trocar o `PROXY_SEGREDO` na Render, troque também na Vercel e faça um novo deploy do site.
 
@@ -47,12 +49,16 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
 | `ADMIN_EMAILS` | e-mails de quem administra | você, no painel da Render |
+| `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
+| `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
+| `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
+| `EMAIL_TRANSPORTE` | vazia (`resend`) | opcional (`console` escreve os e-mails no log) |
 | `PORT` | definida pela Render | a Render |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
 
-A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta.
+A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta. Sem `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL` ela sobe, avisa no log, e os e-mails (senha nova e confirmação de e-mail novo) não chegam.
 
 ### Site (Vercel)
 
@@ -60,6 +66,12 @@ A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO
 | --- | --- | --- |
 | `ENGAJADEV_API_URL` | `https://engajadev-api.onrender.com` (o endereço que a Render der) | Para onde `/api/*` é repassado |
 | `ENGAJADEV_PROXY_SEGREDO` | o mesmo valor de `PROXY_SEGREDO` da Render (segredo) | Prova para a API que o pedido veio do site |
+
+## E-mail (Resend)
+
+1. Crie a conta em resend.com e verifique o domínio do remetente (registros DNS que o Resend mostra).
+2. Crie uma chave de API (só envio) e cole em `RESEND_API_KEY` no painel da Render. Nunca no git.
+3. Preencha `EMAIL_REMETENTE` com um endereço desse domínio.
 
 ## Planos e custos
 
@@ -74,4 +86,4 @@ A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO
 
 ## Depois de publicar
 
-Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
+Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.

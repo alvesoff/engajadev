@@ -114,7 +114,7 @@ export default function Entrar() {
               </button>
             }
           />
-          <Link to="/entrar" className="btn btn--texto">
+          <Link to="/esqueci-senha" className="btn btn--texto">
             Esqueci a senha
           </Link>
         </div>

@@ -1,6 +1,7 @@
 import { abrirBanco } from '../src/db.js';
 import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
+import { transporteMemoria } from '../src/email.js';
 
 export const MIN = 60_000;
 export const HORA = 60 * MIN;
@@ -21,7 +22,7 @@ export async function bancoDeTeste() {
 export const devolverBanco = (db) => livres.push(db);
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, segredoProxy, trustProxy } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, limitesEmail, segredoProxy, trustProxy } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
@@ -31,7 +32,20 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   const db = await bancoDeTeste();
   // Nos testes o cooldown e o limite de cadastros ficam desligados, a não ser que o teste peça.
   const regrasTeste = { ...regras, limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0, ...regras?.limites } };
-  const app = await criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins, segredoProxy, trustProxy });
+  const email = transporteMemoria();
+  const app = await criarApp({
+    db,
+    agora: () => relogio.agora,
+    limites,
+    regras: regrasTeste,
+    arquivoRegras,
+    admins,
+    email,
+    siteUrl: 'https://engajadev.exemplo/',
+    limitesEmail,
+    segredoProxy,
+    trustProxy,
+  });
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
@@ -76,6 +90,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
       usuario: apelido,
       email: `${apelido}@exemplo.com`,
       senha: 'senha-forte-123',
+      aceitouTermos: true,
       ...extra,
     });
     if (r.status !== 201) throw new Error(`cadastro de ${apelido} falhou: ${r.texto}`);
@@ -100,9 +115,17 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     return out;
   }
 
+  /** Espera os e-mails mandados depois da resposta (o envio sai logo depois dela). */
+  async function emails() {
+    await new Promise((ok) => setTimeout(ok, 50));
+    return email.enviados;
+  }
+
   return {
     db,
     base,
+    emails,
+    transporteEmail: email,
     relogio,
     cliente,
     pessoa,
@@ -115,4 +138,4 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   };
 }
 
-export const ANA = { nome: 'Ana Souza', usuario: 'ana_dev', email: 'ana@exemplo.com', senha: 'senha-forte-123' };
+export const ANA = { nome: 'Ana Souza', usuario: 'ana_dev', email: 'ana@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true };

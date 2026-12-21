@@ -54,7 +54,7 @@ describe('driver pg contra um Postgres pela rede', () => {
   }
   const pessoa = async (apelido) => {
     const c = cliente();
-    const r = await c('POST', '/api/auth/cadastro', { nome: apelido, usuario: apelido, email: `${apelido}@exemplo.com`, senha: 'senha-forte-123' });
+    const r = await c('POST', '/api/auth/cadastro', { nome: apelido, usuario: apelido, email: `${apelido}@exemplo.com`, senha: 'senha-forte-123', aceitouTermos: true });
     assert.equal(r.status, 201, JSON.stringify(r.body));
     c.id = r.body.id;
     return c;
@@ -65,7 +65,7 @@ describe('driver pg contra um Postgres pela rede', () => {
     const chefe = await pessoa('chefe');
     const ana = await pessoa('ana');
     const bia = await pessoa('bia');
-    assert.equal((await cliente()('POST', '/api/auth/cadastro', { nome: 'Ana 2', usuario: 'ANA', email: 'x@exemplo.com', senha: 'senha-forte-123' })).status, 409);
+    assert.equal((await cliente()('POST', '/api/auth/cadastro', { nome: 'Ana 2', usuario: 'ANA', email: 'x@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true })).status, 409);
 
     const post = await bia('POST', '/api/posts', { url: 'https://dev.to/bia/um-post', titulo: 'Um post da Bia' });
     assert.equal(post.status, 201);

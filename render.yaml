@@ -44,3 +44,11 @@ services:
         generateValue: true
       - key: ADMIN_EMAILS
         sync: false
+      # Endereço do site na Vercel, para os links dos e-mails (ex.: https://engajadev.vercel.app)
+      - key: SITE_URL
+        sync: false
+      # E-mail pelo Resend: a chave é segredo, fica só no painel da Render
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_REMETENTE
+        sync: false
