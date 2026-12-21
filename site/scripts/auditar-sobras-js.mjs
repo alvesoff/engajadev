@@ -88,7 +88,9 @@ const app = texto['App.jsx'];
 const rotas = [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<(\w+)/g)].map((m) => ({ padrao: m[1], tela: m[2] }));
 const arquivoDaTela = (tela) => {
   const m = app.match(new RegExp(`(?:import\\s+${tela}\\s+from|const\\s+${tela}\\s*=\\s*lazy\\([^)]*import\\()\\s*['"]([^'"]+)['"]`));
-  return m ? rel(path.resolve(raiz, m[1])) : null;
+  // telas lazy declaradas no mapa TELAS do App (Nome: () => import('./paginas/Nome.jsx'))
+  const mapa = m || app.match(new RegExp(`\\b${tela}:\\s*\\(\\)\\s*=>\\s*import\\(\\s*['"]([^'"]+)['"]`));
+  return mapa ? rel(path.resolve(raiz, mapa[1])) : null;
 };
 const casa = (padrao, caminho) => {
   if (padrao === '*') return {};
