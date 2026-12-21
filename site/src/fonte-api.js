@@ -27,7 +27,7 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/confirmar-email'];
 
 // ---------- Formatos ----------
 
@@ -328,6 +328,18 @@ Object.assign(servidor, {
     const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
     return { encerradas: r?.outrasSessoesEncerradas || 0 };
   },
+  // Trocar o e-mail (backend/src/rotas/auth.js): pede o link ao e-mail novo e o confirma pelo link. Telas: Conta.jsx e ConfirmarEmail.jsx.
+  async mudarEmail({ senhaAtual, emailNovo }) {
+    const r = await api('/auth/mudar-email', { metodo: 'POST', corpo: { senhaAtual, emailNovo } });
+    EU.emailPendente = r?.emailNovo || emailNovo;
+    return { emailNovo: EU.emailPendente };
+  },
+  async confirmarEmail({ token }) {
+    const r = await api('/auth/confirmar-email', { metodo: 'POST', corpo: { token } });
+    if (r?.email) EU.email = r.email;
+    EU.emailPendente = null;
+    return { email: r?.email || '' };
+  },
   async aparelhos() {
     const r = await api('/auth/sessoes');
     return { outras: r?.outras || 0 };
@@ -400,6 +412,8 @@ function aplicarEu(eu) {
     nome: eu.nome,
     iniciais: iniciais(eu.nome),
     bio: eu.bio || '',
+    email: eu.email || '',
+    emailPendente: eu.emailPendente || null,
     desde: desdeDe(eu.criadoEm),
     admin: !!eu.admin,
   });

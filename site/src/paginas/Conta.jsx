@@ -5,6 +5,7 @@ import { Alerta, Avatar, Botao, Campo, Carregando, Erro } from '../componentes/u
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { EU, plural } from '../dados.js';
 import { API, servidor } from '../fonte.js';
+import { acoesConta } from '../conta-acoes.js';
 
 const NOME_MIN = 2;
 const NOME_MAX = 60;
@@ -102,7 +103,7 @@ function CartaoPerfil() {
           <h2 className="rotulo" id="conta-perfil">
             Perfil
           </h2>
-          <p className="legenda">O @usuário e o e-mail não mudam aqui.</p>
+          <p className="legenda">O @usuário não muda. O e-mail tem o próprio cartão, logo abaixo.</p>
         </div>
         <div className="linha">
           <Avatar pessoa={{ ...EU, nome, iniciais: iniciaisDe(nome || EU.nome || '?'), eu: true }} tamanho="g" />
@@ -138,6 +139,107 @@ function CartaoPerfil() {
         <div className="linha">
           <Botao tipo="primario" type="submit" carregando={enviando}>
             {enviando ? 'Salvando' : 'Salvar perfil'}
+          </Botao>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Mudar o e-mail: pede a senha atual; o e-mail só muda depois que a pessoa abre o link enviado ao e-mail novo.
+function CartaoEmail() {
+  const [emailNovo, setEmailNovo] = useState('');
+  const [senha, setSenha] = useState('');
+  const [ver, setVer] = useState(false);
+  const [erros, setErros] = useState({});
+  const [resultado, setResultado] = useState(null);
+  const [pendente, setPendente] = useState(EU.emailPendente || null);
+  const { enviando, executar } = useAcao();
+  const trava = useRef(false);
+  const ids = { emailNovo: 'conta-email-novo', senhaAtual: 'conta-email-senha' };
+
+  const trocar = async (e) => {
+    e.preventDefault();
+    if (trava.current) return;
+    const limpo = emailNovo.trim();
+    const novos = {};
+    if (!EMAIL_OK.test(limpo)) novos.emailNovo = 'Digite um e-mail válido, como voce@exemplo.com.';
+    else if (EU.email && limpo.toLowerCase() === EU.email.toLowerCase()) novos.emailNovo = 'Este já é o seu e-mail.';
+    if (!senha) novos.senhaAtual = 'Digite sua senha atual.';
+    setErros(novos);
+    setResultado(null);
+    const primeiro = ['emailNovo', 'senhaAtual'].find((c) => novos[c]);
+    if (primeiro) {
+      document.getElementById(ids[primeiro])?.focus();
+      return;
+    }
+    trava.current = true;
+    const r = await executar(() => acoesConta().mudarEmail({ senhaAtual: senha, emailNovo: limpo }));
+    trava.current = false;
+    if (r.ok) {
+      setSenha('');
+      setEmailNovo('');
+      setPendente(r.valor.emailNovo);
+      setResultado({ tipo: 'ok', texto: `Enviamos um link para ${r.valor.emailNovo}. Seu e-mail só muda depois que você abrir o link.` });
+      return;
+    }
+    const { campo, message, status } = r.erro;
+    if (campo && ids[campo]) {
+      setErros({ [campo]: message });
+      document.getElementById(ids[campo])?.focus();
+    } else if (campo === 'email') {
+      setErros({ emailNovo: message });
+      document.getElementById(ids.emailNovo)?.focus();
+    } else setResultado({ tipo: status === 429 ? 'aviso' : 'erro', texto: message });
+  };
+
+  return (
+    <section className="card" aria-labelledby="conta-email">
+      <form className="pilha pilha--g" onSubmit={trocar} noValidate>
+        <div className="pilha pilha--p">
+          <h2 className="rotulo" id="conta-email">
+            E-mail
+          </h2>
+          <p className="legenda">
+            Você entra com <strong className="nome-pessoa">{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao e-mail novo.
+          </p>
+        </div>
+        {pendente && !resultado && <Alerta tipo="info">Falta confirmar {pendente}. Abra o link que enviamos para esse e-mail; até lá, vale o atual.</Alerta>}
+        <Campo
+          id={ids.emailNovo}
+          rotulo="E-mail novo"
+          icone="email"
+          type="email"
+          autoComplete="email"
+          placeholder="voce@exemplo.com"
+          value={emailNovo}
+          onChange={(e) => setEmailNovo(e.target.value)}
+          erro={erros.emailNovo}
+          required
+        />
+        <Campo
+          id={ids.senhaAtual}
+          rotulo="Sua senha"
+          icone="cadeado"
+          type={ver ? 'text' : 'password'}
+          autoComplete="current-password"
+          ajuda="Pedimos a senha para ninguém trocar o seu e-mail por você."
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+          erro={erros.senhaAtual}
+          required
+          acao={
+            <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+              {ver ? 'Ocultar' : 'Mostrar'}
+            </button>
+          }
+        />
+        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+        <div className="linha">
+          <Botao tipo="primario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
+            {enviando ? 'Enviando' : 'Enviar link ao e-mail novo'}
           </Botao>
         </div>
       </form>
@@ -322,9 +424,10 @@ export default function Conta() {
   // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
   const [versao, setVersao] = useState(0);
   return (
-    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, sua senha e onde você está conectado." voltar={<Voltar />} estreita>
+    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />} estreita>
       <div className="pilha pilha--g">
         <CartaoPerfil />
+        <CartaoEmail />
         <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
         <CartaoAparelhos versao={versao} />
       </div>

@@ -4,6 +4,7 @@
 export const EU = {
   usuario: 'anasouza',
   nome: 'Ana Souza',
+  email: 'ana.souza@email.com',
   iniciais: 'AS',
   cor: 'voce',
   saldo: 980,
