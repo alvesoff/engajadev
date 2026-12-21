@@ -17,7 +17,7 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
 1. Na Render: **New > Blueprint**, escolha o repositório `alvesoff/engajadev` e a branch que vai para produção. A Render lê o [`render.yaml`](../render.yaml) e cria:
    - `engajadev-banco`: o Postgres;
    - `engajadev-api`: a API, já com `DATABASE_URL` apontando para o banco.
-2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
+2. Deixe `ADMIN_EMAILS` vazio por enquanto: o admin só vale para conta que já existe (veja [Quem administra](#quem-administra-admin_emails)). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
 3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true,"versao":"…"}`, com os 7 primeiros caracteres do commit no ar.
 
    A Render só faz deploy quando o push muda algo dentro de `backend/` (o `rootDir`): um push que só mexe no site não gera deploy da API, e o `versao` continua no commit anterior.
@@ -50,7 +50,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `DATABASE_URL` | endereço interno do Postgres | a Render, pelo `render.yaml` |
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
-| `ADMIN_EMAILS` | e-mails de quem administra | você, no painel da Render |
+| `ADMIN_EMAILS` | e-mails de quem administra, depois de criarem a conta | você, no painel da Render |
 | `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
 | `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
 | `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
@@ -76,6 +76,16 @@ Ao trocar para um domínio próprio, preencha `VITE_SITE_URL` com ele (e `SITE_U
 ### Quem pode aparecer nos buscadores
 
 Só `/entrar`, `/cadastro`, `/termos` e `/privacidade` (e o início). Todas as outras telas (feed, postar, placar, conta, admin etc.) saem da Vercel com o cabeçalho `X-Robots-Tag: noindex, nofollow` (regra em `site/vercel.json`), ou seja, já antes de o JavaScript rodar. O `index.html` segue com `index,follow` porque é o das páginas públicas; ao trocar de tela o app ajusta o `<meta name="robots">`.
+
+## Quem administra (`ADMIN_EMAILS`)
+
+O admin só vale para conta que **já existia** quando o e-mail entrou na lista. Se a lista fosse definida antes da conta, quem cadastrasse aquele e-mail primeiro viraria admin; por isso a API não concede nada a e-mail sem conta. O fluxo é este:
+
+1. Quem vai administrar **cria a conta** no site (cadastro normal).
+2. Na Render, em `engajadev-api` > **Environment**, põe o e-mail em `ADMIN_EMAILS` (vários, separados por vírgula) e faz o **Deploy**. Ao subir, a API grava no banco a concessão de admin para cada conta que tem um e-mail da lista.
+3. **Tirar** um e-mail da lista e fazer o Deploy revoga o admin daquela conta. O admin também some se a conta trocar de e-mail para fora da lista.
+
+Se a API subir com e-mail da lista sem conta, ela escreve **uma linha** no log: `ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy)`, com os e-mails mascarados (`d***@e***.com`). Quem se cadastrar com esse e-mail depois **não** vira admin, nem em deploys seguintes. Se isso aconteceu (conta criada com a lista já posta), tire o e-mail da lista, faça o Deploy, confira que a conta é de quem deve ser e ponha o e-mail de volta com outro Deploy.
 
 ## E-mail (Resend)
 
@@ -149,4 +159,23 @@ O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (
 
 ## Depois de publicar
 
-Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
+### Teste de fumaça (rode depois de cada deploy)
+
+O script [`backend/scripts/fumaca.js`](../backend/scripts/fumaca.js) faz o fluxo real contra o endereço no ar: `/api/saude` (e confere que mostra a versão), cadastro de uma conta de teste, sair e entrar, ler o feed, postar um link, placar, carteira, remover o post e sair. Precisa só do Node 22 (não instala nada).
+
+```sh
+cd backend
+node scripts/fumaca.js https://<endereço-do-site>      # o fluxo completo, pelo site (Vercel)
+```
+
+- Sai com código `0` se todos os passos passaram e `1` se algum falhou (código `2` se faltou a URL). Dá para usar em CI ou logo depois do deploy: `node scripts/fumaca.js https://... && echo no ar`.
+- Para conferir que o **commit certo** subiu, passe os 7 primeiros caracteres: `FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://...`. Lembre que a Render só faz deploy quando muda algo em `backend/`.
+- Direto na Render (sem passar pela Vercel) a API responde 403, menos o `/api/saude`. Para testar o endereço da Render, passe o segredo por variável de ambiente: `FUMACA_PROXY_SEGREDO='<PROXY_SEGREDO>' node scripts/fumaca.js https://engajadev-api.onrender.com`. Pelo site da Vercel isso não é necessário.
+- A API grátis da Render dorme: o primeiro pedido pode levar perto de um minuto. Cada pedido espera até 90 s (`FUMACA_TIMEOUT_MS` muda isso).
+- O relatório mostra só o nome de cada passo, o resultado e o tempo. Nunca imprime senha, cookie, segredo, e-mail ou corpo de resposta.
+- Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim. A API não tem rota para apagar conta, então a conta fica no banco (conta contra o limite de 10 cadastros por rede por hora). Para limpar as contas de teste, no banco: `DELETE FROM usuarios WHERE email LIKE 'fumaca-%@engajadev.invalid'` (sessões, posts e lançamentos dessas contas saem junto, por `ON DELETE CASCADE`). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
+- Se o `PROXY_SEGREDO` tiver sido trocado só de um lado, a fumaça pelo site falha já no cadastro (a saúde é aberta): veja [Site na Vercel](#2-site-na-vercel).
+
+### Conferência manual
+
+O script não cobre o que depende de e-mail ou de administração. Teste à mão no endereço da Vercel: curtir e comentar, prêmios e resgate, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.

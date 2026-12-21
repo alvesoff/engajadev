@@ -29,6 +29,10 @@ const app = await criarApp({
   cacheRankingMs: env.RANKING_CACHE_SEGUNDOS === undefined || env.RANKING_CACHE_SEGUNDOS === '' ? 10_000 : Number(env.RANKING_CACHE_SEGUNDOS) * 1000,
   // A Render põe o commit do deploy nesta variável: o /api/saude mostra os 7 primeiros (dá para conferir de fora qual código está no ar).
   versao: env.RENDER_GIT_COMMIT?.slice(0, 7) || undefined,
+  // Só para os testes no navegador, que fazem centenas de pedidos de um IP só; sem as variáveis valem os limites padrão.
+  limitesApi: env.LIMITE_API_LEITURAS_POR_MIN || env.LIMITE_API_ESCRITAS_POR_MIN
+    ? { leiturasPorMin: Number(env.LIMITE_API_LEITURAS_POR_MIN) || undefined, escritasPorMin: Number(env.LIMITE_API_ESCRITAS_POR_MIN) || undefined }
+    : undefined,
 });
 
 const servidor = app.listen(porta, () => {

@@ -27,6 +27,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
+| `npm run e2e` | Fora do `verificar`: sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
 
 ## Telas
 

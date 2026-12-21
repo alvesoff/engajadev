@@ -15,6 +15,7 @@ describe('driver pg contra um Postgres pela rede', () => {
   let pglite;
   let servidorPg;
   let db;
+  let app;
   let api;
   let base;
   before(async () => {
@@ -24,7 +25,7 @@ describe('driver pg contra um Postgres pela rede', () => {
     const porta = servidorPg.server.address().port;
     process.env.DATABASE_POOL_MAX = '1';
     db = await abrirBanco({ url: `postgres://postgres@127.0.0.1:${porta}/postgres` });
-    const app = await criarApp({ db, admins: ['chefe@exemplo.com'], regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
+    app = await criarApp({ db, admins: ['chefe@exemplo.com'], regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
     api = await new Promise((ok) => {
       const s = app.listen(0, '127.0.0.1', () => ok(s));
     });
@@ -63,6 +64,9 @@ describe('driver pg contra um Postgres pela rede', () => {
   test('o fluxo inteiro funciona: conta, post, curtida, comentário, placar, carteira, prêmio, admin', async () => {
     assert.equal((await cliente()('GET', '/api/saude')).status, 200);
     const chefe = await pessoa('chefe');
+    // A dona criou a conta e depois pôs o e-mail na lista: o Deploy grava a concessão de admin.
+    await db.run('DELETE FROM admin_emails_vistos');
+    await app.locals.ctx.sincronizarAdmins();
     const ana = await pessoa('ana');
     const bia = await pessoa('bia');
     assert.equal((await cliente()('POST', '/api/auth/cadastro', { nome: 'Ana 2', usuario: 'ANA', email: 'x@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true })).status, 409);
