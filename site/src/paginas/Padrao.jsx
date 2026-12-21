@@ -11,6 +11,7 @@ import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componente
 import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
+import { API } from '../fonte.js';
 
 const REGRA_MARCA = 'Uma marca só, a logo aprovada (Batimento duas cores): no cabeçalho do app, no Login e no Cadastro. No fundo claro, linha azul e seta ciano; no azul, linha clara e seta ciano claro.';
 const REGRA_ASSINATURA = 'O batimento da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha.';
@@ -231,7 +232,20 @@ function Secao({ id, titulo, children, apoio }) {
   );
 }
 
+// Os exemplos do guia usam os posts e as pessoas dos dados de exemplo; no modo api esses dados não existem (nada é
+// inventado), então o guia avisa em vez de abrir em branco.
 export default function Padrao() {
+  if (API) {
+    return (
+      <PaginaConteudo voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
+        <Vazio nivel={1} icone="info" titulo="O guia de design usa dados de exemplo" texto="Com o site ligado no servidor não há exemplos para mostrar aqui. Abra o guia na versão de exemplo (npm run dev)." acao={<Botao tipo="primario" para="/feed">Voltar ao feed</Botao>} />
+      </PaginaConteudo>
+    );
+  }
+  return <PadraoCompleto />;
+}
+
+function PadraoCompleto() {
   const { avisar } = useEstado();
   const [chip, setChip] = useState('todas');
   const [seg, setSeg] = useState('a');
