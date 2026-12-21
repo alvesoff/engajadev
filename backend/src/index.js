@@ -1,6 +1,7 @@
 import { abrirBanco } from './db.js';
 import { criarApp } from './app.js';
 import { conferirAmbiente, lista } from './ambiente.js';
+import { transporteDoAmbiente } from './email.js';
 
 const env = process.env;
 conferirAmbiente(env);
@@ -21,6 +22,8 @@ const app = await criarApp({
   arquivoRegras: env.REGRAS_PATH || './config/regras.json',
   admins: lista(env.ADMIN_EMAILS),
   registrar: env.LOG_PEDIDOS !== '0',
+  email: transporteDoAmbiente(env),
+  siteUrl: env.SITE_URL || 'http://localhost:5410',
   segredoProxy: env.PROXY_SEGREDO || undefined,
 });
 

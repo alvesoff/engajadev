@@ -32,7 +32,7 @@ function Documento({ titulo, apoio, secoes, outro }) {
               </section>
             ))}
             <p className="legenda">
-              Atualizado em {ATUALIZADO}. Veja também a <Link to={outro.para}>{outro.nome}</Link>.
+              Atualizado em {ATUALIZADO}. Veja também a <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
             </p>
           </article>
         </PaginaConteudo>

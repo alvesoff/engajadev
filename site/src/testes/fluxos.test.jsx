@@ -425,6 +425,14 @@ describe('Contraste e alvos de toque', () => {
     expect(css).toMatch(/\.caixa-marcar__alvo \{[^}]*width: var\(--toque\); height: var\(--toque\);/);
   });
 
+  it('Termos e Privacidade do rodapé das telas de entrada e o link para o outro documento têm área de toque de 44 px', () => {
+    for (const rota of ['/entrar', '/termos']) {
+      abrir(rota);
+      for (const nome of ['Termos', 'Privacidade', 'Termos de uso', 'Política de privacidade']) for (const l of screen.queryAllByRole('link', { name: nome })) expect(l.classList.contains('link-toque'), nome).toBe(true);
+      cleanup();
+    }
+  });
+
   it('o título do card é a área clicável, com no mínimo 44 px', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
     expect(css).toMatch(/\.card-post__link::after \{[^}]*height: max\(100%, var\(--toque\)\);/);
@@ -1210,10 +1218,10 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   const raiz = path.resolve(__dirname, '../..');
   const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
 
-  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin, Minha conta, 404 e Termos/Privacidade ficam separadas', () => {
+  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin, Minha conta, confirmação de e-mail, 404, Termos/Privacidade e Recuperar senha ficam separadas', () => {
     const app = ler('src/App.jsx');
     for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina']) expect(app).toMatch(new RegExp(`import ${t} from '\\./paginas/${t}\\.jsx';`));
-    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(6);
+    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(8);
   });
 
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {

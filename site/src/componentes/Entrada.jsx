@@ -58,7 +58,7 @@ export default function Entrada({ painel, topoDireita, lateral, children }) {
         <aside className="entrada__lateral">{lateral}</aside>
       </div>
       <footer className="entrada__rodape rotulo rotulo--neutro">
-        Iniciativa independente · comunidade AceleraDev · <Link to="/termos">Termos</Link> · <Link to="/privacidade">Privacidade</Link>
+        Iniciativa independente · comunidade AceleraDev · <Link to="/termos" className="link-toque">Termos</Link> · <Link to="/privacidade" className="link-toque">Privacidade</Link>
       </footer>
     </div>
   );

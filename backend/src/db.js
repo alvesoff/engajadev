@@ -28,7 +28,9 @@ function converter(sql) {
   if (c) return c;
   const nomes = [];
   let posicional = 0;
-  const texto = sql.replace(/\?|@([a-zA-Z_]\w*)/g, (_m, nome) => {
+  // Texto entre aspas e comentários (--) ficam como estão: 'ana@exemplo.com' não vira parâmetro.
+  const texto = sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|--[^\n]*|\?|@([a-zA-Z_]\w*)/g, (m, nome) => {
+    if (m !== '?' && !nome) return m;
     if (!nome) {
       posicional += 1;
       return `$${posicional}`;

@@ -76,3 +76,63 @@ describe('Vercel: telas do site', () => {
     expect(vercel.outputDirectory).toBe('dist');
   });
 });
+
+describe('Vercel: cabeçalhos de segurança do site', () => {
+  const doSite = vercel.headers.find((h) => h.source === '/((?!api/).*)').headers;
+  const valor = (chave) => doSite.find((h) => h.key === chave)?.value;
+  const csp = Object.fromEntries(
+    valor('Content-Security-Policy')
+      .split(';')
+      .map((d) => d.trim().split(/\s+/))
+      .map(([nome, ...fontes]) => [nome, fontes]),
+  );
+
+  it('manda os cabeçalhos básicos em todas as telas', () => {
+    expect(valor('X-Content-Type-Options')).toBe('nosniff');
+    expect(valor('X-Frame-Options')).toBe('DENY');
+    expect(valor('Referrer-Policy')).toBeTruthy();
+    expect(valor('Strict-Transport-Security')).toMatch(/max-age=\d{8,}/);
+    expect(valor('Permissions-Policy')).toMatch(/camera=\(\).*microphone=\(\).*geolocation=\(\)/);
+    expect(valor('Cross-Origin-Opener-Policy')).toBe('same-origin');
+    expect(valor('Permissions-Policy')).not.toContain('interest-cohort'); // o FLoC acabou: o navegador avisa no console
+  });
+
+  it('a CSP só aceita o que o site usa: nada de fora, nada de script inline, ninguém põe o site num quadro', () => {
+    expect(csp['default-src']).toEqual(["'self'"]);
+    expect(csp['script-src']).toEqual(["'self'"]); // sem 'unsafe-inline' e sem 'unsafe-eval'
+    expect(csp['style-src']).toEqual(["'self'"]);
+    expect(csp['style-src-attr']).toBeUndefined(); // o style={{ }} do React vai pelo CSSOM, que a CSP não bloqueia: não precisa de 'unsafe-inline'
+    expect(csp['connect-src']).toEqual(["'self'"]); // /api passa pela Vercel: o navegador só fala com o próprio site
+    expect(csp['frame-ancestors']).toEqual(["'none'"]);
+    expect(csp['object-src']).toEqual(["'none'"]);
+    expect(csp['base-uri']).toEqual(["'self'"]);
+    expect(csp['form-action']).toEqual(["'self'"]);
+    for (const fontes of Object.values(csp)) expect(fontes.join(' ')).not.toMatch(/https?:|\*(?!\S)|unsafe-eval/);
+  });
+
+  it('a CSP não vale para /api (a resposta da API traz a dela) e os arquivos de /assets seguem em cache longo', () => {
+    expect(new RegExp(`^${vercel.headers.find((h) => h.headers.some((x) => x.key === 'Content-Security-Policy')).source}$`).test('/api/posts')).toBe(false);
+    expect(vercel.headers.find((h) => h.source === '/assets/(.*)').headers[0].value).toMatch(/immutable/);
+  });
+
+  it('o HTML não tem script nem estilo inline (a CSP bloquearia): index.html e o script que o build injeta', () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '../../index.html'), 'utf8');
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
+    expect(html).not.toMatch(/<style\b|\son[a-z]+=|style=/);
+    const vite = fs.readFileSync(path.resolve(__dirname, '../../vite.config.js'), 'utf8');
+    expect(vite).toMatch(/emitFile/);
+    expect(vite).not.toMatch(/`<script>/);
+  });
+});
+
+describe('guia de deploy', () => {
+  const guia = fs.readFileSync(path.resolve(__dirname, '../../../docs/deploy.md'), 'utf8');
+  it('explica os cabeçalhos, o limite de tentativas e o backup com a restauração', () => {
+    for (const trecho of ['## Cabeçalhos de segurança do site', 'Content-Security-Policy', 'Strict-Transport-Security', '## Limite de tentativas', '## Backup do banco', 'scripts/backup-banco.sh', 'scripts/restaurar-banco.sh', 'CONFIRMO_APAGAR=sim']) {
+      expect(guia).toContain(trecho);
+    }
+  });
+  it('o guia não traz endereço de banco com senha', () => {
+    expect(guia).not.toMatch(/postgres(ql)?:\/\/[^<\s'"]+:[^<\s'"@]+@/);
+  });
+});

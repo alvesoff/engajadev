@@ -126,7 +126,7 @@ export default function Feed() {
   const { id } = useParams();
   const local = useLocation();
   const navegar = useNavigate();
-  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarFeed());
+  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
   const [filtro, setFiltro] = useState('todas');
   const [ordem, setOrdem] = useState('recentes');
   const [ordemAberta, setOrdemAberta] = useState(false);
@@ -190,7 +190,7 @@ export default function Feed() {
       {fase === 'carregando' && <ListaCarregando />}
       {fase === 'erro' && (
         <div className="card lista-feed lista-feed--estado">
-          <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} />
+          <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
         </div>
       )}
       {fase !== 'carregando' && fase !== 'erro' && mostrar.length === 0 && (

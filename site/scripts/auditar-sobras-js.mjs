@@ -106,7 +106,8 @@ const nomesCenario = new Set();
 for (const [nome, rota] of CENARIOS) {
   if (nomesCenario.has(nome)) achados.push(`cenário ${nome}: nome repetido`);
   nomesCenario.add(nome);
-  const [caminho, busca = ''] = rota.split('?');
+  // O #fragmento (ex.: #token=... do link do e-mail) não escolhe a tela.
+  const [caminho, busca = ''] = rota.split('#')[0].split('?');
   const rotaAchada = rotas.map((r) => ({ ...r, params: casa(r.padrao, caminho) })).find((r) => r.params);
   if (!rotaAchada) { achados.push(`cenário ${nome} (${rota}): nenhuma Route do App`); continue; }
   if (rotaAchada.padrao === '*' && nome !== 'nao-encontrada') achados.push(`cenário ${nome} (${rota}): cai na página não encontrada`);
@@ -117,10 +118,11 @@ for (const [nome, rota] of CENARIOS) {
   for (const [p, v] of new URLSearchParams(busca)) {
     if (!lidos.has(p)) { achados.push(`cenário ${nome} (${rota}): ninguém lê ?${p}`); continue; }
     // onde o valor precisa aparecer entre aspas: ?rede no estado.jsx; ?estado na tela ou num componente que ela
-    // importa (a lista de notificações trata o vazio e o erro da tela); ?etapa é um número.
+    // importa (a lista de notificações trata o vazio e o erro da tela); ?etapa é um número; ?token (links do e-mail de
+    // senha nova e de confirmar o e-mail novo) é um código qualquer.
     const ondeVale = p === 'rede' ? texto['estado.jsx']
       : [arqTela, ...importacoes.filter(([q]) => q === arqTela).map(([, alvo]) => alvo)].map((a) => texto[a] || '').join('\n');
-    const tratado = p === 'etapa' ? /^\d+$/.test(v) : new RegExp(`['"]${escapar(v)}['"]`).test(ondeVale);
+    const tratado = p === 'etapa' ? /^\d+$/.test(v) : p === 'token' ? v.length > 0 : new RegExp(`['"]${escapar(v)}['"]`).test(ondeVale);
     if (!tratado) achados.push(`cenário ${nome} (${rota}): ?${p}=${v} não é tratado por ${p === 'rede' ? 'estado.jsx' : arqTela}`);
   }
 }
