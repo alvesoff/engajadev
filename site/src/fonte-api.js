@@ -318,6 +318,24 @@ Object.assign(servidor, {
   async conta() {
     return carregarCarteira();
   },
+  // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
+  async salvarPerfil({ nome, bio }) {
+    const eu = await api('/auth/perfil', { metodo: 'PUT', corpo: { nome, bio } });
+    aplicarEu(eu);
+    return eu;
+  },
+  async trocarSenha({ senhaAtual, senhaNova }) {
+    const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
+    return { encerradas: r?.outrasSessoesEncerradas || 0 };
+  },
+  async aparelhos() {
+    const r = await api('/auth/sessoes');
+    return { outras: r?.outras || 0 };
+  },
+  async sairDosOutros() {
+    const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
+    return { encerradas: r?.encerradas || 0 };
+  },
   carregarCarteira,
   carregarPlacar,
   carregarFeed,

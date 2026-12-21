@@ -1,0 +1,220 @@
+// Minha conta (/conta): perfil, senha e aparelhos conectados, no modo api (fetch simulado no formato do backend)
+// e no modo exemplo.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const ESPERA = { timeout: 3000 };
+const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: 'Back-end.', criadoEm: Date.now() - 864e5 * 30, admin: false };
+const REGRAS_API = {
+  pontos: { curtir: 2, comentar: 5, curtidaRecebida: 1, comentarioRecebido: 2, publicarPost: 0 },
+  limites: { pontosDiariosEngajador: 40, pontosDiariosCriador: 80, cooldownSegundos: 10, comentarioMinCaracteres: 20, comentariosPontuadosPorPost: 1, postsPorDia: 3, cadastrosPorIpHora: 10, denunciasPorDia: 10 },
+  ranking: { limiarTopGeral: 10, tamanho: 50 },
+  periodo: { inicioSemanaDia: 1, inicioSemanaHora: 0, fusoHorarioMinutos: -180 },
+  texto: { tituloMax: 120, descricaoMax: 500, comentarioMax: 1000 },
+};
+const vazio = (periodo, tipo) => ({ periodo, tipo, inicio: 0, fim: 0, minimo: 1, pessoas: [] });
+
+let rotas;
+let chamadas;
+function responder(url, init = {}) {
+  const chave = `${init.method || 'GET'} ${url}`;
+  chamadas.push({ chave, corpo: init.body ? JSON.parse(init.body) : undefined });
+  const r = typeof rotas[chave] === 'function' ? rotas[chave](init) : rotas[chave];
+  const [status, corpo] = r || [404, { erro: `sem rota simulada: ${chave}` }];
+  return Promise.resolve(new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } }));
+}
+
+async function abrirApi() {
+  window.history.replaceState(null, '', '/conta');
+  vi.resetModules();
+  vi.stubEnv('VITE_FONTE', 'api');
+  const fonteApi = await import('../fonte-api.js');
+  await fonteApi.default();
+  const dados = await import('../dados.js');
+  const { ProvedorEstado } = await import('../estado.jsx');
+  const { default: App } = await import('../App.jsx');
+  render(
+    <MemoryRouter initialEntries={['/conta']}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+  return dados;
+}
+
+beforeEach(() => {
+  chamadas = [];
+  rotas = {
+    'GET /api/auth/eu': [200, EU_API],
+    'GET /api/regras': [200, REGRAS_API],
+    'GET /api/posts?limite=50': [200, { posts: [], proximo: null, destaques: [] }],
+    'GET /api/rankings?periodo=semana&tipo=engajador': [200, vazio('semana', 'engajador')],
+    'GET /api/rankings?periodo=semana&tipo=criador': [200, vazio('semana', 'criador')],
+    'GET /api/rankings?periodo=geral&tipo=engajador': [200, vazio('geral', 'engajador')],
+    'GET /api/rankings?periodo=geral&tipo=criador': [200, vazio('geral', 'criador')],
+    'GET /api/carteira': [200, { saldo: 0, totalGanho: 0, resgatado: 0, porPapel: { engajador: 0, criador: 0 }, semana: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], proximo: null, resgates: [] }],
+    'GET /api/premios': [200, { premios: [] }],
+    'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 0, semana: 0, porPapel: { engajador: 0, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [] }],
+    'GET /api/auth/sessoes': [200, { outras: 2 }],
+  };
+  vi.stubGlobal('fetch', vi.fn((url, init) => responder(url, init)));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+const digitar = (rotulo, valor) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
+
+describe('Minha conta · modo api', () => {
+  it('mostra o perfil atual e quantos outros aparelhos estão conectados', async () => {
+    await abrirApi();
+    expect((await screen.findByLabelText('Nome', {}, ESPERA)).value).toBe('Ana Dev');
+    expect(screen.getByLabelText(/^Bio/).value).toBe('Back-end.');
+    expect(await screen.findByText('2 aparelhos conectados além deste', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeTruthy();
+  });
+
+  it('salvar perfil manda PUT /api/auth/perfil e atualiza o nome do site', async () => {
+    rotas['PUT /api/auth/perfil'] = [200, { ...EU_API, nome: 'Ana Maria', bio: 'Filas e testes.' }];
+    const dados = await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    digitar('Nome', '  Ana Maria ');
+    digitar(/^Bio/, 'Filas   e testes.');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText(/Perfil salvo/, {}, ESPERA)).toBeTruthy();
+    expect(chamadas.find((c) => c.chave === 'PUT /api/auth/perfil').corpo).toEqual({ nome: 'Ana Maria', bio: 'Filas e testes.' });
+    expect(dados.EU).toMatchObject({ nome: 'Ana Maria', bio: 'Filas e testes.', iniciais: 'AM' });
+  });
+
+  it('nome vazio não chama o servidor e leva o foco ao campo', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    digitar('Nome', ' ');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText('Informe seu nome.')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Nome'));
+    expect(chamadas.some((c) => c.chave === 'PUT /api/auth/perfil')).toBe(false);
+  });
+
+  it('recusa do servidor no perfil aparece no campo', async () => {
+    rotas['PUT /api/auth/perfil'] = [400, { erro: 'O nome deve ter de 2 a 60 caracteres.', campo: 'nome' }];
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    digitar('Nome', 'Ana');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText('O nome deve ter de 2 a 60 caracteres.', {}, ESPERA)).toBeTruthy();
+  });
+
+  it('trocar senha: confere as duas senhas novas antes de enviar', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    digitar('Senha atual', 'senha-antiga-1');
+    digitar('Senha nova', 'senha-nova-123');
+    digitar('Repita a senha nova', 'senha-nova-124');
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(await screen.findByText('As duas senhas novas precisam ser iguais.')).toBeTruthy();
+    expect(chamadas.some((c) => c.chave === 'PUT /api/auth/senha')).toBe(false);
+  });
+
+  it('trocar senha manda a atual e a nova, limpa os campos e atualiza os aparelhos', async () => {
+    let n = 2;
+    rotas['GET /api/auth/sessoes'] = () => [200, { outras: n }];
+    rotas['PUT /api/auth/senha'] = () => {
+      n = 0;
+      return [200, { ok: true, outrasSessoesEncerradas: 2 }];
+    };
+    await abrirApi();
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    digitar('Senha atual', 'senha-antiga-1');
+    digitar('Senha nova', 'senha-nova-123');
+    digitar('Repita a senha nova', 'senha-nova-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(await screen.findByText('Senha trocada. 2 aparelhos foram desconectados.', {}, ESPERA)).toBeTruthy();
+    expect(chamadas.find((c) => c.chave === 'PUT /api/auth/senha').corpo).toEqual({ senhaAtual: 'senha-antiga-1', senhaNova: 'senha-nova-123' });
+    expect(screen.getByLabelText('Senha atual').value).toBe('');
+    expect(await screen.findByText('Só este aparelho está conectado.', {}, ESPERA)).toBeTruthy();
+  });
+
+  it('senha atual errada aparece no campo da senha atual, com o foco nele', async () => {
+    rotas['PUT /api/auth/senha'] = [400, { erro: 'A senha atual está errada.', campo: 'senhaAtual' }];
+    await abrirApi();
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    digitar('Senha atual', 'errada-123');
+    digitar('Senha nova', 'senha-nova-123');
+    digitar('Repita a senha nova', 'senha-nova-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(await screen.findByText('A senha atual está errada.', {}, ESPERA)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Senha atual'));
+  });
+
+  it('bloqueio de 15 minutos mostra a mensagem do servidor e diz que a sessão continua', async () => {
+    rotas['PUT /api/auth/senha'] = [429, { erro: 'Muitas tentativas com a senha errada. Espere 15 minutos e tente de novo.', esperarSegundos: 900 }];
+    await abrirApi();
+    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    digitar('Senha atual', 'errada-123');
+    digitar('Senha nova', 'senha-nova-123');
+    digitar('Repita a senha nova', 'senha-nova-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    const aviso = await screen.findByText(/Espere 15 minutos e tente de novo\./, {}, ESPERA);
+    expect(aviso.textContent).toMatch(/sessão continua ativa/);
+  });
+
+  it('sair dos outros aparelhos manda POST e zera o número', async () => {
+    rotas['POST /api/auth/sair-dos-outros'] = [200, { encerradas: 2 }];
+    await abrirApi();
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair dos outros aparelhos' }, ESPERA));
+    expect(await screen.findByText('2 aparelhos foram desconectados.', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Só este aparelho está conectado.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sair dos outros aparelhos' }).disabled).toBe(true);
+  });
+
+  it('sem outros aparelhos o botão fica desligado; falha ao buscar oferece tentar de novo', async () => {
+    rotas['GET /api/auth/sessoes'] = [500, { erro: 'Erro interno.' }];
+    await abrirApi();
+    expect(await screen.findByText('Não deu para ver os aparelhos', {}, ESPERA)).toBeTruthy();
+    rotas['GET /api/auth/sessoes'] = [200, { outras: 0 }];
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('Só este aparelho está conectado.', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sair dos outros aparelhos' }).disabled).toBe(true);
+  });
+
+  it('o botão Editar perfil do meu perfil leva a /conta', async () => {
+    window.history.replaceState(null, '', '/u/anadev');
+    vi.resetModules();
+    vi.stubEnv('VITE_FONTE', 'api');
+    await (await import('../fonte-api.js')).default();
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(
+      <MemoryRouter initialEntries={['/u/anadev']}>
+        <ProvedorEstado>
+          <App />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole('link', { name: /editar perfil/i }, ESPERA);
+    expect(link.getAttribute('href')).toBe('/conta');
+  });
+});
+
+describe('Minha conta · modo exemplo', () => {
+  it('abre com os dados de exemplo e salva o perfil sem servidor', async () => {
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(
+      <MemoryRouter initialEntries={['/conta']}>
+        <ProvedorEstado>
+          <App />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+    expect((await screen.findByLabelText('Nome', {}, ESPERA)).value).toBe('Ana Souza');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    await waitFor(() => expect(screen.getByText(/Perfil salvo/)).toBeTruthy(), ESPERA);
+  });
+});
