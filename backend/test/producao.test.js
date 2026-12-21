@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { criarAmbiente } from './ajuda.js';
 
 const SITE = 'https://engajadev.vercel.app';
@@ -151,4 +152,11 @@ describe('id fora do formato', () => {
       assert.equal((await c.get('/api/posts?antes=99999999999')).status, 200);
     });
   });
+});
+
+test('o render.yaml fixa uma instância só da API (os limites de tentativas ficam na memória)', () => {
+  const blueprint = readFileSync(new URL('../../render.yaml', import.meta.url), 'utf8');
+  const api = blueprint.slice(blueprint.indexOf('name: engajadev-api'));
+  assert.match(api, /^\s+numInstances: 1$/m);
+  assert.doesNotMatch(blueprint, /WEB_CONCURRENCY|scaling:/);
 });

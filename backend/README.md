@@ -48,6 +48,7 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 | `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
 | `PROXY_SEGREDO` | vazia (desligado) | Segredo que o site manda no cabeçalho `x-engajadev-proxy` em todo pedido (`site/middleware.js`, variável `ENGAJADEV_PROXY_SEGREDO` na Vercel). Com ela, a API recusa (403) quem a chama direto, menos `/api/saude`. Pelo menos 32 caracteres. Obrigatória em produção |
 | `SITE_URL` | `http://localhost:5410` | Endereço do site, para os links dos e-mails |
+| `CONTATO_EMAIL` | vazio | E-mail de quem administra, citado no aviso de e-mail trocado (quem não pediu a troca sabe a quem escrever) |
 | `EMAIL_TRANSPORTE` | `resend` em produção, `console` fora | Como enviar e-mail. `console` escreve o e-mail no log, sem enviar |
 | `RESEND_API_KEY` | vazio | Chave da API do Resend (segredo) |
 | `EMAIL_REMETENTE` | vazio | Remetente, ex.: `EngajaDev <nao-responda@seu-dominio>` |

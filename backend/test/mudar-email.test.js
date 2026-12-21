@@ -59,6 +59,19 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.equal(aviso.para, 'ana@exemplo.com');
       assert.equal(aviso.assunto, 'O e-mail da sua conta no EngajaDev mudou');
       assert.match(aviso.texto, /ana\.nova@exemplo\.com/);
+      assert.match(aviso.texto, /fale com quem administra o EngajaDev/);
+    });
+  });
+
+  test('com CONTATO_EMAIL, o aviso ao e-mail antigo diz a quem escrever', async () => {
+    await comAmbiente({ contato: 'suporte@engajadev.exemplo' }, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      assert.equal((await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'ana.nova@exemplo.com' })).status, 200);
+      const [msg] = await confirmacoes(amb);
+      assert.equal((await amb.cliente().post('/api/auth/confirmar-email', { token: tokenDo(msg) })).status, 200);
+      const aviso = (await amb.emails()).find((m) => m.assunto === 'O e-mail da sua conta no EngajaDev mudou');
+      assert.equal(aviso.para, 'ana@exemplo.com');
+      assert.match(aviso.texto, /escreva o quanto antes para suporte@engajadev\.exemplo/);
     });
   });
 
@@ -259,6 +272,44 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       await Promise.all(['a1', 'a2', 'a3'].map((n) => ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: `${n}@exemplo.com` })));
       const { n } = await amb.db.get("SELECT COUNT(*) AS n FROM tokens_conta WHERE tipo = 'email' AND usado_em IS NULL");
       assert.equal(n, 1);
+    });
+  });
+
+  test('pedido de troca em andamento durante a troca de senha: nenhum link sobra', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      let senha = SENHA;
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      for (let atraso = 0; atraso <= 500; atraso += 50) {
+        amb.relogio.avancar(HORA + MIN); // limites de pedidos e de tentativas zerados a cada rodada
+        const invasor = amb.cliente();
+        assert.equal((await invasor.post('/api/auth/entrar', { email: 'ana@exemplo.com', senha })).status, 200);
+        const nova = `senha-nova-${atraso}-xyz`;
+        const [troca] = await Promise.all([
+          ana.put('/api/auth/senha', { senhaAtual: senha, senhaNova: nova }),
+          espera(atraso).then(() => invasor.post('/api/auth/mudar-email', { senhaAtual: senha, emailNovo: `invasor${atraso}@exemplo.com` })),
+        ]);
+        assert.equal(troca.status, 200, `atraso ${atraso}`);
+        senha = nova;
+        const { n } = await amb.db.get("SELECT COUNT(*) AS n FROM tokens_conta WHERE tipo = 'email' AND usado_em IS NULL");
+        assert.equal(n, 0, `atraso ${atraso} ms: link do invasor sobreviveu à troca de senha`);
+      }
+    });
+  });
+
+  test('o e-mail do pedido novo não sai: o link anterior continua valendo', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'um@exemplo.com' });
+      const [primeiro] = await confirmacoes(amb);
+      const enviar = amb.transporteEmail.enviar;
+      amb.transporteEmail.enviar = async () => {
+        throw new Error('fora do ar');
+      };
+      assert.equal((await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'dois@exemplo.com' })).status, 502);
+      amb.transporteEmail.enviar = enviar;
+      assert.equal((await ana.get('/api/auth/eu')).body.emailPendente, 'um@exemplo.com');
+      assert.equal((await amb.cliente().post('/api/auth/confirmar-email', { token: tokenDo(primeiro) })).body.email, 'um@exemplo.com');
     });
   });
 

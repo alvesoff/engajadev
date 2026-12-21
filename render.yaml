@@ -19,6 +19,8 @@ services:
     region: virginia
     # free: dorme depois de 15 minutos sem uso (o primeiro acesso depois demora). starter fica sempre ligada (pago).
     plan: free
+    # Uma instância só: os limites de tentativas (entrar, senha, e-mail) ficam na memória do processo.
+    numInstances: 1
     rootDir: backend
     buildCommand: npm ci --omit=dev
     # As migrations rodam ao subir (src/migracoes.js, com trava). No plano pago dá para rodar antes, com
@@ -51,4 +53,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_REMETENTE
+        sync: false
+      # E-mail de quem administra, citado no aviso de e-mail trocado (opcional)
+      - key: CONTATO_EMAIL
         sync: false

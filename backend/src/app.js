@@ -77,6 +77,7 @@ function protegerApi(req, res, next) {
  * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
+ * @param {string} [opcoes.contato] e-mail de quem administra, citado no aviso de e-mail trocado
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
@@ -94,9 +95,10 @@ export async function criarApp({
   siteUrl = 'http://localhost:5410',
   limitesEmail,
   segredoProxy,
+  contato,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
-  const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
+  const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), contato: contato || null, regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
   ctx.ehAdmin = (u) => Boolean(u && listaAdmins.includes(String(u.email).toLowerCase()));
   await ctx.regras.recarregar();
 
