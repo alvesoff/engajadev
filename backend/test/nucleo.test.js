@@ -30,6 +30,30 @@ describe('rede do link', () => {
   test('tira o #trecho do final', () => {
     assert.equal(analisarLink('https://dev.to/a/b#comentarios').url, 'https://dev.to/a/b');
   });
+  test('o mesmo post sai sempre no mesmo link', () => {
+    const formas = [
+      'https://dev.to/ana/post',
+      'https://dev.to/ana/post/',
+      'https://dev.to/ana/post?utm_source=x',
+      'http://dev.to/ana/post',
+      'https://www.dev.to/ana/post',
+      'HTTPS://WWW.Dev.To:443/ana/post//?fbclid=abc&utm_medium=social#comentarios',
+    ];
+    for (const f of formas) assert.equal(analisarLink(f).url, 'https://dev.to/ana/post', f);
+  });
+  test('mantém o que muda o conteúdo e põe os parâmetros em ordem', () => {
+    assert.equal(analisarLink('https://blog.ana.dev/busca?q=node&pagina=2').url, 'https://blog.ana.dev/busca?pagina=2&q=node');
+    assert.equal(analisarLink('https://blog.ana.dev/busca?pagina=2&q=node').url, 'https://blog.ana.dev/busca?pagina=2&q=node');
+    assert.equal(analisarLink('https://www.youtube.com/watch?v=abc&si=zz&t=10').url, 'https://youtube.com/watch?v=abc');
+    assert.equal(analisarLink('https://youtu.be/abc?si=123').url, 'https://youtu.be/abc');
+    assert.equal(analisarLink('https://x.com/ana/status/1?s=20&t=ab').url, 'https://x.com/ana/status/1');
+    assert.equal(
+      analisarLink('https://www.linkedin.com/posts/ana_123/?utm_source=share&utm_medium=member_desktop').url,
+      'https://linkedin.com/posts/ana_123',
+    );
+    // "t" e "s" só são rastreio no YouTube e no X; em outro site ficam
+    assert.equal(analisarLink('https://blog.ana.dev/post?t=1&s=2').url, 'https://blog.ana.dev/post?s=2&t=1');
+  });
 });
 
 describe('postar e feed', () => {
@@ -78,6 +102,18 @@ describe('postar e feed', () => {
     const r = await bia.post('/api/posts', { url: 'https://www.linkedin.com/posts/ana_react-hooks#x', titulo: 'Repetido' });
     assert.equal(r.status, 409);
     assert.equal(r.body.erro, 'Este link já foi divulgado no EngajaDev.');
+  });
+
+  test('o mesmo link com barra no fim, ?utm, http ou sem www também não entra', async () => {
+    for (const url of [
+      'https://www.linkedin.com/posts/ana_react-hooks/',
+      'https://www.linkedin.com/posts/ana_react-hooks?utm_source=share',
+      'http://www.linkedin.com/posts/ana_react-hooks',
+      'https://linkedin.com/posts/ana_react-hooks',
+    ]) {
+      const r = await bia.post('/api/posts', { url, titulo: 'Repetido' });
+      assert.equal(r.status, 409, url);
+    }
   });
 
   test('feed é público, do mais novo para o mais antigo, com filtro por rede e páginas', async () => {
