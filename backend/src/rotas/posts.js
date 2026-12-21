@@ -11,8 +11,6 @@ const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 const SELECT_POST = `
   SELECT p.*, u.nome AS autor_nome, u.usuario AS autor_usuario,
-    (SELECT COUNT(*) FROM curtidas c WHERE c.post_id = p.id AND c.ativa = 1) AS n_curtidas,
-    (SELECT COUNT(*) FROM comentarios c WHERE c.post_id = p.id) AS n_comentarios,
     EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu
   FROM posts p JOIN usuarios u ON u.id = p.usuario_id`;
 

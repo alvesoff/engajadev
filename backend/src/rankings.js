@@ -11,14 +11,12 @@ const TOP_GERAL = `
   ORDER BY g.total DESC, g.ultimo ASC, g.usuario_id ASC
   LIMIT @limite`;
 
-// Semana: soma só a janela da semana no livro-razão; a tabela de pessoas entra depois, só para as linhas que sobraram.
+// Semana: lê o resumo da semana corrente (tabela placar_semana, mantida pelo banco), igual ao Top Geral;
+// o LIMIT vem antes de juntar com as pessoas, para a ordem sair do índice e só as linhas finais buscarem o nome.
 const TOP_SEMANA = `
   SELECT u.id, u.nome, u.usuario, t.total, t.ultimo
-  FROM (SELECT usuario_id, SUM(pontos) AS total, MAX(criado_em) AS ultimo
-        FROM lancamentos
-        WHERE papel = @tipo AND criado_em >= @inicio AND (@fim::bigint IS NULL OR criado_em < @fim::bigint)
-        GROUP BY usuario_id
-        HAVING SUM(pontos) >= @minimo
+  FROM (SELECT usuario_id, total, ultimo FROM placar_semana
+        WHERE papel = @tipo AND total >= @minimo
         ORDER BY total DESC, ultimo ASC, usuario_id ASC
         LIMIT @limite) t
   JOIN usuarios u ON u.id = t.usuario_id
@@ -35,6 +33,21 @@ function janelaDoPeriodo(ctx, periodo) {
 }
 
 /**
+ * Garante que o resumo da semana (placar_semana) é o da janela pedida. Se a janela é outra (virou a semana, as regras
+ * de dia/hora mudaram), o banco refaz o resumo do livro-razão (placar_semana_montar); do contrário não custa nada além
+ * de uma leitura de uma linha. Depois disso os gatilhos de lancamentos mantêm o resumo em dia.
+ */
+async function resumoDaSemana(ctx, { inicio, fim }) {
+  const j = await ctx.db.get('SELECT 1 AS ok FROM placar_semana_janela WHERE id = 1 AND inicio = @inicio AND fim = @fim', { inicio, fim });
+  if (j) return;
+  await ctx.db.transacao(async (tx) => {
+    // outra requisição pode ter montado enquanto esta esperava a vez
+    const deNovo = await tx.get('SELECT 1 AS ok FROM placar_semana_janela WHERE id = 1 AND inicio = @inicio AND fim = @fim', { inicio, fim });
+    if (!deNovo) await tx.get('SELECT placar_semana_montar(@inicio::bigint, @fim::bigint)', { inicio, fim });
+  });
+}
+
+/**
  * Ranking de um tipo (engajador ou criador) num período (semana ou geral).
  * "Zerar a semana" é só a janela de tempo andar: nenhum ponto é apagado.
  * O Top Geral só lista quem tem pelo menos o limiar de pontos (10 por padrão).
@@ -45,6 +58,7 @@ export async function calcularRanking(ctx, { periodo, tipo, limite }) {
   // limite negativo = sem limite (LIMIT NULL no Postgres)
   const quantos = limite ?? tamanho;
   return ctx.cache.obter(`ranking|${periodo}|${tipo}|${inicio}|${minimo}|${quantos}`, async () => {
+    if (periodo === 'semana') await resumoDaSemana(ctx, { inicio, fim });
     const linhas = await ctx.db.all(periodo === 'geral' ? TOP_GERAL : TOP_SEMANA, {
       tipo,
       inicio,
@@ -70,23 +84,19 @@ export async function calcularRanking(ctx, { periodo, tipo, limite }) {
 export async function posicaoNoRanking(ctx, usuarioId, { periodo, tipo }) {
   const { inicio, fim, minimo } = janelaDoPeriodo(ctx, periodo);
   return ctx.cache.obter(`posicao|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
+    if (periodo === 'semana') await resumoDaSemana(ctx, { inicio, fim });
     const geral = periodo === 'geral';
     const eu = await ctx.db.get(
       geral
         ? 'SELECT total, ultimo FROM placar_geral WHERE usuario_id = @id AND papel = @tipo'
-        : `SELECT SUM(pontos) AS total, MAX(criado_em) AS ultimo FROM lancamentos
-           WHERE usuario_id = @id AND papel = @tipo AND criado_em >= @inicio AND (@fim::bigint IS NULL OR criado_em < @fim::bigint)`,
+        : 'SELECT total, ultimo FROM placar_semana WHERE usuario_id = @id AND papel = @tipo',
       { id: usuarioId, tipo, inicio, fim },
     );
     if (!eu || eu.total === null || eu.total < minimo) return null;
     const { n } = await ctx.db.get(
       geral
         ? `SELECT COUNT(*) AS n FROM placar_geral t WHERE t.papel = @tipo AND t.total >= @minimo AND ${A_FRENTE}`
-        : `SELECT COUNT(*) AS n FROM (
-             SELECT usuario_id, SUM(pontos) AS total, MAX(criado_em) AS ultimo FROM lancamentos
-             WHERE papel = @tipo AND criado_em >= @inicio AND (@fim::bigint IS NULL OR criado_em < @fim::bigint)
-             GROUP BY usuario_id HAVING SUM(pontos) >= @minimo) t
-           WHERE ${A_FRENTE}`,
+        : `SELECT COUNT(*) AS n FROM placar_semana t WHERE t.papel = @tipo AND t.total >= @minimo AND ${A_FRENTE}`,
       { id: usuarioId, tipo, inicio, fim, minimo, total: eu.total, ultimo: eu.ultimo },
     );
     return { posicao: n + 1, pontos: eu.total };

@@ -18,6 +18,17 @@ INSERT INTO placar_geral (usuario_id, papel, total, ultimo)
   HAVING SUM(pontos) > 0;
 `;
 
+/**
+ * Recalcula do zero os contadores de curtidas ativas e de comentários de cada post a partir das tabelas
+ * curtidas e comentarios (a fonte da verdade). Usada na migration 8 e nas medições (carga em massa com os gatilhos
+ * desligados). Pode rodar quantas vezes quiser: o resultado é sempre o mesmo.
+ */
+export const RECALCULAR_CONTADORES_POSTS = `
+UPDATE posts SET n_curtidas = 0, n_comentarios = 0 WHERE n_curtidas <> 0 OR n_comentarios <> 0;
+UPDATE posts p SET n_curtidas = c.n FROM (SELECT post_id, COUNT(*) AS n FROM curtidas WHERE ativa = 1 GROUP BY post_id) c WHERE c.post_id = p.id;
+UPDATE posts p SET n_comentarios = c.n FROM (SELECT post_id, COUNT(*) AS n FROM comentarios GROUP BY post_id) c WHERE c.post_id = p.id;
+`;
+
 export const MIGRACOES = [
   {
     versao: 1,
@@ -308,6 +319,163 @@ DROP TRIGGER IF EXISTS lancamentos_placar_mudar ON lancamentos;
 CREATE TRIGGER lancamentos_placar_mudar AFTER UPDATE OF usuario_id, papel, pontos, criado_em ON lancamentos
   FOR EACH ROW EXECUTE FUNCTION placar_geral_gatilho();
 ` + RECALCULAR_PLACAR_GERAL,
+  },
+  {
+    versao: 8,
+    nome: 'contadores dos posts e resumo da semana',
+    sql: `
+-- 1) Contadores nos posts: curtidas ativas e comentários de cada post, mantidos pelo banco. O feed, o post e o perfil
+-- (que soma os contadores dos posts da pessoa) deixam de contar curtidas e comentários a cada leitura.
+-- curtidas e comentarios continuam sendo a fonte da verdade; os contadores podem ser refeitos deles.
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS n_curtidas INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS n_comentarios INTEGER NOT NULL DEFAULT 0;
+
+CREATE OR REPLACE FUNCTION posts_contar_curtidas() RETURNS trigger AS $f$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.ativa = 1 THEN UPDATE posts SET n_curtidas = n_curtidas + 1 WHERE id = NEW.post_id; END IF;
+  ELSIF TG_OP = 'DELETE' THEN
+    IF OLD.ativa = 1 THEN UPDATE posts SET n_curtidas = n_curtidas - 1 WHERE id = OLD.post_id; END IF;
+  ELSE
+    IF OLD.ativa = 1 AND (NEW.ativa <> 1 OR NEW.post_id <> OLD.post_id) THEN
+      UPDATE posts SET n_curtidas = n_curtidas - 1 WHERE id = OLD.post_id;
+    END IF;
+    IF NEW.ativa = 1 AND (OLD.ativa <> 1 OR NEW.post_id <> OLD.post_id) THEN
+      UPDATE posts SET n_curtidas = n_curtidas + 1 WHERE id = NEW.post_id;
+    END IF;
+  END IF;
+  RETURN NULL;
+END
+$f$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION posts_contar_comentarios() RETURNS trigger AS $f$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    UPDATE posts SET n_comentarios = n_comentarios + 1 WHERE id = NEW.post_id;
+  ELSIF TG_OP = 'DELETE' THEN
+    UPDATE posts SET n_comentarios = n_comentarios - 1 WHERE id = OLD.post_id;
+  ELSIF NEW.post_id <> OLD.post_id THEN
+    UPDATE posts SET n_comentarios = n_comentarios - 1 WHERE id = OLD.post_id;
+    UPDATE posts SET n_comentarios = n_comentarios + 1 WHERE id = NEW.post_id;
+  END IF;
+  RETURN NULL;
+END
+$f$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS curtidas_contar_inserir ON curtidas;
+CREATE TRIGGER curtidas_contar_inserir AFTER INSERT ON curtidas
+  FOR EACH ROW EXECUTE FUNCTION posts_contar_curtidas();
+DROP TRIGGER IF EXISTS curtidas_contar_apagar ON curtidas;
+CREATE TRIGGER curtidas_contar_apagar AFTER DELETE ON curtidas
+  FOR EACH ROW EXECUTE FUNCTION posts_contar_curtidas();
+DROP TRIGGER IF EXISTS curtidas_contar_mudar ON curtidas;
+CREATE TRIGGER curtidas_contar_mudar AFTER UPDATE OF ativa, post_id ON curtidas
+  FOR EACH ROW EXECUTE FUNCTION posts_contar_curtidas();
+DROP TRIGGER IF EXISTS comentarios_contar_inserir ON comentarios;
+CREATE TRIGGER comentarios_contar_inserir AFTER INSERT ON comentarios
+  FOR EACH ROW EXECUTE FUNCTION posts_contar_comentarios();
+DROP TRIGGER IF EXISTS comentarios_contar_apagar ON comentarios;
+CREATE TRIGGER comentarios_contar_apagar AFTER DELETE ON comentarios
+  FOR EACH ROW EXECUTE FUNCTION posts_contar_comentarios();
+DROP TRIGGER IF EXISTS comentarios_contar_mudar ON comentarios;
+CREATE TRIGGER comentarios_contar_mudar AFTER UPDATE OF post_id ON comentarios
+  FOR EACH ROW EXECUTE FUNCTION posts_contar_comentarios();
+
+-- 2) Resumo da semana: total e "último ponto" de cada pessoa em cada papel dentro da semana corrente.
+-- A janela da semana é configurável (dia e hora da virada), então o resumo guarda de que janela ele é
+-- (placar_semana_janela). A API pede placar_semana_montar() quando a janela muda (uma vez por semana, ou quando
+-- as regras mudam); enquanto a janela é a mesma, os gatilhos de lancamentos mantêm o resumo em dia.
+-- O livro-razão continua sendo a fonte da verdade.
+CREATE TABLE IF NOT EXISTS placar_semana_janela (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  inicio BIGINT NOT NULL,
+  fim BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS placar_semana (
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  papel TEXT NOT NULL CHECK (papel IN ('engajador', 'criador')),
+  total BIGINT NOT NULL,
+  ultimo BIGINT NOT NULL,
+  PRIMARY KEY (usuario_id, papel)
+);
+-- Mesma ordem do placar: mais pontos, quem chegou lá primeiro, menor id.
+CREATE INDEX IF NOT EXISTS placar_semana_ordem ON placar_semana (papel, total DESC, ultimo, usuario_id);
+
+-- Refaz do zero o resumo para a janela [ini, fim). Trava a escrita no livro-razão por um instante, para nenhum
+-- lançamento escapar entre a leitura e a troca da janela.
+CREATE OR REPLACE FUNCTION placar_semana_montar(ini BIGINT, fim BIGINT) RETURNS void AS $f$
+BEGIN
+  LOCK TABLE lancamentos IN SHARE ROW EXCLUSIVE MODE;
+  DELETE FROM placar_semana;
+  INSERT INTO placar_semana (usuario_id, papel, total, ultimo)
+    SELECT usuario_id, papel, SUM(pontos), MAX(criado_em) FROM lancamentos
+    WHERE criado_em >= ini AND criado_em < fim GROUP BY usuario_id, papel;
+  INSERT INTO placar_semana_janela (id, inicio, fim) VALUES (1, ini, fim)
+    ON CONFLICT (id) DO UPDATE SET inicio = EXCLUDED.inicio, fim = EXCLUDED.fim;
+  -- tabela recém-enchida em massa: estatísticas novas já, sem esperar o autovacuum
+  ANALYZE placar_semana;
+END
+$f$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION placar_semana_refazer(uid INTEGER, p TEXT, ini BIGINT, fim BIGINT) RETURNS void AS $f$
+DECLARE
+  t BIGINT;
+  u BIGINT;
+BEGIN
+  SELECT SUM(pontos), MAX(criado_em) INTO t, u FROM lancamentos
+    WHERE usuario_id = uid AND papel = p AND criado_em >= ini AND criado_em < fim;
+  IF t IS NULL THEN
+    DELETE FROM placar_semana WHERE usuario_id = uid AND papel = p;
+  ELSE
+    INSERT INTO placar_semana (usuario_id, papel, total, ultimo) VALUES (uid, p, t, u)
+    ON CONFLICT (usuario_id, papel) DO UPDATE SET total = EXCLUDED.total, ultimo = EXCLUDED.ultimo;
+  END IF;
+END
+$f$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION placar_semana_gatilho() RETURNS trigger AS $f$
+DECLARE
+  ini BIGINT;
+  fim BIGINT;
+BEGIN
+  SELECT inicio, placar_semana_janela.fim INTO ini, fim FROM placar_semana_janela WHERE id = 1;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.criado_em >= ini AND NEW.criado_em < fim THEN
+      INSERT INTO placar_semana (usuario_id, papel, total, ultimo) VALUES (NEW.usuario_id, NEW.papel, NEW.pontos, NEW.criado_em)
+      ON CONFLICT (usuario_id, papel) DO UPDATE
+        SET total = placar_semana.total + EXCLUDED.total, ultimo = GREATEST(placar_semana.ultimo, EXCLUDED.ultimo);
+    END IF;
+  ELSIF TG_OP = 'DELETE' THEN
+    IF OLD.criado_em >= ini AND OLD.criado_em < fim THEN
+      PERFORM placar_semana_refazer(OLD.usuario_id, OLD.papel, ini, fim);
+    END IF;
+  ELSE
+    IF OLD.criado_em >= ini AND OLD.criado_em < fim THEN
+      PERFORM placar_semana_refazer(OLD.usuario_id, OLD.papel, ini, fim);
+    END IF;
+    IF NEW.criado_em >= ini AND NEW.criado_em < fim
+       AND (NEW.usuario_id <> OLD.usuario_id OR NEW.papel <> OLD.papel OR NOT (OLD.criado_em >= ini AND OLD.criado_em < fim)) THEN
+      PERFORM placar_semana_refazer(NEW.usuario_id, NEW.papel, ini, fim);
+    END IF;
+  END IF;
+  RETURN NULL;
+END
+$f$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS lancamentos_semana_inserir ON lancamentos;
+CREATE TRIGGER lancamentos_semana_inserir AFTER INSERT ON lancamentos
+  FOR EACH ROW EXECUTE FUNCTION placar_semana_gatilho();
+DROP TRIGGER IF EXISTS lancamentos_semana_apagar ON lancamentos;
+CREATE TRIGGER lancamentos_semana_apagar AFTER DELETE ON lancamentos
+  FOR EACH ROW EXECUTE FUNCTION placar_semana_gatilho();
+DROP TRIGGER IF EXISTS lancamentos_semana_mudar ON lancamentos;
+CREATE TRIGGER lancamentos_semana_mudar AFTER UPDATE OF usuario_id, papel, pontos, criado_em ON lancamentos
+  FOR EACH ROW EXECUTE FUNCTION placar_semana_gatilho();
+
+-- Janela ainda não montada: a primeira leitura do placar da semana monta. (Se a migration rodar de novo, a janela
+-- guardada continua valendo, porque os gatilhos a mantêm em dia.)
+` + RECALCULAR_CONTADORES_POSTS,
   },
   {
     versao: 9,
