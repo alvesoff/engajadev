@@ -35,7 +35,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `/entrar` | Login (marca Batimento, a mesma do resto do app) | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
-| `/redefinir-senha?token=...` | Criar a senha nova pelo link do e-mail | — |
+| `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
 | `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
 | `/feed/p/:id` | Detalhe do post em gaveta leve (640 px) sobre o feed | Detalhe do post - final |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |

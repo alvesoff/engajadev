@@ -1,6 +1,6 @@
 // Termos de uso e Política de privacidade: telas públicas (abrem sem conta), ligadas pelo Cadastro e pelos rodapés.
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
-// A versão final é decisão da dona do produto e precisa de revisão jurídica antes de abrir o cadastro ao público.
+// A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
 // Os pontos ainda em aberto aparecem como "(a definir)" e estão listados no PR.
 import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Marca } from '../componentes/ui.jsx';
