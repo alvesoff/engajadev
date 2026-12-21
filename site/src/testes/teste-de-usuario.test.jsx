@@ -91,8 +91,10 @@ describe('Item 1 · página do post', () => {
     for (const rota of ['/p/7', '/p/8']) {
       await abrirTela(rota);
       await screen.findByRole('heading', { level: 1 }, ESPERA);
-      const linha = document.querySelector('article .cabeca-post .pessoa__meta-linha:last-child');
-      expect(linha.textContent, rota).toMatch(/^\d+º no Top geral$/);
+      // A tela de carregando também tem h1: espera a linha de ranking aparecer (a tela do post vem em arquivo próprio).
+      const seletor = 'article .cabeca-post .pessoa__meta-linha:last-child';
+      await waitFor(() => expect(document.querySelector(seletor), rota).toBeTruthy(), ESPERA);
+      expect(document.querySelector(seletor).textContent, rota).toMatch(/^\d+º no Top geral$/);
       cleanup();
     }
   });
