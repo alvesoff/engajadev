@@ -1,6 +1,6 @@
 /** Semeia um banco vazio (já migrado) com bastante dado, direto por SQL. Usado por carga.js e explicar.js. */
 import { createHash } from 'node:crypto';
-import { RECALCULAR_PLACAR_GERAL } from '../src/migracoes.js';
+import { RECALCULAR_PLACAR_GERAL, RECALCULAR_CONTADORES_POSTS } from '../src/migracoes.js';
 
 const DIA = 86_400_000;
 
@@ -8,7 +8,10 @@ export async function semearCarga(db, { U, P, C, COM }) {
   const agora = Date.now();
   const t0 = performance.now();
   const hash = 'x'.repeat(60);
+  // carga em massa: os gatilhos dos contadores e dos resumos ficam desligados e os resumos são refeitos no fim
   await db.exec(`
+  ALTER TABLE curtidas DISABLE TRIGGER USER;
+  ALTER TABLE comentarios DISABLE TRIGGER USER;
   INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em)
     SELECT 'Pessoa ' || i, 'pessoa' || i, 'p' || i || '@ex.com', '${hash}', ${agora} - ${60 * DIA} FROM generate_series(1, ${U}) i;
   -- 20% dos posts são das 10 primeiras pessoas (perfis grandes); o resto se espalha.
@@ -44,7 +47,8 @@ export async function semearCarga(db, { U, P, C, COM }) {
            ('${createHash('sha256').update('tok-comum').digest('hex')}', 2500, ${agora}, ${agora + DIA});
 
   `);
-  await db.exec('ALTER TABLE lancamentos ENABLE TRIGGER USER');
+  await db.exec('ALTER TABLE lancamentos ENABLE TRIGGER USER; ALTER TABLE curtidas ENABLE TRIGGER USER; ALTER TABLE comentarios ENABLE TRIGGER USER');
+  if ((await db.get("SELECT 1 AS ok FROM information_schema.columns WHERE table_name = 'posts' AND column_name = 'n_curtidas'"))) await db.exec(RECALCULAR_CONTADORES_POSTS);
   if ((await db.get("SELECT to_regclass('placar_geral') AS t")).t) await db.exec(RECALCULAR_PLACAR_GERAL);
   await db.exec('VACUUM ANALYZE');
   const n = await db.get(`SELECT (SELECT COUNT(*) FROM posts) p, (SELECT COUNT(*) FROM curtidas) c, (SELECT COUNT(*) FROM lancamentos) l`);

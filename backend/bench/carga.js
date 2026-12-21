@@ -28,7 +28,8 @@ console.log(`migrations aplicadas: até ${Math.min(ATE, MIGRACOES.at(-1).versao)
 
 await semearCarga(db, { U, P, C, COM });
 
-const app = await criarApp({ db, agora: () => Date.now(), cacheRankingMs: CACHE });
+// o limite geral por IP da API não pode barrar a medição (tudo sai do mesmo IP)
+const app = await criarApp({ db, agora: () => Date.now(), cacheRankingMs: CACHE, limitesApi: { leiturasPorMin: 1e9, escritasPorMin: 1e9 } });
 const servidor = app.listen(0);
 const base = `http://127.0.0.1:${servidor.address().port}`;
 
@@ -72,8 +73,6 @@ async function medir([nome, caminho, token]) {
   );
 }
 
-const COOKIE = (await import('../src/rotas/auth.js')).COOKIE;
-if (COOKIE !== 'engajadev_sessao') console.log(`(aviso: cookie é ${COOKIE})`);
 for (const r of ROTAS) await medir(r);
 servidor.close();
 await db.fechar();
