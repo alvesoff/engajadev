@@ -46,8 +46,6 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
 | `ADMIN_EMAILS` | vazio | E-mails de quem administra, separados por vírgula. Só essas pessoas mudam as regras pela tela de admin |
 | `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
-| `CORS_ORIGENS` | vazio | Sites que podem chamar a API de outro domínio, separados por vírgula (ex.: `https://engajadev.vercel.app`). Vazio = nenhum. Não precisa quando o site repassa `/api` para a API (o jeito recomendado, ver [docs/deploy.md](../docs/deploy.md)) |
-| `COOKIE_SAMESITE` | `lax` | `none` só quando o site chama a API direto de outro domínio (com `CORS_ORIGENS`). Só vale em produção (HTTPS) |
 | `LOG_PEDIDOS` | ligado | Uma linha por pedido (método, caminho sem a query, status e tempo). `0` desliga |
 
 Em produção (`NODE_ENV=production`), a API não sobe sem `DATABASE_URL` e `TRUST_PROXY`, e diz o que falta.
@@ -131,5 +129,6 @@ O dia vira à meia-noite de Brasília.
 - Limite de tentativas de login: 5 erros por e-mail ou 50 por IP em 15 minutos bloqueiam até a janela acabar (`429`).
 - E-mail inexistente e senha errada dão a mesma resposta, no mesmo tempo, para não revelar quem tem conta.
 - Os limites de tentativas ficam na memória do servidor e não crescem sem fim: as entradas vencidas são apagadas a cada janela, e há um teto de 50 mil chaves por limite. Passou do teto, as mais antigas saem primeiro. Com mais de uma instância do backend, cada uma conta as suas tentativas.
+- A API não tem CORS: o site fica no mesmo endereço (em produção, a Vercel repassa `/api` para a API).
 - Pedido que muda dados (POST, PUT, DELETE) vindo de outro site é recusado com `403`. O navegador informa a origem no cabeçalho `Sec-Fetch-Site`. Isso protege contra CSRF, e a tela continua funcionando porque fica no mesmo endereço da API.
 - Toda resposta da API sai com `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` e uma `Content-Security-Policy` que não deixa a API abrir dentro de outro site.

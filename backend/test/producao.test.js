@@ -25,77 +25,36 @@ describe('saúde da API', () => {
   });
 });
 
-describe('CORS (site em outro domínio)', () => {
-  test('origem liberada recebe os cabeçalhos e o preflight; outra origem não', async () => {
-    await comAmbiente({ origens: [`${SITE}/`] }, async (amb) => {
-      const c = amb.cliente();
-      const ok = await c.get('/api/regras', { cabecalhos: { origin: SITE } });
-      assert.equal(ok.headers.get('access-control-allow-origin'), SITE);
-      assert.equal(ok.headers.get('access-control-allow-credentials'), 'true');
-      assert.match(ok.headers.get('vary') ?? '', /Origin/);
-
-      const estranho = await c.get('/api/regras', { cabecalhos: { origin: 'https://outro-site.com' } });
-      assert.equal(estranho.headers.get('access-control-allow-origin'), null);
-    });
-  });
-
-  test('preflight da origem liberada responde 204 com métodos e cabeçalhos', async () => {
-    await comAmbiente({ origens: [SITE] }, async (amb) => {
-      const r = await fetch(`${amb.base}/api/posts`, {
-        method: 'OPTIONS',
-        headers: { origin: SITE, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' },
-      });
-      assert.equal(r.status, 204);
-      assert.equal(r.headers.get('access-control-allow-origin'), SITE);
-      assert.match(r.headers.get('access-control-allow-methods'), /POST/);
-      assert.match(r.headers.get('access-control-allow-headers'), /Content-Type/);
-    });
-  });
-
-  test('pedido que muda dados vindo de outro site: passa só se a origem está liberada', async () => {
-    await comAmbiente({ origens: [SITE] }, async (amb) => {
-      const ana = await amb.pessoa('ana');
-      const liberado = await ana.post('/api/posts', { url: 'https://dev.to/ana/um', titulo: 'Um post' }, {
-        cabecalhos: { origin: SITE, 'sec-fetch-site': 'cross-site' },
-      });
-      assert.equal(liberado.status, 201);
-      const bloqueado = await ana.post('/api/posts', { url: 'https://dev.to/ana/dois', titulo: 'Outro post' }, {
-        cabecalhos: { origin: 'https://outro-site.com', 'sec-fetch-site': 'cross-site' },
-      });
-      assert.equal(bloqueado.status, 403);
-    });
-  });
-
-  test('sem CORS_ORIGENS, nenhuma origem é liberada', async () => {
+describe('sem CORS', () => {
+  test('a API não libera nenhum outro site, e pedido que muda dados vindo de outro site é recusado', async () => {
     await comAmbiente({}, async (amb) => {
       const r = await amb.cliente().get('/api/regras', { cabecalhos: { origin: SITE } });
       assert.equal(r.headers.get('access-control-allow-origin'), null);
+      const pre = await fetch(`${amb.base}/api/posts`, { method: 'OPTIONS', headers: { origin: SITE, 'access-control-request-method': 'POST' } });
+      assert.equal(pre.headers.get('access-control-allow-origin'), null);
+      const ana = await amb.pessoa('ana');
+      const bloqueado = await ana.post('/api/posts', { url: 'https://dev.to/ana/um', titulo: 'Um post' }, {
+        cabecalhos: { origin: SITE, 'sec-fetch-site': 'cross-site' },
+      });
+      assert.equal(bloqueado.status, 403);
     });
   });
 });
 
 describe('cookie da sessão em produção', () => {
-  test('Secure em produção; SameSite=None só com COOKIE_SAMESITE=none', async () => {
-    const antes = { NODE_ENV: process.env.NODE_ENV, COOKIE_SAMESITE: process.env.COOKIE_SAMESITE };
+  test('Secure e SameSite=Lax', async () => {
+    const antes = process.env.NODE_ENV;
     try {
       await comAmbiente({}, async (amb) => {
         process.env.NODE_ENV = 'production';
-        delete process.env.COOKIE_SAMESITE;
-        const lax = await amb.pessoa('ana');
-        const r1 = await lax.post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-forte-123' });
-        assert.match(r1.setCookie, /SameSite=Lax/);
-        assert.match(r1.setCookie, /; Secure/);
-
-        process.env.COOKIE_SAMESITE = 'none';
-        const r2 = await amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-forte-123' });
-        assert.match(r2.setCookie, /SameSite=None/);
-        assert.match(r2.setCookie, /; Secure/);
+        const c = await amb.pessoa('ana');
+        const r = await c.post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-forte-123' });
+        assert.match(r.setCookie, /SameSite=Lax/);
+        assert.match(r.setCookie, /; Secure/);
       });
     } finally {
-      for (const [k, v] of Object.entries(antes)) {
-        if (v === undefined) delete process.env[k];
-        else process.env[k] = v;
-      }
+      if (antes === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = antes;
     }
   });
 });

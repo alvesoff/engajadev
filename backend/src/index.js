@@ -20,7 +20,6 @@ const app = await criarApp({
   trustProxy: lerTrustProxy(env.TRUST_PROXY),
   arquivoRegras: env.REGRAS_PATH || './config/regras.json',
   admins: lista(env.ADMIN_EMAILS),
-  origens: lista(env.CORS_ORIGENS),
   registrar: env.LOG_PEDIDOS !== '0',
 });
 
