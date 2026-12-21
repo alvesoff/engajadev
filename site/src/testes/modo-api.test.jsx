@@ -176,6 +176,48 @@ describe('Modo api · feed, curtir e postar', () => {
   });
 });
 
+describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
+  const premiosOk = [200, { premios: [{ id: 1, nome: 'Adesivo', descricao: 'Um adesivo.', custo: 100, estoque: null, tipo: 'brinde', diasDestaque: null, ativo: true }] }];
+
+  beforeEach(() => vi.stubEnv('VITE_ESCALA_NOVA_TENTATIVA', '0.01')); // esperas de 20, 50 e 100 ms (o afterEach geral desfaz)
+
+  it('a API volta depois da falha: avisa que está reconectando, tenta sozinha e mostra o catálogo sem clique', async () => {
+    let n = 0;
+    // 1ª chamada = início do modo api, 2ª = a tela abrindo; a 3ª (nova tentativa sozinha) passa
+    rotas['GET /api/premios'] = () => (++n < 3 ? [502, { erro: 'fora do ar' }] : premiosOk);
+    await abrirTela('/premios');
+    expect(await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
+    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Não deu para carregar o catálogo')).toBeNull();
+    expect(n).toBe(3);
+  });
+
+  it('a API não volta: tenta só 3 vezes, o aviso some e sobra o "Tentar de novo" (sem laço infinito)', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n, [502, { erro: 'fora do ar' }]);
+    await abrirTela('/premios');
+    await waitFor(() => expect(n).toBe(5), ESPERA); // início + tela + 3 novas tentativas
+    await waitFor(() => expect(screen.queryByText('Tentando reconectar sozinho…')).toBeNull(), ESPERA);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(n).toBe(5);
+    expect(screen.getByRole('button', { name: /tentar de novo/i })).toBeTruthy();
+    // a pessoa pede de novo: volta a ter novas tentativas sozinhas
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    await waitFor(() => expect(n).toBe(9), ESPERA);
+  });
+
+  it('o navegador avisa que a rede voltou: tenta na hora, sem esperar o intervalo', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n < 3 ? [502, { erro: 'fora do ar' }] : premiosOk);
+    vi.stubEnv('VITE_ESCALA_NOVA_TENTATIVA', '10'); // 20 s, 50 s, 100 s: só a rede voltando faz tentar
+    await abrirTela('/premios');
+    await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
+    window.dispatchEvent(new Event('online'));
+    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+  });
+});
+
 describe('Modo api · regras', () => {
   it('as regras vêm de GET /api/regras e os tetos do dia saem delas', async () => {
     const { dados } = await carregar();
