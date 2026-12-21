@@ -6,7 +6,7 @@ O site (`site/`) fica na **Vercel** e a API (`backend/`) com o banco Postgres fi
 navegador ──> Vercel (site)  ──/api/*──>  Render (API)  ──>  Postgres da Render
 ```
 
-O navegador só fala com o endereço da Vercel. O que começa com `/api/` a Vercel repassa para a Render (`site/middleware.js`). Assim o cookie da sessão é do próprio site, sem cookie de terceiros (que os navegadores bloqueiam), e a API não precisa de CORS.
+O navegador só fala com o endereço da Vercel. O que começa com `/api/` a Vercel repassa para a Render (`site/middleware.js`). Assim o cookie da sessão é do próprio site, sem cookie de terceiros (que os navegadores bloqueiam), e a API não tem CORS nem cookie de outro domínio: o cookie é `SameSite=Lax` e pedido que muda dados vindo de outro site é recusado.
 
 ## 1. API e banco na Render
 
@@ -36,8 +36,6 @@ Nenhuma delas é segredo para guardar no repositório: `DATABASE_URL` a Render c
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `ADMIN_EMAILS` | e-mails de quem administra | você, no painel da Render |
 | `PORT` | definida pela Render | a Render |
-| `CORS_ORIGENS` | vazia (não precisa com o repasse da Vercel) | só se o site chamar a API direto |
-| `COOKIE_SAMESITE` | vazia (`lax`) | só se o site chamar a API direto (`none`) |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
