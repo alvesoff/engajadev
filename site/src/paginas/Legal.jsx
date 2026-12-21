@@ -2,13 +2,36 @@
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
 // A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
 // Os pontos ainda em aberto aparecem como "(a definir)" e estão listados no PR.
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Alerta, Marca } from '../componentes/ui.jsx';
+import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
+import { API, servidor } from '../fonte.js';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 
 const ATUALIZADO = '18 de dezembro de 2026';
 
-function Documento({ titulo, apoio, secoes, outro }) {
+// Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
+// sempre na tela; se a conexão falhar, o aviso de erro traz "Tentar de novo".
+function VersaoEmVigor() {
+  const [versao, setVersao] = useState(null);
+  const [erro, setErro] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    setErro(false);
+    servidor.versaoTermos().then(
+      (v) => vivo && setVersao(v),
+      () => vivo && setErro(true),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [tentativa]);
+  if (erro) return <Erro titulo="Não deu para ver a versão em vigor" texto="A conexão falhou. O texto abaixo continua valendo; tente de novo para conferir a versão." onTentar={() => setTentativa((n) => n + 1)} />;
+  return versao ? <p className="legenda">Versão em vigor: {versao}</p> : null;
+}
+
+function Documento({ titulo, apoio, secoes, outro, versao = false }) {
   return (
     <>
       <a className="pular-link" href="#conteudo">
@@ -23,6 +46,7 @@ function Documento({ titulo, apoio, secoes, outro }) {
         <PaginaConteudo estreita voltar={<Voltar />} titulo={titulo} apoio={apoio}>
           <article className="card pilha pilha--g">
             <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
+            {versao && <VersaoEmVigor />}
             {secoes.map(([subtitulo, paragrafos]) => (
               <section key={subtitulo} className="pilha pilha--p">
                 <h2 className="subtitulo">{subtitulo}</h2>
@@ -107,6 +131,7 @@ export default function Legal() {
       titulo="Termos de uso"
       apoio="As regras para usar o EngajaDev."
       secoes={TERMOS}
+      versao={API}
       outro={{ para: '/privacidade', nome: 'Política de privacidade' }}
     />
   );
