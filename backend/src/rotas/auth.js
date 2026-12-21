@@ -5,7 +5,7 @@ import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
-import { mensagemComLink } from '../email.js';
+import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } from '../emails.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
 import { limparTokensVelhos } from './recuperar.js';
 
@@ -403,18 +403,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     });
     try {
       await ctx.email.enviar(
-        mensagemComLink({
-          para: emailNovo,
-          assunto: 'Confirme seu e-mail novo no EngajaDev',
-          saudacao: `Oi, ${req.usuario.nome}!`,
-          paragrafos: [
-            `Você pediu para trocar o e-mail da sua conta @${req.usuario.usuario} no EngajaDev para este endereço. Para confirmar, use o botão abaixo. O link vale por 24 horas e funciona uma vez só.`,
-          ],
-          rotuloLink: 'Confirmar e-mail novo',
-          // O token vai no #fragmento: o navegador não o manda ao servidor do site (não cai nos logs).
-          link: `${ctx.siteUrl}/confirmar-email#token=${token}`,
-          rodape: 'Se não foi você, ignore este e-mail: nada muda na conta.',
-        }),
+        emailConfirmarEmailNovo({ para: emailNovo, nome: req.usuario.nome, usuario: req.usuario.usuario, siteUrl: ctx.siteUrl, token }),
       );
     } catch (e) {
       // O pedido fica guardado, mas ninguém recebeu o link: desfaz para a pessoa tentar de novo.
@@ -427,18 +416,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     setImmediate(() =>
       ctx.email
         .enviar(
-          mensagemComLink({
-            para: req.usuario.email,
-            assunto: 'Pediram para trocar o e-mail da sua conta no EngajaDev',
-            saudacao: `Oi, ${req.usuario.nome}!`,
-            paragrafos: [
-              `Alguém conectado na sua conta @${req.usuario.usuario} pediu para trocar o e-mail dela para ${emailNovo}. A troca só acontece se esse endereço confirmar.`,
-              'Se não foi você, entre na conta e troque a senha agora: isso cancela a troca e tira quem estiver nos outros aparelhos. Em Minha conta também dá para cancelar a troca.',
-            ],
-            rotuloLink: 'Abrir Minha conta',
-            link: `${ctx.siteUrl}/conta`,
-            rodape: 'Se foi você, não precisa fazer nada.',
-          }),
+          emailAvisoTrocaPedida({ para: req.usuario.email, nome: req.usuario.nome, usuario: req.usuario.usuario, emailNovo, siteUrl: ctx.siteUrl }),
+
         )
         .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail atual da troca: ${e.message}`)),
     );
@@ -492,15 +471,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     setImmediate(() =>
       ctx.email
         .enviar(
-          mensagemComLink({
-            para: antes,
-            assunto: 'O e-mail da sua conta no EngajaDev mudou',
-            saudacao: `Oi, ${u.nome}!`,
-            paragrafos: [`O e-mail da sua conta @${u.usuario} no EngajaDev agora é ${u.email}. A partir de agora, entre com ele.`],
-            rotuloLink: 'Abrir o EngajaDev',
-            link: `${ctx.siteUrl}/entrar`,
-            rodape: 'Se não foi você, fale com quem administra o EngajaDev o quanto antes: este endereço não recebe respostas.',
-          }),
+          emailAvisoEmailMudou({ para: antes, nome: u.nome, usuario: u.usuario, emailNovo: u.email, siteUrl: ctx.siteUrl }),
+
         )
         .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail antigo: ${e.message}`)),
     );
