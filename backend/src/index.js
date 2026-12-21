@@ -25,6 +25,8 @@ const app = await criarApp({
   email: transporteDoAmbiente(env),
   siteUrl: env.SITE_URL || 'http://localhost:5410',
   segredoProxy: env.PROXY_SEGREDO || undefined,
+  // Placar guardado por alguns segundos: uma consulta pesada por placar, não uma por visita. 0 desliga.
+  cacheRankingMs: env.RANKING_CACHE_SEGUNDOS === undefined || env.RANKING_CACHE_SEGUNDOS === '' ? 10_000 : Number(env.RANKING_CACHE_SEGUNDOS) * 1000,
 });
 
 const servidor = app.listen(porta, () => {

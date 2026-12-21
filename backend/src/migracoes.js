@@ -7,6 +7,17 @@
  */
 import { analisarLink } from './redes.js';
 
+/**
+ * Recalcula do zero os totais do Top Geral a partir do livro-razão. Usada na migration 6 e nas medições
+ * (que carregam muito dado com os gatilhos desligados). Pode rodar quantas vezes quiser: o resultado é sempre o mesmo.
+ */
+export const RECALCULAR_PLACAR_GERAL = `
+DELETE FROM placar_geral;
+INSERT INTO placar_geral (usuario_id, papel, total, ultimo)
+  SELECT usuario_id, papel, SUM(pontos), MAX(criado_em) FROM lancamentos GROUP BY usuario_id, papel
+  HAVING SUM(pontos) > 0;
+`;
+
 export const MIGRACOES = [
   {
     versao: 1,
@@ -192,6 +203,94 @@ CREATE TABLE tokens_conta (
 );
 CREATE INDEX tokens_conta_usuario ON tokens_conta (usuario_id, tipo);
 `,
+  },
+  {
+    versao: 5,
+    nome: 'índices de desempenho',
+    sql: `
+-- Só índices: nenhum dado muda. Tudo com IF NOT EXISTS, então rodar de novo (ou num banco que já tem algum deles) não quebra.
+
+-- Placar e perfil: a soma de pontos por pessoa lê só o índice (papel + janela de tempo, com a pessoa e os pontos dentro dele).
+CREATE INDEX IF NOT EXISTS lanc_placar ON lancamentos (papel, criado_em) INCLUDE (usuario_id, pontos);
+-- Carteira e perfil: somas dos pontos de uma pessoa, também só no índice. Substitui lanc_usuario_tempo (mesmas colunas, sem os pontos).
+CREATE INDEX IF NOT EXISTS lanc_carteira ON lancamentos (usuario_id, papel, criado_em) INCLUDE (pontos);
+DROP INDEX IF EXISTS lanc_usuario_tempo;
+-- lanc_placar também cobre o que lanc_papel_tempo fazia.
+DROP INDEX IF EXISTS lanc_papel_tempo;
+-- Extrato: os lançamentos da pessoa do mais novo para o mais antigo, paginado pelo id, sem varrer os de todo mundo.
+CREATE INDEX IF NOT EXISTS lanc_usuario_id ON lancamentos (usuario_id, id DESC);
+
+-- Feed filtrado por rede e posts de uma pessoa (perfil), do mais novo para o mais antigo, só os que estão no ar.
+CREATE INDEX IF NOT EXISTS posts_ativos_usuario ON posts (usuario_id, id DESC) WHERE removido_em IS NULL;
+CREATE INDEX IF NOT EXISTS posts_ativos_rede ON posts (rede, id DESC) WHERE removido_em IS NULL;
+
+-- Contagem de curtidas (só as ativas) de um post e de uma pessoa.
+CREATE INDEX IF NOT EXISTS curtidas_ativas_post ON curtidas (post_id) WHERE ativa = 1;
+CREATE INDEX IF NOT EXISTS curtidas_ativas_usuario ON curtidas (usuario_id) WHERE ativa = 1;
+`,
+  },
+  {
+    versao: 6,
+    nome: 'totais do top geral',
+    sql: `
+-- Total de pontos de cada pessoa em cada papel desde sempre (Top Geral e posição no perfil), mantido pelo banco:
+-- o placar lê as primeiras linhas deste índice em vez de somar o livro-razão inteiro a cada visita.
+-- O livro-razão (lancamentos) continua sendo a fonte da verdade; esta tabela é só um resumo e pode ser refeita dele.
+CREATE TABLE IF NOT EXISTS placar_geral (
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  papel TEXT NOT NULL CHECK (papel IN ('engajador', 'criador')),
+  total BIGINT NOT NULL,
+  ultimo BIGINT NOT NULL,
+  PRIMARY KEY (usuario_id, papel)
+);
+-- Mesma ordem do placar: mais pontos, quem chegou lá primeiro, menor id.
+CREATE INDEX IF NOT EXISTS placar_geral_ordem ON placar_geral (papel, total DESC, ultimo, usuario_id);
+
+-- Refaz a linha de uma pessoa num papel a partir do livro-razão (usado quando um lançamento sai ou muda:
+-- o "último ponto" não se desfaz só com subtração).
+CREATE OR REPLACE FUNCTION placar_geral_refazer(uid INTEGER, p TEXT) RETURNS void AS $f$
+DECLARE
+  t BIGINT;
+  u BIGINT;
+BEGIN
+  SELECT SUM(pontos), MAX(criado_em) INTO t, u FROM lancamentos WHERE usuario_id = uid AND papel = p;
+  IF t IS NULL OR t <= 0 THEN
+    DELETE FROM placar_geral WHERE usuario_id = uid AND papel = p;
+  ELSE
+    INSERT INTO placar_geral (usuario_id, papel, total, ultimo) VALUES (uid, p, t, u)
+    ON CONFLICT (usuario_id, papel) DO UPDATE SET total = EXCLUDED.total, ultimo = EXCLUDED.ultimo;
+  END IF;
+END
+$f$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION placar_geral_gatilho() RETURNS trigger AS $f$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO placar_geral (usuario_id, papel, total, ultimo) VALUES (NEW.usuario_id, NEW.papel, NEW.pontos, NEW.criado_em)
+    ON CONFLICT (usuario_id, papel) DO UPDATE
+      SET total = placar_geral.total + EXCLUDED.total, ultimo = GREATEST(placar_geral.ultimo, EXCLUDED.ultimo);
+  ELSIF TG_OP = 'DELETE' THEN
+    PERFORM placar_geral_refazer(OLD.usuario_id, OLD.papel);
+  ELSE
+    PERFORM placar_geral_refazer(OLD.usuario_id, OLD.papel);
+    IF NEW.usuario_id <> OLD.usuario_id OR NEW.papel <> OLD.papel THEN
+      PERFORM placar_geral_refazer(NEW.usuario_id, NEW.papel);
+    END IF;
+  END IF;
+  RETURN NULL;
+END
+$f$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS lancamentos_placar_inserir ON lancamentos;
+CREATE TRIGGER lancamentos_placar_inserir AFTER INSERT ON lancamentos
+  FOR EACH ROW EXECUTE FUNCTION placar_geral_gatilho();
+DROP TRIGGER IF EXISTS lancamentos_placar_apagar ON lancamentos;
+CREATE TRIGGER lancamentos_placar_apagar AFTER DELETE ON lancamentos
+  FOR EACH ROW EXECUTE FUNCTION placar_geral_gatilho();
+DROP TRIGGER IF EXISTS lancamentos_placar_mudar ON lancamentos;
+CREATE TRIGGER lancamentos_placar_mudar AFTER UPDATE OF usuario_id, papel, pontos, criado_em ON lancamentos
+  FOR EACH ROW EXECUTE FUNCTION placar_geral_gatilho();
+` + RECALCULAR_PLACAR_GERAL,
   },
 ];
 
