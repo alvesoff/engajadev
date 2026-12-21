@@ -3,6 +3,7 @@ import { erro } from '../erros.js';
 import { transacao } from '../db.js';
 import { validar, achatar, ESQUEMA } from '../regras.js';
 import { exigirLogin } from './auth.js';
+import { TERMOS_VERSAO } from '../termos.js';
 
 function exigirAdmin(ctx) {
   return (req, _res, next) => {
@@ -17,6 +18,9 @@ export function rotasRegras(ctx) {
 
   // Regras em vigor, públicas: a tela "Como pontuar" lê daqui.
   r.get('/regras', (_req, res) => res.json(ctx.regras()));
+
+  // Versão em vigor dos Termos de uso e da Política de privacidade.
+  r.get('/termos', (_req, res) => res.json({ versao: TERMOS_VERSAO }));
 
   r.get('/admin/regras', exigirLogin, admin, (_req, res) => res.json({ regras: ctx.regras.detalhe() }));
 

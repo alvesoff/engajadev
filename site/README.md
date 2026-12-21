@@ -34,6 +34,8 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | --- | --- | --- |
 | `/entrar` | Login (marca Batimento, a mesma do resto do app) | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
+| `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
+| `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
 | `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
 | `/feed/p/:id` | Detalhe do post em gaveta leve (640 px) sobre o feed | Detalhe do post - final |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
@@ -43,8 +45,10 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
 | `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
+| `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
 | `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |
+| `/confirmar-email#token=…` | Confirmação do e-mail novo: abre pelo link enviado ao e-mail novo e confirma na hora | — |
 | `/termos` e `/privacidade` | Termos de uso e Política de privacidade (telas públicas; texto provisório, a versão final ainda será revisada) | — |
 
 Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).

@@ -23,10 +23,30 @@ export function problemasDoAmbiente(env) {
   if (env.DATABASE_URL && !/^postgres(ql)?:\/\//.test(env.DATABASE_URL)) {
     problemas.push('DATABASE_URL precisa começar com postgres:// ou postgresql://.');
   }
+  const transporte = env.EMAIL_TRANSPORTE || (env.NODE_ENV === 'production' ? 'resend' : 'console');
+  if (!['resend', 'console'].includes(transporte)) problemas.push('EMAIL_TRANSPORTE aceita só "resend" ou "console".');
+  if (env.NODE_ENV === 'production' && transporte === 'console') {
+    problemas.push('EMAIL_TRANSPORTE=console em produção: os e-mails, com os links de senha nova, iriam para o log. Use resend.');
+  }
+  if (env.SITE_URL && !/^https?:\/\/[^/]+\/?$/.test(env.SITE_URL)) problemas.push('SITE_URL precisa ser um endereço como https://site.com.');
   return problemas;
 }
 
+/**
+ * O que falta para o e-mail funcionar. Não impede a API de subir (o resto do site funciona),
+ * mas os links de senha nova não chegam enquanto faltar.
+ */
+export function avisosDoAmbiente(env) {
+  const avisos = [];
+  const transporte = env.EMAIL_TRANSPORTE || (env.NODE_ENV === 'production' ? 'resend' : 'console');
+  if (transporte === 'resend' && !env.RESEND_API_KEY) avisos.push('RESEND_API_KEY não foi definida: os e-mails (senha nova e confirmação de e-mail novo) não vão ser enviados.');
+  if (transporte === 'resend' && !env.EMAIL_REMETENTE) avisos.push('EMAIL_REMETENTE não foi definido (ex.: EngajaDev <nao-responda@seu-dominio>).');
+  if (env.NODE_ENV === 'production' && !env.SITE_URL) avisos.push('SITE_URL não foi definida: os links dos e-mails vão apontar para localhost.');
+  return avisos;
+}
+
 export function conferirAmbiente(env) {
+  for (const a of avisosDoAmbiente(env)) console.warn(`[configuração] ${a}`);
   const problemas = problemasDoAmbiente(env);
   if (!problemas.length) return;
   for (const p of problemas) console.error(`[configuração] ${p}`);

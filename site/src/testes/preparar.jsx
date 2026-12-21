@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 
-const ROTAS = ['/cadastro', '/feed', '/p/build-monorepo', '/postar', '/u/biaramos', '/placar', '/notificacoes', '/premios', '/carteira', '/conta', '/padrao', '/admin/regras', '/rota-que-nao-existe'];
+const ROTAS = ['/cadastro', '/feed', '/p/build-monorepo', '/postar', '/u/biaramos', '/placar', '/notificacoes', '/premios', '/carteira', '/conta', '/confirmar-email', '/padrao', '/admin/regras', '/rota-que-nao-existe'];
 
 beforeAll(async () => {
   // Os arquivos das telas sob demanda terminam de carregar antes (com a máquina ocupada, 30 ms não bastavam para a
@@ -19,6 +19,7 @@ beforeAll(async () => {
     import('../paginas/Padrao.jsx'),
     import('../paginas/AdminRegras.jsx'),
     import('../paginas/Conta.jsx'),
+    import('../paginas/ConfirmarEmail.jsx'),
     import('../paginas/NaoEncontrada.jsx'),
   ]);
   for (const rota of ROTAS) {
