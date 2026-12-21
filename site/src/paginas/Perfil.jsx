@@ -23,7 +23,7 @@ function ItemPost({ post }) {
             {post.titulo}
           </Link>
         </h2>
-        <p className="legenda">{post.resumo}</p>
+        {post.resumo && <p className="legenda">{post.resumo}</p>}
       </div>
       <div className="linha linha--p">
         <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
