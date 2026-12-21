@@ -120,7 +120,7 @@ export default function Premios() {
   const [busca, setBusca] = useState(fase === 'vazio' ? 'teclado mecânico' : '');
   const [escolhido, setEscolhido] = useState(null);
   const [concluido, setConcluido] = useState(null);
-  const [resgates, setResgates] = useState(RESGATES);
+  const [resgates, setResgates] = useState(() => [...RESGATES]);
   const envio = useEnvio();
 
   const lista = useMemo(
@@ -135,9 +135,15 @@ export default function Premios() {
     const premio = escolhido;
     envio.enviar(
       `resgatar:${premio.id}`,
-      () => {
+      (resposta) => {
         gastar(premio.pts);
-        setResgates((r) => [{ premio: premio.id, pts: premio.pts, status: 'Pedido feito' }, ...r]);
+        // modo api: servidor.resgatar já recarregou RESGATES (que agora tem este pedido): copia a lista, sem somar de novo
+        setResgates((r) => {
+          if (!API) return [{ premio: premio.id, pts: premio.pts, status: 'Pedido feito' }, ...r];
+          const novo = resposta?.resgate;
+          const jaTem = novo && RESGATES.some((x) => x.id === String(novo.id));
+          return jaTem || !novo ? [...RESGATES] : [{ id: String(novo.id), premio: premio.id, nome: premio.nome, pts: premio.pts, status: 'Pedido feito' }, ...RESGATES];
+        });
         setConcluido(premio);
         setEscolhido(null);
         avisar(`Resgate de ${premio.nome} confirmado`);
