@@ -12,22 +12,33 @@ export function limparTexto(texto, max = 4000) {
     .replace(/[a-z][a-z0-9+.-]*:\/\/[^\s/@]*:[^\s/@]*@[^\s'")]+/gi, '[endereço-removido]')
     .replace(/[^\s@'"()<>,;=]+@[^\s@'"()<>,;]+\.[^\s@'"()<>,;]+/g, '[e-mail-removido]')
     .replace(/\b(?:re_|sk_|pk_)[A-Za-z0-9_]{16,}/g, '[segredo-removido]')
+    .replace(/\bBearer\s+[^\s'",;]+/gi, 'Bearer [segredo-removido]')
+    .replace(/\b(senha|password|passwd|pwd|token|secret|segredo)\s*[=:]\s*[^\s&'",;]+/gi, '$1=[segredo-removido]')
     .replace(/\b[A-Za-z0-9_-]{40,}\b/g, '[valor-removido]')
     .slice(0, max);
 }
+
+// Únicos trechos de caminho que podem aparecer no log de um pedido barrado antes de casar rota; o resto vira `:x`.
+const SEGMENTOS_FIXOS = new Set(['api', 'auth', 'conta', 'posts', 'rankings', 'carteira', 'usuarios', 'saude', 'admin', 'denuncias', 'premios', 'regras', 'resgates', 'motivos', 'eu', 'entrar', 'cadastro', 'sair', 'sair-dos-outros', 'sessoes', 'senha', 'perfil', 'mudar-email', 'confirmar-email', 'cancelar-email', 'esqueci-senha', 'redefinir-senha', 'termos']);
 
 /**
  * Rota do pedido sem dado variável: o padrão da rota que casou (`/api/posts/:id`, guardado em `req.rotaLog` por
  * `comId`; o Express devolve o `baseUrl` ao normal antes de a resposta terminar) em vez do caminho de verdade e
  * nunca a query (pode ter token). Pedido recusado antes de achar rota (403, 429, 404) usa o caminho, com os
- * trechos que parecem e-mail ou valor longo trocados por `:x`.
+ * só os trechos fixos conhecidos; todo o resto (handle, id, tudo depois de /usuarios/) vira `:x`.
  */
 export function rotaDoPedido(req) {
   if (req.rotaLog) return req.rotaLog;
   const caminho = String(req.originalUrl || req.url || '').split('?')[0];
+  let aposUsuarios = false;
   return caminho
     .split('/')
-    .map((parte) => (parte.length > 40 || /[@%]/.test(parte) ? ':x' : parte))
+    .map((parte) => {
+      if (parte === '') return parte;
+      if (aposUsuarios || !SEGMENTOS_FIXOS.has(parte)) return ':x';
+      if (parte === 'usuarios') aposUsuarios = true;
+      return parte;
+    })
     .join('/')
     .slice(0, 200);
 }

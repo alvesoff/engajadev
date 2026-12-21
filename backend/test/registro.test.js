@@ -60,7 +60,7 @@ describe('log estruturado e id do pedido', () => {
     await ana.get('/api/usuarios/ana@exemplo.com');
     await esperar();
     const rotas = json().map((x) => x.rota);
-    assert.deepEqual(rotas, ['/api/posts/:id', '/api/usuarios/:usuario', '/api/rota-que-nao-existe', '/api/usuarios/:usuario']);
+    assert.deepEqual(rotas, ['/api/posts/:id', '/api/usuarios/:usuario', '/api/:x', '/api/usuarios/:usuario']);
   });
 
   test('nunca registra senha, cookie, token, e-mail completo nem corpo', async () => {
@@ -139,4 +139,52 @@ test('limparTexto remove e-mail, endereço de banco e valores longos', () => {
   assert.match(limparTexto('tok ' + 'a1'.repeat(30)), /valor-removido/);
   assert.equal(limparTexto('a'.repeat(5000)).length <= 4000, true);
   assert.equal(limparTexto(undefined), '');
+});
+
+describe('rota de pedido barrado antes de casar não vaza handle nem id', () => {
+  const rotas = async (opcoes, pedidos) => {
+    const linhas = [];
+    const amb = await criarAmbiente({ registrar: true, escreverLog: (l) => linhas.push(l), ...opcoes });
+    try {
+      await pedidos(amb);
+      await new Promise((ok) => setTimeout(ok, 50));
+      return linhas.map((l) => JSON.parse(l).rota);
+    } finally {
+      await amb.fechar();
+    }
+  };
+
+  test('404 com handle e id', async () => {
+    const r = await rotas({}, async (amb) => {
+      await amb.cliente().get('/api/usuarios/ana_silva/nada');
+      await amb.cliente().get('/api/coisa/123456/outra');
+    });
+    assert.deepEqual(r, ['/api/usuarios/:x/:x', '/api/:x/:x/:x']);
+  });
+
+  test('403 do proxy com handle e id de post', async () => {
+    const r = await rotas({ segredoProxy: 'segredo-do-proxy-de-teste' }, async (amb) => {
+      assert.equal((await amb.cliente().get('/api/usuarios/ana_silva')).status, 403);
+      await amb.cliente().get('/api/posts/987654');
+    });
+    assert.deepEqual(r, ['/api/usuarios/:x', '/api/posts/:x']);
+  });
+
+  test('429 com handle e id de post', async () => {
+    const r = await rotas({ limitesApi: { leiturasPorMin: 1, escritasPorMin: 1 } }, async (amb) => {
+      const c = amb.cliente();
+      let status;
+      for (let i = 0; i < 4; i++) status = (await c.get('/api/usuarios/ana_silva')).status;
+      assert.equal(status, 429);
+      await c.get('/api/posts/987654');
+    });
+    assert.ok(r.length >= 5);
+    for (const rota of r) assert.doesNotMatch(rota, /ana_silva|987654/);
+  });
+});
+
+test('limparTexto filtra senha=..., token=... e Bearer ...', () => {
+  const t = limparTexto('falhou senha=abc123 e password: xyz token=t0k Authorization: Bearer eyJhbGci.x.y fim');
+  assert.doesNotMatch(t, /abc123|xyz|t0k|eyJhbGci/);
+  assert.match(t, /fim$/);
 });
