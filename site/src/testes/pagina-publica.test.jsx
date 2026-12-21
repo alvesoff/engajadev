@@ -92,7 +92,7 @@ describe('Página pública (/)', () => {
     const { container } = abrir('/');
     const lugares = [...container.querySelectorAll('.podio-publico .podio__lugar')];
     expect(lugares).toHaveLength(3);
-    const porLugar = lugares.map((l) => [Number(l.className.match(/podio__lugar--(\d)/)[1]), Number(l.querySelector('.mono').textContent.replace(/\D/g, ''))]).sort((a, b) => a[0] - b[0]);
+    const porLugar = lugares.map((l) => [Number(l.className.match(/podio__lugar--(\d)/)[1]), Number(l.querySelector('.pts').textContent.replace(/\D/g, ''))]).sort((a, b) => a[0] - b[0]);
     expect(porLugar.map(([, p]) => p)).toEqual([...porLugar.map(([, p]) => p)].sort((a, b) => b - a));
     expect(texto(container.querySelector('.podio-publico'))).not.toMatch(/você/i);
   });
