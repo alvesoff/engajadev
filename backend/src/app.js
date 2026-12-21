@@ -12,30 +12,6 @@ import { rotasDenuncias } from './rotas/denuncias.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/**
- * CORS: só para os endereços em `origens` (CORS_ORIGENS), com cookie.
- * O jeito recomendado de publicar é o site repassar /api para a API (mesmo endereço, sem CORS);
- * isto serve para quando o site precisa chamar a API direto, em outro domínio.
- */
-function cors(origens) {
-  return (req, res, next) => {
-    const origem = req.get('origin');
-    if (!origem || !origens.has(origem)) return next();
-    res.vary('Origin');
-    res.set({ 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Credentials': 'true' });
-    if (req.method === 'OPTIONS') {
-      res.set({
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Max-Age': '600',
-      });
-      return res.status(204).end();
-    }
-    req.origemLiberada = true;
-    next();
-  };
-}
-
 /** Uma linha por pedido: método, caminho (sem a query, que pode ter token), status e tempo. Nada de corpo, cookie ou e-mail. */
 function registrarPedidos(req, res, next) {
   const inicio = process.hrtime.bigint();
@@ -62,7 +38,7 @@ function protegerApi(req, res, next) {
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   });
   const site = req.get('sec-fetch-site');
-  if (!METODOS_SEGUROS.has(req.method) && !req.origemLiberada && (site === 'cross-site' || site === 'same-site')) {
+  if (!METODOS_SEGUROS.has(req.method) && (site === 'cross-site' || site === 'same-site')) {
     return next(new ErroHttp(403, 'Pedido bloqueado: ele veio de outro site.'));
   }
   next();
@@ -78,7 +54,6 @@ function protegerApi(req, res, next) {
  * @param {object} [opcoes.regras] regras que valem por cima do padrão (usado nos testes)
  * @param {string} [opcoes.arquivoRegras] caminho do config/regras.json
  * @param {string[]} [opcoes.admins] e-mails de quem administra (pode mudar as regras)
- * @param {string[]} [opcoes.origens] endereços de site que podem chamar a API de outro domínio (CORS)
  * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
  */
 export async function criarApp({
@@ -89,7 +64,6 @@ export async function criarApp({
   regras,
   arquivoRegras,
   admins = [],
-  origens = [],
   registrar = false,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
@@ -101,7 +75,6 @@ export async function criarApp({
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
   if (registrar) app.use(registrarPedidos);
-  app.use('/api', cors(new Set(origens.map((o) => String(o).trim().replace(/\/$/, '')).filter(Boolean))));
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.

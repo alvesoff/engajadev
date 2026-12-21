@@ -21,7 +21,7 @@ export async function bancoDeTeste() {
 export const devolverBanco = (db) => livres.push(db);
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, origens } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
@@ -31,7 +31,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   const db = await bancoDeTeste();
   // Nos testes o cooldown e o limite de cadastros ficam desligados, a não ser que o teste peça.
   const regrasTeste = { ...regras, limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0, ...regras?.limites } };
-  const app = await criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins, origens });
+  const app = await criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins });
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });

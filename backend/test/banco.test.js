@@ -113,12 +113,8 @@ describe('variáveis de ambiente', () => {
     assert.deepEqual(problemasDoAmbiente({ NODE_ENV: 'production', DATABASE_URL: 'postgres://u@h/db', TRUST_PROXY: '1' }), []);
   });
 
-  test('confere o formato de DATABASE_URL, CORS_ORIGENS e COOKIE_SAMESITE', () => {
+  test('confere o formato de DATABASE_URL', () => {
     assert.equal(problemasDoAmbiente({ DATABASE_URL: 'mysql://x' }).length, 1);
-    assert.equal(problemasDoAmbiente({ CORS_ORIGENS: 'https://engajadev.vercel.app, https://x.com/' }).length, 0);
-    assert.equal(problemasDoAmbiente({ CORS_ORIGENS: 'engajadev.vercel.app' }).length, 1);
-    assert.equal(problemasDoAmbiente({ COOKIE_SAMESITE: 'strict' }).length, 1);
-    assert.equal(problemasDoAmbiente({ COOKIE_SAMESITE: 'none' }).length, 1);
-    assert.equal(problemasDoAmbiente({ COOKIE_SAMESITE: 'none', NODE_ENV: 'production', DATABASE_URL: 'postgres://h/d', TRUST_PROXY: '1' }).length, 0);
+    assert.equal(problemasDoAmbiente({ DATABASE_URL: 'postgresql://u@h/db' }).length, 0);
   });
 });
