@@ -4,7 +4,7 @@ import { erro } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
-import { transacao } from '../db.js';
+import { transacao, travarPessoas } from '../db.js';
 import { mensagemComLink } from '../email.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
 import { limparTokensVelhos } from './recuperar.js';
@@ -303,7 +303,18 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     res.json({ outras: n });
   });
 
+  /** Marca como usados os links pendentes da pessoa (todos, ou só de um tipo). */
+  const derrubarLinks = (db, usuarioId, tipo = null) =>
+    db.run('UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL AND (?::text IS NULL OR tipo = ?)', [
+      ctx.agora(),
+      usuarioId,
+      tipo,
+      tipo,
+    ]);
+
+  // Sair dos outros aparelhos também cancela a troca de e-mail pendente (pode ter sido pedida por quem estava lá).
   r.post('/sair-dos-outros', exigirLogin, async (req, res) => {
+    await derrubarLinks(ctx.db, req.usuario.id, 'email');
     res.json({ encerradas: await encerrarOutras(req) });
   });
 
@@ -340,8 +351,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     const hash = await gerarHash(nova);
     await transacao(ctx.db, async (tx) => {
       await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
-      // Quem troca a senha por suspeitar de invasão: um link de senha nova pedido antes deixa de valer.
-      await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [ctx.agora(), req.usuario.id]);
+      // Quem troca a senha por suspeitar de invasão: os links pedidos antes (senha nova e troca de e-mail) deixam de valer.
+      await derrubarLinks(tx, req.usuario.id);
     });
     res.json({ ok: true, outrasSessoesEncerradas: await encerrarOutras(req) });
   });
@@ -365,9 +376,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (emailNovo === req.usuario.email.toLowerCase()) {
       throw erro(400, 'Este já é o e-mail da sua conta. Digite o e-mail novo.', { campo: 'emailNovo' });
     }
-    const outra = await ctx.db.get('SELECT id FROM usuarios WHERE lower(email) = ? AND id <> ?', [emailNovo, req.usuario.id]);
-    if (outra) throw erro(409, 'Já existe uma conta com este e-mail.', { campo: 'email' });
-
+    // A vaga do limite é reservada antes de dizer se o e-mail já tem conta: ninguém testa e-mails sem limite.
     const vaga = trocasDeEmail.reservar(`email:${req.usuario.id}`, trocasDeEmailHora);
     if (vaga.esperaSegundos) {
       res.setHeader('Retry-After', String(vaga.esperaSegundos));
@@ -376,11 +385,15 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         esperarSegundos: vaga.esperaSegundos,
       });
     }
+    const outra = await ctx.db.get('SELECT id FROM usuarios WHERE lower(email) = ? AND id <> ?', [emailNovo, req.usuario.id]);
+    if (outra) throw erro(409, 'Já existe uma conta com este e-mail.', { campo: 'email' });
 
     const token = randomBytes(32).toString('base64url');
     const agora = ctx.agora();
     await limparTokensVelhos(ctx.db, agora);
     await transacao(ctx.db, async (tx) => {
+      // Pessoa travada: dois pedidos ao mesmo tempo não deixam dois links valendo.
+      await travarPessoas(tx, req.usuario.id);
       // Só o pedido mais novo vale.
       await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL", [agora, req.usuario.id]);
       await tx.run(
@@ -410,7 +423,32 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       console.error(`[e-mail] não deu para enviar a confirmação do e-mail novo: ${e.message}`);
       throw erro(502, 'Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.');
     }
+    // Avisa já o e-mail atual, com o jeito de cancelar (se foi um invasor, a pessoa descobre antes da troca).
+    setImmediate(() =>
+      ctx.email
+        .enviar(
+          mensagemComLink({
+            para: req.usuario.email,
+            assunto: 'Pediram para trocar o e-mail da sua conta no EngajaDev',
+            saudacao: `Oi, ${req.usuario.nome}!`,
+            paragrafos: [
+              `Alguém conectado na sua conta @${req.usuario.usuario} pediu para trocar o e-mail dela para ${emailNovo}. A troca só acontece se esse endereço confirmar.`,
+              'Se não foi você, entre na conta e troque a senha agora: isso cancela a troca e tira quem estiver nos outros aparelhos. Em Minha conta também dá para cancelar a troca.',
+            ],
+            rotuloLink: 'Abrir Minha conta',
+            link: `${ctx.siteUrl}/conta`,
+            rodape: 'Se foi você, não precisa fazer nada.',
+          }),
+        )
+        .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail atual da troca: ${e.message}`)),
+    );
     res.json({ ok: true, emailNovo });
+  });
+
+  /** Cancelar a troca de e-mail pendente: o link mandado ao e-mail novo deixa de valer. */
+  r.post('/cancelar-email', exigirLogin, async (req, res) => {
+    await derrubarLinks(ctx.db, req.usuario.id, 'email');
+    res.json(await eu(req.usuario));
   });
 
   /** Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho). */
@@ -441,6 +479,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         const novo = await tx.get('UPDATE usuarios SET email = ? WHERE id = ? RETURNING *', [t.email_novo, t.usuario_id]);
         // Um link de senha nova mandado ao e-mail antigo deixa de valer.
         await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [agora, t.usuario_id]);
+        // A conta passa a entrar com outro e-mail: sai de todos os aparelhos (entra de novo com o e-mail novo).
+        await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [t.usuario_id]);
         return { antes: velho.email, u: novo };
       }));
     } catch (e) {
@@ -459,7 +499,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
             paragrafos: [`O e-mail da sua conta @${u.usuario} no EngajaDev agora é ${u.email}. A partir de agora, entre com ele.`],
             rotuloLink: 'Abrir o EngajaDev',
             link: `${ctx.siteUrl}/entrar`,
-            rodape: 'Se não foi você, responda este e-mail o quanto antes.',
+            rodape: 'Se não foi você, fale com quem administra o EngajaDev o quanto antes: este endereço não recebe respostas.',
           }),
         )
         .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail antigo: ${e.message}`)),

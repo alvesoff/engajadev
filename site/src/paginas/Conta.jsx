@@ -159,6 +159,16 @@ function CartaoEmail() {
   const { enviando, executar } = useAcao();
   const trava = useRef(false);
   const ids = { emailNovo: 'conta-email-novo', senhaAtual: 'conta-email-senha' };
+  const cancelando = useAcao();
+
+  // Cancelar a troca pendente: o link mandado ao e-mail novo deixa de valer (se não foi você que pediu).
+  const cancelar = async () => {
+    const r = await cancelando.executar(() => acoesConta().cancelarTrocaEmail());
+    if (r.ok) {
+      setPendente(null);
+      setResultado({ tipo: 'ok', texto: 'Troca cancelada. O link enviado ao e-mail novo não vale mais.' });
+    } else setResultado({ tipo: 'erro', texto: r.erro.message });
+  };
 
   const trocar = async (e) => {
     e.preventDefault();
@@ -206,7 +216,16 @@ function CartaoEmail() {
             Você entra com <strong className="nome-pessoa">{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao e-mail novo.
           </p>
         </div>
-        {pendente && !resultado && <Alerta tipo="info">Falta confirmar {pendente}. Abra o link que enviamos para esse e-mail; até lá, vale o atual.</Alerta>}
+        {pendente && !resultado && (
+          <>
+            <Alerta tipo="info">Falta confirmar {pendente}. Abra o link que enviamos para esse e-mail; até lá, vale o atual.</Alerta>
+            <div className="linha">
+              <Botao tipo="secundario" onClick={cancelar} carregando={cancelando.enviando} aria-disabled={cancelando.enviando || undefined}>
+                {cancelando.enviando ? 'Cancelando' : 'Cancelar troca'}
+              </Botao>
+            </div>
+          </>
+        )}
         <Campo
           id={ids.emailNovo}
           rotulo="E-mail novo"
