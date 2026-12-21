@@ -73,6 +73,12 @@ export const CENARIOS = [
   ['nao-encontrada', '/essa-pagina-nao-existe'],
   ['termos', '/termos'],
   ['privacidade', '/privacidade'],
+  ['esqueci-senha', '/esqueci-senha'],
+  ['esqueci-senha-erros', '/esqueci-senha', clicar('form button[type=submit]')],
+  ['esqueci-senha-enviado', '/esqueci-senha', depois(preencher([['#esqueci-email', 'ana@exemplo.com']], 'form button[type=submit]'), 900)],
+  ['redefinir-senha', '/redefinir-senha?token=exemplo'],
+  ['redefinir-senha-erros', '/redefinir-senha?token=exemplo', preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'outra']], 'form button[type=submit]')],
+  ['redefinir-senha-sem-link', '/redefinir-senha'],
   // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
   ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
   ['comentar-falha', '/p/build-monorepo?rede=falha', depois(comentarPagina, 1200)],

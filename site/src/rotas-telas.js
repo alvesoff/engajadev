@@ -6,4 +6,6 @@ export const DA_ROTA = [
   ['/admin', 'AdminRegras'],
   ['/termos', 'Legal'],
   ['/privacidade', 'Legal'],
+  ['/esqueci-senha', 'RecuperarSenha'],
+  ['/redefinir-senha', 'RecuperarSenha'],
 ];

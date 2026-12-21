@@ -116,7 +116,7 @@ function validarCadastro(corpo) {
 }
 
 /** Regras da senha (no cadastro e na troca de senha). */
-function validarSenhaNova(senha, campo) {
+export function validarSenhaNova(senha, campo) {
   if (!senha) throw erro(400, 'Crie uma senha.', { campo });
   if (senha.length < 8) throw erro(400, 'A senha precisa ter pelo menos 8 caracteres.', { campo });
   if (senha.length > 128) throw erro(400, 'A senha pode ter no máximo 128 caracteres.', { campo });

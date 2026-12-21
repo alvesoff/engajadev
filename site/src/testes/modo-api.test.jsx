@@ -205,3 +205,35 @@ describe('Cadastro no modo api: aceite dos termos', () => {
     expect(envio.corpo).toEqual({ nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
   });
 });
+
+describe('Recuperar a senha no modo api', () => {
+  it('pede o link e cria a senha nova com o token do endereço', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/esqueci-senha'] = [200, { ok: true, mensagem: 'Se houver uma conta com este e-mail, enviamos um link.' }];
+    rotas['POST /api/auth/redefinir-senha'] = [200, { ok: true, mensagem: 'Senha nova criada. Entre com ela.' }];
+    const { servidor } = await carregar({ rota: '/esqueci-senha' });
+    expect(await servidor.esqueciSenha('ana@exemplo.com')).toBe('Se houver uma conta com este e-mail, enviamos um link.');
+    await servidor.redefinirSenha('tok123', 'senha-nova-123');
+    expect(chamadas.find((c) => c.chave === 'POST /api/auth/esqueci-senha').corpo).toEqual({ email: 'ana@exemplo.com' });
+    expect(chamadas.find((c) => c.chave === 'POST /api/auth/redefinir-senha').corpo).toEqual({ token: 'tok123', senhaNova: 'senha-nova-123' });
+  });
+
+  it('link vencido: a mensagem do servidor aparece na tela', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/redefinir-senha'] = [400, { erro: 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.', campo: 'token' }];
+    await carregar({ rota: '/redefinir-senha?token=velho' });
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(
+      <MemoryRouter initialEntries={['/redefinir-senha?token=velho']}>
+        <ProvedorEstado>
+          <App />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+    fireEvent.change(await screen.findByLabelText('Senha nova', {}, ESPERA), { target: { value: 'senha-nova-123' } });
+    fireEvent.change(screen.getByLabelText('Repita a senha nova'), { target: { value: 'senha-nova-123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Criar senha nova/ }));
+    expect(await screen.findByText(/Este link não vale mais/, {}, ESPERA)).toBeTruthy();
+  });
+});
