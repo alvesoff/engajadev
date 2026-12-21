@@ -20,6 +20,7 @@ const TELAS = {
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
   Conta: () => import('./paginas/Conta.jsx'),
+  ConfirmarEmail: () => import('./paginas/ConfirmarEmail.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
 };
@@ -27,6 +28,7 @@ const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
 const Conta = lazy(TELAS.Conta);
+const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
@@ -36,6 +38,7 @@ if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 const TITULOS = {
   '/entrar': 'Entrar',
   '/cadastro': 'Criar conta',
+  '/confirmar-email': 'Confirmar e-mail',
   '/feed': 'Feed',
   '/postar': 'Postar link',
   '/placar': 'Placar',
@@ -116,6 +119,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/entrar" replace />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/confirmar-email" element={<ConfirmarEmail />} />
         <Route path="/termos" element={<Legal />} />
         <Route path="/privacidade" element={<Legal />} />
         <Route element={<Moldura />}>
