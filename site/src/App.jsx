@@ -108,7 +108,7 @@ function Teclado() {
   return null;
 }
 
-const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
 function ForaDoAr() {

@@ -229,7 +229,10 @@ export const primeiroGrafema = (texto) => {
 };
 // Iniciais do avatar: a primeira letra do primeiro nome e a do último (ou só a do primeiro, se há uma palavra).
 export const iniciaisDe = (nome) => {
-  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  const todas = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  // palavras sem nenhuma letra (emoji, símbolo) não viram inicial; se só houver essas, vale a lista toda
+  const comLetra = todas.filter((w) => /\p{L}/u.test(w));
+  const partes = comLetra.length ? comLetra : todas;
   if (!partes.length) return '';
   return (primeiroGrafema(partes[0]) + (partes.length > 1 ? primeiroGrafema(partes.at(-1)) : '')).toUpperCase();
 };

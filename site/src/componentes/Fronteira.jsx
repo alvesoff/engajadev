@@ -24,7 +24,7 @@ export default class Fronteira extends Component {
     if (!this.state.quebrou) return this.props.children;
     return (
       <div className="conteiner pagina modelo modelo--conteudo modelo--estreita">
-        <Voltar>Voltar</Voltar>
+        <Voltar para="/feed">Voltar</Voltar>
         <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; volte e tente de novo." onTentar={() => this.setState({ quebrou: false })} />
       </div>
     );

@@ -132,7 +132,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   };
   const idErro = `erro-coment-${post.id}`;
   const problema = erro || envio.falhou;
-  const avisoCurto = !erro && !envio.falhou && !envio.enviando && avisado && avisado === texto.trim() && curto;
+  const avisoCurto = !erro && !envio.enviando && avisado && avisado === texto.trim() && curto;
   const comum = {
     ref: campo,
     value: texto,
@@ -156,7 +156,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
       <span>
-        Esse comentário tem {plural(avisado.length, 'caractere', 'caracteres')} e não pontua: são precisos {minimo}. Escreva mais para ganhar +{REGRAS.pontos.comentar} pts ou toque em Publicar sem pontuar.
+        Esse comentário tem {plural(avisado.length, 'caractere', 'caracteres')} e não pontua: são precisos {minimo}. {post.autor === 'eu' || post.autor === EU.usuario ? 'Escreva mais ou use Publicar sem pontuar.' : `Escreva mais para ganhar +${REGRAS.pontos.comentar} pts ou use Publicar sem pontuar.`}
       </span>
     </p>
   ) : envio.falhou ? (
@@ -173,7 +173,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       </p>
     )
   );
-  const rotuloBotao = envio.enviando ? 'Enviando' : envio.falhou ? 'Tentar de novo' : avisoCurto ? 'Publicar sem pontuar' : 'Comentar';
+  const rotuloBotao = envio.enviando ? 'Enviando' : avisoCurto ? 'Publicar sem pontuar' : envio.falhou ? 'Tentar de novo' : 'Comentar';
   const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
   const botao = { type: 'submit', 'aria-busy': envio.enviando || undefined };
   if (modo === 'barra') {
@@ -196,7 +196,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
             <span className="oculto-celular">{rotuloBotao}</span>
             <span className="sr-only so-celular">{rotuloBotao}</span>
             {/* o mesmo +3 da página inteira ("+3 pts por comentário"), no botão que dá os pontos */}
-            {!envio.enviando && !envio.falhou && (
+            {!envio.enviando && !envio.falhou && !avisoCurto && (
               <>
                 <span className="comentar-barra__pts" aria-hidden="true">
                   +{REGRAS.pontos.comentar}
