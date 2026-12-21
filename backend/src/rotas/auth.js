@@ -230,7 +230,12 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
     const chaveEmail = `email:${email}`;
     const chaveIp = `ip:${req.ip}`;
-    const espera = Math.max(limiteEmail.bloqueadoPor(chaveEmail), limiteIp.bloqueadoPor(chaveIp));
+    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite). Se um dos dois limites barrar,
+    // a vaga do outro volta.
+    const esperaEmail = limiteEmail.tentar(chaveEmail);
+    const esperaIp = esperaEmail ? 0 : limiteIp.tentar(chaveIp);
+    if (esperaIp) limiteEmail.desfazer(chaveEmail);
+    const espera = Math.max(esperaEmail, esperaIp);
     if (espera > 0) {
       res.setHeader('Retry-After', String(espera));
       const minutos = Math.ceil(espera / 60);
@@ -241,12 +246,9 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
     const u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(email) = ?', [email]);
     const ok = u && senha.length <= 128 ? await conferirSenha(senha, u.senha_hash) : await conferirSenhaFalsa(senha.slice(0, 128));
-    if (!ok) {
-      limiteEmail.falhou(chaveEmail);
-      limiteIp.falhou(chaveIp);
-      throw erro(401, 'E-mail ou senha incorretos.');
-    }
+    if (!ok) throw erro(401, 'E-mail ou senha incorretos.');
     limiteEmail.limpar(chaveEmail);
+    limiteIp.desfazer(chaveIp);
     await criarSessao(ctx, res, u.id);
     res.json(await eu(u));
   });
@@ -311,7 +313,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
    */
   async function conferirSenhaAtual(req, res, atual) {
     const chave = `troca:${req.usuario.id}`;
-    const espera = limiteTroca.bloqueadoPor(chave);
+    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite).
+    const espera = limiteTroca.tentar(chave);
     if (espera > 0) {
       res.setHeader('Retry-After', String(espera));
       const minutos = Math.ceil(espera / 60);
@@ -320,7 +323,6 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       });
     }
     if (atual.length > 128 || !(await conferirSenha(atual, req.usuario.senha_hash))) {
-      limiteTroca.falhou(chave);
       throw erro(400, 'A senha atual está errada.', { campo: 'senhaAtual' });
     }
     limiteTroca.limpar(chave);
