@@ -25,6 +25,7 @@ const app = await criarApp({
   email: transporteDoAmbiente(env),
   siteUrl: env.SITE_URL || 'http://localhost:5410',
   segredoProxy: env.PROXY_SEGREDO || undefined,
+  contato: env.CONTATO_EMAIL?.trim() || undefined,
 });
 
 const servidor = app.listen(porta, () => {

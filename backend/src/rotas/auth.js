@@ -288,8 +288,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   // ---- segurança da conta ----
   const tokenAtual = (req) => hashToken(lerCookie(req, COOKIE) ?? '');
   /** Encerra as sessões da pessoa em outros aparelhos (a deste aparelho continua). */
-  const encerrarOutras = async (req) =>
-    (await ctx.db.run('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?', [req.usuario.id, tokenAtual(req)])).changes;
+  const encerrarOutras = async (req, db = ctx.db) =>
+    (await db.run('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?', [req.usuario.id, tokenAtual(req)])).changes;
   // Errar a senha atual muitas vezes bloqueia a troca (quem pegou um aparelho logado não fica chutando).
   const limiteTroca = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
 
@@ -313,9 +313,15 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     ]);
 
   // Sair dos outros aparelhos também cancela a troca de e-mail pendente (pode ter sido pedida por quem estava lá).
+  // Tudo com a pessoa travada: um pedido de troca em andamento termina antes (e é derrubado aqui) ou depois (e vê que a
+  // sessão dele acabou).
   r.post('/sair-dos-outros', exigirLogin, async (req, res) => {
-    await derrubarLinks(ctx.db, req.usuario.id, 'email');
-    res.json({ encerradas: await encerrarOutras(req) });
+    const encerradas = await transacao(ctx.db, async (tx) => {
+      await travarPessoas(tx, req.usuario.id);
+      await derrubarLinks(tx, req.usuario.id, 'email');
+      return encerrarOutras(req, tx);
+    });
+    res.json({ encerradas });
   });
 
   /**
@@ -350,6 +356,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
     const hash = await gerarHash(nova);
     await transacao(ctx.db, async (tx) => {
+      // Pessoa travada: um pedido de troca de e-mail em andamento não grava o link no meio da troca de senha.
+      await travarPessoas(tx, req.usuario.id);
       await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
       // Quem troca a senha por suspeitar de invasão: os links pedidos antes (senha nova e troca de e-mail) deixam de valer.
       await derrubarLinks(tx, req.usuario.id);
@@ -391,15 +399,29 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     const token = randomBytes(32).toString('base64url');
     const agora = ctx.agora();
     await limparTokensVelhos(ctx.db, agora);
-    await transacao(ctx.db, async (tx) => {
+    // Links anteriores que este pedido derrubou: voltam a valer se o e-mail não sair.
+    const derrubados = await transacao(ctx.db, async (tx) => {
       // Pessoa travada: dois pedidos ao mesmo tempo não deixam dois links valendo.
       await travarPessoas(tx, req.usuario.id);
+      // Confere de novo, já com a trava: se a senha mudou ou esta sessão acabou enquanto o pedido andava (a dona da
+      // conta reagiu), o pedido não vale.
+      const ainda = await tx.get(
+        'SELECT u.senha_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token_hash = ? AND u.id = ? AND s.expira_em > ?',
+        [tokenAtual(req), req.usuario.id, agora],
+      );
+      if (!ainda || ainda.senha_hash !== req.usuario.senha_hash) {
+        throw erro(401, 'Sua sessão mudou enquanto o pedido era feito. Entre de novo e tente outra vez.');
+      }
       // Só o pedido mais novo vale.
-      await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL", [agora, req.usuario.id]);
+      const antes = await tx.run(
+        "UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL RETURNING token_hash",
+        [agora, req.usuario.id],
+      );
       await tx.run(
         "INSERT INTO tokens_conta (token_hash, usuario_id, tipo, email_novo, criado_em, expira_em) VALUES (?, ?, 'email', ?, ?, ?)",
         [hashToken(token), req.usuario.id, emailNovo, agora, agora + VALIDADE_EMAIL_NOVO_MS],
       );
+      return antes.rows.map((l) => l.token_hash);
     });
     try {
       await ctx.email.enviar(
@@ -417,8 +439,20 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         }),
       );
     } catch (e) {
-      // O pedido fica guardado, mas ninguém recebeu o link: desfaz para a pessoa tentar de novo.
-      await ctx.db.run('UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ?', [agora, hashToken(token)]);
+      // Ninguém recebeu o link: desfaz o pedido e o link anterior (se havia) volta a valer, a não ser que outra coisa
+      // o tenha derrubado nesse meio tempo (troca de senha, cancelar).
+      await transacao(ctx.db, async (tx) => {
+        await travarPessoas(tx, req.usuario.id);
+        await tx.run('UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ?', [agora, hashToken(token)]);
+        // Só se a senha e a sessão continuam as mesmas (senão a dona da conta reagiu, e nada volta).
+        const ainda = await tx.get(
+          'SELECT u.senha_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token_hash = ? AND u.id = ?',
+          [tokenAtual(req), req.usuario.id],
+        );
+        if (derrubados.length && ainda?.senha_hash === req.usuario.senha_hash) {
+          await tx.run('UPDATE tokens_conta SET usado_em = NULL WHERE token_hash = ANY(?) AND usado_em = ?', [derrubados, agora]);
+        }
+      });
       vaga.desfazer();
       console.error(`[e-mail] não deu para enviar a confirmação do e-mail novo: ${e.message}`);
       throw erro(502, 'Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.');
@@ -499,7 +533,9 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
             paragrafos: [`O e-mail da sua conta @${u.usuario} no EngajaDev agora é ${u.email}. A partir de agora, entre com ele.`],
             rotuloLink: 'Abrir o EngajaDev',
             link: `${ctx.siteUrl}/entrar`,
-            rodape: 'Se não foi você, fale com quem administra o EngajaDev o quanto antes: este endereço não recebe respostas.',
+            rodape: ctx.contato
+              ? `Se não foi você, escreva o quanto antes para ${ctx.contato}: este endereço não recebe respostas.`
+              : 'Se não foi você, fale com quem administra o EngajaDev o quanto antes: este endereço não recebe respostas.',
           }),
         )
         .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail antigo: ${e.message}`)),

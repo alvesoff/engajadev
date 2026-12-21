@@ -42,6 +42,10 @@ export function avisosDoAmbiente(env) {
   if (transporte === 'resend' && !env.RESEND_API_KEY) avisos.push('RESEND_API_KEY não foi definida: os e-mails (senha nova e confirmação de e-mail novo) não vão ser enviados.');
   if (transporte === 'resend' && !env.EMAIL_REMETENTE) avisos.push('EMAIL_REMETENTE não foi definido (ex.: EngajaDev <nao-responda@seu-dominio>).');
   if (env.NODE_ENV === 'production' && !env.SITE_URL) avisos.push('SITE_URL não foi definida: os links dos e-mails vão apontar para localhost.');
+  // Os limites de tentativas (entrar, senha, e-mail) ficam na memória do processo: com mais de um, cada um conta
+  // sozinho e quem ataca ganha N vezes mais tentativas.
+  const processos = Number(env.WEB_CONCURRENCY || 1);
+  if (processos > 1) avisos.push(`WEB_CONCURRENCY=${env.WEB_CONCURRENCY}: os limites de tentativas ficam na memória de cada processo e valem por ${processos}. Rode a API com 1 processo e 1 instância (docs/deploy.md).`);
   return avisos;
 }
 
