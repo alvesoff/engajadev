@@ -27,6 +27,8 @@ const app = await criarApp({
   segredoProxy: env.PROXY_SEGREDO || undefined,
   // Placar guardado por alguns segundos: uma consulta pesada por placar, não uma por visita. 0 desliga.
   cacheRankingMs: env.RANKING_CACHE_SEGUNDOS === undefined || env.RANKING_CACHE_SEGUNDOS === '' ? 10_000 : Number(env.RANKING_CACHE_SEGUNDOS) * 1000,
+  // A Render põe o commit do deploy nesta variável: o /api/saude mostra os 7 primeiros (dá para conferir de fora qual código está no ar).
+  versao: env.RENDER_GIT_COMMIT?.slice(0, 7) || undefined,
 });
 
 const servidor = app.listen(porta, () => {

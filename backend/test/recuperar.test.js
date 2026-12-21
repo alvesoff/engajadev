@@ -179,7 +179,7 @@ describe('transporte de e-mail', () => {
     assert.equal(corpo.from, 'EngajaDev <nao-responda@exemplo.com>');
     assert.match(corpo.html, /Oi &lt;Ana&gt;/);
     assert.match(corpo.html, /a=1&amp;b=2/);
-    assert.match(corpo.text, /Abrir: https:\/\/x.com\/\?a=1&b=2/);
+    assert.match(corpo.text, /Abrir:\nhttps:\/\/x.com\/\?a=1&b=2/);
   });
 
   test('Resend com erro: o envio falha com o status', async () => {
