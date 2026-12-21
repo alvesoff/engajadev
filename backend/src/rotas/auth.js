@@ -4,6 +4,8 @@ import { erro } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
+import { transacao } from '../db.js';
+import { mensagemComLink } from '../email.js';
 
 export const COOKIE = 'engajadev_sessao';
 const SESSAO_DIAS = 30;
@@ -11,6 +13,18 @@ const MIN = 60_000;
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
+const HORA = 60 * MIN;
+/** Quanto tempo vale o link de confirmação do e-mail novo. */
+export const VALIDADE_EMAIL_NOVO_MS = 24 * HORA;
+const LINK_EMAIL_INVALIDO = 'Este link não vale mais: ele já foi usado, foi trocado por um mais novo ou passou de 24 horas. Peça a troca de novo.';
+
+/** Confere o formato do e-mail (já sem espaços e em minúsculas). */
+function validarEmail(email, campo) {
+  if (!email) throw erro(400, 'Informe seu e-mail.', { campo });
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw erro(400, 'Este e-mail não parece válido. Confira se digitou certo.', { campo });
+  }
+}
 
 function lerCookie(req, nome) {
   const cab = req.headers.cookie ?? '';
@@ -103,10 +117,7 @@ function validarCadastro(corpo) {
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(usuario)) {
     throw erro(400, 'O @usuário deve ter de 3 a 20 caracteres, só letras sem acento, números ou _.', { campo: 'usuario' });
   }
-  if (!email) throw erro(400, 'Informe seu e-mail.', { campo: 'email' });
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw erro(400, 'Este e-mail não parece válido. Confira se digitou certo.', { campo: 'email' });
-  }
+  validarEmail(email, 'email');
   validarSenhaNova(senha, 'senha');
   if (corpo?.aceitouTermos !== true) {
     throw erro(400, 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.', { campo: 'termos' });
@@ -127,10 +138,24 @@ export function validarSenhaNova(senha, campo) {
  * @param {object} ctx { db, agora }
  * @param {object} limites { porEmail, porIp, janelaMs }
  */
-export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN } = {}) {
+export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5 } = {}) {
   const r = Router();
-  // O que a própria pessoa vê sobre si: os dados públicos, o e-mail e se ela administra.
-  const eu = (u) => ({ ...usuarioPublico(u), admin: Boolean(ctx.ehAdmin?.(u)), termos: aceiteDosTermos(u) });
+  /** O e-mail novo que espera confirmação (o pedido mais novo ainda válido), ou null. */
+  const emailPendente = async (id) =>
+    (
+      await ctx.db.get(
+        `SELECT email_novo FROM tokens_conta WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL AND expira_em > ?
+         ORDER BY criado_em DESC LIMIT 1`,
+        [id, ctx.agora()],
+      )
+    )?.email_novo ?? null;
+  // O que a própria pessoa vê sobre si: os dados públicos, o e-mail, se ela administra e o e-mail novo à espera de confirmação.
+  const eu = async (u) => ({
+    ...usuarioPublico(u),
+    admin: Boolean(ctx.ehAdmin?.(u)),
+    termos: aceiteDosTermos(u),
+    emailPendente: await emailPendente(u.id),
+  });
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
 
@@ -192,7 +217,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     }
     await criarSessao(ctx, res, id);
     const u = await ctx.db.get('SELECT * FROM usuarios WHERE id = ?', [id]);
-    res.status(201).json(eu(u));
+    res.status(201).json(await eu(u));
   });
 
   r.post('/entrar', async (req, res) => {
@@ -221,7 +246,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     }
     limiteEmail.limpar(chaveEmail);
     await criarSessao(ctx, res, u.id);
-    res.json(eu(u));
+    res.json(await eu(u));
   });
 
   r.post('/sair', async (req, res) => {
@@ -231,7 +256,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     res.status(204).end();
   });
 
-  r.get('/eu', exigirLogin, (req, res) => res.json(eu(req.usuario)));
+  r.get('/eu', exigirLogin, async (req, res) => res.json(await eu(req.usuario)));
 
   /**
    * Aceitar os termos em vigor (quem criou a conta antes de uma mudança no texto).
@@ -246,14 +271,14 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
       ctx.agora(),
       req.usuario.id,
     ]);
-    res.json(eu(u));
+    res.json(await eu(u));
   });
 
   /** Editar o próprio perfil: nome e bio. O @usuário e o e-mail não mudam aqui. */
   r.put('/perfil', exigirLogin, async (req, res) => {
     const { nome, bio } = validarPerfil(req.body);
     const u = await ctx.db.get('UPDATE usuarios SET nome = ?, bio = ? WHERE id = ? RETURNING *', [nome, bio, req.usuario.id]);
-    res.json(eu(u));
+    res.json(await eu(u));
   });
 
   // ---- segurança da conta ----
@@ -278,13 +303,11 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     res.json({ encerradas: await encerrarOutras(req) });
   });
 
-  /** Trocar a senha: pede a atual; ao trocar, sai dos outros aparelhos. */
-  r.put('/senha', exigirLogin, async (req, res) => {
-    const atual = typeof req.body?.senhaAtual === 'string' ? req.body.senhaAtual : '';
-    const nova = typeof req.body?.senhaNova === 'string' ? req.body.senhaNova : '';
-    if (!atual) throw erro(400, 'Informe sua senha atual.', { campo: 'senhaAtual' });
-    validarSenhaNova(nova, 'senhaNova');
-
+  /**
+   * Confere a senha atual antes de mexer na conta (trocar a senha ou o e-mail).
+   * As duas trocas dividem o mesmo limite: errar numa conta para a outra.
+   */
+  async function conferirSenhaAtual(req, res, atual) {
     const chave = `troca:${req.usuario.id}`;
     const espera = limiteTroca.bloqueadoPor(chave);
     if (espera > 0) {
@@ -299,11 +322,129 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
       throw erro(400, 'A senha atual está errada.', { campo: 'senhaAtual' });
     }
     limiteTroca.limpar(chave);
+  }
+
+  /** Trocar a senha: pede a atual; ao trocar, sai dos outros aparelhos. */
+  r.put('/senha', exigirLogin, async (req, res) => {
+    const atual = typeof req.body?.senhaAtual === 'string' ? req.body.senhaAtual : '';
+    const nova = typeof req.body?.senhaNova === 'string' ? req.body.senhaNova : '';
+    if (!atual) throw erro(400, 'Informe sua senha atual.', { campo: 'senhaAtual' });
+    validarSenhaNova(nova, 'senhaNova');
+    await conferirSenhaAtual(req, res, atual);
     if (nova === atual) throw erro(400, 'A nova senha precisa ser diferente da atual.', { campo: 'senhaNova' });
 
     const hash = await gerarHash(nova);
     await ctx.db.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
     res.json({ ok: true, outrasSessoesEncerradas: await encerrarOutras(req) });
+  });
+
+  // ---- trocar o e-mail ----
+  // Quantos links de troca de e-mail cada conta pode pedir por hora (ninguém usa o site para lotar a caixa de outra pessoa).
+  const trocasDeEmail = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
+
+  /**
+   * Pedir a troca do e-mail: pede a senha atual e manda um link para o e-mail novo.
+   * O e-mail da conta só muda quando a pessoa abre o link (prova que o endereço é dela).
+   */
+  r.post('/mudar-email', exigirLogin, async (req, res) => {
+    const atual = typeof req.body?.senhaAtual === 'string' ? req.body.senhaAtual : '';
+    const emailNovo = texto(req.body?.emailNovo).toLowerCase();
+    if (!atual) throw erro(400, 'Informe sua senha atual.', { campo: 'senhaAtual' });
+    validarEmail(emailNovo, 'emailNovo');
+    await conferirSenhaAtual(req, res, atual);
+    if (emailNovo === req.usuario.email.toLowerCase()) {
+      throw erro(400, 'Este já é o e-mail da sua conta. Digite o e-mail novo.', { campo: 'emailNovo' });
+    }
+    const outra = await ctx.db.get('SELECT id FROM usuarios WHERE lower(email) = ? AND id <> ?', [emailNovo, req.usuario.id]);
+    if (outra) throw erro(409, 'Já existe uma conta com este e-mail.', { campo: 'email' });
+
+    const vaga = trocasDeEmail.reservar(`email:${req.usuario.id}`, trocasDeEmailHora);
+    if (vaga.esperaSegundos) {
+      res.setHeader('Retry-After', String(vaga.esperaSegundos));
+      const minutos = Math.ceil(vaga.esperaSegundos / 60);
+      throw erro(429, `Você já pediu muitas trocas de e-mail. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
+        esperarSegundos: vaga.esperaSegundos,
+      });
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    const agora = ctx.agora();
+    await transacao(ctx.db, async (tx) => {
+      // Só o pedido mais novo vale.
+      await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL", [agora, req.usuario.id]);
+      await tx.run(
+        "INSERT INTO tokens_conta (token_hash, usuario_id, tipo, email_novo, criado_em, expira_em) VALUES (?, ?, 'email', ?, ?, ?)",
+        [hashToken(token), req.usuario.id, emailNovo, agora, agora + VALIDADE_EMAIL_NOVO_MS],
+      );
+    });
+    try {
+      await ctx.email.enviar(
+        mensagemComLink({
+          para: emailNovo,
+          assunto: 'Confirme seu e-mail novo no EngajaDev',
+          saudacao: `Oi, ${req.usuario.nome}!`,
+          paragrafos: [
+            `Você pediu para trocar o e-mail da sua conta @${req.usuario.usuario} no EngajaDev para este endereço. Para confirmar, use o botão abaixo. O link vale por 24 horas e funciona uma vez só.`,
+          ],
+          rotuloLink: 'Confirmar e-mail novo',
+          link: `${ctx.siteUrl}/confirmar-email?token=${token}`,
+          rodape: 'Se não foi você, ignore este e-mail: nada muda na conta.',
+        }),
+      );
+    } catch (e) {
+      // O pedido fica guardado, mas ninguém recebeu o link: desfaz para a pessoa tentar de novo.
+      await ctx.db.run('UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ?', [agora, hashToken(token)]);
+      vaga.desfazer();
+      console.error(`[e-mail] não deu para enviar a confirmação do e-mail novo: ${e.message}`);
+      throw erro(502, 'Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.');
+    }
+    res.json({ ok: true, emailNovo });
+  });
+
+  /** Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho). */
+  r.post('/confirmar-email', async (req, res) => {
+    const token = typeof req.body?.token === 'string' ? req.body.token : '';
+    if (!token || token.length > 200) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
+    const agora = ctx.agora();
+    let antes;
+    let u;
+    try {
+      ({ antes, u } = await transacao(ctx.db, async (tx) => {
+        // Marca o link como usado na mesma instrução que confere: dois cliques juntos não trocam duas vezes.
+        const t = await tx.get(
+          `UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ? AND tipo = 'email' AND usado_em IS NULL AND expira_em > ?
+           RETURNING usuario_id, email_novo`,
+          [agora, hashToken(token), agora],
+        );
+        if (!t) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
+        const velho = await tx.get('SELECT email FROM usuarios WHERE id = ? FOR UPDATE', [t.usuario_id]);
+        const novo = await tx.get('UPDATE usuarios SET email = ? WHERE id = ? RETURNING *', [t.email_novo, t.usuario_id]);
+        // Um link de senha nova mandado ao e-mail antigo deixa de valer.
+        await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [agora, t.usuario_id]);
+        return { antes: velho.email, u: novo };
+      }));
+    } catch (e) {
+      // Outra conta ficou com o e-mail entre o pedido e a confirmação: o índice único segura.
+      if (e.code === '23505') throw erro(409, 'Outra conta já usa este e-mail. Peça a troca para outro endereço.', { campo: 'email' });
+      throw e;
+    }
+    // Avisa o endereço antigo (quem tomou a conta não apaga o aviso). O envio sai depois da resposta.
+    setImmediate(() =>
+      ctx.email
+        .enviar(
+          mensagemComLink({
+            para: antes,
+            assunto: 'O e-mail da sua conta no EngajaDev mudou',
+            saudacao: `Oi, ${u.nome}!`,
+            paragrafos: [`O e-mail da sua conta @${u.usuario} no EngajaDev agora é ${u.email}. A partir de agora, entre com ele.`],
+            rotuloLink: 'Abrir o EngajaDev',
+            link: `${ctx.siteUrl}/entrar`,
+            rodape: 'Se não foi você, responda este e-mail o quanto antes.',
+          }),
+        )
+        .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail antigo: ${e.message}`)),
+    );
+    res.json({ ok: true, email: u.email });
   });
 
   return r;
