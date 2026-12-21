@@ -39,7 +39,7 @@ export function problemasDoAmbiente(env) {
 export function avisosDoAmbiente(env) {
   const avisos = [];
   const transporte = env.EMAIL_TRANSPORTE || (env.NODE_ENV === 'production' ? 'resend' : 'console');
-  if (transporte === 'resend' && !env.RESEND_API_KEY) avisos.push('RESEND_API_KEY não foi definida: os e-mails (senha nova) não vão ser enviados.');
+  if (transporte === 'resend' && !env.RESEND_API_KEY) avisos.push('RESEND_API_KEY não foi definida: os e-mails (senha nova e confirmação de e-mail novo) não vão ser enviados.');
   if (transporte === 'resend' && !env.EMAIL_REMETENTE) avisos.push('EMAIL_REMETENTE não foi definido (ex.: EngajaDev <nao-responda@seu-dominio>).');
   if (env.NODE_ENV === 'production' && !env.SITE_URL) avisos.push('SITE_URL não foi definida: os links dos e-mails vão apontar para localhost.');
   return avisos;

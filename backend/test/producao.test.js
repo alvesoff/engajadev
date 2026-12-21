@@ -54,6 +54,21 @@ describe('a API só responde pelo site', () => {
   });
 });
 
+describe('IP de quem acessa, com TRUST_PROXY=2 e o segredo', () => {
+  test('o limite por IP usa o IP que a Vercel põe no X-Forwarded-For, não o IP de saída da Vercel', async () => {
+    const SEGREDO = 'segredo-de-teste-com-mais-de-32-caracteres';
+    // Na produção: X-Forwarded-For = "<quem acessa>, <saída da Vercel>" e quem conecta na API é o balanceador da Render.
+    await comAmbiente({ segredoProxy: SEGREDO, trustProxy: 2, limites: { porEmail: 50, porIp: 3, janelaMs: 15 * 60_000 } }, async (amb) => {
+      const de = (ip) => ({ cabecalhos: { 'x-engajadev-proxy': SEGREDO, 'x-forwarded-for': `${ip}, 76.76.21.21` } });
+      const entrar = (ip, i) => amb.cliente().post('/api/auth/entrar', { email: `x${i}@exemplo.com`, senha: 'qualquer1' }, de(ip));
+      for (let i = 0; i < 3; i++) assert.equal((await entrar('1.1.1.1', i)).status, 401);
+      assert.equal((await entrar('1.1.1.1', 9)).status, 429);
+      // Outra pessoa, que chega pela mesma saída da Vercel, não fica bloqueada.
+      assert.equal((await entrar('2.2.2.2', 10)).status, 401);
+    });
+  });
+});
+
 describe('sem CORS', () => {
   test('a API não libera nenhum outro site, e pedido que muda dados vindo de outro site é recusado', async () => {
     await comAmbiente({}, async (amb) => {
