@@ -44,7 +44,7 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 | `PGLITE_DIR` | `./data/pglite` | Pasta do PGlite local (só sem `DATABASE_URL`) |
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
-| `ADMIN_EMAILS` | vazio | E-mails de quem administra, separados por vírgula. Só essas pessoas mudam as regras pela tela de admin |
+| `ADMIN_EMAILS` | vazio | E-mails de quem administra, separados por vírgula. Só essas pessoas mudam as regras pela tela de admin, e só se a conta já existia quando o e-mail entrou na lista (crie a conta, ponha a lista e reinicie a API; veja [docs/seguranca.md](../docs/seguranca.md)) |
 | `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
 | `PROXY_SEGREDO` | vazia (desligado) | Segredo que o site manda no cabeçalho `x-engajadev-proxy` em todo pedido (`site/middleware.js`, variável `ENGAJADEV_PROXY_SEGREDO` na Vercel). Com ela, a API recusa (403) quem a chama direto, menos `/api/saude`. Pelo menos 32 caracteres. Obrigatória em produção |
 | `SITE_URL` | `http://localhost:5410` | Endereço do site, para os links dos e-mails |

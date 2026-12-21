@@ -32,7 +32,11 @@ function pedirTelaAtual() {
         const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
         const referencia = this.emitFile({ type: 'asset', name: 'pedir-tela.js', source: codigo });
         const nome = this.getFileName(referencia);
-        return html.replace('</head>', `    <script async src="/${nome}"></script>\n  </head>`);
+        // Modo api: toda tela, até a raiz (/ vai para o Login, que está no arquivo de entrada), espera fonte-api.js (sessão e dados)
+        // antes de desenhar. Pedido no próprio HTML, ele baixa junto com a entrada, e não só depois que a entrada roda.
+        const api = Object.values(bundle).find((parte) => parte.type === 'chunk' && parte.isDynamicEntry && /\/src\/fonte-api\.js$/.test(parte.facadeModuleId?.replace(/\\/g, '/') || ''));
+        const preCarga = api ? [api.fileName, ...api.imports.filter((f) => !bundle[f]?.isEntry)].map((f) => `    <link rel="modulepreload" href="/${f}" />\n`).join('') : '';
+        return html.replace('</head>', `${preCarga}    <script async src="/${nome}"></script>\n  </head>`);
       },
     },
   };
