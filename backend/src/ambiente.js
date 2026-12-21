@@ -1,4 +1,4 @@
-/** Lê uma lista separada por vírgulas (ADMIN_EMAILS, CORS_ORIGENS). */
+/** Lê uma lista separada por vírgulas (ADMIN_EMAILS). */
 export const lista = (valor) =>
   String(valor ?? '')
     .split(',')
@@ -18,15 +18,6 @@ export function problemasDoAmbiente(env) {
   }
   if (env.DATABASE_URL && !/^postgres(ql)?:\/\//.test(env.DATABASE_URL)) {
     problemas.push('DATABASE_URL precisa começar com postgres:// ou postgresql://.');
-  }
-  for (const origem of lista(env.CORS_ORIGENS)) {
-    if (!/^https?:\/\/[^/]+$/.test(origem.replace(/\/$/, ''))) problemas.push(`CORS_ORIGENS: "${origem}" não é um endereço como https://site.com.`);
-  }
-  if (env.COOKIE_SAMESITE && !['lax', 'none'].includes(env.COOKIE_SAMESITE)) {
-    problemas.push('COOKIE_SAMESITE aceita só "lax" ou "none".');
-  }
-  if (env.COOKIE_SAMESITE === 'none' && env.NODE_ENV !== 'production') {
-    problemas.push('COOKIE_SAMESITE=none só funciona com NODE_ENV=production (o cookie precisa sair com Secure).');
   }
   return problemas;
 }

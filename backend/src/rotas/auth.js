@@ -70,13 +70,9 @@ export function exigirLogin(req, _res, next) {
   next();
 }
 
-// SameSite=Lax por padrão (site e API no mesmo endereço). COOKIE_SAMESITE=none só quando o site chama a API
-// direto de outro domínio (com CORS_ORIGENS); exige HTTPS, então só vale em produção.
 function cookie(valor, maxAge) {
-  const producao = process.env.NODE_ENV === 'production';
-  const mesmoSite = producao && process.env.COOKIE_SAMESITE === 'none' ? 'None' : 'Lax';
-  const seguro = producao ? '; Secure' : '';
-  return `${COOKIE}=${valor}; HttpOnly; SameSite=${mesmoSite}; Path=/; Max-Age=${maxAge}${seguro}`;
+  const seguro = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  return `${COOKIE}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
 }
 
 async function criarSessao(ctx, res, usuarioId) {
