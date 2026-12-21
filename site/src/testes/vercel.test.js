@@ -94,13 +94,14 @@ describe('Vercel: cabeçalhos de segurança do site', () => {
     expect(valor('Strict-Transport-Security')).toMatch(/max-age=\d{8,}/);
     expect(valor('Permissions-Policy')).toMatch(/camera=\(\).*microphone=\(\).*geolocation=\(\)/);
     expect(valor('Cross-Origin-Opener-Policy')).toBe('same-origin');
+    expect(valor('Permissions-Policy')).not.toContain('interest-cohort'); // o FLoC acabou: o navegador avisa no console
   });
 
   it('a CSP só aceita o que o site usa: nada de fora, nada de script inline, ninguém põe o site num quadro', () => {
     expect(csp['default-src']).toEqual(["'self'"]);
     expect(csp['script-src']).toEqual(["'self'"]); // sem 'unsafe-inline' e sem 'unsafe-eval'
     expect(csp['style-src']).toEqual(["'self'"]);
-    expect(csp['style-src-attr']).toEqual(["'unsafe-inline'"]); // só o style={{ width }} do React (barras de progresso)
+    expect(csp['style-src-attr']).toBeUndefined(); // o style={{ }} do React vai pelo CSSOM, que a CSP não bloqueia: não precisa de 'unsafe-inline'
     expect(csp['connect-src']).toEqual(["'self'"]); // /api passa pela Vercel: o navegador só fala com o próprio site
     expect(csp['frame-ancestors']).toEqual(["'none'"]);
     expect(csp['object-src']).toEqual(["'none'"]);
