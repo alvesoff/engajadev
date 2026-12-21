@@ -10,6 +10,8 @@ export function transporteResend({ chave, remetente, fetch: buscar = globalThis.
   return {
     nome: 'resend',
     async enviar({ para, assunto, texto, html }) {
+      if (!chave) throw new Error('RESEND_API_KEY não foi definida');
+      if (!remetente) throw new Error('EMAIL_REMETENTE não foi definido');
       const r = await buscar('https://api.resend.com/emails', {
         method: 'POST',
         headers: { authorization: `Bearer ${chave}`, 'content-type': 'application/json' },

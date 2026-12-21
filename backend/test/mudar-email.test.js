@@ -10,7 +10,8 @@ async function comAmbiente(opcoes, fn) {
     await amb.fechar();
   }
 }
-const tokenDo = (msg) => new URL(msg.texto.match(/https:\/\/\S+/)[0]).searchParams.get('token');
+// O token vem no #fragmento do link.
+const tokenDo = (msg) => new URLSearchParams(new URL(msg.texto.match(/https:\/\/\S+/)[0]).hash.slice(1)).get('token');
 const SENHA = 'senha-forte-123';
 
 describe('trocar o e-mail com confirmação no e-mail novo', () => {
@@ -24,7 +25,7 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       const [msg] = await amb.emails();
       assert.equal(msg.para, 'ana.nova@exemplo.com');
       assert.equal(msg.assunto, 'Confirme seu e-mail novo no EngajaDev');
-      assert.match(msg.texto, /https:\/\/engajadev\.exemplo\/confirmar-email\?token=/);
+      assert.match(msg.texto, /https:\/\/engajadev\.exemplo\/confirmar-email#token=/);
 
       // Antes de confirmar: o e-mail da conta continua o mesmo, e o novo aparece como pendente.
       const antes = await ana.get('/api/auth/eu');

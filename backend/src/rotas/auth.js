@@ -6,6 +6,8 @@ import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao } from '../db.js';
 import { mensagemComLink } from '../email.js';
+// recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
+import { limparTokensVelhos } from './recuperar.js';
 
 export const COOKIE = 'engajadev_sessao';
 const SESSAO_DIAS = 30;
@@ -334,7 +336,11 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (nova === atual) throw erro(400, 'A nova senha precisa ser diferente da atual.', { campo: 'senhaNova' });
 
     const hash = await gerarHash(nova);
-    await ctx.db.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
+    await transacao(ctx.db, async (tx) => {
+      await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
+      // Quem troca a senha por suspeitar de invasão: um link de senha nova pedido antes deixa de valer.
+      await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [ctx.agora(), req.usuario.id]);
+    });
     res.json({ ok: true, outrasSessoesEncerradas: await encerrarOutras(req) });
   });
 
@@ -369,6 +375,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
     const token = randomBytes(32).toString('base64url');
     const agora = ctx.agora();
+    await limparTokensVelhos(ctx.db, agora);
     await transacao(ctx.db, async (tx) => {
       // Só o pedido mais novo vale.
       await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL", [agora, req.usuario.id]);
@@ -387,7 +394,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
             `Você pediu para trocar o e-mail da sua conta @${req.usuario.usuario} no EngajaDev para este endereço. Para confirmar, use o botão abaixo. O link vale por 24 horas e funciona uma vez só.`,
           ],
           rotuloLink: 'Confirmar e-mail novo',
-          link: `${ctx.siteUrl}/confirmar-email?token=${token}`,
+          // O token vai no #fragmento: o navegador não o manda ao servidor do site (não cai nos logs).
+          link: `${ctx.siteUrl}/confirmar-email#token=${token}`,
           rodape: 'Se não foi você, ignore este e-mail: nada muda na conta.',
         }),
       );

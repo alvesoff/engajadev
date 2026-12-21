@@ -106,7 +106,8 @@ const nomesCenario = new Set();
 for (const [nome, rota] of CENARIOS) {
   if (nomesCenario.has(nome)) achados.push(`cenário ${nome}: nome repetido`);
   nomesCenario.add(nome);
-  const [caminho, busca = ''] = rota.split('?');
+  // O #fragmento (ex.: #token=... do link do e-mail) não escolhe a tela.
+  const [caminho, busca = ''] = rota.split('#')[0].split('?');
   const rotaAchada = rotas.map((r) => ({ ...r, params: casa(r.padrao, caminho) })).find((r) => r.params);
   if (!rotaAchada) { achados.push(`cenário ${nome} (${rota}): nenhuma Route do App`); continue; }
   if (rotaAchada.padrao === '*' && nome !== 'nao-encontrada') achados.push(`cenário ${nome} (${rota}): cai na página não encontrada`);
