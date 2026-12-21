@@ -1,0 +1,155 @@
+// Sobe o ambiente dos testes no navegador: o backend de verdade (com um banco PGlite descartável, numa pasta temporária,
+// já com os dados de exemplo) e o site em modo api (VITE_FONTE=api), cada um numa porta livre. Nada de dados de exemplo
+// do site e nenhum mock: o navegador fala com a API real.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const SITE = path.resolve(AQUI, '..');
+const BACKEND = path.resolve(SITE, '../backend');
+
+export const SENHA_EXEMPLO = 'senha-forte-123';
+
+// Regras do jogo dos testes: curtir vale bastante e não há espera entre ações nem limite de contas novas por IP, para um
+// teste não depender do relógio nem do outro. Os limites dos posts por dia continuam os do jogo.
+const REGRAS = {
+  pontos: { curtir: 20, comentar: 3, curtidaRecebida: 1, comentarioRecebido: 2, publicarPost: 0 },
+  limites: {
+    pontosDiariosEngajador: 0,
+    pontosDiariosCriador: 0,
+    cooldownSegundos: 0,
+    comentarioMinCaracteres: 20,
+    comentariosPontuadosPorPost: 1,
+    postsPorDia: 5,
+    cadastrosPorIpHora: 0,
+    denunciasPorDia: 10,
+  },
+  ranking: { limiarTopGeral: 10, tamanho: 50 },
+  periodo: { inicioSemanaDia: 1, inicioSemanaHora: 0, fusoHorarioMinutos: -180 },
+  texto: { tituloMax: 120, descricaoMax: 500, comentarioMax: 1000 },
+};
+
+async function portaLivre() {
+  return new Promise((resolve, reject) => {
+    const s = createServer();
+    s.once('error', reject);
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+function rodar(comando, args, { cwd, env, nome }) {
+  const filho = spawn(comando, args, { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  let saida = '';
+  const guardar = (d) => {
+    saida = (saida + d).slice(-4000);
+  };
+  filho.stdout.on('data', guardar);
+  filho.stderr.on('data', guardar);
+  filho.nome = nome;
+  filho.saida = () => saida;
+  return filho;
+}
+
+async function esperar(url, filho, ms = 60_000) {
+  const fim = Date.now() + ms;
+  while (Date.now() < fim) {
+    if (filho.exitCode !== null) throw new Error(`${filho.nome} parou antes de subir:\n${filho.saida()}`);
+    try {
+      const r = await fetch(url);
+      if (r.ok) return;
+    } catch {
+      /* ainda subindo */
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`${filho.nome} não respondeu em ${ms / 1000}s:\n${filho.saida()}`);
+}
+
+async function parar(filho) {
+  if (!filho || filho.exitCode !== null) return;
+  const fim = new Promise((r) => filho.once('exit', r));
+  filho.kill();
+  await Promise.race([fim, new Promise((r) => setTimeout(r, 5000))]);
+  if (filho.exitCode === null) filho.kill('SIGKILL');
+}
+
+/** Sobe backend + site e devolve { site, api, navegador, parar(), reiniciarApi(), derrubarApi() }. */
+export async function subir() {
+  const pasta = mkdtempSync(path.join(tmpdir(), 'engajadev-e2e-'));
+  const arquivoRegras = path.join(pasta, 'regras.json');
+  writeFileSync(arquivoRegras, JSON.stringify(REGRAS));
+  const [portaApi, portaSite] = [await portaLivre(), await portaLivre()];
+  const envApi = {
+    PORT: String(portaApi),
+    PGLITE_DIR: path.join(pasta, 'banco'),
+    REGRAS_PATH: arquivoRegras,
+    LOG_PEDIDOS: '0',
+    NODE_ENV: 'development',
+    ADMIN_EMAILS: 'anadev@exemplo.com',
+  };
+  delete envApi.DATABASE_URL;
+  const ambiente = { ...envApi, DATABASE_URL: '' };
+
+  const semeadura = rodar(process.execPath, ['src/semear.js'], { cwd: BACKEND, env: ambiente, nome: 'semear' });
+  const codigo = await new Promise((r) => semeadura.once('exit', r));
+  if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
+
+  let api;
+  const subirApi = async () => {
+    api = rodar(process.execPath, ['src/index.js'], { cwd: BACKEND, env: ambiente, nome: 'backend' });
+    await esperar(`http://127.0.0.1:${portaApi}/api/saude`, api);
+  };
+  await subirApi();
+
+  const vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], {
+    cwd: SITE,
+    env: { VITE_FONTE: 'api', SITE_PORT: String(portaSite), ENGAJADEV_API: `http://127.0.0.1:${portaApi}` },
+    nome: 'site',
+  });
+  try {
+    await esperar(`http://127.0.0.1:${portaSite}/`, vite);
+  } catch (e) {
+    await Promise.all([parar(api), parar(vite)]);
+    throw e;
+  }
+
+  const navegador = await abrirNavegador();
+  return {
+    site: `http://127.0.0.1:${portaSite}`,
+    api: `http://127.0.0.1:${portaApi}`,
+    navegador,
+    /** Derruba só a API (o site continua): para ver o site com o servidor fora do ar. */
+    derrubarApi: () => parar(api),
+    /** Sobe a API de novo, com o mesmo banco. */
+    reiniciarApi: subirApi,
+    async parar() {
+      await navegador.close().catch(() => {});
+      await Promise.all([parar(api), parar(vite)]);
+      rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    },
+  };
+}
+
+// Navegador headless: usa o que já existe na máquina (E2E_CANAL=chrome|msedge|chromium) ou, sem isso, tenta o Chrome, o
+// Edge e o Chromium do Playwright, nessa ordem.
+async function abrirNavegador() {
+  const pedido = process.env.E2E_CANAL;
+  const canais = pedido ? [pedido] : ['chrome', 'msedge', undefined];
+  let ultimo;
+  for (const channel of canais) {
+    try {
+      return await chromium.launch({ headless: true, ...(channel && channel !== 'chromium' ? { channel } : {}) });
+    } catch (e) {
+      ultimo = e;
+    }
+  }
+  throw new Error(`Nenhum navegador encontrado (tentei ${canais.map((c) => c ?? 'chromium').join(', ')}). Instale o Chrome ou o Edge, ou rode "npx playwright-core install chromium". Último erro: ${ultimo?.message}`);
+}
