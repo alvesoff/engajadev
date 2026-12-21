@@ -285,6 +285,10 @@
 .aviso__acao:active { background: var(--azul-700); }
 .aviso__acao:focus-visible { outline: var(--anel) solid var(--ciano-400); outline-offset: 0; box-shadow: none; }
 
+/* Aviso "servidor acordando" (api.js): faixa no topo, só texto, não captura toque (a tela segue usável por baixo) */
+.aviso-servidor { position: fixed; z-index: var(--z-aviso); top: var(--e-3); left: 50%; transform: translateX(-50%); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); background: var(--azul-950); color: var(--branco); box-shadow: var(--sombra-flutuante); font-weight: var(--p-semi); pointer-events: none; animation: surgir var(--rapido) ease-out; }
+.aviso-servidor[hidden] { display: none; }
+
 .lista-div > li + li { border-top: var(--linha) solid var(--borda); }
 
 /* --- Notificações: sino, painel (desktop) e lista --- */

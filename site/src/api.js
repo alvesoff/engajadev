@@ -1,16 +1,64 @@
 // Conversa com o backend do EngajaDev (modo api). Mesmo formato do frontend antigo (frontend/src/api.js):
 // em erro lança um Error com a mensagem do servidor (em português), mais .status, .campo e .dados.
+//
+// A API grátis da Render dorme depois de 15 min parada e o 1º pedido pode levar até ~50 s. Quando um pedido passa de
+// AVISO_APOS_MS sem resposta, aparece um aviso no topo (região viva, sem bloquear a tela) que some quando o servidor responde.
+// O limite de espera é folgado (TEMPO_MAX_MS): passou dele, o pedido falha como falta de conexão e cada tela oferece "Tentar de novo".
+export const AVISO_APOS_MS = 4000;
+export const TEMPO_MAX_MS = 70000;
+export const TEXTO_ACORDANDO = 'O servidor estava dormindo e está acordando, isso leva até 1 minuto na primeira visita.';
+
+let esperando = 0;
+let relogio = null;
+let regiao = null;
+const mostrarAviso = (texto) => {
+  if (typeof document === 'undefined') return;
+  if (!regiao?.isConnected) {
+    regiao = document.createElement('div');
+    regiao.className = 'aviso-servidor';
+    regiao.setAttribute('role', 'status');
+    regiao.setAttribute('aria-live', 'polite');
+    document.body.appendChild(regiao);
+  }
+  regiao.textContent = texto;
+  regiao.hidden = !texto;
+};
+function comecouEspera() {
+  if (++esperando === 1) relogio = setTimeout(() => mostrarAviso(TEXTO_ACORDANDO), AVISO_APOS_MS);
+}
+function terminouEspera() {
+  if (--esperando > 0) return;
+  esperando = 0;
+  clearTimeout(relogio);
+  if (regiao) mostrarAviso('');
+}
+
 export async function api(caminho, { metodo = 'GET', corpo } = {}) {
   let res;
+  const controle = new AbortController();
+  const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
+  comecouEspera();
   try {
     res = await fetch(`/api${caminho}`, {
       method: metodo,
       credentials: 'same-origin',
       headers: corpo === undefined ? {} : { 'content-type': 'application/json' },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: controle.signal,
     });
   } catch {
-    throw Object.assign(new Error('Sem conexão com o servidor. Confira sua internet e tente de novo.'), { status: 0 });
+    const demorou = controle.signal.aborted;
+    throw Object.assign(
+      new Error(
+        demorou
+          ? 'O servidor demorou demais para responder. Tente de novo.'
+          : 'Sem conexão com o servidor. Confira sua internet e tente de novo.',
+      ),
+      { status: 0 },
+    );
+  } finally {
+    clearTimeout(limite);
+    terminouEspera();
   }
   let dados = null;
   try {
