@@ -94,6 +94,9 @@ export async function subir() {
     LOG_PEDIDOS: '0',
     NODE_ENV: 'development',
     ADMIN_EMAILS: 'anadev@exemplo.com',
+    // O limite geral por IP (300 leituras/min) é para quem martela a API; aqui todos os testes saem do mesmo IP.
+    LIMITE_API_LEITURAS_POR_MIN: '100000',
+    LIMITE_API_ESCRITAS_POR_MIN: '100000',
   };
   delete envApi.DATABASE_URL;
   const ambiente = { ...envApi, DATABASE_URL: '' };
