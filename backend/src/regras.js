@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
  * Todas as regras do jogo. Cada uma tem valor padrão, faixa válida e explicação.
  * De onde vem o valor, do mais forte para o mais fraco:
  *   tela de admin (banco) > arquivo config/regras.json > padrão abaixo.
- * As regras são lidas a cada ação: mudou, vale na hora, sem reiniciar o servidor.
+ * As regras são lidas a cada ação: mudou o arquivo ou a tela de admin, vale na hora, sem reiniciar o servidor.
  * Comentar vale mais que curtir: dá mais trabalho e ajuda mais o autor.
  */
 export const ESQUEMA = {
@@ -120,7 +120,7 @@ function soValidos(plano, origem) {
  * Cria o leitor de regras.
  * @param {object} opcoes
  * @param {string} [opcoes.arquivo] caminho do config/regras.json
- * @param {import('node:sqlite').DatabaseSync} [opcoes.db] banco com a tabela regras_override (tela de admin)
+ * @param {object} [opcoes.db] banco com a tabela regras_override (tela de admin)
  * @param {object} [opcoes.extra] valores por cima do padrão (usado nos testes)
  */
 export function criarLeitorRegras({ arquivo, db, extra } = {}) {
@@ -146,13 +146,10 @@ export function criarLeitorRegras({ arquivo, db, extra } = {}) {
     return cache.valor;
   }
 
-  function doBanco() {
-    if (!db) return {};
-    return soValidos(
-      Object.fromEntries(db.prepare('SELECT chave, valor FROM regras_override').all().map((l) => [l.chave, l.valor])),
-      'tela de admin',
-    );
-  }
+  // O que a tela de admin gravou no banco. Fica guardado aqui e é relido do banco por recarregar()
+  // (ao subir e a cada mudança pela tela de admin), para as regras continuarem sendo lidas na hora, sem esperar o banco.
+  let doAdmin = {};
+  const doBanco = () => doAdmin;
 
   /** Regras em vigor, no formato { pontos: {...}, limites: {...}, ... }. */
   function regras() {
@@ -178,6 +175,13 @@ export function criarLeitorRegras({ arquivo, db, extra } = {}) {
         grupo: def.grupo,
       };
     });
+  };
+
+  /** Relê do banco as regras mudadas pela tela de admin. */
+  regras.recarregar = async function recarregar() {
+    if (!db) return;
+    const linhas = await db.all('SELECT chave, valor FROM regras_override');
+    doAdmin = soValidos(Object.fromEntries(linhas.map((l) => [l.chave, l.valor])), 'tela de admin');
   };
 
   return regras;

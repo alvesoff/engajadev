@@ -21,7 +21,7 @@ A [discussão sobre confirmar o engajamento](https://github.com/alvesoff/engajad
 A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Até ela fechar, usamos uma stack simples, que roda sem instalar nada além do Node:
 
 - **Backend:** Node.js 22.13+ com Express, em JavaScript.
-- **Banco:** SQLite nativo do Node (`node:sqlite`). Trocar por PostgreSQL depois é simples.
+- **Banco:** Postgres (em produção) e PGlite, um Postgres dentro do Node, no desenvolvimento e nos testes.
 - **Frontend:** React com Vite.
 - **Testes:** `node:test`, que já vem no Node.
 

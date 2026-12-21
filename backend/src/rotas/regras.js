@@ -24,7 +24,7 @@ export function rotasRegras(ctx) {
    * Muda regras. Aceita { "pontos.curtir": 2 } ou { pontos: { curtir: 2 } }.
    * Valor null tira a mudança feita pelo admin e volta ao arquivo ou ao padrão.
    */
-  r.put('/admin/regras', exigirLogin, admin, (req, res) => {
+  r.put('/admin/regras', exigirLogin, admin, async (req, res) => {
     const corpo = req.body && typeof req.body === 'object' ? req.body : {};
     const plano = {};
     for (const [k, v] of Object.entries(corpo)) {
@@ -44,16 +44,18 @@ export function rotasRegras(ctx) {
       }
     }
     if (erros.length) throw erro(400, erros.join(' '), { erros });
-    transacao(ctx.db, () => {
-      const up = ctx.db.prepare(
-        `INSERT INTO regras_override (chave, valor, alterado_por, alterado_em) VALUES (?, ?, ?, ?)
-         ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor,
-           alterado_por = excluded.alterado_por, alterado_em = excluded.alterado_em`,
-      );
-      for (const [chave, valor] of gravar) up.run(chave, valor, req.usuario.id, ctx.agora());
-      const del = ctx.db.prepare('DELETE FROM regras_override WHERE chave = ?');
-      for (const chave of remover) del.run(chave);
+    await transacao(ctx.db, async (db) => {
+      for (const [chave, valor] of gravar) {
+        await db.run(
+          `INSERT INTO regras_override (chave, valor, alterado_por, alterado_em) VALUES (?, ?, ?, ?)
+           ON CONFLICT (chave) DO UPDATE SET valor = excluded.valor,
+             alterado_por = excluded.alterado_por, alterado_em = excluded.alterado_em`,
+          [chave, valor, req.usuario.id, ctx.agora()],
+        );
+      }
+      for (const chave of remover) await db.run('DELETE FROM regras_override WHERE chave = ?', [chave]);
     });
+    await ctx.regras.recarregar();
     res.json({ regras: ctx.regras.detalhe() });
   });
 

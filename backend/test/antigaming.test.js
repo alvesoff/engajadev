@@ -29,7 +29,7 @@ describe('anti-gaming', () => {
       assert.equal(c.body.post.curtidas, 1); // a curtida conta no post, só não pontua
       const m = await ana.post(`/api/posts/${p}/comentarios`, { texto: COMENTARIO });
       assert.deepEqual(m.body.pontos, { engajador: 0, criador: 0, motivo: 'proprio_post' });
-      assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
+      assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
     }));
 
   test('cooldown: espera 10 segundos entre curtidas e comentários', () =>
@@ -54,7 +54,7 @@ describe('anti-gaming', () => {
 
       amb.relogio.avancar(6000);
       assert.equal((await bia.post(`/api/posts/${p2}/curtida`)).status, 200);
-      assert.deepEqual(amb.pontosDe(bia.id), { engajador: 2, criador: 0 });
+      assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 2, criador: 0 });
     }));
 
   test('o cooldown é de cada pessoa', () =>
@@ -85,7 +85,7 @@ describe('anti-gaming', () => {
       assert.equal(r4.body.post.curtidas, 1);
       // limite zerado: nem quem curtiu nem o autor ganham
       assert.deepEqual(r4.body.pontos, { engajador: 0, criador: 0, motivo: 'limite_diario_engajador' });
-      assert.deepEqual(amb.pontosDe(bia.id), { engajador: 7, criador: 0 });
+      assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 7, criador: 0 });
 
       amb.relogio.avancar(DIA);
       const p5 = await amb.postar(ana);
@@ -118,7 +118,7 @@ describe('anti-gaming', () => {
       await bia.post(`/api/posts/${p}/comentarios`, { texto: COMENTARIO }); // ana +2
       const r = await caio.post(`/api/posts/${p}/comentarios`, { texto: COMENTARIO }); // ana só +1
       assert.deepEqual(r.body.pontos, { engajador: 3, criador: 1, motivo: 'limite_diario_criador' });
-      assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 3 });
+      assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 3 });
     }));
 
   test('comentário curto é publicado, mas não pontua', () =>
@@ -166,7 +166,7 @@ describe('limite de contas novas por IP', () => {
       assert.equal(r.status, 429);
       assert.equal(r.body.erro, 'Muitas contas criadas a partir desta rede. Espere 60 minutos e tente de novo.');
       assert.equal(r.headers.get('retry-after'), '3600');
-      assert.equal(amb.db.prepare('SELECT COUNT(*) AS n FROM usuarios').get().n, 3);
+      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM usuarios')).n, 3);
 
       amb.relogio.avancar(HORA);
       assert.equal((await amb.cliente().post('/api/auth/cadastro', dados(4))).status, 201);
@@ -182,7 +182,7 @@ describe('limite de contas novas por IP', () => {
       for (let i = 0; i < 3; i++) assert.equal((await amb.cliente().post('/api/auth/cadastro', dados(1))).status, 409);
       const juntos = await Promise.all([2, 3, 4].map((n) => amb.cliente().post('/api/auth/cadastro', dados(n))));
       assert.deepEqual(juntos.map((r) => r.status).sort(), [201, 429, 429]);
-      assert.equal(amb.db.prepare('SELECT COUNT(*) AS n FROM usuarios').get().n, 2);
+      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM usuarios')).n, 2);
     } finally {
       await amb.fechar();
     }

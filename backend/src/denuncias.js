@@ -17,7 +17,7 @@ export const MOTIVOS = {
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 /** Registra a denúncia de `usuario` contra `post` (já conferido: existe e não foi removido). */
-export function denunciar(ctx, usuario, post, corpo) {
+export async function denunciar(ctx, usuario, post, corpo) {
   if (post.usuario_id === usuario.id) throw erro(400, 'Você não pode denunciar o seu próprio post.');
   const motivo = corpo?.motivo;
   if (typeof motivo !== 'string' || !Object.hasOwn(MOTIVOS, motivo)) {
@@ -29,39 +29,38 @@ export function denunciar(ctx, usuario, post, corpo) {
     throw erro(400, 'Conte em poucas palavras qual é o problema.', { campo: 'detalhe' });
   }
 
-  if (ctx.db.prepare('SELECT 1 FROM denuncias WHERE post_id = ? AND usuario_id = ?').get(post.id, usuario.id)) {
+  if (await ctx.db.get('SELECT 1 FROM denuncias WHERE post_id = ? AND usuario_id = ?', [post.id, usuario.id])) {
     throw erro(409, 'Você já denunciou este post. A moderação vai analisar.');
   }
   const r = ctx.regras();
   const maximo = r.limites.denunciasPorDia;
   if (maximo > 0) {
     const hoje = inicioDoDia(ctx.agora(), r.periodo.fusoHorarioMinutos);
-    const { n } = ctx.db
-      .prepare('SELECT COUNT(*) AS n FROM denuncias WHERE usuario_id = ? AND criado_em >= ?')
-      .get(usuario.id, hoje);
+    const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM denuncias WHERE usuario_id = ? AND criado_em >= ?', [usuario.id, hoje]);
     if (n >= maximo) throw erro(429, `Você já fez ${maximo} denúncias hoje. Tente de novo amanhã.`);
   }
-  ctx.db
-    .prepare('INSERT INTO denuncias (post_id, usuario_id, motivo, detalhe, criado_em) VALUES (?, ?, ?, ?, ?)')
-    .run(post.id, usuario.id, motivo, detalhe, ctx.agora());
+  // ON CONFLICT: dois toques ao mesmo tempo gravam uma denúncia só (a 2ª cai no aviso de "já denunciou").
+  const { changes } = await ctx.db.run(
+    `INSERT INTO denuncias (post_id, usuario_id, motivo, detalhe, criado_em) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (post_id, usuario_id) DO NOTHING`,
+    [post.id, usuario.id, motivo, detalhe, ctx.agora()],
+  );
+  if (!changes) throw erro(409, 'Você já denunciou este post. A moderação vai analisar.');
 }
 
 /** Fecha as denúncias abertas de um post. Devolve quantas foram fechadas. */
-export function resolverDenuncias(ctx, postId, { por, resultado }) {
-  return Number(
-    ctx.db
-      .prepare(
-        'UPDATE denuncias SET resolvida_em = ?, resolvida_por = ?, resultado = ? WHERE post_id = ? AND resolvida_em IS NULL',
-      )
-      .run(ctx.agora(), por, resultado, postId).changes,
+export async function resolverDenuncias(ctx, postId, { por, resultado }) {
+  const { changes } = await ctx.db.run(
+    'UPDATE denuncias SET resolvida_em = ?, resolvida_por = ?, resultado = ? WHERE post_id = ? AND resolvida_em IS NULL',
+    [ctx.agora(), por, resultado, postId],
   );
+  return changes;
 }
 
 /** Fila da moderação: posts no ar com denúncias abertas, os mais denunciados primeiro. */
-export function filaDeDenuncias(ctx) {
-  const linhas = ctx.db
-    .prepare(
-      `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
+export async function filaDeDenuncias(ctx) {
+  const linhas = await ctx.db.all(
+    `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
               p.titulo, p.url, p.rede, p.criado_em AS post_criado_em,
               a.id AS autor_id, a.nome AS autor_nome, a.usuario AS autor_usuario
        FROM denuncias d
@@ -70,8 +69,7 @@ export function filaDeDenuncias(ctx) {
        JOIN usuarios a ON a.id = p.usuario_id
        WHERE d.resolvida_em IS NULL AND p.removido_em IS NULL
        ORDER BY d.id`,
-    )
-    .all();
+  );
   const porPost = new Map();
   for (const l of linhas) {
     if (!porPost.has(l.post_id)) {

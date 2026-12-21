@@ -124,28 +124,28 @@ describe('curtir, comentar e pontos', () => {
     assert.deepEqual(r.body.pontos, { engajador: 1, criador: 1 });
     assert.equal(r.body.post.curtidas, 1);
     assert.equal(r.body.post.curtiu, true);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 1 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 1 });
   });
 
   test('curtir duas vezes não soma de novo', async () => {
     const r = await bia.post(`/api/posts/${postAna}/curtida`);
     assert.deepEqual(r.body.pontos, { engajador: 0, criador: 0, motivo: 'ja_curtiu' });
     assert.equal(r.body.post.curtidas, 1);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
   });
 
   test('descurtir devolve os pontos; curtir de novo não pontua mais', async () => {
     const d = await bia.del(`/api/posts/${postAna}/curtida`);
     assert.equal(d.status, 200);
     assert.equal(d.body.post.curtidas, 0);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
 
     const c = await bia.post(`/api/posts/${postAna}/curtida`);
     assert.deepEqual(c.body.pontos, { engajador: 0, criador: 0, motivo: 'ja_pontuou' });
     assert.equal(c.body.post.curtidas, 1);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
   });
 
   test('comentar dá 3 pontos para quem comentou e 2 para o autor', async () => {
@@ -153,8 +153,8 @@ describe('curtir, comentar e pontos', () => {
     assert.equal(r.status, 201);
     assert.deepEqual(r.body.pontos, { engajador: 3, criador: 2 });
     assert.equal(r.body.comentario.autor.usuario, 'bia');
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 3, criador: 0 });
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 2 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 3, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 2 });
   });
 
   test('comentário vazio ou grande demais dá erro em português', async () => {
@@ -175,8 +175,8 @@ describe('curtir, comentar e pontos', () => {
     assert.equal(r.body.comentarios[0].texto, 'Muito bom, aprendi bastante com esse post!');
   });
 
-  test('cada ponto vira uma linha no livro-razão', () => {
-    const linhas = amb.db.prepare('SELECT tipo, papel, pontos FROM lancamentos ORDER BY id').all();
+  test('cada ponto vira uma linha no livro-razão', async () => {
+    const linhas = await amb.db.all('SELECT tipo, papel, pontos FROM lancamentos ORDER BY id');
     assert.deepEqual(
       linhas.map((l) => `${l.tipo}:${l.papel}:${l.pontos}`),
       ['comentar:engajador:3', 'comentario_recebido:criador:2'],

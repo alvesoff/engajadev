@@ -9,9 +9,42 @@ import { rotasUsuarios } from './rotas/usuarios.js';
 import { rotasRegras } from './rotas/regras.js';
 import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
-import { conferirCooldown, conferirLimitePosts } from './pontos.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * CORS: só para os endereços em `origens` (CORS_ORIGENS), com cookie.
+ * O jeito recomendado de publicar é o site repassar /api para a API (mesmo endereço, sem CORS);
+ * isto serve para quando o site precisa chamar a API direto, em outro domínio.
+ */
+function cors(origens) {
+  return (req, res, next) => {
+    const origem = req.get('origin');
+    if (!origem || !origens.has(origem)) return next();
+    res.vary('Origin');
+    res.set({ 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Credentials': 'true' });
+    if (req.method === 'OPTIONS') {
+      res.set({
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE',
+        'Access-Control-Allow-Headers': 'Content-Type',
+        'Access-Control-Max-Age': '600',
+      });
+      return res.status(204).end();
+    }
+    req.origemLiberada = true;
+    next();
+  };
+}
+
+/** Uma linha por pedido: método, caminho (sem a query, que pode ter token), status e tempo. Nada de corpo, cookie ou e-mail. */
+function registrarPedidos(req, res, next) {
+  const inicio = process.hrtime.bigint();
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - inicio) / 1e6;
+    console.log(`${req.method} ${req.originalUrl.split('?')[0]} ${res.statusCode} ${ms.toFixed(0)}ms`);
+  });
+  next();
+}
 
 /**
  * Proteções de toda a API:
@@ -29,34 +62,58 @@ function protegerApi(req, res, next) {
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   });
   const site = req.get('sec-fetch-site');
-  if (!METODOS_SEGUROS.has(req.method) && (site === 'cross-site' || site === 'same-site')) {
+  if (!METODOS_SEGUROS.has(req.method) && !req.origemLiberada && (site === 'cross-site' || site === 'same-site')) {
     return next(new ErroHttp(403, 'Pedido bloqueado: ele veio de outro site.'));
   }
   next();
 }
 
 /**
- * Monta a aplicação.
+ * Monta a aplicação (assíncrono: lê do banco as regras mudadas pela tela de admin antes de começar).
  * @param {object} opcoes
- * @param {import('node:sqlite').DatabaseSync} opcoes.db
+ * @param {object} opcoes.db banco aberto por abrirBanco()
  * @param {() => number} [opcoes.agora] relógio em ms (dá para trocar nos testes)
  * @param {object} [opcoes.limites] limite de tentativas de login { porEmail, porIp, janelaMs }
  * @param {boolean|string|number} [opcoes.trustProxy] valor do "trust proxy" do Express
  * @param {object} [opcoes.regras] regras que valem por cima do padrão (usado nos testes)
  * @param {string} [opcoes.arquivoRegras] caminho do config/regras.json
  * @param {string[]} [opcoes.admins] e-mails de quem administra (pode mudar as regras)
+ * @param {string[]} [opcoes.origens] endereços de site que podem chamar a API de outro domínio (CORS)
+ * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
  */
-export function criarApp({ db, agora = () => Date.now(), limites, trustProxy = false, regras, arquivoRegras, admins = [] } = {}) {
+export async function criarApp({
+  db,
+  agora = () => Date.now(),
+  limites,
+  trustProxy = false,
+  regras,
+  arquivoRegras,
+  admins = [],
+  origens = [],
+  registrar = false,
+} = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
   const ctx = { db, agora, regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
   ctx.ehAdmin = (u) => Boolean(u && listaAdmins.includes(String(u.email).toLowerCase()));
-  ctx.antesDeEngajar = (usuario) => conferirCooldown(ctx, usuario.id);
-  ctx.antesDePostar = (usuario) => conferirLimitePosts(ctx, usuario.id);
+  await ctx.regras.recarregar();
 
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxy);
+  if (registrar) app.use(registrarPedidos);
+  app.use('/api', cors(new Set(origens.map((o) => String(o).trim().replace(/\/$/, '')).filter(Boolean))));
   app.use('/api', protegerApi);
+
+  // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
+  app.get('/api/saude', async (_req, res) => {
+    try {
+      await db.get('SELECT 1 AS ok');
+      res.json({ ok: true });
+    } catch {
+      res.status(503).json({ ok: false, erro: 'Sem conexão com o banco.' });
+    }
+  });
+
   app.use(express.json({ limit: '10kb' }));
   app.use(carregarSessao(ctx));
 

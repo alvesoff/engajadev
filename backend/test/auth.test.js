@@ -36,8 +36,8 @@ describe('cadastro', () => {
     assert.match(r.setCookie, /Path=\//);
   });
 
-  test('senha fica guardada com hash scrypt, nunca em texto', () => {
-    const { senha_hash } = amb.db.prepare('SELECT senha_hash FROM usuarios WHERE email = ?').get(ANA.email);
+  test('senha fica guardada com hash scrypt, nunca em texto', async () => {
+    const { senha_hash } = await amb.db.get('SELECT senha_hash FROM usuarios WHERE email = ?', [ANA.email]);
     assert.ok(!senha_hash.includes(ANA.senha));
     assert.match(senha_hash, /^scrypt\$32768\$8\$3\$/);
   });
@@ -46,7 +46,7 @@ describe('cadastro', () => {
     const c = amb.cliente();
     await c.post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha });
     const token = c.cookie.split('=')[1];
-    const linha = amb.db.prepare('SELECT * FROM sessoes WHERE token_hash = ?').get(token);
+    const linha = await amb.db.get('SELECT * FROM sessoes WHERE token_hash = ?', [token]);
     assert.equal(linha, undefined);
   });
 

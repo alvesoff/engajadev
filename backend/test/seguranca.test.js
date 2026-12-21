@@ -37,7 +37,7 @@ describe('segurança da API', () => {
       assert.equal((await ana.post('/api/auth/sair', {}, cab)).status, 403);
     }
     // nada foi gravado
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
     assert.equal((await ana.get('/api/auth/eu')).status, 200);
   });
 

@@ -15,8 +15,8 @@ São duas pastas separadas. O backend sobe primeiro.
 cd backend
 npm install
 npm test                                  # 159 testes automáticos
-DB_PATH=./data/exemplo.db npm run semear  # opcional: dados de exemplo
-DB_PATH=./data/exemplo.db ADMIN_EMAILS=anadev@exemplo.com npm start
+PGLITE_DIR=./data/exemplo npm run semear  # opcional: dados de exemplo
+PGLITE_DIR=./data/exemplo ADMIN_EMAILS=anadev@exemplo.com npm start
 
 # frontend (telas) em http://localhost:5400
 cd frontend
@@ -170,7 +170,7 @@ Entrar/criar conta, feed, divulgar post, post (curtir e comentar), rankings, car
 - **Valores iniciais** (1 por curtida, 3 por comentário, 30/60 por dia, 10 segundos, 5 posts por dia, 10 contas novas por IP por hora, 10 denúncias por pessoa por dia, 10 pontos no Top Geral) foram escolhidos para começar. Todos mudam no arquivo ou na tela de admin.
 - **Quem é admin** é definido pela variável `ADMIN_EMAILS` do backend. É o jeito mais simples, sem precisar de uma tela de permissões agora.
 - **Limite diário acabou:** a curtida ou o comentário continua valendo no post, só não pontua. Se quem engajou já bateu o limite, o autor também não ganha. Isso evita usar contas "cheias" só para inflar o post de alguém.
-- **Stack:** Node.js + Express + SQLite nativo do Node no backend, React + Vite nas telas. A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Escolhemos o que roda sem instalar nada além do Node e é fácil para quem está começando. Trocar SQLite por PostgreSQL depois é simples, porque as consultas são SQL comum.
+- **Stack:** Node.js + Express + Postgres no backend, React + Vite nas telas. A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Em produção o banco é um Postgres; no desenvolvimento e nos testes, o PGlite (Postgres dentro do Node), para rodar sem instalar nada além do Node.
 - **Prêmios (2ª fase):**
   - Os resgates ficam numa tabela separada (`resgates`), e não como pontos negativos no livro-razão. Assim trocar pontos nunca derruba ninguém no ranking nem mexe no limite diário.
   - O custo é copiado no resgate: se o preço mudar depois, o histórico não muda.

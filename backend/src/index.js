@@ -1,8 +1,11 @@
 import { abrirBanco } from './db.js';
 import { criarApp } from './app.js';
+import { conferirAmbiente, lista } from './ambiente.js';
 
-const porta = Number(process.env.PORT) || 4400;
-const caminhoBanco = process.env.DB_PATH || './data/engajadev.db';
+const env = process.env;
+conferirAmbiente(env);
+
+const porta = Number(env.PORT) || 4400;
 // TRUST_PROXY: "true"/"false", um número de proxies (ex.: "1") ou uma lista de IPs.
 function lerTrustProxy(valor) {
   if (valor === undefined || valor === '' || valor === 'false') return false;
@@ -10,14 +13,34 @@ function lerTrustProxy(valor) {
   if (/^\d+$/.test(valor)) return Number(valor);
   return valor;
 }
-const trustProxy = lerTrustProxy(process.env.TRUST_PROXY);
 
-const arquivoRegras = process.env.REGRAS_PATH || './config/regras.json';
-const admins = (process.env.ADMIN_EMAILS ?? '').split(',');
-
-const db = abrirBanco(caminhoBanco);
-const app = criarApp({ db, trustProxy, arquivoRegras, admins });
-
-app.listen(porta, () => {
-  console.log(`EngajaDev API em http://localhost:${porta}`);
+const db = await abrirBanco({ url: env.DATABASE_URL || undefined, pasta: env.PGLITE_DIR || './data/pglite' });
+const app = await criarApp({
+  db,
+  trustProxy: lerTrustProxy(env.TRUST_PROXY),
+  arquivoRegras: env.REGRAS_PATH || './config/regras.json',
+  admins: lista(env.ADMIN_EMAILS),
+  origens: lista(env.CORS_ORIGENS),
+  registrar: env.LOG_PEDIDOS !== '0',
 });
+
+const servidor = app.listen(porta, () => {
+  console.log(`EngajaDev API na porta ${porta} (banco: ${env.DATABASE_URL ? 'Postgres' : 'PGlite local'})`);
+});
+
+// Encerramento limpo (a hospedagem manda SIGTERM a cada deploy): para de aceitar pedidos,
+// termina os que estão no meio e fecha o banco.
+let encerrando = false;
+function encerrar(sinal) {
+  if (encerrando) return;
+  encerrando = true;
+  console.log(`${sinal}: encerrando`);
+  const forcar = setTimeout(() => process.exit(1), 10_000);
+  forcar.unref();
+  servidor.close(async () => {
+    await db.fechar().catch(() => {});
+    process.exit(0);
+  });
+}
+process.on('SIGTERM', () => encerrar('SIGTERM'));
+process.on('SIGINT', () => encerrar('SIGINT'));
