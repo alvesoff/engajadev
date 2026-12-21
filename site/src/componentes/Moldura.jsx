@@ -1,5 +1,5 @@
 // Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
-import { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import Fronteira from './Fronteira.jsx';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
@@ -8,6 +8,9 @@ import { Sino } from './Notificacoes.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 import { API, servidor } from '../fonte.js';
+
+// Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
+const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
 
 // Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
 const ITENS_MENU = [
@@ -160,6 +163,11 @@ export default function Moldura() {
       </a>
       <Topo />
       <main id="conteudo" className="com-barra" tabIndex={-1}>
+        {API && EU.termosPendente && (
+          <Suspense fallback={null}>
+            <AvisoTermos />
+          </Suspense>
+        )}
         <Fronteira chave={pathname}>
           <Suspense fallback={<div className="tela-carregando" aria-busy="true" />}>
             <Outlet />
