@@ -18,7 +18,9 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
    - `engajadev-banco`: o Postgres;
    - `engajadev-api`: a API, já com `DATABASE_URL` apontando para o banco.
 2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
-3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true}`.
+3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true,"versao":"…"}`, com os 7 primeiros caracteres do commit no ar.
+
+   A Render só faz deploy quando o push muda algo dentro de `backend/` (o `rootDir`): um push que só mexe no site não gera deploy da API, e o `versao` continua no commit anterior.
 4. Em `engajadev-api` > **Environment**, copie o valor de `PROXY_SEGREDO`: ele vai para a Vercel no passo seguinte.
 
 ## 2. Site na Vercel

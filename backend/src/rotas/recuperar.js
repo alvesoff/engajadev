@@ -13,7 +13,7 @@ import { erro } from '../erros.js';
 import { gerarHash } from '../senha.js';
 import { criarContadorJanela } from '../limite.js';
 import { transacao } from '../db.js';
-import { mensagemComLink } from '../email.js';
+import { emailSenhaNova } from '../emails.js';
 import { validarSenhaNova } from './auth.js';
 
 const HORA = 3_600_000;
@@ -63,18 +63,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
         agora + VALIDADE_LINK_MS,
       ]);
     });
-    const link = `${ctx.siteUrl}/redefinir-senha#token=${token}`;
-    await ctx.email.enviar(
-      mensagemComLink({
-        para: u.email,
-        assunto: 'Crie uma senha nova no EngajaDev',
-        saudacao: `Oi, ${u.nome}!`,
-        paragrafos: ['Alguém pediu para criar uma senha nova para a sua conta no EngajaDev. Se foi você, use o botão abaixo. O link vale por 1 hora e funciona uma vez só.'],
-        rotuloLink: 'Criar senha nova',
-        link,
-        rodape: 'Se não foi você, ignore este e-mail: sua senha continua a mesma.',
-      }),
-    );
+    await ctx.email.enviar(emailSenhaNova({ para: u.email, nome: u.nome, siteUrl: ctx.siteUrl, token }));
   }
 
   r.post('/esqueci-senha', (req, res) => {

@@ -10,6 +10,9 @@ const REDES = [
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
 
+/** Tamanho máximo do link (o mesmo limite prático dos navegadores e buscadores). */
+export const URL_MAX = 2048;
+
 export const NOMES_REDES = [...REDES.map(([n]) => n), 'outra'];
 
 // Parâmetros que só dizem de onde a pessoa veio (rastreio). Não mudam o post.
@@ -36,8 +39,10 @@ const ehRastreio = (nome, rede) => {
  */
 export function analisarLink(bruto) {
   let u;
+  const texto = String(bruto ?? '').trim();
+  if (texto.length > URL_MAX) return null;
   try {
-    u = new URL(String(bruto ?? '').trim());
+    u = new URL(texto);
   } catch {
     return null;
   }
