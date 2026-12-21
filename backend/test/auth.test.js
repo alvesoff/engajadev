@@ -236,6 +236,46 @@ describe('limite de tentativas de login', () => {
     }
   });
 
+  test('30 senhas erradas ao mesmo tempo: só 5 são conferidas, o resto dá 429', async () => {
+    const amb = await criarAmbiente();
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      const juntos = await Promise.all(
+        Array.from({ length: 30 }, (_, i) => amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: `errada-${i}` })),
+      );
+      const status = juntos.map((r) => r.status);
+      assert.equal(status.filter((s) => s === 401).length, 5);
+      assert.equal(status.filter((s) => s === 429).length, 25);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('troca de senha: 30 senhas atuais erradas ao mesmo tempo, só 5 são conferidas', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const ana = await amb.pessoa('ana');
+      const juntos = await Promise.all(
+        Array.from({ length: 30 }, (_, i) => ana.put('/api/auth/senha', { senhaAtual: `errada-${i}`, senhaNova: 'senha-nova-789' })),
+      );
+      const status = juntos.map((r) => r.status);
+      assert.equal(status.filter((s) => s === 400).length, 5);
+      assert.equal(status.filter((s) => s === 429).length, 25);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('acertar não gasta a vaga do IP', async () => {
+    const amb = await criarAmbiente({ limites: { porEmail: 5, porIp: 3, janelaMs: 15 * MIN } });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      for (let i = 0; i < 5; i++) assert.equal((await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha })).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('bloqueia o IP que tenta muitos e-mails diferentes', async () => {
     const amb = await criarAmbiente({ limites: { porEmail: 5, porIp: 3, janelaMs: 15 * MIN } });
     try {
