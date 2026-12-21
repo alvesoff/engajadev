@@ -4,6 +4,7 @@
  * Quem decide é uma pessoa da moderação (manter ou remover).
  */
 import { erro } from './erros.js';
+import { transacao, travarPessoas } from './db.js';
 import { inicioDoDia } from './tempo.js';
 
 export const MOTIVOS = {
@@ -29,6 +30,12 @@ export async function denunciar(ctx, usuario, post, corpo) {
     throw erro(400, 'Conte em poucas palavras qual é o problema.', { campo: 'detalhe' });
   }
 
+  // Numa transação com a pessoa travada: denúncias ao mesmo tempo (em posts diferentes) não passam do limite do dia.
+  await transacao(ctx.db, (tx) => gravarDenuncia({ ...ctx, db: tx }, usuario, post, motivo, detalhe));
+}
+
+async function gravarDenuncia(ctx, usuario, post, motivo, detalhe) {
+  await travarPessoas(ctx.db, usuario.id);
   if (await ctx.db.get('SELECT 1 FROM denuncias WHERE post_id = ? AND usuario_id = ?', [post.id, usuario.id])) {
     throw erro(409, 'Você já denunciou este post. A moderação vai analisar.');
   }
