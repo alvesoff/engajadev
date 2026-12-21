@@ -6,7 +6,7 @@ import { api } from './api.js';
 import { servidor } from './fonte.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -76,10 +76,7 @@ const desdeDe = (ms) => {
 };
 
 // Pessoa como as telas esperam: iniciais e uma das 6 cores de avatar (sempre a mesma para o mesmo @).
-function iniciais(nome) {
-  const partes = String(nome || '?').trim().split(/\s+/);
-  return ((partes[0]?.[0] || '') + (partes.length > 1 ? partes.at(-1)[0] : '')).toUpperCase() || '?';
-}
+const iniciais = (nome) => iniciaisDe(nome) || '?';
 const corDe = (usuario) => ([...String(usuario)].reduce((s, c) => s + c.charCodeAt(0), 0) % 6) + 1;
 const ehEu = (usuario) => !!EU.usuario && usuario === EU.usuario;
 
@@ -318,6 +315,24 @@ Object.assign(servidor, {
   async conta() {
     return carregarCarteira();
   },
+  // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
+  async salvarPerfil({ nome, bio }) {
+    const eu = await api('/auth/perfil', { metodo: 'PUT', corpo: { nome, bio } });
+    aplicarEu(eu);
+    return eu;
+  },
+  async trocarSenha({ senhaAtual, senhaNova }) {
+    const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
+    return { encerradas: r?.outrasSessoesEncerradas || 0 };
+  },
+  async aparelhos() {
+    const r = await api('/auth/sessoes');
+    return { outras: r?.outras || 0 };
+  },
+  async sairDosOutros() {
+    const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
+    return { encerradas: r?.encerradas || 0 };
+  },
   carregarCarteira,
   carregarPlacar,
   carregarFeed,
@@ -432,12 +447,20 @@ export default async function iniciar() {
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   let eu = null;
+  let semResposta = false;
   try {
     eu = await api('/auth/eu');
+    semResposta = !eu?.usuario; // resposta que não é a conta (ex.: página de erro do proxy) também é servidor fora do ar
   } catch (e) {
-    if (e.status !== 401) servidor.falhaInicial = e;
+    if (e.status !== 401) {
+      servidor.falhaInicial = e;
+      semResposta = true;
+    }
   }
-  if (!eu && !publica) window.history.replaceState(null, '', '/entrar');
+  // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
+  if (semResposta) eu = null;
+  servidor.foraDoAr = semResposta && !publica;
+  if (!eu && !publica && !semResposta) window.history.replaceState(null, '', '/entrar');
   if (eu && (caminho === '/entrar' || caminho === '/')) window.history.replaceState(null, '', '/feed');
   if (eu) aplicarEu(eu);
   // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.

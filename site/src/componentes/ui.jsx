@@ -425,12 +425,13 @@ export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS 
   );
 }
 
-export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
+// papel={false}: sem região viva própria (a tela já tem um contêiner role="status"/"alert" sempre presente em volta)
+export function Alerta({ tipo = 'info', icone, children, classe = '', papel: comPapel = true }) {
   const padrao = { info: 'info', ok: 'check', aviso: 'relogio', erro: 'alerta' }[tipo];
   // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
   const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`} role={papel}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={comPapel ? papel : undefined}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
