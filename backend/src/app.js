@@ -12,6 +12,7 @@ import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
+import { sincronizarAdmins, mascararEmail } from './admins.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -73,6 +74,7 @@ function protegerApi(req, res, next) {
  * @param {boolean|string|number} [opcoes.trustProxy] valor do "trust proxy" do Express
  * @param {object} [opcoes.regras] regras que valem por cima do padrão (usado nos testes)
  * @param {string} [opcoes.arquivoRegras] caminho do config/regras.json
+ * @param {(m: string) => void} [opcoes.avisar] recebe o aviso de ADMIN_EMAILS sem conta (padrão: console.warn)
  * @param {string[]} [opcoes.admins] e-mails de quem administra (pode mudar as regras)
  * @param {boolean} [opcoes.registrar] escreve uma linha de log por pedido
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
@@ -90,6 +92,7 @@ export async function criarApp({
   regras,
   arquivoRegras,
   admins = [],
+  avisar = (m) => console.warn(m),
   registrar = false,
   email = transporteConsole(),
   siteUrl = 'http://localhost:5410',
@@ -99,7 +102,18 @@ export async function criarApp({
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
   const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
-  ctx.ehAdmin = (u) => Boolean(u && listaAdmins.includes(String(u.email).toLowerCase()));
+  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.
+  let idsAdmin = new Set();
+  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && listaAdmins.includes(String(u.email).toLowerCase()));
+  ctx.sincronizarAdmins = async () => {
+    const { ids, pendentes } = await sincronizarAdmins(db, listaAdmins, agora());
+    idsAdmin = ids;
+    return pendentes;
+  };
+  const pendentes = await ctx.sincronizarAdmins();
+  if (pendentes.length) {
+    avisar('ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy). Sem conta: ' + pendentes.map(mascararEmail).join(', '));
+  }
   await ctx.regras.recarregar();
 
   const app = express();
