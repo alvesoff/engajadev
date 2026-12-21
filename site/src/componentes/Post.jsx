@@ -324,10 +324,11 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
           comAutor ? (
             <>
               <span className="pessoa__meta-linha">@{autor.usuario} · {post.quando}</span>
-              {/* no modo api o backend não manda posts e Top geral de quem postou junto do post: a linha some */}
+              {/* no modo api o backend não manda a contagem de posts de quem postou junto do post (só a de quem já abriu o perfil): a contagem
+                  some para todos, e a linha de um post tem a mesma forma que a do outro ("Xº no Top geral") */}
               {autor.topGeral && (
                 <span className="pessoa__meta-linha">
-                  {autor.posts != null && `${plural(autor.posts, 'post', 'posts')} · `}{autor.topGeral}º no Top geral
+                  {!API && autor.posts != null && `${plural(autor.posts, 'post', 'posts')} · `}{autor.topGeral}º no Top geral
                 </span>
               )}
             </>

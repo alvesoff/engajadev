@@ -27,7 +27,7 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
 
 // ---------- Formatos ----------
 
@@ -300,10 +300,18 @@ Object.assign(servidor, {
   async entrar(email, senha) {
     await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
   },
-  async cadastrar({ nome, usuario, email, senha }) {
-    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha } });
+  // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
+  async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
+    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
     aplicarEu(eu);
     return eu;
+  },
+  // Pede o link de senha nova. Devolve a frase do servidor (a mesma com ou sem conta).
+  async esqueciSenha(email) {
+    return (await api('/auth/esqueci-senha', { metodo: 'POST', corpo: { email } })).mensagem;
+  },
+  async redefinirSenha(token, senhaNova) {
+    await api('/auth/redefinir-senha', { metodo: 'POST', corpo: { token, senhaNova } });
   },
   async sair() {
     try {
@@ -324,6 +332,25 @@ Object.assign(servidor, {
   async trocarSenha({ senhaAtual, senhaNova }) {
     const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
     return { encerradas: r?.outrasSessoesEncerradas || 0 };
+  },
+  // Trocar o e-mail (backend/src/rotas/auth.js): pede o link ao e-mail novo e o confirma pelo link. Telas: Conta.jsx e ConfirmarEmail.jsx.
+  async mudarEmail({ senhaAtual, emailNovo }) {
+    const r = await api('/auth/mudar-email', { metodo: 'POST', corpo: { senhaAtual, emailNovo } });
+    EU.emailPendente = r?.emailNovo || emailNovo;
+    return { emailNovo: EU.emailPendente };
+  },
+  async confirmarEmail({ token }) {
+    const r = await api('/auth/confirmar-email', { metodo: 'POST', corpo: { token } });
+    // Só mexe na sessão aberta se o link é dela (o link pode ser aberto num navegador com outra conta conectada).
+    if (r?.email && EU.emailPendente === r.email) {
+      EU.email = r.email;
+      EU.emailPendente = null;
+    }
+    return { email: r?.email || '' };
+  },
+  async cancelarTrocaEmail() {
+    await api('/auth/cancelar-email', { metodo: 'POST' });
+    EU.emailPendente = null;
   },
   async aparelhos() {
     const r = await api('/auth/sessoes');
@@ -397,6 +424,8 @@ function aplicarEu(eu) {
     nome: eu.nome,
     iniciais: iniciais(eu.nome),
     bio: eu.bio || '',
+    email: eu.email || '',
+    emailPendente: eu.emailPendente || null,
     desde: desdeDe(eu.criadoEm),
     admin: !!eu.admin,
   });

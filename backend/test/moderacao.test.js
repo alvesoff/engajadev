@@ -143,7 +143,7 @@ describe('links gravados antes da normalização', () => {
         await db.run('INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, ?, ?, ?, 1)', [url, titulo, rede]);
       }
 
-      assert.deepEqual(await migrar(db), [2]);
+      assert.deepEqual(await migrar(db), MIGRACOES.map((m) => m.versao).filter((v) => v > 1));
       assert.deepEqual(
         (await db.all('SELECT url FROM posts ORDER BY id')).map((p) => p.url),
         ['https://dev.to/ana/post', 'https://dev.to/ana/post?utm_source=x', 'https://youtube.com/watch?v=abc'],

@@ -3,8 +3,10 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
+import { aplicarMetadados } from './metadados.js';
 import { servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
+import Fronteira from './componentes/Fronteira.jsx';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
 // (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
@@ -22,15 +24,19 @@ const TELAS = {
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
   Conta: () => import('./paginas/Conta.jsx'),
+  ConfirmarEmail: () => import('./paginas/ConfirmarEmail.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
+  RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
 };
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
 const Conta = lazy(TELAS.Conta);
+const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
+const RecuperarSenha = lazy(TELAS.RecuperarSenha);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
@@ -38,6 +44,7 @@ if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 const TITULOS = {
   '/entrar': 'Entrar',
   '/cadastro': 'Criar conta',
+  '/confirmar-email': 'Confirmar e-mail',
   '/feed': 'Feed',
   '/postar': 'Postar link',
   '/placar': 'Placar',
@@ -48,6 +55,8 @@ const TITULOS = {
   '/padrao': 'Padrão visual',
   '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade',
+  '/esqueci-senha': 'Esqueci a senha',
+  '/redefinir-senha': 'Criar senha nova',
 };
 
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
@@ -70,7 +79,7 @@ function AoNavegar() {
   const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
     const titulo = tituloDaTela(pathname);
-    document.title = `${titulo} · EngajaDev`;
+    aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
     const gaveta = (p) => p?.startsWith('/feed/p/');
@@ -132,13 +141,17 @@ export default function App() {
     <>
       <AoNavegar />
       <Teclado />
+      <Fronteira geral chave={pathname}>
       <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Navigate to="/entrar" replace />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/confirmar-email" element={<ConfirmarEmail />} />
         <Route path="/termos" element={<Legal />} />
         <Route path="/privacidade" element={<Legal />} />
+        <Route path="/esqueci-senha" element={<RecuperarSenha />} />
+        <Route path="/redefinir-senha" element={<RecuperarSenha />} />
         <Route element={<Moldura />}>
           <Route path="/feed" element={<Feed />} />
           <Route path="/feed/p/:id" element={<Feed />} />
@@ -157,6 +170,7 @@ export default function App() {
         </Route>
       </Routes>
       </Suspense>
+      </Fronteira>
     </>
   );
 }

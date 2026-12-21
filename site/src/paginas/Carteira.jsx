@@ -20,7 +20,7 @@ const QUADRO = { curtida: 'icone-quadro--curtir', recebido: 'icone-quadro--ciano
 
 export default function Carteira() {
   const { saldo, hoje, limites } = useNumerosConta();
-  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarCarteira());
+  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarCarteira());
   const [filtro, setFiltro] = useState('tudo');
   // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
   const dias = fase === 'vazio' ? [] : EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length).map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) }));
@@ -90,7 +90,7 @@ export default function Carteira() {
             <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />
           </div>
           {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} solto />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} reconectando={reconectando} />}
           {(fase === 'pronto' || fase === 'vazio') &&
             (dias.length === 0 ? (
               <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />

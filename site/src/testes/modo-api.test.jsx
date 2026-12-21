@@ -198,6 +198,48 @@ describe('Modo api · feed, curtir e postar', () => {
   });
 });
 
+describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
+  const premiosOk = [200, { premios: [{ id: 1, nome: 'Adesivo', descricao: 'Um adesivo.', custo: 100, estoque: null, tipo: 'brinde', diasDestaque: null, ativo: true }] }];
+
+  beforeEach(() => vi.stubEnv('VITE_ESCALA_NOVA_TENTATIVA', '0.01')); // esperas de 20, 50 e 100 ms (o afterEach geral desfaz)
+
+  it('a API volta depois da falha: avisa que está reconectando, tenta sozinha e mostra o catálogo sem clique', async () => {
+    let n = 0;
+    // 1ª chamada = início do modo api, 2ª = a tela abrindo; a 3ª (nova tentativa sozinha) passa
+    rotas['GET /api/premios'] = () => (++n < 3 ? [502, { erro: 'fora do ar' }] : premiosOk);
+    await abrirTela('/premios');
+    expect(await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
+    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Não deu para carregar o catálogo')).toBeNull();
+    expect(n).toBe(3);
+  });
+
+  it('a API não volta: tenta só 3 vezes, o aviso some e sobra o "Tentar de novo" (sem laço infinito)', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n, [502, { erro: 'fora do ar' }]);
+    await abrirTela('/premios');
+    await waitFor(() => expect(n).toBe(5), ESPERA); // início + tela + 3 novas tentativas
+    await waitFor(() => expect(screen.queryByText('Tentando reconectar sozinho…')).toBeNull(), ESPERA);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(n).toBe(5);
+    expect(screen.getByRole('button', { name: /tentar de novo/i })).toBeTruthy();
+    // a pessoa pede de novo: volta a ter novas tentativas sozinhas
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    await waitFor(() => expect(n).toBe(9), ESPERA);
+  });
+
+  it('o navegador avisa que a rede voltou: tenta na hora, sem esperar o intervalo', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n < 3 ? [502, { erro: 'fora do ar' }] : premiosOk);
+    vi.stubEnv('VITE_ESCALA_NOVA_TENTATIVA', '10'); // 20 s, 50 s, 100 s: só a rede voltando faz tentar
+    await abrirTela('/premios');
+    await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
+    window.dispatchEvent(new Event('online'));
+    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+  });
+});
+
 describe('Modo api · regras', () => {
   it('as regras vêm de GET /api/regras e os tetos do dia saem delas', async () => {
     const { dados } = await carregar();
@@ -214,5 +256,48 @@ describe('Modo api · regras', () => {
     const linha = within(como).getByText('Comentar um post').closest('li');
     expect(within(linha).getByText('+5')).toBeTruthy();
     expect(within(within(como).getByText('Curtir um post').closest('li')).getByText('+2')).toBeTruthy();
+  });
+});
+
+describe('Cadastro no modo api: aceite dos termos', () => {
+  it('a conta é criada com aceitouTermos (a caixa da etapa 1) e o backend guarda o aceite', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/cadastro'] = [201, { ...EU_API, termos: { versao: '2026-12-18', aceitoEm: AGORA, pendente: false } }];
+    const { servidor } = await carregar({ rota: '/cadastro' });
+    await servidor.cadastrar({ nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
+    const envio = chamadas.find((c) => c.chave === 'POST /api/auth/cadastro');
+    expect(envio.corpo).toEqual({ nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
+  });
+});
+
+describe('Recuperar a senha no modo api', () => {
+  it('pede o link e cria a senha nova com o token do endereço', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/esqueci-senha'] = [200, { ok: true, mensagem: 'Se houver uma conta com este e-mail, enviamos um link.' }];
+    rotas['POST /api/auth/redefinir-senha'] = [200, { ok: true, mensagem: 'Senha nova criada. Entre com ela.' }];
+    const { servidor } = await carregar({ rota: '/esqueci-senha' });
+    expect(await servidor.esqueciSenha('ana@exemplo.com')).toBe('Se houver uma conta com este e-mail, enviamos um link.');
+    await servidor.redefinirSenha('tok123', 'senha-nova-123');
+    expect(chamadas.find((c) => c.chave === 'POST /api/auth/esqueci-senha').corpo).toEqual({ email: 'ana@exemplo.com' });
+    expect(chamadas.find((c) => c.chave === 'POST /api/auth/redefinir-senha').corpo).toEqual({ token: 'tok123', senhaNova: 'senha-nova-123' });
+  });
+
+  it('link vencido: a mensagem do servidor aparece na tela', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/redefinir-senha'] = [400, { erro: 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.', campo: 'token' }];
+    await carregar({ rota: '/redefinir-senha?token=velho' });
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(
+      <MemoryRouter initialEntries={['/redefinir-senha?token=velho']}>
+        <ProvedorEstado>
+          <App />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+    fireEvent.change(await screen.findByLabelText('Senha nova', {}, ESPERA), { target: { value: 'senha-nova-123' } });
+    fireEvent.change(screen.getByLabelText('Repita a senha nova'), { target: { value: 'senha-nova-123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Criar senha nova/ }));
+    expect(await screen.findByText(/Este link não vale mais/, {}, ESPERA)).toBeTruthy();
   });
 });

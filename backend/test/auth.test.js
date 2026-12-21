@@ -28,6 +28,7 @@ describe('cadastro', () => {
       usuario: 'bia',
       email: 'bia@exemplo.com',
       senha: '12345678',
+      aceitouTermos: true,
     });
     assert.equal(r.status, 201);
     assert.match(r.setCookie, /^engajadev_sessao=[^;]+;/);
@@ -56,6 +57,7 @@ describe('cadastro', () => {
       usuario: '@Caio_1',
       email: '  CAIO@Exemplo.com ',
       senha: 'abcdefgh',
+      aceitouTermos: true,
     });
     assert.equal(r.status, 201);
     assert.equal(r.body.nome, 'Caio');
@@ -91,10 +93,12 @@ describe('cadastro', () => {
     [{ senha: '1234567' }, 'senha', 'A senha precisa ter pelo menos 8 caracteres.'],
     [{ senha: 'x'.repeat(129) }, 'senha', 'A senha pode ter no máximo 128 caracteres.'],
     [{ senha: 12345678 }, 'senha', 'Crie uma senha.'],
+    [{ aceitouTermos: false }, 'termos', 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.'],
+    [{ aceitouTermos: 'sim' }, 'termos', 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.'],
   ];
   for (const [troca, campo, mensagem] of casos) {
     test(`valida ${campo}: ${JSON.stringify(troca).slice(0, 40)}`, async () => {
-      const corpo = { nome: 'Teste', usuario: 'teste_val', email: 'val@exemplo.com', senha: 'senha12345', ...troca };
+      const corpo = { nome: 'Teste', usuario: 'teste_val', email: 'val@exemplo.com', senha: 'senha12345', aceitouTermos: true, ...troca };
       const r = await amb.cliente().post('/api/auth/cadastro', corpo);
       assert.equal(r.status, 400);
       assert.equal(r.body.campo, campo);
@@ -231,6 +235,46 @@ describe('limite de tentativas de login', () => {
       assert.equal((await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha })).status, 200);
       for (let i = 0; i < 4; i++) await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: 'errada' });
       assert.equal((await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha })).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('30 senhas erradas ao mesmo tempo: só 5 são conferidas, o resto dá 429', async () => {
+    const amb = await criarAmbiente();
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      const juntos = await Promise.all(
+        Array.from({ length: 30 }, (_, i) => amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: `errada-${i}` })),
+      );
+      const status = juntos.map((r) => r.status);
+      assert.equal(status.filter((s) => s === 401).length, 5);
+      assert.equal(status.filter((s) => s === 429).length, 25);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('troca de senha: 30 senhas atuais erradas ao mesmo tempo, só 5 são conferidas', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const ana = await amb.pessoa('ana');
+      const juntos = await Promise.all(
+        Array.from({ length: 30 }, (_, i) => ana.put('/api/auth/senha', { senhaAtual: `errada-${i}`, senhaNova: 'senha-nova-789' })),
+      );
+      const status = juntos.map((r) => r.status);
+      assert.equal(status.filter((s) => s === 400).length, 5);
+      assert.equal(status.filter((s) => s === 429).length, 25);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('acertar não gasta a vaga do IP', async () => {
+    const amb = await criarAmbiente({ limites: { porEmail: 5, porIp: 3, janelaMs: 15 * MIN } });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      for (let i = 0; i < 5; i++) assert.equal((await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha })).status, 200);
     } finally {
       await amb.fechar();
     }

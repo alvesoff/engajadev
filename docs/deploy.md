@@ -17,7 +17,7 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
 1. Na Render: **New > Blueprint**, escolha o repositório `alvesoff/engajadev` e a branch que vai para produção. A Render lê o [`render.yaml`](../render.yaml) e cria:
    - `engajadev-banco`: o Postgres;
    - `engajadev-api`: a API, já com `DATABASE_URL` apontando para o banco.
-2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha.
+2. Quando pedir, preencha `ADMIN_EMAILS` (e-mails de quem administra, separados por vírgula). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
 3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true}`.
 4. Em `engajadev-api` > **Environment**, copie o valor de `PROXY_SEGREDO`: ele vai para a Vercel no passo seguinte.
 
@@ -28,6 +28,8 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
    - `ENGAJADEV_API_URL` com o endereço da API na Render (ex.: `https://engajadev-api.onrender.com`), sem barra no fim;
    - `ENGAJADEV_PROXY_SEGREDO` com o valor de `PROXY_SEGREDO` copiado da Render.
 3. Deploy. Confira: `https://<endereço-do-site>/api/regras` responde as regras (a Vercel repassou com o segredo). O mesmo caminho direto na Render responde 403.
+
+Depois que a Vercel der o endereço do site, volte à Render (`engajadev-api` > **Environment**) e preencha `SITE_URL` com ele: é o endereço dos links dos e-mails.
 
 Se um dia trocar o `PROXY_SEGREDO` na Render, troque também na Vercel e faça um novo deploy do site.
 
@@ -47,12 +49,16 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
 | `ADMIN_EMAILS` | e-mails de quem administra | você, no painel da Render |
+| `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
+| `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
+| `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
+| `EMAIL_TRANSPORTE` | vazia (`resend`) | opcional (`console` escreve os e-mails no log) |
 | `PORT` | definida pela Render | a Render |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
 
-A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta.
+A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta. Sem `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL` ela sobe, avisa no log, e os e-mails (senha nova e confirmação de e-mail novo) não chegam.
 
 ### Site (Vercel)
 
@@ -60,6 +66,12 @@ A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO
 | --- | --- | --- |
 | `ENGAJADEV_API_URL` | `https://engajadev-api.onrender.com` (o endereço que a Render der) | Para onde `/api/*` é repassado |
 | `ENGAJADEV_PROXY_SEGREDO` | o mesmo valor de `PROXY_SEGREDO` da Render (segredo) | Prova para a API que o pedido veio do site |
+
+## E-mail (Resend)
+
+1. Crie a conta em resend.com e verifique o domínio do remetente (registros DNS que o Resend mostra).
+2. Crie uma chave de API (só envio) e cole em `RESEND_API_KEY` no painel da Render. Nunca no git.
+3. Preencha `EMAIL_REMETENTE` com um endereço desse domínio.
 
 ## Planos e custos
 
@@ -69,9 +81,62 @@ A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO
 
 ## Logs
 
-- API: painel da Render > `engajadev-api` > Logs. Uma linha por pedido (`POST /api/posts 201 35ms`), sem query, corpo, cookie ou e-mail. Erros inesperados aparecem com o detalhe.
+- API: painel da Render > `engajadev-api` > Logs. Uma linha por pedido (`POST /api/posts 201 35ms`), sem query, corpo, cookie ou e-mail. Erros inesperados aparecem com o detalhe (`console.error`), que pode trazer um valor que o Postgres ou o servidor de e-mail citou: não cole esse trecho em lugar público.
 - Site: painel da Vercel > projeto > Logs (inclui os repasses de `/api`).
+- O log de pedidos da API não guarda e-mail, IP, token, senha, query nem corpo: só método, caminho, status e tempo (a ressalva dos erros inesperados está acima). Para desligar: `LOG_PEDIDOS=0`.
+
+## Cabeçalhos de segurança do site
+
+A Vercel manda, em toda tela (menos `/api`, que traz os da própria API), o que está em [`site/vercel.json`](../site/vercel.json):
+
+| Cabeçalho | Para que serve |
+| --- | --- |
+| `Content-Security-Policy` | O navegador só carrega script, estilo, fonte, imagem e conexão do próprio site (`'self'`); nada de script inline, nada de `eval`, nada de domínio de fora. Os estilos do React (`style={{ }}`, como as barras de progresso) funcionam sem exceção, porque vão pelo CSSOM. `frame-ancestors 'none'` impede pôr o site dentro de outro. |
+| `Strict-Transport-Security` | Depois da primeira visita, o navegador só abre o site por HTTPS (1 ano), inclusive nos subdomínios (`includeSubDomains`): num domínio próprio, todo subdomínio dele precisa ter HTTPS antes de publicar. O `*.vercel.app` já é HSTS por padrão. |
+| `X-Content-Type-Options: nosniff` | O navegador não "adivinha" o tipo de um arquivo. |
+| `X-Frame-Options: DENY` | O mesmo do `frame-ancestors`, para navegador antigo. |
+| `Referrer-Policy: same-origin` | O endereço do site não vai para outros sites. |
+| `Permissions-Policy` | Câmera, microfone, localização, pagamento e USB desligados. |
+| `Cross-Origin-Opener-Policy: same-origin` | Janela aberta por outro site não enxerga a do EngajaDev. |
+
+Nos deploys de **Preview** a Vercel injeta o Vercel Toolbar (script de `vercel.live`), que a CSP bloqueia e deixa um erro no console; em produção isso não acontece. Para o console do Preview ficar limpo, desligue o Toolbar no projeto (Settings > Vercel Toolbar).
+
+Se um dia o site precisar de algo de fora (imagem de outro domínio, fonte do Google, analytics), a CSP precisa ganhar esse endereço de propósito: sem isso o navegador bloqueia e o console mostra `Refused to ...`. `npm run acessibilidade` (em `site/`) abre todas as telas com esses mesmos cabeçalhos e falha se alguma violar a CSP. Para conferir no ar: `curl -sI https://<endereço-do-site>/ | grep -i -E "content-security|strict-transport"`.
+
+## Limite de tentativas
+
+Os limites ficam na memória da API (uma instância só; zeram quando ela reinicia). Estes são os das rotas que existem hoje:
+
+| Rota | Limite |
+| --- | --- |
+| Entrar | 5 erros por e-mail (50 por rede) bloqueiam por 15 minutos |
+| Trocar senha | 5 erros bloqueiam por 15 minutos |
+| Criar conta | 10 por rede, por hora (`cadastrosPorIpHora` em `backend/config/regras.json`) |
+
+As rotas de e-mail (esqueci a senha, criar senha nova, mudar e-mail, confirmar e-mail) ainda não fazem parte desta branch: estão nas branches `feat/recuperar-senha-por-email` e `feat/mudar-email-com-confirmacao`, e o limite delas será documentado quando entrarem.
+
+Os pedidos chegam à API pela Vercel, que manda o IP verdadeiro (`TRUST_PROXY=2`, veja acima).
+
+## Backup do banco
+
+O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (`basic-256mb` ou maior) a Render guarda cópias automáticas e permite voltar a um ponto no tempo (painel > `engajadev-banco` > **Recovery**; confira no painel por quantos dias). Mesmo assim, guarde uma cópia sua, fora da Render:
+
+1. **Liberar o seu IP por pouco tempo.** O banco não aceita conexão de fora (`ipAllowList: []`). No painel: `engajadev-banco` > **Networking > Access Control**, adicione o seu IP e copie o **External Database URL** (em **Connections**). Depois do backup, tire o seu IP da lista.
+2. **Gerar o backup** (precisa do `pg_dump` e do `pg_restore`, pacote `postgresql-client`, de versão igual ou mais nova que a do banco; a versão do banco aparece no painel da Render, em `engajadev-banco` > **Info**):
+
+   ```sh
+   DATABASE_URL='<External Database URL>' scripts/backup-banco.sh
+   ```
+
+   Sai `backups/engajadev-AAAAMMDD-HHMMSS.dump` (a pasta `backups/` fica fora do git). O script confere se o arquivo abre, não mostra o endereço do banco e passa a senha ao `pg_dump` por variável de ambiente (`PGPASSWORD`), nunca na linha de comando; o arquivo nasce só com permissão do dono. Rode todo dia (cron, agendador de tarefas) e guarde as cópias em outro lugar. O arquivo tem e-mails e dados das contas: trate como segredo.
+3. **Restaurar** (sempre teste primeiro num banco novo e vazio; crie um na Render ou use um Postgres local):
+
+   ```sh
+   CONFIRMO_APAGAR=sim DATABASE_URL='<URL do banco de destino>' scripts/restaurar-banco.sh backups/engajadev-AAAAMMDD-HHMMSS.dump
+   ```
+
+   Substitui no destino as tabelas que estão no backup (tabelas que o backup não tem ficam como estão), tudo numa transação: se der erro, o destino fica como estava. Para voltar o banco de produção, depois de restaurar reinicie a API (Manual Deploy > Restart) e confira `/api/saude`. As migrations já vêm no backup; a API só aplica as que faltarem.
 
 ## Depois de publicar
 
-Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira e, com uma conta de `ADMIN_EMAILS`, o admin de regras.
+Teste o fluxo inteiro no endereço da Vercel: cadastro, entrar, feed, postar link, curtir e comentar, placar, prêmios e resgate, carteira, Esqueci a senha (o link chega e cria a senha nova) e, com uma conta de `ADMIN_EMAILS`, o admin de regras.

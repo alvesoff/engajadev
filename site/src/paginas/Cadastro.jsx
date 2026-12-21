@@ -162,7 +162,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
     else if (!API) avancar();
     else if (!envio.enviando) {
       // modo api: cria a conta agora; @ ou e-mail em uso voltam do servidor e aparecem no campo
-      envio.enviar('cadastro', avancar, servidor.cadastrar({ nome: dados.nome.trim(), usuario: u, email: dados.email.trim(), senha: dados.senha }));
+      envio.enviar('cadastro', avancar, servidor.cadastrar({ nome: dados.nome.trim(), usuario: u, email: dados.email.trim(), senha: dados.senha, aceitouTermos: dados.termos }));
     }
   };
   const recusa = envio.recusado;

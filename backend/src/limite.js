@@ -25,6 +25,10 @@ function criarFaxina({ mapa, agora, intervaloMs, teto, vencida }) {
  * Limite de tentativas que falharam (login, troca de senha).
  * Conta falhas por chave (e-mail, IP...) dentro de uma janela de tempo.
  * Ao chegar no máximo, a chave fica bloqueada até a janela acabar.
+ *
+ * Nas rotas, use `tentar` antes do trabalho demorado (o hash da senha): ele confere e conta a tentativa de uma vez,
+ * sem esperar nada no meio. Assim pedidos que chegam juntos não passam todos antes de alguma falha ser contada.
+ * Se a tentativa der certo, `desfazer` (ou `limpar`) devolve a vaga.
  */
 export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) {
   const falhas = new Map(); // chave -> { quantas, desde }
@@ -41,19 +45,39 @@ export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) 
     return f;
   }
 
+  function bloqueadoPor(chave) {
+    const f = atual(chave);
+    if (!f || f.quantas < maximo) return 0;
+    return Math.max(1, Math.ceil((f.desde + janelaMs - agora()) / 1000));
+  }
+  function falhou(chave) {
+    const f = atual(chave);
+    if (f) f.quantas += 1;
+    else falhas.set(chave, { quantas: 1, desde: agora() });
+    faxinar();
+  }
+
   return {
+    /**
+     * Confere e já conta a tentativa (sem await no meio: é atômico dentro do processo).
+     * Devolve os segundos de espera se a chave está bloqueada (e aí nada é contado), ou 0.
+     */
+    tentar(chave) {
+      const espera = bloqueadoPor(chave);
+      if (espera > 0) return espera;
+      falhou(chave);
+      return 0;
+    },
+    /** Devolve a vaga de uma tentativa contada por `tentar` que deu certo. */
+    desfazer(chave) {
+      const f = atual(chave);
+      if (!f) return;
+      f.quantas -= 1;
+      if (f.quantas <= 0) falhas.delete(chave);
+    },
     /** Segundos que faltam para liberar, ou 0 se a chave não está bloqueada. */
-    bloqueadoPor(chave) {
-      const f = atual(chave);
-      if (!f || f.quantas < maximo) return 0;
-      return Math.max(1, Math.ceil((f.desde + janelaMs - agora()) / 1000));
-    },
-    falhou(chave) {
-      const f = atual(chave);
-      if (f) f.quantas += 1;
-      else falhas.set(chave, { quantas: 1, desde: agora() });
-      faxinar();
-    },
+    bloqueadoPor,
+    falhou,
     limpar(chave) {
       falhas.delete(chave);
     },
