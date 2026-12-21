@@ -50,6 +50,10 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 
 Em produção (`NODE_ENV=production`), a API não sobe sem `DATABASE_URL` e `TRUST_PROXY`, e diz o que falta.
 
+## Termos de uso
+
+A versão em vigor fica em [`src/termos.js`](src/termos.js) (a data da última mudança, a mesma da página no site). O cadastro só cria a conta com `aceitouTermos: true` e guarda em `usuarios` a versão aceita e quando. Ao mudar o texto, troque a versão: quem aceitou uma anterior fica com o aceite `pendente` até aceitar a nova.
+
 ## Rotas
 
 Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em português", "campo": "..." }` (o `campo` só aparece quando o erro é de um campo do formulário).
@@ -57,10 +61,12 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | Método | Rota | O que faz |
 | --- | --- | --- |
 | `GET` | `/api/saude` | A API e o banco estão no ar (`200`) ou não (`503`). Usada pela hospedagem |
-| `POST` | `/api/auth/cadastro` | Cria a conta (`nome`, `usuario`, `email`, `senha`) e já entra. `201` |
+| `POST` | `/api/auth/cadastro` | Cria a conta (`nome`, `usuario`, `email`, `senha`, `aceitouTermos: true`) e já entra. Guarda a versão dos termos aceita e quando. `201` |
+| `GET` | `/api/termos` | Versão em vigor dos Termos de uso e da Política de privacidade |
+| `POST` | `/api/auth/termos` | Aceita a versão em vigor (`versao`). `409` se o texto mudou enquanto a pessoa lia |
 | `POST` | `/api/auth/entrar` | Entra com `email` e `senha`. `200` |
 | `POST` | `/api/auth/sair` | Encerra a sessão. `204` |
-| `GET` | `/api/auth/eu` | Devolve quem está conectado, ou `401` |
+| `GET` | `/api/auth/eu` | Devolve quem está conectado (com `termos`: versão aceita, quando e se está `pendente`), ou `401` |
 | `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público |
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) |

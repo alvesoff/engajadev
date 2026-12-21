@@ -76,6 +76,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
       usuario: apelido,
       email: `${apelido}@exemplo.com`,
       senha: 'senha-forte-123',
+      aceitouTermos: true,
       ...extra,
     });
     if (r.status !== 201) throw new Error(`cadastro de ${apelido} falhou: ${r.texto}`);
@@ -115,4 +116,4 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   };
 }
 
-export const ANA = { nome: 'Ana Souza', usuario: 'ana_dev', email: 'ana@exemplo.com', senha: 'senha-forte-123' };
+export const ANA = { nome: 'Ana Souza', usuario: 'ana_dev', email: 'ana@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true };

@@ -303,8 +303,9 @@ Object.assign(servidor, {
   async entrar(email, senha) {
     await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
   },
-  async cadastrar({ nome, usuario, email, senha }) {
-    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha } });
+  // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
+  async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
+    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
     aplicarEu(eu);
     return eu;
   },

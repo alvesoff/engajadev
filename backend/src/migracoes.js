@@ -144,6 +144,16 @@ CREATE TABLE regras_override (
 );
 `,
   },
+  {
+    versao: 2,
+    nome: 'aceite dos termos',
+    sql: `
+-- Que versão dos Termos de uso e da Política de privacidade a pessoa aceitou, e quando.
+-- Contas criadas antes desta migration ficam sem aceite (NULL) até aceitarem.
+ALTER TABLE usuarios ADD COLUMN termos_versao TEXT;
+ALTER TABLE usuarios ADD COLUMN termos_aceitos_em BIGINT;
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

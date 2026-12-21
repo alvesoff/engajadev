@@ -194,3 +194,14 @@ describe('Modo api · regras', () => {
     expect(within(within(como).getByText('Curtir um post').closest('li')).getByText('+2')).toBeTruthy();
   });
 });
+
+describe('Cadastro no modo api: aceite dos termos', () => {
+  it('a conta é criada com aceitouTermos (a caixa da etapa 1) e o backend guarda o aceite', async () => {
+    rotas = respostasPadrao({ logado: false });
+    rotas['POST /api/auth/cadastro'] = [201, { ...EU_API, termos: { versao: '2026-12-18', aceitoEm: AGORA, pendente: false } }];
+    const { servidor } = await carregar({ rota: '/cadastro' });
+    await servidor.cadastrar({ nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
+    const envio = chamadas.find((c) => c.chave === 'POST /api/auth/cadastro');
+    expect(envio.corpo).toEqual({ nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
+  });
+});

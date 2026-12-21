@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { erro } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
+import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 
 export const COOKIE = 'engajadev_sessao';
 const SESSAO_DIAS = 30;
@@ -107,6 +108,9 @@ function validarCadastro(corpo) {
     throw erro(400, 'Este e-mail não parece válido. Confira se digitou certo.', { campo: 'email' });
   }
   validarSenhaNova(senha, 'senha');
+  if (corpo?.aceitouTermos !== true) {
+    throw erro(400, 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.', { campo: 'termos' });
+  }
 
   return { nome, usuario, email, senha };
 }
@@ -126,7 +130,7 @@ function validarSenhaNova(senha, campo) {
 export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN } = {}) {
   const r = Router();
   // O que a própria pessoa vê sobre si: os dados públicos, o e-mail e se ela administra.
-  const eu = (u) => ({ ...usuarioPublico(u), admin: Boolean(ctx.ehAdmin?.(u)) });
+  const eu = (u) => ({ ...usuarioPublico(u), admin: Boolean(ctx.ehAdmin?.(u)), termos: aceiteDosTermos(u) });
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
 
@@ -171,13 +175,12 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
       if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario');
       const senhaHash = await gerarHash(senha);
       try {
-        ({ id } = await ctx.db.get('INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES (?, ?, ?, ?, ?) RETURNING id', [
-          nome,
-          usuario,
-          email,
-          senhaHash,
-          ctx.agora(),
-        ]));
+        const agora = ctx.agora();
+        ({ id } = await ctx.db.get(
+          `INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em, termos_versao, termos_aceitos_em)
+           VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+          [nome, usuario, email, senhaHash, agora, TERMOS_VERSAO, agora],
+        ));
       } catch (e) {
         // Duas contas com o mesmo e-mail ou @usuário criadas ao mesmo tempo: o índice único segura a segunda.
         if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario');
@@ -229,6 +232,22 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
   });
 
   r.get('/eu', exigirLogin, (req, res) => res.json(eu(req.usuario)));
+
+  /**
+   * Aceitar os termos em vigor (quem criou a conta antes de uma mudança no texto).
+   * Pede a versão que a pessoa leu: se o texto mudou no meio do caminho, ela precisa ler de novo.
+   */
+  r.post('/termos', exigirLogin, async (req, res) => {
+    if (req.body?.versao !== TERMOS_VERSAO) {
+      throw erro(409, 'Os termos mudaram enquanto você lia. Abra de novo e confira a versão nova.', { versao: TERMOS_VERSAO });
+    }
+    const u = await ctx.db.get('UPDATE usuarios SET termos_versao = ?, termos_aceitos_em = ? WHERE id = ? RETURNING *', [
+      TERMOS_VERSAO,
+      ctx.agora(),
+      req.usuario.id,
+    ]);
+    res.json(eu(u));
+  });
 
   /** Editar o próprio perfil: nome e bio. O @usuário e o e-mail não mudam aqui. */
   r.put('/perfil', exigirLogin, async (req, res) => {
