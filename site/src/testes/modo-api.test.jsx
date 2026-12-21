@@ -85,6 +85,28 @@ afterEach(() => {
   vi.resetModules();
 });
 
+describe('Modo api · menu', () => {
+  it('o item Perfil do menu, da barra de baixo e o avatar do topo levam ao @usuario de quem está logada', async () => {
+    const m = await abrirTela('/feed');
+    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    expect(m.dados.EU.usuario).toBe('anadev');
+    const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
+    expect(hrefs.length).toBeGreaterThanOrEqual(3);
+    expect(hrefs.every((h) => h === '/u/anadev')).toBe(true);
+  });
+
+  it('se o usuário da sessão muda depois do carregamento, o menu acompanha (nada fixo no módulo)', async () => {
+    const m = await carregar({ rota: '/feed' });
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    Object.assign(m.dados.EU, { usuario: 'outra_pessoa' });
+    render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
+    expect(hrefs.every((h) => h === '/u/outra_pessoa')).toBe(true);
+  });
+});
+
 describe('Modo api · sessão e entrar', () => {
   it('sem sessão, qualquer tela interna vai para /entrar e nenhum dado de exemplo aparece', async () => {
     rotas = respostasPadrao({ logado: false });

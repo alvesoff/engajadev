@@ -109,9 +109,7 @@ describe('feed e posts', () => {
     await page.waitForURL('**/feed/p/1');
   });
 
-  // Falha de verdade hoje: o item "Perfil" do menu aponta para /u/anasouza (a pessoa de exemplo do site), e não para o
-  // perfil de quem está logada. Fica como "todo": aparece no relatório sem derrubar o CI; tirar o todo quando corrigir.
-  test('o item Perfil do menu abre o perfil de quem está logada', { todo: 'o menu manda para /u/anasouza' }, async (t) => {
+  test('o item Perfil do menu abre o perfil de quem está logada', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('menu');
     await criarContaNoFeed(page, amb.site, p);
