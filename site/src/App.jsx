@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
+import { aplicarMetadados } from './metadados.js';
 import { servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
@@ -71,7 +72,7 @@ function AoNavegar() {
   const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
     const titulo = tituloDaTela(pathname);
-    document.title = `${titulo} · EngajaDev`;
+    aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
     const gaveta = (p) => p?.startsWith('/feed/p/');
