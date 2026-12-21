@@ -105,12 +105,15 @@ describe('id vindo de fora', () => {
 });
 
 describe('variáveis de ambiente', () => {
-  test('produção exige banco Postgres e TRUST_PROXY', () => {
+  test('produção exige banco Postgres, TRUST_PROXY e PROXY_SEGREDO', () => {
     const p = problemasDoAmbiente({ NODE_ENV: 'production' });
-    assert.equal(p.length, 2);
+    assert.equal(p.length, 3);
     assert.match(p.join(' '), /DATABASE_URL/);
     assert.match(p.join(' '), /TRUST_PROXY/);
-    assert.deepEqual(problemasDoAmbiente({ NODE_ENV: 'production', DATABASE_URL: 'postgres://u@h/db', TRUST_PROXY: '1' }), []);
+    assert.match(p.join(' '), /PROXY_SEGREDO/);
+    const certo = { NODE_ENV: 'production', DATABASE_URL: 'postgres://u@h/db', TRUST_PROXY: '2', PROXY_SEGREDO: 'x'.repeat(32) };
+    assert.deepEqual(problemasDoAmbiente(certo), []);
+    assert.match(problemasDoAmbiente({ ...certo, PROXY_SEGREDO: 'curto' }).join(' '), /32 caracteres/);
   });
 
   test('confere o formato de DATABASE_URL', () => {

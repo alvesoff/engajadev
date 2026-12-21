@@ -1,6 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente } from './ajuda.js';
+import { abrirBanco } from '../src/db.js';
+import { MIGRACOES, migrar } from '../src/migracoes.js';
 
 const ADMIN = 'chefe@exemplo.com';
 const COMENTARIO = 'Comentário caprichado sobre o post, com detalhes.';
@@ -123,6 +125,32 @@ describe('moderação: remover posts', () => {
       assert.equal(r.body.erro, 'Você só pode destacar um post seu.');
     } finally {
       await amb.fechar();
+    }
+  });
+});
+
+describe('links gravados antes da normalização', () => {
+  test('passam para a forma nova na migration, e o repetido antigo não é apagado', async () => {
+    const db = await abrirBanco({ migrar: false });
+    try {
+      await migrar(db, MIGRACOES.filter((m) => m.versao === 1));
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana', 'ana', 'ana@exemplo.com', 'x', 1)");
+      for (const [url, titulo, rede] of [
+        ['https://www.dev.to/ana/post/', 'Antigo', 'devto'],
+        ['https://dev.to/ana/post?utm_source=x', 'Repetido antigo', 'devto'],
+        ['https://www.youtube.com/watch?v=abc', 'Vídeo', 'youtube'],
+      ]) {
+        await db.run('INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, ?, ?, ?, 1)', [url, titulo, rede]);
+      }
+
+      assert.deepEqual(await migrar(db), [2, 3]);
+      assert.deepEqual(
+        (await db.all('SELECT url FROM posts ORDER BY id')).map((p) => p.url),
+        ['https://dev.to/ana/post', 'https://dev.to/ana/post?utm_source=x', 'https://youtube.com/watch?v=abc'],
+      );
+      assert.deepEqual(await migrar(db), []);
+    } finally {
+      await db.fechar();
     }
   });
 });

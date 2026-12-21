@@ -21,6 +21,7 @@ const app = await criarApp({
   arquivoRegras: env.REGRAS_PATH || './config/regras.json',
   admins: lista(env.ADMIN_EMAILS),
   registrar: env.LOG_PEDIDOS !== '0',
+  segredoProxy: env.PROXY_SEGREDO || undefined,
 });
 
 const servidor = app.listen(porta, () => {
