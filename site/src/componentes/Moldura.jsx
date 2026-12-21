@@ -1,5 +1,6 @@
 // Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
 import { Suspense } from 'react';
+import Fronteira from './Fronteira.jsx';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
@@ -151,6 +152,7 @@ export function Avisos() {
 }
 
 export default function Moldura() {
+  const { pathname } = useLocation();
   return (
     <>
       <a className="pular-link" href="#conteudo">
@@ -158,9 +160,11 @@ export default function Moldura() {
       </a>
       <Topo />
       <main id="conteudo" className="com-barra" tabIndex={-1}>
-        <Suspense fallback={<div className="tela-carregando" aria-busy="true" />}>
-          <Outlet />
-        </Suspense> {/* o topo e a barra de baixo ficam enquanto a tela carrega o próprio arquivo */}
+        <Fronteira chave={pathname}>
+          <Suspense fallback={<div className="tela-carregando" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
+        </Fronteira> {/* o topo e a barra de baixo ficam enquanto a tela carrega o próprio arquivo */}
         <Rodape />
       </main>
       <BarraBaixo />

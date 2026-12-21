@@ -219,6 +219,20 @@ export function post(id) {
 }
 
 export const formatar = (n) => n.toLocaleString('pt-BR');
+// Primeira letra de uma palavra sem partir caractere composto: emoji, letra com acento solto e bandeira contam como um só.
+const segmentador = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }) : null;
+export const primeiroGrafema = (texto) => {
+  const t = String(texto || '');
+  if (!t) return '';
+  if (segmentador) return segmentador.segment(t)[Symbol.iterator]().next().value?.segment ?? '';
+  return String.fromCodePoint(t.codePointAt(0));
+};
+// Iniciais do avatar: a primeira letra do primeiro nome e a do último (ou só a do primeiro, se há uma palavra).
+export const iniciaisDe = (nome) => {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '';
+  return (primeiroGrafema(partes[0]) + (partes.length > 1 ? primeiroGrafema(partes.at(-1)) : '')).toUpperCase();
+};
 // Singular e plural num lugar só: toda frase com número passa por aqui (1 comentário, 2 comentários, 1.234 pts).
 export const umOuVarios = (n, um, varios) => (Math.abs(n) === 1 ? um : varios);
 export const plural = (n, um, varios) => `${formatar(n)} ${umOuVarios(n, um, varios)}`;

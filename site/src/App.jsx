@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
+import { servidor } from './fonte.js';
+import { Erro } from './componentes/ui.jsx';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
 // (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
@@ -106,7 +108,26 @@ function Teclado() {
   return null;
 }
 
+const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
+
+// Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
+function ForaDoAr() {
+  return (
+    <main id="conteudo" className="conteiner pagina modelo modelo--conteudo modelo--estreita" tabIndex={-1}>
+      <Erro
+        nivel={1}
+        titulo="O servidor está fora do ar"
+        texto="Não deu para falar com o EngajaDev agora. Sua sessão continua aberta; tente de novo em instantes."
+        onTentar={() => window.location.reload()}
+      />
+    </main>
+  );
+}
+
 export default function App() {
+  const { pathname } = useLocation();
+  // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
+  if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
   return (
     <>
       <AoNavegar />
