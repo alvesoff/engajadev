@@ -1,4 +1,5 @@
 import express from 'express';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { ErroHttp } from './erros.js';
 import { criarLeitorRegras } from './regras.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
@@ -13,6 +14,23 @@ import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
+export const CABECALHO_PROXY = 'x-engajadev-proxy';
+
+const resumo = (v) => createHash('sha256').update(String(v)).digest();
+/**
+ * Só deixa passar quem veio pelo site. A API também tem um endereço próprio na hospedagem: quem a chamasse direto
+ * poderia inventar o X-Forwarded-For e burlar os limites por IP. A Vercel troca o X-Forwarded-For pelo IP de quem
+ * acessa, então os pedidos com o segredo certo trazem o IP de verdade.
+ */
+function exigirProxy(segredo) {
+  const esperado = resumo(segredo);
+  return (req, _res, next) => {
+    const veio = req.get(CABECALHO_PROXY);
+    if (veio && timingSafeEqual(resumo(veio), esperado)) return next();
+    next(new ErroHttp(403, 'Use o endereço do site: a API não responde a pedidos feitos direto a ela.'));
+  };
+}
 
 /** Uma linha por pedido: método, caminho (sem a query, que pode ter token), status e tempo. Nada de corpo, cookie ou e-mail. */
 function registrarPedidos(req, res, next) {
@@ -60,6 +78,8 @@ function protegerApi(req, res, next) {
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
+ * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
+ *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
  */
 export async function criarApp({
   db,
@@ -73,6 +93,7 @@ export async function criarApp({
   email = transporteConsole(),
   siteUrl = 'http://localhost:5410',
   limitesEmail,
+  segredoProxy,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
   const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
@@ -94,6 +115,7 @@ export async function criarApp({
       res.status(503).json({ ok: false, erro: 'Sem conexão com o banco.' });
     }
   });
+  if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
 
   app.use(express.json({ limit: '10kb' }));
   app.use(carregarSessao(ctx));

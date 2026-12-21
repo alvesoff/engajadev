@@ -25,6 +25,35 @@ describe('saúde da API', () => {
   });
 });
 
+describe('a API só responde pelo site', () => {
+  const SEGREDO = 'segredo-de-teste-com-mais-de-32-caracteres';
+  test('sem o segredo do proxy: 403, mesmo com X-Forwarded-For inventado; /api/saude continua aberta', async () => {
+    await comAmbiente({ segredoProxy: SEGREDO, trustProxy: 2 }, async (amb) => {
+      const c = amb.cliente();
+      assert.equal((await c.get('/api/saude')).status, 200);
+      const direto = await c.get('/api/regras', { cabecalhos: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' } });
+      assert.equal(direto.status, 403);
+      assert.match(direto.body.erro, /endereço do site/);
+      assert.equal((await c.get('/api/regras', { cabecalhos: { 'x-engajadev-proxy': 'errado' } })).status, 403);
+      const entrar = await c.post('/api/auth/entrar', { email: 'a@exemplo.com', senha: 'x' }, { cabecalhos: { 'x-engajadev-proxy': `${SEGREDO}x` } });
+      assert.equal(entrar.status, 403);
+    });
+  });
+
+  test('com o segredo certo, tudo funciona', async () => {
+    await comAmbiente({ segredoProxy: SEGREDO, trustProxy: 2 }, async (amb) => {
+      const c = amb.cliente();
+      assert.equal((await c.get('/api/regras', { cabecalhos: { 'x-engajadev-proxy': SEGREDO } })).status, 200);
+      const cadastro = await c.post(
+        '/api/auth/cadastro',
+        { nome: 'Ana', usuario: 'ana', email: 'ana@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true },
+        { cabecalhos: { 'x-engajadev-proxy': SEGREDO } },
+      );
+      assert.equal(cadastro.status, 201);
+    });
+  });
+});
+
 describe('sem CORS', () => {
   test('a API não libera nenhum outro site, e pedido que muda dados vindo de outro site é recusado', async () => {
     await comAmbiente({}, async (amb) => {

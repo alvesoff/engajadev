@@ -1,18 +1,25 @@
 // Recuperar a senha (modo exemplo): o link "Esqueci a senha" do Login, o pedido do link e a tela de senha nova.
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 
 afterEach(cleanup);
 const ESPERA = { timeout: 3000 };
 
+// Mostra o endereço atual, para conferir que o token sai dele.
+function Endereco() {
+  const { pathname, search, hash } = useLocation();
+  return <output data-testid="endereco">{pathname + search + hash}</output>;
+}
+
 function abrir(rota) {
   return render(
     <MemoryRouter initialEntries={[rota]}>
       <ProvedorEstado>
         <App />
+        <Endereco />
       </ProvedorEstado>
     </MemoryRouter>,
   );
@@ -41,6 +48,13 @@ describe('Criar senha nova', () => {
     abrir('/redefinir-senha');
     expect(await screen.findByText(/sem o código do link/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Pedir um link novo/ }).getAttribute('href')).toBe('/esqueci-senha');
+  });
+
+  it('o token do link (no #) sai do endereço assim que a tela abre, e a tela continua com ele', async () => {
+    abrir('/redefinir-senha#token=abc');
+    await waitFor(() => expect(screen.getByTestId('endereco').textContent).toBe('/redefinir-senha'));
+    expect(screen.queryByText(/sem o código do link/)).toBeNull();
+    expect(await screen.findByLabelText('Senha nova')).toBeTruthy();
   });
 
   it('confere tamanho e as duas senhas iguais; depois leva para Entrar', async () => {

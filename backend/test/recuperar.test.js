@@ -13,7 +13,11 @@ async function comAmbiente(opcoes, fn) {
     await amb.fechar();
   }
 }
-const tokenDo = (msg) => new URL(msg.texto.match(/https:\/\/\S+/)[0]).searchParams.get('token');
+// O token vem no #fragmento do link (o de senha nova) ou na query.
+const tokenDo = (msg) => {
+  const u = new URL(msg.texto.match(/https:\/\/\S+/)[0]);
+  return new URLSearchParams(u.hash.slice(1)).get('token') ?? u.searchParams.get('token');
+};
 
 describe('recuperar a senha por e-mail', () => {
   test('manda o link para quem tem conta; a senha nova vale e a antiga não', async () => {
@@ -25,8 +29,9 @@ describe('recuperar a senha por e-mail', () => {
       const [msg] = await amb.emails();
       assert.equal(msg.para, 'ana@exemplo.com');
       assert.equal(msg.assunto, 'Crie uma senha nova no EngajaDev');
-      assert.match(msg.texto, /https:\/\/engajadev\.exemplo\/redefinir-senha\?token=/);
-      assert.match(msg.html, /href="https:\/\/engajadev\.exemplo\/redefinir-senha\?token=/);
+      // O token vai no #fragmento: o navegador não o manda ao servidor do site (não cai nos logs).
+      assert.match(msg.texto, /https:\/\/engajadev\.exemplo\/redefinir-senha#token=/);
+      assert.match(msg.html, /href="https:\/\/engajadev\.exemplo\/redefinir-senha#token=/);
 
       const ok = await amb.cliente().post('/api/auth/redefinir-senha', { token: tokenDo(msg), senhaNova: 'senha-nova-789' });
       assert.equal(ok.status, 200);
@@ -100,6 +105,50 @@ describe('recuperar a senha por e-mail', () => {
     });
   });
 
+  test('link inventado é recusado sem calcular o hash da senha, e cada rede tem limite de tentativas', async () => {
+    await comAmbiente({ limitesEmail: { porEmailHora: 3, porIpHora: 4 } }, async (amb) => {
+      const c = amb.cliente();
+      const inicio = performance.now();
+      for (let i = 0; i < 4; i++) {
+        const r = await c.post('/api/auth/redefinir-senha', { token: `inventado-${i}`, senhaNova: 'senha-nova-789' });
+        assert.equal(r.status, 400);
+        assert.equal(r.body.campo, 'token');
+      }
+      // O hash da senha leva perto de 250 ms cada; sem ele, quatro tentativas passam bem rápido.
+      assert.ok(performance.now() - inicio < 600, `levou ${Math.round(performance.now() - inicio)} ms`);
+      const barrado = await c.post('/api/auth/redefinir-senha', { token: 'mais-um', senhaNova: 'senha-nova-789' });
+      assert.equal(barrado.status, 429);
+      assert.ok(Number(barrado.headers.get('retry-after')) > 0);
+      amb.relogio.avancar(HORA + MIN);
+      assert.equal((await c.post('/api/auth/redefinir-senha', { token: 'depois', senhaNova: 'senha-nova-789' })).status, 400);
+    });
+  });
+
+  test('trocar a senha logado derruba o link de senha nova pedido antes', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      await amb.cliente().post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      const token = tokenDo((await amb.emails())[0]);
+      assert.equal((await ana.put('/api/auth/senha', { senhaAtual: 'senha-forte-123', senhaNova: 'senha-nova-456' })).status, 200);
+      const r = await amb.cliente().post('/api/auth/redefinir-senha', { token, senhaNova: 'senha-do-invasor-1' });
+      assert.equal(r.status, 400);
+      assert.equal((await amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-nova-456' })).status, 200);
+    });
+  });
+
+  test('links vencidos há mais de uma semana são apagados quando sai um novo', async () => {
+    await comAmbiente({}, async (amb) => {
+      await amb.pessoa('ana');
+      const c = amb.cliente();
+      await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      await amb.emails();
+      amb.relogio.avancar(8 * 24 * HORA);
+      await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      await amb.emails();
+      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM tokens_conta')).n, 1);
+    });
+  });
+
   test('o token não fica puro no banco', async () => {
     await comAmbiente({}, async (amb) => {
       await amb.pessoa('ana');
@@ -141,12 +190,30 @@ describe('transporte de e-mail', () => {
   test('escolha pelo ambiente: resend em produção, console no desenvolvimento', () => {
     assert.equal(transporteDoAmbiente({ NODE_ENV: 'production' }).nome, 'resend');
     assert.equal(transporteDoAmbiente({}).nome, 'console');
-    assert.equal(transporteDoAmbiente({ NODE_ENV: 'production', EMAIL_TRANSPORTE: 'console' }).nome, 'console');
+    assert.equal(transporteDoAmbiente({ EMAIL_TRANSPORTE: 'console' }).nome, 'console');
     assert.throws(() => transporteDoAmbiente({ EMAIL_TRANSPORTE: 'pombo' }));
   });
 
+  test('Resend sem chave ou sem remetente: o envio falha dizendo o que falta, sem chamar o Resend', async () => {
+    let chamou = false;
+    const buscar = async () => {
+      chamou = true;
+      return new Response('{}');
+    };
+    const msg = { para: 'a@b.com', assunto: 's', texto: 't', html: 'h' };
+    await assert.rejects(() => transporteResend({ remetente: 'y', fetch: buscar }).enviar(msg), /RESEND_API_KEY/);
+    await assert.rejects(() => transporteResend({ chave: 'x', fetch: buscar }).enviar(msg), /EMAIL_REMETENTE/);
+    assert.equal(chamou, false);
+  });
+
+  test('console em produção impede a API de subir (os links iriam para o log)', () => {
+    const prod = { NODE_ENV: 'production', DATABASE_URL: 'postgres://h/d', TRUST_PROXY: '2', PROXY_SEGREDO: 'x'.repeat(32) };
+    assert.match(problemasDoAmbiente({ ...prod, EMAIL_TRANSPORTE: 'console' }).join(' '), /console em produção/);
+    assert.deepEqual(problemasDoAmbiente({ ...prod, EMAIL_TRANSPORTE: 'resend' }), []);
+  });
+
   test('avisa o que falta para o e-mail sem impedir a API de subir', () => {
-    const prod = { NODE_ENV: 'production', DATABASE_URL: 'postgres://h/d', TRUST_PROXY: '2' };
+    const prod = { NODE_ENV: 'production', DATABASE_URL: 'postgres://h/d', TRUST_PROXY: '2', PROXY_SEGREDO: 'x'.repeat(32) };
     assert.deepEqual(problemasDoAmbiente(prod), []);
     assert.equal(avisosDoAmbiente(prod).length, 3);
     assert.deepEqual(avisosDoAmbiente({ ...prod, RESEND_API_KEY: 're_x', EMAIL_REMETENTE: 'a <a@b.com>', SITE_URL: 'https://site.com' }), []);

@@ -4,6 +4,7 @@ import { erro } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
+import { transacao } from '../db.js';
 
 export const COOKIE = 'engajadev_sessao';
 const SESSAO_DIAS = 30;
@@ -302,7 +303,11 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN }
     if (nova === atual) throw erro(400, 'A nova senha precisa ser diferente da atual.', { campo: 'senhaNova' });
 
     const hash = await gerarHash(nova);
-    await ctx.db.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
+    await transacao(ctx.db, async (tx) => {
+      await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
+      // Quem troca a senha por suspeitar de invasão: um link de senha nova pedido antes deixa de valer.
+      await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [ctx.agora(), req.usuario.id]);
+    });
     res.json({ ok: true, outrasSessoesEncerradas: await encerrarOutras(req) });
   });
 
