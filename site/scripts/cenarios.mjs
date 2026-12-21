@@ -62,6 +62,7 @@ export const CENARIOS = [
   ['carteira-carregando', '/carteira?estado=carregando'],
   ['carteira-vazio', '/carteira?estado=vazio'],
   ['carteira-erro', '/carteira?estado=erro'],
+  ['conta', '/conta'],
   ['notificacoes', '/notificacoes'],
   ['notificacoes-vazio', '/notificacoes?estado=vazio'],
   ['notificacoes-erro', '/notificacoes?estado=erro'],

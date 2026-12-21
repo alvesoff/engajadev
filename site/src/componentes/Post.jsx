@@ -100,7 +100,11 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   const envio = useEnvio();
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
+  // Comentário curto não pontua: o primeiro envio só avisa (guarda o texto avisado); enviar de novo o mesmo texto publica.
+  const [avisado, setAvisado] = useState('');
   const primeiro = pessoa(post.autor).nome.split(' ')[0];
+  const minimo = REGRAS.limites.comentarioMinCaracteres;
+  const curto = texto.trim().length < minimo;
   // Como no backend: qualquer comentário é publicado; só os de REGRAS.limites.comentarioMinCaracteres+ caracteres pontuam.
   const enviar = (e) => {
     e.preventDefault();
@@ -111,6 +115,11 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       return;
     }
     setErro('');
+    if (final.length < minimo && avisado !== final) {
+      setAvisado(final);
+      return;
+    }
+    setAvisado('');
     envio.enviar(
       `comentar:${post.id}`,
       (resposta) => {
@@ -123,21 +132,32 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   };
   const idErro = `erro-coment-${post.id}`;
   const problema = erro || envio.falhou;
+  const avisoCurto = !erro && !envio.enviando && avisado && avisado === texto.trim() && curto;
   const comum = {
     ref: campo,
     value: texto,
-    onChange: (e) => setTexto(e.target.value),
+    onChange: (e) => {
+      setTexto(e.target.value);
+      setAvisado('');
+    },
     maxLength: REGRAS.texto.comentarioMax,
     autoFocus: focar,
     readOnly: envio.enviando,
     'aria-invalid': erro ? true : undefined,
-    'aria-describedby': problema || envio.demorou ? idErro : undefined,
+    'aria-describedby': problema || envio.demorou || avisoCurto ? idErro : undefined,
   };
   // uma mensagem por vez, no mesmo lugar: erro de validação, falha de envio ou conexão lenta
   const mensagem = erro ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
       <span>{erro}</span>
+    </p>
+  ) : avisoCurto ? (
+    <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
+      <Icone nome="alerta" classe="ic--p" />
+      <span>
+        Esse comentário tem {plural(avisado.length, 'caractere', 'caracteres')} e não pontua: são precisos {minimo}. {post.autor === 'eu' || post.autor === EU.usuario ? 'Escreva mais ou use Publicar sem pontuar.' : `Escreva mais para ganhar +${REGRAS.pontos.comentar} pts ou use Publicar sem pontuar.`}
+      </span>
     </p>
   ) : envio.falhou ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
@@ -153,7 +173,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       </p>
     )
   );
-  const rotuloBotao = envio.enviando ? 'Enviando' : envio.falhou ? 'Tentar de novo' : 'Comentar';
+  const rotuloBotao = envio.enviando ? 'Enviando' : avisoCurto ? 'Publicar sem pontuar' : envio.falhou ? 'Tentar de novo' : 'Comentar';
   const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
   const botao = { type: 'submit', 'aria-busy': envio.enviando || undefined };
   if (modo === 'barra') {
@@ -176,7 +196,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
             <span className="oculto-celular">{rotuloBotao}</span>
             <span className="sr-only so-celular">{rotuloBotao}</span>
             {/* o mesmo +3 da página inteira ("+3 pts por comentário"), no botão que dá os pontos */}
-            {!envio.enviando && !envio.falhou && (
+            {!envio.enviando && !envio.falhou && !avisoCurto && (
               <>
                 <span className="comentar-barra__pts" aria-hidden="true">
                   +{REGRAS.pontos.comentar}
@@ -307,7 +327,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
               {/* no modo api o backend não manda posts e Top geral de quem postou junto do post: a linha some */}
               {autor.topGeral && (
                 <span className="pessoa__meta-linha">
-                  {plural(autor.posts, 'post', 'posts')} · {autor.topGeral}º no Top geral
+                  {autor.posts != null && `${plural(autor.posts, 'post', 'posts')} · `}{autor.topGeral}º no Top geral
                 </span>
               )}
             </>
@@ -320,7 +340,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
         <Titulo className="titulo" id={idTitulo}>
           {post.titulo}
         </Titulo>
-        <p className={`apoio ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>
+        {post.resumo && <p className={`apoio ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>}
       </div>
       <div className={enxuta ? 'oculto-celular' : ''}>
         <LinkOriginal post={post} />
@@ -481,7 +501,7 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazi
     return <Vazio icone="olho" titulo="O card aparece aqui" texto={textoVazio} />;
   }
   // A prévia é a própria linha do feed (Layout 1 · Lista densa), sem nada clicável.
-  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || 'A descrição curta aparece aqui.' };
+  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '' };
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
       <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
