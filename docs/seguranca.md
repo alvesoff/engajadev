@@ -1,0 +1,31 @@
+# Segurança: o que foi verificado
+
+Auditoria do backend (Render) e do site (Vercel). Os testes que seguram cada item estão em `backend/test/auditoria.test.js`, `seguranca.test.js` e `producao.test.js`.
+
+## Verificado e corrigido
+
+| Item | Situação |
+|---|---|
+| `npm audit` (backend e site) | 0 vulnerabilidades |
+| Cookie da sessão | `HttpOnly`, `SameSite=Lax`, `Path=/`, sem `Domain`, `Secure` em produção. **Novo:** em produção o nome ganha o prefixo `__Host-`. Quem já estava conectada continua (o nome antigo ainda é lido e é apagado ao sair) |
+| CSRF | Toda rota que muda dados passa por `protegerApi`: pedido com `Sec-Fetch-Site` `cross-site`/`same-site` leva 403; somado ao `SameSite=Lax` |
+| Entrada | JSON com limite de 10 KB; JSON quebrado 400, grande 413, codificação estranha 415; todo campo é conferido por tipo e tamanho (corpo com lista/objeto/número vira 400, não 500). **Novo:** link do post com no máximo 2048 caracteres |
+| Erros | A resposta de erro nunca leva pilha nem SQL. **Novo:** erros 4xx de leitura do pedido não viram 500; o log de erro 500 não imprime os detalhes do banco (que podem trazer e-mail) |
+| Rate limit | Já havia: entrar, cadastro, esqueci/redefinir senha, trocar senha/e-mail, confirmar e-mail, cooldown, limites diários de posts e denúncias. **Novo:** limite geral por IP em toda a API (300 leituras e 90 escritas por minuto) e limite de respostas "já existe" no cadastro (20 por hora por rede) |
+| Enumeração de contas | Entrar: mesma mensagem e mesmo custo de tempo para e-mail inexistente. Esqueci a senha: resposta idêntica, o envio sai depois. Cadastro: diz que o e-mail/@usuário já existe (necessário para a pessoa corrigir), mas agora só 20 vezes por hora por rede |
+| Cabeçalhos da API | `Cache-Control: no-store`, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, CSP `default-src 'none'`. **Novo:** `Strict-Transport-Security` e `Cross-Origin-Resource-Policy: same-origin`. O site já tem CSP, HSTS, Permissions-Policy e COOP no `vercel.json` |
+| Logs | Uma linha por pedido: método, caminho sem query, status e tempo. Sem corpo, cookie, e-mail nem token (os links de e-mail levam o token no `#fragmento`) |
+| Segredos | Só por variável de ambiente (`DATABASE_URL`, `PROXY_SEGREDO`, `RESEND_API_KEY`, `ADMIN_EMAILS`...); em produção a API não sobe sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (32+ caracteres). Tokens de sessão e de link ficam no banco só como sha256 |
+| Admin | `ADMIN_EMAILS` (sem diferenciar maiúsculas); as rotas `/api/admin/*` e a remoção por moderação exigem login e admin (403 para as outras pessoas) |
+| XSS | O site é React (sem `dangerouslySetInnerHTML`/`innerHTML`); título, bio e comentário são texto e só saem em JSON. CSP do site: `script-src 'self'` |
+| Link do post | Só `http:`/`https:` (o resto, como `javascript:` e `data:`, é recusado na API); o site ainda monta o link como `https://` + endereço sem esquema |
+| SSRF | A API **não busca** o link do post (não há prévia no servidor), então não há SSRF |
+
+## Riscos que ficaram (não corrigidos aqui)
+
+1. **Admin por e-mail sem confirmação do e-mail.** Quem se cadastrar com um e-mail de `ADMIN_EMAILS` antes da dona virar admin. Mitigação: a conta admin precisa existir antes de o e-mail entrar na variável (e a troca de e-mail exige confirmar o endereço novo). Correção de verdade: confirmar o e-mail no cadastro.
+2. **Cadastro sem confirmar o e-mail**: dá para criar contas com e-mails de outras pessoas (limitado a 10 contas por IP por hora).
+3. **CSRF sem `Sec-Fetch-Site`**: navegadores muito antigos não mandam o cabeçalho; ficam só com o `SameSite=Lax`.
+4. **Limites em memória** (por instância): valem para uma instância só; com mais de uma, cada uma conta separado.
+5. **Sessão de 30 dias sem renovação nem lista de aparelhos** (só "sair dos outros aparelhos").
+6. **`/api/saude` fica aberta** (a Render chama direto); só diz se o banco responde.
