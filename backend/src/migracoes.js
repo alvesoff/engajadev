@@ -189,10 +189,19 @@ export async function migrar(db, lista = MIGRACOES) {
       nome TEXT NOT NULL,
       aplicada_em BIGINT NOT NULL
     )`);
-    const feitas = new Set((await tx.all('SELECT versao FROM migracoes')).map((l) => l.versao));
+    const feitas = new Map((await tx.all('SELECT versao, nome FROM migracoes')).map((l) => [l.versao, l.nome]));
     const aplicadas = [];
     for (const m of lista) {
-      if (feitas.has(m.versao)) continue;
+      if (feitas.has(m.versao)) {
+        // Mesmo número com outro nome: o banco veio de uma versão antiga do código, com as migrations em outra ordem.
+        if (feitas.get(m.versao) !== m.nome) {
+          throw new Error(
+            `O banco tem a migration ${m.versao} "${feitas.get(m.versao)}", mas o código espera "${m.nome}". ` +
+              'Este banco foi criado por uma versão antiga do código: em desenvolvimento, apague a pasta do banco e suba de novo.',
+          );
+        }
+        continue;
+      }
       if (m.sql) await tx.exec(m.sql);
       if (m.rodar) await m.rodar(tx);
       await tx.run('INSERT INTO migracoes (versao, nome, aplicada_em) VALUES (?, ?, ?)', [m.versao, m.nome, Date.now()]);

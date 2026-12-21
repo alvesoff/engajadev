@@ -119,4 +119,15 @@ describe('denúncias de posts', () => {
       await m.amb.fechar();
     }
   });
+  test('denúncias ao mesmo tempo em posts diferentes não passam do limite do dia', async () => {
+    const m = await montar({ limites: { denunciasPorDia: 2 } });
+    try {
+      const posts = [m.spam, m.bom];
+      for (let i = 0; i < 3; i++) posts.push(await m.amb.postar(m.bia, { titulo: `Mais ${i}` }));
+      const juntos = await Promise.all(posts.map((p) => m.ana.post(`/api/posts/${p}/denuncias`, { motivo: 'spam' })));
+      assert.deepEqual(juntos.map((r) => r.status).sort(), [201, 201, 429, 429, 429]);
+    } finally {
+      await m.amb.fechar();
+    }
+  });
 });
