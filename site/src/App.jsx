@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
+import { servidor } from './fonte.js';
+import { Erro } from './componentes/ui.jsx';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
 // (só no primeiro acesso), /padrao, Admin, Termos e Privacidade e Página não encontrada.
@@ -19,6 +21,7 @@ const TELAS = {
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
+  Conta: () => import('./paginas/Conta.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
@@ -26,6 +29,7 @@ const TELAS = {
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
+const Conta = lazy(TELAS.Conta);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
 const RecuperarSenha = lazy(TELAS.RecuperarSenha);
@@ -42,6 +46,7 @@ const TITULOS = {
   '/notificacoes': 'Notificações',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
+  '/conta': 'Minha conta',
   '/padrao': 'Padrão visual',
   '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade',
@@ -107,7 +112,26 @@ function Teclado() {
   return null;
 }
 
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+
+// Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
+function ForaDoAr() {
+  return (
+    <main id="conteudo" className="conteiner pagina modelo modelo--conteudo modelo--estreita" tabIndex={-1}>
+      <Erro
+        nivel={1}
+        titulo="O servidor está fora do ar"
+        texto="Não deu para falar com o EngajaDev agora. Sua sessão continua aberta; tente de novo em instantes."
+        onTentar={() => window.location.reload()}
+      />
+    </main>
+  );
+}
+
 export default function App() {
+  const { pathname } = useLocation();
+  // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
+  if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
   return (
     <>
       <AoNavegar />
@@ -132,6 +156,7 @@ export default function App() {
         <Route path="/rankings" element={<Navigate to="/placar" replace />} />
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
+          <Route path="/conta" element={<Conta />} />
           <Route path="/padrao" element={<Padrao />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
           <Route path="*" element={<NaoEncontrada />} />

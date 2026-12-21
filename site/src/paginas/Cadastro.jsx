@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
-import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts } from '../dados.js';
+import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
@@ -136,7 +136,7 @@ function linkDeRedeOk(rede, valor) {
 }
 
 function iniciaisDe(nome) {
-  return nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || 'VC';
+  return nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(primeiroGrafema).join('').toUpperCase() || 'VC';
 }
 
 function EtapaPerfil({ dados, setDados, avancar, voltar }) {
