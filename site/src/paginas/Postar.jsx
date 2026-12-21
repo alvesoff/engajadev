@@ -1,4 +1,4 @@
-// Postar link em 2 passos (decisão 7 da Gabriela): Colar e Conferir e publicar, com a prévia ao lado.
+// Postar link em 2 passos: Colar e Conferir e publicar, com a prévia ao lado.
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
@@ -36,7 +36,7 @@ export default function Postar() {
   }, [focoNoTitulo]);
   const focarTitulo = () => setFocoNoTitulo((n) => n + 1);
   const erroLink = tocado && link && !rede ? 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.' : '';
-  // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou (decisão da Gabriela).
+  // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou.
   // ?estado=primeiro simula a conta nova: 0 posts na conta e 0 hoje; o que se publica aqui soma por cima.
   const contaNova = forcado === 'primeiro';
   const [inicio] = useState(() => ({ conta: postsConta, hoje: limites.posts }));
@@ -109,7 +109,7 @@ export default function Postar() {
     focarTitulo();
   };
 
-  // Decisão 7 da Gabriela: 2 passos. Colar = só o link (e a prévia carregando ao lado);
+  // Fluxo em 2 passos. Colar = só o link (e a prévia carregando ao lado);
   // Conferir e publicar = título, descrição, prévia do card e o Publicar.
   const cabecalhos = [
     // as redes aceitas ficam só na ajuda do campo; o +10 fica só no card "Você ganha" e no botão Publicar

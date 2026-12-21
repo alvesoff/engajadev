@@ -95,7 +95,7 @@ function CarteiraLateral({ saldo, resgates }) {
                   <span className="pessoa__nome">{p.nome}</span>
                   <span className="selo selo--info">{r.status}</span>
                 </span>
-                <span className="mono">−{formatar(r.pts)}</span>
+                <span className="pts">−{formatar(r.pts)}</span>
               </li>
             );
           })}
@@ -162,15 +162,15 @@ export default function Premios() {
             <dl className="resumo-resgate">
               <div>
                 <dt>Seu saldo</dt>
-                <dd className="mono">{formatar(saldo)} pts</dd>
+                <dd className="pts">{formatar(saldo)} pts</dd>
               </div>
               <div>
                 <dt>Custo</dt>
-                <dd className="mono">−{formatar(escolhido.pts)} pts</dd>
+                <dd className="pts">−{formatar(escolhido.pts)} pts</dd>
               </div>
               <div>
                 <dt>Depois do resgate</dt>
-                <dd className="mono destaque">{formatar(saldo - escolhido.pts)} pts</dd>
+                <dd className="pts destaque">{formatar(saldo - escolhido.pts)} pts</dd>
               </div>
             </dl>
             {envio.falhou || envio.demorou ? (
@@ -246,7 +246,7 @@ export default function Premios() {
                         <span className="legenda">{p.descricao}</span>
                       </span>
                       <span className="selo selo--info">{r.status}</span>
-                      <span className="mono">−{formatar(r.pts)} pts</span>
+                      <span className="pts">−{formatar(r.pts)} pts</span>
                     </li>
                   );
                 })}

@@ -143,13 +143,18 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(tokens).toMatch(/--p-rotulo: 600;/);
   });
 
-  it('mono fica nos números', () => {
+  it('número de pontos, saldo e valor é Barlow com algarismos de largura fixa; mono só em índice de lista', () => {
+    expect(regra('.pts')).toMatch(/font-variant-numeric: tabular-nums/);
+    expect(regra('.pts')).not.toMatch(/fonte-mono/);
     expect(regra('.mono')).toMatch(/font-family: var\(--fonte-mono\)/);
-    expect(todo).toMatch(/\.selo--pts \{[^}]*--fonte-mono/);
+    for (const sel of ['.selo--pts', '.acao-pts--espera', '.acao-pts--quieta']) {
+      expect(regra(sel)).not.toMatch(/fonte-mono/);
+      expect(regra(sel)).toMatch(/tabular-nums/);
+    }
   });
 });
 
-describe('Estado vazio e de erro como card normal (decisão da Gabriela)', () => {
+describe('Estado vazio e de erro como card normal', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const todo = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
   const regra = (seletor) => {

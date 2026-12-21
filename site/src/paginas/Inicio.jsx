@@ -106,19 +106,19 @@ const PASSOS = [
     icone: 'comentario',
     titulo: 'Engaje nos posts dos colegas',
     texto: `Cada curtida vale ${comPts(pontos.curtir)} e cada comentário, ${comPts(pontos.comentar)}. Comentar pesa mais porque é o que faz a conversa andar.`,
-    prova: <p className="passo__prova mono">+{pontos.curtir} curtida · +{pontos.comentar} comentário</p>,
+    prova: <p className="passo__prova pts">+{pontos.curtir} curtida · +{pontos.comentar} comentário</p>,
   },
   {
     icone: 'placar',
     titulo: 'Suba no placar da semana',
     texto: 'Dois placares: Engajador, para quem curte e comenta, e Criador, para quem posta. Quem chegou ontem disputa de igual.',
-    prova: <p className="passo__prova mono">zera {reset.semanalDia}, {reset.semanalHora}</p>,
+    prova: <p className="passo__prova pts">zera {reset.semanalDia}, {reset.semanalHora}</p>,
   },
   {
     icone: 'premio',
     titulo: 'Troque os pontos por prêmio',
     texto: 'O saldo fica na carteira até você escolher: adesivo, caneca, mentoria, revisão de portfólio.',
-    prova: <p className="passo__prova mono">a partir de {comPts(PREMIOS_POR_PTS[0].pts)}</p>,
+    prova: <p className="passo__prova pts">a partir de {comPts(PREMIOS_POR_PTS[0].pts)}</p>,
   },
 ];
 
@@ -184,7 +184,7 @@ function PlacarEPremios() {
                       <span className="sr-only">{i + 1}º lugar: </span>
                       {p.nome}
                     </span>
-                    <span className="mono">{comPts(pts)}</span>
+                    <span className="pts">{comPts(pts)}</span>
                     <span className="podio__degrau" aria-hidden="true">
                       {i + 1}
                     </span>
@@ -206,7 +206,7 @@ function PlacarEPremios() {
                   <span className="pessoa__nome">{p.nome}</span>
                   <span className="publica__legenda">{p.descricao}</span>
                 </span>
-                <span className="premio-publico__pts mono">{comPts(p.pts)}</span>
+                <span className="premio-publico__pts pts">{comPts(p.pts)}</span>
               </li>
             ))}
           </ul>

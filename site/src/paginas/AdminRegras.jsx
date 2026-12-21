@@ -105,7 +105,7 @@ function ListaMudancas({ chaves, base, rascunho }) {
       {chaves.map((k) => (
         <li key={k}>
           <span className="pessoa__nome">{ROTULOS[k]}</span>
-          <span className="mono legenda">
+          <span className="pts legenda">
             {valorLegivel(base[k])} → {comUnidade(k, rascunho[k])}
           </span>
         </li>

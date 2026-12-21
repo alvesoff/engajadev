@@ -268,7 +268,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 // Cabeça do post: autor, título, resumo, link original e a linha de ações (contorno).
 // A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
-// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou" (decisão da Gabriela).
+// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou".
 export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira, semComentarios = false }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
@@ -345,11 +345,11 @@ export function PontosPost({ post, semComentarios = false }) {
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
             <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
-            <dd className="mono">{comPts(pc)} · ×3</dd>
+            <dd className="pts">{comPts(pc)} · ×3</dd>
           </div>
           <div>
             <dt>{plural(t.curtidas, 'curtida', 'curtidas')}</dt>
-            <dd className="mono">{comPts(t.curtidas)} · ×1</dd>
+            <dd className="pts">{comPts(t.curtidas)} · ×1</dd>
           </div>
         </dl>
       </div>
@@ -357,14 +357,14 @@ export function PontosPost({ post, semComentarios = false }) {
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome">Comentários</span>
-            <span className="mono">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
+            <span className="pts">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
           </div>
           <Progresso valor={pc} max={total} rotulo="Pontos de comentários" variante="escuro" />
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome">Curtidas</span>
-            <span className="mono">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
+            <span className="pts">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
           </div>
           <Progresso valor={t.curtidas} max={total} rotulo="Pontos de curtidas" variante="suave" />
         </div>
@@ -392,7 +392,7 @@ export function LimitesHoje() {
           <span className="linha linha--p pessoa__nome">
             <Icone nome="coracao" /> Curtidas hoje
           </span>
-          <span className="mono">
+          <span className="pts">
             {limites.curtidas}/{limites.curtidasMax}
           </span>
         </div>
@@ -403,7 +403,7 @@ export function LimitesHoje() {
           <span className="linha linha--p pessoa__nome">
             <Icone nome="comentario" /> Comentários hoje
           </span>
-          <span className="mono">
+          <span className="pts">
             {limites.comentarios}/{limites.comentariosMax}
           </span>
         </div>

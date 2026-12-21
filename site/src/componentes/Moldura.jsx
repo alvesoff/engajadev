@@ -7,7 +7,7 @@ import { Sino } from './Notificacoes.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 
-// Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
+// Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
 const ITENS_MENU = [
   { para: '/feed', nome: 'Feed' },
   { para: '/placar', nome: 'Placar' },
@@ -46,8 +46,8 @@ export function Topo() {
             <span>
               {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
               <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
-              <span className={`mono ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
-              <span className={`mono ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
+              <span className={`pts ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
+              <span className={`pts ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
             </span>
           </Link>
           )}

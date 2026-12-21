@@ -103,7 +103,7 @@ export default function Perfil() {
                 </span>
                 <span className="pilha pilha--junta alinha-fim-texto">
                   <span className="subtitulo">{engajador.lugar}º</span>
-                  <span className="mono texto-2">{comPts(engajador.pts)}</span>
+                  <span className="pts texto-2">{comPts(engajador.pts)}</span>
                 </span>
               </li>
               <li>
@@ -116,7 +116,7 @@ export default function Perfil() {
                 {criador ? (
                   <span className="pilha pilha--junta alinha-fim-texto">
                     <span className="subtitulo">{criador.lugar}º</span>
-                    <span className="mono texto-2">{comPts(criador.pts)}</span>
+                    <span className="pts texto-2">{comPts(criador.pts)}</span>
                   </span>
                 ) : (
                   <span className="legenda alinha-fim-texto">Poste para entrar</span>

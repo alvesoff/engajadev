@@ -37,7 +37,7 @@ export function IconePulso() {
   );
 }
 
-// Decisão 8 da Gabriela: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
+// Decisão 8: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
 // e no aviso de carregando (ao lado do texto). Fora do vazio: lá ficava apagado e solto. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
 export function Assinatura({ classe = '' }) {
   return (
@@ -204,7 +204,7 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 }
 
 /* ---------- Ações de pontos ---------- */
-// Ações do post: ícone + número, sem selo de pontos (decisão da Gabriela: nada de +1/+3 nos botões).
+// Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
 // quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
 export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, quieta = false }) {
