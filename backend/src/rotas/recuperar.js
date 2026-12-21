@@ -119,6 +119,8 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
       await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, t.usuario_id]);
       // Quem pediu a senha nova pode ter perdido o aparelho: sai de todos.
       await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [t.usuario_id]);
+      // E um pedido de troca de e-mail feito por quem tomou a conta deixa de valer.
+      await tx.run('UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL', [agora, t.usuario_id]);
     });
     res.json({ ok: true, mensagem: 'Senha nova criada. Entre com ela.' });
   });

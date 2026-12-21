@@ -13,10 +13,14 @@ const simulado = {
   async mudarEmail({ senhaAtual, emailNovo }) {
     await espera();
     if (EU.email && emailNovo.toLowerCase() === EU.email.toLowerCase()) throw falha('Este já é o seu e-mail.', { status: 400, campo: 'emailNovo' });
-    if (emailNovo.toLowerCase() === 'ocupado@exemplo.com') throw falha('Já existe uma conta com este e-mail.', { status: 409, campo: 'emailNovo' });
+    if (emailNovo.toLowerCase() === 'ocupado@exemplo.com') throw falha('Já existe uma conta com este e-mail.', { status: 409, campo: 'email' });
     if (!senhaAtual) throw falha('Informe sua senha atual.', { status: 400, campo: 'senhaAtual' });
     EU.emailPendente = emailNovo;
     return { emailNovo };
+  },
+  async cancelarTrocaEmail() {
+    await espera();
+    EU.emailPendente = null;
   },
   async confirmarEmail({ token }) {
     await espera();

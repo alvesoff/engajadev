@@ -13,6 +13,9 @@ async function comAmbiente(opcoes, fn) {
 // O token vem no #fragmento do link.
 const tokenDo = (msg) => new URLSearchParams(new URL(msg.texto.match(/https:\/\/\S+/)[0]).hash.slice(1)).get('token');
 const SENHA = 'senha-forte-123';
+/** Só os e-mails com o link de confirmação (os avisos ao e-mail atual ficam de fora). */
+const confirmacoes = async (amb) => (await amb.emails()).filter((m) => m.assunto === 'Confirme seu e-mail novo no EngajaDev');
+const emailDaConta = async (amb, usuario) => (await amb.db.get('SELECT email FROM usuarios WHERE usuario = ?', [usuario])).email;
 
 describe('trocar o e-mail com confirmação no e-mail novo', () => {
   test('pede a senha, manda o link ao e-mail novo e só troca ao confirmar', async () => {
@@ -22,8 +25,13 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.equal(r.status, 200);
       assert.deepEqual(r.body, { ok: true, emailNovo: 'ana.nova@exemplo.com' });
 
-      const [msg] = await amb.emails();
+      const [msg, avisoDoPedido] = await amb.emails();
       assert.equal(msg.para, 'ana.nova@exemplo.com');
+      // O e-mail atual fica sabendo já no pedido, com o jeito de cancelar.
+      assert.equal(avisoDoPedido.para, 'ana@exemplo.com');
+      assert.equal(avisoDoPedido.assunto, 'Pediram para trocar o e-mail da sua conta no EngajaDev');
+      assert.match(avisoDoPedido.texto, /ana\.nova@exemplo\.com/);
+      assert.match(avisoDoPedido.texto, /https:\/\/engajadev\.exemplo\/conta/);
       assert.equal(msg.assunto, 'Confirme seu e-mail novo no EngajaDev');
       assert.match(msg.texto, /https:\/\/engajadev\.exemplo\/confirmar-email#token=/);
 
@@ -37,14 +45,17 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.equal(ok.status, 200);
       assert.deepEqual(ok.body, { ok: true, email: 'ana.nova@exemplo.com' });
 
-      const depois = await ana.get('/api/auth/eu');
+      // Sai de todos os aparelhos: entra de novo com o e-mail novo.
+      assert.equal((await ana.get('/api/auth/eu')).status, 401);
+      assert.equal((await amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: SENHA })).status, 401);
+      const denovo = amb.cliente();
+      assert.equal((await denovo.post('/api/auth/entrar', { email: 'ana.nova@exemplo.com', senha: SENHA })).status, 200);
+      const depois = await denovo.get('/api/auth/eu');
       assert.equal(depois.body.email, 'ana.nova@exemplo.com');
       assert.equal(depois.body.emailPendente, null);
-      assert.equal((await amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: SENHA })).status, 401);
-      assert.equal((await amb.cliente().post('/api/auth/entrar', { email: 'ana.nova@exemplo.com', senha: SENHA })).status, 200);
 
-      // O e-mail antigo recebe o aviso.
-      const aviso = (await amb.emails())[1];
+      // O e-mail antigo recebe o aviso da troca.
+      const aviso = (await amb.emails())[2];
       assert.equal(aviso.para, 'ana@exemplo.com');
       assert.equal(aviso.assunto, 'O e-mail da sua conta no EngajaDev mudou');
       assert.match(aviso.texto, /ana\.nova@exemplo\.com/);
@@ -100,7 +111,7 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       const ana = await amb.pessoa('ana');
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'um@exemplo.com' });
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'dois@exemplo.com' });
-      const [velho, novo] = (await amb.emails()).map(tokenDo);
+      const [velho, novo] = (await confirmacoes(amb)).map(tokenDo);
       assert.equal((await ana.get('/api/auth/eu')).body.emailPendente, 'dois@exemplo.com');
 
       const c = amb.cliente();
@@ -110,12 +121,14 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.equal((await c.post('/api/auth/confirmar-email', { token: novo })).body.email, 'dois@exemplo.com');
       assert.equal((await c.post('/api/auth/confirmar-email', { token: novo })).status, 400);
 
-      await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'tres@exemplo.com' });
-      const vencido = tokenDo((await amb.emails()).at(-1));
+      const ana2 = amb.cliente();
+      await ana2.post('/api/auth/entrar', { email: 'dois@exemplo.com', senha: SENHA });
+      await ana2.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'tres@exemplo.com' });
+      const vencido = tokenDo((await confirmacoes(amb)).at(-1));
       amb.relogio.avancar(24 * HORA + MIN);
-      assert.equal((await ana.get('/api/auth/eu')).body.emailPendente, null);
+      assert.equal((await ana2.get('/api/auth/eu')).body.emailPendente, null);
       assert.equal((await c.post('/api/auth/confirmar-email', { token: vencido })).status, 400);
-      assert.equal((await ana.get('/api/auth/eu')).body.email, 'dois@exemplo.com');
+      assert.equal(await emailDaConta(amb, 'ana'), 'dois@exemplo.com');
     });
   });
 
@@ -123,7 +136,7 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'disputado@exemplo.com' });
-      const token = tokenDo((await amb.emails())[0]);
+      const token = tokenDo((await confirmacoes(amb))[0]);
       await amb.pessoa('bia', { email: 'disputado@exemplo.com' });
       const r = await amb.cliente().post('/api/auth/confirmar-email', { token });
       assert.equal(r.status, 409);
@@ -136,7 +149,7 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' });
-      const token = tokenDo((await amb.emails())[0]);
+      const token = tokenDo((await confirmacoes(amb))[0]);
       const juntos = await Promise.all([1, 2].map(() => amb.cliente().post('/api/auth/confirmar-email', { token })));
       assert.deepEqual(juntos.map((r) => r.status).sort(), [200, 400]);
     });
@@ -147,7 +160,7 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       const ana = await amb.pessoa('ana');
       await amb.cliente().post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' });
-      const [senha, email] = (await amb.emails()).map(tokenDo);
+      const [senha, email] = (await amb.emails()).filter((m) => m.texto.includes('#token=')).map(tokenDo);
       assert.equal((await amb.cliente().post('/api/auth/confirmar-email', { token: email })).status, 200);
       assert.equal((await amb.cliente().post('/api/auth/redefinir-senha', { token: senha, senhaNova: 'senha-nova-789' })).status, 400);
     });
@@ -186,6 +199,66 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.ok(Number(barrado.headers.get('retry-after')) > 0);
       amb.relogio.avancar(HORA + MIN);
       assert.equal((await c.post('/api/auth/confirmar-email', { token: 'depois' })).status, 400);
+    });
+  });
+
+  // Quem tomou a conta pede a troca para um e-mail dele; a dona da conta reage.
+  for (const [caso, reagir] of [
+    ['trocar a senha logado', (amb, ana) => ana.put('/api/auth/senha', { senhaAtual: SENHA, senhaNova: 'senha-nova-456' })],
+    ['sair dos outros aparelhos', (amb, ana) => ana.post('/api/auth/sair-dos-outros')],
+    ['cancelar a troca em Minha conta', (amb, ana) => ana.post('/api/auth/cancelar-email')],
+    [
+      'criar senha nova pelo link do e-mail',
+      async (amb) => {
+        await amb.cliente().post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+        const link = (await amb.emails()).find((m) => m.assunto === 'Crie uma senha nova no EngajaDev');
+        return amb.cliente().post('/api/auth/redefinir-senha', { token: tokenDo(link), senhaNova: 'senha-nova-456' });
+      },
+    ],
+  ]) {
+    test(`${caso} derruba a troca de e-mail pedida antes`, async () => {
+      await comAmbiente({}, async (amb) => {
+        const ana = await amb.pessoa('ana');
+        const invasor = amb.cliente();
+        invasor.cookie = ana.cookie;
+        await invasor.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'invasor@exemplo.com' });
+        const [link] = await confirmacoes(amb);
+        assert.equal((await reagir(amb, ana)).status, 200);
+        const r = await amb.cliente().post('/api/auth/confirmar-email', { token: tokenDo(link) });
+        assert.equal(r.status, 400);
+        assert.equal(await emailDaConta(amb, 'ana'), 'ana@exemplo.com');
+      });
+    });
+  }
+
+  test('cancelar a troca: o pendente some', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' });
+      const r = await ana.post('/api/auth/cancelar-email');
+      assert.equal(r.status, 200);
+      assert.equal(r.body.emailPendente, null);
+      assert.equal((await amb.cliente().post('/api/auth/cancelar-email')).status, 401);
+    });
+  });
+
+  test('o limite de pedidos vale antes de dizer se o e-mail tem conta', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      for (let i = 0; i < 5; i++) await amb.pessoa(`pessoa${i}`);
+      const status = [];
+      for (let i = 0; i < 5; i++) status.push((await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: `pessoa${i}@exemplo.com` })).status);
+      assert.deepEqual(status, [409, 409, 409, 409, 409]);
+      assert.equal((await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'pessoa0@exemplo.com' })).status, 429);
+    });
+  });
+
+  test('pedidos de troca ao mesmo tempo: só o último link vale', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      await Promise.all(['a1', 'a2', 'a3'].map((n) => ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: `${n}@exemplo.com` })));
+      const { n } = await amb.db.get("SELECT COUNT(*) AS n FROM tokens_conta WHERE tipo = 'email' AND usado_em IS NULL");
+      assert.equal(n, 1);
     });
   });
 

@@ -344,9 +344,16 @@ Object.assign(servidor, {
   },
   async confirmarEmail({ token }) {
     const r = await api('/auth/confirmar-email', { metodo: 'POST', corpo: { token } });
-    if (r?.email) EU.email = r.email;
-    EU.emailPendente = null;
+    // Só mexe na sessão aberta se o link é dela (o link pode ser aberto num navegador com outra conta conectada).
+    if (r?.email && EU.emailPendente === r.email) {
+      EU.email = r.email;
+      EU.emailPendente = null;
+    }
     return { email: r?.email || '' };
+  },
+  async cancelarTrocaEmail() {
+    await api('/auth/cancelar-email', { metodo: 'POST' });
+    EU.emailPendente = null;
   },
   async aparelhos() {
     const r = await api('/auth/sessoes');

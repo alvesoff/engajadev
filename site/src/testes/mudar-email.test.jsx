@@ -135,6 +135,19 @@ describe('Mudar e-mail (Minha conta)', () => {
   });
 });
 
+describe('Cancelar a troca de e-mail', () => {
+  it('modo api: com troca pendente, Cancelar troca avisa o servidor e o pendente some', async () => {
+    rotas['GET /api/auth/eu'] = [200, { ...EU_API, emailPendente: 'invasor@exemplo.com' }];
+    rotas['POST /api/auth/cancelar-email'] = [200, { ...EU_API, emailPendente: null }];
+    await abrirApi('/conta');
+    expect(await screen.findByText(/Falta confirmar invasor@exemplo.com/, {}, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar troca' }));
+    expect(await screen.findByText('Troca cancelada. O link enviado ao e-mail novo não vale mais.', {}, ESPERA)).toBeTruthy();
+    expect(chamadas.filter((c) => c.chave === 'POST /api/auth/cancelar-email')).toHaveLength(1);
+    expect(screen.queryByText(/Falta confirmar/)).toBeNull();
+  });
+});
+
 describe('Confirmar e-mail', () => {
   it('modo api: confirma ao abrir, uma vez só, e leva ao Entrar', async () => {
     rotas['POST /api/auth/confirmar-email'] = [200, { ok: true, email: 'novo@exemplo.com' }];
