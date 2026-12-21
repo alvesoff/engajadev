@@ -1,7 +1,7 @@
-// Recuperar a senha: /esqueci-senha (pede o link por e-mail) e /redefinir-senha?token=... (cria a senha nova).
+// Recuperar a senha: /esqueci-senha (pede o link por e-mail) e /redefinir-senha#token=... (cria a senha nova).
 // Mesmo arranjo do Login: painel azul com a marca e o card no meio.
-import { useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
@@ -9,6 +9,21 @@ import { API, servidor } from '../fonte.js';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ESPERA_EXEMPLO = 600;
+
+/**
+ * Token do link do e-mail. Ele vem no #fragmento (que o navegador não manda ao servidor) ou, em links antigos, em
+ * ?token. A tela guarda o token e tira ele do endereço logo ao abrir: não fica no histórico nem em quem vê a tela.
+ */
+function useTokenDoLink() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get('token') || new URLSearchParams(search).get('token') || '');
+  useEffect(() => {
+    if (search || hash) navigate(pathname, { replace: true });
+    // só ao abrir a tela
+  }, []);
+  return token;
+}
 
 function Cartao({ id, titulo, apoio, onSubmit, children }) {
   return (
@@ -88,8 +103,7 @@ function EsqueciSenha() {
 }
 
 function RedefinirSenha() {
-  const [params] = useSearchParams();
-  const token = params.get('token') || '';
+  const token = useTokenDoLink();
   const [senha, setSenha] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [ver, setVer] = useState(false);

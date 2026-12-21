@@ -1,9 +1,12 @@
 /**
  * Migrations do banco, em ordem. Cada uma roda uma vez só e fica registrada na tabela `migracoes`.
  * Para mudar o esquema: acrescente uma migration nova no fim da lista. Nunca edite uma que já foi para produção.
+ * Cada uma tem `sql` (o que rodar) ou `rodar(tx)` (para arrumar dados com código), ou os dois.
  *
  * Datas e horas são milissegundos desde 1970 (BIGINT), como o resto do código usa.
  */
+import { analisarLink } from './redes.js';
+
 export const MIGRACOES = [
   {
     versao: 1,
@@ -146,6 +149,24 @@ CREATE TABLE regras_override (
   },
   {
     versao: 2,
+    nome: 'links dos posts na forma normalizada',
+    /**
+     * Posts gravados antes da normalização do link (com www, barra no fim, ?utm...) passam para a forma nova,
+     * para o mesmo link não entrar de novo. Se dois posts antigos já são o mesmo link, o mais novo fica como
+     * está (os dois continuam no ar; nenhum é apagado).
+     */
+    async rodar(tx) {
+      const posts = await tx.all('SELECT id, url FROM posts ORDER BY id');
+      for (const { id, url } of posts) {
+        const nova = analisarLink(url)?.url;
+        if (!nova || nova === url) continue;
+        if (await tx.get('SELECT 1 FROM posts WHERE url = ? AND id <> ?', [nova, id])) continue;
+        await tx.run('UPDATE posts SET url = ? WHERE id = ?', [nova, id]);
+      }
+    },
+  },
+  {
+    versao: 3,
     nome: 'aceite dos termos',
     sql: `
 -- Que versão dos Termos de uso e da Política de privacidade a pessoa aceitou, e quando.
@@ -155,7 +176,7 @@ ALTER TABLE usuarios ADD COLUMN termos_aceitos_em BIGINT;
 `,
   },
   {
-    versao: 3,
+    versao: 4,
     nome: 'links de conta por e-mail',
     sql: `
 -- Links mandados por e-mail (senha nova; depois, troca de e-mail). Guardamos só o sha256 do token.
@@ -190,7 +211,8 @@ export async function migrar(db, lista = MIGRACOES) {
     const aplicadas = [];
     for (const m of lista) {
       if (feitas.has(m.versao)) continue;
-      await tx.exec(m.sql);
+      if (m.sql) await tx.exec(m.sql);
+      if (m.rodar) await m.rodar(tx);
       await tx.run('INSERT INTO migracoes (versao, nome, aplicada_em) VALUES (?, ?, ?)', [m.versao, m.nome, Date.now()]);
       aplicadas.push(m.versao);
     }

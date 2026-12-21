@@ -12,7 +12,28 @@ const REDES = [
 
 export const NOMES_REDES = [...REDES.map(([n]) => n), 'outra'];
 
-/** Confere e arruma o link. Devolve { url, rede } ou null se não for um link válido. */
+// Parâmetros que só dizem de onde a pessoa veio (rastreio). Não mudam o post.
+const RASTREIO = new Set(['fbclid', 'gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'yclid', 'twclid', 'igshid', 'igsh', 'mc_cid', 'mc_eid', '_hsenc', '_hsmi', 'mkt_tok']);
+// Rastreio que só alguns sites usam (em outros o mesmo nome pode ser parte do endereço).
+const RASTREIO_DA_REDE = {
+  youtube: new Set(['si', 'feature', 'pp', 't']),
+  linkedin: new Set(['trk', 'trackingid', 'lipi', 'rcm', 'originalsubdomain']),
+  x: new Set(['s', 't', 'ref_src', 'ref_url']),
+  instagram: new Set(['img_index']),
+  medium: new Set(['source', 'sk']),
+};
+
+const ehRastreio = (nome, rede) => {
+  const n = nome.toLowerCase();
+  return n.startsWith('utm_') || RASTREIO.has(n) || Boolean(RASTREIO_DA_REDE[rede]?.has(n));
+};
+
+/**
+ * Confere e arruma o link. Devolve { url, rede } ou null se não for um link válido.
+ * O link sai sempre do mesmo jeito, para o mesmo post não entrar duas vezes:
+ * https, host em minúsculas e sem "www.", sem porta padrão, sem barra no fim, sem #âncora,
+ * sem parâmetros de rastreio (utm_*, fbclid...) e com os outros parâmetros em ordem.
+ */
 export function analisarLink(bruto) {
   let u;
   try {
@@ -22,8 +43,17 @@ export function analisarLink(bruto) {
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
   if (!u.hostname.includes('.') || u.username || u.password) return null;
-  u.hash = '';
-  const host = u.hostname.toLowerCase().replace(/\.$/, '');
+  const host = u.hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
+  if (!host.includes('.')) return null;
   const rede = REDES.find(([, re]) => re.test(host))?.[0] ?? 'outra';
+
+  u.protocol = 'https:';
+  u.hostname = host;
+  u.port = '';
+  u.hash = '';
+  const params = [...u.searchParams].filter(([nome]) => !ehRastreio(nome, rede));
+  params.sort(([a, va], [b, vb]) => (a < b ? -1 : a > b ? 1 : va < vb ? -1 : va > vb ? 1 : 0));
+  u.search = new URLSearchParams(params).toString();
+  if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, '') || '/';
   return { url: u.toString(), rede };
 }
