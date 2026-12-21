@@ -302,6 +302,42 @@ describe('Minha conta', () => {
     await visivel(page.getByRole('alert').first());
     await entrar(page, amb.site, p.email, 'outra-senha-456');
   });
+
+  test('excluir a minha conta: senha errada não exclui, a certa exclui, sai da sessão e não entra mais', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('excl');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Excluir minha conta' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Excluir sua conta?' });
+    await visivel(dialogo);
+
+    // senha errada: a conta continua, o erro aparece no campo e o diálogo segue aberto
+    await dialogo.getByLabel('Confirme com sua senha').fill('senha-completamente-errada');
+    await dialogo.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await visivel(dialogo.getByText('A senha está errada.'));
+    assert.ok(page.url().endsWith('/conta'), 'não deveria sair de Minha conta');
+    const perfil = await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`);
+    assert.equal(perfil.status(), 200, 'a conta deveria continuar existindo');
+
+    // senha certa: a conta é excluída e a pessoa cai no login com o aviso
+    await dialogo.getByLabel('Confirme com sua senha').fill(p.senha);
+    await dialogo.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await page.waitForURL('**/entrar?conta=excluida');
+    await visivel(page.getByText('Sua conta foi excluída e seus dados pessoais foram apagados.'));
+    assert.equal((await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).status(), 404, 'o perfil público some');
+
+    // sem sessão: páginas de quem está logada mandam para o login
+    await page.goto(`${amb.site}/carteira`);
+    await page.waitForURL('**/entrar');
+
+    // e o mesmo e-mail e senha não entram mais
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    assert.ok(page.url().includes('/entrar'), 'a conta excluída não pode entrar');
+  });
 });
 
 /** Espera o backend "mandar" o e-mail (transporte de log) e devolve o link dele. */
