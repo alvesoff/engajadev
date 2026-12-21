@@ -73,3 +73,19 @@ export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl, 
     rodape: 'Foi você? Não precisa fazer nada: este aviso só confirma a troca.',
   });
 }
+
+export function emailContaExcluida({ para, nome, usuario, siteUrl }) {
+  return mensagemComLink({
+    para,
+    assunto: 'Sua conta no EngajaDev foi excluída',
+    previa: `A conta @${usuario} foi excluída e seus dados pessoais foram apagados.`,
+    saudacao: `Oi, ${primeiroNome(nome)}.`,
+    paragrafos: [
+      `A conta @${usuario} no EngajaDev foi excluída a pedido de quem estava conectado nela. Seu nome, @usuário, e-mail, bio, senha, comentários, curtidas e pontos foram apagados, e seus posts saíram do ar.`,
+      'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.',
+    ],
+    rotuloLink: 'Abrir o EngajaDev',
+    link: `${siteUrl}/entrar`,
+    rodape: 'Foi você? Não precisa fazer nada: este aviso só confirma a exclusão. Para voltar, é só criar uma conta nova.',
+  });
+}

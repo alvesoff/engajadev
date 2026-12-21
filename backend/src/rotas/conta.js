@@ -1,0 +1,101 @@
+import { Router } from 'express';
+import { erro } from '../erros.js';
+import { conferirSenha } from '../senha.js';
+import { criarLimitador } from '../limite.js';
+import { transacao, travarPessoas } from '../db.js';
+import { emailContaExcluida } from '../emails.js';
+import { exigirLogin, cookieDeSaida } from './auth.js';
+
+const MIN = 60_000;
+
+/**
+ * Apaga os dados pessoais de uma conta e a deixa "excluída". Roda dentro de uma transação, com a pessoa travada.
+ *
+ * Regras (docs/excluir-conta.md):
+ * - a linha em `usuarios` fica, mas sem nada pessoal (nome, @usuário, e-mail, bio, senha, termos) e com `excluido_em`;
+ * - sessões, links de e-mail, concessão de admin, curtidas, comentários, denúncias feitas e o extrato de pontos são apagados;
+ * - os posts saem do ar (como quando a própria pessoa remove), sem título nem descrição; o link continua bloqueado
+ *   para ninguém ganhar pontos repostando o mesmo post;
+ * - resgates pendentes são cancelados (o estoque volta) e todos os resgates somem junto com a carteira;
+ * - os pontos que OUTRAS pessoas ganharam com curtidas, comentários ou posts dela continuam: foram ganhos de verdade.
+ */
+export async function excluirConta(ctx, usuario) {
+  const agora = ctx.agora();
+  return transacao(ctx.db, async (tx) => {
+    await travarPessoas(tx, usuario.id);
+    const id = usuario.id;
+    // Prêmios pendentes não vão ser entregues a ninguém: o estoque volta.
+    await tx.run(
+      `UPDATE premios SET estoque = estoque + r.n
+         FROM (SELECT premio_id, COUNT(*) AS n FROM resgates WHERE usuario_id = ? AND status = 'pendente' GROUP BY premio_id) r
+        WHERE premios.id = r.premio_id AND premios.estoque IS NOT NULL`,
+      [id],
+    );
+    await tx.run('DELETE FROM resgates WHERE usuario_id = ?', [id]);
+    // Pontos: some do livro-razão (e, pelo gatilho, do Top Geral). Antes de apagar, fecha as denúncias dos posts dela.
+    await tx.run(
+      `UPDATE denuncias SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
+        WHERE resolvida_em IS NULL AND post_id IN (SELECT id FROM posts WHERE usuario_id = ?)`,
+      [agora, id],
+    );
+    await tx.run('DELETE FROM lancamentos WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM placar_geral WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM comentarios WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM denuncias WHERE usuario_id = ?', [id]);
+    await tx.run(
+      `UPDATE posts SET titulo = 'Post removido', descricao = '', removido_em = COALESCE(removido_em, ?),
+              removido_motivo = COALESCE(removido_motivo, 'autor'), removido_por = NULL
+        WHERE usuario_id = ?`,
+      [agora, id],
+    );
+    await tx.run('DELETE FROM tokens_conta WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM admins_concedidos WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [id]);
+    await tx.run(
+      `UPDATE usuarios SET nome = 'Conta excluída', usuario = ?, email = ?, bio = '', senha_hash = '!',
+              termos_versao = NULL, termos_aceitos_em = NULL, excluido_em = ?
+        WHERE id = ?`,
+      [`excluida_${id}`, `excluida-${id}@excluida.invalid`, agora, id],
+    );
+  });
+}
+
+/** DELETE /api/conta: a pessoa exclui a própria conta, confirmando com a senha. */
+export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN } = {}) {
+  const r = Router();
+  // Errar a senha muitas vezes bloqueia a exclusão (quem pegou um aparelho conectado não fica chutando a senha).
+  const limite = criarLimitador({ maximo: tentativas, janelaMs, agora: ctx.agora });
+
+  r.delete('/', exigirLogin, async (req, res) => {
+    const senha = typeof req.body?.senha === 'string' ? req.body.senha : '';
+    if (!senha) throw erro(400, 'Informe sua senha para excluir a conta.', { campo: 'senha' });
+    const chave = `excluir:${req.usuario.id}`;
+    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite).
+    const espera = limite.tentar(chave);
+    if (espera > 0) {
+      res.setHeader('Retry-After', String(espera));
+      const minutos = Math.ceil(espera / 60);
+      throw erro(429, `Muitas tentativas com a senha errada. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
+        esperarSegundos: espera,
+      });
+    }
+    if (senha.length > 128 || !(await conferirSenha(senha, req.usuario.senha_hash))) {
+      throw erro(400, 'A senha está errada.', { campo: 'senha' });
+    }
+    limite.limpar(chave);
+    const { nome, usuario, email } = req.usuario;
+    await excluirConta(ctx, req.usuario);
+    ctx.cache.limpar();
+    res.setHeader('Set-Cookie', cookieDeSaida());
+    res.status(204).end();
+    // Avisa o e-mail antigo depois da resposta (quem tomou a conta não apaga o aviso).
+    setImmediate(() =>
+      ctx.email
+        .enviar(emailContaExcluida({ para: email, nome, usuario, siteUrl: ctx.siteUrl }))
+        .catch((e) => console.error(`[e-mail] não deu para avisar a exclusão da conta: ${e.message}`)),
+    );
+  });
+
+  return r;
+}

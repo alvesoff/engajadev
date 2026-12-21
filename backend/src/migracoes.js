@@ -309,6 +309,16 @@ CREATE TRIGGER lancamentos_placar_mudar AFTER UPDATE OF usuario_id, papel, ponto
   FOR EACH ROW EXECUTE FUNCTION placar_geral_gatilho();
 ` + RECALCULAR_PLACAR_GERAL,
   },
+  {
+    versao: 9,
+    nome: 'conta excluída',
+    sql: `
+-- Marca a conta que a própria pessoa excluiu. A linha fica, sem nenhum dado pessoal (nome, @usuário e e-mail trocados,
+-- senha invalidada), porque os posts removidos (link bloqueado contra repostagem) e os pontos que outras pessoas
+-- ganharam com ela continuam apontando para esta linha. Detalhes em docs/excluir-conta.md.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS excluido_em BIGINT;
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

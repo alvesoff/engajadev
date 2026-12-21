@@ -4,6 +4,7 @@ import { ErroHttp } from './erros.js';
 import { criarLeitorRegras } from './regras.js';
 import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
+import { rotasConta } from './rotas/conta.js';
 import { rotasPosts } from './rotas/posts.js';
 import { rotasRankings } from './rotas/rankings.js';
 import { rotasCarteira } from './rotas/carteira.js';
@@ -173,6 +174,7 @@ export async function criarApp({
 
   app.use('/api/auth', rotasAuth(ctx, limites));
   app.use('/api/auth', rotasRecuperar(ctx, limitesEmail));
+  app.use('/api/conta', rotasConta(ctx, limites?.exclusao));
   app.use('/api/posts', rotasPosts(ctx));
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));

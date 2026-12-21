@@ -10,7 +10,7 @@ import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } 
 import { limparTokensVelhos } from './recuperar.js';
 
 const PRODUCAO = () => process.env.NODE_ENV === 'production';
-const COOKIE_ANTIGO = 'engajadev_sessao';
+export const COOKIE_ANTIGO = 'engajadev_sessao';
 /**
  * Em produção o cookie leva o prefixo __Host-: o navegador só o aceita com Secure, Path=/ e sem Domain,
  * e nenhum subdomínio consegue plantar um cookie com esse nome.
@@ -95,6 +95,9 @@ export function exigirLogin(req, _res, next) {
   if (!req.usuario) return next(erro(401, 'Você não está conectado. Entre para continuar.'));
   next();
 }
+
+/** Cabeçalhos Set-Cookie que apagam a sessão (o nome novo e, se for outro, o antigo). */
+export const cookieDeSaida = () => (nomeDoCookie() === COOKIE_ANTIGO ? [cookie('', 0)] : [cookie('', 0), cookie('', 0, COOKIE_ANTIGO)]);
 
 function cookie(valor, maxAge, nome = nomeDoCookie()) {
   const seguro = PRODUCAO() ? '; Secure' : '';
@@ -278,7 +281,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   r.post('/sair', async (req, res) => {
     const token = tokenDoCookie(req);
     if (token) await ctx.db.run('DELETE FROM sessoes WHERE token_hash = ?', [hashToken(token)]);
-    res.setHeader('Set-Cookie', nomeDoCookie() === COOKIE_ANTIGO ? [cookie('', 0)] : [cookie('', 0), cookie('', 0, COOKIE_ANTIGO)]);
+    res.setHeader('Set-Cookie', cookieDeSaida());
     res.status(204).end();
   });
 

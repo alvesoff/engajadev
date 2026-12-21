@@ -71,6 +71,8 @@
 .btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-botao); background: var(--branco); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--secundario:hover, .btn--secundario.btn--mostra-hover { background: var(--azul-50); border-color: var(--azul-700); }
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
+.btn--perigo { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-botao); background: var(--erro); color: var(--branco); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
+.btn--perigo:hover, .btn--perigo:active { background: var(--erro-texto); }
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-4); border-radius: var(--r-secundario); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }

@@ -79,6 +79,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público |
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
+| `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
 | `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 409 com `campo: 'email'` se outra conta usa o e-mail |
 | `POST` | `/api/auth/confirmar-email` | `{ token }`, sem login: troca o e-mail, sai de todos os aparelhos e avisa o e-mail antigo. 20 tentativas por IP por hora |
 | `POST` | `/api/auth/cancelar-email` | Cancela a troca de e-mail pendente. Trocar a senha (logado ou pelo link) também cancela |

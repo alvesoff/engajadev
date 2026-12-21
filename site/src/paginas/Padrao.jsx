@@ -404,6 +404,10 @@ function PadraoCompleto() {
             <Botao tipo="escuro">Criar conta</Botao>
           </div>
           <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Perigo (só confirma uma ação sem volta, como excluir a conta)</span>
+            <Botao tipo="perigo">Excluir minha conta</Botao>
+          </div>
+          <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Texto</span>
             <Botao tipo="texto">Esqueci a senha</Botao>
           </div>

@@ -1,7 +1,7 @@
-// Minha conta: nome e bio, troca de senha e aparelhos conectados. Modo api: PUT /auth/perfil, PUT /auth/senha,
+// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados e excluir a conta (só no modo api). Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alerta, Avatar, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
+import { Alerta, Avatar, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
@@ -469,6 +469,106 @@ function CartaoAparelhos({ versao }) {
   );
 }
 
+// Excluir a conta (só no modo api): abre uma confirmação com a senha. Direito da pessoa: apaga os dados pessoais e derruba todas as sessões.
+function CartaoExcluir() {
+  const [aberto, setAberto] = useState(false);
+  const [senha, setSenha] = useState('');
+  const [ver, setVer] = useState(false);
+  const [erro, setErro] = useState('');
+  const [bloqueado, setBloqueado] = useState(false); // 429: o botão fica desligado até o fim da espera
+  const esperaRef = useRef(null);
+  const { enviando, executar } = useAcao();
+  useEffect(() => () => clearTimeout(esperaRef.current), []);
+
+  const fechar = () => {
+    if (enviando) return;
+    setAberto(false);
+    setSenha('');
+    setErro('');
+    setVer(false);
+  };
+
+  const excluir = async (e) => {
+    e.preventDefault();
+    if (!senha) {
+      setErro('Digite sua senha para confirmar.');
+      document.getElementById('conta-excluir-senha')?.focus();
+      return;
+    }
+    setErro('');
+    const r = await executar(() => servidor.excluirConta({ senha }));
+    if (r.ignorado || r.ok) return; // ok: a página recarrega em /entrar
+    const { message, status, dados } = r.erro;
+    if (status === 429) {
+      const segundos = Number(dados?.esperarSegundos);
+      if (segundos > 0) {
+        setBloqueado(true);
+        esperaRef.current = setTimeout(() => setBloqueado(false), segundos * 1000);
+      }
+    }
+    setErro(message);
+    if (status !== 429) document.getElementById('conta-excluir-senha')?.focus();
+  };
+
+  return (
+    <section className="card pilha pilha--g" aria-labelledby="conta-excluir">
+      <div className="pilha pilha--p">
+        <h2 className="rotulo" id="conta-excluir">
+          Excluir conta
+        </h2>
+        <p className="legenda">
+          Apaga seu nome, @usuário, e-mail, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer.
+        </p>
+      </div>
+      <div className="linha">
+        <Botao tipo="secundario" onClick={() => setAberto(true)} aria-haspopup="dialog">
+          Excluir minha conta
+        </Botao>
+      </div>
+      {aberto && (
+        <Modal titulo="Excluir sua conta?" onFechar={fechar}>
+          <form className="pilha pilha--g" onSubmit={excluir} noValidate>
+            <p className="apoio">Isto não pode ser desfeito. Ao confirmar:</p>
+            <ul className="pilha pilha--p apoio">
+              <li>seu nome, @usuário, e-mail, bio e senha são apagados, e você sai de todos os aparelhos;</li>
+              <li>seus posts saem do ar e seus comentários e curtidas são apagados;</li>
+              <li>seus pontos e sua carteira são zerados, e prêmios pendentes são cancelados;</li>
+              <li>os pontos que outras pessoas ganharam com você continuam com elas.</li>
+            </ul>
+            <Campo
+              id="conta-excluir-senha"
+              rotulo="Confirme com sua senha"
+              icone="cadeado"
+              type={ver ? 'text' : 'password'}
+              autoComplete="current-password"
+              ajuda="Pedimos a senha para ninguém excluir a sua conta por você."
+              data-foco-inicial
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              erro={erro && !bloqueado ? erro : undefined}
+              required
+              acao={
+                <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+                  {ver ? 'Ocultar' : 'Mostrar'}
+                </button>
+              }
+            />
+            <div role="alert">{bloqueado && erro && <Alerta tipo="aviso" papel={false}>{erro}</Alerta>}</div>
+            <div className="acoes-form">
+              <Botao tipo="texto" onClick={fechar} disabled={enviando}>
+                Cancelar
+              </Botao>
+              <Botao tipo="perigo" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
+                {enviando ? 'Excluindo' : 'Excluir minha conta'}
+              </Botao>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
 export default function Conta() {
   // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
   const [versao, setVersao] = useState(0);
@@ -479,6 +579,7 @@ export default function Conta() {
         <CartaoEmail />
         <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
         <CartaoAparelhos versao={versao} />
+        {API && <CartaoExcluir />}
       </div>
     </PaginaConteudo>
   );

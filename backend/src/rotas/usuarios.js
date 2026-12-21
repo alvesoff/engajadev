@@ -42,7 +42,7 @@ export async function perfilPublico(ctx, u, eu = 0) {
 export function rotasUsuarios(ctx) {
   const r = Router();
   r.get('/:usuario', async (req, res) => {
-    const u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(usuario) = lower(?)', [String(req.params.usuario).replace(/^@/, '')]);
+    const u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(usuario) = lower(?) AND excluido_em IS NULL', [String(req.params.usuario).replace(/^@/, '')]);
     if (!u) throw erro(404, 'Pessoa não encontrada.');
     res.json(await perfilPublico(ctx, u, req.usuario?.id ?? 0));
   });

@@ -365,6 +365,11 @@ Object.assign(servidor, {
     await api('/auth/cancelar-email', { metodo: 'POST' });
     EU.emailPendente = null;
   },
+  // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
+  async excluirConta({ senha }) {
+    await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+    servidor.recomecar('/entrar?conta=excluida');
+  },
   async aparelhos() {
     const r = await api('/auth/sessoes');
     return { outras: r?.outras || 0 };

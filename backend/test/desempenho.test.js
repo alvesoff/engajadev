@@ -45,13 +45,13 @@ describe('migrations de desempenho (6 e 7) num banco que já estava migrado', ()
       const antes = {};
       for (const t of ['usuarios', 'posts', 'curtidas', 'comentarios', 'lancamentos']) antes[t] = await db.all(`SELECT * FROM ${t} ORDER BY id`);
 
-      assert.deepEqual(await migrar(db), [6, 7]);
+      assert.deepEqual(await migrar(db, ate(7)), [6, 7]);
 
       for (const t of Object.keys(antes)) assert.deepEqual(await db.all(`SELECT * FROM ${t} ORDER BY id`), antes[t], `${t} ficou igual`);
       const resumo = await totaisDoResumo(db);
       assert.deepEqual(resumo, await totaisDoLivro(db));
       assert.equal(resumo.length, 3);
-      assert.deepEqual(await migrar(db), []);
+      assert.deepEqual(await migrar(db, ate(7)), []);
     } finally {
       await db.fechar();
     }

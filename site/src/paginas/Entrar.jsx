@@ -1,6 +1,6 @@
 // Login B (escolhido): marca gigante + placar no azul, card de vidro no meio, chamada à direita.
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
@@ -31,6 +31,7 @@ function ChamadaEntrada() {
 
 export default function Entrar() {
   const navegar = useNavigate();
+  const excluida = new URLSearchParams(useLocation().search).get('conta') === 'excluida'; // vindo de Minha conta > Excluir minha conta
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [ver, setVer] = useState(false);
@@ -118,6 +119,7 @@ export default function Entrar() {
             Esqueci a senha
           </Link>
         </div>
+        {excluida && <Alerta tipo="ok">Sua conta foi excluída e seus dados pessoais foram apagados.</Alerta>}
         {recusa && (
           <Alerta tipo="erro">
             {recusa}

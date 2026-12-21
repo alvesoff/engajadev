@@ -48,7 +48,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
   const redefinirPorIp = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
 
   async function enviarLink(email) {
-    const u = await ctx.db.get('SELECT id, nome, email FROM usuarios WHERE lower(email) = ?', [email]);
+    const u = await ctx.db.get('SELECT id, nome, email FROM usuarios WHERE lower(email) = ? AND excluido_em IS NULL', [email]);
     if (!u) return;
     const token = randomBytes(32).toString('base64url');
     const agora = ctx.agora();
