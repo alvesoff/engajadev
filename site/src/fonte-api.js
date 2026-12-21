@@ -348,6 +348,13 @@ Object.assign(servidor, {
     }
     return { email: r?.email || '' };
   },
+  // Termos: a versão em vigor (a data da última mudança) e o aceite dela.
+  async versaoTermos() {
+    return (await api('/termos')).versao;
+  },
+  async aceitarTermos(versao) {
+    aplicarEu(await api('/auth/termos', { metodo: 'POST', corpo: { versao } }));
+  },
   async cancelarTrocaEmail() {
     await api('/auth/cancelar-email', { metodo: 'POST' });
     EU.emailPendente = null;
@@ -426,6 +433,8 @@ function aplicarEu(eu) {
     bio: eu.bio || '',
     email: eu.email || '',
     emailPendente: eu.emailPendente || null,
+    // Aceitou uma versão antiga dos termos (ou nenhuma): a moldura mostra o aviso para aceitar a atual.
+    termosPendente: Boolean(eu.termos?.pendente),
     desde: desdeDe(eu.criadoEm),
     admin: !!eu.admin,
   });
