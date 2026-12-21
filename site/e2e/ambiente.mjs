@@ -45,7 +45,7 @@ async function portaLivre() {
   });
 }
 
-function rodar(comando, args, { cwd, env, nome }) {
+function rodar(comando, args, { cwd, env, nome, registro }) {
   const filho = spawn(comando, args, { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let saida = '';
   const guardar = (d) => {
@@ -53,6 +53,10 @@ function rodar(comando, args, { cwd, env, nome }) {
   };
   filho.stdout.on('data', guardar);
   filho.stderr.on('data', guardar);
+  if (registro) {
+    filho.stdout.on('data', (d) => registro.push(String(d)));
+    filho.stderr.on('data', (d) => registro.push(String(d)));
+  }
   filho.nome = nome;
   filho.saida = () => saida;
   return filho;
@@ -94,6 +98,9 @@ export async function subir() {
     LOG_PEDIDOS: '0',
     NODE_ENV: 'development',
     ADMIN_EMAILS: 'anadev@exemplo.com',
+    // E-mail só no log do backend (transporte "console"): nada é enviado de verdade; os testes leem o link dali.
+    EMAIL_TRANSPORTE: 'console',
+    SITE_URL: `http://127.0.0.1:${portaSite}`,
   };
   delete envApi.DATABASE_URL;
   const ambiente = { ...envApi, DATABASE_URL: '' };
@@ -102,9 +109,10 @@ export async function subir() {
   const codigo = await new Promise((r) => semeadura.once('exit', r));
   if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
 
+  const registroApi = [];
   let api;
   const subirApi = async () => {
-    api = rodar(process.execPath, ['src/index.js'], { cwd: BACKEND, env: ambiente, nome: 'backend' });
+    api = rodar(process.execPath, ['src/index.js'], { cwd: BACKEND, env: ambiente, nome: 'backend', registro: registroApi });
     await esperar(`http://127.0.0.1:${portaApi}/api/saude`, api);
   };
   await subirApi();
@@ -126,6 +134,15 @@ export async function subir() {
     site: `http://127.0.0.1:${portaSite}`,
     api: `http://127.0.0.1:${portaApi}`,
     navegador,
+    /** Último link (com o #token=...) que o backend "mandou" por e-mail para essa pessoa, na página dada (ex.: /redefinir-senha). */
+    linkDoEmail(para, caminho) {
+      const blocos = registroApi.join('').split('[e-mail para ').filter((b) => b.startsWith(`${para}]`));
+      for (const bloco of blocos.reverse()) {
+        const achou = bloco.match(new RegExp(`https?://\\S+?${caminho}#token=[\\w-]+`));
+        if (achou) return achou[0];
+      }
+      return null;
+    },
     /** Derruba só a API (o site continua): para ver o site com o servidor fora do ar. */
     derrubarApi: () => parar(api),
     /** Sobe a API de novo, com o mesmo banco. */

@@ -304,6 +304,175 @@ describe('Minha conta', () => {
   });
 });
 
+/** Espera o backend "mandar" o e-mail (transporte de log) e devolve o link dele. */
+async function linkDoEmail(para, caminho) {
+  for (let i = 0; i < 50; i++) {
+    const link = amb.linkDoEmail(para, caminho);
+    if (link) return link;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`o e-mail para ${para} (${caminho}) não chegou ao log do backend`);
+}
+
+describe('Esqueci a senha e Criar senha nova', () => {
+  test('o link do e-mail cria a senha nova uma vez só; a antiga para de valer', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('esq');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.context().clearCookies();
+
+    await page.goto(`${amb.site}/entrar`);
+    await page.getByRole('link', { name: /Esqueci/ }).first().click();
+    await page.waitForURL('**/esqueci-senha');
+    await page.getByLabel('E-mail da conta').fill(p.email);
+    await page.getByRole('button', { name: 'Mandar o link' }).click();
+    await visivel(page.getByText(/enviamos um link para criar uma senha nova/i));
+
+    const link = await linkDoEmail(p.email, '/redefinir-senha');
+    await page.goto(link);
+    await visivel(page.getByRole('heading', { name: 'Criar senha nova' }));
+    assert.ok(!page.url().includes('token'), 'o token sai do endereço ao abrir a tela');
+    await page.getByLabel('Senha nova', { exact: true }).fill('senha-recuperada-789');
+    await page.getByLabel('Repita a senha nova').fill('senha-recuperada-789');
+    await page.getByRole('button', { name: 'Criar senha nova' }).click();
+    await visivel(page.getByText('Senha nova criada. Entre com ela.'));
+
+    // o mesmo link não vale de novo (aba nova: mudar só o #fragmento não recarrega a página)
+    await page.goto('about:blank');
+    await page.goto(link);
+    await page.getByLabel('Senha nova', { exact: true }).fill('outra-senha-qualquer-1');
+    await page.getByLabel('Repita a senha nova').fill('outra-senha-qualquer-1');
+    await page.getByRole('button', { name: 'Criar senha nova' }).click();
+    await visivel(page.getByRole('alert').first());
+
+    // a senha antiga não entra mais; a nova entra
+    await page.goto(`${amb.site}/entrar`);
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    await entrar(page, amb.site, p.email, 'senha-recuperada-789');
+  });
+
+  test('endereço sem o código do link manda pedir um link novo', async (t) => {
+    const page = await abrir(t);
+    await page.goto(`${amb.site}/redefinir-senha`);
+    await visivel(page.getByText('Este endereço está sem o código do link.'));
+    await page.getByRole('link', { name: 'Pedir um link novo' }).click();
+    await page.waitForURL('**/esqueci-senha');
+  });
+});
+
+describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
+  async function pedirTroca(page, p, emailNovo) {
+    await page.goto(`${amb.site}/conta`);
+    await page.getByLabel('E-mail novo').fill(emailNovo);
+    await page.getByLabel('Sua senha').fill(p.senha);
+    await page.getByRole('button', { name: 'Enviar link ao e-mail novo' }).click();
+    await visivel(page.getByText(`Enviamos um link para ${emailNovo}.`));
+  }
+
+  test('o e-mail só muda quando o link do e-mail novo é aberto; depois entra com o novo', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('mail');
+    await criarContaNoFeed(page, amb.site, p);
+    const novo = `novo.${p.usuario}@teste.com`;
+    await pedirTroca(page, p, novo);
+    // até abrir o link, vale o e-mail atual
+    await page.reload();
+    await visivel(page.getByText(`Falta confirmar ${novo}.`));
+    await visivel(page.getByText(p.email, { exact: true }).first());
+
+    // o link abre em outro aparelho (contexto sem cookie) e confirma na hora
+    const outro = await abrir(t);
+    await outro.goto(await linkDoEmail(novo, '/confirmar-email'));
+    await visivel(outro.getByRole('heading', { name: 'E-mail confirmado' }));
+    await visivel(outro.getByText(`Seu e-mail agora é ${novo}.`));
+
+    // o link é de uso único
+    await outro.goto('about:blank');
+    await outro.goto(await linkDoEmail(novo, '/confirmar-email'));
+    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+
+    // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
+    await page.goto(`${amb.site}/carteira`);
+    await page.waitForURL('**/entrar');
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    await entrar(page, amb.site, novo, p.senha);
+  });
+
+  test('Cancelar troca invalida o link e mantém o e-mail atual', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('canc');
+    await criarContaNoFeed(page, amb.site, p);
+    const novo = `cancelado.${p.usuario}@teste.com`;
+    await pedirTroca(page, p, novo);
+    const link = await linkDoEmail(novo, '/confirmar-email');
+    await page.reload();
+    await visivel(page.getByText(`Falta confirmar ${novo}.`));
+    await page.getByRole('button', { name: 'Cancelar troca' }).click();
+    await visivel(page.getByText('Troca cancelada.'));
+
+    const outro = await abrir(t);
+    await outro.goto(link);
+    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+
+    // segue entrando com o e-mail de antes
+    await page.context().clearCookies();
+    await entrar(page, amb.site, p.email, p.senha);
+  });
+});
+
+describe('Termos: aviso de aceite pendente e troca de senha com vários aparelhos', () => {
+  test('quem aceitou uma versão antiga vê o aviso no topo e some ao aceitar', async (t) => {
+    const page = await abrir(t);
+    // as contas de exemplo vêm sem aceite: têm o aceite pendente
+    await entrar(page, amb.site, 'anadev@exemplo.com');
+    const aviso = page.getByRole('region', { name: 'Termos atualizados' });
+    await visivel(aviso);
+    await visivel(aviso.getByRole('link', { name: 'Termos de uso' }));
+    await aviso.getByRole('button', { name: 'Li e aceito' }).click();
+    await visivel(page.getByText('Pronto! Você aceitou os termos em vigor.'));
+    // depois de aceitar, recarregar não mostra o aviso
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
+  });
+
+  test('conta nova (com aceite no cadastro) não vê o aviso de termos', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('tmo'));
+    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
+  });
+
+  test('trocar a senha derruba os outros aparelhos e mantém este', async (t) => {
+    const aparelhoA = await abrir(t);
+    const p = pessoaNova('apar');
+    await criarContaNoFeed(aparelhoA, amb.site, p);
+    const aparelhoB = await abrir(t);
+    await entrar(aparelhoB, amb.site, p.email, p.senha);
+
+    await aparelhoA.goto(`${amb.site}/conta`);
+    await visivel(aparelhoA.getByText('1 aparelho conectado além deste.'));
+    await aparelhoA.getByLabel('Senha atual').fill(p.senha);
+    await aparelhoA.getByLabel('Senha nova', { exact: true }).fill('senha-nova-apar-1');
+    await aparelhoA.getByLabel('Repita a senha nova').fill('senha-nova-apar-1');
+    await aparelhoA.getByRole('button', { name: 'Trocar senha' }).click();
+    await visivel(aparelhoA.getByText('Senha trocada.'));
+    await visivel(aparelhoA.getByText('Só este aparelho está conectado.'));
+
+    // este aparelho continua logado; o outro volta para o login
+    await aparelhoA.reload();
+    await visivel(aparelhoA.getByRole('heading', { name: 'Minha conta' }));
+    await aparelhoB.goto(`${amb.site}/carteira`);
+    await aparelhoB.waitForURL('**/entrar');
+  });
+});
+
 describe('páginas e servidor', () => {
   test('endereço que não existe mostra a página 404 com caminho de volta', async (t) => {
     const page = await abrir(t);
@@ -319,6 +488,20 @@ describe('páginas e servidor', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('p404'));
     await page.goto(`${amb.site}/p/999999`);
     await visivel(page.getByRole('heading', { name: 'Esse post não existe mais' }));
+  });
+
+  test('arquivo da tela que não baixa mostra a página de erro, e recarregar abre a tela', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
+    // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
+    await page.route('**/paginas/Conta*', (rota) => rota.abort());
+    await page.getByRole('link', { name: 'Minha conta' }).first().click();
+    await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
+    await visivel(page.getByRole('link', { name: 'Voltar' }));
+    await page.unroute('**/paginas/Conta*');
+    // recarregar a página (com o arquivo disponível de novo) abre a tela
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'Minha conta', level: 1 }));
   });
 
   // Por último: derruba e religa a API.
