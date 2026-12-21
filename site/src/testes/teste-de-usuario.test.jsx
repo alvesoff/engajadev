@@ -84,6 +84,19 @@ describe('Item 1 · página do post', () => {
     expect(screen.queryByText(/undefined|NaN/)).toBeNull();
   });
 
+  it('a linha de ranking tem a mesma forma em todo post: sem contagem de posts, nem no post da própria pessoa', async () => {
+    const POST_8 = { ...POST_7, id: 8, url: 'https://dev.to/anadev/filas', titulo: 'Filas no Node', autor: autor(1, 'Ana Dev', 'anadev') };
+    rotas['GET /api/posts/8'] = [200, { post: POST_8, comentarios: [] }];
+    rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 30 }])];
+    for (const rota of ['/p/7', '/p/8']) {
+      await abrirTela(rota);
+      await screen.findByRole('heading', { level: 1 }, ESPERA);
+      const linha = document.querySelector('article .cabeca-post .pessoa__meta-linha:last-child');
+      expect(linha.textContent, rota).toMatch(/^\d+º no Top geral$/);
+      cleanup();
+    }
+  });
+
   it('tela que quebra mostra o erro com botão Voltar, não a página em branco', async () => {
     const { default: Fronteira } = await import('../componentes/Fronteira.jsx');
     const Quebrada = () => {
