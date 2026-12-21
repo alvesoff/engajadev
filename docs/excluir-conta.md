@@ -28,10 +28,14 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 
 ## Quem é admin
 
-Pode excluir a própria conta como qualquer pessoa. A concessão de admin é apagada junto.
+Pode excluir a própria conta como qualquer pessoa, e a concessão de admin é apagada junto.
+
+> **Atenção: o único admin não consegue excluir a conta.** A API recusa (409, "Você é a única pessoa admin…") e nada muda. Isso evita deixar o sistema sem admin. Para sair, primeiro dê o acesso a outra pessoa: ela cria a conta, entra no `ADMIN_EMAILS` (Render) e o operador faz o **Deploy**; só então o primeiro admin exclui a conta.
+>
+> Se mesmo assim ficar sem admin (por exemplo, a conta foi excluída direto no banco, ou o e-mail saiu do `ADMIN_EMAILS`), o sistema fica **sem admin até o operador recriar a conta, pôr o e-mail de volta no `ADMIN_EMAILS` e fazer Deploy**. A concessão só vale para conta que já existia quando o e-mail entrou na lista (veja `docs/deploy.md`, "Quem administra").
 
 ## No site
 
 O botão "Excluir minha conta" abre um diálogo (foco na senha, Esc e "Cancelar" fecham) que lista o que será apagado e pede a senha. Se der certo, a página recarrega em `/entrar?conta=excluida`, com o aviso de que a conta foi excluída. Se falhar, a mensagem do servidor aparece no campo da senha; no 429 o botão fica desligado pelo tempo de espera. No modo exemplo (sem servidor) o cartão não aparece.
 
-Testes: `backend/test/excluir-conta.test.js` e `site/src/testes/excluir-conta.test.jsx`.
+A mensagem do 409 aparece no campo da senha do diálogo. Testes: `backend/test/excluir-conta.test.js` e `site/src/testes/excluir-conta.test.jsx`.

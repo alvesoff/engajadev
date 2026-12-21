@@ -23,6 +23,14 @@ export async function excluirConta(ctx, usuario) {
   const agora = ctx.agora();
   return transacao(ctx.db, async (tx) => {
     await travarPessoas(tx, usuario.id);
+    // O último admin não exclui a conta: o sistema ficaria sem admin até o operador recriar a conta e fazer Deploy.
+    // Trava as concessões antes de contar, para dois admins excluindo juntos não passarem os dois.
+    if (ctx.ehAdmin?.(usuario)) {
+      const admins = await tx.all('SELECT usuario_id FROM admins_concedidos FOR UPDATE');
+      if (!admins.some((a) => a.usuario_id !== usuario.id)) {
+        throw erro(409, 'Você é a única pessoa admin. Se excluir a conta, o sistema fica sem admin. Dê o acesso a outra pessoa (ADMIN_EMAILS, na Render) antes de excluir.');
+      }
+    }
     const id = usuario.id;
     // Prêmios pendentes não vão ser entregues a ninguém: o estoque volta.
     await tx.run(
