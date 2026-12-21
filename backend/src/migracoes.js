@@ -193,6 +193,23 @@ CREATE TABLE tokens_conta (
 CREATE INDEX tokens_conta_usuario ON tokens_conta (usuario_id, tipo);
 `,
   },
+  {
+    versao: 5,
+    nome: 'admins concedidos',
+    sql: `
+-- Quem administra: só vale conta que JÁ existia quando o e-mail entrou em ADMIN_EMAILS (a API grava a concessão ao subir).
+-- Assim, quem se cadastra depois com um e-mail da lista não vira admin.
+-- admin_emails_vistos: quando cada e-mail da lista apareceu pela primeira vez; só conta criada até esse momento pode ganhar a concessão.
+CREATE TABLE IF NOT EXISTS admin_emails_vistos (
+  email TEXT PRIMARY KEY,
+  visto_em BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admins_concedidos (
+  usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+  concedido_em BIGINT NOT NULL
+);
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.
