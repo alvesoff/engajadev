@@ -56,7 +56,7 @@ export function emailAvisoTrocaPedida({ para, nome, usuario, emailNovo, siteUrl 
   });
 }
 
-export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl }) {
+export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl, contato }) {
   return mensagemComLink({
     para,
     assunto: 'O e-mail da sua conta no EngajaDev mudou',
@@ -64,7 +64,9 @@ export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl }
     saudacao: `Oi, ${primeiroNome(nome)}.`,
     paragrafos: [
       `O e-mail da conta @${usuario} no EngajaDev agora é ${emailNovo}. Daqui em diante, entre com ele.`,
-      'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.',
+      contato
+        ? `Não foi você? Escreva o quanto antes para ${contato}. Este endereço não recebe respostas.`
+        : 'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.',
     ],
     rotuloLink: 'Abrir o EngajaDev',
     link: `${siteUrl}/entrar`,

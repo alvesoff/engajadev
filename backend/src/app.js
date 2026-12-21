@@ -97,6 +97,7 @@ function protegerApi(req, res, next) {
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
  * @param {string} [opcoes.versao] commit em produção (RENDER_GIT_COMMIT), mostrado no /api/saude
+ * @param {string} [opcoes.contato] e-mail de quem administra, citado no aviso de e-mail trocado
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  * @param {object} [opcoes.limitesApi] limite geral por IP { leiturasPorMin, escritasPorMin }
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
@@ -117,9 +118,10 @@ export async function criarApp({
   limitesApi,
   segredoProxy,
   versao,
+  contato,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
-  const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
+  const ctx = { db, agora, email, siteUrl: siteUrl.replace(/\/+$/, ''), contato: contato || null, regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }) };
   ctx.ehAdmin = (u) => Boolean(u && listaAdmins.includes(String(u.email).toLowerCase()));
   await ctx.regras.recarregar();
 
