@@ -156,7 +156,7 @@ describe('anti-gaming', () => {
 });
 
 describe('limite de contas novas por IP', () => {
-  const dados = (n) => ({ nome: `Pessoa ${n}`, usuario: `pessoa${n}`, email: `pessoa${n}@exemplo.com`, senha: 'senha-forte-123' });
+  const dados = (n) => ({ nome: `Pessoa ${n}`, usuario: `pessoa${n}`, email: `pessoa${n}@exemplo.com`, senha: 'senha-forte-123', aceitouTermos: true });
 
   test('passou do limite na hora: 429 com espera; depois de uma hora libera', async () => {
     const amb = await criarAmbiente({ regras: { limites: { cadastrosPorIpHora: 3 } } });

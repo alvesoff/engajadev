@@ -28,6 +28,7 @@ describe('cadastro', () => {
       usuario: 'bia',
       email: 'bia@exemplo.com',
       senha: '12345678',
+      aceitouTermos: true,
     });
     assert.equal(r.status, 201);
     assert.match(r.setCookie, /^engajadev_sessao=[^;]+;/);
@@ -56,6 +57,7 @@ describe('cadastro', () => {
       usuario: '@Caio_1',
       email: '  CAIO@Exemplo.com ',
       senha: 'abcdefgh',
+      aceitouTermos: true,
     });
     assert.equal(r.status, 201);
     assert.equal(r.body.nome, 'Caio');
@@ -91,10 +93,12 @@ describe('cadastro', () => {
     [{ senha: '1234567' }, 'senha', 'A senha precisa ter pelo menos 8 caracteres.'],
     [{ senha: 'x'.repeat(129) }, 'senha', 'A senha pode ter no máximo 128 caracteres.'],
     [{ senha: 12345678 }, 'senha', 'Crie uma senha.'],
+    [{ aceitouTermos: false }, 'termos', 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.'],
+    [{ aceitouTermos: 'sim' }, 'termos', 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.'],
   ];
   for (const [troca, campo, mensagem] of casos) {
     test(`valida ${campo}: ${JSON.stringify(troca).slice(0, 40)}`, async () => {
-      const corpo = { nome: 'Teste', usuario: 'teste_val', email: 'val@exemplo.com', senha: 'senha12345', ...troca };
+      const corpo = { nome: 'Teste', usuario: 'teste_val', email: 'val@exemplo.com', senha: 'senha12345', aceitouTermos: true, ...troca };
       const r = await amb.cliente().post('/api/auth/cadastro', corpo);
       assert.equal(r.status, 400);
       assert.equal(r.body.campo, campo);
