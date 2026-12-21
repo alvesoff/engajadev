@@ -101,6 +101,8 @@ export async function subir() {
     // O limite geral por IP (300 leituras/min) é para quem martela a API; aqui todos os testes saem do mesmo IP.
     LIMITE_API_LEITURAS_POR_MIN: '100000',
     LIMITE_API_ESCRITAS_POR_MIN: '100000',
+    // Sem cache do placar (por padrão guarda 10 s): o teste curte e confere o placar logo em seguida.
+    RANKING_CACHE_SEGUNDOS: '0',
     // E-mail só no log do backend (transporte "console"): nada é enviado de verdade; os testes leem o link dali.
     EMAIL_TRANSPORTE: 'console',
     SITE_URL: `http://127.0.0.1:${portaSite}`,
