@@ -57,6 +57,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `EMAIL_TRANSPORTE` | vazia (`resend`) | opcional (`console` escreve os e-mails no log) |
 | `PORT` | definida pela Render | a Render |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
+| `RANKING_CACHE_SEGUNDOS` | vazia (`10`) | opcional (`0` desliga o cache do placar) |
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
 

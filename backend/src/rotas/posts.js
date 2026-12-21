@@ -78,9 +78,16 @@ export function rotasPosts(ctx) {
     // Posts em destaque (prêmio da 2ª fase) vêm à parte, só na primeira página, sem mexer na paginação.
     const destaques = [];
     if (!req.query.antes) {
-      for (const { post_id: id, ate } of await idsEmDestaque(ctx)) {
-        const p = await ctx.db.get(`${SELECT_POST} WHERE p.id = @id AND p.removido_em IS NULL`, { id, eu });
-        if (p && (!rede || p.rede === rede)) destaques.push({ ...postPublico(p), destaqueAte: ate });
+      // Uma consulta só para todos os destaques (no máximo 5), na ordem em que vencem.
+      const em = await idsEmDestaque(ctx);
+      if (em.length) {
+        const achados = new Map(
+          (await ctx.db.all(`${SELECT_POST} WHERE p.id = ANY(@ids::int[]) AND p.removido_em IS NULL`, { ids: em.map((d) => d.post_id), eu })).map((p) => [p.id, p]),
+        );
+        for (const { post_id: id, ate } of em) {
+          const p = achados.get(id);
+          if (p && (!rede || p.rede === rede)) destaques.push({ ...postPublico(p), destaqueAte: ate });
+        }
       }
     }
     res.json({ posts, proximo: posts.length ? posts.at(-1).id : null, destaques });

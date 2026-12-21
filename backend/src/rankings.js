@@ -3,40 +3,92 @@ import { janela } from './tempo.js';
 export const PERIODOS = ['semana', 'geral'];
 export const TIPOS = ['engajador', 'criador'];
 
+// Top Geral: lê os totais já somados (tabela placar_geral, mantida pelo banco) em vez de somar o livro-razão inteiro.
+const TOP_GERAL = `
+  SELECT u.id, u.nome, u.usuario, g.total, g.ultimo
+  FROM placar_geral g JOIN usuarios u ON u.id = g.usuario_id
+  WHERE g.papel = @tipo AND g.total >= @minimo
+  ORDER BY g.total DESC, g.ultimo ASC, g.usuario_id ASC
+  LIMIT @limite`;
+
+// Semana: soma só a janela da semana no livro-razão; a tabela de pessoas entra depois, só para as linhas que sobraram.
+const TOP_SEMANA = `
+  SELECT u.id, u.nome, u.usuario, t.total, t.ultimo
+  FROM (SELECT usuario_id, SUM(pontos) AS total, MAX(criado_em) AS ultimo
+        FROM lancamentos
+        WHERE papel = @tipo AND criado_em >= @inicio AND (@fim::bigint IS NULL OR criado_em < @fim::bigint)
+        GROUP BY usuario_id
+        HAVING SUM(pontos) >= @minimo
+        ORDER BY total DESC, ultimo ASC, usuario_id ASC
+        LIMIT @limite) t
+  JOIN usuarios u ON u.id = t.usuario_id
+  ORDER BY t.total DESC, t.ultimo ASC, u.id ASC`;
+
+/** Quem está à frente de (total, ultimo, id) na ordem do placar: mais pontos, quem chegou lá primeiro, menor id. */
+const A_FRENTE = `(t.total > @total OR (t.total = @total AND (t.ultimo < @ultimo OR (t.ultimo = @ultimo AND t.usuario_id < @id))))`;
+
+function janelaDoPeriodo(ctx, periodo) {
+  const r = ctx.regras();
+  const { inicio, fim } = janela(periodo, ctx.agora(), r.periodo);
+  const minimo = periodo === 'geral' ? Math.max(1, r.ranking.limiarTopGeral) : 1;
+  return { inicio, fim, minimo, tamanho: r.ranking.tamanho };
+}
+
 /**
  * Ranking de um tipo (engajador ou criador) num período (semana ou geral).
  * "Zerar a semana" é só a janela de tempo andar: nenhum ponto é apagado.
  * O Top Geral só lista quem tem pelo menos o limiar de pontos (10 por padrão).
+ * O resultado fica guardado por alguns segundos (RANKING_CACHE_SEGUNDOS): uma consulta por placar, não uma por visita.
  */
 export async function calcularRanking(ctx, { periodo, tipo, limite }) {
-  const r = ctx.regras();
-  const { inicio, fim } = janela(periodo, ctx.agora(), r.periodo);
-  const minimo = periodo === 'geral' ? Math.max(1, r.ranking.limiarTopGeral) : 1;
+  const { inicio, fim, minimo, tamanho } = janelaDoPeriodo(ctx, periodo);
   // limite negativo = sem limite (LIMIT NULL no Postgres)
-  const quantos = limite ?? r.ranking.tamanho;
-  const linhas = await ctx.db.all(
-    `SELECT u.id, u.nome, u.usuario, SUM(l.pontos) AS total, MAX(l.criado_em) AS ultimo
-     FROM lancamentos l JOIN usuarios u ON u.id = l.usuario_id
-     WHERE l.papel = @tipo AND l.criado_em >= @inicio AND (@fim::bigint IS NULL OR l.criado_em < @fim::bigint)
-     GROUP BY u.id
-     HAVING SUM(l.pontos) >= @minimo
-     ORDER BY total DESC, ultimo ASC, u.id ASC
-     LIMIT @limite`,
-    { tipo, inicio, fim, minimo, limite: quantos < 0 ? null : quantos },
-  );
-  return {
-    periodo,
-    tipo,
-    inicio,
-    fim,
-    minimo,
-    pessoas: linhas.map((l, i) => ({ posicao: i + 1, id: l.id, nome: l.nome, usuario: l.usuario, pontos: l.total })),
-  };
+  const quantos = limite ?? tamanho;
+  return ctx.cache.obter(`ranking|${periodo}|${tipo}|${inicio}|${minimo}|${quantos}`, async () => {
+    const linhas = await ctx.db.all(periodo === 'geral' ? TOP_GERAL : TOP_SEMANA, {
+      tipo,
+      inicio,
+      fim,
+      minimo,
+      limite: quantos < 0 ? null : quantos,
+    });
+    return {
+      periodo,
+      tipo,
+      inicio,
+      fim,
+      minimo,
+      pessoas: linhas.map((l, i) => ({ posicao: i + 1, id: l.id, nome: l.nome, usuario: l.usuario, pontos: l.total })),
+    };
+  });
 }
 
-/** Posição e pontos de uma pessoa num ranking, ou null se ela não aparece nele. */
+/**
+ * Posição e pontos de uma pessoa num ranking, ou null se ela não aparece nele.
+ * Conta no banco quantas pessoas estão à frente, em vez de montar o placar inteiro só para achar uma linha.
+ */
 export async function posicaoNoRanking(ctx, usuarioId, { periodo, tipo }) {
-  const { pessoas } = await calcularRanking(ctx, { periodo, tipo, limite: -1 });
-  const achou = pessoas.find((p) => p.id === usuarioId);
-  return achou ? { posicao: achou.posicao, pontos: achou.pontos } : null;
+  const { inicio, fim, minimo } = janelaDoPeriodo(ctx, periodo);
+  return ctx.cache.obter(`posicao|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
+    const geral = periodo === 'geral';
+    const eu = await ctx.db.get(
+      geral
+        ? 'SELECT total, ultimo FROM placar_geral WHERE usuario_id = @id AND papel = @tipo'
+        : `SELECT SUM(pontos) AS total, MAX(criado_em) AS ultimo FROM lancamentos
+           WHERE usuario_id = @id AND papel = @tipo AND criado_em >= @inicio AND (@fim::bigint IS NULL OR criado_em < @fim::bigint)`,
+      { id: usuarioId, tipo, inicio, fim },
+    );
+    if (!eu || eu.total === null || eu.total < minimo) return null;
+    const { n } = await ctx.db.get(
+      geral
+        ? `SELECT COUNT(*) AS n FROM placar_geral t WHERE t.papel = @tipo AND t.total >= @minimo AND ${A_FRENTE}`
+        : `SELECT COUNT(*) AS n FROM (
+             SELECT usuario_id, SUM(pontos) AS total, MAX(criado_em) AS ultimo FROM lancamentos
+             WHERE papel = @tipo AND criado_em >= @inicio AND (@fim::bigint IS NULL OR criado_em < @fim::bigint)
+             GROUP BY usuario_id HAVING SUM(pontos) >= @minimo) t
+           WHERE ${A_FRENTE}`,
+      { id: usuarioId, tipo, inicio, fim, minimo, total: eu.total, ultimo: eu.ultimo },
+    );
+    return { posicao: n + 1, pontos: eu.total };
+  });
 }
