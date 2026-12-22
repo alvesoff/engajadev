@@ -67,6 +67,29 @@ const comentarioPublico = (c) => ({
   autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario },
 });
 
+/**
+ * Uma página dos comentários de um post, do mais novo para o mais antigo.
+ * A ordem e o cursor são o id (nunca a data, que pode empatar): comentário novo ou apagado entre uma página e outra
+ * não repete nem pula nenhum. `proximo` é o `antes` da página seguinte, ou null quando acabou.
+ */
+async function listarComentarios(ctx, post, { antes, limite }) {
+  const cursor = antes === undefined || antes === '' ? null : paraId(antes);
+  if (cursor === 0) throw erro(400, 'Página de comentários inválida. Recarregue o post.');
+  const porPagina = Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
+  // Busca um a mais só para saber se existe outra página.
+  const linhas = await ctx.db.all(
+    `SELECT c.*, u.nome, u.usuario FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
+     WHERE c.post_id = @post ${cursor ? 'AND c.id < @cursor' : ''} ORDER BY c.id DESC LIMIT @limite`,
+    { post: post.id, limite: porPagina + 1, ...(cursor && { cursor }) },
+  );
+  const pagina = linhas.slice(0, porPagina);
+  return {
+    comentarios: pagina.map(comentarioPublico),
+    total: post.n_comentarios,
+    proximo: linhas.length > porPagina ? pagina.at(-1).id : null,
+  };
+}
+
 export function rotasPosts(ctx) {
   const r = Router();
   /** Roda fn numa transação, com um ctx que usa o banco da transação. */
@@ -142,14 +165,21 @@ export function rotasPosts(ctx) {
     res.status(201).json({ post: postPublico(await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos });
   });
 
+  /** O post com todos os comentários. Com ?comentarios=0 vem só o post: os comentários saem em páginas na rota abaixo. */
   r.get('/:id', async (req, res) => {
     const p = await buscarPost(ctx, req.params.id, req.usuario?.id ?? 0);
+    if (req.query.comentarios === '0') return res.json({ post: postPublico(p) });
     const comentarios = await ctx.db.all(
       `SELECT c.*, u.nome, u.usuario FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
        WHERE c.post_id = ? ORDER BY c.id`,
       [p.id],
     );
     res.json({ post: postPublico(p), comentarios: comentarios.map(comentarioPublico) });
+  });
+
+  r.get('/:id/comentarios', async (req, res) => {
+    const post = await buscarPost(ctx, req.params.id);
+    res.json(await listarComentarios(ctx, post, req.query));
   });
 
   r.post('/:id/curtida', exigirLogin, async (req, res) => {
