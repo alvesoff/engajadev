@@ -160,7 +160,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
       <div className="linha">
         <span className="numero">{posEu + 1}º</span>
         <div className="pilha pilha--junta">
-          <span className="subtitulo">{comPts(pontosDe(tipo, 'eu'))}</span>
+          <span className="subtitulo num">{comPts(pontosDe(tipo, 'eu'))}</span>
           {tipo !== 'geral' && VARIACAO.eu !== undefined && (
             <span className="linha linha--p">
               <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
@@ -282,7 +282,7 @@ export default function Rankings() {
                     ]}
                   />
                   </span>}
-                  {!geral && <span className="selo selo--vidro so-ate-desktop">
+                  {!geral && <span className="selo selo--vidro num so-ate-desktop">
                     <Icone nome="relogio" classe="ic--p" /> Zera em {Number(h)}h {m}min
                   </span>}
                   <Assinatura classe="podio-card__assinatura" />

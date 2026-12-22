@@ -5,7 +5,8 @@
 // texto para fora da tela e texto sobre texto. Também: nome de pessoa ou título de post na notificação com mais de
 // 2 linhas, número de pontos sem formatação, placar fora de ordem ou "faltam 0", fileira que rola sem esmaecido e palavra
 // quebrada no meio (Marca, número de lista e títulos), palavra curta sozinha numa linha do título de destaque e número de
-// lista colado no avatar (menos de 12 px); e, nos vazios, número que contradiz o estado (COERENCIA_VAZIO em cenarios.mjs). Falha (código 1) se achar qualquer estouro.
+// lista colado no avatar (menos de 12 px); e, nos vazios, número que contradiz o estado (COERENCIA_VAZIO em cenarios.mjs). E botão ocupado (aria-busy) com o
+// giro ou o texto a menos de 8 px da borda. Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
 import { chromium } from 'playwright-core';
@@ -388,6 +389,13 @@ async function rodarLargura(largura) {
         await p.waitForTimeout(rota.includes('estado=carregando') ? 100 : 450);
         if (acao) await acao(p);
         const achados = await p.evaluate(auditar);
+        // 19) botão ocupado (menos o de texto, que não tem pílula): o giro e o texto ficam dentro da pílula, com folga dos dois lados
+        achados.push(...(await p.evaluate(() => [...document.querySelectorAll('.btn[aria-busy="true"]:not(.btn--texto)')].filter((b) => b.offsetWidth).flatMap((b) => {
+          const r = b.getBoundingClientRect();
+          const miolo = [...b.children].map((f) => f.getBoundingClientRect()).filter((f) => f.width > 2);
+          const folga = Math.min(...miolo.map((f) => f.left - r.left), ...miolo.map((f) => r.right - f.right));
+          return folga < 8 ? [{ tipo: `botão ocupado sem respiro (${folga.toFixed(1)} px)`, el: b.className, texto: b.textContent }] : [];
+        }))));
         // 18) coerência do vazio: nenhum número da tela contradiz o estado (texto visível, nomes de botão e valor da busca)
         if (modo === 'exemplo' && COERENCIA_VAZIO[nome]) {
           const texto = await p.evaluate(() => [
