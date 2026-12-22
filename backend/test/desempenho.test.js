@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirBanco } from '../src/db.js';
+import { abrirBanco } from './postgres.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
 import { criarCache } from '../src/cache.js';

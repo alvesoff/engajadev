@@ -56,6 +56,7 @@ describe('recuperar a senha por e-mail', () => {
       await amb.pessoa('ana');
       const c = amb.cliente();
       await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      await amb.emails(); // o link é gravado depois da resposta: espera o 1º sair para o 2º ser mesmo o mais novo
       await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
       const [velho, novo] = (await amb.emails()).map(tokenDo);
       const r1 = await c.post('/api/auth/redefinir-senha', { token: velho, senhaNova: 'senha-nova-789' });
