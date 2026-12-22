@@ -100,8 +100,31 @@ FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://<endereço-do-site
 
 - Código de saída `0` = tudo passou; `1` = algum passo falhou (o relatório diz qual); `2` = faltou a URL.
 - A API grátis dorme: o primeiro pedido pode levar perto de um minuto (cada pedido espera até 90 s).
-- Cria uma conta de teste (`…@engajadev.invalid`) a cada rodada; para limpar, veja [deploy.md](deploy.md#teste-de-fumaça-rode-depois-de-cada-deploy).
+- Cria uma conta de teste (`…@engajadev.invalid`) a cada rodada; para limpar, veja [Limpar as contas de teste](#limpar-as-contas-de-teste).
 - Se falhar, pegue o horário, procure `"nivel":"erro"` nos logs da Render e siga [Se a API não sobe](#se-a-api-não-sobe).
+
+## Limpar as contas de teste
+
+A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/limpar-contas-de-teste.js`](../backend/scripts/limpar-contas-de-teste.js) apaga as contas cujo @usuário **começa com** `fumaca_`, `e2e_` ou `print_` (maiúsculas ou minúsculas) e tudo que depende delas.
+
+1. Faça um backup ([abaixo](#restaurar-um-backup)): o que for apagado só volta por ele.
+2. Libere o seu IP no banco e copie o **External Database URL** ([deploy.md](deploy.md#backup-do-banco)), com `?sslmode=require` no fim.
+3. **Liste** (padrão, igual a `--dry-run`; não muda nada):
+
+   ```sh
+   cd backend
+   DATABASE_URL='<External Database URL>?sslmode=require' node scripts/limpar-contas-de-teste.js
+   ```
+
+4. **Confira a lista, conta por conta.** O @usuário é livre no cadastro: uma pessoa de verdade pode ter escolhido `@print_maria`. O script marca com `ATENÇÃO` a conta cujo e-mail não termina em `.invalid` (o dos testes), mas **o `--confirmar` apaga essas também**. Se alguma for de uma pessoa, não confirme.
+5. **Apague:** o mesmo comando com `--confirmar` no fim.
+6. Tire o seu IP da lista de acesso do banco.
+
+- **Sai:** a conta, sessões, links de e-mail, posts, curtidas, comentários e denúncias (os feitos por ela e os de qualquer pessoa nos posts dela), pontos, lugar no placar e resgates. O estoque de resgate pendente volta. Notificações não têm tabela no banco. O link de um post apagado pode ser divulgado de novo.
+- **Fica:** os pontos que pessoas de verdade ganharam com as contas de teste, como em [excluir conta](excluir-conta.md).
+- **Nunca apaga** conta fora dos prefixos nem de quem administra (com a concessão de admin ou com o e-mail na última lista `ADMIN_EMAILS` que a API leu); essas aparecem como `Mantida`.
+- Tudo numa transação: se algo falhar, nada é apagado. O script não aplica migrations e não mostra o endereço do banco nem e-mails.
+- Código de saída `0` = ok; `1` = falhou; `2` = uso errado (opção desconhecida ou sem `DATABASE_URL`).
 
 ## Restaurar um backup
 
