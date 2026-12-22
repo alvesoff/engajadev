@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
+import { ATUALIZADO, CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -46,6 +47,19 @@ describe('Termos de uso e Política de privacidade', () => {
     // tela pública: sem saldo nem menu de quem está logado
     expect(screen.queryByRole('link', { name: /Abrir carteira/ })).toBeNull();
     expect(document.title).toBe(`${titulo} · EngajaDev`);
+  });
+
+  it.each([
+    ['/termos', [`Idade mínima para criar conta: ${IDADE_MINIMA}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]],
+    ['/privacidade', [`Como pedir: ${CANAL_DE_CONTATO}.`, `encarregado (DPO): ${RESPONSAVEL_PELOS_DADOS}.`, `depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`]],
+  ])('%s mostra os pontos em aberto e a data de textos-legais.js', async (rota, frases) => {
+    abrir(rota);
+    const texto = (await screen.findByRole('article', {}, ESPERA)).textContent;
+    for (const f of [...frases, `Atualizado em ${ATUALIZADO}.`]) expect(texto).toContain(f);
+  });
+
+  it('nenhum ponto em aberto fica escrito direto em Legal.jsx', () => {
+    expect(fs.readFileSync(path.resolve(__dirname, '../paginas/Legal.jsx'), 'utf8')).not.toMatch(/a definir/);
   });
 
   it('a Política de privacidade diz o que fica público e que o e-mail não aparece', async () => {
