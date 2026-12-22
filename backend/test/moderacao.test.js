@@ -156,3 +156,28 @@ describe('banco antigo ganha as colunas da moderação', () => {
     }
   });
 });
+
+describe('links gravados antes da normalização', () => {
+  test('passam para a forma nova ao abrir o banco, e o repetido antigo não é apagado', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'engajadev-links-'));
+    try {
+      const caminho = join(dir, 'antigo.db');
+      const db = abrirBanco(caminho);
+      db.prepare('INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES (?, ?, ?, ?, ?)').run('Ana', 'ana', 'ana@exemplo.com', 'x', 1);
+      const post = db.prepare('INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, ?, ?, ?, 1)');
+      post.run('https://www.dev.to/ana/post/', 'Antigo', 'devto');
+      post.run('https://dev.to/ana/post?utm_source=x', 'Repetido antigo', 'devto');
+      post.run('https://www.youtube.com/watch?v=abc', 'Vídeo', 'youtube');
+      db.close();
+
+      const reaberto = abrirBanco(caminho);
+      assert.deepEqual(
+        reaberto.prepare('SELECT url FROM posts ORDER BY id').all().map((p) => p.url),
+        ['https://dev.to/ana/post', 'https://dev.to/ana/post?utm_source=x', 'https://youtube.com/watch?v=abc'],
+      );
+      reaberto.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
