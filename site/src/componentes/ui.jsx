@@ -70,7 +70,12 @@ export function MarcaGigante({ compacta = false }) {
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
 // 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
-export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', ...resto }) {
+export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
+  // carregando: a largura de antes fica presa, para o botão não encolher nem empurrar o que está ao lado ("Publicar" e "Publicando")
+  const ref = useRef(null);
+  const largura = useRef(0);
+  if (!carregando) largura.current = 0;
+  else if (!largura.current && !bloco) largura.current = ref.current?.offsetWidth || 0;
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
     <>
@@ -81,13 +86,13 @@ export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, 
   );
   if (para) {
     return (
-      <Link to={para} className={cls} {...resto}>
+      <Link to={para} className={cls} style={style} {...resto}>
         {miolo}
       </Link>
     );
   }
   return (
-    <button type="button" className={cls} aria-busy={carregando || undefined} {...resto}>
+    <button ref={ref} type="button" className={cls} aria-busy={carregando || undefined} style={largura.current ? { ...style, width: largura.current } : style} {...resto}>
       {miolo}
     </button>
   );
@@ -223,7 +228,7 @@ export function NumeroSobe({ valor, visto }) {
     let quadro;
     const t0 = performance.now();
     const passo = (t) => {
-      const k = Math.min(1, (t - t0) / 900);
+      const k = Math.min(1, (t - t0) / 500);
       setN(Math.round(valor * (1 - (1 - k) ** 3)));
       if (k < 1) quadro = requestAnimationFrame(passo);
     };

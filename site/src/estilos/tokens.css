@@ -71,7 +71,7 @@
   --vidro-borda: rgba(227, 236, 250, .45);
   --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
-  --esqueleto-1: #e3e9f2; --esqueleto-2: #f0f3f8;
+  --esqueleto: #e3e9f2;
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
 
   --degrade-marca: var(--azul-950); /* superfície da marca: marinho liso (o nome ficou; não há mais degradê) */
@@ -99,7 +99,7 @@
   --largura-vitrine: 560px; /* chamada e pódio da entrada embaixo do formulário (celular e tablet) */
   --largura-frase-entrada: 14ch; /* frase da entrada em quatro linhas curtas ao lado do formulário, como no desenho v3 */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
-  --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.1;     /* números de destaque (saldo, pontos, degrau do pódio) */
+  --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.05;    /* números de destaque (saldo, pontos, degrau do pódio) */
   --t-titulo-pagina: clamp(34px, calc(3vw + 20px), 56px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
   --t-subtitulo: 18px;  --p-subtitulo: 700; --a-subtitulo: 1.3;  /* títulos de card, de post, de item */
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
@@ -161,12 +161,13 @@
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
-  --sobe-duracao: 700ms; --sobe-atraso: 140ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
+  --sobe-duracao: 400ms; --sobe-atraso: 40ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 
   /* ---------- Layout ---------- */
   --largura: none; /* sem caixa de largura máxima: o conteúdo ocupa a tela toda, com as margens laterais */
   --largura-texto: 44ch;
+  --largura-leitura: 65ch;  /* texto corrido (apoio, legenda, comentário): linha de até uns 65 caracteres */
   --largura-gaveta: 784px;
   --largura-gaveta-leve: 640px; /* gaveta do post sobre o feed: uma coluna (conteúdo, ações, comentários); pontos só na página inteira */
   --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */
@@ -174,7 +175,7 @@
   --teclado: 0px;           /* parte da tela coberta pelo teclado (iOS); o useTeclado atualiza quando o teclado abre */
   --folga-campo: 24px;      /* espaço acima e abaixo de um campo focado ao rolar até ele (topo e barra de baixo não cobrem) */
   --barra-aplicar: 120px;   /* altura da barra fixa "Revisar e aplicar" do Admin (com folga): o campo focado rola para cima dela */
-  --altura-tela-carregando: 100vh; /* espaço da tela enquanto o arquivo dela chega: o rodapé não aparece no alto e depois pula (CLS) */
+  --altura-tela-carregando: 100dvh; /* espaço da tela enquanto o arquivo dela chega: o rodapé não aparece no alto e depois pula (CLS) */
   --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
