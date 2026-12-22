@@ -15,8 +15,6 @@
 @media (--bp-tablet) { .esconde-celular { display: inline; } }
 .troca-entrada .link-toque { min-width: var(--toque); text-align: center; } /* "Entrar" e "Criar conta" com 44 de largura clicável */
 @media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
-.marca__quadro { fill: var(--azul-200); stroke: var(--azul-700); stroke-width: 2; }
-.marca__pulso { fill: none; stroke: var(--azul-950); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* --- Página (moldura logada) --- */
 .pagina { display: flex; flex-direction: column; gap: var(--e-6); padding-top: var(--e-6); }
@@ -55,10 +53,10 @@
 .entrada__topo { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-4); }
 .entrada__topo-direita { display: flex; align-items: center; gap: var(--e-3); }
 .entrada__topo-direita .apoio { color: var(--azul-100); }
-/* Login com a Marca A: no celular a marca fica menor e centralizada no topo (o "Criar conta" está no card). */
-.entrada--marca-a .entrada__topo { flex-direction: column; justify-content: center; padding-top: var(--e-6); padding-bottom: var(--e-6); }
-.entrada--marca-a .entrada__marca-celular { display: flex; flex-direction: column; align-items: center; gap: var(--e-3); }
-.entrada--marca-a .entrada__topo-direita { display: none; }
+/* Login e Cadastro: no celular a marca fica menor e centralizada no topo (o "Criar conta" e o "Entrar" estão no card). */
+.entrada .entrada__topo { flex-direction: column; justify-content: center; padding-top: var(--e-6); padding-bottom: var(--e-6); }
+.entrada .entrada__marca-celular { display: flex; flex-direction: column; align-items: center; gap: var(--e-3); }
+.entrada .entrada__topo-direita { display: none; }
 .entrada__grade { position: relative; z-index: 1; display: grid; gap: var(--e-6); padding: 0 var(--e-4) var(--e-8); grid-template-columns: minmax(0, 1fr); flex: 1; }
 .entrada__painel { display: none; }
 .entrada__centro { order: 1; }
@@ -82,9 +80,9 @@
 @media (--bp-largo) {
   .entrada__azul { inset: 0 auto 0 0; width: 40%; height: auto; }
   .entrada__marca-celular { visibility: hidden; }
-  .entrada--marca-a .entrada__topo { flex-direction: row; justify-content: space-between; padding-top: var(--e-6); }
-  .entrada--marca-a .entrada__marca-celular { display: none; }
-  .entrada--marca-a .entrada__topo-direita { display: flex; margin-left: auto; }
+  .entrada .entrada__topo { flex-direction: row; justify-content: space-between; padding-top: var(--e-6); }
+  .entrada .entrada__marca-celular { display: none; }
+  .entrada .entrada__topo-direita { display: flex; margin-left: auto; }
   .entrada__topo-direita .apoio { color: var(--texto-2); }
   .entrada__grade { grid-template-columns: minmax(0, 1fr) var(--largura-form) minmax(0, 1fr); gap: var(--e-10); padding: 0 var(--e-10) var(--e-10); align-items: center; }
   .entrada__painel { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; gap: var(--e-10); align-self: stretch; padding-bottom: var(--e-6); }
@@ -222,7 +220,7 @@
 /* --- Perfil público --- */
 .perfil { display: flex; flex-direction: column; }
 .perfil__capa { height: var(--capa); border-radius: var(--r-card); padding: var(--e-4); display: flex; justify-content: flex-end; align-items: flex-start; }
-.perfil__capa .perfil__assinatura { position: absolute; right: var(--e-6); bottom: var(--e-4); width: var(--assinatura-g); height: var(--assinatura-g); color: var(--azul-300-fraco); }
+.perfil__capa .perfil__assinatura { position: absolute; right: var(--e-6); bottom: var(--e-4); height: var(--assinatura-g); color: var(--assinatura-azul); }
 .lista-feed > .carregando-aviso { padding: var(--e-4) var(--e-4) 0; }
 .perfil__cabeca { display: flex; flex-direction: column; gap: var(--e-4); padding: 0 var(--e-4); margin-top: calc(var(--av-xg) / -2); position: relative; z-index: 1; }
 .perfil__info { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; flex: 1; }
@@ -256,7 +254,7 @@
 
 /* --- Ranking --- */
 .podio-card { display: flex; flex-direction: column; gap: var(--e-6); }
-.podio-card__assinatura, .ds-assinatura--azul { color: var(--azul-300-fraco); }
+.podio-card__assinatura, .ds-assinatura--azul { color: var(--assinatura-azul); }
 .podio-card__assinatura { margin-left: auto; }
 .podio-card .segmentado { background: var(--vidro-forte); }
 .podio-card .segmentado button { color: var(--azul-100); }
@@ -359,7 +357,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-grade--estados .estado { padding: var(--e-6) var(--e-4); }
 .ds-secao .ds-grade--estados .estado { border: var(--linha) solid var(--borda); box-shadow: var(--sombra-card); } /* na /padrao o exemplo mostra o card como ele é nas telas */
 .ds-secao .ds-grade--estados .estado--erro { border-color: var(--erro-borda); }
-.marca__icone-demo .marca__icone { width: var(--av-g); height: var(--av-g); }
+.marca__icone-demo .marca__icone { height: var(--av-g); }
 .modal__cabeca { align-items: flex-start; flex-wrap: nowrap; }
 
 .pilha > .selo { align-self: flex-start; }
@@ -367,7 +365,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-desktop) { .barra-feed .chips { flex-wrap: wrap; } }
 .pilha > .btn--texto { align-self: flex-start; }
 /* Design System: amostra das marcas num tamanho menor */
-.ds-marca .marca-a:not(.marca-a--compacta), .ds-marca .marca-gigante { font-size: var(--t-entrada); }
+.ds-marca .marca-gigante:not(.marca-gigante--compacta) { font-size: var(--t-entrada); }
 .ds-sino { display: inline-flex; } /* na /padrao o exemplo do sino aparece em qualquer largura */
 
 /* --- Detalhe do post (final do Penpot): página inteira e gaveta --- */

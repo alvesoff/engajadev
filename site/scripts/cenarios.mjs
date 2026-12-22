@@ -73,6 +73,8 @@ export const CENARIOS = [
   ['admin-confirmar', '/admin/regras', preencher([['[id="regra-limites.curtidas"]', '25']], 'button:has-text("Revisar e aplicar")')],
   ['padrao', '/padrao'],
   ['nao-encontrada', '/essa-pagina-nao-existe'],
+  ['termos', '/termos'],
+  ['privacidade', '/privacidade'],
   // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
   ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
   ['comentar-falha', '/p/build-monorepo?rede=falha', depois(comentarPagina, 1200)],

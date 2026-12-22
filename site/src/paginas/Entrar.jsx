@@ -52,7 +52,6 @@ export default function Entrar() {
 
   return (
     <PaginaEntrada
-      marca="a"
       topoDireita={
         <>
           <span className="apoio esconde-celular">Ainda não tem conta?</span>
