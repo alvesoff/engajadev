@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
-import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
+import { LinhaPost, PostDestaque, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
 import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
@@ -60,24 +60,19 @@ function Progresso({ carregando }) {
 }
 
 // Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários, ou o do prêmio "Post em destaque"
-// (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na lista; sem destaque,
-// uma linha diz o que aparece aqui. A contagem é a do estado: acompanha a curtida e o comentário de quem está na tela.
+// (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na lista. Sem destaque,
+// só uma linha discreta diz o que aparece aqui.
 function Destaque({ destaque: d, abertoId }) {
-  const { totais } = useEstado();
-  const p = d?.post;
-  const t = p && (totais[p.id] || p);
+  if (!d?.post) {
+    return (
+      <section className="fila__destaque-vazio" aria-label="Destaque da semana">
+        <p className="legenda">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+      </section>
+    );
+  }
   return (
-    <section className="destaque" aria-labelledby="destaque-nome">
-      <h2 className="destaque__nome" id="destaque-nome">
-        <Icone nome="raio" classe="ic--p" />
-        {d?.motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
-        {p && <span className="destaque__conta">{plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}</span>}
-      </h2>
-      {p ? (
-        <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
-      ) : (
-        <p className="legenda destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
-      )}
+    <section className="fila__destaque" aria-labelledby="destaque-nome">
+      <PostDestaque post={d.post} motivo={d.motivo} aberto={abertoId === d.post.id} />
     </section>
   );
 }
@@ -86,8 +81,11 @@ function FilaCarregando() {
   return (
     <div role="status">
       <AvisoCarregando texto="Carregando posts" />
+      <div className="fila__destaque" aria-hidden="true">
+        <div className="esqueleto esqueleto--bloco" />
+      </div>
       <ul className="lista-feed__posts" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
+        {[0, 1, 2].map((i) => (
           <li key={i} className="linha-post">
             <span className="bolinha" />
             <div className="linha-post__corpo">
