@@ -159,6 +159,7 @@
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
+  --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
   --sobe-duracao: 400ms; --sobe-atraso: 40ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */

@@ -536,7 +536,7 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
       expect(new Set(ids).size).toBe(ids.length);
     }
     // em "Mais engajados" o primeiro é o destaque: é ele que abre no painel
-    expect(container.querySelector('.destaque .linha-post--aberto')).toBeTruthy();
+    expect(container.querySelector('.post-destaque .linha-post--aberto')).toBeTruthy();
   });
 
   it('a contagem do destaque muda junto com a curtida feita no painel ao lado', async () => {
