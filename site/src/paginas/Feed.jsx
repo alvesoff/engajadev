@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
+import { AcoesPost } from '../componentes/AcoesPost.jsx';
 import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
@@ -133,9 +134,14 @@ function Leitura({ post }) {
         <Icone nome="externo" />
       </a>
       <Comentarios post={post} modo="painel" />
-      <Link className="btn btn--texto btn--texto-sem-linha leitura__inteira" to={`/p/${post.id}`}>
-        <Icone nome="expandir" /> Abrir em página inteira
-      </Link>
+      <div className="linha entre">
+        <Link className="btn btn--texto btn--texto-sem-linha" to={`/p/${post.id}`}>
+          <Icone nome="expandir" /> Abrir em página inteira
+        </Link>
+        <span className="linha linha--p">
+          <AcoesPost post={post} />
+        </span>
+      </div>
     </article>
   );
 }

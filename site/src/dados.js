@@ -354,6 +354,9 @@ export const comTetos = (limites) =>
   Object.assign(limites, { engajadorMax: REGRAS.limites.pontosDiariosEngajador, criadorMax: REGRAS.limites.pontosDiariosCriador, postsMax: REGRAS.limites.postsPorDia });
 comTetos(EU.limites);
 
+// Quem administra, no modo exemplo: quem abre o site por um endereço de /admin ou com ?admin (no modo api, quem diz é o servidor).
+if (!SEM_EXEMPLO && typeof window !== 'undefined') EU.admin = window.location.pathname.startsWith('/admin') || new URLSearchParams(window.location.search).has('admin');
+
 // Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
 // em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
 // ?placar=lider (vistoria): no Placar você lidera, com 40 pts à frente do 2º, para ver o card "Sua posição" de quem lidera.
