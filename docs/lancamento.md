@@ -104,9 +104,21 @@ Sem este passo, "Esqueci a senha" e a troca de e-mail não funcionam.
 
 As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trechos "(a definir)". Isso precisa sair antes de abrir o cadastro ao público.
 
-- [ ] Defina os pontos em aberto em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx): idade mínima, canal de contato, responsável pelos dados e encarregado (DPO), e prazo de exclusão.
-- [ ] Passe o texto por uma revisão jurídica e tire o aviso de texto provisório.
-- [ ] Atualize a data `ATUALIZADO` no mesmo arquivo e `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js). Quem aceitou a versão anterior passa a ter o aceite pendente.
+Os pontos em aberto e a data ficam num arquivo só, [`site/src/textos-legais.js`](../site/src/textos-legais.js). Cada valor entra no meio de uma frase pronta (o comentário acima dele mostra qual). Troque o texto entre aspas inteiro, com os parênteses, e sem ponto final.
+
+| Nome no arquivo | O que escrever | Onde aparece |
+| --- | --- | --- |
+| `IDADE_MINIMA` | idade mínima para criar conta | Termos, "Sua conta" |
+| `CANAL_DE_CONTATO` | por onde falar com a equipe (um valor para as duas páginas) | Termos, "Contato"; Privacidade, "Seus direitos" |
+| `RESPONSAVEL_PELOS_DADOS` | responsável pelos dados e encarregado (DPO) | Privacidade, "Seus direitos" |
+| `PRAZO_DE_EXCLUSAO` | prazo de exclusão depois que a conta é apagada | Privacidade, "Por quanto tempo" |
+| `ATUALIZADO` | data da mudança, como `18 de dezembro de 2026` | fim das duas páginas |
+
+- [ ] Preencha os quatro pontos em aberto em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
+- [ ] Passe o texto por uma revisão jurídica. O restante do texto fica em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx), nas listas `TERMOS` e `PRIVACIDADE`.
+- [ ] Só depois da revisão, tire o aviso: a linha `<Alerta tipo="aviso">Texto provisório...` em `Legal.jsx` e a conferência dela em [`site/src/testes/termos-e-marca.test.jsx`](../site/src/testes/termos-e-marca.test.jsx).
+- [ ] Atualize `ATUALIZADO` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente.
+- [ ] Rode `npm test` na pasta `site` e na pasta `backend`.
 
 **Confira:** as duas páginas no ar não têm mais "(a definir)" nem "Texto provisório".
 
