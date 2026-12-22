@@ -79,10 +79,10 @@ describe('cadastro, entrar e sair', () => {
     assert.ok(page.url().endsWith('/entrar'));
 
     await entrar(page, amb.site, 'anadev@exemplo.com');
-    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
     // a sessão sobrevive a recarregar
     await page.reload();
-    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
 
     await page.getByRole('link', { name: 'Sair' }).click();
     await page.waitForURL('**/entrar');
@@ -97,23 +97,25 @@ describe('feed e posts', () => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('feed'));
     const cartao = (texto) => page.locator('article.linha-post').filter({ hasText: texto });
+    await page.getByRole('button', { name: /^Todos/ }).click(); // os posts da semente podem ser de outro dia
     await visivel(cartao('Hooks do React sem mistério'));
     await visivel(cartao('Como estudei TypeScript em 30 dias'));
-    await page.getByRole('button', { name: 'LinkedIn' }).first().click();
+    await page.getByLabel('Filtrar por rede').selectOption('linkedin');
     await visivel(cartao('Hooks do React sem mistério'));
     await cartao('Como estudei TypeScript em 30 dias').waitFor({ state: 'detached' });
-    await page.getByRole('button', { name: 'Todas' }).first().click();
+    await page.getByLabel('Filtrar por rede').selectOption('todas');
     await visivel(cartao('Como estudei TypeScript em 30 dias'));
-    // abre o post na gaveta
+    // abre o post no painel de leitura, ao lado da fila
     await cartao('Hooks do React sem mistério').getByRole('link', { name: 'Hooks do React sem mistério' }).click();
     await page.waitForURL('**/feed/p/1');
+    await visivel(page.getByRole('region', { name: 'Post aberto' }).getByRole('heading', { name: 'Hooks do React sem mistério' }));
   });
 
-  test('o item Perfil do menu abre o perfil de quem está logada', async (t) => {
+  test('o avatar do topo abre o perfil de quem está logada', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('menu');
     await criarContaNoFeed(page, amb.site, p);
-    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Perfil' }).click();
+    await page.getByRole('link', { name: /^Meu perfil/ }).click();
     await page.waitForURL(`**/u/${p.usuario}`, { timeout: 4000 });
   });
 
@@ -133,7 +135,7 @@ describe('feed e posts', () => {
     const page = await abrir(t);
     const p = pessoaNova('post');
     await criarContaNoFeed(page, amb.site, p);
-    await page.getByRole('link', { name: 'Postar link' }).first().click();
+    await page.getByRole('link', { name: 'Postar', exact: true }).first().click();
     await page.waitForURL('**/postar');
 
     const link = `https://dev.to/${p.usuario}/aprendendo-e2e`;
@@ -248,7 +250,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     const confirmar = page.getByRole('button', { name: 'Confirmar resgate' });
     // dois toques seguidos: só um resgate
     await confirmar.dblclick().catch(() => {});
-    await visivel(page.getByText('Saldo 5'));
+    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
     const feito = page.getByRole('dialog', { name: 'Resgate confirmado' });
     await visivel(feito.getByText('Adesivos EngajaDev'));
     await feito.getByRole('button', { name: 'Continuar' }).click();
@@ -474,14 +476,14 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
     await visivel(page.getByText('Pronto! Você aceitou os termos em vigor.'));
     // depois de aceitar, recarregar não mostra o aviso
     await page.reload();
-    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
     assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
   });
 
   test('conta nova (com aceite no cadastro) não vê o aviso de termos', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('tmo'));
-    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
     assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
   });
 
@@ -556,7 +558,7 @@ describe('páginas e servidor', () => {
     await amb.reiniciarApi();
     religada = true;
     await page.reload();
-    await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
     await visivel(saldo(page));
     assert.ok(page.url().endsWith('/feed'));
   });

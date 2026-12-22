@@ -27,19 +27,18 @@ function abrir(rota) {
 
 afterEach(cleanup);
 
-describe('Feed: linha inteira clicável e espera da curtida com nome (F1, F3)', () => {
-  it('o link do título cobre a linha inteira e as ações ficam por cima dele', () => {
+describe('Feed: linha inteira clicável (F1)', () => {
+  it('o link do título cobre a linha inteira', () => {
     const telas = css('telas.css');
     expect(regra(telas, '.linha-post:has(.card-post__link)')).toMatch(/position: relative/);
     expect(regra(telas, '.linha-post .subtitulo.linha-post__titulo')).toMatch(/position: static/);
     expect(regra(telas, '.linha-post .card-post__link::after')).toMatch(/inset: 0/);
-    expect(regra(telas, '.linha-post__acoes')).toMatch(/position: relative; z-index: 1/);
   });
 
   it('o anel de foco fica na camada que cobre a linha, não no título que corta (line-clamp)', () => {
     const telas = css('telas.css');
     expect(regra(telas, '.linha-post .card-post__link:focus-visible')).toMatch(/box-shadow: none !important/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/box-shadow: var\(--foco\)/);
+    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/box-shadow: inset 0 0 0 var\(--anel\) var\(--azul-700\)/);
   });
 
   it('cada linha tem um link só para o post (o resto da linha é o alvo dele)', async () => {
@@ -48,14 +47,6 @@ describe('Feed: linha inteira clicável e espera da curtida com nome (F1, F3)', 
     for (const linha of container.querySelectorAll('.lista-feed__posts .linha-post')) {
       expect(linha.querySelectorAll('a.card-post__link')).toHaveLength(1);
     }
-  });
-
-  it('a espera mostra o coração e diz o que espera: "Espere 10 segundos para curtir de novo"', async () => {
-    abrir('/feed');
-    const espera = await screen.findByRole('img', { name: 'Espere 10 segundos para curtir de novo' }, ESPERA);
-    expect(espera.getAttribute('title')).toBe('Espere 10 s para curtir de novo');
-    expect(espera.textContent).toMatch(/10 s/);
-    expect(espera.querySelectorAll('svg')).toHaveLength(1); // o coração (a ação que espera), não um relógio solto
   });
 });
 

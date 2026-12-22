@@ -37,8 +37,8 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
 | `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
-| `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
-| `/feed/p/:id` | Detalhe do post em gaveta leve (640 px) sobre o feed | Detalhe do post - final |
+| `/feed` | Feed em dois painéis, "Para engajar hoje": a fila de posts com o que falta fazer e, ao lado, o post aberto | redesign-v3 · 01-feed |
+| `/feed/p/:id` | O post aberto ao lado da fila; abaixo de 768 px, gaveta que sobe de baixo | Detalhe do post - final |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
 | `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
@@ -46,6 +46,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
 | `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
+| `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
 | `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |

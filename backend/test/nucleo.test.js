@@ -208,6 +208,9 @@ describe('curtir, comentar e pontos', () => {
     assert.equal(r.body.post.comentarios, 1);
     assert.equal(r.body.post.curtidas, 1);
     assert.equal(r.body.post.curtiu, false);
+    assert.equal(r.body.post.comentou, false);
+    assert.equal((await bia.get(`/api/posts/${postAna}`)).body.post.comentou, true);
+    assert.equal((await bia.get('/api/posts')).body.posts.find((p) => p.id === postAna).comentou, true);
     assert.equal(r.body.comentarios[0].texto, 'Muito bom, aprendi bastante com esse post!');
   });
 
