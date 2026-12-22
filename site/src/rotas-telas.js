@@ -18,6 +18,7 @@ export const DA_ROTA = [
   ['/privacidade', 'Legal'],
   ['/esqueci-senha', 'RecuperarSenha'],
   ['/redefinir-senha', 'RecuperarSenha'],
+  ['/como-pontuar', 'ComoPontuar'],
 ];
 
 // Telas fora da moldura (cabeçalho e menu das telas logadas): o arquivo da moldura só é pedido nas outras.

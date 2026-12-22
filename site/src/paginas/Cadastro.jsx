@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
+import { Adesivos, Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
@@ -68,8 +68,12 @@ function EtapaConta({ dados, setDados, avancar }) {
   };
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
+      {/* no computador os campos vêm em pares (nome e e-mail, senha e confirmação), para o formulário não ficar alto como no celular */}
+      <div className="form-entrada__par">
       <Campo id="cad-nome" rotulo="Nome" icone="perfil" autoComplete="name" placeholder="Ana Souza" value={dados.nome} onChange={mudar('nome')} erro={erros.nome} />
       <Campo id="cad-email" rotulo="E-mail" icone="email" type="email" autoComplete="email" placeholder="ana.souza@email.com" value={dados.email} onChange={mudar('email')} erro={erros.email} />
+      </div>
+      <div className="form-entrada__par">
       <div className="pilha pilha--p">
         <Campo
           id="cad-senha"
@@ -99,6 +103,7 @@ function EtapaConta({ dados, setDados, avancar }) {
         </ul>
       </div>
       <Campo id="cad-confirmar" rotulo="Confirmar senha" icone="cadeado" type={ver ? 'text' : 'password'} autoComplete="new-password" placeholder="Repita a senha" value={dados.confirmar} onChange={mudar('confirmar')} erro={erros.confirmar} />
+      </div>
       <div className="pilha pilha--p">
         <div className="caixa-marcar">
           <label className="caixa-marcar__alvo">
@@ -371,11 +376,11 @@ export default function Cadastro() {
           <p className="frase-entrada">
             Crie sua conta. <span className="destaque">Entre no placar.</span>
           </p>
-          <p className="apoio">Divulgue seus posts de tecnologia, engaje nos posts dos colegas e ganhe pontos a cada interação.</p>
+          <Adesivos />
         </div>
       }
     >
-      <section className="card card--vidro form-entrada" aria-labelledby="titulo-cadastro">
+      <section className="form-entrada" aria-labelledby="titulo-cadastro">
         <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" compacta />
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-cadastro" tabIndex={-1}>

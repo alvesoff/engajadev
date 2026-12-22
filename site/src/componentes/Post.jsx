@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
@@ -277,7 +277,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
       ) : (
         <ul className="lista-div comentarios">
           {lista.map((c, i) => (
-            <li key={i} className="comentario">
+            <li key={i} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
               <Avatar pessoa={c.p} />
               <div className="pilha pilha--p cresce">
                 <div className="linha entre comentario__cabeca">
@@ -380,12 +380,13 @@ export function PontosPost({ post, semComentarios = false }) {
         Pontos deste post
       </h2>
       <div className="pontos-post__topo">
-        <p className="numero numero--g">
-          {formatar(total)}
-          <span className="pontos-post__unidade">
-            pts<span className="oculto-ate-desktop"> gerados</span>
-          </span>
-        </p>
+        {/* anel duplo (v3): por fora, a parte dos comentários; por dentro, a das curtidas; no miolo, o total */}
+        <div className="anel-duplo">
+          <Anel tamanho="g" valor={pc} max={total || 1} rotulo="Pontos de comentários" />
+          <Anel valor={pcur} max={total || 1} rotulo="Pontos de curtidas">
+            <span className="anel__numero">{formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
+          </Anel>
+        </div>
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
             <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
@@ -400,17 +401,15 @@ export function PontosPost({ post, semComentarios = false }) {
       <div className="pilha oculto-ate-desktop">
         <div className="pilha pilha--p">
           <div className="linha entre">
-            <span className="pessoa__nome">Comentários</span>
+            <span className="pessoa__nome pontos-post__chave">Comentários</span>
             <span className="pts">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
           </div>
-          <Progresso valor={pc} max={total} rotulo="Pontos de comentários" variante="escuro" />
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
-            <span className="pessoa__nome">Curtidas</span>
+            <span className="pessoa__nome pontos-post__chave pontos-post__chave--curtidas">Curtidas</span>
             <span className="pts">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
           </div>
-          <Progresso valor={pcur} max={total} rotulo="Pontos de curtidas" variante="suave" />
         </div>
       </div>
       <div className="alerta alerta--ok pontos-post__dica">
@@ -427,17 +426,24 @@ export function PontosPost({ post, semComentarios = false }) {
 
 // Uma linha dos limites de hoje (Carteira e detalhe do post): "Pontos curtindo e comentando 10/30" com a barra.
 // max 0 = sem teto (o backend aceita 0 como "sem limite"): sem barra.
+// v3: o limite é um anel pequeno com o que já entrou no miolo, ao lado do nome e da regra
 export function LinhaLimite({ icone, rotulo, valor, max, children }) {
   return (
-    <div className="pilha pilha--p">
-      <div className="linha entre">
-        <span className="linha linha--p pessoa__nome">
-          <Icone nome={icone} /> {rotulo}
-        </span>
-        <span className="pts">{max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
+    <div className="linha-limite">
+      {max > 0 && (
+        <Anel tamanho="p" valor={valor} max={max} rotulo={rotulo}>
+          <span className="anel__numero">{formatar(valor)}</span>
+        </Anel>
+      )}
+      <div className="pilha pilha--p cresce">
+        <div className="linha entre">
+          <span className="linha linha--p pessoa__nome">
+            <Icone nome={icone} /> {rotulo}
+          </span>
+          <span className="pts">{max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
+        </div>
+        {children && <span className="legenda">{children}</span>}
       </div>
-      {max > 0 && <Progresso valor={Math.min(valor, max)} max={max} rotulo={rotulo} />}
-      {children && <span className="legenda">{children}</span>}
     </div>
   );
 }
