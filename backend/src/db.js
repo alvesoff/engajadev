@@ -99,31 +99,62 @@ async function abrirPglite(pasta) {
   return banco;
 }
 
+/** O banco não respondeu (fora do ar, reiniciando ou sem conexão livre a tempo): a API responde 503, não 500. */
+const SEM_BANCO = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '53300', '08000', '08001', '08003', '08006']);
+const MENSAGENS_SEM_BANCO = /timeout exceeded when trying to connect|Connection terminated|not queryable/;
+export const semBanco = (e) => SEM_BANCO.has(e?.code) || (!e?.code && MENSAGENS_SEM_BANCO.test(e?.message ?? ''));
+
+/** O Postgres desfez a transação por conflito com outra (deadlock ou serialização): rodar de novo resolve. */
+const CONFLITO = new Set(['40P01', '40001']);
+const TENTATIVAS = 4;
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
 function abrirPg(url) {
   const pool = new pg.Pool({
     connectionString: url,
     max: Number(process.env.DATABASE_POOL_MAX) || 10,
-    // Sem isso, banco fora do ar deixa o pedido esperando para sempre em vez de dar o erro amigável (500).
-    connectionTimeoutMillis: 10_000,
+    // Sem prazo, um banco fora do ar deixaria os pedidos pendurados para sempre à espera de conexão.
+    connectionTimeoutMillis: Number(process.env.DATABASE_ESPERA_MS) || 10_000,
     types: { getTypeParser: (oid, formato) => PARSERS[oid] ?? pg.types.getTypeParser(oid, formato) },
   });
   pool.on('error', (e) => console.error(`[banco] conexão perdida: ${e.message}`));
   const executar = (cliente) => (texto, params) => cliente.query(texto, params);
+  async function umaVez(fn) {
+    const cliente = await pool.connect();
+    // Fora da fila do pool ninguém escuta o erro desta conexão: sem isto, o banco derrubar a conexão no meio de uma
+    // transação derrubaria a API inteira. A consulta em andamento falha e o erro segue por ela.
+    let quebrada = null;
+    const aoQuebrar = (e) => {
+      quebrada = e;
+    };
+    cliente.on('error', aoQuebrar);
+    try {
+      await cliente.query('BEGIN');
+      const tx = criarBanco(executar(cliente), { exec: (sql) => cliente.query(sql), transacao: (f) => f(tx), fechar: () => {} });
+      const r = await fn(tx);
+      await cliente.query('COMMIT');
+      return r;
+    } catch (e) {
+      await cliente.query('ROLLBACK').catch((falha) => {
+        quebrada ??= falha;
+      });
+      throw e;
+    } finally {
+      cliente.release(quebrada ?? undefined); // conexão quebrada não volta para o pool
+      cliente.removeListener('error', aoQuebrar);
+    }
+  }
   const banco = criarBanco(executar(pool), {
     exec: (sql) => pool.query(sql),
+    // fn pode rodar mais de uma vez (conflito com outra transação): dentro dela, só consultas ao banco.
     async transacao(fn) {
-      const cliente = await pool.connect();
-      try {
-        await cliente.query('BEGIN');
-        const tx = criarBanco(executar(cliente), { exec: (sql) => cliente.query(sql), transacao: (f) => f(tx), fechar: () => {} });
-        const r = await fn(tx);
-        await cliente.query('COMMIT');
-        return r;
-      } catch (e) {
-        await cliente.query('ROLLBACK').catch(() => {});
-        throw e;
-      } finally {
-        cliente.release();
+      for (let tentativa = 1; ; tentativa += 1) {
+        try {
+          return await umaVez(fn);
+        } catch (e) {
+          if (!CONFLITO.has(e?.code) || tentativa >= TENTATIVAS) throw e;
+          await esperar(Math.random() * 50 * tentativa);
+        }
       }
     },
     fechar: () => pool.end(),
@@ -152,14 +183,17 @@ export function transacao(db, fn) {
 /**
  * Trava as linhas das pessoas até o fim da transação, sempre na mesma ordem (do menor id para o maior),
  * para duas ações ao mesmo tempo não passarem juntas dos limites nem gastarem os mesmos pontos.
+ *
+ * NO KEY: segura outra ação da mesma pessoa, mas deixa passar quem só confere que ela existe (toda linha nova que
+ * aponta para a pessoa faz isso). Com FOR UPDATE, remontar o placar da semana ou remover um post esperava por quem
+ * curtia, que esperava de volta: deadlock e erro 500.
+ *
+ * Toda transação que mexe em post, curtida, comentário ou lançamento trava as pessoas ANTES de tudo.
  */
 export async function travarPessoas(tx, ...ids) {
   const unicos = [...new Set(ids.filter((id) => id != null).map(Number))].sort((a, b) => a - b);
-  for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR UPDATE', [id]);
+  for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR NO KEY UPDATE', [id]);
 }
-
-const TRANSITORIOS = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ECONNRESET', '57P03', '08006', '08001']);
-const ehTransitorio = (e) => TRANSITORIOS.has(e?.code) || /timeout exceeded when trying to connect|Connection terminated|the database system is (starting up|not yet accepting)/i.test(e?.message ?? '');
 
 /**
  * Abre o banco esperando ele ficar pronto: no primeiro deploy (e quando o banco reinicia) a API pode subir antes do
@@ -170,7 +204,7 @@ export async function abrirBancoComEspera(opcoes, { tentativas = 12, esperaMs = 
     try {
       return await abrir(opcoes);
     } catch (e) {
-      if (i >= tentativas || !ehTransitorio(e)) throw e;
+      if (i >= tentativas || !semBanco(e)) throw e;
       avisar(`[banco] ainda não aceita conexão (${e.code || e.message}); nova tentativa ${i}/${tentativas - 1} em ${esperaMs / 1000} s`);
       await dormir(esperaMs);
     }

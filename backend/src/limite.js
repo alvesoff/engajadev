@@ -45,9 +45,10 @@ export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) 
     return f;
   }
 
-  function bloqueadoPor(chave) {
+  /** `emAndamento`: quantas das tentativas contadas ainda não terminaram (não se sabe se vão falhar). */
+  function bloqueadoPor(chave, emAndamento = 0) {
     const f = atual(chave);
-    if (!f || f.quantas < maximo) return 0;
+    if (!f || f.quantas - emAndamento < maximo) return 0;
     return Math.max(1, Math.ceil((f.desde + janelaMs - agora()) / 1000));
   }
   function falhou(chave) {

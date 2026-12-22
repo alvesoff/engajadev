@@ -32,6 +32,9 @@ function janelaDoPeriodo(ctx, periodo) {
   return { inicio, fim, minimo, tamanho: r.ranking.tamanho };
 }
 
+// Número fixo da trava de quem remonta o resumo da semana.
+const TRAVA_SEMANA = 7_340_022;
+
 /**
  * Garante que o resumo da semana (placar_semana) é o da janela pedida. Se a janela é outra (virou a semana, as regras
  * de dia/hora mudaram), o banco refaz o resumo do livro-razão (placar_semana_montar); do contrário não custa nada além
@@ -41,7 +44,9 @@ async function resumoDaSemana(ctx, { inicio, fim }) {
   const j = await ctx.db.get('SELECT 1 AS ok FROM placar_semana_janela WHERE id = 1 AND inicio = @inicio AND fim = @fim', { inicio, fim });
   if (j) return;
   await ctx.db.transacao(async (tx) => {
-    // outra requisição pode ter montado enquanto esta esperava a vez
+    // Um de cada vez: na virada todo mundo pede o placar junto, e só o primeiro monta. Os outros esperam aqui e, ao
+    // conferir de novo, já o acham pronto (sem a trava, cada um refaria tudo, travando a escrita a cada vez).
+    await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA_SEMANA})`);
     const deNovo = await tx.get('SELECT 1 AS ok FROM placar_semana_janela WHERE id = 1 AND inicio = @inicio AND fim = @fim', { inicio, fim });
     if (!deNovo) await tx.get('SELECT placar_semana_montar(@inicio::bigint, @fim::bigint)', { inicio, fim });
   });
