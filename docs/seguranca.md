@@ -39,4 +39,6 @@ Como a API trata isso:
 - Ao subir, ela grava no banco (tabelas `admins_concedidos` e `admin_emails_vistos`, migration 5) a concessão de admin **só para contas que já existiam** quando o e-mail apareceu na lista pela primeira vez.
 - Admin = concessão gravada **e** e-mail da conta ainda na lista. Tirar da lista (ou trocar o e-mail da conta) revoga no próximo boot, ou na hora para quem trocou de e-mail.
 - E-mail da lista sem conta fica pendente: não concede nada a quem se cadastrar depois. A API escreve uma linha no log de boot, com o e-mail mascarado, pedindo para criar a conta primeiro e reiniciar (Deploy).
+- A permissão é conferida em todo pedido às rotas `/api/admin/...` (`exigirAdmin`, em `backend/src/rotas/auth.js`): sem sessão, 401; sem ser admin, 403. `backend/test/admin-rotas.test.js` lê as rotas do código e confere todas, inclusive as que forem criadas depois.
+- O que cada admin muda fica na tabela `admin_acoes` (só ids, nomes de campo e hora), gravado na mesma transação da mudança.
 - Fluxo seguro: a dona cria a conta, depois põe `ADMIN_EMAILS` e faz o Deploy. Detalhes em [deploy.md](deploy.md#quem-administra-admin_emails).

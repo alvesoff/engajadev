@@ -110,8 +110,54 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/admin/premios` | Todos os prêmios, inclusive desativados. Só admin |
 | `POST` | `/api/admin/premios` | Cria prêmio (`nome`, `descricao`, `custo`, `estoque`, `tipo`, `diasDestaque`, `ativo`). Só admin |
 | `PUT` | `/api/admin/premios/:id` | Edita ou desativa um prêmio. Só admin |
-| `GET` | `/api/admin/resgates?status=pendente` | Resgates, com o e-mail de quem resgatou para combinar a entrega. Só admin |
+| `GET` | `/api/admin/resgates?status=pendente` | Resgates, com o e-mail de quem resgatou para combinar a entrega. Devolve também `pendentes` (total por atender) e `proximo` (página seguinte, com `status` e `antes`). Só admin |
 | `PUT` | `/api/admin/resgates/:id` | Marca `{ "status": "entregue" }` ou `"cancelado"` (devolve pontos e estoque). Só admin |
+| `GET` | `/api/admin/auditoria` | O que quem administra fez, do mais novo para o mais antigo (`antes`, `limite`). Só admin |
+
+## Mapa de telas de admin e moderação
+
+Que rota cada tela do site chama. Todas já existem na API; o site publicado ainda só tem a tela de regras.
+
+**Quem pode:** `GET /api/auth/eu` devolve `admin: true` ou `false`. Use só para mostrar ou esconder o menu. Quem decide é a API, em todo pedido: sem sessão, `401`; com sessão de quem não é admin, `403`. Vale para toda rota `/api/admin/...` e para remover post de outra pessoa.
+
+| Tela | Quem usa | Ao abrir | Ações |
+| --- | --- | --- | --- |
+| Criar e editar prêmio | Admin | `GET /api/admin/premios` | Criar: `POST /api/admin/premios`. Editar: `PUT /api/admin/premios/:id`, só com os campos que mudaram. Tirar do catálogo: `PUT` com `{ "ativo": false }` (`true` põe de volta) |
+| Atender resgate | Admin | `GET /api/admin/resgates?status=pendente` | Entregue: `PUT /api/admin/resgates/:id` com `{ "status": "entregue" }`. Cancelar: `{ "status": "cancelado" }` |
+| Denunciar post (no post e no feed) | Qualquer pessoa conectada, menos o autor | `GET /api/denuncias/motivos` | `POST /api/posts/:id/denuncias` com `{ "motivo", "detalhe" }` |
+| Tratar denúncias | Admin | `GET /api/admin/denuncias` | Manter o post: `POST /api/admin/denuncias/:postId/manter`. Remover: `DELETE /api/posts/:id` (fecha as denúncias junto) |
+| Remover post (no post e na fila) | Admin ou o autor | Nada além do post | `DELETE /api/posts/:id` |
+| Histórico de ações | Admin | `GET /api/admin/auditoria` | Nenhuma |
+
+### O que cada tela precisa saber
+
+**Prêmio**
+- Campos: `nome` (3 a 80 caracteres), `descricao` (até 300), `custo` (1 a 1000000), `estoque` (0 a 1000000, ou `null` para sem limite), `tipo` (`brinde` ou `destaque`), `diasDestaque` (1 a 30, só no destaque) e `ativo`.
+- Campo errado: `400` com `campo`, para mostrar a mensagem ao lado dele.
+- Na edição, mande `estoque` só se a pessoa mexeu nele: o número na tela pode estar velho se alguém resgatou no meio.
+- Não há rota para apagar um prêmio, porque os resgates antigos apontam para ele. Desative.
+
+**Resgate**
+- A resposta é `{ resgates, proximo, pendentes }`. `pendentes` é o total por atender e serve para o aviso no menu.
+- Página seguinte: repita o pedido com `antes=<proximo>`. `antes` exige `status`; sem ele, `400`. `proximo: null` é o fim.
+- Cada resgate traz `usuario.email`, para combinar a entrega. Não guarde esse dado no navegador.
+- Só um resgate `pendente` muda, e a mudança não tem volta: peça confirmação. Se outra pessoa já atendeu, vem `409`; recarregue a lista.
+- O prêmio de destaque já nasce `entregue` e não passa por esta fila.
+
+**Denúncia**
+- `motivo` é uma das chaves de `/api/denuncias/motivos`. `detalhe` tem até 300 caracteres e é obrigatório (5 ou mais) quando o motivo é `outro`.
+- `409`: a pessoa já denunciou este post. `429`: passou do limite do dia. `400`: é o próprio post.
+- Na fila, cada item traz `post`, `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
+- Manter um post sem denúncia aberta dá `404` (outra pessoa já tratou); recarregue a fila.
+
+**Remover post**
+- A resposta traz `motivo`: `autor` (a pessoa apagou o próprio, e os pontos ficam) ou `moderacao` (o autor perde os pontos ganhos com o post).
+- Não tem volta, e o link não pode ser divulgado de novo: peça confirmação.
+
+**Histórico**
+- `{ acoes, proximo }`, e cada ação tem `acao`, `alvo` (`{ tipo, id }` ou `null`), `campos`, `adminId` e `criadoEm`. Página seguinte com `antes=<proximo>`.
+- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `post_removido`, `regras_mudadas`.
+- Guarda só ids e nomes de campo, sem nome, e-mail, título nem detalhe de denúncia. O histórico começa na migration 12: o que foi feito antes não aparece.
 
 ## Prêmios (2ª fase)
 
