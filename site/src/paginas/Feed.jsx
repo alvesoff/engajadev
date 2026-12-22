@@ -199,8 +199,8 @@ export default function Feed() {
             <div className="fila__abas" role="group" aria-label="Quais posts mostrar">
               {abas.map((a) => (
                 <button key={a.valor} type="button" aria-pressed={aba === a.valor} onClick={() => setAba(a.valor)}>
-                  {a.nome}
-                  {pronto && a.n !== undefined && <span className="num"> {a.n}</span>}
+                  {a.nome}{' '}
+                  {pronto && a.n !== undefined && <span className="num">{a.n}</span>}
                 </button>
               ))}
             </div>
