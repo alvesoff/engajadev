@@ -17,6 +17,7 @@ const retrato = async (db) => {
   for (const t of TABELAS) r[t] = await db.all(`SELECT * FROM ${t} ORDER BY 1, 2`);
   return r;
 };
+const deTeste = (n) => ({ email: `${n.toLowerCase()}@engajadev.invalid` });
 const handles = async (db) => (await db.all('SELECT usuario FROM usuarios ORDER BY id')).map((u) => u.usuario);
 
 describe('limpar contas de teste (scripts/limpar-contas-de-teste.js)', () => {
@@ -30,7 +31,8 @@ describe('limpar contas de teste (scripts/limpar-contas-de-teste.js)', () => {
   async function cenario() {
     const { db } = amb;
     const c = {};
-    for (const n of ['ana', 'bia', 'fumaca_ab12', 'E2E_cd34', 'print_ef56']) c[n] = await amb.pessoa(n);
+    for (const n of ['ana', 'bia']) c[n] = await amb.pessoa(n);
+    for (const n of ['fumaca_ab12', 'E2E_cd34', 'print_ef56']) c[n] = await amb.pessoa(n, deTeste(n));
     c.postAna = await amb.postar(c.ana);
     c.postTeste = await amb.postar(c.fumaca_ab12);
     for (const [quem, post] of [['bia', c.postAna], ['fumaca_ab12', c.postAna], ['E2E_cd34', c.postAna], ['ana', c.postTeste], ['print_ef56', c.postTeste]]) {
@@ -105,7 +107,7 @@ describe('limpar contas de teste (scripts/limpar-contas-de-teste.js)', () => {
   test('não apaga admin, mesmo com o prefixo: nem com a concessão, nem só com o e-mail na lista', async () => {
     const chefe = await amb.pessoa('print_chefe');
     await amb.pessoa('e2e_lista');
-    await amb.pessoa('e2e_comum');
+    await amb.pessoa('e2e_comum', deTeste('e2e_comum'));
     await amb.db.run("INSERT INTO admin_emails_vistos (email, visto_em) VALUES ('e2e_lista@exemplo.com', 1)");
     // Só a concessão: o e-mail sai da lista vista.
     await amb.db.run("DELETE FROM admin_emails_vistos WHERE email = 'print_chefe@exemplo.com'");
@@ -115,23 +117,47 @@ describe('limpar contas de teste (scripts/limpar-contas-de-teste.js)', () => {
     assert.deepEqual(r.protegidas.map((x) => x.usuario), ['print_chefe', 'e2e_lista']);
     assert.deepEqual(await handles(amb.db), ['print_chefe', 'e2e_lista']);
     assert.match(relatorio(r, true), /Mantida \(administra o site\): @print_chefe/);
+    // Nem pedindo pelo nome.
+    await assert.rejects(limparContasDeTeste(amb.db, { confirmar: true, incluirEmailsReais: ['print_chefe'] }), /administra o site\): print_chefe/);
+    assert.deepEqual(await handles(amb.db), ['print_chefe', 'e2e_lista']);
   });
 
   test('não apaga conta parecida, fora dos prefixos', async () => {
     const parecidas = ['fumaca', 'fumacaXab', 'e2eXcd', 'printer', 'ana_e2e_', 'meu_print_1'];
-    for (const n of parecidas) await amb.pessoa(n);
+    for (const n of parecidas) await amb.pessoa(n, deTeste(n));
     const r = await limparContasDeTeste(amb.db, { confirmar: true });
     assert.deepEqual(r.contas, []);
+    await assert.rejects(limparContasDeTeste(amb.db, { confirmar: true, incluirEmailsReais: ['printer'] }), /fora dos prefixos/);
     assert.deepEqual(await handles(amb.db), parecidas);
   });
 
-  test('avisa quando o e-mail não é de teste, sem mostrar o e-mail', async () => {
-    await amb.pessoa('print_maria');
-    await amb.pessoa('e2e_robo', { email: 'e2e-robo@engajadev.invalid' });
-    const texto = relatorio(await limparContasDeTeste(amb.db), false);
-    assert.match(texto, /@print_maria \(id \d+\)  <- ATENÇÃO/);
-    assert.match(texto, /@e2e_robo \(id \d+\)\n/);
+  test('confirmando, conta com e-mail fora de .invalid fica, com tudo dela, e aparece como mantida', async () => {
+    const maria = await amb.pessoa('print_maria');
+    const post = await amb.postar(maria);
+    await amb.pessoa('print_falsa', { email: 'falsa@invalid.exemplo.com' });
+    await amb.pessoa('e2e_robo', deTeste('e2e_robo'));
+    const previsto = await limparContasDeTeste(amb.db);
+    const r = await limparContasDeTeste(amb.db, { confirmar: true });
+    assert.deepEqual(r, previsto);
+    assert.deepEqual(r.contas.map((x) => x.usuario), ['e2e_robo']);
+    assert.deepEqual(r.emailsReais.map((x) => x.usuario), ['print_maria', 'print_falsa']);
+    assert.equal(r.totais.posts, 0);
+    assert.deepEqual(await handles(amb.db), ['print_maria', 'print_falsa']);
+    assert.equal((await maria.get(`/api/posts/${post}`)).status, 200);
+    const texto = relatorio(r, true);
+    assert.match(texto, /Mantida \(o e-mail não é de teste, pode ser uma pessoa\): @print_maria \(id \d+\)/);
+    assert.match(texto, /apagadas: 1\n  @e2e_robo \(id \d+\)\n/);
     assert.ok(!texto.includes('exemplo.com') && !texto.includes('engajadev.invalid'));
+  });
+
+  test('e-mail fora de .invalid só sai citado pelo nome; nome errado não apaga nada', async () => {
+    for (const n of ['print_Maria', 'print_joao']) await amb.pessoa(n);
+    await amb.pessoa('e2e_robo', deTeste('e2e_robo'));
+    await assert.rejects(limparContasDeTeste(amb.db, { confirmar: true, incluirEmailsReais: ['print_maria', 'print_jaoo'] }), /: print_jaoo$/);
+    assert.deepEqual(await handles(amb.db), ['print_Maria', 'print_joao', 'e2e_robo']);
+    const r = await limparContasDeTeste(amb.db, { confirmar: true, incluirEmailsReais: ['print_maria'] });
+    assert.match(relatorio(r, true), /@print_Maria \(id \d+\)  <- ATENÇÃO/);
+    assert.deepEqual(await handles(amb.db), ['print_joao']);
   });
 
   test('se falhar no meio, nada é apagado', async () => {
@@ -150,6 +176,10 @@ describe('limpar contas de teste pela linha de comando', () => {
     assert.equal((await executar({ args: [], env: {} })).codigo, 2);
     assert.equal((await executar({ args: ['--confirma'], env })).codigo, 2);
     assert.equal((await executar({ args: ['--dry-run', '--confirmar'], env })).codigo, 2);
+    // A opção dos e-mails reais exige os nomes: não existe "todas".
+    for (const a of ['', '=', '=print_a,', '=*', 's=print_a']) {
+      assert.equal((await executar({ args: ['--confirmar', `--incluir-emails-reais${a}`], env })).codigo, 2, a);
+    }
   });
 
   test('banco fora do ar: código 1, sem mostrar o endereço', async () => {
@@ -179,16 +209,23 @@ describe('limpar contas de teste pela linha de comando', () => {
       for (const u of ['ana', 'fumaca_1', 'e2e_1']) {
         await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('X', ?, ?, '!', 1)", [u, `${u}@engajadev.invalid`]);
       }
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('X', 'print_maria', 'maria@exemplo.com', '!', 1)");
       await db.fechar();
       for (const args of [[], ['--dry-run']]) {
         const r = await rodar(...args);
         assert.equal(r.codigo, 0, r.saida);
         assert.match(r.saida, /seriam apagadas: 2/);
-        assert.deepEqual(await contas(), ['ana', 'fumaca_1', 'e2e_1']);
+        assert.deepEqual(await contas(), ['ana', 'fumaca_1', 'e2e_1', 'print_maria']);
       }
       const r = await rodar('--confirmar');
       assert.equal(r.codigo, 0, r.saida);
       assert.match(r.saida, /apagadas: 2/);
+      assert.deepEqual(await contas(), ['ana', 'print_maria']);
+      const errado = await rodar('--confirmar', '--incluir-emails-reais=print_mario');
+      assert.equal(errado.codigo, 1, errado.saida);
+      assert.match(errado.saida, /nada foi apagado.*print_mario/);
+      const citada = await rodar('--confirmar', '--incluir-emails-reais=@print_maria');
+      assert.equal(citada.codigo, 0, citada.saida);
       assert.deepEqual(await contas(), ['ana']);
     } finally {
       await srv.stop();

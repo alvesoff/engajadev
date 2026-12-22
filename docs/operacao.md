@@ -105,7 +105,7 @@ FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://<endereço-do-site
 
 ## Limpar as contas de teste
 
-A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/limpar-contas-de-teste.js`](../backend/scripts/limpar-contas-de-teste.js) apaga as contas cujo @usuário **começa com** `fumaca_`, `e2e_` ou `print_` (maiúsculas ou minúsculas) e tudo que depende delas.
+A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/limpar-contas-de-teste.js`](../backend/scripts/limpar-contas-de-teste.js) apaga as contas cujo @usuário **começa com** `fumaca_`, `e2e_` ou `print_` (maiúsculas ou minúsculas) **e** cujo e-mail termina em `.invalid` (o dos testes), com tudo que depende delas.
 
 1. Faça um backup ([abaixo](#restaurar-um-backup)): o que for apagado só volta por ele.
 2. Libere o seu IP no banco e copie o **External Database URL** ([deploy.md](deploy.md#backup-do-banco)), com `?sslmode=require` no fim.
@@ -116,15 +116,16 @@ A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/l
    DATABASE_URL='<External Database URL>?sslmode=require' node scripts/limpar-contas-de-teste.js
    ```
 
-4. **Confira a lista, conta por conta.** O @usuário é livre no cadastro: uma pessoa de verdade pode ter escolhido `@print_maria`. O script marca com `ATENÇÃO` a conta cujo e-mail não termina em `.invalid` (o dos testes), mas **o `--confirmar` apaga essas também**. Se alguma for de uma pessoa, não confirme.
+4. **Confira a lista, conta por conta.** O @usuário é livre no cadastro: uma pessoa de verdade pode ter escolhido `@print_maria`. Por isso a conta cujo e-mail não termina em `.invalid` **não é apagada pelo `--confirmar`**: aparece como `Mantida (o e-mail não é de teste, pode ser uma pessoa)`.
 5. **Apague:** o mesmo comando com `--confirmar` no fim.
+   - Só se tiver certeza de que uma conta `Mantida` pelo e-mail é de teste, escreva o @usuário dela: `--incluir-emails-reais=print_ab12,e2e_cd34`. Liste primeiro, sem `--confirmar`: ela aparece com `ATENÇÃO`. Não existe opção para incluir todas, e um nome errado, fora dos prefixos ou de quem administra cancela tudo.
 6. Tire o seu IP da lista de acesso do banco.
 
 - **Sai:** a conta, sessões, links de e-mail, posts, curtidas, comentários e denúncias (os feitos por ela e os de qualquer pessoa nos posts dela), pontos, lugar no placar e resgates. O estoque de resgate pendente volta. Notificações não têm tabela no banco. O link de um post apagado pode ser divulgado de novo.
 - **Fica:** os pontos que pessoas de verdade ganharam com as contas de teste, como em [excluir conta](excluir-conta.md).
 - **Nunca apaga** conta fora dos prefixos nem de quem administra (com a concessão de admin ou com o e-mail na última lista `ADMIN_EMAILS` que a API leu); essas aparecem como `Mantida`.
 - Tudo numa transação: se algo falhar, nada é apagado. O script não aplica migrations e não mostra o endereço do banco nem e-mails.
-- Código de saída `0` = ok; `1` = falhou; `2` = uso errado (opção desconhecida ou sem `DATABASE_URL`).
+- Código de saída `0` = ok; `1` = falhou; `2` = uso errado (opção desconhecida, `--incluir-emails-reais` sem nomes ou sem `DATABASE_URL`).
 
 ## Restaurar um backup
 
