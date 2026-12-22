@@ -165,6 +165,7 @@ Use sempre o endereço **principal**. A fumaça não segue redirecionamento e fa
   cd site
   npm ci
   npm run e2e:producao -- https://seu-dominio.com.br
+  E2E_TELA=390x844 npm run e2e:producao -- https://seu-dominio.com.br   # em tamanho de celular
   ```
 
   Não confunda com `npm run e2e`, que testa uma cópia local.
@@ -179,7 +180,7 @@ Use sempre o endereço **principal**. A fumaça não segue redirecionamento e fa
 
 **Confira:** os dois scripts saem com código `0`. O código `1` é passo que falhou (o relatório diz qual) e o `2` é endereço faltando.
 
-Cada rodada de cada script cria uma conta de teste, e o limite é de 10 cadastros por rede por hora. A fumaça remove o post que criou; **o post do e2e fica no feed** até o passo 10. Se o e-mail não chegar, procure `[e-mail] não deu para enviar` no log da API: o motivo está na linha.
+Cada rodada de cada script cria uma conta de teste, e o limite é de 10 cadastros por rede por hora. Os dois excluem a conta e o post no fim; se a última linha disser que a conta **ficou no banco**, ela sai no passo 10. Se o e-mail não chegar, procure `[e-mail] não deu para enviar` no log da API: o motivo está na linha.
 
 ## 10. Limpar as contas de teste
 
@@ -225,6 +226,6 @@ A Render publica sozinha todo push na branch de produção que mude algo em `bac
 - [ ] O log da API não tem `[configuração]` nem `"nivel":"erro"` novos.
 - [ ] Se mudou algo de e-mail, `SITE_URL` ou Resend, faça um "Esqueci a senha" de verdade.
 - [ ] Se mudou `ADMIN_EMAILS`, uma conta de admin ainda abre `/admin/regras`.
-- [ ] As contas de teste foram limpas (passo 10). Pode juntar algumas rodadas, mas o post do e2e fica visível até lá.
+- [ ] As contas de teste foram limpas (passo 10). Só é preciso se algum script disse que a conta ficou no banco.
 
 Antes de um deploy com migration nova, faça um backup. Se algo quebrou: [Se a API não sobe](operacao.md#se-a-api-não-sobe), que inclui o **Rollback** na Render.
