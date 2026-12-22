@@ -150,6 +150,7 @@ const INDICE = [
 const NA_MOLDURA = [
   ['Moldura', 'A moldura das telas logadas: topo, conteúdo, rodapé, barra de baixo e avisos. Esta página abre dentro dela.'],
   ['Topo', 'Topo do app: marca, menu, saldo, sino e avatar. Faixa no topo até 1279; coluna lateral a partir de 1280.'],
+  ['MenuTopo', 'Menu do topo (a partir de 1080): Feed, Postar, Placar, Prêmios e Carteira. O da tela aberta fica marcado.'],
   ['Sino', 'Sino do topo com o ponto vermelho das não lidas; abre o painel no desktop e leva a /notificacoes no celular.'],
   ['PainelNotificacoes', 'Painel que abre do sino no desktop (as 5 mais novas e "Ver todas"). Toque no sino do topo para ver.'],
   ['BarraBaixo', 'Barra de baixo do celular (abaixo de 1080): Feed, Placar, Postar, Carteira, Perfil. Some com o teclado aberto.'],

@@ -3,7 +3,9 @@
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
 import { api } from './api.js';
+import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
+import { COM_CONTA } from './rotas-telas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
@@ -516,7 +518,9 @@ export default async function iniciar() {
   // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
   if (semResposta) eu = null;
   servidor.foraDoAr = semResposta && !publica;
-  if (!eu && !publica && !semResposta) window.history.replaceState(null, '', '/entrar');
+  // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
+  const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
+  if (!eu && pedeConta && !semResposta) window.history.replaceState(null, '', '/entrar');
   if (eu && (caminho === '/entrar' || caminho === '/')) window.history.replaceState(null, '', '/feed');
   if (eu) aplicarEu(eu);
   // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.

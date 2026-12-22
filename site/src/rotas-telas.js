@@ -23,3 +23,7 @@ export const DA_ROTA = [
 
 // Telas fora da moldura (cabeçalho e menu das telas logadas): o arquivo da moldura só é pedido nas outras.
 export const SEM_MOLDURA = ['/cadastro', '/confirmar-email', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha'];
+
+// Endereços das telas que pedem conta, como estão nas rotas do App. Sem sessão, um destes leva ao login; o que não é de
+// nenhuma tela mostra a página não encontrada.
+export const COM_CONTA = ['/', '/feed', '/feed/p/:id', '/p/:id', '/postar', '/u/:usuario', '/placar', '/rankings', '/notificacoes', '/premios', '/carteira', '/conta', '/como-pontuar', '/padrao', '/admin/regras'];

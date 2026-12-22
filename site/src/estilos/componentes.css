@@ -269,6 +269,7 @@ body { background: var(--granulado), var(--fundo); }
 .cabecalho-pagina::after { content: ''; position: absolute; z-index: -1; left: -100vmax; right: -100vmax; top: 100%; height: var(--altura-onda); background: var(--chao); -webkit-mask: var(--onda) center / 100% 100%; mask: var(--onda) center / 100% 100%; }
 .cabecalho-pagina .titulo { color: var(--branco); }
 .cabecalho-pagina .apoio { color: var(--chao-texto); }
+.cabecalho-pagina .esqueleto { background: var(--vidro-forte); }
 .cabecalho-pagina .rotulo { color: var(--ciano-300); }
 .cabecalho-pagina + * { margin-top: var(--e-4); }
 .pagina:has(> .cabecalho-pagina) > .modelo__voltar, .cabecalho-pagina .btn--texto { color: var(--azul-100); }
@@ -282,7 +283,7 @@ body { background: var(--granulado), var(--fundo); }
 /* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário */
 @media (--tela-de-toque) and (--bp-ate-desktop) {
   body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
-  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .avisos { bottom: calc(var(--e-4) + var(--teclado)); }
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) :is(.avisos, .aviso-servidor) { bottom: calc(var(--e-4) + var(--teclado)); }
 }
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }
 .barra-baixo a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); min-height: var(--barra-baixo); color: var(--azul-300); text-decoration: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); }
@@ -319,9 +320,10 @@ body { background: var(--granulado), var(--fundo); }
 @keyframes entrar-dir { from { transform: translateX(var(--e-10)); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* --- Aviso (toast) --- */
-.avisos { position: fixed; z-index: var(--z-aviso); left: 50%; transform: translateX(-50%); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-4)); display: flex; flex-direction: column; gap: var(--e-2); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); pointer-events: none; }
-@media (--bp-desktop) { .avisos { bottom: var(--e-6); } }
-.aviso { pointer-events: auto; display: flex; gap: var(--e-3); align-items: center; padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); background: var(--azul-950); color: var(--branco); box-shadow: var(--sombra-flutuante); font-weight: var(--p-semi); animation: surgir var(--rapido) ease-out; }
+.avisos, .aviso-servidor { position: fixed; z-index: var(--z-aviso); left: 50%; transform: translateX(-50%); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-4)); display: flex; flex-direction: column; gap: var(--e-2); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); pointer-events: none; }
+@media (--bp-desktop) { .avisos { bottom: var(--e-6); } .aviso-servidor { bottom: var(--e-16); } } /* o do servidor acima do rodapé da entrada (Termos e Privacidade) */
+.aviso { pointer-events: auto; display: flex; gap: var(--e-3); align-items: center; }
+.aviso, .aviso-servidor { padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); background: var(--azul-950); color: var(--branco); box-shadow: var(--sombra-flutuante); font-weight: var(--p-semi); animation: surgir var(--rapido) ease-out; }
 .aviso .selo--pts { background: var(--ciano-400); color: var(--azul-950); }
 .aviso--erro > .ic:first-child { color: var(--erro-borda); } /* falha: mesmo aviso escuro, ícone de alerta em vermelho claro (contraste sobre o azul-950) */
 .aviso__acao { display: inline-flex; align-items: center; gap: var(--e-1); flex: none; min-height: var(--toque); margin: calc(var(--e-2) * -1) calc(var(--e-2) * -1) calc(var(--e-2) * -1) 0; padding: 0 var(--e-2); border: 0; border-radius: var(--r-botao); background: none; color: var(--branco); font: inherit; font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); white-space: nowrap; }
@@ -332,9 +334,9 @@ body { background: var(--granulado), var(--fundo); }
 /* Aviso de termos atualizados: por cima do fundo marinho do cabeçalho, que sobe atrás de tudo até o topo da tela */
 .aviso-termos { position: relative; z-index: 1; padding-top: var(--e-4); }
 
-/* Aviso "servidor acordando" (api.js): faixa no topo, só texto, não captura toque (a tela segue usável por baixo) */
-.aviso-servidor { position: fixed; z-index: var(--z-aviso); top: var(--e-3); left: 50%; transform: translateX(-50%); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); background: var(--azul-950); color: var(--branco); box-shadow: var(--sombra-flutuante); font-weight: var(--p-semi); pointer-events: none; animation: surgir var(--rapido) ease-out; }
-.aviso-servidor[hidden] { display: none; }
+/* Aviso "servidor acordando" (api.js): no lugar dos outros avisos, embaixo, sem cobrir a marca nem o menu; só texto, não captura toque */
+.aviso-servidor { font-size: var(--t-legenda); }
+.aviso-servidor[hidden], body:has(.aviso) .aviso-servidor { display: none; } /* um aviso por vez */
 
 .lista-div > li + li { border-top: var(--linha) solid var(--borda); }
 

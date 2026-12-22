@@ -1,34 +1,17 @@
 // Moldura das telas logadas: menu do topo (1080 a 1279) ou lateral (1280+), barra inferior (celular), rodapé e avisos.
 import { Suspense, lazy } from 'react';
 import Fronteira from './Fronteira.jsx';
-import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
+import { BarraBaixo, MenuTopo } from './Menus.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 
 // Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
 const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
-
-// 5 itens no menu do topo, com Postar; o perfil abre pelo avatar. No celular a barra troca Prêmios por Perfil e Prêmios abre pela Carteira.
-// No desktop largo (1280+) o menu vira a coluna lateral e cada item mostra o ícone.
-const itensMenu = [
-  { para: '/feed', nome: 'Feed', icone: 'feed' },
-  { para: '/postar', nome: 'Postar', icone: 'mais' },
-  { para: '/placar', nome: 'Placar', icone: 'placar' },
-  { para: '/premios', nome: 'Prêmios', icone: 'premio' },
-  { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
-];
-
-const itensBaixo = () => [
-  { para: '/feed', nome: 'Feed', icone: 'feed' },
-  { para: '/placar', nome: 'Placar', icone: 'placar' },
-  { para: '/postar', nome: 'Postar', icone: 'mais', classe: 'barra-baixo__postar' },
-  { para: '/carteira', nome: 'Carteira', icone: 'carteira', tambem: ['/premios'] },
-  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
-];
 
 export function Topo() {
   const { saldo } = useNumerosConta();
@@ -38,14 +21,7 @@ export function Topo() {
     <header className="topo">
       <div className="conteiner topo__barra">
         <Marca para="/feed" />
-        <nav className="menu" aria-label="Menu principal">
-          {itensMenu.map((i) => (
-            <NavLink key={i.para} to={i.para}>
-              <Icone nome={i.icone} />
-              {i.nome}
-            </NavLink>
-          ))}
-        </nav>
+        <MenuTopo />
         <div className="topo__direita">
           {admin ? (
             <span className="selo selo--info">Admin</span>
@@ -67,31 +43,6 @@ export function Topo() {
         </div>
       </div>
     </header>
-  );
-}
-
-export function BarraBaixo() {
-  const { pathname } = useLocation();
-  return (
-    <nav className="barra-baixo" aria-label="Menu principal">
-      <ul>
-        {itensBaixo().map((i) => (
-          <li key={i.para}>
-            {i.tambem?.some((r) => pathname.startsWith(r)) ? (
-              <Link to={i.para} className={i.classe} aria-current="page">
-                <Icone nome={i.icone} />
-                {i.nome}
-              </Link>
-            ) : (
-              <NavLink to={i.para} className={i.classe}>
-                <Icone nome={i.icone} />
-                {i.nome}
-              </NavLink>
-            )}
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
 
