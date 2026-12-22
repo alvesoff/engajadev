@@ -72,6 +72,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/termos` e `/privacidade` | Termos de uso e Política de privacidade (telas públicas; texto provisório, a versão final ainda será revisada) | — |
 
 Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).
+Em Prêmios há também `/premios?estado=sem-premios`: catálogo sem nenhum prêmio e conta sem nenhum resgate.
 
 ## Design System
 

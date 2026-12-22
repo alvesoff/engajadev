@@ -56,7 +56,11 @@ function atividadeDe(p, semPosts) {
 export default function Perfil() {
   const { usuario } = useParams();
   // modo api: o perfil (e os posts da pessoa) vêm do servidor; enquanto carrega, a pessoa pode ainda não estar em PESSOAS
-  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPerfil(usuario), usuario);
+  // no próprio perfil a Atividade sai do extrato: ele vem junto, para não dizer "nenhuma atividade" com o extrato antigo.
+  // Se só o extrato falha, o perfil e os posts aparecem, e o erro fica na Atividade.
+  const [semExtrato, setSemExtrato] = useState(false);
+  const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(false), () => setSemExtrato(true));
+  const { fase, tentar } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario);
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');
@@ -248,7 +252,17 @@ export default function Perfil() {
                 ))}
               </ul>
             )}
-            {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && (
+            {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && atividade.length === 0 && (eu && semExtrato ? (
+              <Erro titulo="Não deu para carregar sua atividade" onTentar={tentar} />
+            ) : (
+              <Vazio
+                icone="atividade"
+                titulo={eu ? 'Nada rendeu pontos ainda' : 'Nenhuma atividade para mostrar'}
+                texto={eu ? 'Curta e comente posts no feed: cada ação que pontuar aparece aqui.' : `Quando ${p.nome.split(' ')[0]} postar ou entrar no pódio da semana, aparece aqui.`}
+                acao={eu && <Botao tipo="primario" para="/feed">Ir para o feed</Botao>}
+              />
+            ))}
+            {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && atividade.length > 0 && (
               <ul className="card lista-div atividade">
                 {atividade.map((i) => (
                   <li key={i.texto}>
