@@ -62,7 +62,9 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
 
-A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta. Sem `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL` ela sobe, avisa no log, e os e-mails (senha nova e confirmação de e-mail novo) não chegam.
+A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta. Sem `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL` ela sobe, avisa no log, e os e-mails (senha nova e confirmação de e-mail novo) não chegam: sem `SITE_URL` nenhum e-mail com link é enviado (a API não manda link para localhost). Quem pede "Esqueci a senha" recebe a resposta de sempre (a tela não revela se o e-mail existe) e o motivo da falha aparece no log da Render (`[e-mail] não deu para enviar...`, com o motivo do Resend, como domínio não verificado, e nunca a chave); em "Mudar e-mail" a pessoa vê "Não deu para enviar o e-mail agora" (502) e o pedido é desfeito. O Resend tem 10 s para responder. Em produção `SITE_URL` precisa ser `https://`.
+
+No primeiro deploy a API pode subir antes de o Postgres aceitar conexão: ela tenta de novo por até 1 minuto (log `[banco] ainda não aceita conexão`) e só então desiste; erro de migration ou de senha para na hora. Cada consulta espera no máximo 10 s por uma conexão do banco; passado isso a tela mostra o erro amigável de servidor (500), nunca fica pendurada.
 
 ### Site (Vercel)
 
