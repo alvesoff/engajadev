@@ -176,7 +176,7 @@ describe('páginas e servidor', () => {
       await acordou;
       await rota.continue();
     });
-    await page.goto(`${amb.site}/entrar`);
+    await page.goto(`${amb.site}/cadastro`);
     await visivel(page.locator('.entrada__topo'));
     await visivel(page.locator('.form-entrada .esqueleto').first());
     const aviso = page.locator('.aviso-servidor');
