@@ -24,5 +24,10 @@ command -v pg_restore >/dev/null 2>&1 || { echo "Não achei o pg_restore. Instal
 
 pg_ambiente_do_url "$DATABASE_URL"
 unset DATABASE_URL
-pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error "$arquivo"
+if [ -z "${PGDATABASE:-}" ]; then
+  echo "O DATABASE_URL não diz o nome do banco de destino (a parte depois da última barra)." >&2
+  exit 1
+fi
+# O --dbname leva só o nome do banco: sem ele o pg_restore não conecta. O resto do endereço vai pelas variáveis PG*.
+pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error --dbname "$PGDATABASE" "$arquivo"
 echo "Backup restaurado. Reinicie a API na Render (Manual Deploy > Restart) e confira /api/saude."

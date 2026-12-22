@@ -5,6 +5,7 @@
  */
 import { erro, paraId } from './erros.js';
 import { transacao, travarPessoas } from './db.js';
+import { auditar } from './auditoria.js';
 
 const DIA = 86_400_000;
 export const TIPOS_PREMIO = ['brinde', 'destaque'];
@@ -118,15 +119,35 @@ export async function resgatesDe(ctx, usuarioId) {
   return linhas.map((r) => resgatePublico(r));
 }
 
-/** Lista para o admin (com e-mail, para combinar a entrega). */
-export async function listarResgates(ctx, { status } = {}) {
-  const where = status ? 'WHERE r.status = @status' : '';
-  const linhas = await ctx.db.all(`${SELECT_RESGATE} ${where} ORDER BY r.status = 'pendente' DESC, r.id DESC LIMIT 200`, status ? { status } : {});
-  return linhas.map((r) => resgatePublico(r, { comEmail: true }));
+/**
+ * Lista para o admin (com e-mail, para combinar a entrega). Pendentes primeiro, depois do mais novo para o mais antigo.
+ * `proximo` é o "antes" da página seguinte. Só existe com `status`: sem ele a ordem mistura situações e o id não serve
+ * de marcador. `pendentes` é o total que falta atender, para o aviso no menu.
+ */
+export async function listarResgates(ctx, { status, antes, limite } = {}) {
+  if (antes && !status) throw erro(400, 'Para ver mais resgates, escolha a situação: pendente, entregue ou cancelado.', { campo: 'status' });
+  const max = Math.min(Math.max(Math.trunc(Number(limite)) || 200, 1), 200);
+  const where = [];
+  const params = { max: max + 1 };
+  if (status) {
+    where.push('r.status = @status');
+    params.status = status;
+  }
+  if (antes) {
+    where.push('r.id < @antes');
+    params.antes = paraId(antes);
+  }
+  const linhas = await ctx.db.all(
+    `${SELECT_RESGATE} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY r.status = 'pendente' DESC, r.id DESC LIMIT @max`,
+    params,
+  );
+  const { n } = await ctx.db.get("SELECT COUNT(*) AS n FROM resgates WHERE status = 'pendente'");
+  const resgates = linhas.slice(0, max).map((r) => resgatePublico(r, { comEmail: true }));
+  return { resgates, proximo: status && linhas.length > max ? resgates.at(-1).id : null, pendentes: n };
 }
 
 /** Admin marca como entregue ou cancela. Só sai de "pendente"; cancelar devolve os pontos e o estoque uma vez só. */
-export async function mudarStatus(contexto, id, novo) {
+export async function mudarStatus(contexto, id, novo, admin) {
   if (!['entregue', 'cancelado'].includes(novo)) throw erro(400, 'Status inválido. Use "entregue" ou "cancelado".');
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
@@ -138,6 +159,7 @@ export async function mudarStatus(contexto, id, novo) {
     if (novo === 'cancelado') {
       await db.run('UPDATE premios SET estoque = estoque + 1 WHERE id = ? AND estoque IS NOT NULL', [r.premio_id]);
     }
+    await auditar(ctx, admin, `resgate_${novo}`, { alvoId: r.id });
     return buscarResgate(ctx, r.id, { comEmail: true });
   });
 }

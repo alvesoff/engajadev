@@ -125,32 +125,16 @@ As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trech
 
 ## 8. Backup
 
-No plano pago a Render permite voltar a um ponto dos últimos dias (`engajadev-banco` > **Recovery**; o painel mostra quantos). Tenha também uma cópia fora da Render.
+No plano pago a Render permite voltar a um ponto dos últimos dias (`engajadev-banco` > **Recovery**). Tenha também uma cópia fora da Render. Os comandos estão em [Backup e restauração](operacao.md#backup-e-restauração).
 
-- [ ] Instale o cliente do Postgres (`pg_dump` e `pg_restore`), em versão igual ou mais nova que a do banco.
-- [ ] Libere o seu IP em `engajadev-banco` > **Networking** > **Access Control** e copie o **External Database URL**.
-- [ ] Gere a cópia:
+- [ ] Instale o cliente do Postgres, na mesma versão principal do banco.
+- [ ] [Faça um backup](operacao.md#fazer-um-backup) e anote a linha `No banco:`.
+- [ ] [Guarde o arquivo](operacao.md#onde-guardar) fora deste computador, em pasta de acesso restrito. Ele tem e-mails e dados das contas.
+- [ ] [Restaure](operacao.md#restaurar-um-backup) num banco **novo e vazio**, nunca no de produção.
+- [ ] Defina quem faz a cópia, em que dia e onde guarda. O recomendado é todo dia.
+- [ ] Tire o seu IP da lista de acesso do banco.
 
-  ```sh
-  cd backend
-  DATABASE_URL='<External Database URL>?sslmode=require' npm run backup
-  ```
-
-  No PowerShell, defina a variável antes e apague depois:
-
-  ```powershell
-  cd backend
-  $env:DATABASE_URL = '<External Database URL>?sslmode=require'
-  npm run backup
-  Remove-Item Env:DATABASE_URL
-  ```
-
-- [ ] Guarde o arquivo `backend/backups/engajadev-AAAAMMDD-HHMMSS.dump` em lugar seguro, fora deste computador. Ele tem e-mails e dados das contas.
-- [ ] Teste a restauração num banco **novo e vazio**, nunca no de produção: [Restaurar um backup](operacao.md#restaurar-um-backup). Backup que nunca foi restaurado não é garantia.
-- [ ] Defina quem faz a cópia, em que dia e onde guarda. O recomendado é todo dia; o projeto não agenda isso sozinho.
-- [ ] Tire o seu IP da lista de acesso.
-
-**Confira:** o comando termina com `Backup pronto:` e o banco de teste restaurado tem as tabelas e as contas.
+**Confira:** a restauração termina com `Backup restaurado.` e os mesmos números da linha `No banco:`.
 
 ## 9. Testes de produção
 

@@ -146,32 +146,16 @@ Os pedidos chegam à API pela Vercel, que manda o IP verdadeiro (`TRUST_PROXY=2`
 
 ## Backup do banco
 
-O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (`basic-256mb` ou maior) a Render guarda cópias automáticas e permite voltar a um ponto no tempo (painel > `engajadev-banco` > **Recovery**; confira no painel por quantos dias). Mesmo assim, guarde uma cópia sua, fora da Render:
+O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (`basic-256mb` ou maior) a Render guarda cópias e permite voltar a um ponto no tempo (painel > `engajadev-banco` > **Recovery**). Mesmo assim, guarde uma cópia sua, fora da Render.
 
-1. **Liberar o seu IP por pouco tempo.** O banco não aceita conexão de fora (`ipAllowList: []`). No painel: `engajadev-banco` > **Networking > Access Control**, adicione o seu IP e copie o **External Database URL** (em **Connections**). Depois do backup, tire o seu IP da lista.
-2. **Gerar o backup** (precisa do `pg_dump` e do `pg_restore`, pacote `postgresql-client`, de versão igual ou mais nova que a do banco; a versão do banco aparece no painel da Render, em `engajadev-banco` > **Info**):
+O passo a passo (gerar, onde guardar, restaurar e conferir) está em [Backup e restauração](operacao.md#backup-e-restauração). Em resumo, na pasta `backend/`:
 
-   ```sh
-   DATABASE_URL='<External Database URL>' scripts/backup-banco.sh
-   ```
+```sh
+DATABASE_URL='<External Database URL>?sslmode=require' node scripts/backup.js
+DATABASE_URL='<URL do banco de destino>' node scripts/restaurar.js backups/engajadev-AAAAMMDD-HHMMSS.dump --confirmar
+```
 
-   Em qualquer sistema (inclusive Windows), com Node 22 e o `pg_dump` instalado, dá para usar o equivalente em Node, que lê o `DATABASE_URL` da variável e também não mostra o endereço:
-
-   ```sh
-   cd backend
-   DATABASE_URL='<External Database URL>' node scripts/backup.js     # ou: npm run backup
-   ```
-
-   Sem o `pg_dump` no computador, o `backup.js` não faz nada e mostra o caminho pela Render: painel > `engajadev-banco` > **Recovery** > **Export** > criar a exportação e baixar o arquivo quando ficar pronto (opção dos planos pagos; os nomes dos botões podem mudar, confira no painel). No banco grátis só vale instalar o `postgresql-client`.
-
-   Sai `backups/engajadev-AAAAMMDD-HHMMSS.dump` (a pasta `backups/` fica fora do git). O script confere se o arquivo abre, não mostra o endereço do banco e passa a senha ao `pg_dump` por variável de ambiente (`PGPASSWORD`), nunca na linha de comando; o arquivo nasce só com permissão do dono. Rode todo dia (cron, agendador de tarefas) e guarde as cópias em outro lugar. O arquivo tem e-mails e dados das contas: trate como segredo.
-3. **Restaurar** (sempre teste primeiro num banco novo e vazio; crie um na Render ou use um Postgres local):
-
-   ```sh
-   CONFIRMO_APAGAR=sim DATABASE_URL='<URL do banco de destino>' scripts/restaurar-banco.sh backups/engajadev-AAAAMMDD-HHMMSS.dump
-   ```
-
-   Substitui no destino as tabelas que estão no backup (tabelas que o backup não tem ficam como estão), tudo numa transação: se der erro, o destino fica como estava. Para voltar o banco de produção, depois de restaurar reinicie a API (Manual Deploy > Restart) e confira `/api/saude`. As migrations já vêm no backup; a API só aplica as que faltarem.
+Para agendar num servidor Linux sem Node, há os equivalentes em bash, que rodam na raiz do repositório: `scripts/backup-banco.sh` e `CONFIRMO_APAGAR=sim scripts/restaurar-banco.sh <arquivo>`, também com o endereço em `DATABASE_URL`. Os arquivos são do mesmo formato.
 
 ## Antes de publicar: testar num Postgres de verdade
 
