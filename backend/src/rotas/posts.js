@@ -6,6 +6,7 @@ import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
+import { escolherDestaque } from '../destaque.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -89,6 +90,16 @@ export function rotasPosts(ctx) {
       }
     }
     res.json({ posts, proximo: posts.length ? posts.at(-1).id : null, destaques });
+  });
+
+  /**
+   * Post Destaque da tela principal: um post só, com o motivo ("premio" ou "semana") e até quando vale.
+   * O critério está em src/destaque.js. Sem destaque: { destaque: null }.
+   */
+  r.get('/destaque', async (req, res) => {
+    const escolhido = await escolherDestaque(ctx);
+    const p = escolhido && (await ctx.db.get(`${SELECT_POST} WHERE p.id = @id AND p.removido_em IS NULL`, { id: escolhido.id, eu: req.usuario?.id ?? 0 }));
+    res.json({ destaque: p ? { ...postPublico(p), motivo: escolhido.motivo, destaqueAte: escolhido.ate } : null });
   });
 
   /** Confere título e descrição (ao publicar e ao editar). */
