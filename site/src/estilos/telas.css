@@ -96,7 +96,7 @@
 .form-entrada__par { display: flex; flex-direction: column; gap: var(--e-6); } /* no celular, um campo embaixo do outro */
 /* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe.
    Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
-.placar-mini { position: relative; --esqueleto-1: var(--vidro); --esqueleto-2: var(--vidro-forte); }
+.placar-mini { --esqueleto-1: var(--vidro); --esqueleto-2: var(--vidro-forte); }
 .placar-mini, .placar-mini .rotulo { color: var(--branco); }
 .placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
@@ -113,11 +113,12 @@
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
 .placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
 .placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
-/* lugar livre: anel tracejado; a frase fica sobre o pé dos degraus, onde eles somem no fundo */
+/* lugar livre: anel tracejado. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
 .placar-mini__lugar--livre .placar-mini__avatar { border-style: dashed; }
 .placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; }
-.placar-mini__lugar--livre :is(.nome-pessoa, .placar-mini__pts) { color: var(--chao-texto); }
-.placar-mini__aviso { position: absolute; inset: auto 0 0; }
+.placar-mini__lugar--livre .nome-pessoa { color: var(--chao-texto); }
+.placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso)); }
+.placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); }
 .placar-mini__aviso .btn { display: flex; margin: auto; color: var(--branco); }
 @media (--bp-entrada) {
   /* formulário no meio; a chamada de um lado e o pódio (ou os adesivos e os passos do cadastro) do outro; o pulso grande
@@ -202,11 +203,11 @@
 .linha-post--aberto :is(.linha-post__onde, .linha-post__falta) { color: var(--azul-700); }
 .linha-post__meu { color: var(--texto-3); }
 /* Post Destaque no alto da fila: o nome em azul com o raio e a contagem à direita, e a mesma linha de post embaixo */
-.destaque { border-bottom: var(--linha-forte) solid var(--borda); }
-.destaque__nome { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-0) var(--e-1); padding: var(--e-4) var(--e-5) var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
-.destaque__conta { margin-left: auto; font-weight: var(--p-legenda); color: var(--texto-3); }
-.destaque .linha-post { padding-top: var(--e-3); }
-.destaque__vazio { padding: 0 var(--e-5) var(--e-4); }
+.post-destaque { border-bottom: var(--linha-forte) solid var(--borda); }
+.post-destaque__nome { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-0) var(--e-1); padding: var(--e-4) var(--e-5) var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
+.post-destaque__conta { margin-left: auto; font-weight: var(--p-legenda); color: var(--texto-3); }
+.post-destaque .linha-post { padding-top: var(--e-3); }
+.post-destaque__vazio { padding: 0 var(--e-5) var(--e-4); }
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
 .bolinha--meia, .bolinha--feita { border-color: var(--azul-700); }
 .bolinha--meia { background: linear-gradient(90deg, var(--azul-700) 50%, transparent 50%); }

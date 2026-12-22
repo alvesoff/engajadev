@@ -21,8 +21,9 @@ export function PlacarMini() {
     : placarDaSemana(EU.semana)
         .filter((l) => !l.p.eu || EU.usuario)
         .map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l));
+  const aviso = carregando || erro || !linhas.length;
   return (
-    <section ref={ref} className={`placar-mini ${visto ? 'visto' : ''}`.trim()} aria-label="Placar da semana" aria-busy={carregando}>
+    <section ref={ref} className={`placar-mini ${aviso ? 'placar-mini--aviso' : ''} ${visto ? 'visto' : ''}`.trim()} aria-label="Placar da semana" aria-busy={carregando}>
       <h2 className="rotulo">
         Placar da semana <span className="placar-mini__zera">zera toda segunda</span>
       </h2>
@@ -39,9 +40,12 @@ export function PlacarMini() {
               <span className={`pessoa__nome nome-pessoa ${carregando ? 'esqueleto esqueleto--curta' : ''}`.trim()} title={l?.p.nome}>
                 {l ? l.p.nome : carregando || erro ? '\u00a0' : 'livre'}
               </span>
-              <span className="placar-mini__pts" title={l && `${formatar(l.pts)} pts`} aria-hidden={!l || undefined}>
-                {l ? <NumeroSobe valor={l.pts} visto={visto} /> : '–'}
-              </span>
+              {/* lugar livre ao lado de quem pontuou guarda a linha dos pontos, vazia, para os degraus ficarem na altura certa */}
+              {!aviso && (
+                <span className="placar-mini__pts" title={l && `${formatar(l.pts)} pts`} aria-hidden={!l || undefined}>
+                  {l ? <NumeroSobe valor={l.pts} visto={visto} /> : '\u00a0'}
+                </span>
+              )}
               <span className="placar-mini__degrau" aria-hidden="true" />
             </li>
           );
@@ -57,7 +61,7 @@ export function PlacarMini() {
             </Botao>
           </>
         )}
-        {!carregando && !erro && !linhas.length && (
+        {aviso && !carregando && !erro && (
           <>
             Ainda ninguém pontuou nesta semana. <br />
             Quem pontuar agora fica em 1º.

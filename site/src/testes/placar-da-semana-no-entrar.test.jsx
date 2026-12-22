@@ -78,7 +78,7 @@ describe('Entrar · placar da semana no modo exemplo', () => {
     confereBloco();
     expect(livres()).toBe(3);
     expect(bloco().textContent).toMatch(NINGUEM);
-    expect(bloco().querySelector('.placar-mini__lista').textContent).toBe('1ºlivre–2ºlivre–3ºlivre–');
+    expect(bloco().querySelector('.placar-mini__lista').textContent).toBe('1ºlivre2ºlivre3ºlivre');
   });
 
   it('carregando e erro: o mesmo bloco, sem dizer que ninguém pontuou nem que há lugar livre', async () => {
