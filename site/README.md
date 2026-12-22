@@ -40,6 +40,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `teclado` | fluxos principais só com o teclado |
 | `fluxos-entrar` | cadastro, entrar e sair, Esqueci a senha, termos e vários aparelhos |
 | `fluxos-feed-e-pontos` | feed, posts, perfil, curtir, comentar, placar, carteira e prêmios |
+| `fluxos-comentarios` | comentários do post em páginas (página, painel e gaveta), falha da página seguinte e salto de tela |
 | `fluxos-conta-e-servidor` | Minha conta, mudar e-mail, páginas de erro e API fora do ar |
 
 - O limite por arquivo serve para encerrar um arquivo preso, não para medir velocidade: cada ação já falha sozinha em 15 s. No runner, um arquivo que passe de 90 s deve ser dividido, em vez de o limite subir.
@@ -71,7 +72,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/confirmar-email#token=…` | Confirmação do e-mail novo: abre pelo link enviado ao e-mail novo e confirma na hora | — |
 | `/termos` e `/privacidade` | Termos de uso e Política de privacidade (telas públicas; texto provisório, a versão final ainda será revisada) | — |
 
-Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).
+Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`). A primeira página de comentários de um post tem os dela: `?comentarios=carregando` e `?comentarios=erro` (ex.: `/p/build-monorepo?comentarios=erro`).
 
 ## Design System
 

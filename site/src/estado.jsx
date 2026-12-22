@@ -161,6 +161,8 @@ export function ProvedorEstado({ children }) {
       servidor.aoCarregarPosts = null;
     };
   }, []);
+  // Modo api: cada página de comentários traz o total do post.
+  const acertarComentarios = useCallback((id, comentarios) => setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios } })), []);
   // Posts da conta (todos os dias).
   const [postsConta, setPostsConta] = useState(EU.posts);
   const [avisos, setAvisos] = useState([]);
@@ -324,8 +326,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

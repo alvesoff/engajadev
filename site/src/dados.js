@@ -357,6 +357,47 @@ comTetos(EU.limites);
 // Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
 // em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
 // ?placar=lider (vistoria): no Placar você lidera, com 40 pts à frente do 2º, para ver o card "Sua posição" de quem lidera.
+// Os primeiros comentários de cada post (os mais antigos): completam a lista até o total que o post mostra, para as páginas
+// de "Ver mais comentários" terem o que trazer. Chegaram de 3 em 3 minutos logo depois do post.
+if (!SEM_EXEMPLO) {
+  const TEXTOS = [
+    'Mandei o link no canal do time. Já tem gente testando.',
+    'Tem o código em algum repositório? Queria ver o exemplo inteiro.',
+    'Li no ônibus e já anotei duas coisas para tentar amanhã.',
+    'Aqui deu certo na segunda tentativa. Na primeira esqueci uma variável de ambiente.',
+    'Gostei que você contou o que deu errado também.',
+    'Isso vale para projeto pequeno ou só compensa com time grande?',
+    'Passei uma tarde inteira nesse problema na semana passada.',
+    'Qual versão do Node você está usando?',
+    'Faz uma continuação com o antes e o depois!',
+    'Discordo de um ponto só: aqui o caminho mais simples deu menos trabalho.',
+    'Salvei para a próxima reunião de arquitetura.',
+    'Comecei a usar hoje cedo e já senti diferença.',
+    'Dá para fazer o mesmo no Windows ou precisa do WSL?',
+    'Explicação direta, sem enrolar. Valeu!',
+    'Fiz parecido no estágio e aprendi bastante.',
+    'Quanto tempo levou para o time se acostumar?',
+    'Faltou o link da documentação. Consegue colocar?',
+  ];
+  const quandoFoi = (min) => {
+    if (min < 60) return `há ${min} min`;
+    if (min < 1440) return `há ${Math.floor(min / 60)} h`;
+    const d = new Date(AGORA.getTime() - min * 60000);
+    const dias = Math.round((new Date(AGORA).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+    const [semana, data] = diaCurto(dias).split(', ');
+    return dias < 7 ? `${dias === 1 ? 'ontem' : semana}, ${d.toTimeString().slice(0, 5)}` : data;
+  };
+  POSTS.forEach((p, i) => {
+    const lista = (COMENTARIOS[p.id] ||= []);
+    const quem = Object.keys(PESSOAS).filter((u) => u !== p.autor);
+    const idade = idadeMin(p.quando, p.hora);
+    for (let falta = p.comentarios - lista.length; falta > 0; falta--) {
+      lista.push({ autor: quem[(falta + i) % quem.length], quando: quandoFoi(idade - falta * 3), texto: TEXTOS[(falta + i * 5) % TEXTOS.length] });
+    }
+    lista.forEach((c, n) => Object.assign(c, { id: `${p.id}-${n + 1}` }));
+  });
+}
+
 export const EXEMPLO_LIDER = !SEM_EXEMPLO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('placar') === 'lider';
 export const TEXTOS_LONGOS = !SEM_EXEMPLO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('longos');
 export const ERRO_LONGO = SEM_EXEMPLO ? '' :

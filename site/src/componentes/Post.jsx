@@ -1,10 +1,11 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio } from './ui.jsx';
-import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro } from './ui.jsx';
+import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
+import { useComentarios } from '../comentarios.js';
 import { API, servidor } from '../fonte.js';
 
 // O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
@@ -131,7 +132,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       `comentar:${post.id}`,
       (resposta) => {
         const pts = comentar(post.id, final, resposta);
-        onEnviado(final, pts);
+        onEnviado(final, pts, resposta?.comentario?.id);
         setTexto('');
       },
       API ? servidor.comentar(post.id, final) : undefined,
@@ -304,35 +305,72 @@ function Engajar({ post, children }) {
   );
 }
 
+// Lugar dos comentários enquanto a primeira página chega: os mesmos balões, sem texto.
+function EsqueletoComentarios({ quantos }) {
+  return (
+    <div role="status">
+      <span className="sr-only">Carregando os comentários…</span>
+      <ul className="lista-div comentarios" aria-hidden="true">
+        {Array.from({ length: quantos }, (_, i) => (
+          <li key={i} className="comentario">
+            <span className="esqueleto avatar" />
+            <div className="pilha cresce">
+              <div className="esqueleto esqueleto--linha esqueleto--curta" />
+              <div className="esqueleto esqueleto--linha" />
+              <div className="esqueleto esqueleto--linha" />
+              <div className="esqueleto esqueleto--titulo" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// "Ver mais comentários": o texto e a largura não mudam enquanto carrega nem se falhar; a falha é dita logo embaixo.
+function VerMais({ post, fase, falha, onVerMais }) {
+  const idErro = `erro-mais-coment-${post.id}`;
+  const falhou = fase === 'erro';
+  return (
+    <div className="pilha">
+      <div>
+        <Botao tipo="secundario" icone={falhou ? 'recarregar' : 'comentario'} carregando={fase === 'carregando'} aria-describedby={falhou ? idErro : undefined} onClick={onVerMais}>
+          Ver mais comentários
+        </Botao>
+      </div>
+      {falhou && (
+        <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
+          <Icone nome="alerta" classe="ic--p" />
+          <span>{falha?.status ? falha.message : 'Não deu para carregar mais comentários: a conexão falhou. Tente de novo.'}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 // modo 'pagina' (formulário em caixa acima da lista), 'painel' (formulário no card Engajar, acima da lista) ou 'gaveta' (lista e
 // barra fixa no pé da gaveta).
 // Cada comentário mostra o selo de pontos só quando se sabe que ele pontuou (o seu, recém-publicado): o backend não diz
 // quais comentários antigos renderam ponto.
-const daLista = (id) => (COMENTARIOS[id] || []).map((c) => ({ ...c, p: c.autor === 'eu' ? { ...EU, eu: true } : pessoa(c.autor) }));
 export function Comentarios({ post, modo = 'pagina', vazio = false }) {
-  const { totais } = useEstado();
   const campo = useRef(null);
-  const [lista, setLista] = useState(() => (vazio ? [] : daLista(post.id)));
-  // modo api: os comentários chegam com o post (servidor.carregarPost guarda em COMENTARIOS)
-  useEffect(() => {
-    if (!API || vazio) return undefined;
-    let vivo = true;
-    servidor.carregarPost(post.id).then(
-      () => vivo && setLista((l) => [...l.filter((c) => c.novo), ...daLista(post.id)]),
-      () => {},
-    );
-    return () => {
-      vivo = false;
-    };
-  }, [post.id, vazio]);
-  const total = vazio ? lista.length : totais[post.id]?.comentarios ?? lista.length;
-  const enviado = (texto, pts) => setLista((l) => [{ p: { ...EU, eu: true }, quando: 'agora', texto, pts, novo: true }, ...l]);
+  const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar } = useComentarios(post, vazio);
+  const itens = useRef(null);
+  // Quem pediu a página pelo botão continua a leitura no primeiro comentário que chegou (o botão pode ter sumido). Se a pessoa
+  // foi para outro lugar enquanto esperava (o campo de comentário), o foco fica onde está.
+  const verMais = (e) => {
+    const botao = e.currentTarget;
+    carregarMais((primeiro) => {
+      if (document.activeElement !== botao) return;
+      requestAnimationFrame(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
+    });
+  };
   const responder = (c) => {
     const el = campo.current;
     if (!el) return;
     el.focus();
   };
-  const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={enviado} />;
+  const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={publicar} />;
   const conversa = (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
@@ -344,12 +382,13 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
         )}
       </div>
       {modo === 'pagina' && form}
-      {lista.length === 0 ? (
+      {lista.length === 0 && (fase === 'pronto' || (fase === 'carregando' && !total)) && (
         <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto={`Seja a primeira pessoa: um comentário com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres vale +${REGRAS.pontos.comentar} pts para você.`} />
-      ) : (
-        <ul className="lista-div comentarios">
-          {lista.map((c, i) => (
-            <li key={i} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
+      )}
+      {lista.length > 0 && (
+        <ul className="lista-div comentarios" ref={itens}>
+          {lista.map((c) => (
+            <li key={c.id} data-id={c.id} tabIndex={-1} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
               <Avatar pessoa={c.p} />
               <div className="pilha pilha--p cresce">
                 <div className="linha entre comentario__cabeca">
@@ -372,6 +411,16 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
           ))}
         </ul>
       )}
+      {primeira && fase === 'carregando' && total > lista.length && <EsqueletoComentarios quantos={esperados} />}
+      {primeira && fase === 'erro' && (
+        <Erro
+          titulo="Não deu para carregar os comentários"
+          texto={falha?.status ? falha.message : 'A conexão falhou. O post continua aqui; tente de novo.'}
+          onTentar={() => carregarMais()}
+          nivel={3}
+        />
+      )}
+      {temMais && <VerMais post={post} fase={fase} falha={falha} onVerMais={verMais} />}
       {modo === 'gaveta' && form}
     </section>
   );

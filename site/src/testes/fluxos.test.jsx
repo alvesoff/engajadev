@@ -745,7 +745,7 @@ describe('Gaveta leve (decisão 6)', () => {
 
   it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
     abrir('/p/build-monorepo');
-    expect(await screen.findByText('Os 3 mais recentes', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText('Os 5 mais recentes', {}, ESPERA)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Comentários · 12' })).toBeTruthy();
     expect(screen.queryByText(/de 10 hoje/i)).toBeNull();
     expect(screen.queryByText(/rende \+3 pts/i)).toBeNull();
