@@ -103,6 +103,8 @@ function abrirPg(url) {
   const pool = new pg.Pool({
     connectionString: url,
     max: Number(process.env.DATABASE_POOL_MAX) || 10,
+    // Sem isso, banco fora do ar deixa o pedido esperando para sempre em vez de dar o erro amigável (500).
+    connectionTimeoutMillis: 10_000,
     types: { getTypeParser: (oid, formato) => PARSERS[oid] ?? pg.types.getTypeParser(oid, formato) },
   });
   pool.on('error', (e) => console.error(`[banco] conexão perdida: ${e.message}`));
@@ -154,4 +156,23 @@ export function transacao(db, fn) {
 export async function travarPessoas(tx, ...ids) {
   const unicos = [...new Set(ids.filter((id) => id != null).map(Number))].sort((a, b) => a - b);
   for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR UPDATE', [id]);
+}
+
+const TRANSITORIOS = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ECONNRESET', '57P03', '08006', '08001']);
+const ehTransitorio = (e) => TRANSITORIOS.has(e?.code) || /timeout exceeded when trying to connect|Connection terminated|the database system is (starting up|not yet accepting)/i.test(e?.message ?? '');
+
+/**
+ * Abre o banco esperando ele ficar pronto: no primeiro deploy (e quando o banco reinicia) a API pode subir antes do
+ * Postgres aceitar conexão. Tenta de novo só para falha de conexão; erro de migration ou de senha sobe na hora.
+ */
+export async function abrirBancoComEspera(opcoes, { tentativas = 12, esperaMs = 5000, abrir = abrirBanco, avisar = console.warn, dormir = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      return await abrir(opcoes);
+    } catch (e) {
+      if (i >= tentativas || !ehTransitorio(e)) throw e;
+      avisar(`[banco] ainda não aceita conexão (${e.code || e.message}); nova tentativa ${i}/${tentativas - 1} em ${esperaMs / 1000} s`);
+      await dormir(esperaMs);
+    }
+  }
 }
