@@ -7,7 +7,7 @@
 .alinha-fim-texto { text-align: right; align-items: flex-end; }
 .linha-ranking__pts { white-space: nowrap; } /* "296 pts" numa linha só */
 .centro { text-align: center; }
-.pilha.centro > :is(.anel, .btn--texto), .legenda.centro { align-self: center; }
+.pilha.centro > :is(.anel, .btn--texto), .legenda.centro { align-self: center; margin-inline: 0; }
 .inteiro { white-space: nowrap; } /* "e-mail" não parte no hífen */
 .num { font-variant-numeric: tabular-nums; }
 .separador { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
@@ -27,6 +27,12 @@
 .cabecalho-pagina__acoes { display: flex; gap: var(--e-3); flex-wrap: wrap; }
 .acoes-form { display: flex; gap: var(--e-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
 .modelo-passos__formulario .acoes-form > :only-child { margin-left: auto; } /* só a ação principal (primeiro passo): fica à direita */
+/* computador: em formulário mais alto que a janela (cadastro, passos 2 e 3, e Postar, Conferir), Voltar e a ação principal ficam no pé da janela até o lugar delas aparecer */
+@media (--bp-desktop) {
+  :is(.form-entrada, .modelo-passos__formulario) .acoes-form { position: sticky; z-index: 1; bottom: 0; padding-block: var(--e-4); background: var(--superficie); }
+  html:has(:is(.form-entrada, .modelo-passos__formulario) .acoes-form) { scroll-padding-bottom: var(--barra-aplicar); } /* o campo focado rola para cima delas */
+}
+@media (--bp-janela-baixa) { :is(.form-entrada, .modelo-passos__formulario) .acoes-form { position: static; } } /* janela baixa: não come a tela */
 
 /* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
    Tela toda (sem largura máxima) e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.

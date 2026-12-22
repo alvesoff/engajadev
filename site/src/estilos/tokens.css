@@ -167,7 +167,7 @@
   /* ---------- Layout ---------- */
   --largura: none; /* sem caixa de largura máxima: o conteúdo ocupa a tela toda, com as margens laterais */
   --largura-texto: 44ch;
-  --largura-leitura: 65ch;  /* texto corrido (apoio, legenda, comentário): linha de até uns 65 caracteres */
+  --largura-leitura: 51ch;  /* texto corrido (apoio, legenda, comentário): linha de até uns 65 caracteres (1ch é a largura do zero, mais largo que a letra média: 65ch davam mais de 80) */
   --largura-gaveta: 784px;
   --largura-gaveta-leve: 640px; /* gaveta do post sobre o feed: uma coluna (conteúdo, ações, comentários); pontos só na página inteira */
   --altura-folha: 92vh;     /* gaveta do celular que sobe de baixo (folha) */

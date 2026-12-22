@@ -70,12 +70,18 @@ export function MarcaGigante({ compacta = false }) {
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
 // 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
-export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
-  // carregando: a largura de antes fica presa, para o botão não encolher nem empurrar o que está ao lado ("Publicar" e "Publicando")
+// carregando: a largura de antes fica presa, para o botão não encolher nem empurrar o que está ao lado ("Publicar" e "Publicando");
+// o respiro sai junto com ela (e só com ela), para o texto novo caber. Todo botão com aria-busy usa isto: o Botao ou, com miolo próprio, o hook.
+export function useLarguraPresa(carregando) {
   const ref = useRef(null);
   const largura = useRef(0);
   if (!carregando) largura.current = 0;
-  else if (!largura.current && !bloco) largura.current = ref.current?.offsetWidth || 0;
+  else if (!largura.current) largura.current = ref.current?.offsetWidth || 0;
+  return [ref, largura.current ? { width: largura.current, paddingInline: 0 } : undefined];
+}
+
+export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
+  const [ref, presa] = useLarguraPresa(carregando && !bloco);
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
     <>
@@ -92,7 +98,7 @@ export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, 
     );
   }
   return (
-    <button ref={ref} type="button" className={cls} aria-busy={carregando || undefined} style={largura.current ? { ...style, width: largura.current } : style} {...resto}>
+    <button ref={ref} type="button" className={cls} aria-busy={carregando || undefined} style={{ ...style, ...presa }} {...resto}>
       {miolo}
     </button>
   );

@@ -35,7 +35,7 @@
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
-.numero, .anel__numero, .linha-ranking { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
+.numero, .anel__numero, .linha-ranking, .acao-pts, .linha-saldo { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
 .apoio, .legenda, .comentario p { max-width: var(--largura-leitura); }
 .ok { color: var(--sucesso); }
 
@@ -80,7 +80,6 @@
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-5); border-radius: var(--r-acao); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); margin-inline-start: calc(var(--e-1) * -1); } /* o respiro fica para fora: a letra alinha com o título e os campos */
-.btn[aria-busy] { padding-inline: 0; } /* carregando: a largura fica presa (Botao em ui.jsx) e o texto novo usa o respiro */
 .btn--bloco { width: 100%; }
 .btn > .ic:last-child:not(:first-child) { transition: transform var(--rapido) var(--curva); }
 @media (hover: hover) { .btn:hover > .ic:last-child:not(:first-child) { transform: translateX(var(--e-0)); } } /* a seta do botão anda 2 px: resposta discreta, sem pulo */
