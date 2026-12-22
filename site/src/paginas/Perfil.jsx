@@ -3,15 +3,16 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
-import { POSTS, COMENTARIOS, EXTRATO, REGRAS, PONTOS_PRIMEIRO_POST, pessoa, formatar, comPts, conquistasDe } from '../dados.js';
+import { POSTS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, comPts, conquistasDe } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 
 function ItemPost({ post }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
-  const t = totais[post.id];
+  const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
   return (
-    <li className="card item-post">
+    <li className="item-post">
       <div className="pilha pilha--p cresce">
         <div className="linha linha--p">
           <Plataforma id={post.plataforma} />
@@ -32,17 +33,18 @@ function ItemPost({ post }) {
   );
 }
 
-const ICONE_ACAO = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
+const ICONE_ACAO = { curtida: 'coracao', comentario: 'comentario', post: 'link', recebido: 'coracao' };
 // Atividade da pessoa, tirada dos mesmos dados das outras telas: o extrato (Ana), os posts e os comentários de cada um.
 // "Entrou no pódio" só para quem está do 1º ao 3º (Engajador, ou Criador para quem postou).
 function atividadeDe(p, semPosts) {
   const itens = [];
   if (p.eu) {
     EXTRATO[0].itens.filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
-      .forEach((i) => itens.push({ icone: ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
+      .forEach((i) => itens.push({ icone: i.icone || ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
   } else {
     const post = semPosts ? null : POSTS.find((x) => x.autor === p.usuario);
-    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: REGRAS.pontos.postar });
+    // publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend): sem selo de pontos
+    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: REGRAS.pontos.publicarPost });
     const comentou = POSTS.find((x) => (COMENTARIOS[x.id] || []).some((c) => c.autor === p.usuario));
     if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: REGRAS.pontos.comentar });
   }
@@ -53,12 +55,21 @@ function atividadeDe(p, semPosts) {
 
 export default function Perfil() {
   const { usuario } = useParams();
+  // modo api: o perfil (e os posts da pessoa) vêm do servidor; enquanto carrega, a pessoa pode ainda não estar em PESSOAS
+  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPerfil(usuario), usuario);
   const p = pessoa(usuario);
   const { avisar } = useEstado();
-  const { fase, tentar } = useEstadoTela();
   const [aba, setAba] = useState('posts');
   const [seguindo, setSeguindo] = useState(false);
 
+  if (!p && API && fase === 'carregando') {
+    return (
+      <PaginaConteudo>
+        <h1 className="sr-only">Perfil</h1>
+        <Carregando texto="Carregando o perfil" blocos={2} />
+      </PaginaConteudo>
+    );
+  }
   if (!p) {
     return (
       <PaginaConteudo >
@@ -101,10 +112,14 @@ export default function Perfil() {
                 <span className="pilha pilha--junta cresce">
                   <span className="pessoa__nome">Engajador</span>
                 </span>
-                <span className="pilha pilha--junta alinha-fim-texto">
-                  <span className="subtitulo">{engajador.lugar}º</span>
-                  <span className="mono texto-2">{comPts(engajador.pts)}</span>
-                </span>
+                {engajador ? (
+                  <span className="pilha pilha--junta alinha-fim-texto">
+                    <span className="subtitulo">{engajador.lugar}º</span>
+                    <span className="pts texto-2">{comPts(engajador.pts)}</span>
+                  </span>
+                ) : (
+                  <span className="legenda alinha-fim-texto">Engaje para entrar</span>
+                )}
               </li>
               <li>
                 <span className="icone-quadro icone-quadro--ciano">
@@ -116,7 +131,7 @@ export default function Perfil() {
                 {criador ? (
                   <span className="pilha pilha--junta alinha-fim-texto">
                     <span className="subtitulo">{criador.lugar}º</span>
-                    <span className="mono texto-2">{comPts(criador.pts)}</span>
+                    <span className="pts texto-2">{comPts(criador.pts)}</span>
                   </span>
                 ) : (
                   <span className="legenda alinha-fim-texto">Poste para entrar</span>
@@ -139,9 +154,7 @@ export default function Perfil() {
                 <h1 className="titulo nome-pessoa" id="nome-perfil" title={p.nome}>
                   {p.nome}
                 </h1>
-                <p className="legenda">
-                  @{p.usuario} · {p.cidade} · Membro desde {p.desde}
-                </p>
+                <p className="legenda">{[`@${p.usuario}`, p.cidade, p.desde && `Membro desde ${p.desde}`].filter(Boolean).join(' · ')}</p>
               </div>
               <div className="linha linha--p">
                 <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} tamanho={eu ? undefined : 'g'} />
@@ -150,14 +163,15 @@ export default function Perfil() {
                     Editar perfil
                   </Botao>
                 ) : (
-                  <Botao tipo="primario" icone={seguindo ? 'check' : 'mais'} aria-pressed={seguindo} onClick={() => setSeguindo((s) => !s)}>
+                  // seguir não existe no backend: no modo api o botão não aparece
+                  !API && <Botao tipo="primario" icone={seguindo ? 'check' : 'mais'} aria-pressed={seguindo} onClick={() => setSeguindo((s) => !s)}>
                     {seguindo ? 'Seguindo' : 'Seguir'}
                   </Botao>
                 )}
               </div>
             </div>
             <div className="perfil__bio-numeros">
-              <p className="apoio">{p.bio}</p>
+              {p.bio && <p className="apoio">{p.bio}</p>}
               <dl className="numeros">
                 <div>
                   <dt className="rotulo rotulo--neutro">Posts</dt>
@@ -167,14 +181,19 @@ export default function Perfil() {
                   <dt className="rotulo rotulo--neutro">Pontos</dt>
                   <dd className="numero">{formatar(pontos)}</dd>
                 </div>
-                <div>
-                  <dt className="rotulo rotulo--neutro">Top geral</dt>
-                  <dd className="numero">{p.topGeral}º</dd>
-                </div>
-                <div>
-                  <dt className="rotulo rotulo--neutro">Conquistas</dt>
-                  <dd className="numero">{nFeitas} de 9</dd>
-                </div>
+                {p.topGeral && (
+                  <div>
+                    <dt className="rotulo rotulo--neutro">Top geral</dt>
+                    <dd className="numero">{p.topGeral}º</dd>
+                  </div>
+                )}
+                {/* conquistas não existem no backend: no modo api o número e a aba não aparecem */}
+                {!API && (
+                  <div>
+                    <dt className="rotulo rotulo--neutro">Conquistas</dt>
+                    <dd className="numero">{nFeitas} de 9</dd>
+                  </div>
+                )}
               </dl>
             </div>
           </div>
@@ -188,9 +207,9 @@ export default function Perfil() {
               ativa={aba}
               onChange={setAba}
               abas={[
-                { valor: 'posts', nome: 'Posts', icone: 'grade' },
-                { valor: 'conquistas', nome: 'Conquistas', icone: 'medalha' },
-                { valor: 'atividade', nome: 'Atividade', icone: 'atividade' },
+                { valor: 'posts', nome: 'Posts' },
+                ...(API ? [] : [{ valor: 'conquistas', nome: 'Conquistas' }]),
+                { valor: 'atividade', nome: 'Atividade' },
               ]}
             />
             {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
@@ -203,7 +222,7 @@ export default function Perfil() {
             {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
               (posts.length ? (
-                <ul className="pilha">
+                <ul className="card lista-div lista-posts-perfil">
                   {posts.map((x) => (
                     <ItemPost key={x.id} post={x} />
                   ))}
@@ -212,7 +231,7 @@ export default function Perfil() {
                 <Vazio
                   icone="link"
                   titulo={eu ? 'Você ainda não postou' : `${p.nome.split(' ')[0]} ainda não postou`}
-                  texto={eu ? `Seu 1º post vale +${PONTOS_PRIMEIRO_POST} pts: +${REGRAS.pontos.postar} do post e +${REGRAS.pontos.primeiroPost} de bônus.` : 'Quando postar, os posts aparecem aqui.'}
+                  texto={eu ? `Cada comentário que seu post receber vale +${comPts(REGRAS.pontos.comentarioRecebido)} e cada curtida, +${comPts(REGRAS.pontos.curtidaRecebida)}.` : 'Quando postar, os posts aparecem aqui.'}
                   acao={eu && <Botao tipo="primario" icone="link" para="/postar">Postar link</Botao>}
                 />
               ))}
@@ -234,7 +253,7 @@ export default function Perfil() {
                 {atividade.map((i) => (
                   <li key={i.texto}>
                     <Icone nome={i.icone} /> <span className="cresce">{i.texto}</span>{' '}
-                    {i.conquista ? <span className="selo selo--info">Conquista</span> : <span className="selo selo--pts">+{i.pts}</span>}
+                    {i.conquista ? <span className="selo selo--info">Conquista</span> : i.pts > 0 && <span className="selo selo--pts">+{i.pts}</span>}
                   </li>
                 ))}
               </ul>

@@ -11,9 +11,9 @@ export default function Notificacoes() {
   // contagem e "Marcar todas" só com a lista na tela: no vazio, no erro e no carregando não há o que marcar
   const comLista = fase === 'pronto';
   return (
-    <PaginaConteudo titulo="Notificações"
+    <PaginaConteudo titulo="Notificações" idTitulo="titulo-notificacoes"
         apoio={comLista ? (naoLidas ? `${plural(naoLidas, 'não lida', 'não lidas')}.` : 'Tudo lido por aqui.') : undefined}
-        acoes={comLista && <MarcarTodas />} voltar={<Voltar />} estreita>
+        acoes={comLista && <MarcarTodas focar="titulo-notificacoes" />} voltar={<Voltar />} estreita>
 <section className="card notificacoes-pagina" aria-label="Lista de notificações">
         <ListaNotificacoes fase={fase} onTentar={tentar} nivel={2} />
       </section>

@@ -1,8 +1,8 @@
 // Modelos de página: TODA tela usa um destes quatro arranjos (medidas na /padrao, seção "Modelos de página").
-// a) PaginaEntrada  · Login e Cadastro: painel azul com a marca + cartão do formulário.
+// a) PaginaEntrada  · Login e Cadastro: formulário centrado na página branca + vitrine azul da marca (1080+).
 // b) PaginaLista    · Feed, Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
 // c) PaginaPassos   · Postar link: Voltar + título; formulário (barra de passos no topo) + prévia ao lado.
-// d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, página não encontrada:
+// d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, Termos, Privacidade, página não encontrada:
 //                     "Voltar" (quando há para onde voltar) + um objeto só.
 // Grade fixa: largura máxima 1312 px; margens 16 / 32 / 64 px (celular / a partir de 768 / a partir de 1280);
 // 24 px entre blocos no celular e 32 px a partir de 768; coluna lateral de 360 px a partir de 1080;
@@ -34,7 +34,7 @@ export function Voltar({ para, classe = '', children = 'Voltar' }) {
 }
 
 // Principal + lateral (360 px). Sem lateral, o principal ocupa a largura toda.
-// A coluna lateral fica SEMPRE à direita (decisão da Gabriela, inclusive Prêmios e Perfil); no celular vem sempre depois.
+// A coluna lateral fica SEMPRE à direita (inclusive Prêmios e Perfil); no celular vem sempre depois.
 function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   const principal = (
     <div className="modelo__principal" aria-live={aoVivo ? 'polite' : undefined}>
@@ -52,9 +52,9 @@ function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   );
 }
 
-function Cabeca({ rotulo, titulo, apoio, acoes }) {
+function Cabeca({ rotulo, titulo, apoio, acoes, idTitulo }) {
   if (!titulo) return null;
-  return <CabecalhoPagina rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />;
+  return <CabecalhoPagina rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />;
 }
 
 // b) Lista com coluna lateral. "topo" = faixa que fica antes do contêiner (a faixa azul do Feed traz o próprio título).
@@ -106,11 +106,11 @@ export function BarraPassos({ passos, atual, rotulo = 'Passos', compacta = false
 
 // c) Formulário em passos: "Voltar" (a única saída do fluxo) + título; embaixo, o bloco do formulário
 // (com a barra de passos no topo) e a prévia lado a lado, metade cada. Sem "passos" (tela de concluído), o bloco fica sem barra.
-export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, children }) {
+export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, idTitulo, children }) {
   return (
     <div className="conteiner pagina modelo modelo--passos">
       {voltar}
-      <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} />
+      <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} idTitulo={idTitulo} />
       {antes}
       <div className="modelo-passos__grade">
         <section className="card modelo-passos__formulario" aria-label={rotuloFormulario}>
@@ -124,12 +124,12 @@ export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloForm
 }
 
 // d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Notificações, página não encontrada).
-export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, children }) {
+export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
   return (
     <>
       <div className={`conteiner pagina modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''}`.trim()}>
         {voltar}
-        <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
+        <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />
         {antes}
         <Grade lateral={lateral} rotuloLateral={rotuloLateral}>
           {children}

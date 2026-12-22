@@ -1,10 +1,11 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio, Progresso } from './ui.jsx';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
+import { API, servidor } from '../fonte.js';
 
 // Linha do post na lista do feed (Layout 1 · Lista densa): avatar, "Autor  Rede · há 2 h", título (até 2 linhas),
 // resumo de uma linha e as ações quietas à direita (no celular, embaixo do título). Sem selo de pontos.
@@ -100,21 +101,25 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
   const primeiro = pessoa(post.autor).nome.split(' ')[0];
+  // Como no backend: qualquer comentário é publicado; só os de REGRAS.limites.comentarioMinCaracteres+ caracteres pontuam.
   const enviar = (e) => {
     e.preventDefault();
     if (envio.enviando) return;
-    if (texto.trim().length < 10) {
-      setErro('Escreva pelo menos 10 caracteres: um comentário útil vale mais.');
+    const final = texto.trim();
+    if (!final) {
+      setErro('Escreva um comentário.');
       return;
     }
     setErro('');
-    const final = texto.trim();
-    envio.enviar(`comentar:${post.id}`, () => {
-      if (comentar(post.id)) {
-        onEnviado(final);
+    envio.enviar(
+      `comentar:${post.id}`,
+      (resposta) => {
+        const pts = comentar(post.id, final, resposta);
+        onEnviado(final, pts);
         setTexto('');
-      }
-    });
+      },
+      API ? servidor.comentar(post.id, final) : undefined,
+    );
   };
   const idErro = `erro-coment-${post.id}`;
   const problema = erro || envio.falhou;
@@ -122,7 +127,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
     ref: campo,
     value: texto,
     onChange: (e) => setTexto(e.target.value),
-    maxLength: 280,
+    maxLength: REGRAS.texto.comentarioMax,
     autoFocus: focar,
     readOnly: envio.enviando,
     'aria-invalid': erro ? true : undefined,
@@ -137,7 +142,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   ) : envio.falhou ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
-      <span>Não deu para enviar: a conexão falhou. Seu comentário continua aqui; é só tentar de novo.</span>
+      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'Não deu para enviar: a conexão falhou. Seu comentário continua aqui; é só tentar de novo.'}</span>
     </p>
   ) : (
     envio.enviando &&
@@ -158,7 +163,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
           <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
             Comentar no post de {primeiro}
           </label>
-          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder="Seu comentário" {...comum} />
+          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
           <button className="btn btn--primario comentar-barra__enviar" {...botao}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
@@ -170,6 +175,15 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
             )}
             <span className="oculto-celular">{rotuloBotao}</span>
             <span className="sr-only so-celular">{rotuloBotao}</span>
+            {/* o mesmo +3 da página inteira ("+3 pts por comentário"), no botão que dá os pontos */}
+            {!envio.enviando && !envio.falhou && (
+              <>
+                <span className="comentar-barra__pts" aria-hidden="true">
+                  +{REGRAS.pontos.comentar}
+                </span>
+                <span className="sr-only">, vale {comPts(REGRAS.pontos.comentar)}</span>
+              </>
+            )}
           </button>
         </div>
         {mensagem}
@@ -188,7 +202,7 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       {mensagem}
       <div className="comentar-caixa__pe">
         <span className="rotulo rotulo--neutro">
-          +{REGRAS.pontos.comentar} pts por comentário
+          +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
         </span>
         <button className="btn btn--primario" {...botao}>
           {envio.enviando ? <span className="giro" aria-hidden="true" /> : <Icone nome={iconeBotao} />}
@@ -200,12 +214,27 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
 }
 
 // modo 'pagina' (formulário em caixa acima da lista) ou 'gaveta' (lista e barra fixa no pé da gaveta).
+// Cada comentário mostra o selo de pontos só quando se sabe que ele pontuou (o seu, recém-publicado): o backend não diz
+// quais comentários antigos renderam ponto.
+const daLista = (id) => (COMENTARIOS[id] || []).map((c) => ({ ...c, p: c.autor === 'eu' ? { ...EU, eu: true } : pessoa(c.autor) }));
 export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
   const { totais } = useEstado();
   const campo = useRef(null);
-  const [lista, setLista] = useState(() => (vazio ? [] : (COMENTARIOS[post.id] || []).map((c) => ({ ...c, p: pessoa(c.autor) }))));
+  const [lista, setLista] = useState(() => (vazio ? [] : daLista(post.id)));
+  // modo api: os comentários chegam com o post (servidor.carregarPost guarda em COMENTARIOS)
+  useEffect(() => {
+    if (!API || vazio) return undefined;
+    let vivo = true;
+    servidor.carregarPost(post.id).then(
+      () => vivo && setLista((l) => [...l.filter((c) => c.novo), ...daLista(post.id)]),
+      () => {},
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [post.id, vazio]);
   const total = vazio ? lista.length : totais[post.id]?.comentarios ?? lista.length;
-  const enviado = (texto) => setLista((l) => [{ p: { ...EU, eu: true }, quando: 'agora', texto }, ...l]);
+  const enviado = (texto, pts) => setLista((l) => [{ p: { ...EU, eu: true }, quando: 'agora', texto, pts, novo: true }, ...l]);
   const responder = (c) => {
     const el = campo.current;
     if (!el) return;
@@ -224,11 +253,11 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
       </div>
       {modo === 'pagina' && form}
       {lista.length === 0 ? (
-        <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto={`Seja a primeira pessoa: um comentário útil vale +${REGRAS.pontos.comentar} pts para você.`} />
+        <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto={`Seja a primeira pessoa: um comentário com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres vale +${REGRAS.pontos.comentar} pts para você.`} />
       ) : (
         <ul className="lista-div comentarios">
           {lista.map((c, i) => (
-            <li key={i} className="comentario">
+            <li key={i} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
               <Avatar pessoa={c.p} />
               <div className="pilha pilha--p cresce">
                 <div className="linha entre comentario__cabeca">
@@ -238,7 +267,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
                     </span>
                     <span className="pessoa__meta">· {c.quando}</span>
                   </span>
-                  <span className="selo selo--pts">+{REGRAS.pontos.comentar} pts</span>
+                  {c.pts > 0 && <span className="selo selo--pts">+{comPts(c.pts)}</span>}
                 </div>
                 <p>{c.texto}</p>
                 {!c.p.eu && (
@@ -259,7 +288,7 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
 // Cabeça do post: autor, título, resumo, link original e a linha de ações (contorno).
 // A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
-// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou" (decisão da Gabriela).
+// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou".
 export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira, semComentarios = false }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
@@ -275,9 +304,12 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
           comAutor ? (
             <>
               <span className="pessoa__meta-linha">@{autor.usuario} · {post.quando}</span>
-              <span className="pessoa__meta-linha">
-                {plural(autor.posts, 'post', 'posts')} · {autor.topGeral}º no Top geral
-              </span>
+              {/* no modo api o backend não manda posts e Top geral de quem postou junto do post: a linha some */}
+              {autor.topGeral && (
+                <span className="pessoa__meta-linha">
+                  {plural(autor.posts, 'post', 'posts')} · {autor.topGeral}º no Top geral
+                </span>
+              )}
             </>
           ) : (
             `@${autor.usuario} · ${post.quando}`
@@ -319,7 +351,7 @@ export function PontosPost({ post, semComentarios = false }) {
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
   const pc = t.comentarios * REGRAS.pontos.comentar;
   const pcur = t.curtidas * REGRAS.pontos.curtir;
-  const total = t.curtidas + pc;
+  const total = pcur + pc;
   const idTitulo = useId();
   return (
     <section className="card pontos-post" aria-labelledby={idTitulo}>
@@ -327,49 +359,75 @@ export function PontosPost({ post, semComentarios = false }) {
         Pontos deste post
       </h2>
       <div className="pontos-post__topo">
-        <p className="numero numero--g">
-          {formatar(total)}
-          <span className="pontos-post__unidade">
-            pts<span className="oculto-ate-desktop"> gerados</span>
-          </span>
-        </p>
+        {/* anel duplo (v3): por fora, a parte dos comentários; por dentro, a das curtidas; no miolo, o total */}
+        <div className="anel-duplo">
+          <Anel tamanho="g" valor={pc} max={total || 1} rotulo="Pontos de comentários" />
+          <Anel valor={pcur} max={total || 1} rotulo="Pontos de curtidas">
+            <span className="anel__numero">{formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
+          </Anel>
+        </div>
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
             <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
-            <dd className="mono">{comPts(pc)} · ×3</dd>
+            <dd className="pts">{comPts(pc)} · ×{REGRAS.pontos.comentar}</dd>
           </div>
           <div>
             <dt>{plural(t.curtidas, 'curtida', 'curtidas')}</dt>
-            <dd className="mono">{comPts(t.curtidas)} · ×1</dd>
+            <dd className="pts">{comPts(pcur)} · ×{REGRAS.pontos.curtir}</dd>
           </div>
         </dl>
       </div>
       <div className="pilha oculto-ate-desktop">
         <div className="pilha pilha--p">
           <div className="linha entre">
-            <span className="pessoa__nome">Comentários</span>
-            <span className="mono">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
+            <span className="pessoa__nome pontos-post__chave">Comentários</span>
+            <span className="pts">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
           </div>
-          <Progresso valor={pc} max={total} rotulo="Pontos de comentários" variante="escuro" />
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
-            <span className="pessoa__nome">Curtidas</span>
-            <span className="mono">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
+            <span className="pessoa__nome pontos-post__chave pontos-post__chave--curtidas">Curtidas</span>
+            <span className="pts">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
           </div>
-          <Progresso valor={t.curtidas} max={total} rotulo="Pontos de curtidas" variante="suave" />
         </div>
       </div>
       <div className="alerta alerta--ok pontos-post__dica">
         <Icone nome="raio" />
         <span>
-          Comentar vale {REGRAS.pontos.comentar / REGRAS.pontos.curtir}× mais que curtir.
+          {REGRAS.pontos.curtir > 0 && REGRAS.pontos.comentar > REGRAS.pontos.curtir
+            ? `Comentar vale ${formatar(REGRAS.pontos.comentar / REGRAS.pontos.curtir)}× mais que curtir.`
+            : `Comentar vale ${comPts(REGRAS.pontos.comentar)} e curtir, ${comPts(REGRAS.pontos.curtir)}.`}
         </span>
       </div>
     </section>
   );
 }
 
+// Uma linha dos limites de hoje (Carteira e detalhe do post): "Pontos curtindo e comentando 10/30" com a barra.
+// max 0 = sem teto (o backend aceita 0 como "sem limite"): sem barra.
+// v3: o limite é um anel pequeno com o que já entrou no miolo, ao lado do nome e da regra
+export function LinhaLimite({ icone, rotulo, valor, max, children }) {
+  return (
+    <div className="linha-limite">
+      {max > 0 && (
+        <Anel tamanho="p" valor={valor} max={max} rotulo={rotulo}>
+          <span className="anel__numero">{formatar(valor)}</span>
+        </Anel>
+      )}
+      <div className="pilha pilha--p cresce">
+        <div className="linha entre">
+          <span className="linha linha--p pessoa__nome">
+            <Icone nome={icone} /> {rotulo}
+          </span>
+          <span className="pts">{max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
+        </div>
+        {children && <span className="legenda">{children}</span>}
+      </div>
+    </div>
+  );
+}
+
+// Pontos de hoje por papel, com o teto diário do backend (REGRAS.limites.pontosDiariosEngajador e ...Criador).
 export function LimitesHoje() {
   const { limites } = useEstado();
   return (
@@ -377,29 +435,9 @@ export function LimitesHoje() {
       <h2 className="rotulo" id="limites-hoje">
         Limites de hoje
       </h2>
-      {/* mesmo nome, mesma ordem e mesmo formato da Carteira (curtidas, depois comentários; "1/20") */}
-      <div className="pilha pilha--p">
-        <div className="linha entre">
-          <span className="linha linha--p pessoa__nome">
-            <Icone nome="coracao" /> Curtidas hoje
-          </span>
-          <span className="mono">
-            {limites.curtidas}/{limites.curtidasMax}
-          </span>
-        </div>
-        <Progresso valor={limites.curtidas} max={limites.curtidasMax} rotulo="Curtidas hoje" />
-      </div>
-      <div className="pilha pilha--p">
-        <div className="linha entre">
-          <span className="linha linha--p pessoa__nome">
-            <Icone nome="comentario" /> Comentários hoje
-          </span>
-          <span className="mono">
-            {limites.comentarios}/{limites.comentariosMax}
-          </span>
-        </div>
-        <Progresso valor={limites.comentarios} max={limites.comentariosMax} rotulo="Comentários hoje" />
-      </div>
+      {/* mesmos nomes, mesma ordem e mesmo formato da Carteira ("10/30") */}
+      <LinhaLimite icone="raio" rotulo="Pontos curtindo e comentando" valor={limites.engajador} max={limites.engajadorMax} />
+      <LinhaLimite icone="coracao" rotulo="Pontos dos seus posts" valor={limites.criador} max={limites.criadorMax} />
       <p className="legenda linha linha--p">
         <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
       </p>
@@ -409,12 +447,15 @@ export function LimitesHoje() {
 
 // Detalhe vazio (?estado=vazio, "Ninguém comentou ainda"): o balão e os pontos do post contam só os comentários
 // feitos ali, para nenhum número contradizer o vazio.
-function totaisVisiveis(t, post, semComentarios) {
+function totaisVisiveis(dados, post, semComentarios) {
+  const t = dados || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
   return semComentarios ? { ...t, comentarios: Math.max(0, t.comentarios - (post.comentarios || 0)) } : t;
 }
 
 // Link colado no Postar e no Cadastro: devolve a rede reconhecida (só post público das 4 redes) ou null.
+// Modo api: as redes do backend (qualquer link http/https; o que não é rede conhecida vira "outra").
 export function reconhecerLink(texto) {
+  if (API) return servidor.redeDoLink(texto);
   const t = (texto || '').trim().toLowerCase();
   if (!/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}\/\S+/.test(t)) return null;
   const host = t.replace(/^https?:\/\//, '').replace(/^www\./, '');

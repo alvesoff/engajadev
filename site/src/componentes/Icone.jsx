@@ -6,6 +6,7 @@ const CAMINHOS = {
   premio: 'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-1.5-3-5-3.5-5-1.2C7 7 9 7 12 7zm0 0c1.5-3 5-3.5 5-1.2C17 7 15 7 12 7z',
   carteira: 'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm0 0 2-3h11v3M17 14h.01',
   mais: 'M12 5v14M5 12h14',
+  menos: 'M5 12h14',
   sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   coracao: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   comentario: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
@@ -33,7 +34,7 @@ const CAMINHOS = {
   busca: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   caneca: 'M5 8h11v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2M14 3v2',
   camiseta: 'M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z',
-  adesivo: 'M5 4h10l4 4v12H5zM15 4v4h4',
+  adesivo: 'M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM20 14h-4a2 2 0 0 0-2 2v4M9 9.5h.01M15 9.5h.01', // adesivo com a ponta descolando (não um documento)
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
   livro: 'M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h8',
   moletom: 'M7 3h10l4 5-3 2v11H6V10L3 8zM9 3a3 3 0 0 0 6 0M10 14h4',
@@ -42,7 +43,6 @@ const CAMINHOS = {
   historico: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2',
   grade: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   atividade: 'M3 12h4l3-8 4 16 3-8h4',
-  medalha: 'M8 3h8l-2 6h-4zM12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
   lua: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
 };
 

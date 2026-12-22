@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Moldura from './componentes/Moldura.jsx';
 import { pessoa, post } from './dados.js';
 import { DA_ROTA } from './rotas-telas.js';
 // Login e telas logadas no arquivo de entrada: separar cada uma pesava mais na carga do celular (um pedido a mais na
 // cadeia antes do título) do que economizava. Ficam em arquivo próprio só as telas raras ou pesadas: Cadastro
-// (só no primeiro acesso), /padrao, Admin e Página não encontrada.
+// (só no primeiro acesso), /padrao, Admin, Termos e Privacidade, Como pontuar e Página não encontrada.
 import Entrar from './paginas/Entrar.jsx';
 import Feed from './paginas/Feed.jsx';
 import PostPagina from './paginas/PostPagina.jsx';
@@ -20,11 +20,15 @@ const TELAS = {
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
+  Legal: () => import('./paginas/Legal.jsx'),
+  ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
+const Legal = lazy(TELAS.Legal);
+const ComoPontuar = lazy(TELAS.ComoPontuar);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
@@ -38,7 +42,10 @@ const TITULOS = {
   '/notificacoes': 'Notificações',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
+  '/como-pontuar': 'Como pontuar',
   '/padrao': 'Padrão visual',
+  '/termos': 'Termos de uso',
+  '/privacidade': 'Política de privacidade',
 };
 
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
@@ -52,14 +59,28 @@ function tituloDaTela(pathname) {
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
-// Ao trocar de tela: volta ao topo e atualiza o título da aba (a gaveta do feed não conta como troca).
+// Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
+// tela não lê a troca do título num SPA). A gaveta do feed não conta como troca, nem ao abrir nem ao fechar; a carga da página
+// não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
 function AoNavegar() {
   const { pathname } = useLocation();
+  const anterior = useRef(null);
+  const [anuncio, setAnuncio] = useState('');
   useEffect(() => {
-    if (!pathname.startsWith('/feed/p/')) window.scrollTo(0, 0);
-    document.title = `${tituloDaTela(pathname)} · EngajaDev`;
+    const titulo = tituloDaTela(pathname);
+    document.title = `${titulo} · EngajaDev`;
+    const de = anterior.current;
+    anterior.current = pathname;
+    const gaveta = (p) => p?.startsWith('/feed/p/');
+    if (gaveta(pathname)) return;
+    window.scrollTo(0, 0);
+    if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
   }, [pathname]);
-  return null;
+  return (
+    <p className="sr-only" role="status">
+      {anuncio}
+    </p>
+  );
 }
 
 // Teclado na tela: no iOS a página não encolhe quando ele abre, então --teclado guarda a altura que ele cobre
@@ -95,6 +116,8 @@ export default function App() {
         <Route path="/" element={<Navigate to="/entrar" replace />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/termos" element={<Legal />} />
+        <Route path="/privacidade" element={<Legal />} />
         <Route element={<Moldura />}>
           <Route path="/feed" element={<Feed />} />
           <Route path="/feed/p/:id" element={<Feed />} />
@@ -106,6 +129,7 @@ export default function App() {
         <Route path="/rankings" element={<Navigate to="/placar" replace />} />
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
+          <Route path="/como-pontuar" element={<ComoPontuar />} />
           <Route path="/padrao" element={<Padrao />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
           <Route path="*" element={<NaoEncontrada />} />

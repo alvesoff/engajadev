@@ -1,4 +1,4 @@
-// Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
+// Moldura das telas logadas: menu do topo (1080 a 1279) ou lateral (1280+), barra inferior (celular), rodapé e avisos.
 import { Suspense } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
@@ -6,8 +6,10 @@ import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
+import { API, servidor } from '../fonte.js';
 
-// Decisão 4 da Gabriela: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
+// Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
+// No desktop largo (1280+) o menu vira a coluna lateral e cada item mostra o ícone.
 const ITENS_MENU = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
   { para: '/placar', nome: 'Placar', icone: 'placar' },
@@ -49,8 +51,8 @@ export function Topo() {
             <span>
               {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
               <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
-              <span className={`mono ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
-              <span className={`mono ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
+              <span className={`pts ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
+              <span className={`pts ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
             </span>
           </Link>
           )}
@@ -95,7 +97,22 @@ export function Rodape() {
       <div className="conteiner">
         <span>Iniciativa independente · comunidade AceleraDev</span>
         <span className="linha linha--p">
-          <Link to="/entrar" className="btn btn--texto">
+          <Link to="/termos" className="btn btn--texto">
+            Termos
+          </Link>
+          <Link to="/privacidade" className="btn btn--texto">
+            Privacidade
+          </Link>
+          {/* modo api: encerra a sessão no servidor e volta ao login do zero */}
+          <Link
+            to="/entrar"
+            className="btn btn--texto"
+            onClick={(e) => {
+              if (!API) return;
+              e.preventDefault();
+              servidor.sair();
+            }}
+          >
             Sair
           </Link>
         </span>
