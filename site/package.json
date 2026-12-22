@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "VITE_FONTE=api vite",
     "build": "vite build",
+    "build:api": "VITE_FONTE=api vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "tokens": "node scripts/conferir-tokens.mjs",

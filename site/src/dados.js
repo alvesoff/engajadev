@@ -1,4 +1,5 @@
-// Dados de exemplo, todos fictícios e locais (o site não fala com backend).
+// Dados de exemplo, todos fictícios e locais. No modo api (VITE_FONTE=api), fonte-api.js troca o conteúdo destas
+// estruturas pelo que o backend devolve antes da primeira tela; as telas leem daqui do mesmo jeito.
 
 export const EU = {
   usuario: 'anasouza',
@@ -9,15 +10,16 @@ export const EU = {
   lugar: 3,
   semana: 312,
   criadorSemana: 214,
-  hoje: 20,
+  hoje: 15,
   cidade: 'Belo Horizonte, MG',
   desde: 'out. 2026',
   bio: 'Dev back-end. Escrevo sobre Node, filas e testes que não quebram a cada refatoração.',
   stack: ['Node.js', 'TypeScript', 'PostgreSQL'],
   posts: 9,
   // pontosTotais (saldo + o que já resgatou), topGeral e conquistas saem dos outros dados (fim do arquivo).
-  // Hoje, o mesmo do extrato: 1 curtida, 3 comentários e 1 post (= EU.hoje).
-  limites: { curtidas: 1, curtidasMax: 20, comentarios: 3, comentariosMax: 10, posts: 1, postsMax: 5 },
+  // Hoje, o mesmo do extrato: 10 pts engajando (1 curtida e 3 comentários), 5 pts recebidos no post dela e 1 post publicado.
+  // Os tetos (engajadorMax, criadorMax, postsMax) saem das regras, no fim do arquivo.
+  limites: { engajador: 10, criador: 5, posts: 1 },
 };
 
 export const PESSOAS = {
@@ -109,6 +111,7 @@ export const COMENTARIOS = {
 };
 
 export const RANKING = {
+  pontuaram: 1284, // quantas pessoas pontuaram na semana (o placar mostra só o topo); no modo api, o tamanho da lista
   semana: {
     engajador: ['biaramos', 'caiomendes', 'eu', 'dudaalves', 'theolima', 'rafanunes', 'liatorres', 'marcosvieira', 'julianaprado', 'pedrocosta'],
     criador: ['dudaalves', 'biaramos', 'rafanunes', 'caiomendes', 'liatorres', 'theolima', 'julianaprado', 'marcosvieira', 'pedrocosta', 'eu'],
@@ -139,7 +142,8 @@ export const RESGATES = [
 ];
 
 // "Agora" dos dados de exemplo: UM dia e hora só para o site todo (Carteira, Placar, notificações).
-// Domingo à tarde: o Placar da semana zera à meia-noite, na virada para segunda (REGRAS.reset).
+// Domingo à tarde: o Placar da semana zera à meia-noite, na virada para segunda (REGRAS.periodo).
+// No modo api, fonte-api.js acerta este relógio para a hora de agora.
 export const AGORA = new Date(2026, 11, 6, 14, 27, 52);
 const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -152,12 +156,11 @@ export const diaCurto = (n = 0) => {
 };
 // "domingo" (n dias atrás)
 export const diaDaSemana = (n = 0) => DIAS_LONGOS[diasAtras(n).getDay()];
-// Segundos até o próximo reset semanal (dia e hora de REGRAS.reset).
+// Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), no relógio de quem vê a tela.
 export function segundosAteReset() {
-  const alvo = DIAS_LONGOS.indexOf(REGRAS.reset.semanalDia);
-  const [h, m] = REGRAS.reset.semanalHora.split(':').map(Number);
+  const alvo = REGRAS.periodo.inicioSemanaDia;
   const fim = new Date(AGORA);
-  fim.setHours(h, m, 0, 0);
+  fim.setHours(REGRAS.periodo.inicioSemanaHora, 0, 0, 0);
   let dias = (alvo - AGORA.getDay() + 7) % 7;
   if (dias === 0 && fim <= AGORA) dias = 7;
   fim.setDate(fim.getDate() + dias);
@@ -165,19 +168,23 @@ export function segundosAteReset() {
 }
 // "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
 export function fraseReset() {
-  const { semanalDia, semanalHora, fuso } = REGRAS.reset;
+  const { dia, hora, fuso } = resetSemanal();
   const amanha = DIAS_LONGOS[(AGORA.getDay() + 1) % 7];
-  const quando = amanha === semanalDia && semanalHora === '00:00' ? 'zera à meia-noite' : `zera ${semanalDia} às ${semanalHora}`;
+  const quando = amanha === dia && hora === '00:00' ? 'zera à meia-noite' : `zera ${dia} às ${hora}`;
   return `Hoje, ${diaDaSemana()} · ${quando} (${fuso})`;
 }
 
 export const EXTRATO = [
-  // Hoje = EU.limites (1 curtida, 3 comentários, 1 post) e EU.hoje; horários antes do AGORA (14:27) e depois do post.
+  // Hoje = EU.limites (10 pts engajando, 5 recebidos) e EU.hoje; horários antes do AGORA (14:27).
+  // Publicar não rende ponto (REGRAS.pontos.publicarPost = 0): o post de hoje não entra no extrato; os pontos dele vêm
+  // das curtidas e comentários recebidos (os mesmos das notificações do sino).
   { dia: `Hoje · ${diaCurto(0)}`, itens: [
+    { tipo: 'recebido', icone: 'comentario', post: 'filas-sem-dor', texto: 'Bia Ramos comentou em “Filas no Node sem dor de cabeça”', meta: 'Comentário recebido · 14:22', pts: 2 },
+    { tipo: 'recebido', icone: 'comentario', post: 'filas-sem-dor', texto: 'Caio Mendes comentou em “Filas no Node sem dor de cabeça”', meta: 'Comentário recebido · 14:07', pts: 2 },
     { tipo: 'comentario', post: 'formularios-acessiveis', texto: 'Comentou em “Acessibilidade em formulários: o básico que falta”', meta: 'Post de Rafa Nunes · 13:50', pts: 3 },
     { tipo: 'curtida', post: 'atalhos-vscode', texto: 'Curtiu “7 atalhos do VS Code que uso todo dia”', meta: 'Post de Lia Torres · 13:41', pts: 1 },
+    { tipo: 'recebido', icone: 'coracao', post: 'filas-sem-dor', texto: 'Duda Alves curtiu “Filas no Node sem dor de cabeça”', meta: 'Curtida recebida · 11:27', pts: 1 },
     { tipo: 'comentario', post: 'testes-contrato-node', texto: 'Comentou em “Testes de contrato na prática com Node”', meta: 'Post de Caio Mendes · 11:05', pts: 3 },
-    { tipo: 'post', post: 'filas-sem-dor', texto: 'Publicou “Filas no Node sem dor de cabeça”', meta: 'Dev.to · 09:12', pts: 10 },
     { tipo: 'comentario', post: 'open-source-sem-medo', texto: 'Comentou em “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 08:48', pts: 3 },
   ] },
   { dia: `Ontem · ${diaCurto(1)}`, itens: [
@@ -237,38 +244,76 @@ export const NOTIFICACOES = [
   { id: 'n7', tipo: 'curtida', quem: 'theolima', texto: 'curtiu seu post “Como revisar PR sem travar o time”', quando: `${diaCurto(2).split(',')[0]}, 10:15`, grupo: 'Antes', lida: true, para: '/p/revisar-pr' },
 ];
 
-// Regras do jogo: fonte única dos valores de pontos, limites, cooldown, Top geral e prazos de reset.
-// O Admin de regras (provisório) edita uma cópia local destes valores; as telas leem daqui.
+// Regras do jogo: os MESMOS nomes e valores do backend (config/regras.json e GET /api/regras). Fonte única dos pontos,
+// limites, espera entre ações, Top geral, textos e reset; no modo api, fonte-api.js troca os valores pelos do servidor.
 export const REGRAS = {
-  pontos: { curtir: 1, comentar: 3, postar: 10, primeiroPost: 10 },
-  limites: { curtidas: 20, comentarios: 10, posts: 5 },
-  cooldown: { comentarioSeg: 30, postMin: 10 },
-  topGeral: { minimoPts: 500, minimoPosts: 3 },
-  post: { titulo: 80, descricao: 140 }, // tamanho máximo dos campos do post: o MESMO no Postar e no Cadastro
-  reset: { diario: '00:00', semanalDia: 'segunda', semanalHora: '00:00', fuso: 'Brasília' },
+  pontos: { curtir: 1, comentar: 3, curtidaRecebida: 1, comentarioRecebido: 2, publicarPost: 0 },
+  limites: {
+    pontosDiariosEngajador: 30, // teto de pontos por dia curtindo e comentando (0 = sem teto)
+    pontosDiariosCriador: 60, // teto de pontos por dia recebendo curtidas e comentários (0 = sem teto)
+    cooldownSegundos: 10, // espera entre duas curtidas ou comentários da mesma pessoa
+    comentarioMinCaracteres: 20, // comentário mais curto é publicado, mas não pontua
+    comentariosPontuadosPorPost: 1, // quantos comentários da mesma pessoa no mesmo post pontuam (0 = todos)
+    postsPorDia: 5,
+    cadastrosPorIpHora: 10,
+    denunciasPorDia: 10,
+  },
+  ranking: { limiarTopGeral: 10, tamanho: 50 },
+  periodo: { inicioSemanaDia: 1, inicioSemanaHora: 0, fusoHorarioMinutos: -180 }, // segunda 0h, horário de Brasília
+  texto: { tituloMax: 120, descricaoMax: 500, comentarioMax: 1000 },
 };
 
-// Decisão 5 da Gabriela: UMA tabela de regras de pontos. Todo texto de pontos do site (Cadastro, Postar, Feed,
-// Admin, Carteira) sai daqui; nada de número de ponto escrito à mão. Bônus só no 1º post da conta (não existe bônus diário).
-export const TABELA_REGRAS = [
-  { acao: 'curtir', icone: 'coracao', nome: 'Curtir um post', pts: REGRAS.pontos.curtir, limite: `até ${REGRAS.limites.curtidas} por dia` },
-  { acao: 'comentar', icone: 'comentario', nome: 'Comentar um post', pts: REGRAS.pontos.comentar, limite: `até ${REGRAS.limites.comentarios} por dia` },
-  { acao: 'postar', icone: 'link', nome: 'Postar um link', pts: REGRAS.pontos.postar, limite: `até ${REGRAS.limites.posts} por dia` },
-  { acao: 'bonus', icone: 'raio', nome: 'Bônus do 1º post', pts: REGRAS.pontos.primeiroPost, limite: 'só no 1º post da conta' },
-];
-// O 1º post da conta rende o post mais o bônus (10 + 10 = 20).
-export const PONTOS_PRIMEIRO_POST = REGRAS.pontos.postar + REGRAS.pontos.primeiroPost;
+// Reset da semana em texto: { dia: 'segunda', hora: '00:00', fuso: 'Brasília' }. O dia zera à meia-noite.
+export function resetSemanal() {
+  const { inicioSemanaDia, inicioSemanaHora, fusoHorarioMinutos: f } = REGRAS.periodo;
+  const fuso = f === -180 ? 'Brasília' : `UTC${f < 0 ? '−' : '+'}${Math.abs(f) / 60}`;
+  return { dia: DIAS_LONGOS[inicioSemanaDia], hora: `${String(inicioSemanaHora).padStart(2, '0')}:00`, fuso };
+}
 
-// Limites aceitos pelo Admin (validação).
+// UMA tabela de regras de pontos ("Como ganhar pontos" da Carteira e do Placar), lida na hora de mostrar (no modo api as
+// regras chegam do servidor depois que este arquivo carrega). Nada de número de ponto escrito à mão; sem bônus de post.
+export function tabelaRegras() {
+  const { pontos: p, limites: l } = REGRAS;
+  const porPost = l.comentariosPontuadosPorPost;
+  const linhas = [
+    { acao: 'curtir', icone: 'coracao', nome: 'Curtir um post', pts: p.curtir, limite: 'pontua uma vez por post' },
+    { acao: 'comentar', icone: 'comentario', nome: 'Comentar um post', pts: p.comentar, limite: `com ${l.comentarioMinCaracteres}+ caracteres${porPost ? ` · ${plural(porPost, 'comentário pontua', 'comentários pontuam')} por post` : ''}` },
+    { acao: 'curtidaRecebida', icone: 'coracao', nome: 'Receber uma curtida', pts: p.curtidaRecebida, limite: 'num post seu' },
+    { acao: 'comentarioRecebido', icone: 'comentario', nome: 'Receber um comentário', pts: p.comentarioRecebido, limite: 'num post seu' },
+  ];
+  if (p.publicarPost > 0) linhas.push({ acao: 'publicar', icone: 'link', nome: 'Postar um link', pts: p.publicarPost, limite: `até ${l.postsPorDia} por dia` });
+  return linhas;
+}
+// "Até 30 pts por dia engajando e 60 pts recebendo." (os tetos diários do backend; 0 = sem teto)
+export function fraseTetos() {
+  const { pontosDiariosEngajador: e, pontosDiariosCriador: c } = REGRAS.limites;
+  const parte = (n, onde) => (n ? `${comPts(n)} por dia ${onde}` : `sem teto ${onde}`);
+  return `Até ${parte(e, 'curtindo e comentando')} e ${parte(c, 'com o que seus posts recebem')}.`;
+}
+
+// Faixa aceita de cada regra: a mesma do backend (ESQUEMA em backend/src/regras.js).
 export const FAIXAS_REGRAS = {
-  pontos: { min: 0, max: 50 },
-  limites: { min: 1, max: 100 },
-  comentarioSeg: { min: 0, max: 600 },
-  postMin: { min: 0, max: 240 },
-  minimoPts: { min: 0, max: 100000 },
-  minimoPosts: { min: 0, max: 100 },
-  titulo: { min: 20, max: 200 },
-  descricao: { min: 40, max: 500 },
+  'pontos.curtir': [0, 1000],
+  'pontos.comentar': [0, 1000],
+  'pontos.curtidaRecebida': [0, 1000],
+  'pontos.comentarioRecebido': [0, 1000],
+  'pontos.publicarPost': [0, 1000],
+  'limites.pontosDiariosEngajador': [0, 100000],
+  'limites.pontosDiariosCriador': [0, 100000],
+  'limites.cooldownSegundos': [0, 3600],
+  'limites.comentarioMinCaracteres': [0, 1000],
+  'limites.comentariosPontuadosPorPost': [0, 100],
+  'limites.cadastrosPorIpHora': [0, 100000],
+  'limites.denunciasPorDia': [0, 1000],
+  'limites.postsPorDia': [0, 1000],
+  'ranking.limiarTopGeral': [0, 1000000],
+  'ranking.tamanho': [3, 500],
+  'periodo.inicioSemanaDia': [0, 6],
+  'periodo.inicioSemanaHora': [0, 23],
+  'periodo.fusoHorarioMinutos': [-720, 840],
+  'texto.tituloMax': [10, 300],
+  'texto.descricaoMax': [0, 5000],
+  'texto.comentarioMax': [20, 10000],
 };
 
 export const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
@@ -283,11 +328,10 @@ export const REDES_PERFIL = [
 ];
 // @usuario que já existem (o cadastro avisa "já em uso").
 export const USUARIOS_EM_USO = [...Object.keys(PESSOAS), 'admin', 'engajadev'];
-// Campos do post: um limite só, lido pelo Postar, pelo Cadastro (etapa 3) e pelo Admin.
-export const LIMITE_TITULO = REGRAS.post.titulo;
-export const LIMITE_DESCRICAO = REGRAS.post.descricao;
-// Os máximos do dia da Ana saem das regras (um número só).
-Object.assign(EU.limites, { curtidasMax: REGRAS.limites.curtidas, comentariosMax: REGRAS.limites.comentarios, postsMax: REGRAS.limites.posts });
+// Os tetos do dia saem das regras (um número só). No modo api, fonte-api.js chama de novo com as regras do servidor.
+export const comTetos = (limites) =>
+  Object.assign(limites, { engajadorMax: REGRAS.limites.pontosDiariosEngajador, criadorMax: REGRAS.limites.pontosDiariosCriador, postsMax: REGRAS.limites.postsPorDia });
+comTetos(EU.limites);
 
 // Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
 // em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
@@ -361,7 +405,8 @@ export function conquistasDe(p, semPosts = false) {
 
 // Top da semana (Feed e Login): as pessoas e você, em ordem de pontos.
 export function placarDaSemana(meus) {
-  const todos = [...Object.values(PESSOAS).map((p) => ({ p, pts: p.engajador.pts })), { p: { ...EU, eu: true, nome: 'Você' }, pts: meus }];
+  // modo api: só quem está no placar da semana (quem ainda não pontuou não tem lugar)
+  const todos = [...Object.values(PESSOAS).filter((p) => p.engajador).map((p) => ({ p, pts: p.engajador.pts })), { p: { ...EU, eu: true, nome: 'Você' }, pts: meus }];
   return todos.sort((a, b) => b.pts - a.pts);
 }
 

@@ -6,9 +6,10 @@ import path from 'node:path';
 const tokens = fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8');
 
 function valor(nome) {
-  const m = tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6})`));
+  const m = tokens.match(new RegExp(`--${nome}:\\s*(#[0-9a-fA-F]{6}|var\\(--[a-z0-9-]+\\))`));
   if (!m) throw new Error(`token --${nome} sem cor hexadecimal`);
-  return m[1];
+  // apelido (--borda-controle: var(--borda-campo)) segue até a cor
+  return m[1].startsWith('var(') ? valor(m[1].slice(6, -1)) : m[1];
 }
 
 function luminancia(hex) {
@@ -35,6 +36,46 @@ describe('Contraste dos tokens', () => {
   });
 });
 
+describe('Controles e barras visíveis (auditoria G5)', () => {
+  const componentes = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+  const regra = (seletor) => {
+    const i = componentes.indexOf(`${seletor} {`);
+    expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
+    return componentes.slice(i, componentes.indexOf('}', i));
+  };
+
+  it.each(['branco', 'azul-50'])('--borda-controle tem no mínimo 3:1 sobre --%s', (fundo) => {
+    expect(contraste(valor('borda-controle'), valor(fundo))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['.chip', '.btn--icone', '.acao-pts'])('%s usa --borda-controle no contorno', (seletor) => {
+    expect(regra(seletor)).toMatch(/border: var\(--linha\) solid var\(--borda-controle\)/);
+  });
+
+  it('o trilho da barra aparece no card branco (1,5:1 ou mais) e o preenchimento se destaca dele (3:1 ou mais)', () => {
+    expect(regra('.progresso')).toMatch(/background: var\(--trilho\)/);
+    expect(contraste(valor('trilho'), valor('branco'))).toBeGreaterThanOrEqual(1.5);
+    for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), valor('trilho'))).toBeGreaterThanOrEqual(3);
+    expect(regra('.progresso--suave .progresso__valor')).toMatch(/var\(--ciano-700\)/);
+  });
+});
+
+describe('Marca Batimento: cores com contraste nos dois fundos', () => {
+  it('"Dev" e a seta em ciano-700 têm 4,5:1 no branco e no fundo da página', () => {
+    expect(contraste(valor('ciano-700'), valor('branco'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(valor('ciano-700'), valor('azul-50'))).toBeGreaterThanOrEqual(4.5);
+  });
+  it('sobre o azul, "Dev" e a seta (ciano-300) têm 4,5:1 no azul-700 e 3:1 no ponto mais claro do degradê', () => {
+    expect(contraste(valor('ciano-300'), valor('azul-700'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(valor('ciano-300'), valor('azul-600'))).toBeGreaterThanOrEqual(3);
+  });
+  it('uma marca só: não sobrou a Marca A nem o Pulso V1', () => {
+    const pasta = path.resolve(__dirname, '../estilos');
+    const css = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
+    expect(css).not.toMatch(/marca-a|marca__quadro|marca__pulso|Pulso V1/);
+  });
+});
+
 describe('Escala de tokens', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const css = fs.readdirSync(pasta).filter((f) => f.endsWith('.css') && f !== 'tokens.css').map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
@@ -48,7 +89,7 @@ describe('Escala de tokens', () => {
   it('azul-suave foi fundido no azul-300 (um tom só)', () => {
     expect(tokens).not.toMatch(/--azul-suave/);
     expect(css).not.toMatch(/--azul-suave/);
-    expect(css).toMatch(/\.marca-a \.marca-a__dev \{ color: var\(--azul-300\);/);
+    expect(css).toMatch(/\.trilha__passo--atual \.trilha__numero \{ background: var\(--azul-300\);/);
   });
 
   it('sem --t-mini: a letra do logo da rede usa a sigla (12 px), não o rótulo de 14', () => {
@@ -72,7 +113,7 @@ describe('Palavra nunca quebra no meio', () => {
     return css.slice(i, css.indexOf('}', i));
   };
   it('a Marca não quebra e o tamanho acompanha a coluna azul', () => {
-    const r = regra(ler('componentes.css'), '.marca-gigante, .marca-a');
+    const r = regra(ler('componentes.css'), '.marca-gigante');
     expect(r).toMatch(/white-space:\s*nowrap/);
     expect(r).toMatch(/overflow-wrap:\s*normal/);
     expect(tokens).toMatch(/--t-marca:\s*clamp\([^)]*cqi[^)]*\)/);
@@ -118,13 +159,18 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(tokens).toMatch(/--p-rotulo: 600;/);
   });
 
-  it('mono fica nos números', () => {
+  it('número de pontos, saldo e valor é Barlow com algarismos de largura fixa; mono só em índice de lista', () => {
+    expect(regra('.pts')).toMatch(/font-variant-numeric: tabular-nums/);
+    expect(regra('.pts')).not.toMatch(/fonte-mono/);
     expect(regra('.mono')).toMatch(/font-family: var\(--fonte-mono\)/);
-    expect(todo).toMatch(/\.selo--pts \{[^}]*--fonte-mono/);
+    for (const sel of ['.selo--pts', '.acao-pts--espera', '.acao-pts--quieta']) {
+      expect(regra(sel)).not.toMatch(/fonte-mono/);
+      expect(regra(sel)).toMatch(/tabular-nums/);
+    }
   });
 });
 
-describe('Estado vazio e de erro como card normal (decisão da Gabriela)', () => {
+describe('Estado vazio e de erro como card normal', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const todo = fs.readdirSync(pasta).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
   const regra = (seletor) => {

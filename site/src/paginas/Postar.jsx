@@ -1,10 +1,11 @@
-// Postar link em 2 passos (decisão 7 da Gabriela): Colar e Conferir e publicar, com a prévia ao lado.
-import { useState } from 'react';
+// Postar link em 2 passos: Colar e Conferir e publicar, com a prévia ao lado.
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
-import { REGRAS, LIMITE_TITULO, LIMITE_DESCRICAO, plural } from '../dados.js';
+import { REGRAS, comPts } from '../dados.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
+import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 
@@ -12,9 +13,9 @@ const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
 
 export default function Postar() {
-  const { limites, postsConta, postar, avisar } = useEstado();
+  const { limites, postar, avisar } = useEstado();
   const [params] = useSearchParams();
-  const forcado = params.get('estado'); // ?estado=limite, ?estado=cooldown, ?estado=conferir e ?estado=primeiro abrem esses estados (vistoria e auditoria)
+  const forcado = params.get('estado'); // ?estado=limite e ?estado=conferir abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
   const [passo, setPasso] = useState(conferir ? 1 : 0);
   const [link, setLink] = useState(conferir ? EXEMPLO : '');
@@ -25,28 +26,29 @@ export default function Postar() {
   const envio = useEnvio();
   const publicando = envio.enviando;
   const [feito, setFeito] = useState(false);
-  // Espera entre posts (REGRAS.cooldown.postMin): começa ao publicar; "Postar outro" mostra quanto falta.
-  const [espera, setEspera] = useState(forcado === 'cooldown' ? REGRAS.cooldown.postMin - 3 : 0);
   const rede = reconhecerLink(link);
-  const erroLink = tocado && link && !rede ? 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.' : '';
-  // Bônus do 1º post da conta: só aparece (e só entra) para quem ainda não postou (decisão da Gabriela).
-  // ?estado=primeiro simula a conta nova: 0 posts na conta e 0 hoje; o que se publica aqui soma por cima.
-  const contaNova = forcado === 'primeiro';
-  const [inicio] = useState(() => ({ conta: postsConta, hoje: limites.posts }));
-  const feitosAqui = postsConta - inicio.conta;
-  const primeiroPost = (contaNova ? 0 : inicio.conta) + feitosAqui === 0;
-  const ganho = REGRAS.pontos.postar + (primeiroPost ? REGRAS.pontos.primeiroPost : 0);
-  const [ganhoFeito, setGanhoFeito] = useState(ganho); // o aviso de publicado mostra o que entrou (+20 no 1º), mesmo com o bônus já usado
+  // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
+  // que o leitor de tela lê. O efeito roda depois que a tela nova já está montada.
+  const [focoNoTitulo, setFocoNoTitulo] = useState(0);
+  useEffect(() => {
+    if (focoNoTitulo) document.getElementById('titulo-postar')?.focus();
+  }, [focoNoTitulo]);
+  const focarTitulo = () => setFocoNoTitulo((n) => n + 1);
+  const erroLink = tocado && link && !rede ? (API ? 'Esse link não parece válido. Cole o endereço completo do post.' : 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.') : '';
+  // Publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend): os pontos de quem posta vêm do que o post recebe.
+  const ganho = REGRAS.pontos.publicarPost;
   // Um dado só para o aviso de limite, o card "Limite de hoje" e o aviso de publicado.
-  const postados = forcado === 'limite' ? limites.postsMax : (contaNova ? 0 : inicio.hoje) + feitosAqui;
+  const postados = forcado === 'limite' ? limites.postsMax : limites.posts;
   const hoje = { ...limites, posts: postados };
   const restam = limites.postsMax - postados;
-  const erroTitulo = passo === 1 && tocado && !titulo.trim() ? 'Dê um título ao post.' : '';
+  // títulos de 3 caracteres ou mais, como no backend
+  const erroTitulo = passo === 1 && tocado && titulo.trim().length < 3 ? (titulo.trim() ? 'O título precisa de pelo menos 3 caracteres.' : 'Dê um título ao post.') : '';
 
   const preencher = (valor) => {
     setLink(valor);
     setTocado(true);
-    if (reconhecerLink(valor)) {
+    // modo api: não há busca de título pelo link; a pessoa escreve título e descrição
+    if (!API && reconhecerLink(valor)) {
       setCarregandoPrevia(true);
       setTimeout(() => {
         setCarregandoPrevia(false);
@@ -59,26 +61,28 @@ export default function Postar() {
   const colar = async () => {
     try {
       const texto = await navigator.clipboard.readText();
-      preencher(reconhecerLink(texto) ? texto : EXEMPLO);
+      // modo api: cola o que estiver na área de transferência (nunca o link de exemplo)
+      if (API) preencher(texto.trim());
+      else preencher(reconhecerLink(texto) ? texto : EXEMPLO);
     } catch {
-      preencher(EXEMPLO);
+      if (!API) preencher(EXEMPLO);
     }
   };
 
   const publicar = () => {
     setTocado(true);
-    if (!titulo.trim() || publicando) return;
-    // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha, link, título e descrição ficam como estão
+    if (titulo.trim().length < 3 || publicando) return;
+    // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha (ou link repetido, no modo api), link, título e descrição
+    // ficam como estão
     envio.enviar(
       'postar',
       () => {
         setFeito(true);
-        setEspera(REGRAS.cooldown.postMin);
-        setGanhoFeito(ganho);
-        postar(primeiroPost);
-        avisar('Post publicado no feed', ganho);
+        focarTitulo();
+        postar();
+        avisar('Post publicado no feed', ganho || null);
       },
-      esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL)),
+      API ? servidor.postar({ url: link, titulo: titulo.trim(), descricao: resumo.trim() }) : esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL)),
     );
   };
 
@@ -87,6 +91,7 @@ export default function Postar() {
     if (rede && !carregandoPrevia) {
       setTocado(false);
       setPasso(1);
+      focarTitulo();
     }
   };
 
@@ -97,22 +102,28 @@ export default function Postar() {
     setTitulo('');
     setResumo('');
     setTocado(false);
+    focarTitulo();
   };
 
-  // Decisão 7 da Gabriela: 2 passos. Colar = só o link (e a prévia carregando ao lado);
+  // Fluxo em 2 passos. Colar = só o link (e a prévia carregando ao lado);
   // Conferir e publicar = título, descrição, prévia do card e o Publicar.
   const cabecalhos = [
-    // as redes aceitas ficam só na ajuda do campo; o +10 fica só no card "Você ganha" e no botão Publicar
+    // as redes aceitas ficam só na ajuda do campo; os pontos ficam só no card "Você ganha"
     { titulo: 'Cole o link do seu post', apoio: 'A prévia carrega assim que o link é reconhecido.' },
     { titulo: 'Confira e publique', apoio: 'Ajuste o título e a descrição como vão aparecer no feed.' },
   ];
 
   if (feito) {
     return (
-      <PaginaPassos rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos idTitulo="titulo-postar" rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              <strong>+{ganhoFeito} pts</strong> entraram na sua carteira. Você postou {postados} de {limites.postsMax} hoje.
+              {ganho > 0 && (
+                <>
+                  <strong>+{comPts(ganho)}</strong> entraram na sua carteira.{' '}
+                </>
+              )}
+              Você postou {postados} de {limites.postsMax} hoje.
             </Alerta>
             <div className="linha">
               <Botao tipo="primario" para="/feed" iconeFim="direita">
@@ -128,16 +139,11 @@ export default function Postar() {
   }
 
   const bloqueio =
-    restam <= 0 ? (
-      <Alerta tipo="aviso">Você já postou os {limites.postsMax} links de hoje. O limite zera à meia-noite.</Alerta>
-    ) : espera > 0 ? (
-      <Alerta tipo="aviso">
-        Espere {plural(espera, 'minuto', 'minutos')} para postar de novo.
-      </Alerta>
-    ) : null;
+    restam <= 0 ? <Alerta tipo="aviso">Você já postou os {limites.postsMax} links de hoje. O limite zera à meia-noite.</Alerta> : null;
 
   return (
     <PaginaPassos
+      idTitulo="titulo-postar"
       rotulo="Postar link"
       titulo={cabecalhos[passo].titulo}
       apoio={cabecalhos[passo].apoio}
@@ -151,9 +157,7 @@ export default function Postar() {
           resumo={resumo}
           carregando={carregandoPrevia}
           limites={hoje}
-          primeiroPost={primeiroPost}
-          ganho={ganho}
-          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : espera > 0 ? 'Quando a espera acabar, cole o link de um post público para ver como ele vai ficar.' : undefined}
+          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : undefined}
         />
       }
     >
@@ -174,7 +178,7 @@ export default function Postar() {
               ok={!!rede}
               ajuda={
                 bloqueio ? undefined /* travado: o aviso acima já diz quando libera */
-                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
+                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
               }
               acao={
                 !bloqueio && (
@@ -184,6 +188,10 @@ export default function Postar() {
                 )
               }
             />
+            {/* a região fica sempre na tela e só o texto muda: o leitor anuncia quando a prévia fica pronta */}
+            <p className="sr-only" role="status">
+              {rede && !carregandoPrevia && !bloqueio ? 'Prévia pronta. Pode conferir o post.' : ''}
+            </p>
             <div className="acoes-form">
               <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
                 {carregandoPrevia ? 'Buscando a prévia' : 'Conferir o post'}
@@ -200,15 +208,15 @@ export default function Postar() {
                 {link.replace(/^https?:\/\//, '')}
               </span>
             </p>
-            <Campo rotulo="Título" contador={`${titulo.length}/${LIMITE_TITULO}`} maxLength={LIMITE_TITULO} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} readOnly={publicando} />
-            <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${LIMITE_DESCRICAO}`} maxLength={LIMITE_DESCRICAO} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
+            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} readOnly={publicando} />
+            <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
             <div className="acoes-form">
-              <Botao tipo="texto" icone="esquerda" onClick={() => setPasso(0)} disabled={publicando}>
+              <Botao tipo="texto" icone="esquerda" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
                 Passo anterior
               </Botao>
               <Botao tipo="primario" icone={envio.falhou ? 'recarregar' : 'raio'} onClick={publicar} carregando={publicando}>
-                {publicando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : `Publicar e ganhar +${ganho}`}
+                {publicando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
               </Botao>
             </div>
           </>
@@ -218,7 +226,9 @@ export default function Postar() {
 }
 
 // Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
-function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, primeiroPost, ganho }) {
+// Pontos de quem posta (regras do backend): o que o post recebe de curtidas e comentários, até o teto diário de criador.
+function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }) {
+  const { pontos: p, limites: l } = REGRAS;
   return (
         <>
           <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
@@ -227,15 +237,13 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, 
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Você ganha</h3>
               <p className="numero ok">
-                +{ganho}<small>pts</small>
+                +{p.comentarioRecebido}<small>pts</small>
               </p>
-              {primeiroPost ? (
-                <p className="legenda">
-                  no 1º post da conta: +{REGRAS.pontos.postar} do post e +{REGRAS.pontos.primeiroPost} de bônus
-                </p>
-              ) : (
-                <p className="legenda">por post publicado</p>
-              )}
+              <p className="legenda">
+                por comentário que o post receber; +{comPts(p.curtidaRecebida)} por curtida
+                {l.pontosDiariosCriador > 0 && `, até ${comPts(l.pontosDiariosCriador)} por dia`}
+                {p.publicarPost > 0 && `; postar vale +${comPts(p.publicarPost)}`}
+              </p>
             </div>
             <div className="card pilha pilha--p">
               <h3 className="rotulo">Limite de hoje</h3>
@@ -247,8 +255,6 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio, 
                   <span key={i} className={i < limites.posts ? 'segmentos__cheio' : ''} />
                 ))}
               </div>
-              {/* a espera entre posts só faz sentido depois do primeiro do dia */}
-              {limites.posts > 0 && <p className="legenda">Espera de {REGRAS.cooldown.postMin} min entre um post e outro.</p>}
             </div>
           </div>
         </>

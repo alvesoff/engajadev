@@ -1,4 +1,4 @@
-// Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2"), escolha da Gabriela.
+// Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2").
 // Uma folha só com divisórias, agrupada por dia ("Hoje · domingo, 6 de dezembro"); cada post é uma linha de leitura
 // (autor, título, resumo) com as ações quietas à direita. Sem selos de pontos, sem cartão de pontos: o saldo fica no topo
 // do app e a posição só no Placar. Lateral à direita: "Mais comentados hoje", que some abaixo de 1080 (repetiria posts da lista).
@@ -10,6 +10,7 @@ import { PaginaLista } from '../componentes/Paginas.jsx';
 import { LinhaPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { servidor } from '../fonte.js';
 
 const FILTROS = [
   { valor: 'todas', nome: 'Todas' },
@@ -111,7 +112,7 @@ function GavetaPost({ id, onFechar, focar }) {
         </>
       }
     >
-      {/* Decisão 6 da Gabriela: gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
+      {/* Gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
           Pontos deste post, quem postou e limites ficam na lateral da página inteira. */}
       <div className="detalhe-gaveta">
         <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
@@ -125,7 +126,7 @@ export default function Feed() {
   const { id } = useParams();
   const local = useLocation();
   const navegar = useNavigate();
-  const { fase, tentar } = useEstadoTela();
+  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarFeed());
   const [filtro, setFiltro] = useState('todas');
   const [ordem, setOrdem] = useState('recentes');
   const [ordemAberta, setOrdemAberta] = useState(false);
@@ -150,7 +151,6 @@ export default function Feed() {
   return (
     <PaginaLista
       classe={`modelo--feed ${fase === 'erro' || semPosts ? 'modelo--sem-lateral' : ''}`.trim()}
-      rotulo="Comunidade"
       titulo="O que a comunidade está postando"
       apoio={
         fase === 'erro' || semPosts

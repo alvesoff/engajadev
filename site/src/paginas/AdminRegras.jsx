@@ -1,103 +1,109 @@
-// Admin de regras (PROVISÓRIO: o Penpot final desta tela ainda não existe).
-// Edita pontos por ação, limites diários, cooldown, limiar do Top geral e prazos de reset,
-// com validação por campo e confirmação antes de aplicar. Dados fictícios e locais (dados.js).
-import { useState } from 'react';
-import { Botao, Campo, CabecalhoPagina, Provisorio, Modal, Alerta, Chips } from '../componentes/ui.jsx';
-import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural } from '../dados.js';
-import { useEstado } from '../estado.jsx';
+// Admin de regras: as mesmas regras do backend (ESQUEMA em backend/src/regras.js), com os mesmos nomes e faixas.
+// Edita pontos por ação, limites diários, espera entre ações, campos do post, Top geral e prazos de reset,
+// com validação por campo e confirmação antes de aplicar.
+// Modo exemplo: valores fictícios que ficam só nesta aba (o aviso disso mora no README, não na tela).
+// Modo api: lê e grava em /api/admin/regras (só para contas de admin); o servidor confere tudo de novo.
+import { useEffect, useState } from 'react';
+import { Botao, Campo, Modal, Alerta, Chips, Carregando, Erro } from '../componentes/ui.jsx';
+import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
+import { useEstado, useEnvio } from '../estado.jsx';
+import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
-// Cada campo: onde mora em REGRAS, rótulo, unidade, faixa aceita e ajuda.
+// Cada campo: a chave do backend (grupo.nome), rótulo e unidade. A faixa aceita vem de FAIXAS_REGRAS (a do backend).
 const GRUPOS = [
   {
     id: 'pontos',
     titulo: 'Pontos por ação',
-    apoio: 'Quanto cada ação rende para quem a faz.',
+    apoio: 'Quanto cada ação rende: para quem curte e comenta, e para quem postou e recebe.',
     campos: [
-      { caminho: ['pontos', 'curtir'], rotulo: 'Curtir um post', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
-      { caminho: ['pontos', 'comentar'], rotulo: 'Comentar um post', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
-      { caminho: ['pontos', 'postar'], rotulo: 'Postar um link', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
-      { caminho: ['pontos', 'primeiroPost'], rotulo: 'Bônus do 1º post da conta', unidade: 'pts', faixa: FAIXAS_REGRAS.pontos },
+      { chave: 'pontos.curtir', rotulo: 'Curtir um post', unidade: 'pts' },
+      { chave: 'pontos.comentar', rotulo: 'Comentar um post', unidade: 'pts' },
+      { chave: 'pontos.curtidaRecebida', rotulo: 'Receber uma curtida', unidade: 'pts' },
+      { chave: 'pontos.comentarioRecebido', rotulo: 'Receber um comentário', unidade: 'pts' },
+      { chave: 'pontos.publicarPost', rotulo: 'Publicar um post', unidade: 'pts' },
     ],
   },
   {
     id: 'limites',
     titulo: 'Limites diários',
-    apoio: 'Quantas vezes por dia cada ação ainda rende pontos.',
+    apoio: 'O máximo por pessoa a cada dia. 0 = sem limite.',
     campos: [
-      { caminho: ['limites', 'curtidas'], rotulo: 'Curtidas por dia', unidade: 'por dia', faixa: FAIXAS_REGRAS.limites },
-      { caminho: ['limites', 'comentarios'], rotulo: 'Comentários por dia', unidade: 'por dia', faixa: FAIXAS_REGRAS.limites },
-      { caminho: ['limites', 'posts'], rotulo: 'Posts por dia', unidade: 'por dia', faixa: FAIXAS_REGRAS.limites },
+      { chave: 'limites.pontosDiariosEngajador', rotulo: 'Pontos curtindo e comentando', unidade: 'pts por dia' },
+      { chave: 'limites.pontosDiariosCriador', rotulo: 'Pontos recebidos nos posts', unidade: 'pts por dia' },
+      { chave: 'limites.postsPorDia', rotulo: 'Posts por dia', unidade: 'por dia' },
+      { chave: 'limites.comentariosPontuadosPorPost', rotulo: 'Comentários que pontuam por post', unidade: 'por post' },
+      { chave: 'limites.denunciasPorDia', rotulo: 'Denúncias por pessoa', unidade: 'por dia' },
+      { chave: 'limites.cadastrosPorIpHora', rotulo: 'Contas novas por IP', unidade: 'por hora' },
     ],
   },
   {
-    id: 'cooldown',
+    id: 'espera',
     titulo: 'Espera entre ações',
-    apoio: 'Tempo mínimo entre duas ações iguais da mesma pessoa.',
+    apoio: 'Tempo mínimo entre duas curtidas ou comentários da mesma pessoa, e o tamanho do comentário que pontua.',
     campos: [
-      { caminho: ['cooldown', 'comentarioSeg'], rotulo: 'Entre comentários', unidade: 'segundos', faixa: FAIXAS_REGRAS.comentarioSeg },
-      { caminho: ['cooldown', 'postMin'], rotulo: 'Entre posts', unidade: 'minutos', faixa: FAIXAS_REGRAS.postMin },
+      { chave: 'limites.cooldownSegundos', rotulo: 'Entre curtidas e comentários', unidade: 'segundos' },
+      { chave: 'limites.comentarioMinCaracteres', rotulo: 'Comentário que pontua', unidade: 'caracteres' },
     ],
   },
   {
-    id: 'post',
+    id: 'texto',
     titulo: 'Campos do post',
-    apoio: 'Tamanho máximo do título e da descrição, iguais no Postar link e no Cadastro.',
+    apoio: 'Tamanho máximo do título, da descrição e do comentário, iguais no Postar link e no Cadastro.',
     campos: [
-      { caminho: ['post', 'titulo'], rotulo: 'Título do post', unidade: 'caracteres', faixa: FAIXAS_REGRAS.titulo },
-      { caminho: ['post', 'descricao'], rotulo: 'Descrição curta', unidade: 'caracteres', faixa: FAIXAS_REGRAS.descricao },
+      { chave: 'texto.tituloMax', rotulo: 'Título do post', unidade: 'caracteres' },
+      { chave: 'texto.descricaoMax', rotulo: 'Descrição curta', unidade: 'caracteres' },
+      { chave: 'texto.comentarioMax', rotulo: 'Comentário', unidade: 'caracteres' },
     ],
   },
   {
     id: 'top',
     titulo: 'Mínimo para entrar no Top geral',
-    apoio: 'O mínimo para aparecer no Top geral do Placar.',
+    apoio: 'Quem tem menos pontos que isso não aparece no Top geral do Placar; o placar mostra até o tamanho abaixo.',
     campos: [
-      { caminho: ['topGeral', 'minimoPts'], rotulo: 'Pontos totais', unidade: 'pts', faixa: FAIXAS_REGRAS.minimoPts },
-      { caminho: ['topGeral', 'minimoPosts'], rotulo: 'Posts publicados', unidade: 'posts', faixa: FAIXAS_REGRAS.minimoPosts },
+      { chave: 'ranking.limiarTopGeral', rotulo: 'Pontos totais', unidade: 'pts' },
+      { chave: 'ranking.tamanho', rotulo: 'Pessoas por placar', unidade: 'pessoas' },
     ],
   },
 ];
+const RESET = [
+  { chave: 'periodo.inicioSemanaHora', rotulo: 'Placar da semana zera às', unidade: 'h' },
+  { chave: 'periodo.fusoHorarioMinutos', rotulo: 'Fuso horário (minutos do UTC)', unidade: 'min' },
+];
+const DIA = 'periodo.inicioSemanaDia';
 
-const CAMPOS = GRUPOS.flatMap((g) => g.campos);
-const chave = (c) => c.caminho.join('.');
-const ler = (regras, [a, b]) => regras[a][b];
-const copiar = (r) => JSON.parse(JSON.stringify(r));
-const HORA_OK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const CAMPOS = [...GRUPOS.flatMap((g) => g.campos), ...RESET];
+const ler = (regras, k) => regras[k.split('.')[0]][k.split('.')[1]];
+// chips de segunda a domingo; o backend conta 0 = domingo, 1 = segunda ... 6 = sábado
+const diaDoBackend = (n) => DIAS_SEMANA[(Number(n) + 6) % 7];
+const diaParaBackend = (nome) => (DIAS_SEMANA.indexOf(nome) + 1) % 7;
 
-function validar(rascunho) {
+function validar(rascunho, faixas) {
   const erros = {};
-  CAMPOS.forEach((c) => {
-    const v = rascunho[chave(c)];
-    if (v === '' || !/^\d+$/.test(String(v))) erros[chave(c)] = 'Use um número inteiro, sem vírgula.';
-    else if (Number(v) < c.faixa.min || Number(v) > c.faixa.max) erros[chave(c)] = `Use um valor entre ${formatar(c.faixa.min)} e ${formatar(c.faixa.max)}.`;
+  CAMPOS.forEach(({ chave }) => {
+    const v = rascunho[chave];
+    const [min, max] = faixas[chave];
+    if (v === '' || !/^-?\d+$/.test(String(v))) erros[chave] = 'Use um número inteiro, sem vírgula.';
+    else if (Number(v) < min || Number(v) > max) erros[chave] = `Use um valor entre ${formatar(min)} e ${formatar(max)}.`;
   });
   if (!erros['pontos.comentar'] && !erros['pontos.curtir'] && Number(rascunho['pontos.comentar']) < Number(rascunho['pontos.curtir']))
     erros['pontos.comentar'] = 'Comentar precisa valer pelo menos o mesmo que curtir.';
-  if (!HORA_OK.test(rascunho['reset.diario'])) erros['reset.diario'] = 'Use o formato 00:00.';
-  if (!HORA_OK.test(rascunho['reset.semanalHora'])) erros['reset.semanalHora'] = 'Use o formato 00:00.';
   return erros;
 }
 
 function paraRascunho(regras) {
-  const r = Object.fromEntries(CAMPOS.map((c) => [chave(c), String(ler(regras, c.caminho))]));
-  r['reset.diario'] = regras.reset.diario;
-  r['reset.semanalDia'] = regras.reset.semanalDia;
-  r['reset.semanalHora'] = regras.reset.semanalHora;
+  const r = Object.fromEntries(CAMPOS.map(({ chave }) => [chave, String(ler(regras, chave))]));
+  r[DIA] = diaDoBackend(ler(regras, DIA));
   return r;
 }
 
-// No resumo e na confirmação: só o nome do campo; a unidade vai junto do valor (20 → 25 por dia).
-const ROTULOS = {
-  ...Object.fromEntries(CAMPOS.map((c) => [chave(c), c.rotulo])),
-  'reset.diario': 'Limites do dia zeram às',
-  'reset.semanalDia': 'Dia do reset semanal',
-  'reset.semanalHora': 'Placar da semana zera às',
-};
-const UNIDADES = Object.fromEntries(CAMPOS.map((c) => [chave(c), c.unidade]));
-// número inteiro com ponto de milhar (100.000); horário e dia ficam como estão
-const valorLegivel = (v) => (/^[0-9]+$/.test(String(v)) ? formatar(Number(v)) : v);
+// No resumo e na confirmação: só o nome do campo; a unidade vai junto do valor (30 → 40 pts por dia).
+const ROTULOS = { ...Object.fromEntries(CAMPOS.map((c) => [c.chave, c.rotulo])), [DIA]: 'Dia do reset semanal' };
+const UNIDADES = Object.fromEntries(CAMPOS.map((c) => [c.chave, c.unidade]));
+// número inteiro com ponto de milhar (100.000); o dia fica como está
+const valorLegivel = (v) => (/^-?[0-9]+$/.test(String(v)) ? formatar(Number(v)) : v);
 const comUnidade = (k, v) => (UNIDADES[k] ? `${valorLegivel(v)} ${UNIDADES[k]}` : valorLegivel(v));
+const copiar = (r) => JSON.parse(JSON.stringify(r));
 
 function ListaMudancas({ chaves, base, rascunho }) {
   return (
@@ -105,7 +111,7 @@ function ListaMudancas({ chaves, base, rascunho }) {
       {chaves.map((k) => (
         <li key={k}>
           <span className="pessoa__nome">{ROTULOS[k]}</span>
-          <span className="mono legenda">
+          <span className="pts legenda">
             {valorLegivel(base[k])} → {comUnidade(k, rascunho[k])}
           </span>
         </li>
@@ -114,14 +120,55 @@ function ListaMudancas({ chaves, base, rascunho }) {
   );
 }
 
+const CABECA = {
+  classe: 'admin-regras',
+  rotulo: 'Admin',
+  titulo: 'Regras do jogo',
+  apoio: 'Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar.',
+};
+
 export default function AdminRegras() {
+  // modo api: as regras salvas e as faixas vêm do servidor (só admin); até chegarem, a tela carrega
+  const [carga, setCarga] = useState(API ? { fase: 'carregando' } : { fase: 'pronto', regras: copiar(REGRAS), faixas: FAIXAS_REGRAS });
+  const [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    if (!API) return undefined;
+    let vivo = true;
+    setCarga({ fase: 'carregando' });
+    servidor.regrasAdmin().then(
+      (r) => vivo && setCarga({ fase: 'pronto', ...r }),
+      (e) => vivo && setCarga({ fase: 'erro', erro: e }),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [tentativa]);
+  if (carga.fase === 'pronto') return <Formulario salvasIniciais={carga.regras} faixas={carga.faixas} />;
+  const semAcesso = carga.erro?.status === 401 || carga.erro?.status === 403;
+  return (
+    <PaginaLista {...CABECA}>
+      {carga.fase === 'carregando' ? (
+        <Carregando texto="Carregando as regras" blocos={2} />
+      ) : (
+        <Erro
+          titulo={semAcesso ? 'Só o time do EngajaDev pode mudar as regras' : 'Não deu para carregar as regras'}
+          {...(carga.erro?.status ? { texto: carga.erro.message } : {})}
+          onTentar={() => setTentativa((n) => n + 1)}
+        />
+      )}
+    </PaginaLista>
+  );
+}
+
+function Formulario({ salvasIniciais, faixas }) {
   const { avisar } = useEstado();
-  const [salvas, setSalvas] = useState(() => copiar(REGRAS));
-  const [rascunho, setRascunho] = useState(() => paraRascunho(REGRAS));
+  const envio = useEnvio();
+  const [salvas, setSalvas] = useState(salvasIniciais);
+  const [rascunho, setRascunho] = useState(() => paraRascunho(salvasIniciais));
   const [confirmando, setConfirmando] = useState(false);
   const base = paraRascunho(salvas);
   // A validação roda a cada tecla: valor inválido mostra o erro no campo, não entra no resumo e trava o Aplicar.
-  const erros = validar(rascunho);
+  const erros = validar(rascunho, faixas);
   const temErro = Object.keys(erros).length > 0;
   const alteradas = Object.keys(rascunho).filter((k) => rascunho[k] !== base[k]);
   const mudancas = alteradas.filter((k) => !erros[k]);
@@ -132,21 +179,50 @@ export default function AdminRegras() {
     if (podeAplicar) setConfirmando(true);
   };
   const aplicar = () => {
-    const novas = copiar(salvas);
-    CAMPOS.forEach((c) => {
-      novas[c.caminho[0]][c.caminho[1]] = Number(rascunho[chave(c)]);
-    });
-    novas.reset = { ...novas.reset, diario: rascunho['reset.diario'], semanalDia: rascunho['reset.semanalDia'], semanalHora: rascunho['reset.semanalHora'] };
-    setSalvas(novas);
-    setConfirmando(false);
-    avisar(`Regras aplicadas · ${plural(mudancas.length, 'mudança', 'mudanças')}`);
+    // o backend recebe só o que mudou, no formato dele: { "pontos.curtir": 2, "periodo.inicioSemanaDia": 1 }
+    const corpo = Object.fromEntries(mudancas.map((k) => [k, k === DIA ? diaParaBackend(rascunho[k]) : Number(rascunho[k])]));
+    envio.enviar(
+      'regras',
+      (resposta) => {
+        let novas = resposta;
+        if (!novas) {
+          novas = copiar(salvas);
+          Object.entries(corpo).forEach(([k, v]) => {
+            novas[k.split('.')[0]][k.split('.')[1]] = v;
+          });
+        }
+        setSalvas(novas);
+        setRascunho(paraRascunho(novas));
+        setConfirmando(false);
+        avisar(`Regras aplicadas · ${plural(Object.keys(corpo).length, 'mudança', 'mudanças')}`);
+      },
+      API ? servidor.salvarRegrasAdmin(corpo) : undefined,
+    );
   };
   const desfazer = () => setRascunho(base);
+  const nErros = Object.keys(erros).length;
+  const estadoBarra = temErro
+    ? `${umOuVarios(nErros, 'Um valor tem erro', `${nErros} valores têm erro`)}: corrija para aplicar`
+    : mudancas.length
+      ? `${plural(mudancas.length, 'mudança', 'mudanças')} para revisar`
+      : 'Nenhuma mudança';
+  const campo = (c) => (
+    <Campo
+      key={c.chave}
+      id={`regra-${c.chave}`}
+      rotulo={c.rotulo}
+      emLinha
+      sufixo={c.unidade}
+      inputMode="numeric"
+      value={rascunho[c.chave]}
+      onChange={mudar(c.chave)}
+      erro={erros[c.chave]}
+      ajuda={rascunho[c.chave] !== base[c.chave] ? `Antes: ${valorLegivel(base[c.chave])} ${c.unidade}` : `De ${formatar(faixas[c.chave][0])} a ${formatar(faixas[c.chave][1])}`}
+    />
+  );
 
   return (
-    <PaginaLista classe="admin-regras" rotulo="Admin"
-        titulo="Regras do jogo"
-        apoio="Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar."
+    <PaginaLista {...CABECA}
         rotuloLateral="Resumo" lateral={<>
           <section className="card pilha" aria-labelledby="resumo-mudancas">
             <h2 className="rotulo" id="resumo-mudancas">
@@ -159,7 +235,7 @@ export default function AdminRegras() {
             )}
             {temErro && (
               <p className="campo__ajuda campo__ajuda--erro">
-                {Object.keys(erros).length === 1 ? 'Um valor tem erro e não entra' : `${Object.keys(erros).length} valores têm erro e não entram`} no resumo. Corrija para poder aplicar.
+                {nErros === 1 ? 'Um valor tem erro e não entra' : `${nErros} valores têm erro e não entram`} no resumo. Corrija para poder aplicar.
               </p>
             )}
           </section>
@@ -171,19 +247,18 @@ export default function AdminRegras() {
               {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
             </p>
             <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
+            {envio.falhou && <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : 'Não deu para aplicar: a conexão falhou. É só tentar de novo.'}</Alerta>}
             <div className="acoes-form">
-              <Botao tipo="texto" onClick={() => setConfirmando(false)}>
+              <Botao tipo="texto" onClick={() => setConfirmando(false)} disabled={envio.enviando}>
                 Cancelar
               </Botao>
-              <Botao tipo="primario" icone="check" onClick={aplicar}>
-                Aplicar regras
+              <Botao tipo="primario" icone="check" onClick={aplicar} carregando={envio.enviando}>
+                {envio.enviando ? 'Aplicando' : 'Aplicar regras'}
               </Botao>
             </div>
           </div>
         </Modal>
-      )}</>} antes={<Provisorio>
-        <strong>Admin provisório.</strong> A versão final desta tela ainda vai sair do Penpot. Valores fictícios, salvos só nesta aba.
-      </Provisorio>}>
+      )}</>}>
 <form
           className="pilha pilha--g form-regras"
           noValidate
@@ -200,22 +275,7 @@ export default function AdminRegras() {
                 </h2>
                 <p className="legenda">{g.apoio}</p>
               </div>
-              <div className="tabela-regras">
-                {g.campos.map((c) => (
-                  <Campo
-                    key={chave(c)}
-                    id={`regra-${chave(c)}`}
-                    rotulo={c.rotulo}
-                    emLinha
-                    sufixo={c.unidade}
-                    inputMode="numeric"
-                    value={rascunho[chave(c)]}
-                    onChange={mudar(chave(c))}
-                    erro={erros[chave(c)]}
-                    ajuda={rascunho[chave(c)] !== base[chave(c)] ? `Antes: ${valorLegivel(base[chave(c)])} ${c.unidade}` : `De ${formatar(c.faixa.min)} a ${formatar(c.faixa.max)}`}
-                  />
-                ))}
-              </div>
+              <div className="tabela-regras">{g.campos.map(campo)}</div>
             </section>
           ))}
           <section className="card pilha" aria-labelledby="grupo-reset">
@@ -223,24 +283,27 @@ export default function AdminRegras() {
               <h2 className="subtitulo" id="grupo-reset">
                 Prazos de reset
               </h2>
-              <p className="legenda">Quando os limites do dia e o placar da semana zeram (horário de {salvas.reset.fuso}). O Top geral não zera.</p>
+              <p className="legenda">Quando o placar da semana zera. Os limites do dia zeram à meia-noite, no mesmo fuso (−180 = Brasília). O Top geral não zera.</p>
             </div>
-            <div className="tabela-regras">
-              <Campo id="regra-reset.diario" emLinha rotulo="Limites do dia zeram às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.diario']} onChange={mudar('reset.diario')} erro={erros['reset.diario']} />
-              <Campo id="regra-reset.semanalHora" emLinha rotulo="Placar da semana zera às" icone="relogio" inputMode="numeric" placeholder="00:00" value={rascunho['reset.semanalHora']} onChange={mudar('reset.semanalHora')} erro={erros['reset.semanalHora']} />
-            </div>
+            <div className="tabela-regras">{RESET.map(campo)}</div>
             <fieldset className="grupo">
               <legend className="grupo__titulo">Dia do reset semanal</legend>
-              <Chips rotulo="Dia do reset semanal" opcoes={DIAS_SEMANA.map((d) => ({ valor: d, nome: d }))} valor={rascunho['reset.semanalDia']} onChange={(d) => setRascunho({ ...rascunho, 'reset.semanalDia': d })} />
+              <Chips rotulo="Dia do reset semanal" opcoes={DIAS_SEMANA.map((d) => ({ valor: d, nome: d }))} valor={rascunho[DIA]} onChange={(d) => setRascunho({ ...rascunho, [DIA]: d })} />
             </fieldset>
           </section>
-          <div className="acoes-form">
-            <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
-              Desfazer mudanças
-            </Botao>
-            <Botao tipo="primario" type="submit" icone="check" disabled={!podeAplicar}>
-              Revisar e aplicar
-            </Botao>
+          {/* barra fixa no pé: o "Revisar e aplicar" fica à mão de qualquer campo, sem rolar até o fim */}
+          <div className="acoes-form barra-aplicar">
+            <p className="barra-aplicar__estado" role="status">
+              {estadoBarra}
+            </p>
+            <div className="barra-aplicar__botoes">
+              <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
+                Desfazer
+              </Botao>
+              <Botao tipo="primario" type="submit" icone="check" disabled={!podeAplicar}>
+                Revisar e aplicar
+              </Botao>
+            </div>
           </div>
         </form>
 </PaginaLista>

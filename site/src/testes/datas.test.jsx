@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { AGORA, diaCurto, diaDaSemana, fraseReset, segundosAteReset, REGRAS } from '../dados.js';
+import { AGORA, diaCurto, diaDaSemana, fraseReset, segundosAteReset, REGRAS, resetSemanal } from '../dados.js';
 
 afterEach(cleanup);
 
@@ -32,7 +32,8 @@ describe('Um dia só nos dados de exemplo', () => {
 
   it('o reset semanal cai na segunda às 00:00 depois do "agora"', () => {
     const fim = new Date(AGORA.getTime() + segundosAteReset() * 1000);
-    expect(REGRAS.reset.semanalDia).toBe('segunda');
+    expect(REGRAS.periodo).toMatchObject({ inicioSemanaDia: 1, inicioSemanaHora: 0, fusoHorarioMinutos: -180 }); // igual ao backend
+    expect(resetSemanal().dia).toBe('segunda');
     expect(fim.getDay()).toBe(1);
     expect(fim.getHours()).toBe(0);
     expect(fim.getMinutes()).toBe(0);

@@ -1,15 +1,23 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useRef, useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { PLATAFORMAS, REGRAS, TABELA_REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { PLATAFORMAS, REGRAS, tabelaRegras, fraseTetos, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
-/* ---------- Marca Pulso V1 ---------- */
+/* ---------- Marca: Batimento duas cores ----------
+   A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
+   Uma marca só no produto inteiro: no cabeçalho (Marca), no painel azul do Login e do Cadastro
+   (MarcaGigante) e, em traço único, como assinatura discreta (Assinatura).
+   Geometria igual à dos arquivos finais (espaço de 1024, traço 72, pontas redondas), recortada na caixa do desenho. */
+const BATIMENTO_CAIXA = '114 328 734 390';
+const BATIMENTO_LINHA = 'M150 592H300L366 504L446 682L552 364L628 552';
+const BATIMENTO_SETA = 'M628 552L812 368M686 368H812V494';
+
 export function IconeMarca() {
   return (
-    <svg className="marca__icone" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect className="marca__quadro" x="1" y="1" width="30" height="30" rx="8" />
-      <path className="marca__pulso" d="M7 21l5-6 4 4 7-8M18 11h5v5" />
+    <svg className="marca__icone" viewBox={BATIMENTO_CAIXA} aria-hidden="true" focusable="false">
+      <path className="marca__linha" d={BATIMENTO_LINHA} />
+      <path className="marca__seta" d={BATIMENTO_SETA} />
     </svg>
   );
 }
@@ -26,43 +34,32 @@ export function Marca({ clara = false, para = '/' }) {
   );
 }
 
-/* Marca A · 3b Gigante sem brilho, V1 azul suave: SÓ na tela de Login.
-   "Engaja" branco forte + "Dev." azul suave, pulso só em traço, sem brilho e sem estrelas.
-   compacta = versão do celular (uma linha, menor, centralizada). */
-export function IconePulso() {
-  return (
-    <svg className="marca-a__pulso" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M3 22l7-9 5 6 9-12M18 7h6v6" />
-    </svg>
-  );
-}
-
-// Decisão 8 da Gabriela: o pulso da marca como assinatura discreta, SÓ no pódio, na capa do perfil
-// e no aviso de carregando (ao lado do texto). Fora do vazio: lá ficava apagado e solto. Nada de arcos, pontinhos ou pílulas com bolinha no resto do site.
+// Decisão 8: o batimento da marca como assinatura discreta, SÓ no pódio, na capa do perfil
+// e no aviso de carregando (ao lado do texto). Uma cor só (a do texto em volta).
 export function Assinatura({ classe = '' }) {
   return (
-    <svg className={`assinatura ${classe}`.trim()} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M3 22l7-9 5 6 9-12M18 7h6v6" />
+    <svg className={`assinatura ${classe}`.trim()} viewBox={BATIMENTO_CAIXA} aria-hidden="true" focusable="false">
+      <path d={BATIMENTO_LINHA} />
+      <path d={BATIMENTO_SETA} />
     </svg>
   );
 }
 
-export function MarcaA({ compacta = false }) {
-  return (
-    <p className={`marca-a ${compacta ? 'marca-a--compacta' : ''}`.trim()} role="img" aria-label="EngajaDev">
-      <span className="marca-a__engaja" aria-hidden="true">Engaja</span>
-      <span className="marca-a__dev" aria-hidden="true">
-        {compacta ? 'Dev' : 'Dev.'} <IconePulso />
-      </span>
-    </p>
-  );
-}
-
-/* Marca B · Pulso V1: cabeçalho do app (Marca) e painel do Cadastro (MarcaGigante). */
-export function MarcaGigante() {
+/* Marca grande, sobre o azul do Login e do Cadastro (versão de fundo escuro da logo).
+   compacta = celular: uma linha só, ícone à esquerda, centralizada no topo. */
+export function MarcaGigante({ compacta = false }) {
+  if (compacta) {
+    return (
+      <p className="marca-gigante marca-gigante--compacta" role="img" aria-label="EngajaDev">
+        <IconeMarca />
+        <span className="marca__engaja" aria-hidden="true">Engaja</span>
+        <span className="marca__dev" aria-hidden="true">Dev</span>
+      </p>
+    );
+  }
   return (
     <p className="marca-gigante" role="img" aria-label="EngajaDev">
-      <span aria-hidden="true">Engaja</span>
+      <span className="marca__engaja" aria-hidden="true">Engaja</span>
       <span className="marca__dev" aria-hidden="true">
         Dev <IconeMarca />
       </span>
@@ -203,15 +200,16 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
 }
 
 /* ---------- Ações de pontos ---------- */
-// Ações do post: ícone + número, sem selo de pontos (decisão da Gabriela: nada de +1/+3 nos botões).
+// Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
 // quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
 export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, quieta = false }) {
   const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
   if (espera) {
     return (
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Curtir de novo em ${plural(espera, 'segundo', 'segundos')}`} title={`Curtir de novo em ${espera} s`}>
-        <Icone nome="relogio" />
+      // o coração (no cinza da espera) diz QUAL ação espera; o número é o tempo que falta
+      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
+        <Icone nome="coracao" />
         <span aria-hidden="true">{espera} s</span>
       </span>
     );
@@ -432,7 +430,7 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
   // ok, aviso e erro aparecem depois de uma ação (publicar, resgatar, espera): o leitor de tela anuncia
   const papel = { ok: 'status', aviso: 'status', erro: 'alert' }[tipo];
   return (
-    <div className={`alerta alerta--${tipo} ${classe}`} role={classe.includes('alerta--provisorio') ? undefined : papel}>
+    <div className={`alerta alerta--${tipo} ${classe}`} role={papel}>
       <Icone nome={icone || padrao} />
       <div>{children}</div>
     </div>
@@ -441,18 +439,11 @@ export function Alerta({ tipo = 'info', icone, children, classe = '' }) {
 
 // Estado do envio de um formulário (useEnvio): conexão lenta (aviso, sem cor de erro) ou falha (erro que diz que nada se perdeu).
 // O botão do formulário mostra "Tentar de novo" na falha; aqui fica só a frase.
+// recusado (modo api) = o servidor respondeu e recusou (link repetido, limite do dia): mostra a mensagem dele.
 export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ainda enviando; não precisa tocar de novo.' }) {
-  if (envio.falhou) return <Alerta tipo="erro">{falha}</Alerta>;
+  if (envio.falhou) return <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : falha}</Alerta>;
   if (envio.enviando && envio.demorou) return <Alerta tipo="aviso">{demora}</Alerta>;
   return null;
-}
-
-export function Provisorio({ children }) {
-  return (
-    <Alerta tipo="aviso" icone="info" classe="alerta--provisorio">
-      {children}
-    </Alerta>
-  );
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
@@ -588,21 +579,27 @@ export function Modal({ titulo, onFechar, children }) {
 }
 
 /* ---------- Cabeçalho de página: UM título por tela ---------- */
-/* ---------- Como ganhar pontos (só na Carteira) ---------- */
-const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', postar: 'icone-quadro--ciano', bonus: 'icone-quadro--ciano' };
-const REGRAS_PONTOS = TABELA_REGRAS.map((r) => ({ ...r, quadro: QUADRO_REGRA[r.acao] }));
+/* ---------- Como ganhar pontos (Carteira e lateral do Placar) ---------- */
+// O que a pessoa faz (curtir, comentar) e o que os posts dela recebem (ciano), como no extrato da Carteira.
+const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', curtidaRecebida: 'icone-quadro--ciano', comentarioRecebido: 'icone-quadro--ciano', publicar: 'icone-quadro--ciano' };
 
-export function ComoGanhar({ children }) {
+// id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
+export function ComoGanhar({ children, classe = '' }) {
   const id = useId();
+  const { hash } = useLocation();
+  const ref = useRef(null);
+  useEffect(() => {
+    if (hash === '#como-ganhar') ref.current?.scrollIntoView?.({ block: 'start' });
+  }, [hash]);
   return (
-    <section className="card pilha" aria-labelledby={id}>
+    <section ref={ref} id="como-ganhar" className={`card pilha ${classe}`.trim()} aria-labelledby={id}>
       <h2 className="rotulo" id={id}>
         Como ganhar pontos
       </h2>
       <ul className="lista-div lista-regras">
-        {REGRAS_PONTOS.map((r) => (
+        {tabelaRegras().map((r) => (
           <li key={r.nome}>
-            <span className={`icone-quadro ${r.quadro}`.trim()}>
+            <span className={`icone-quadro ${QUADRO_REGRA[r.acao]}`.trim()}>
               <Icone nome={r.icone} />
             </span>
             <span className="pilha pilha--junta cresce">
@@ -613,6 +610,7 @@ export function ComoGanhar({ children }) {
           </li>
         ))}
       </ul>
+      <p className="legenda">{fraseTetos()}</p>
       {children}
       <Link to="/feed" className="btn btn--texto">
         Ganhar pontos no feed <Icone nome="direita" />
@@ -621,12 +619,15 @@ export function ComoGanhar({ children }) {
   );
 }
 
-export function CabecalhoPagina({ rotulo, titulo, apoio, acoes }) {
+// idTitulo: o h1 ganha id e aceita foco por script (tabIndex -1), para a tela levar o foco ao título quando troca de conteúdo sem trocar de rota
+export function CabecalhoPagina({ rotulo, titulo, apoio, acoes, idTitulo }) {
   return (
     <header className="cabecalho-pagina">
       <div className="pilha pilha--p">
         {rotulo && <p className="rotulo">{rotulo}</p>}
-        <h1 className="titulo">{titulo}</h1>
+        <h1 className="titulo" id={idTitulo} tabIndex={idTitulo ? -1 : undefined}>
+          {titulo}
+        </h1>
         {apoio && <p className="apoio">{apoio}</p>}
       </div>
       {acoes && <div className="cabecalho-pagina__acoes">{acoes}</div>}
