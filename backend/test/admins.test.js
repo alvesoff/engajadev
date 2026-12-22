@@ -107,7 +107,7 @@ test('migrations aplicam em banco já migrado sem mexer em nada', async () => {
     await db.exec(MIGRACOES.find((m) => m.nome === 'admins concedidos').sql); // idempotente
     assert.equal((await db.get('SELECT COUNT(*) AS n FROM admins_concedidos')).n, 1);
   } finally {
-    devolverBanco(db);
+    await devolverBanco(db);
   }
 });
 

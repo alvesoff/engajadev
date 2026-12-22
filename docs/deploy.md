@@ -172,6 +172,43 @@ O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (
 
    Substitui no destino as tabelas que estão no backup (tabelas que o backup não tem ficam como estão), tudo numa transação: se der erro, o destino fica como estava. Para voltar o banco de produção, depois de restaurar reinicie a API (Manual Deploy > Restart) e confira `/api/saude`. As migrations já vêm no backup; a API só aplica as que faltarem.
 
+## Antes de publicar: testar num Postgres de verdade
+
+`npm test` usa o PGlite, que tem **uma conexão só**: nele duas ações nunca acontecem ao mesmo tempo, e problema de trava ou de corrida não aparece. Antes de um deploy que mexe em migration, em SQL ou em transação, rode a mesma suíte num Postgres de verdade:
+
+```sh
+cd backend
+npm ci
+npm run test:postgres            # Postgres 18
+npm run test:postgres -- 16      # outra versão: 16, 18 ou 19
+npm run test:postgres -- 18 test/postgres-real.test.js     # só as migrations, a fumaça e as corridas
+```
+
+- Não precisa de Docker nem de instalar o Postgres: o comando baixa o binário (pacote `embedded-postgres`, perto de 100 MB) para uma pasta temporária, sobe o servidor numa porta livre do próprio computador e, no fim, para o servidor e apaga a pasta. Se for interrompido à força, pode sobrar uma pasta `engajadev-postgres-*` na pasta temporária do sistema: pode apagar.
+- **Nunca usa o `DATABASE_URL`**: não toca no banco de produção. Use a mesma versão principal do banco da Render (painel > `engajadev-banco` > **Info**).
+- Não roda no CI: o CI usa só o PGlite.
+
+O que `test/postgres-real.test.js` confere, com a API subindo como em produção (`NODE_ENV=production`) e a fumaça inteira passando em cada caso:
+
+| Banco antes do deploy | O que a API aplica ao subir |
+| --- | --- |
+| vazio | da 1 à 10 |
+| com 1 a 9, a 8 aplicada depois da 9 | só a 10 |
+| com 1 a 7 e a 9, sem a 8 | a 8 e a 10 |
+
+Nos três o esquema final é idêntico (colunas, índices, restrições, gatilhos e funções), os dados antigos continuam e os contadores batem: a ordem em que a 8 e a 9 entraram não importa. Quatro instâncias subindo juntas num banco vazio também funcionam: uma aplica e as outras esperam.
+
+As migrations não precisaram mudar. O que só aparecia no Postgres de verdade era ação ao mesmo tempo, já corrigido e com teste:
+
+| Situação | O que acontecia | Correção |
+| --- | --- | --- |
+| Alguém curte ou comenta enquanto o placar da semana é refeito (virada da semana ou mudança no dia/hora da semana) | `deadlock detected`: um dos dois recebia erro 500; com muita gente, os outros esperavam e estouravam os 10 s por conexão | `travarPessoas` usa `FOR NO KEY UPDATE` |
+| Admin remove um post enquanto o autor ganha pontos em outro | O total do autor no Top Geral perdia pontos | A remoção trava o autor |
+| Dois "Esqueci a senha" juntos para a mesma conta | Os dois links valiam | O pedido trava a pessoa: só um vale |
+| Usar o link do e-mail enquanto a conta troca a senha ou sai dos outros aparelhos | `deadlock detected` (erro 500) | O link trava a pessoa antes, na mesma ordem dos outros |
+
+Regra para código novo: trave primeiro a pessoa (`travarPessoas`) e só depois mexa em links, posts e pontos.
+
 ## Depois de publicar
 
 ### Teste de fumaça (rode depois de cada deploy)

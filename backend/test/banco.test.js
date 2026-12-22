@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirBanco, travarPessoas } from '../src/db.js';
+import { travarPessoas } from '../src/db.js';
+import { abrirBanco } from './postgres.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 import { problemasDoAmbiente } from '../src/ambiente.js';
 import { paraId } from '../src/erros.js';

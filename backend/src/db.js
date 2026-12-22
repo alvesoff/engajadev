@@ -152,10 +152,14 @@ export function transacao(db, fn) {
 /**
  * Trava as linhas das pessoas até o fim da transação, sempre na mesma ordem (do menor id para o maior),
  * para duas ações ao mesmo tempo não passarem juntas dos limites nem gastarem os mesmos pontos.
+ *
+ * NO KEY: segura as outras ações, mas não quem só confere que a pessoa existe (chave estrangeira). Com FOR UPDATE, a
+ * virada da semana (placar_semana_montar trava o livro-razão e grava linhas que apontam para as pessoas) e uma curtida
+ * (trava a pessoa e grava no livro-razão) esperariam uma pela outra, e o Postgres derrubaria uma das duas.
  */
 export async function travarPessoas(tx, ...ids) {
   const unicos = [...new Set(ids.filter((id) => id != null).map(Number))].sort((a, b) => a - b);
-  for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR UPDATE', [id]);
+  for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR NO KEY UPDATE', [id]);
 }
 
 const TRANSITORIOS = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'ECONNRESET', '57P03', '08006', '08001']);

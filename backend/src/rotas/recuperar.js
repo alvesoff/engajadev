@@ -12,7 +12,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { erro } from '../erros.js';
 import { gerarHash } from '../senha.js';
 import { criarContadorJanela } from '../limite.js';
-import { transacao } from '../db.js';
+import { transacao, travarPessoas } from '../db.js';
 import { emailSenhaNova } from '../emails.js';
 import { validarSenhaNova } from './auth.js';
 
@@ -27,6 +27,15 @@ const GUARDAR_TOKENS_MS = 7 * 24 * HORA;
 
 /** Apaga os links que já venceram há mais de uma semana (a tabela não cresce sem fim). */
 export const limparTokensVelhos = (db, agora) => db.run('DELETE FROM tokens_conta WHERE expira_em < ?', [agora - GUARDAR_TOKENS_MS]);
+
+/**
+ * Trava a dona do link antes de usá-lo. Quem derruba os links (trocar a senha, sair dos outros aparelhos, link novo) trava
+ * a pessoa e depois mexe nos links; usar o link na ordem contrária faria um esperar pelo outro.
+ */
+export async function travarDonoDoLink(tx, tokenHash) {
+  const t = await tx.get('SELECT usuario_id FROM tokens_conta WHERE token_hash = ?', [tokenHash]);
+  if (t) await travarPessoas(tx, t.usuario_id);
+}
 
 /** Muito pedido de uma rede: 429 com Retry-After. */
 function barrarRede(res, esperaSegundos) {
@@ -54,7 +63,8 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     const agora = ctx.agora();
     await limparTokensVelhos(ctx.db, agora);
     await transacao(ctx.db, async (tx) => {
-      // Só o link mais novo vale.
+      // Pessoa travada: dois pedidos ao mesmo tempo não deixam dois links valendo. Só o mais novo vale.
+      await travarPessoas(tx, u.id);
       await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [agora, u.id]);
       await tx.run("INSERT INTO tokens_conta (token_hash, usuario_id, tipo, criado_em, expira_em) VALUES (?, ?, 'senha', ?, ?)", [
         hashToken(token),
@@ -98,6 +108,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     const hash = await gerarHash(nova);
     const agora = ctx.agora();
     await transacao(ctx.db, async (tx) => {
+      await travarDonoDoLink(tx, hashToken(token));
       // Marca o token como usado na mesma instrução que confere: dois envios juntos não usam o mesmo link.
       const t = await tx.get(
         `UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ? AND tipo = 'senha' AND usado_em IS NULL AND expira_em > ?

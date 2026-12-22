@@ -7,7 +7,7 @@ import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
 import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } from '../emails.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
-import { limparTokensVelhos } from './recuperar.js';
+import { limparTokensVelhos, travarDonoDoLink } from './recuperar.js';
 
 const PRODUCAO = () => process.env.NODE_ENV === 'production';
 export const COOKIE_ANTIGO = 'engajadev_sessao';
@@ -506,6 +506,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     let u;
     try {
       ({ antes, u } = await transacao(ctx.db, async (tx) => {
+        await travarDonoDoLink(tx, hashToken(token));
         // Marca o link como usado na mesma instrução que confere: dois cliques juntos não trocam duas vezes.
         const t = await tx.get(
           `UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ? AND tipo = 'email' AND usado_em IS NULL AND expira_em > ?
@@ -513,7 +514,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
           [agora, hashToken(token), agora],
         );
         if (!t) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
-        const velho = await tx.get('SELECT email FROM usuarios WHERE id = ? FOR UPDATE', [t.usuario_id]);
+        const velho = await tx.get('SELECT email FROM usuarios WHERE id = ?', [t.usuario_id]);
         const novo = await tx.get('UPDATE usuarios SET email = ? WHERE id = ? RETURNING *', [t.email_novo, t.usuario_id]);
         // Um link de senha nova mandado ao e-mail antigo deixa de valer.
         await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [agora, t.usuario_id]);

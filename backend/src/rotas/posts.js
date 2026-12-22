@@ -246,6 +246,8 @@ export function rotasPosts(ctx) {
     if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem publicou ou quem administra pode remover este post.');
     const motivo = autor ? 'autor' : 'moderacao';
     const estornados = await emTransacao(async (t) => {
+      // Trava o autor: o estorno refaz o total dele no placar e não pode cruzar com pontos que ele está ganhando agora.
+      await travarPessoas(t.db, post.usuario_id);
       const { changes } = await t.db.run(
         'UPDATE posts SET removido_em = ?, removido_por = ?, removido_motivo = ? WHERE id = ? AND removido_em IS NULL',
         [ctx.agora(), req.usuario.id, motivo, post.id],
