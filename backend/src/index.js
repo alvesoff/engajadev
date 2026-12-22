@@ -2,6 +2,7 @@ import { abrirBancoComEspera } from './db.js';
 import { criarApp } from './app.js';
 import { conferirAmbiente, lista } from './ambiente.js';
 import { transporteDoAmbiente } from './email.js';
+import { manterConexoes, fecharServidor } from './servidor.js';
 
 const env = process.env;
 conferirAmbiente(env);
@@ -42,6 +43,7 @@ const app = await criarApp({
 const servidor = app.listen(porta, () => {
   console.log(`EngajaDev API na porta ${porta} (banco: ${env.DATABASE_URL ? 'Postgres' : 'PGlite local'})`);
 });
+manterConexoes(servidor);
 
 // Encerramento limpo (a hospedagem manda SIGTERM a cada deploy): para de aceitar pedidos,
 // termina os que estão no meio e fecha o banco.
@@ -52,7 +54,7 @@ function encerrar(sinal) {
   console.log(`${sinal}: encerrando`);
   const forcar = setTimeout(() => process.exit(1), 10_000);
   forcar.unref();
-  servidor.close(async () => {
+  fecharServidor(servidor).then(async () => {
     await db.fechar().catch(() => {});
     process.exit(0);
   });

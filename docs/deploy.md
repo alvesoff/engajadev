@@ -133,6 +133,7 @@ Os limites ficam na memória do processo da API e zeram quando ela reinicia. Por
 
 | Rota | Limite |
 | --- | --- |
+| Toda a API | 300 leituras e 90 escritas por minuto por pessoa conectada (ou por rede, para quem não entrou); a rede inteira, 5 vezes isso |
 | Entrar | 5 erros por e-mail (50 por rede) bloqueiam por 15 minutos |
 | Trocar senha | 5 erros bloqueiam por 15 minutos |
 | Criar conta | 10 por rede, por hora (`cadastrosPorIpHora` em `backend/config/regras.json`) |
