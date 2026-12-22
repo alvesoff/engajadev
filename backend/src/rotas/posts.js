@@ -61,6 +61,16 @@ async function buscarPost(ctx, id, eu = 0) {
   return p;
 }
 
+/**
+ * Confere de novo, com o autor já travado, se o post continua no ar. A remoção trava o autor antes de marcar o post:
+ * sem isto, uma ação que leu o post antes e esperou a vez daria pontos ao autor de um post já removido.
+ */
+async function conferirNoAr(t, postId) {
+  const p = await t.db.get('SELECT removido_em FROM posts WHERE id = ?', [postId]);
+  if (!p) throw erro(404, 'Post não encontrado.');
+  if (p.removido_em) throw erro(404, 'Este post foi removido.');
+}
+
 const comentarioPublico = (c) => ({
   id: c.id,
   texto: c.texto,
@@ -188,6 +198,7 @@ export function rotasPosts(ctx) {
     const pontos = await emTransacao(async (t) => {
       // Trava quem curte e o autor: os limites do dia dos dois são conferidos sem outra ação no meio.
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await conferirNoAr(t, post.id);
       const existente = await t.db.get('SELECT * FROM curtidas WHERE post_id = ? AND usuario_id = ?', [post.id, req.usuario.id]);
       if (existente?.ativa) return { engajador: 0, criador: 0, motivo: 'ja_curtiu' };
       if (existente) {
@@ -229,6 +240,7 @@ export function rotasPosts(ctx) {
     }
     const resultado = await emTransacao(async (t) => {
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await conferirNoAr(t, post.id);
       await conferirCooldown(t, req.usuario.id);
       const { rows } = await t.db.run('INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?) RETURNING *', [
         post.id,

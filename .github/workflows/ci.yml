@@ -16,10 +16,26 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
+    # Postgres descartável, só para o npm run test:postgres (o npm test usa o PGlite).
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: engajadev
+          POSTGRES_PASSWORD: so-para-teste
+          # As mesmas opções de scripts/testar-no-postgres.js.
+          POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C --locale-provider=icu --icu-locale=en-US -c max_connections=300 -c fsync=off
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U engajadev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -27,6 +43,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: npm run test:postgres
+        env:
+          TESTE_POSTGRES_URL: postgres://engajadev:so-para-teste@127.0.0.1:5432/postgres
 
   frontend:
     name: Frontend
