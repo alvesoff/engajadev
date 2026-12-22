@@ -6,7 +6,7 @@ import { api } from './api.js';
 import { servidor } from './fonte.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -236,9 +236,14 @@ async function carregarPlacar() {
 // ---------- Feed, post e perfil ----------
 
 async function carregarFeed() {
-  const r = await api('/posts?limite=50');
+  // O destaque vem junto, mas falhar nele não derruba o feed: só some o bloco.
+  const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ falhou: true }))]);
   esvaziarLista(POSTS);
   const lista = r.posts.map(guardarPost);
+  // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
+  const destaque = d.destaque && guardarPost(d.destaque);
+  if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
+  Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
   ordenarPosts();
   EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
   EU.comentados = lista.filter((p) => p.comentou).map((p) => p.id);

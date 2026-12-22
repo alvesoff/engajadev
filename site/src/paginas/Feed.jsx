@@ -3,11 +3,11 @@
 // post, o que falta fazer e quanto rende. À direita, o post aberto: conteúdo, link original, as duas ações e os comentários.
 // Abaixo de 768 px só a fila aparece; tocar num post abre a gaveta que sobe de baixo.
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
@@ -56,6 +56,29 @@ function Progresso({ carregando }) {
         </div>
       )}
     </>
+  );
+}
+
+// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários, ou o do prêmio "Post em destaque"
+// (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na lista; sem destaque,
+// uma linha diz o que aparece aqui. A contagem é a do estado: acompanha a curtida e o comentário de quem está na tela.
+function Destaque({ destaque: d, abertoId }) {
+  const { totais } = useEstado();
+  const p = d?.post;
+  const t = p && (totais[p.id] || p);
+  return (
+    <section className="destaque" aria-labelledby="destaque-nome">
+      <h2 className="destaque__nome" id="destaque-nome">
+        <Icone nome="raio" classe="ic--p" />
+        {d?.motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
+        {p && <span className="destaque__conta">{plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}</span>}
+      </h2>
+      {p ? (
+        <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
+      ) : (
+        <p className="legenda destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+      )}
+    </section>
   );
 }
 
@@ -150,6 +173,7 @@ export default function Feed() {
   const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
   const [rede, setRede] = useState('todas');
   const [escolhida, setAba] = useState(null);
+  const [params] = useSearchParams();
   const fechar = useCallback(() => navegar('/feed'), [navegar]);
 
   const pronto = fase !== 'carregando' && fase !== 'erro';
@@ -159,6 +183,9 @@ export default function Feed() {
   // sem escolha da pessoa, a fila abre em Hoje; num dia em que ninguém postou, em Todos
   const aba = escolhida || (posts.some(deHoje) ? 'hoje' : 'todos');
   const lista = aba === 'hoje' ? hoje : aba === 'todos' ? daRede : [...daRede].sort((a, b) => pontosDe(b) - pontosDe(a));
+  // O destaque já está no alto da fila: sai da lista, para o mesmo post não aparecer duas vezes (as abas seguem contando ele).
+  const destaque = pronto && posts.length && params.get('destaque') !== 'nenhum' ? postDestaque() : null;
+  const naLista = lista.filter((p) => p.id !== destaque?.post?.id);
   const abas = [
     { valor: 'hoje', nome: 'Hoje', n: hoje.length },
     { valor: 'todos', nome: 'Todos', n: daRede.length },
@@ -207,6 +234,7 @@ export default function Feed() {
           </div>
           <div className="fila__lista">
             {fase === 'carregando' && <FilaCarregando />}
+            {pronto && posts.length > 0 && !DESTAQUE.falhou && <Destaque destaque={destaque} abertoId={aberto?.id} />}
             {fase === 'erro' && (
               <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
             )}
@@ -245,9 +273,9 @@ export default function Feed() {
                   }
                 />
               ))}
-            {lista.length > 0 &&
+            {naLista.length > 0 &&
               (aba === 'todos' ? (
-                agruparPorDia(lista).map((g) => (
+                agruparPorDia(naLista).map((g) => (
                   <section key={g.chave} aria-labelledby={`dia-${g.chave}`}>
                     <h2 className="lista-feed__nome-dia" id={`dia-${g.chave}`}>
                       {g.nome}
@@ -256,7 +284,7 @@ export default function Feed() {
                   </section>
                 ))
               ) : (
-                <ul className="lista-feed__posts">{lista.map((p) => linha(p))}</ul>
+                <ul className="lista-feed__posts">{naLista.map((p) => linha(p))}</ul>
               ))}
           </div>
         </section>
