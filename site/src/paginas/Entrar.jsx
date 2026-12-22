@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
-import { Botao, Campo } from '../componentes/ui.jsx';
+import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
+import { API, servidor } from '../fonte.js';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +36,7 @@ export default function Entrar() {
   const [ver, setVer] = useState(false);
   const [erros, setErros] = useState({});
   const [enviando, setEnviando] = useState(false);
+  const [recusa, setRecusa] = useState(null);
 
   const enviar = (e) => {
     e.preventDefault();
@@ -47,7 +49,19 @@ export default function Entrar() {
       return;
     }
     setEnviando(true);
-    setTimeout(() => navegar('/feed'), 600);
+    setRecusa(null);
+    if (!API) {
+      setTimeout(() => navegar('/feed'), 600);
+      return;
+    }
+    // modo api: a sessão nasce no servidor (cookie); o site recarrega para buscar o feed e a carteira de quem entrou
+    servidor.entrar(email.trim(), senha).then(
+      () => servidor.recomecar('/feed'),
+      (erro) => {
+        setEnviando(false);
+        setRecusa(erro.message);
+      },
+    );
   };
 
   return (
@@ -104,6 +118,11 @@ export default function Entrar() {
             Esqueci a senha
           </Link>
         </div>
+        {recusa && (
+          <Alerta tipo="erro">
+            {recusa}
+          </Alerta>
+        )}
         <Botao tipo="primario" bloco type="submit" iconeFim="direita" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>

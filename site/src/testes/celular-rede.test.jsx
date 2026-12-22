@@ -78,11 +78,11 @@ describe('Publicar com falha (Postar e Cadastro)', () => {
     abrir('/postar?estado=conferir');
     const titulo = await screen.findByRole('textbox', { name: /título/i }, ESPERA);
     fireEvent.change(titulo, { target: { value: 'Meu título mantido' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByText(/não deu para publicar/i, {}, ESPERA);
     expect(titulo.value).toBe('Meu título mantido');
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
-    await screen.findByText(/entraram na sua carteira/i, {}, ESPERA);
+    await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
   });
 
   it('Cadastro: o 1º post que falha não sai da etapa e não perde o que foi digitado', async () => {
@@ -90,7 +90,7 @@ describe('Publicar com falha (Postar e Cadastro)', () => {
     const { container } = abrir('/cadastro?etapa=3');
     fireEvent.change(container.querySelector('#cad-post-link'), { target: { value: 'https://dev.to/ana/filas-no-node' } });
     fireEvent.change(container.querySelector('#cad-post-titulo'), { target: { value: 'Filas no Node' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByText(/não deu para publicar/i, {}, ESPERA);
     expect(container.querySelector('#cad-post-titulo').value).toBe('Filas no Node');
     expect(screen.getByRole('button', { name: /tentar de novo/i })).toBeTruthy();

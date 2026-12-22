@@ -6,7 +6,12 @@ import { EU, formatar, formatarCurto, placarDaSemana } from '../dados.js';
 // Prévia do placar na Login: as 3 primeiras pessoas da semana, pelo nome (sem "Você": quem ainda não entrou não tem posição).
 // A 3ª é a Ana Souza com os mesmos pontos do Placar; pular a Ana mostraria a 4ª pessoa como "03".
 export function PlacarMini() {
-  const linhas = placarDaSemana(EU.semana).map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l)).slice(0, 3);
+  // modo api sem sessão: só as pessoas do placar real (sem uma linha "Você" vazia); placar vazio não aparece
+  const linhas = placarDaSemana(EU.semana)
+    .filter((l) => !l.p.eu || EU.usuario)
+    .map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l))
+    .slice(0, 3);
+  if (!linhas.length) return null;
   return (
     <section className="card placar-mini" aria-label="Placar da semana">
       <h2 className="rotulo">Placar da semana</h2>
