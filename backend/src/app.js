@@ -12,6 +12,7 @@ import { rotasUsuarios } from './rotas/usuarios.js';
 import { rotasRegras } from './rotas/regras.js';
 import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
+import { rotasAuditoria } from './rotas/auditoria.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 import { sincronizarAdmins, mascararEmail } from './admins.js';
@@ -169,6 +170,10 @@ export async function criarApp({
   const registro = criarRegistro({ escrever: escreverLog, agora });
   app.use(registro.comId);
   if (registrar) app.use(registro.pedidos);
+  // Uma linha por ação de admin, com o id do pedido e o nome da ação. Quem fez e em que registro ficam só no banco.
+  ctx.registrarAcao = (req, acao) => {
+    if (registrar) registro.linha('info', { evento: 'admin', id: req.id, acao });
+  };
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -198,6 +203,7 @@ export async function criarApp({
   app.use('/api', rotasRegras(ctx));
   app.use('/api', rotasPremios(ctx));
   app.use('/api', rotasDenuncias(ctx));
+  app.use('/api', rotasAuditoria(ctx));
   app.use('/api', (_req, _res, next) => next(new ErroHttp(404, 'Rota não encontrada.')));
 
   // eslint-disable-next-line no-unused-vars
