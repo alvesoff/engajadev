@@ -128,6 +128,7 @@
   .form-entrada .titulo { font-size: var(--t-titulo); }
   .form-entrada form { gap: var(--e-4); }
   .entrada__painel > .entrada__pulso { grid-area: 1 / 1 / 2 / -1; align-self: end; z-index: -1; max-width: none; width: calc(100% + var(--e-10) * 2); height: calc(var(--pulso-altura) * 2); margin-left: calc(var(--e-10) * -1); opacity: .55; }
+  .entrada:has(.trilha__passo--feita) .entrada__pulso { clip-path: inset(0 0 0 50%); } /* cadastro, passos 2 e 3: com o formulário alto, a linha sai só de trás dele para a direita; o trecho da esquerda ficava solto */
 }
 @media (--bp-largo) { .form-entrada__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; } } /* em pares só onde o exemplo de cada campo cabe inteiro */
 @media (--bp-mini) { .form-entrada { padding-inline: var(--e-5); } }
@@ -630,14 +631,19 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .capa-post .link-original .btn--secundario { background: var(--ciano-300); border-color: transparent; color: var(--azul-950); }
 
 /* Conta ao vivo do Admin (v3): números em letra de placar no chão marinho; o termo que você mudou acende em ciano */
-.equacao { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-2) var(--e-4); }
+.equacao, .equacao__resultado { display: flex; align-items: flex-start; gap: var(--e-2) var(--e-4); }
+.equacao { flex-wrap: wrap; } /* o "=" e o total andam juntos: se não couber numa linha, descem os dois */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
 .equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--branco); transition: color var(--medio) var(--curva); }
 .equacao__termo--mudou b, .equacao__termo--total b { color: var(--ciano-400); }
-.equacao__op { padding-bottom: var(--e-6); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); color: var(--ciano-300); }
+.equacao__op { line-height: var(--t-numero-g); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); color: var(--ciano-300); }
+@media (--bp-celular) {
+  .equacao, .equacao__resultado { column-gap: var(--e-2); }
+  .equacao__termo { width: min-content; overflow-wrap: break-word; } /* a legenda quebra embaixo do número e a conta cabe numa linha */
+}
 
 /* --- Como pontuar (v3): adesivos grandes e a trilha pontilhada do que zera e do que fica --- */
-.adesivos--g .adesivo { width: var(--anel-g); height: var(--anel-g); }
+.adesivos--g .adesivo { width: var(--anel-g); height: var(--anel-g); padding: var(--e-6); } /* a folga faz o nome da ação quebrar antes da linha do anel */
 .adesivos--g .adesivo b { font-size: var(--t-numero-g); }
 .adesivos--g .adesivo span { font-size: var(--t-legenda); }
 .trilha-pontos { display: flex; flex-direction: column; }

@@ -251,6 +251,8 @@ body { background: var(--granulado), var(--fundo); }
 .topo { background: var(--pontilhado), var(--chao); backdrop-filter: none; border-bottom: 0; color: var(--branco); }
 .topo .marca, .topo .marca__texto { color: var(--branco); }
 .topo .marca__dev { color: var(--ciano-300); }
+.topo .marca__linha { stroke: var(--azul-300); } /* o pulso da logo com as cores da entrada: o azul escuro sumia no marinho */
+.topo .marca__seta { stroke: var(--ciano-300); }
 .topo .avatar--voce { background: var(--branco); color: var(--azul-700); } /* azul sobre o marinho sumia (1,95:1): branco, como no pódio */
 .menu { padding: var(--e-1); border-radius: var(--r-total); background: var(--vidro); box-shadow: inset 0 0 0 var(--linha) var(--vidro-borda); }
 .menu a { color: var(--azul-100); }
@@ -471,10 +473,13 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 
 /* --- Adesivos (v3): selos redondos, levemente tortos, com borda tracejada por dentro --- */
 .adesivos { display: flex; flex-wrap: wrap; gap: var(--e-3); }
-.adesivo { --cor: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-2); border-radius: var(--r-total); background: var(--cor); color: var(--azul-950); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--azul-950), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
+.adesivo { --cor: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-3); border-radius: var(--r-total); background: var(--cor); color: var(--azul-950); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--azul-950), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
 .adesivo b { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1; }
 .adesivo span, .anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
 .adesivo:nth-child(4n + 2) { --cor: var(--av-1); transform: rotate(5deg); }
 .adesivo:nth-child(4n + 3) { --cor: var(--av-2); transform: rotate(-3deg); }
 .adesivo:nth-child(4n) { --cor: var(--av-6); transform: rotate(8deg); }
 .linha-limite { display: flex; align-items: center; gap: var(--e-4); } /* limite de hoje: anel pequeno ao lado do nome e da regra */
+.linha-limite .linha { flex-wrap: nowrap; align-items: flex-start; } /* nome longo quebra ao lado do ícone; "10/30" fica sempre à direita */
+.linha-limite .pts { flex: none; line-height: calc(var(--t-corpo) * var(--a-corpo)); } /* na mesma linha do nome */
+.linha-limite .ic { margin-top: var(--e-0); }

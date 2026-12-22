@@ -144,10 +144,12 @@ function Equacao({ rascunho, base }) {
       {termo(ENG, 'curtindo e comentando')}
       <span className="equacao__op" aria-hidden="true">+</span>
       {termo(CRI, 'recebendo nos posts')}
-      <span className="equacao__op" aria-hidden="true">=</span>
-      <span className="equacao__termo equacao__termo--total">
-        <b>{formatar(n(ENG) + n(CRI))}</b>
-        <span>teto de pontos num dia</span>
+      <span className="equacao__resultado">
+        <span className="equacao__op" aria-hidden="true">=</span>
+        <span className="equacao__termo equacao__termo--total">
+          <b>{formatar(n(ENG) + n(CRI))}</b>
+          <span>teto de pontos num dia</span>
+        </span>
       </span>
     </p>
   );
