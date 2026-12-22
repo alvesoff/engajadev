@@ -1,10 +1,11 @@
 // Termos atualizados: aviso no topo das telas logadas (modo api, fetch simulado no formato do backend) e a versão dos
-// termos igual no site (Legal.jsx) e no backend (termos.js).
+// termos igual no site (textos-legais.js) e no backend (termos.js).
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ATUALIZADO } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5 * 30, admin: false };
@@ -128,10 +129,9 @@ describe('Aviso de termos atualizados', () => {
 
 describe('Versão dos termos', () => {
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  it('a data em Legal.jsx é a mesma TERMOS_VERSAO do backend', () => {
-    const legal = fs.readFileSync(path.resolve(__dirname, '../paginas/Legal.jsx'), 'utf8');
+  it('a data em textos-legais.js é a mesma TERMOS_VERSAO do backend', () => {
     const backend = fs.readFileSync(path.resolve(__dirname, '../../../backend/src/termos.js'), 'utf8');
-    const [, dia, mes, ano] = legal.match(/const ATUALIZADO = '(\d{1,2}) de (\p{L}+) de (\d{4})'/u);
+    const [, dia, mes, ano] = ATUALIZADO.match(/^(\d{1,2}) de (\p{L}+) de (\d{4})$/u);
     const versao = backend.match(/export const TERMOS_VERSAO = '(\d{4}-\d{2}-\d{2})'/)[1];
     const doSite = `${ano}-${String(MESES.indexOf(mes) + 1).padStart(2, '0')}-${dia.padStart(2, '0')}`;
     expect(doSite).toBe(versao);
