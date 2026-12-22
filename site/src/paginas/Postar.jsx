@@ -126,7 +126,7 @@ export default function Postar() {
               Você postou {postados} de {limites.postsMax} hoje.
             </Alerta>
             <div className="linha">
-              <Botao tipo="primario" para="/feed" iconeFim="direita">
+              <Botao tipo="primario" para="/feed">
                 Ver no feed
               </Botao>
               <Botao tipo="secundario" onClick={recomecar}>

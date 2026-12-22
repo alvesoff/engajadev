@@ -1,4 +1,4 @@
-// Moldura das telas logadas: menu do topo (desktop), barra inferior (celular), rodapé e avisos.
+// Moldura das telas logadas: menu do topo (1080 a 1279) ou lateral (1280+), barra inferior (celular), rodapé e avisos.
 import { Suspense } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
@@ -9,12 +9,13 @@ import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 
 // Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
+// No desktop largo (1280+) o menu vira a coluna lateral e cada item mostra o ícone.
 const ITENS_MENU = [
-  { para: '/feed', nome: 'Feed' },
-  { para: '/placar', nome: 'Placar' },
-  { para: '/premios', nome: 'Prêmios' },
-  { para: '/carteira', nome: 'Carteira' },
-  { para: `/u/${EU.usuario}`, nome: 'Perfil' },
+  { para: '/feed', nome: 'Feed', icone: 'feed' },
+  { para: '/placar', nome: 'Placar', icone: 'placar' },
+  { para: '/premios', nome: 'Prêmios', icone: 'premio' },
+  { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
+  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
 ];
 
 const ITENS_BAIXO = [
@@ -35,7 +36,10 @@ export function Topo() {
         <Marca para="/feed" />
         <nav className="menu" aria-label="Menu principal">
           {ITENS_MENU.map((i) => (
-            <NavLink key={i.para} to={i.para}>{i.nome}</NavLink>
+            <NavLink key={i.para} to={i.para}>
+              <Icone nome={i.icone} />
+              {i.nome}
+            </NavLink>
           ))}
         </nav>
         <div className="topo__direita">

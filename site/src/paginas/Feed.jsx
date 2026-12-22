@@ -159,7 +159,7 @@ export default function Feed() {
       }
       acoes={
         !semPosts && (
-          <Botao tipo="primario" iconeFim="direita" para="/postar" classe="feed__postar">
+          <Botao tipo="primario" para="/postar" classe="feed__postar">
             Postar link
           </Botao>
         )
@@ -201,7 +201,7 @@ export default function Feed() {
               titulo="Nenhum post por aqui ainda"
               texto="Quando alguém postar um link, ele aparece aqui. Que tal ser a primeira pessoa?"
               acao={
-                <Botao tipo="primario" iconeFim="direita" para="/postar">
+                <Botao tipo="primario" para="/postar">
                   Postar link
                 </Botao>
               }
