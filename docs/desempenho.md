@@ -141,4 +141,4 @@ Entrar ficou mais lento **neste teste** porque as outras rotas deixaram de trava
 - **Entrar em servidor pequeno:** o plano grátis da Render tem uma fração de processador, então muita gente entrando junta forma fila. Baixar o custo do hash enfraqueceria as senhas.
 - **Os números são desta máquina**, com a carga e o banco no mesmo computador. O que vale é a comparação entre antes e depois.
 
-Testes: `backend/test/concorrencia.test.js`. Os de travas entre transações precisam de `TESTE_POSTGRES_URL` (um Postgres local) e são pulados sem ela, inclusive no CI.
+Testes: `backend/test/concorrencia.test.js`. Os de travas entre transações precisam de `TESTE_POSTGRES_URL` (um Postgres local) e são pulados sem ela. O CI roda esses testes com `npm run test:postgres`.

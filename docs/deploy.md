@@ -171,7 +171,7 @@ npm run test:postgres -- 18 test/postgres-real.test.js     # só as migrations, 
 
 - Não precisa de Docker nem de instalar o Postgres: o comando baixa o binário (pacote `embedded-postgres`, perto de 100 MB) para uma pasta temporária, sobe o servidor numa porta livre do próprio computador e, no fim, para o servidor e apaga a pasta. Se for interrompido à força, pode sobrar uma pasta `engajadev-postgres-*` na pasta temporária do sistema: pode apagar.
 - **Nunca usa o `DATABASE_URL`**: não toca no banco de produção. Use a mesma versão principal do banco da Render (painel > `engajadev-banco` > **Info**).
-- Não roda no CI: o CI usa só o PGlite.
+- O CI também roda em cada PR, no Postgres 18, depois do `npm test`. Lá o Postgres é um contêiner do próprio CI: com `TESTE_POSTGRES_URL` definida, o comando usa esse servidor (só vale um desta máquina) e não baixa nada.
 
 O que `test/postgres-real.test.js` confere, com a API subindo como em produção (`NODE_ENV=production`) e a fumaça inteira passando em cada caso:
 
