@@ -44,11 +44,10 @@ function pedirTelaAtual() {
 }
 
 // Endereço público do site (endereco-do-site.js): entra no lugar do marcador no index.html, no robots.txt e no sitemap.xml.
-const SITE_URL = enderecoPublico(process.env, porta);
-const comEndereco = (texto) => texto.split(MARCADOR).join(SITE_URL);
 const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' };
 
-function enderecoDoSite() {
+function enderecoDoSite(siteUrl) {
+  const comEndereco = (texto) => texto.split(MARCADOR).join(siteUrl);
   let saida = 'dist';
   return {
     name: 'endereco-do-site',
@@ -56,8 +55,8 @@ function enderecoDoSite() {
     // Antes de o Vite ler o HTML: com o marcador, ele trataria a imagem de compartilhamento como arquivo do projeto.
     transformIndexHtml: { order: 'pre', handler: comEndereco },
     // Desenvolvimento e preview: robots.txt e sitemap.xml saem com o endereço configurado.
-    configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir)),
-    configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir)),
+    configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir, comEndereco)),
+    configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir, comEndereco)),
     // Build: depois de o Vite copiar public/ para dist/, troca o endereço nos dois arquivos.
     closeBundle() {
       if (this.environment?.mode === 'dev') return;
@@ -69,7 +68,7 @@ function enderecoDoSite() {
   };
 }
 
-function servirComEndereco(pasta) {
+function servirComEndereco(pasta, comEndereco) {
   return (pedido, resposta, proximo) => {
     const nome = (pedido.url || '').split('?')[0];
     const arquivo = path.resolve(pasta, nome.slice(1));
@@ -79,14 +78,18 @@ function servirComEndereco(pasta) {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), pedirTelaAtual(), enderecoDoSite()],
-  define: { [MARCADOR]: JSON.stringify(SITE_URL) },
-  server: { port: porta, strictPort: true, proxy },
-  preview: { port: porta, strictPort: true, proxy },
-  test: {
-    environment: 'jsdom',
-    css: false,
-    setupFiles: ['./src/testes/preparar.jsx'],
-  },
+export default defineConfig(({ command, mode }) => {
+  // Sem um domínio https válido, o build para aqui, antes de gerar qualquer arquivo.
+  const siteUrl = enderecoPublico(process.env, { command, mode, porta });
+  return {
+    plugins: [react(), pedirTelaAtual(), enderecoDoSite(siteUrl)],
+    define: { [MARCADOR]: JSON.stringify(siteUrl) },
+    server: { port: porta, strictPort: true, proxy },
+    preview: { port: porta, strictPort: true, proxy },
+    test: {
+      environment: 'jsdom',
+      css: false,
+      setupFiles: ['./src/testes/preparar.jsx'],
+    },
+  };
 });

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { PAGINAS_PUBLICAS, aplicarMetadados, indexavel } from '../metadados.js';
@@ -122,10 +122,13 @@ describe('metadados por rota', () => {
 describe('o domínio do site vem só de variável de ambiente', () => {
   // Sem nada herdado de quem roda o teste (na Vercel essas variáveis existem).
   const LIMPO = { VITE_SITE_URL: '', VERCEL: '', VERCEL_PROJECT_PRODUCTION_URL: '' };
+  const rodarBuild = (dir, extra) =>
+    spawnSync(process.execPath, [path.join(raiz, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], { cwd: raiz, env: { ...process.env, ...LIMPO, ...extra }, encoding: 'utf8' });
   const construir = (extra) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engajadev-site-'));
     try {
-      execFileSync(process.execPath, [path.join(raiz, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], { cwd: raiz, env: { ...process.env, ...LIMPO, ...extra }, stdio: 'pipe' });
+      const { status, stderr } = rodarBuild(dir, extra);
+      if (status !== 0) throw new Error(stderr);
       const js = fs.readdirSync(path.join(dir, 'assets')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, 'assets', f), 'utf8')).join('\n');
       return { js, ...Object.fromEntries(['index.html', 'robots.txt', 'sitemap.xml'].map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])) };
     } finally {
@@ -133,19 +136,66 @@ describe('o domínio do site vem só de variável de ambiente', () => {
     }
   };
 
+  const BUILD = { command: 'build', mode: 'production', porta: 5410 };
+  const SERVIDOR = { command: 'serve', mode: 'development', porta: 5410 };
+
   it('VITE_SITE_URL vale antes do domínio da Vercel, com ou sem barra no fim', () => {
     const env = { VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'projeto.exemplo' };
-    expect(enderecoPublico({ ...env, VITE_SITE_URL: ' https://exemplo.com.br/ ' }, 5410)).toBe('https://exemplo.com.br');
-    expect(enderecoPublico(env, 5410)).toBe('https://projeto.exemplo');
-    expect(enderecoPublico({}, 5410)).toBe('http://localhost:5410');
+    expect(enderecoPublico({ ...env, VITE_SITE_URL: ' https://exemplo.com.br/ ' }, BUILD)).toBe('https://exemplo.com.br');
+    expect(enderecoPublico({ VITE_SITE_URL: 'https://exemplo.com.br' }, BUILD)).toBe('https://exemplo.com.br');
+    expect(enderecoPublico(env, BUILD)).toBe('https://projeto.exemplo');
   });
 
-  it('valor errado, ou nenhum endereço na Vercel, para o build com o motivo', () => {
-    for (const ruim of ['exemplo.com.br', 'https://exemplo.com.br/blog', 'https://exemplo.com.br?a=1']) {
-      expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, 5410), ruim).toThrow(/VITE_SITE_URL/);
+  it('sem endereço o build para com o motivo, com ou sem as variáveis da Vercel e em qualquer modo', () => {
+    for (const env of [{}, { VITE_SITE_URL: ' ', VERCEL_PROJECT_PRODUCTION_URL: '' }, { VERCEL: '1' }]) {
+      for (const mode of ['production', 'staging', 'development', 'test']) {
+        expect(() => enderecoPublico(env, { ...BUILD, mode }), mode).toThrow(/Build parado: VITE_SITE_URL não foi definida/);
+      }
     }
-    expect(() => enderecoPublico({ VERCEL: '1', VITE_SITE_URL: 'http://exemplo.com.br' }, 5410)).toThrow(/https/);
-    expect(() => enderecoPublico({ VERCEL: '1' }, 5410)).toThrow(/VITE_SITE_URL não foi definida/);
+  });
+
+  it('valor malformado, http, localhost ou IP também para o build', () => {
+    for (const ruim of ['exemplo.com.br', 'https://', 'https://exemplo.com.br/blog', 'https://exemplo.com.br?a=1', 'https://a@exemplo.com.br']) {
+      expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, BUILD), ruim).toThrow(/VITE_SITE_URL precisa ser um endereço/);
+    }
+    for (const mode of ['production', 'staging']) {
+      for (const ruim of ['http://exemplo.com.br', 'http://localhost:5410']) {
+        expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, { ...BUILD, mode }), ruim).toThrow(/precisa começar com https/);
+      }
+      for (const ruim of ['https://localhost', 'https://localhost:5410', 'https://site.localhost', 'https://127.0.0.1', 'https://[::1]', 'https://servidor']) {
+        expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, { ...BUILD, mode }), ruim).toThrow(/não localhost nem IP/);
+      }
+    }
+    expect(() => enderecoPublico({ VERCEL_PROJECT_PRODUCTION_URL: 'localhost' }, BUILD)).toThrow(/VERCEL_PROJECT_PRODUCTION_URL precisa ser um domínio público/);
+  });
+
+  it('localhost só no servidor local e no build de desenvolvimento ou teste que o define, nunca na Vercel', () => {
+    expect(enderecoPublico({}, SERVIDOR)).toBe('http://localhost:5410');
+    expect(enderecoPublico({}, { ...SERVIDOR, mode: 'test' })).toBe('http://localhost:5410');
+    for (const mode of ['development', 'test']) {
+      const local = { VITE_SITE_URL: 'http://localhost:5410' };
+      expect(enderecoPublico(local, { ...BUILD, mode })).toBe('http://localhost:5410');
+      expect(() => enderecoPublico({ ...local, VERCEL: '1' }, { ...BUILD, mode })).toThrow(/https/);
+    }
+  });
+
+  it('o vite build de verdade sai com erro, mostra o motivo e não gera arquivo', { timeout: 120000 }, () => {
+    for (const [extra, motivo] of [
+      [{}, /Build parado: VITE_SITE_URL não foi definida/],
+      [{ VITE_SITE_URL: 'http://localhost:5410' }, /Build parado: VITE_SITE_URL precisa começar com https/],
+      [{ VITE_SITE_URL: 'http://exemplo.com.br' }, /Build parado: VITE_SITE_URL precisa começar com https/],
+      [{ VITE_SITE_URL: 'https://localhost' }, /Build parado: VITE_SITE_URL precisa ser um domínio público/],
+    ]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engajadev-site-'));
+      try {
+        const { status, stdout, stderr } = rodarBuild(dir, extra);
+        expect(status, JSON.stringify(extra)).toBe(1);
+        expect(stdout + stderr).toMatch(motivo);
+        expect(fs.readdirSync(dir)).toEqual([]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
   });
 
   it('o build leva o domínio para a imagem de compartilhamento, o sitemap, o robots e o canonical', { timeout: 120000 }, () => {

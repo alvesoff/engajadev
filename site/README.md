@@ -15,15 +15,17 @@ Outra porta: `SITE_PORT=5420 npm run dev`.
 ## Verificar
 
 ```bash
-npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
+VITE_SITE_URL=https://seu-dominio.com.br npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 ```
+
+O build precisa de `VITE_SITE_URL` com um domínio `https://`: sem ela (ou com `localhost`) ele para com o motivo. `npm run dev` e `npm test` não precisam.
 
 | Comando | O que faz |
 | --- | --- |
 | `npm run tokens` | Procura cor (hex, rgb) ou tamanho (px, rem, em) fora de `src/estilos/tokens.css` |
 | `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta); no código, export que ninguém importa, ícone que nenhuma tela desenha, chave de `dados.js` que ninguém lê e cenário das auditorias que aponta para tela, post, pessoa ou estado que não existe |
 | `npm test` | Testes dos fluxos principais (login, cadastro, feed, gaveta, postar, resgate, menu) |
-| `npm run build` | Gera `site/dist` |
+| `npm run build` | Gera `site/dist` (com `VITE_SITE_URL` definida) |
 | `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
