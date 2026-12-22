@@ -228,7 +228,7 @@ function CartaoEmail() {
             E-mail
           </h2>
           <p className="legenda">
-            Você entra com <strong className="nome-pessoa">{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao e-mail novo.
+            Você entra com <strong>{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao e-mail novo.
           </p>
         </div>
         {pendente && !resultado && (

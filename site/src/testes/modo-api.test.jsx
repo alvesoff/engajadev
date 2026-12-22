@@ -86,12 +86,12 @@ afterEach(() => {
 });
 
 describe('Modo api · menu', () => {
-  it('o item Perfil do menu, da barra de baixo e o avatar do topo levam ao @usuario de quem está logada', async () => {
+  it('o item Perfil da barra de baixo e o avatar do topo levam ao @usuario de quem está logada', async () => {
     const m = await abrirTela('/feed');
     await screen.findAllByText('Filas no Node', {}, ESPERA);
     expect(m.dados.EU.usuario).toBe('anadev');
     const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
-    expect(hrefs.length).toBeGreaterThanOrEqual(3);
+    expect(hrefs.length).toBeGreaterThanOrEqual(2);
     expect(hrefs.every((h) => h === '/u/anadev')).toBe(true);
   });
 
@@ -159,6 +159,13 @@ describe('Modo api · feed, curtir e postar', () => {
     await abrirTela('/feed');
     expect((await screen.findAllByText('Testes que não quebram', {}, ESPERA)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Como cortei 40% do tempo de build/)).toBeNull();
+  });
+
+  it('o que a pessoa já curtiu e comentou vem do servidor e aparece na fila', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true, comentou: true }] }];
+    await abrirTela('/feed');
+    const linha = (await screen.findByRole('heading', { name: 'Testes que não quebram' }, ESPERA)).closest('article');
+    expect(linha.textContent).toMatch(/Curtiu e comentou/);
   });
 
   it('curtir vai a POST /api/posts/:id/curtida e devolve a contagem e os pontos do servidor', async () => {

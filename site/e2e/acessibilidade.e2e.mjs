@@ -205,15 +205,15 @@ for (const tela of TELAS) {
       }
     });
 
-    test('post: gaveta, notificações e resgate de prêmio', async (t) => {
+    test('post aberto (gaveta no celular, painel no desktop), notificações e resgate de prêmio', async (t) => {
       const page = await contexto(t, tela);
       await criarContaNoFeed(page, amb.site, pessoaNova('gav'));
       await page.goto(`${amb.site}/feed`, { waitUntil: 'networkidle' });
       await page.locator('.linha-post a').first().click();
       await page.waitForURL('**/feed/p/*');
-      await page.locator('.gaveta').first().waitFor();
+      await page.locator('.gaveta, .leitura .engajar').first().waitFor();
       await page.waitForTimeout(500);
-      await verificar(page, `gaveta do post @${tela[0]}`);
+      await verificar(page, `post aberto @${tela[0]}`);
     });
   });
 }
@@ -293,8 +293,8 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     await page.getByRole('button', { name: /^Descurtir/ }).waitFor();
   });
 
-  test('gaveta do post: Esc fecha e o foco volta ao link que abriu', async (t) => {
-    const page = await contexto(t, desktop);
+  test('gaveta do post no celular: Esc fecha e o foco volta ao link que abriu', async (t) => {
+    const page = await contexto(t, TELAS.at(-1));
     await criarContaNoFeed(page, amb.site, pessoaNova('esc'));
     await page.goto(`${amb.site}/feed`, { waitUntil: 'networkidle' });
     const link = page.locator('.linha-post a').first();

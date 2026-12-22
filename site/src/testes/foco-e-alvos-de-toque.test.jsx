@@ -207,9 +207,8 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     expect(telas).toMatch(/@media \(--bp-janela-baixa\) \{ \.barra-aplicar \{ position: static; \} \}/);
   });
 
-  it('o corpo da gaveta para o item focado acima da barra de comentar, e o chip focado antes do Ordenar', () => {
+  it('o corpo da gaveta para o item focado acima da barra de comentar', () => {
     expect(regra(css('componentes.css'), '.gaveta--leve .gaveta__corpo')).toMatch(/scroll-padding-bottom: calc\(var\(--altura-campo\) \+ var\(--e-8\) \* 2\);/);
-    expect(regra(css('telas.css'), '.barra-feed__filtros .chips')).toMatch(/scroll-padding-inline-end: calc\(var\(--toque\) \+ var\(--e-4\)\);/);
   });
 
   it('Sair, Colar, Entrar e o avatar do topo têm 44 de largura clicável', () => {
