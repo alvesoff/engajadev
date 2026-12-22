@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { PAGINAS_PUBLICAS, aplicarMetadados, indexavel } from '../metadados.js';
-import { MARCADOR, enderecoPublico } from '../../endereco-do-site.js';
+import { ENDERECO_PADRAO, MARCADOR, enderecoPublico } from '../../endereco-do-site.js';
 
 const raiz = path.resolve(__dirname, '../..');
 const ler = (...p) => fs.readFileSync(path.join(raiz, ...p), 'utf8');
@@ -119,7 +119,7 @@ describe('metadados por rota', () => {
   });
 });
 
-describe('o domínio do site vem só de variável de ambiente', () => {
+describe('o domínio do site vem de variável de ambiente, com um endereço padrão', () => {
   // Sem nada herdado de quem roda o teste (na Vercel essas variáveis existem).
   const LIMPO = { VITE_SITE_URL: '', VERCEL: '', VERCEL_PROJECT_PRODUCTION_URL: '' };
   const rodarBuild = (dir, extra) =>
@@ -146,17 +146,28 @@ describe('o domínio do site vem só de variável de ambiente', () => {
     expect(enderecoPublico(env, BUILD)).toBe('https://projeto.exemplo');
   });
 
-  it('sem endereço o build para com o motivo, com ou sem as variáveis da Vercel e em qualquer modo', () => {
+  it('sem nenhuma variável o build usa o endereço de produção atual, na Vercel ou fora dela e em qualquer modo', () => {
+    expect(ENDERECO_PADRAO).toBe('https://engajadev.vercel.app');
     for (const env of [{}, { VITE_SITE_URL: ' ', VERCEL_PROJECT_PRODUCTION_URL: '' }, { VERCEL: '1' }]) {
       for (const mode of ['production', 'staging', 'development', 'test']) {
-        expect(() => enderecoPublico(env, { ...BUILD, mode }), mode).toThrow(/Build parado: VITE_SITE_URL não foi definida/);
+        expect(enderecoPublico(env, { ...BUILD, mode }), mode).toBe(ENDERECO_PADRAO);
       }
     }
   });
 
-  it('valor malformado, http, localhost ou IP também para o build', () => {
+  it('valor da Vercel que não serve conta como ausente: não para o build nem publica localhost', () => {
+    for (const ruim of ['localhost', 'localhost:3000', '127.0.0.1', 'https://projeto.exemplo', 'projeto.exemplo/blog', 'servidor']) {
+      expect(enderecoPublico({ VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: ruim }, BUILD), ruim).toBe(ENDERECO_PADRAO);
+    }
+  });
+
+  it('VITE_SITE_URL errada para o build mesmo com o domínio da Vercel certo', () => {
+    expect(() => enderecoPublico({ VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'projeto.exemplo', VITE_SITE_URL: 'http://exemplo.com.br' }, BUILD)).toThrow(/Build parado: VITE_SITE_URL/);
+  });
+
+  it('VITE_SITE_URL malformada, http, localhost ou IP para o build', () => {
     for (const ruim of ['exemplo.com.br', 'https://', 'https://exemplo.com.br/blog', 'https://exemplo.com.br?a=1', 'https://a@exemplo.com.br']) {
-      expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, BUILD), ruim).toThrow(/VITE_SITE_URL precisa ser um endereço/);
+      expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, BUILD), ruim).toThrow(/Build parado: VITE_SITE_URL precisa ser um endereço/);
     }
     for (const mode of ['production', 'staging']) {
       for (const ruim of ['http://exemplo.com.br', 'http://localhost:5410']) {
@@ -166,7 +177,6 @@ describe('o domínio do site vem só de variável de ambiente', () => {
         expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, { ...BUILD, mode }), ruim).toThrow(/não localhost nem IP/);
       }
     }
-    expect(() => enderecoPublico({ VERCEL_PROJECT_PRODUCTION_URL: 'localhost' }, BUILD)).toThrow(/VERCEL_PROJECT_PRODUCTION_URL precisa ser um domínio público/);
   });
 
   it('localhost só no servidor local e no build de desenvolvimento ou teste que o define, nunca na Vercel', () => {
@@ -179,9 +189,9 @@ describe('o domínio do site vem só de variável de ambiente', () => {
     }
   });
 
-  it('o vite build de verdade sai com erro, mostra o motivo e não gera arquivo', { timeout: 120000 }, () => {
+  it('com VITE_SITE_URL errada o vite build de verdade sai com erro, mostra o motivo e não gera arquivo', { timeout: 120000 }, () => {
     for (const [extra, motivo] of [
-      [{}, /Build parado: VITE_SITE_URL não foi definida/],
+      [{ VITE_SITE_URL: 'exemplo.com.br' }, /Build parado: VITE_SITE_URL precisa ser um endereço/],
       [{ VITE_SITE_URL: 'http://localhost:5410' }, /Build parado: VITE_SITE_URL precisa começar com https/],
       [{ VITE_SITE_URL: 'http://exemplo.com.br' }, /Build parado: VITE_SITE_URL precisa começar com https/],
       [{ VITE_SITE_URL: 'https://localhost' }, /Build parado: VITE_SITE_URL precisa ser um domínio público/],
@@ -202,6 +212,8 @@ describe('o domínio do site vem só de variável de ambiente', () => {
     for (const [extra, endereco] of [
       [{ VITE_SITE_URL: 'https://exemplo.com.br/' }, 'https://exemplo.com.br'],
       [{ VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'projeto.exemplo' }, 'https://projeto.exemplo'],
+      [{}, ENDERECO_PADRAO],
+      [{ VERCEL: '1' }, ENDERECO_PADRAO],
     ]) {
       const saida = construir(extra);
       expect(saida['index.html']).toContain(`property="og:image" content="${endereco}/icone-512.png"`);
@@ -209,6 +221,7 @@ describe('o domínio do site vem só de variável de ambiente', () => {
       expect([...saida['sitemap.xml'].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([`${endereco}/`, `${endereco}/termos`, `${endereco}/privacidade`]);
       expect(saida.js).toContain(endereco); // o canonical e o og:url são montados pelo app
       expect(Object.values(saida).join('\n')).not.toContain(MARCADOR);
+      for (const f of ['index.html', 'robots.txt', 'sitemap.xml']) expect(saida[f], f).not.toContain('localhost');
     }
   });
 
@@ -219,14 +232,17 @@ describe('o domínio do site vem só de variável de ambiente', () => {
     expect(doc.head.querySelector('meta[property="og:url"]').getAttribute('content')).toBe('https://exemplo.com.br/termos');
   });
 
-  it('nenhum arquivo do site, da API ou do Blueprint traz o domínio publicado escrito', () => {
+  it('o domínio publicado só está escrito uma vez, no ENDERECO_PADRAO de site/endereco-do-site.js', () => {
     const repo = path.resolve(raiz, '..');
     const arquivos = execFileSync('git', ['ls-files', 'site', 'backend', 'render.yaml'], { cwd: repo, encoding: 'utf8' })
       .split('\n')
       .filter((f) => /\.(jsx?|mjs|json|html|txt|xml|ya?ml|webmanifest|css|example)$/.test(f) && !/package-lock|\/testes?\/|\/test\//.test(f));
     expect(arquivos).toContain('site/index.html');
     expect(arquivos).toContain('backend/src/emails.js');
-    const comDominio = arquivos.filter((f) => fs.existsSync(path.join(repo, f)) && /[\w-]+\.(vercel\.app|onrender\.com)|https?:\/\/(www\.)?engajadev\.(com|dev|app|tech|io)/.test(fs.readFileSync(path.join(repo, f), 'utf8')));
-    expect(comDominio).toEqual([]);
+    const dominio = /[\w-]+\.(vercel\.app|onrender\.com)|https?:\/\/(www\.)?engajadev\.(com|dev|app|tech|io)/;
+    const comDominio = arquivos
+      .filter((f) => fs.existsSync(path.join(repo, f)))
+      .flatMap((f) => fs.readFileSync(path.join(repo, f), 'utf8').split(/\r?\n/).filter((linha) => dominio.test(linha)).map((linha) => `${f}: ${linha.trim()}`));
+    expect(comDominio).toEqual([`site/endereco-do-site.js: export const ENDERECO_PADRAO = '${ENDERECO_PADRAO}';`]);
   });
 });

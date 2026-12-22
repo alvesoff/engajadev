@@ -72,11 +72,11 @@ No primeiro deploy a API pode subir antes de o Postgres aceitar conexão: ela te
 | --- | --- | --- |
 | `ENGAJADEV_API_URL` | `https://engajadev-api.onrender.com` (o endereço que a Render der) | Para onde `/api/*` é repassado |
 | `ENGAJADEV_PROXY_SEGREDO` | o mesmo valor de `PROXY_SEGREDO` da Render (segredo) | Prova para a API que o pedido veio do site |
-| `VITE_SITE_URL` (recomendada; obrigatória com domínio próprio) | o endereço principal do site, com `https://` e sem caminho (ex.: `https://seu-dominio.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale o domínio de produção que a Vercel informa ao build (`VERCEL_PROJECT_PRODUCTION_URL`). Preenchida em **Production** e **Preview**, o build não depende das variáveis de sistema da Vercel. Com valor inválido (`http://`, `localhost`, IP ou caminho no fim), ou sem nenhum dos dois, o build para com o motivo no log, em qualquer máquina, e o site publicado continua o anterior |
+| `VITE_SITE_URL` (opcional; preencha ao usar domínio próprio) | o endereço principal do site, com `https://` e sem caminho (ex.: `https://seu-dominio.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale o domínio de produção que a Vercel informa ao build (`VERCEL_PROJECT_PRODUCTION_URL`). Sem nenhum dos dois, vale o endereço padrão, `https://engajadev.vercel.app` (`ENDERECO_PADRAO` em [`site/endereco-do-site.js`](../site/endereco-do-site.js)): a falta da variável nunca para o build. Preenchida com valor inválido (`http://`, `localhost`, IP ou caminho no fim), o build para com o motivo no log e o site publicado continua o anterior |
 
 ### Trocar de domínio
 
-Nenhum domínio fica escrito no código: a troca é só nas variáveis, sem commit.
+O site atual funciona sem preencher nada. Para trocar o domínio, preencha `VITE_SITE_URL` (Vercel) e `SITE_URL` (Render), sem commit: o endereço padrão do código só vale quando não há variável.
 
 1. Adicione o domínio na Vercel ([passo 3 do lançamento](lancamento.md#3-domínio-próprio)).
 2. Na Vercel, preencha `VITE_SITE_URL` com o endereço principal e faça um **Redeploy**: mudam o `canonical`, o `og:url`, a imagem de compartilhamento, o `sitemap.xml` e o `robots.txt`.
