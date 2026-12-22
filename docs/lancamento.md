@@ -117,8 +117,8 @@ As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trech
 - [ ] Quem vai administrar cria a conta pelo site, em `/cadastro`, com o e-mail que vai para a lista. O cadastro não confirma o e-mail: confira se foi digitado certo e se a conta é mesmo da pessoa.
 - [ ] Na Render, preencha `ADMIN_EMAILS` com esses e-mails, separados por vírgula. O ideal são **pelo menos duas pessoas**.
 - [ ] Salve e faça o deploy da API: a lista só é lida quando ela sobe.
-- [ ] Entre com a conta de admin, abra `/admin/regras` pelo endereço e revise as regras de pontos.
-- [ ] Decida como a equipe vai cuidar de **prêmios e moderação**. Hoje o site publicado só tem a tela de regras. Não há tela para criar prêmio, atender resgate, denunciar post, ver denúncias nem remover post. A API já faz tudo isso (`/api/admin/premios`, `/api/admin/resgates`, `/api/posts/:id/denuncias`, `/api/admin/denuncias` e `DELETE /api/posts/:id`), mas exige pedidos feitos à mão com a sessão de admin. Escolha entre fazer as telas antes de abrir ou abrir sem elas, com alguém responsável por esses pedidos.
+- [ ] Entre com a conta de admin, abra **Admin** > **Regras** e revise as regras de pontos.
+- [ ] Combine quem cuida de **prêmios e moderação**. Pelo botão **Admin** do topo: `/admin/premios` (criar e editar prêmio), `/admin/resgates` (marcar entregue ou cancelar) e `/admin/denuncias` (manter ou remover o post). Qualquer pessoa conectada denuncia pelo próprio post.
 - [ ] Não rode `npm run semear` em produção: ele cria contas de exemplo com senha pública.
 
 **Confira:** `/admin/regras` abre e salva para essas contas, e o log **não** tem `ADMIN_EMAILS tem e-mail sem conta`. Se tiver, tire o e-mail da lista, faça o deploy, confira a conta, ponha o e-mail de volta e faça outro deploy ([Quem administra](deploy.md#quem-administra-admin_emails)).

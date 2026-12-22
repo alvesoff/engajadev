@@ -161,13 +161,23 @@ for (const tela of TELAS) {
       await page.waitForTimeout(500); // a animação de entrada do modal termina antes de medir o contraste
       await verificar(page, `modal Excluir conta @${tela[0]}`);
       await page.keyboard.press('Escape');
+      await page.goto(`${amb.site}/p/1`, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: 'Denunciar' }).click();
+      await page.getByRole('radio').first().waitFor();
+      await page.waitForTimeout(500);
+      await verificar(page, `modal Denunciar @${tela[0]}`);
       await page.context().clearCookies();
       await entrar(page, amb.site, 'anadev@exemplo.com');
-      for (const rota of ['/admin/regras', '/conta', '/feed']) {
+      for (const rota of ['/admin/regras', '/admin/resgates', '/admin/denuncias', '/admin/premios', '/conta', '/feed']) {
         await page.goto(amb.site + rota, { waitUntil: 'networkidle' });
         await page.waitForTimeout(400);
         await verificar(page, `${rota} (admin) @${tela[0]}`);
       }
+      await page.goto(`${amb.site}/admin/premios`, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: 'Criar prêmio' }).click();
+      await page.getByRole('dialog').waitFor();
+      await page.waitForTimeout(500);
+      await verificar(page, `gaveta Criar prêmio @${tela[0]}`);
     });
 
     test('estados: postar passo 2 e com erro, Minha conta com erros, resgate de prêmio e painel do sino', async (t) => {

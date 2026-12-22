@@ -80,7 +80,7 @@ const REGRAS = [
   'Um título por tela: o h1 usa sempre o Título (34 a 56 px, Barlow Condensed 800). Nada de outro tamanho de título. A escala tem saltos que se veem: 12, 14, 16, 18, 32 e 34 a 56 (sem 15 e 17, que ficavam colados no 14 e no 16).',
   'Vermelho só para erro e queda no placar: barras de progresso (curtidas, comentários, prêmio) usam azul e ciano.',
   'Alvo de toque de no mínimo 44 px e foco visível (anel azul) em tudo que é clicável: link no meio do texto com a classe link-toque, caixa de marcar dentro de um rótulo de 44 x 44 e título do card como área clicável. A auditoria (npm run estouro) acusa o que ficar abaixo.',
-  'Bastidor fora da vista do usuário: nada de link para /padrao ou /admin nem faixa "provisório" nas telas do produto. As duas páginas abrem só pelo endereço, para o time.',
+  'Bastidor fora da vista do usuário: nada de link para /padrao nem faixa "provisório" nas telas do produto. O botão Admin do topo só aparece para quem administra.',
   'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta"). A rede do post aparece uma vez (no link original); as redes aceitas, uma vez (na ajuda do campo); pontos por ação e limite do dia, uma vez cada (o limite no card de limites).',
   'Estado vazio, erro ou carregando nunca convive com número que o contradiz: some a lateral que lista o que não existe (Mais comentados, Sua posição, Faltam X pts), a contagem de não lidas, o Marcar todas e o ponto do sino; o subtítulo não repete a mensagem do erro; e o único primário é a ação do vazio.',
   'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
@@ -173,7 +173,8 @@ const GRADE = [
 ];
 const MODELOS = [
   { id: 'entrada', nome: 'a) Entrada', comp: '<PaginaEntrada>', uso: 'Login e Cadastro', esquema: ['cartao', 'painel'] },
-  { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Placar, Prêmios, Carteira, Admin', esquema: ['cabeca', 'principal', 'lateral'] },
+  { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Placar, Prêmios, Carteira', esquema: ['cabeca', 'principal', 'lateral'] },
+  { id: 'lista', nome: 'b2) Lista do Admin', comp: '<PaginaAdmin>', uso: 'Resgates, Denúncias, Prêmios e Regras: a Lista com as quatro seções no topo; fechada para quem não administra', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
   { id: 'paineis', nome: 'e) Dois painéis', comp: 'Feed.jsx', uso: 'Feed: fila à esquerda e post aberto à direita (768+)', esquema: ['fila', 'objeto'] },
@@ -208,7 +209,7 @@ const AJUSTES = [
   ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. Saldo no Número 32 e "Semana 312 · 3º" no lugar do +48.'],
   ['Carteira', 'Título de 32 px mantido. Saldo de 56 px para o Número 32 dentro do card azul, com "+20 hoje" e "Semana 312 · 3º". "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
   ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, título e descrição curta com o mesmo contador do Postar (0/120 e 0/500), prévia do cartão do feed, o que o post rende (por curtida e comentário recebidos), Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
-  ['Admin de regras', 'Tela em /admin/regras (aberta pelo endereço, só para o time; saiu o link "Regras (admin)" do rodapé), sem a faixa de "provisório" (o aviso de dados fictícios fica no README). Cards de pontos por ação, limites diários, espera entre ações, campos do post, mínimo do Top geral e prazos de reset, com as mesmas chaves e faixas do backend, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir). Resumo das mudanças ao lado; barra fixa no pé da tela com "N mudanças para revisar", "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois. Os valores vêm de REGRAS em dados.js (no modo api, de /api/admin/regras), a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
+  ['Admin de regras', 'Tela em /admin/regras, sem a faixa de "provisório" (o aviso de dados fictícios fica no README). Cards de pontos por ação, limites diários, espera entre ações, campos do post, mínimo do Top geral e prazos de reset, com as mesmas chaves e faixas do backend, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir). Resumo das mudanças ao lado; barra fixa no pé da tela com "N mudanças para revisar", "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois. Os valores vêm de REGRAS em dados.js (no modo api, de /api/admin/regras), a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
 ];
 
 function Valor({ token }) {
@@ -724,7 +725,7 @@ function PadraoCompleto() {
 <Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos cinco modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
         <div className="ds-modelos">
           {MODELOS.map((m) => (
-            <div key={m.id} className="ds-modelo">
+            <div key={m.nome} className="ds-modelo">
               <div className={`ds-modelo__esquema ds-modelo__esquema--${m.id}`} aria-hidden="true">
                 {m.esquema.map((b, i) => (
                   <span key={i} className={`ds-modelo__bloco ds-modelo__bloco--${b}`} />

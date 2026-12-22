@@ -1209,6 +1209,9 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
       ['/p/build-monorepo', 'Como cortei 40% do tempo de build do monorepo · EngajaDev'],
       ['/u/biaramos', 'Bia Ramos · EngajaDev'],
       ['/admin/regras', 'Regras do jogo · EngajaDev'],
+      ['/admin/resgates', 'Atender resgates · EngajaDev'],
+      ['/admin/denuncias', 'Denúncias · EngajaDev'],
+      ['/admin/premios', 'Cuidar dos prêmios · EngajaDev'],
       ['/essa-nao-existe', 'Página não encontrada · EngajaDev'],
     ]) {
       const { unmount } = abrir(rota);
