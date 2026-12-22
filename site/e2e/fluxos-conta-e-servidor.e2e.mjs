@@ -1,0 +1,200 @@
+// Fluxos no navegador: Minha conta, mudar e-mail, páginas de erro e API fora do ar (por último: derruba a API do arquivo).
+// Contra a API de verdade e um banco descartável só deste arquivo; cada teste abre um contexto novo (sem cookie) e cria as
+// próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, visivel } from './ajuda.mjs';
+
+const amb = ambienteDoArquivo();
+const abrir = abaDosFluxos(amb);
+
+describe('Minha conta', () => {
+  test('trocar nome e bio aparece no perfil público', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('conta');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/conta`);
+    await page.getByLabel('Nome', { exact: true }).fill('Nome Novo da Conta');
+    await page.getByLabel('Bio').fill('Escrevo sobre testes no navegador.');
+    await page.getByRole('button', { name: 'Salvar perfil' }).click();
+    await page.goto(`${amb.site}/u/${p.usuario}`);
+    await visivel(page.getByRole('heading', { name: 'Nome Novo da Conta' }));
+    await visivel(page.getByText('Escrevo sobre testes no navegador.'));
+  });
+
+  test('trocar a senha: a antiga para de valer e a nova entra', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('senha');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/conta`);
+    await page.getByLabel('Senha atual').fill('senha-completamente-errada');
+    await page.getByLabel('Senha nova', { exact: true }).fill('outra-senha-456');
+    await page.getByLabel('Repita a senha nova').fill('outra-senha-456');
+    await page.getByRole('button', { name: 'Trocar senha' }).click();
+    await visivel(page.getByText('A senha atual está errada.'));
+
+    await page.getByLabel('Senha atual').fill(p.senha);
+    await page.getByRole('button', { name: 'Trocar senha' }).click();
+    await visivel(page.getByText('Senha trocada.'));
+
+    await page.getByRole('link', { name: 'Sair' }).click();
+    await page.waitForURL('**/entrar');
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    await entrar(page, amb.site, p.email, 'outra-senha-456');
+  });
+
+  test('excluir a minha conta: senha errada não exclui, a certa exclui, sai da sessão e não entra mais', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('excl');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Excluir minha conta' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Excluir sua conta?' });
+    await visivel(dialogo);
+
+    // senha errada: a conta continua, o erro aparece no campo e o diálogo segue aberto
+    await dialogo.getByLabel('Confirme com sua senha').fill('senha-completamente-errada');
+    await dialogo.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await visivel(dialogo.getByText('A senha está errada.'));
+    assert.ok(page.url().endsWith('/conta'), 'não deveria sair de Minha conta');
+    const perfil = await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`);
+    assert.equal(perfil.status(), 200, 'a conta deveria continuar existindo');
+
+    // senha certa: a conta é excluída e a pessoa cai no login com o aviso
+    await dialogo.getByLabel('Confirme com sua senha').fill(p.senha);
+    await dialogo.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await page.waitForURL('**/entrar?conta=excluida');
+    await visivel(page.getByText('Sua conta foi excluída e seus dados pessoais foram apagados.'));
+    assert.equal((await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).status(), 404, 'o perfil público some');
+
+    // sem sessão: páginas de quem está logada mandam para o login
+    await page.goto(`${amb.site}/carteira`);
+    await page.waitForURL('**/entrar');
+
+    // e o mesmo e-mail e senha não entram mais
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    assert.ok(page.url().includes('/entrar'), 'a conta excluída não pode entrar');
+  });
+});
+
+describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
+  async function pedirTroca(page, p, emailNovo) {
+    await page.goto(`${amb.site}/conta`);
+    await page.getByLabel('E-mail novo').fill(emailNovo);
+    await page.getByLabel('Sua senha').fill(p.senha);
+    await page.getByRole('button', { name: 'Enviar link ao e-mail novo' }).click();
+    await visivel(page.getByText(`Enviamos um link para ${emailNovo}.`));
+  }
+
+  test('o e-mail só muda quando o link do e-mail novo é aberto; depois entra com o novo', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('mail');
+    await criarContaNoFeed(page, amb.site, p);
+    const novo = `novo.${p.usuario}@teste.com`;
+    await pedirTroca(page, p, novo);
+    // até abrir o link, vale o e-mail atual
+    await page.reload();
+    await visivel(page.getByText(`Falta confirmar ${novo}.`));
+    await visivel(page.getByText(p.email, { exact: true }).first());
+
+    // o link abre em outro aparelho (contexto sem cookie) e confirma na hora
+    const outro = await abrir(t);
+    await outro.goto(await linkDoEmail(amb, novo, '/confirmar-email'));
+    await visivel(outro.getByRole('heading', { name: 'E-mail confirmado' }));
+    await visivel(outro.getByText(`Seu e-mail agora é ${novo}.`));
+
+    // o link é de uso único
+    await outro.goto('about:blank');
+    await outro.goto(await linkDoEmail(amb, novo, '/confirmar-email'));
+    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+
+    // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
+    await page.goto(`${amb.site}/carteira`);
+    await page.waitForURL('**/entrar');
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    await entrar(page, amb.site, novo, p.senha);
+  });
+
+  test('Cancelar troca invalida o link e mantém o e-mail atual', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('canc');
+    await criarContaNoFeed(page, amb.site, p);
+    const novo = `cancelado.${p.usuario}@teste.com`;
+    await pedirTroca(page, p, novo);
+    const link = await linkDoEmail(amb, novo, '/confirmar-email');
+    await page.reload();
+    await visivel(page.getByText(`Falta confirmar ${novo}.`));
+    await page.getByRole('button', { name: 'Cancelar troca' }).click();
+    await visivel(page.getByText('Troca cancelada.'));
+
+    const outro = await abrir(t);
+    await outro.goto(link);
+    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+
+    // segue entrando com o e-mail de antes
+    await page.context().clearCookies();
+    await entrar(page, amb.site, p.email, p.senha);
+  });
+});
+
+describe('páginas e servidor', () => {
+  test('endereço que não existe mostra a página 404 com caminho de volta', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('n404'));
+    await page.goto(`${amb.site}/essa-rota-nao-existe`);
+    await visivel(page.getByRole('heading', { name: 'Essa página não existe' }));
+    await page.getByRole('link', { name: 'Ir para o feed', exact: true }).click();
+    await page.waitForURL('**/feed');
+  });
+
+  test('post que não existe não quebra a tela', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('p404'));
+    await page.goto(`${amb.site}/p/999999`);
+    await visivel(page.getByRole('heading', { name: 'Esse post não existe mais' }));
+  });
+
+  test('arquivo da tela que não baixa mostra a página de erro, e recarregar abre a tela', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
+    // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
+    await page.route('**/paginas/Conta*', (rota) => rota.abort());
+    await page.getByRole('link', { name: 'Minha conta' }).first().click();
+    await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
+    await visivel(page.getByRole('link', { name: 'Voltar' }));
+    await page.unroute('**/paginas/Conta*');
+    // recarregar a página (com o arquivo disponível de novo) abre a tela
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'Minha conta', level: 1 }));
+  });
+
+  // Por último: derruba e religa a API.
+  test('API fora do ar avisa, mantém a sessão e volta quando a API volta', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('fora');
+    await criarContaNoFeed(page, amb.site, p);
+    await amb.derrubarApi();
+    let religada = false;
+    t.after(async () => {
+      if (!religada) await amb.reiniciarApi();
+    });
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'O servidor está fora do ar' }));
+    assert.ok(page.url().endsWith('/feed'), 'não manda para o login');
+    await amb.reiniciarApi();
+    religada = true;
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    await visivel(saldo(page));
+    assert.ok(page.url().endsWith('/feed'));
+  });
+});

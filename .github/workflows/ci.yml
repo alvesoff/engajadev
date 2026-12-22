@@ -63,10 +63,12 @@ jobs:
       - run: npm run build
 
   # Testes no navegador contra a API de verdade. Opcional: não bloqueia o merge se falhar (continue-on-error).
+  # Roda 2 arquivos por vez, com limite de 180 s por arquivo (site/README.md, "Testes no navegador"). O limite do job é
+  # maior que o tempo normal para um arquivo preso ser encerrado e aparecer no resultado, em vez de o job ser cancelado.
   e2e:
     name: E2E (navegador)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     continue-on-error: true
     env:
       E2E_CANAL: chrome

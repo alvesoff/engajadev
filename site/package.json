@@ -15,7 +15,7 @@
     "orcamento": "node scripts/orcamento.mjs",
     "acessibilidade": "node scripts/auditar-acessibilidade.mjs",
     "e2e:producao": "node e2e/producao.mjs",
-    "e2e": "node --test --test-concurrency=1 --test-timeout=120000 e2e/*.e2e.mjs",
+    "e2e": "node --test --test-concurrency=2 --test-timeout=180000 e2e/*.e2e.mjs",
     "verificar": "npm run tokens && npm run sobras && npm test && npm run build && npm run orcamento && npm run estouro && npm run acessibilidade"
   },
   "dependencies": {

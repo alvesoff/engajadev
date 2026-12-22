@@ -80,6 +80,8 @@ function servirComEndereco(pasta) {
 }
 
 export default defineConfig({
+  // Só os testes no navegador usam: cada ambiente com o próprio cache (e2e/ambiente.mjs). Sem ela, vale a pasta padrão do Vite.
+  cacheDir: process.env.VITE_CACHE_DIR || undefined,
   plugins: [react(), pedirTelaAtual(), enderecoDoSite()],
   define: { __SITE_URL__: JSON.stringify(SITE_URL) },
   server: { port: porta, strictPort: true, proxy },

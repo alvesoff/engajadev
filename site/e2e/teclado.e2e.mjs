@@ -1,0 +1,97 @@
+// Navegação só pelo teclado (Tab, Enter, Espaço, Esc) nos fluxos principais, conferindo o foco.
+// No modo api, contra a API real local e um banco descartável só deste arquivo. Uso: npm run e2e
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CELULAR, DESKTOP, abrirTela, percorrerTab } from './acessibilidade.mjs';
+import { ambienteDoArquivo, criarContaNoFeed, pessoaNova } from './ajuda.mjs';
+
+const amb = ambienteDoArquivo();
+
+describe('navegação só pelo teclado, nos fluxos principais', () => {
+  test('entrar: Tab percorre campos na ordem, Enter envia e o foco aparece em cada parada', async (t) => {
+    const page = await abrirTela(amb, t, DESKTOP);
+    await page.goto(`${amb.site}/entrar`);
+    await page.getByLabel('E-mail').waitFor(); // o Tab não espera a tela aparecer, como fazem o clique e o preencher
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    const { ordem, problemas } = await percorrerTab(page);
+    assert.deepEqual(problemas, []);
+    const i = (re) => ordem.findIndex((o) => re.test(o));
+    assert.ok(i(/E-mail|email/i) >= 0 && i(/E-mail|email/i) < i(/Entrar/), 'e-mail antes do botão Entrar');
+    await page.getByLabel('E-mail').focus();
+    await page.keyboard.type('anadev@exemplo.com');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('senha-forte-123');
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/feed');
+    // o foco cai num lugar válido na tela nova (não fica perdido num elemento que sumiu)
+    const foco = await page.evaluate(() => document.activeElement?.tagName);
+    assert.ok(foco, 'há elemento com foco após entrar');
+  });
+
+  test('cadastro: preencher, aceitar os termos com Espaço e avançar só com o teclado', async (t) => {
+    const page = await abrirTela(amb, t, DESKTOP);
+    const p = pessoaNova('tec');
+    await page.goto(`${amb.site}/cadastro`);
+    for (const [rotulo, v] of [['Nome', p.nome], ['E-mail', p.email], ['Senha', p.senha], ['Confirmar senha', p.senha]]) {
+      await page.getByLabel(rotulo, { exact: rotulo !== 'E-mail' }).focus();
+      await page.keyboard.type(v);
+    }
+    // depois do último campo (e dos botões de mostrar senha) o Tab chega à caixa dos termos
+    for (let k = 0; k < 6 && !(await page.evaluate(() => document.activeElement?.type === 'checkbox')); k++) await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.type === 'checkbox'), 'Tab chega à caixa dos termos');
+    await page.keyboard.press('Space');
+    assert.ok(await page.getByRole('checkbox').isChecked());
+    // os links dos termos e da privacidade (no rótulo) vêm antes do botão Continuar
+    for (let k = 0; k < 4 && (await page.evaluate(() => document.activeElement?.textContent?.trim())) !== 'Continuar'; k++) await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Continuar', 'Tab chega ao botão Continuar logo depois da caixa dos termos');
+    await page.keyboard.press('Enter');
+    await page.getByRole('heading', { name: 'Conte o que você faz' }).waitFor();
+  });
+
+  test('menu: Tab chega a todos os itens, Enter navega e o item atual é anunciado', async (t) => {
+    const page = await abrirTela(amb, t, DESKTOP);
+    await criarContaNoFeed(page, amb.site, pessoaNova('menu'));
+    const menu = page.getByRole('navigation', { name: 'Menu principal' });
+    await menu.first().waitFor({ state: 'attached' });
+    await page.waitForSelector('nav[aria-label="Menu principal"] [aria-current="page"]', { state: 'attached' });
+    await page.getByRole('link', { name: 'Prêmios' }).first().focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/premios');
+  });
+
+  test('postar link e curtir só com o teclado', async (t) => {
+    const page = await abrirTela(amb, t, DESKTOP);
+    const p = pessoaNova('tecpost');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/postar`);
+    await page.getByLabel('Link do post').focus();
+    await page.keyboard.type(`https://dev.to/${p.usuario}/post-pelo-teclado`);
+    const continuar = page.getByRole('button', { name: 'Conferir o post' });
+    await continuar.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('textbox', { name: /^Título/ }).focus();
+    await page.keyboard.type('Post feito só com o teclado');
+    await page.getByRole('button', { name: 'Publicar' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('heading', { name: 'Seu post está no feed' }).waitFor();
+    await page.goto(`${amb.site}/p/1`);
+    const curtir = page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ });
+    await curtir.focus();
+    await page.keyboard.press('Space');
+    await page.getByRole('button', { name: /^Descurtir/ }).waitFor();
+  });
+
+  test('gaveta do post no celular: Esc fecha e o foco volta ao link que abriu', async (t) => {
+    const page = await abrirTela(amb, t, CELULAR);
+    await criarContaNoFeed(page, amb.site, pessoaNova('esc'));
+    await page.goto(`${amb.site}/feed`, { waitUntil: 'networkidle' });
+    const link = page.locator('.linha-post a').first();
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.gaveta').first().waitFor();
+    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.gaveta')), 'foco entra na gaveta');
+    await page.keyboard.press('Escape');
+    await page.locator('.gaveta').first().waitFor({ state: 'hidden' });
+    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.linha-post')), 'foco volta à linha do feed');
+  });
+});
