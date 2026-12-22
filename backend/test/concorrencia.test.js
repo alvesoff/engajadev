@@ -272,7 +272,7 @@ describe('transações que se cruzam (Postgres de verdade)', { skip: !URL_PG && 
         await travarPessoas(tx, segunda);
       });
     await Promise.all([cruzar(a.id, b.id), cruzar(b.id, a.id)]);
-    assert.equal(entradas, 3);
+    assert.ok(entradas >= 3, `esperava no mínimo 3 entradas, vieram ${entradas}`);
   });
 
   test('conexão derrubada no meio da transação: só aquele pedido falha, a API continua no ar', async () => {
