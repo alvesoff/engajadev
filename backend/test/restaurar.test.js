@@ -1,0 +1,164 @@
+// Ensaio de backup e restauração num Postgres de verdade, descartável: sobe numa porta livre, numa pasta temporária, e some no fim.
+// Precisa do Postgres instalado (initdb, pg_ctl, pg_dump, pg_restore e psql) no PATH, na pasta PG_BIN ou em /usr/lib/postgresql.
+// Sem ele, só o ensaio é pulado. Nunca lê o DATABASE_URL do ambiente.
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
+import { fazerBackup } from '../scripts/backup.js';
+import { restaurar } from '../scripts/restaurar.js';
+import { abrirBanco } from '../src/db.js';
+import { MIGRACOES } from '../src/migracoes.js';
+import { semear } from '../src/semear.js';
+
+const exe = process.platform === 'win32' ? '.exe' : '';
+const DEBIAN = '/usr/lib/postgresql';
+const candidatas = [
+  process.env.PG_BIN,
+  ...(process.env.PATH ?? '').split(delimiter),
+  ...(existsSync(DEBIAN) ? readdirSync(DEBIAN).sort((a, b) => b - a).map((v) => join(DEBIAN, v, 'bin')) : []),
+].filter(Boolean);
+const bin = candidatas.find((p) => ['initdb', 'pg_ctl', 'pg_dump', 'pg_restore', 'psql'].every((c) => existsSync(join(p, c + exe))));
+
+describe('restaurar: o que confere antes de mexer no banco', () => {
+  const arquivo = resolve('package.json');
+  test('pede o arquivo, o destino e o nome do banco', () => {
+    assert.match(restaurar({ env: {} }).mensagem, /qual backup restaurar/);
+    assert.match(restaurar({ env: {}, arquivo }).mensagem, /Falta o DATABASE_URL/);
+    assert.match(restaurar({ env: { DATABASE_URL: 'postgres://u:segredo@h' }, arquivo }).mensagem, /nome do banco/);
+  });
+  test('sem o cliente do Postgres avisa, sem mostrar o endereço', () => {
+    const r = restaurar({ env: { DATABASE_URL: 'postgres://u:segredo@servidor/b', PATH: '' }, arquivo, confirmar: true });
+    assert.equal(r.codigo, 1);
+    assert.match(r.mensagem, /Não achei o pg_restore/);
+    assert.doesNotMatch(r.mensagem, /segredo|servidor/);
+  });
+});
+
+describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin ? false : 'sem o Postgres instalado (PG_BIN)' }, () => {
+  const SENHA = 'p@ss/x descartavel';
+  let pasta;
+  let porta;
+  let env;
+  let arquivo;
+  let antes;
+  const url = (banco) => `postgres://dona:${encodeURIComponent(SENHA)}@127.0.0.1:${porta}/${banco}`;
+  // stdio 'ignore': no Windows o servidor herdaria o pipe e o spawnSync nunca terminaria.
+  const pgCtl = (...args) => spawnSync(join(bin, `pg_ctl${exe}`), ['-D', join(pasta, 'dados'), '-w', ...args], { stdio: 'ignore' }).status;
+
+  async function comBanco(banco, fn) {
+    const db = await abrirBanco({ url: url(banco), migrar: false });
+    try {
+      return await fn(db);
+    } finally {
+      await db.fechar();
+    }
+  }
+  /** Todas as linhas de todas as tabelas, mais gatilhos, índices e sequências. */
+  const retrato = (banco) => comBanco(banco, async (db) => {
+    const r = {};
+    for (const { t } of await db.all("SELECT tablename AS t FROM pg_tables WHERE schemaname = 'public' ORDER BY 1")) {
+      r[t] = (await db.all(`SELECT x::text AS linha FROM "${t}" x ORDER BY 1`)).map((l) => l.linha);
+    }
+    r.gatilhos = await db.all('SELECT tgname FROM pg_trigger WHERE NOT tgisinternal ORDER BY 1');
+    r.indices = await db.all("SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1");
+    r.sequencias = await db.all('SELECT sequencename, last_value FROM pg_sequences ORDER BY 1');
+    return r;
+  });
+  const rodarRestauracao = (banco, confirmar = true) => restaurar({ env: { ...env, DATABASE_URL: url(banco) }, arquivo, confirmar });
+
+  before(async () => {
+    pasta = mkdtempSync(join(tmpdir(), 'engajadev-ensaio-'));
+    writeFileSync(join(pasta, 'senha'), SENHA);
+    const init = spawnSync(join(bin, `initdb${exe}`), ['-D', join(pasta, 'dados'), '-U', 'dona', '-A', 'scram-sha-256', '--pwfile', join(pasta, 'senha'), '-E', 'UTF8', '--no-locale', '--no-sync'], { encoding: 'utf8' });
+    assert.equal(init.status, 0, init.stderr);
+    porta = await new Promise((ok) => {
+      const s = createServer().listen(0, '127.0.0.1', () => {
+        const p = s.address().port;
+        s.close(() => ok(p));
+      });
+    });
+    const socket = exe ? '' : ` -c unix_socket_directories=${pasta}`;
+    assert.equal(pgCtl('-l', join(pasta, 'log'), '-o', `-p ${porta} -c listen_addresses=127.0.0.1${socket}`, 'start'), 0);
+    // No Windows a variável pode se chamar Path; duas grafias juntas confundiriam o PATH.
+    env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(path|database_url|pg.*)$/i.test(k)));
+    env.PATH = `${bin}${delimiter}${process.env.PATH}`;
+
+    await comBanco('postgres', async (db) => {
+      for (const b of ['origem', 'novo']) await db.exec(`CREATE DATABASE ${b}`);
+    });
+    const db = await abrirBanco({ url: url('origem') });
+    await semear(db);
+    // O placar da semana só é montado na primeira leitura; aqui, uma janela que cobre os dados de exemplo.
+    await db.get('SELECT placar_semana_montar(?, ?)', [Date.now() - 30 * 86_400_000, Date.now() + 86_400_000]);
+    await db.fechar();
+    antes = await retrato('origem');
+  });
+  after(() => {
+    if (!pasta) return;
+    pgCtl('-m', 'immediate', 'stop');
+    rmSync(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  });
+
+  test('o backup sai e conta o que há no banco, sem mostrar a senha', () => {
+    const r = fazerBackup({ env: { ...env, DATABASE_URL: url('origem') }, pasta: join(pasta, 'meus backups') });
+    assert.equal(r.codigo, 0, r.mensagem);
+    assert.match(r.mensagem, /No banco: 6 contas, 8 posts, 14 curtidas, 17 comentários, \d+ pontos no placar geral, migration \d+/);
+    assert.ok(!r.mensagem.includes(SENHA));
+    const nomes = readdirSync(join(pasta, 'meus backups'));
+    assert.equal(nomes.length, 1);
+    arquivo = join(pasta, 'meus backups', nomes[0]);
+    for (const t of ['usuarios', 'posts', 'curtidas', 'lancamentos', 'placar_geral', 'placar_semana', 'migracoes']) assert.ok(antes[t].length > 0, `${t} sem dados: o ensaio não provaria nada`);
+  });
+
+  test('num banco novo e vazio volta tudo, igual, e a API não acha migration para aplicar', async () => {
+    const r = rodarRestauracao('novo');
+    assert.equal(r.codigo, 0, r.mensagem);
+    assert.match(r.mensagem, /6 contas, 8 posts, 14 curtidas/);
+    assert.deepEqual(await retrato('novo'), antes);
+    const db = await abrirBanco({ url: url('novo') });
+    try {
+      assert.equal((await db.get('SELECT COUNT(*) AS n FROM migracoes')).n, MIGRACOES.length);
+      // Sequências e gatilhos vivos: uma curtida nova não repete id e soma no post.
+      const { id, n_curtidas: n } = await db.get('SELECT id, n_curtidas FROM posts WHERE id NOT IN (SELECT post_id FROM curtidas WHERE usuario_id = 1) LIMIT 1');
+      await db.run('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) VALUES (?, 1, 1, ?)', [id, Date.now()]);
+      assert.equal((await db.get('SELECT n_curtidas FROM posts WHERE id = ?', [id])).n_curtidas, n + 1);
+    } finally {
+      await db.fechar();
+    }
+  });
+
+  test('por cima de um banco estragado: sem --confirmar nada muda; com --confirmar volta tudo', async () => {
+    await comBanco('origem', (db) => db.exec("DELETE FROM curtidas; DELETE FROM comentarios; DELETE FROM lancamentos; UPDATE usuarios SET nome = 'estragado'; UPDATE posts SET titulo = 'estragado'; DROP TABLE migracoes"));
+    const estragado = await retrato('origem');
+    const so = rodarRestauracao('origem', false);
+    assert.equal(so.codigo, 1);
+    assert.match(so.mensagem, /Nada foi mudado/);
+    assert.deepEqual(await retrato('origem'), estragado);
+    const r = rodarRestauracao('origem');
+    assert.equal(r.codigo, 0, r.mensagem);
+    assert.deepEqual(await retrato('origem'), antes);
+  });
+
+  test('destino mais novo que o backup: recusa e não muda nada', async () => {
+    await comBanco('origem', (db) => db.exec('CREATE TABLE tabela_nova (usuario_id INTEGER REFERENCES usuarios(id))'));
+    const com = await retrato('origem');
+    const r = rodarRestauracao('origem');
+    assert.equal(r.codigo, 1);
+    assert.match(r.mensagem, /tabela_nova.*banco novo e vazio/);
+    assert.deepEqual(await retrato('origem'), com);
+  });
+
+  test('arquivo cortado ou senha errada: erro claro, sem mudar o destino nem mostrar a senha', async () => {
+    const ruim = join(pasta, 'ruim.dump');
+    writeFileSync(ruim, 'não é backup');
+    assert.match(restaurar({ env: { ...env, DATABASE_URL: url('novo') }, arquivo: ruim, confirmar: true }).mensagem, /não abre como backup/);
+    const errada = restaurar({ env: { ...env, DATABASE_URL: `postgres://dona:senha-errada@127.0.0.1:${porta}/novo` }, arquivo, confirmar: true });
+    assert.equal(errada.codigo, 1);
+    assert.match(errada.mensagem, /Não deu para abrir o banco de destino: .*password authentication failed/s);
+    assert.ok(!errada.mensagem.includes('senha-errada'));
+  });
+});
