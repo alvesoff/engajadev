@@ -101,12 +101,12 @@ FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://<endereço-do-site
 
 - Código de saída `0` = tudo passou; `1` = algum passo falhou (o relatório diz qual); `2` = faltou a URL.
 - A API grátis dorme: o primeiro pedido pode levar perto de um minuto (cada pedido espera até 90 s).
-- Cria uma conta de teste (`…@engajadev.invalid`) a cada rodada; para limpar, veja [Limpar as contas de teste](#limpar-as-contas-de-teste).
+- Cria uma conta de teste (`…@engajadev.invalid`) a cada rodada e a exclui no fim; se ela ficar no banco, veja [Limpar as contas de teste](#limpar-as-contas-de-teste).
 - Se falhar, pegue o horário, procure `"nivel":"erro"` nos logs da Render e siga [Se a API não sobe](#se-a-api-não-sobe).
 
 ## Limpar as contas de teste
 
-A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/limpar-contas-de-teste.js`](../backend/scripts/limpar-contas-de-teste.js) apaga as contas cujo @usuário **começa com** `fumaca_`, `e2e_` ou `print_` (maiúsculas ou minúsculas) **e** cujo e-mail termina em `.invalid` (o dos testes), com tudo que depende delas.
+A fumaça e o teste de navegador excluem a conta que criam, mas ela pode ficar no banco se a rodada for interrompida (e as rodadas antigas não excluíam). O [`backend/scripts/limpar-contas-de-teste.js`](../backend/scripts/limpar-contas-de-teste.js) apaga as contas cujo @usuário **começa com** `fumaca_`, `e2e_` ou `print_` (maiúsculas ou minúsculas) **e** cujo e-mail termina em `.invalid` (o dos testes), com tudo que depende delas.
 
 1. Faça um backup ([abaixo](#fazer-um-backup)): o que for apagado só volta por ele.
 2. Libere o seu IP no banco e copie o **External Database URL** ([Fazer um backup](#fazer-um-backup)), com `?sslmode=require` no fim.

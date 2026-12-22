@@ -1,41 +1,69 @@
 // Arranjo das telas de entrada (Login e Cadastro): formulário centrado e vitrine azul da marca à direita.
 import { Link } from 'react-router-dom';
-import { MarcaGigante, Avatar, NumeroSobe, useVisto } from './ui.jsx';
+import { MarcaGigante, Avatar, Botao, NumeroSobe, useVisto } from './ui.jsx';
 import { EU, formatar, placarDaSemana } from '../dados.js';
+import { useEstadoTela } from '../estado.jsx';
+import { API, servidor } from '../fonte.js';
 
 // Prévia do placar na Login: o pódio da semana (v3), com as 3 primeiras pessoas pelo nome (sem "Você": quem ainda não
 // entrou não tem posição). A lista segue a ordem do placar (1º, 2º, 3º) para o leitor de tela; o CSS põe o 1º no meio.
 // Os degraus sobem e os pontos contam quando o pódio aparece. A 3ª é a Ana Souza com os mesmos pontos do Placar.
+// O bloco aparece sempre, com os 3 lugares e do mesmo tamanho: com menos de 3 pessoas os lugares que sobram ficam
+// livres; sem ninguém, diz que ninguém pontuou; carregando ou com erro, diz isso, e nunca que o placar está vazio.
 export function PlacarMini() {
   const [ref, visto] = useVisto();
-  // modo api sem sessão: só as pessoas do placar real (sem uma linha "Você" vazia); placar vazio não aparece
-  const linhas = placarDaSemana(EU.semana)
-    .filter((l) => !l.p.eu || EU.usuario)
-    .map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l))
-    .slice(0, 3);
-  if (!linhas.length) return null;
+  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPlacar(), undefined, !API || servidor.placarPronto);
+  const carregando = fase === 'carregando';
+  const erro = fase === 'erro';
+  // modo api sem sessão: só as pessoas do placar real (sem uma linha "Você" vazia)
+  const linhas = carregando || erro || fase === 'vazio'
+    ? []
+    : placarDaSemana(EU.semana)
+        .filter((l) => !l.p.eu || EU.usuario)
+        .map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l));
   return (
-    <section ref={ref} className={`placar-mini ${visto ? 'visto' : ''}`.trim()} aria-label="Placar da semana">
+    <section ref={ref} className={`placar-mini ${visto ? 'visto' : ''}`.trim()} aria-label="Placar da semana" aria-busy={carregando}>
       <h2 className="rotulo">
         Placar da semana <span className="placar-mini__zera">zera toda segunda</span>
       </h2>
-      <ol className="placar-mini__lista">
-        {linhas.map((l, i) => (
-          <li key={l.p.nome} className={`placar-mini__lugar placar-mini__lugar--${i + 1}`}>
-            <span className="placar-mini__avatar">
-              <Avatar pessoa={l.p} />
-            </span>
-            <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
-            <span className="pessoa__nome nome-pessoa" title={l.p.nome}>
-              {l.p.nome}
-            </span>
-            <span className="placar-mini__pts" title={`${formatar(l.pts)} pts`}>
-              <NumeroSobe valor={l.pts} visto={visto} />
-            </span>
-            <span className="placar-mini__degrau" aria-hidden="true" />
-          </li>
-        ))}
+      <ol className="placar-mini__lista" aria-hidden={carregando || erro || undefined}>
+        {[0, 1, 2].map((i) => {
+          const l = linhas[i];
+          return (
+            <li key={i} className={`placar-mini__lugar placar-mini__lugar--${i + 1} ${l ? '' : 'placar-mini__lugar--livre'}`.trim()}>
+              <span className="placar-mini__avatar">
+                {l ? <Avatar pessoa={l.p} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
+              </span>
+              <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
+              {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está livre */}
+              <span className={`pessoa__nome nome-pessoa ${carregando ? 'esqueleto esqueleto--curta' : ''}`.trim()} title={l?.p.nome}>
+                {l ? l.p.nome : carregando || erro ? '\u00a0' : 'livre'}
+              </span>
+              <span className="placar-mini__pts" title={l && `${formatar(l.pts)} pts`} aria-hidden={!l || undefined}>
+                {l ? <NumeroSobe valor={l.pts} visto={visto} /> : '–'}
+              </span>
+              <span className="placar-mini__degrau" aria-hidden="true" />
+            </li>
+          );
+        })}
       </ol>
+      <div className="placar-mini__aviso" role="status">
+        {carregando && 'Carregando o placar…'}
+        {erro && (
+          <>
+            Não deu para carregar o placar.
+            <Botao tipo="texto" onClick={tentar}>
+              Tentar de novo
+            </Botao>
+          </>
+        )}
+        {!carregando && !erro && !linhas.length && (
+          <>
+            Ainda ninguém pontuou nesta semana. <br />
+            Quem pontuar agora fica em 1º.
+          </>
+        )}
+      </div>
     </section>
   );
 }

@@ -24,6 +24,18 @@ beforeAll(async () => {
     import('../paginas/Conta.jsx'),
     import('../paginas/ConfirmarEmail.jsx'),
     import('../paginas/NaoEncontrada.jsx'),
+    import('../componentes/Moldura.jsx'),
+    import('../paginas/Feed.jsx'),
+    import('../paginas/PostPagina.jsx'),
+    import('../paginas/Postar.jsx'),
+    import('../paginas/Perfil.jsx'),
+    import('../paginas/Rankings.jsx'),
+    import('../paginas/Notificacoes.jsx'),
+    import('../paginas/Premios.jsx'),
+    import('../paginas/Carteira.jsx'),
+    import('../paginas/ComoPontuar.jsx'),
+    import('../paginas/Legal.jsx'),
+    import('../paginas/RecuperarSenha.jsx'),
   ]);
   for (const rota of ROTAS) {
     render(

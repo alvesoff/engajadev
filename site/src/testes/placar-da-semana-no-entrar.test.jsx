@@ -1,0 +1,157 @@
+// O "Placar da semana" em Entrar aparece sempre, com 3 lugares: com pontos, com 1 ou 2 pessoas, sem ninguém, carregando e com
+// erro. "Ninguém pontuou" só quando o servidor respondeu que ninguém pontuou. Nos modos exemplo e api (fetch simulado).
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const ESPERA = { timeout: 3000 };
+const NINGUEM = /ninguém pontuou nesta semana/i;
+const TODOS = [['Ana Dev', 'anadev', 10], ['Bruno QA', 'brunoqa', 8], ['Caio Ops', 'caio', 7], ['Duda Web', 'duda', 2]]
+  .map(([nome, usuario, pontos], i) => ({ posicao: i + 1, id: i + 1, nome, usuario, pontos }));
+const json = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+const nunca = () => new Promise(() => {});
+
+const bloco = () => screen.getByRole('region', { name: 'Placar da semana' });
+const lugares = () => [...bloco().querySelectorAll('.placar-mini__lugar')];
+const livres = () => lugares().filter((l) => /livre/.test(l.textContent)).length;
+function confereBloco() {
+  expect(bloco().textContent).toMatch(/Placar da semana zera toda segunda/);
+  expect(lugares()).toHaveLength(3);
+  expect(lugares().map((l) => l.querySelector('.placar-mini__posicao').textContent)).toEqual(['1º', '2º', '3º']);
+}
+
+async function montar(rota = '/entrar') {
+  const { ProvedorEstado } = await import('../estado.jsx');
+  const { default: App } = await import('../App.jsx');
+  render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+}
+async function exemplo(rota, preparar) {
+  vi.resetModules();
+  preparar?.(await import('../dados.js'));
+  await montar(rota);
+}
+// sessao e placar: funções que devolvem a resposta (ou uma promessa) de /auth/eu e de cada /rankings
+async function modoApi({ sessao = () => json(401, { erro: 'Entre.' }), placar, rota = '/entrar' }) {
+  window.history.replaceState(null, '', rota);
+  vi.resetModules();
+  vi.stubEnv('VITE_FONTE', 'api');
+  vi.stubEnv('VITE_ESCALA_NOVA_TENTATIVA', '100'); // as novas tentativas sozinhas não entram no teste
+  vi.stubGlobal('fetch', vi.fn(async (url) => (url.includes('/auth/eu') ? sessao() : url.includes('/rankings') ? placar(url) : json(200, {}))));
+  const { servidor } = await import('../fonte.js');
+  await (await import('../fonte-api.js')).default();
+  servidor.recomecar = vi.fn();
+  await montar();
+  return servidor;
+}
+const pessoas = (lista) => (url) => json(200, { pessoas: url.includes('periodo=semana&tipo=engajador') ? lista : [] });
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('Entrar · placar da semana no modo exemplo', () => {
+  it('com pontos: as 3 primeiras pessoas, sem lugar livre e sem passar pelo carregando', async () => {
+    await exemplo('/entrar');
+    confereBloco();
+    expect(livres()).toBe(0);
+    expect(bloco().textContent).not.toMatch(NINGUEM);
+    expect(bloco().textContent).not.toMatch(/Carregando/);
+  });
+
+  it.each([1, 2])('com %i pessoa(s): os outros lugares ficam livres', async (n) => {
+    await exemplo('/entrar', ({ PESSOAS, EU }) => {
+      EU.usuario = '';
+      const ficam = Object.values(PESSOAS).filter((p) => p.engajador).slice(0, n);
+      for (const p of Object.values(PESSOAS)) if (!ficam.includes(p)) p.engajador = null;
+    });
+    confereBloco();
+    expect(livres()).toBe(3 - n);
+    expect(bloco().textContent).not.toMatch(NINGUEM);
+  });
+
+  it('vazio: 3 lugares livres, sem pontos, e a frase', async () => {
+    await exemplo('/entrar?estado=vazio');
+    confereBloco();
+    expect(livres()).toBe(3);
+    expect(bloco().textContent).toMatch(NINGUEM);
+    expect(bloco().querySelector('.placar-mini__lista').textContent).toBe('1ºlivre–2ºlivre–3ºlivre–');
+  });
+
+  it('carregando e erro: o mesmo bloco, sem dizer que ninguém pontuou nem que há lugar livre', async () => {
+    for (const [estado, frase] of [['carregando', /Carregando o placar/], ['erro', /Não deu para carregar o placar/]]) {
+      await exemplo(`/entrar?estado=${estado}`);
+      confereBloco();
+      expect(bloco().textContent).toMatch(frase);
+      expect(bloco().textContent).not.toMatch(NINGUEM);
+      expect(livres()).toBe(0);
+      cleanup();
+    }
+  });
+});
+
+describe('Entrar · placar da semana no modo api', () => {
+  it('com pontos: só as 3 primeiras do servidor, em ordem', async () => {
+    await modoApi({ placar: pessoas(TODOS) });
+    await screen.findByText('Ana Dev', {}, ESPERA);
+    confereBloco();
+    expect(lugares().map((l) => l.querySelector('.nome-pessoa').textContent)).toEqual(['Ana Dev', 'Bruno QA', 'Caio Ops']);
+    expect(livres()).toBe(0);
+  });
+
+  it.each([1, 2])('com %i pessoa(s): os outros lugares ficam livres', async (n) => {
+    await modoApi({ placar: pessoas(TODOS.slice(0, n)) });
+    await screen.findByText('Ana Dev', {}, ESPERA);
+    confereBloco();
+    expect(livres()).toBe(3 - n);
+    expect(bloco().textContent).not.toMatch(NINGUEM);
+  });
+
+  it('vazio: diz que ninguém pontuou só depois que o servidor responde', async () => {
+    let responder;
+    const espera = new Promise((ok) => (responder = ok));
+    await modoApi({ placar: async (url) => { await espera; return pessoas([])(url); } });
+    confereBloco();
+    expect(bloco().textContent).toMatch(/Carregando o placar/);
+    expect(bloco().textContent).not.toMatch(NINGUEM);
+    responder();
+    await screen.findByText(NINGUEM, {}, ESPERA);
+    confereBloco();
+    expect(livres()).toBe(3);
+  });
+
+  it('API dormindo: a tela Entrar abre sem esperar a sessão, com o placar carregando', async () => {
+    await modoApi({ sessao: nunca, placar: nunca });
+    expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeTruthy();
+    confereBloco();
+    expect(bloco().getAttribute('aria-busy')).toBe('true');
+    expect(bloco().textContent).toMatch(/Carregando o placar/);
+  });
+
+  it('API dormindo com sessão aberta: quando ela responde, vai para o feed', async () => {
+    let responder;
+    const servidor = await modoApi({ sessao: () => new Promise((ok) => (responder = ok)), placar: nunca });
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+    responder(json(200, { id: 1, nome: 'Ana Dev', usuario: 'anadev', criadoEm: 0 }));
+    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
+  });
+
+  it.each([
+    ['503', () => json(503, { erro: 'Fora do ar.' })],
+    ['resposta que não é o placar', () => json(200, {})],
+  ])('erro (%s): avisa, não diz que ninguém pontuou, e "Tentar de novo" traz o placar', async (_nome, falha) => {
+    let voltou = false;
+    await modoApi({ placar: (url) => (voltou ? pessoas(TODOS)(url) : falha()) });
+    await screen.findByText(/Não deu para carregar o placar/, {}, ESPERA);
+    confereBloco();
+    expect(bloco().textContent).not.toMatch(NINGUEM);
+    expect(livres()).toBe(0);
+    voltou = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    await screen.findByText('Ana Dev', {}, ESPERA);
+    confereBloco();
+  });
+});

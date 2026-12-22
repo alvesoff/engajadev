@@ -5,7 +5,7 @@
 //   npm run fumaca -- https://engajadev.vercel.app
 //
 // Passos: saúde (com versão), cadastro de uma conta de teste, entrar, feed, postar um link, placar,
-// carteira, remover o post e sair. Sai com código 0 se tudo passou e 1 se algo falhou.
+// carteira, remover o post, sair e excluir a conta de teste. Sai com código 0 se tudo passou e 1 se algo falhou.
 //
 // Variáveis opcionais:
 //   FUMACA_VERSAO_ESPERADA  a versão (commit) que o /api/saude deve mostrar; falha se for outra
@@ -90,6 +90,7 @@ export async function rodarFumaca({ base, versaoEsperada, segredoProxy, timeoutM
   log(`Fumaça em ${raiz}`);
   let postId = null;
   let logada = false;
+  let excluida = false;
 
   const saudeOk = await passo('saúde da API', async () => {
     const r = await pedir('GET', '/api/saude');
@@ -157,7 +158,7 @@ export async function rodarFumaca({ base, versaoEsperada, segredoProxy, timeoutM
         exigir(Array.isArray(r.json?.extrato), 'a carteira não trouxe o extrato');
       });
 
-      // Limpeza: o post sai do feed. A API não tem rota para apagar conta; veja docs/deploy.md.
+      // Limpeza: o post sai do feed; a conta é excluída no fim.
       if (postId !== null) {
         await passo('remover o post de teste', async () => {
           const r = await pedir('DELETE', `/api/posts/${postId}`);
@@ -173,12 +174,23 @@ export async function rodarFumaca({ base, versaoEsperada, segredoProxy, timeoutM
         status(eu, 401, 'a conferência depois de sair (/api/auth/eu)');
       });
     }
+
+    // Mesmo que um passo do meio tenha falhado: a conta de teste não fica no banco.
+    if (cadastrou) {
+      excluida = await passo('excluir a conta de teste', async () => {
+        const credenciais = { email: conta.email, senha: conta.senha };
+        status(await pedir('POST', '/api/auth/entrar', credenciais), 200, 'o login antes de excluir');
+        status(await pedir('DELETE', '/api/conta', { senha: conta.senha }), 204);
+        cookie = '';
+        status(await pedir('POST', '/api/auth/entrar', credenciais), 401, 'o login na conta excluída');
+      });
+    }
   }
 
   const falhas = resultados.filter((r) => !r.ok);
   log(falhas.length ? `\nFALHOU: ${falhas.length} de ${resultados.length} passos.` : `\nTudo certo: ${resultados.length} passos.`);
-  if (cookie === '' && resultados.some((r) => r.nome === 'cadastro da conta de teste' && r.ok)) {
-    log(`Conta de teste criada: @${conta.usuario} (a API não tem rota para apagá-la; veja docs/deploy.md).`);
+  if (resultados.some((r) => r.nome === 'cadastro da conta de teste' && r.ok)) {
+    log(`Conta de teste @${conta.usuario}: ${excluida ? 'criada e excluída' : 'ficou no banco; veja docs/operacao.md, "Limpar as contas de teste"'}.`);
   }
   return { ok: falhas.length === 0, resultados, usuario: conta.usuario };
 }
