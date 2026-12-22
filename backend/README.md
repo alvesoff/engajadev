@@ -89,7 +89,8 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/posts` | Feed, do mais novo para o mais antigo. Filtros: `rede`, `antes` (página), `limite` |
 | `POST` | `/api/posts` | Publica um link (`url`, `titulo`, `descricao`). A rede é descoberta pelo endereço |
 | `GET` | `/api/posts/destaque` | Post Destaque da tela principal: `{ destaque }` com o post, `motivo` (`premio` ou `semana`) e `destaqueAte`, ou `null`. Critério: primeiro o prêmio "Post em destaque" ainda no prazo; senão, o post publicado na semana do Placar com mais curtidas + comentários (empate: mais comentários, depois o mais antigo). Só posts no ar de contas ativas; sem nenhuma curtida ou comentário na semana, não há destaque |
-| `GET` | `/api/posts/:id` | Um post com os comentários |
+| `GET` | `/api/posts/:id` | Um post com todos os comentários, do mais antigo para o mais novo. Com `?comentarios=0` vem só o post |
+| `GET` | `/api/posts/:id/comentarios` | Comentários do post em páginas, do mais novo para o mais antigo. Filtros: `antes` (cursor), `limite`. Detalhes [abaixo](#comentários-em-páginas) |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
 | `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos |
@@ -112,6 +113,29 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `PUT` | `/api/admin/premios/:id` | Edita ou desativa um prêmio. Só admin |
 | `GET` | `/api/admin/resgates?status=pendente` | Resgates, com o e-mail de quem resgatou para combinar a entrega. Só admin |
 | `PUT` | `/api/admin/resgates/:id` | Marca `{ "status": "entregue" }` ou `"cancelado"` (devolve pontos e estoque). Só admin |
+
+### Comentários em páginas
+
+`GET /api/posts/:id/comentarios?limite=20&antes=981` é pública, como o post, e responde:
+
+```json
+{
+  "comentarios": [
+    { "id": 980, "texto": "Muito bom!", "criadoEm": 1795100400000, "autor": { "id": 7, "nome": "Ana Souza", "usuario": "ana_dev" } }
+  ],
+  "total": 134,
+  "proximo": 961
+}
+```
+
+- `limite`: de 1 a 50 por página. Sem ele, 20. Valor fora da faixa vai para o limite mais próximo.
+- `antes`: o cursor. Sem ele vem a primeira página; para a seguinte, mande o `proximo` da resposta anterior. Cursor que não é um id dá `400`.
+- `proximo`: `null` quando não há mais comentários.
+- `total`: todos os comentários do post, não só os da página. É o mesmo número de `comentarios` no post.
+- A ordem é pelo `id`, então é estável: comentário publicado ou apagado entre uma página e outra não repete nem pula nenhum.
+- Post que não existe ou foi removido dá `404`.
+
+Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página daqui, em paralelo. O comentário devolvido pelo `POST` entra no começo da lista.
 
 ## Prêmios (2ª fase)
 
