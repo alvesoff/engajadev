@@ -28,7 +28,7 @@ function rodarCli(args, env = {}) {
 }
 
 describe('script de fumaça de produção', () => {
-  test('passa em todos os passos contra uma API saudável e remove o post que criou', async () => {
+  test('passa em todos os passos contra uma API saudável, remove o post e exclui a conta que criou', async () => {
     await comAmbiente({ versao: 'abc1234' }, async (amb) => {
       const linhas = [];
       const r = await rodarFumaca({ base: amb.base, versaoEsperada: 'abc1234', log: (l) => linhas.push(l) });
@@ -40,6 +40,9 @@ describe('script de fumaça de produção', () => {
       assert.doesNotMatch(texto, /@engajadev\.invalid|cookie|senha:/i);
       const feed = await amb.cliente().get('/api/posts');
       assert.equal(feed.body.posts.length, 0);
+      assert.match(texto, new RegExp(`@${r.usuario}: criada e excluída`));
+      const perfil = await amb.cliente().get(`/api/usuarios/${r.usuario}`);
+      assert.equal(perfil.status, 404);
     });
   });
 
