@@ -27,12 +27,21 @@ npm test
 
 Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo inteiro pelo driver `pg` (o de produção), com o PGlite servido pela rede.
 
+O PGlite tem uma conexão só, então nele duas transações nunca se cruzam. Os testes de travas de `test/concorrencia.test.js` precisam de um Postgres desta máquina (criam e apagam um banco próprio) e são pulados sem ele:
+
+```bash
+TESTE_POSTGRES_URL=postgres://postgres@127.0.0.1:5432/postgres node --test test/concorrencia.test.js
+node bench/concorrencia.js --banco=postgres://postgres@127.0.0.1:5432/postgres   # várias pessoas usando a API ao mesmo tempo
+```
+
+Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
+
 ## Banco e migrations
 
 - O esquema fica em [`src/migracoes.js`](src/migracoes.js), numa lista em ordem. Cada migration roda uma vez só e fica registrada na tabela `migracoes`.
 - A API aplica as que faltam ao subir (com uma trava, para duas instâncias não aplicarem a mesma). `npm run migrar` aplica e sai, para rodar antes no deploy.
 - Para mudar o esquema, acrescente uma migration no fim da lista. Nunca edite uma que já foi para produção.
-- Toda ação que confere um limite ou um saldo e depois grava (curtir, comentar, postar, resgatar) roda numa transação que trava a conta das pessoas envolvidas. Duas ações ao mesmo tempo esperam a vez, em vez de passar juntas do limite ou gastar os mesmos pontos.
+- Toda ação que confere um limite ou um saldo e depois grava (curtir, comentar, postar, resgatar) roda numa transação que trava a conta das pessoas envolvidas. Duas ações ao mesmo tempo esperam a vez, em vez de passar juntas do limite ou gastar os mesmos pontos. Transação nova segue a mesma ordem: `travarPessoas` antes de mexer em post, curtida, comentário ou lançamento, e só consultas ao banco dentro dela (num conflito, ela roda de novo).
 
 ## Configuração (.env)
 
@@ -41,6 +50,7 @@ Os testes usam o PGlite na memória. `test/driver-pg.test.js` roda o fluxo intei
 | `PORT` | `4400` | Porta da API |
 | `DATABASE_URL` | vazio | Postgres (`postgres://...`). Vazio = PGlite local. Obrigatória em produção |
 | `DATABASE_POOL_MAX` | `10` | Conexões abertas com o Postgres |
+| `DATABASE_ESPERA_MS` | `15000` | Quanto um pedido espera por uma conexão com o Postgres antes de responder `503` |
 | `PGLITE_DIR` | `./data/pglite` | Pasta do PGlite local (só sem `DATABASE_URL`) |
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
@@ -139,7 +149,7 @@ Valores padrão (todos mudam no arquivo de regras ou na tela de admin):
 - **Curtida pontua uma vez só:** descurtir devolve os pontos, e curtir de novo não soma de novo.
 - **Até 5 posts por dia.**
 - **Até 10 denúncias por pessoa por dia**, para ninguém encher a fila da moderação.
-- **Limite geral por IP**: 300 leituras e 90 escritas por minuto em toda a API (`429` com `Retry-After`). Veja também [`docs/seguranca.md`](../docs/seguranca.md).
+- **Limite geral**: 300 leituras e 90 escritas por minuto em toda a API, por pessoa conectada; quem não entrou divide a conta do IP. O IP inteiro tem um teto de 5 vezes isso (`429` com `Retry-After`). Veja também [`docs/seguranca.md`](../docs/seguranca.md).
 - **Até 10 contas novas por IP por hora**, para ninguém criar contas falsas em série e usá-las para pontuar os próprios posts. Passou disso, o cadastro responde `429` com o tempo de espera.
 
 O dia vira à meia-noite de Brasília.
@@ -148,7 +158,7 @@ O dia vira à meia-noite de Brasília.
 
 - Senha com hash **scrypt** (N=2^15, r=8, p=3, parâmetros da OWASP) e sal aleatório. A senha nunca sai do servidor.
 - Sessão por cookie `httpOnly` e `SameSite=Lax`, válida por 30 dias. No banco fica só o hash do token.
-- Limite de tentativas de login: 5 erros por e-mail ou 50 por IP em 15 minutos bloqueiam até a janela acabar (`429`).
+- Limite de tentativas de login: 5 erros por e-mail ou 50 por IP em 15 minutos bloqueiam até a janela acabar (`429`). Mais de 50 pessoas da mesma rede entrando no mesmo instante, sem errar a senha, esperam só alguns segundos.
 - E-mail inexistente e senha errada dão a mesma resposta, no mesmo tempo, para não revelar quem tem conta.
 - Os limites de tentativas ficam na memória do servidor e não crescem sem fim: as entradas vencidas são apagadas a cada janela, e há um teto de 50 mil chaves por limite. Passou do teto, as mais antigas saem primeiro. Com mais de uma instância do backend, cada uma conta as suas tentativas.
 - A API não tem CORS: o site fica no mesmo endereço (em produção, a Vercel repassa `/api` para a API).
