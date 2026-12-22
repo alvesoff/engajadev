@@ -29,7 +29,27 @@ describe('e-mail em produção', () => {
   test('Resend que não responde não pendura o pedido', async () => {
     const fetch = (_u, { signal }) => new Promise((_, rej) => signal.addEventListener('abort', () => rej(signal.reason)));
     const t = transporteResend({ chave: 'k', remetente: 'r', fetch, limiteMs: 30 });
-    await assert.rejects(t.enviar(msg), /não respondeu/);
+    // O timer do AbortSignal.timeout não segura o processo: sem outro timer, o Node 22 encerra antes do prazo e cancela os testes.
+    const segurar = setTimeout(() => {}, 5_000);
+    try {
+      await assert.rejects(t.enviar(msg), /não respondeu/);
+    } finally {
+      clearTimeout(segurar);
+    }
+  });
+
+  test('falha de conexão com o Resend leva só o código do erro para o log', async () => {
+    const fetch = async () => {
+      throw Object.assign(new TypeError('fetch failed: Bearer SEGREDO-123'), { cause: { code: 'ECONNREFUSED' } });
+    };
+    const t = transporteResend({ chave: 'SEGREDO-123', remetente: 'r', fetch });
+    await assert.rejects(t.enviar(msg), { message: 'não deu para falar com o Resend (ECONNREFUSED)' });
+  });
+
+  test('chave do Resend com quebra de linha não aparece no erro', async () => {
+    // fetch de verdade: ele recusa o cabeçalho antes de abrir conexão, com a chave na mensagem.
+    const t = transporteResend({ chave: 'SEGREDO-123\nresto', remetente: 'r' });
+    await assert.rejects(t.enviar(msg), (e) => /^não deu para falar com o Resend \([\wó ]+\)$/.test(e.message) && !/SEGREDO|resto/.test(e.message));
   });
 
   test('SITE_URL em produção precisa ser https', () => {

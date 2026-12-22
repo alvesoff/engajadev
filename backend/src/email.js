@@ -21,7 +21,10 @@ export function transporteResend({ chave, remetente, fetch: buscar = globalThis.
         // Sem limite, um Resend fora do ar deixava o pedido (ex.: mudar e-mail) pendurado até a hospedagem desistir.
         signal: AbortSignal.timeout(limiteMs),
       }).catch((e) => {
-        throw new Error(e?.name === 'TimeoutError' || e?.name === 'AbortError' ? `Resend não respondeu em ${limiteMs / 1000} s` : `não deu para falar com o Resend (${e?.cause?.code || e?.message})`);
+        if (e?.name === 'TimeoutError' || e?.name === 'AbortError') throw new Error(`Resend não respondeu em ${limiteMs / 1000} s`);
+        // Só o código do erro: a mensagem original pode trazer o cabeçalho com a RESEND_API_KEY (ex.: chave com quebra de linha).
+        const codigo = [e?.cause?.code, e?.code].find((c) => typeof c === 'string' && /^[A-Z][A-Z0-9_]*$/.test(c)) ?? 'sem código';
+        throw new Error(`não deu para falar com o Resend (${codigo})`);
       });
       if (!r.ok) {
         // O Resend explica o motivo (ex.: domínio do remetente não verificado) no corpo; vai para o log, nunca para a tela.
