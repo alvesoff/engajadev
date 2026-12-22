@@ -19,6 +19,18 @@ npm start              # API em http://localhost:4400
 
 Para ter dados de exemplo (6 pessoas, 8 posts, curtidas, comentários e 4 prêmios) num banco vazio: `DB_PATH=./data/exemplo.db npm run semear`. As contas de exemplo usam a senha `senha-forte-123`.
 
+## Quem administra
+
+Admin é uma marca na conta, guardada no banco. Ninguém vira admin ao se cadastrar. Quem tem acesso ao servidor dá o papel a uma conta que já existe:
+
+```bash
+npm run admin -- ana@exemplo.com            # dá admin
+npm run admin -- --remover ana@exemplo.com  # tira admin
+npm run admin -- --listar                   # mostra quem administra
+```
+
+O comando mostra o nome e o @usuário da conta: confira se é a pessoa certa. Antes, o admin vinha do e-mail em `ADMIN_EMAILS`. Como o cadastro não confirma e-mail, quem se cadastrasse primeiro com aquele e-mail virava admin. `ADMIN_EMAILS` não vale mais; se estiver no `.env`, a API avisa ao subir.
+
 ## Testes
 
 ```bash
@@ -33,7 +45,6 @@ npm test
 | `DB_PATH` | `./data/engajadev.db` | Arquivo do banco SQLite |
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
-| `ADMIN_EMAILS` | vazio | E-mails de quem administra, separados por vírgula. Só essas pessoas mudam as regras pela tela de admin |
 | `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro |
 
 ## Rotas
@@ -86,7 +97,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 
 ## Tudo configurável
 
-Pontos por ação, limites diários, cooldown, limiar do Top Geral e virada da semana ficam em [`config/regras.json`](config/regras.json). Basta mudar o arquivo: vale na próxima ação, sem reiniciar e sem mexer no código. Quem está em `ADMIN_EMAILS` também pode mudar tudo pela tela de admin, que grava no banco e vale por cima do arquivo.
+Pontos por ação, limites diários, cooldown, limiar do Top Geral e virada da semana ficam em [`config/regras.json`](config/regras.json). Basta mudar o arquivo: vale na próxima ação, sem reiniciar e sem mexer no código. Quem administra (veja [Quem administra](#quem-administra)) também pode mudar tudo pela tela de admin, que grava no banco e vale por cima do arquivo.
 
 Ordem de prioridade: **tela de admin > arquivo > padrão do código**. Valor fora da faixa é recusado com uma mensagem clara.
 
