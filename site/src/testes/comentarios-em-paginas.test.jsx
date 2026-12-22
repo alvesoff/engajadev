@@ -119,7 +119,7 @@ describe('Modo api', () => {
     expect(screen.queryByRole('button', VER_MAIS)).toBeNull();
   });
 
-  it('carregando a primeira página: esqueleto com a forma dos baloes e nada de "Ninguém comentou"; sem comentários, o vazio aparece direto', async () => {
+  it('carregando a primeira página: esqueleto com a forma dos balões e nada de "Ninguém comentou"; sem comentários, o vazio aparece direto', async () => {
     semear(3);
     let soltar;
     antesDeResponder = (chave) => (chave.includes('/comentarios') ? new Promise((ok) => (soltar = () => ok(null))) : null);
