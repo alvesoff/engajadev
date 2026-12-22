@@ -53,7 +53,6 @@
   --superficie: var(--branco);
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
-  --fundo-entrada: var(--branco); /* Login e Cadastro: página branca */
 
   /* ---------- Cores · sentido ---------- */
   --sucesso: #13704a;       --sucesso-fundo: #e3f4ea; --sucesso-borda: #b7e0c8; --sucesso-texto: #0c4a31; /* pontos ganhos */
@@ -159,6 +158,7 @@
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
+  --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
   --sobe-duracao: 700ms; --sobe-atraso: 140ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */

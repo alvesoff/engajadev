@@ -196,13 +196,27 @@ async function carregarCarteira() {
 
 // ---------- Placar ----------
 
-async function carregarPlacar() {
+// Pedidos ao mesmo tempo (a abertura e o pódio da Login) dividem a mesma busca. servidor.placarPronto = já há placar
+// de verdade: sem ele, lista vazia quer dizer "não carregou", e não "ninguém pontuou".
+let buscandoPlacar = null;
+function carregarPlacar() {
+  buscandoPlacar ||= buscarPlacar()
+    .then(() => {
+      servidor.placarPronto = true;
+    })
+    .finally(() => {
+      buscandoPlacar = null;
+    });
+  return buscandoPlacar;
+}
+async function buscarPlacar() {
   const [se, sc, ge, gc] = await Promise.all([
     api('/rankings?periodo=semana&tipo=engajador'),
     api('/rankings?periodo=semana&tipo=criador'),
     api('/rankings?periodo=geral&tipo=engajador'),
     api('/rankings?periodo=geral&tipo=criador'),
   ]);
+  if (![se, sc, ge, gc].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
   for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });
   EU.engajador = null;
   EU.criador = null;
@@ -497,29 +511,20 @@ function limparExemplo() {
   Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });
 }
 
-export default async function iniciar() {
-  AGORA.setTime(Date.now());
-  limparExemplo();
-  const caminho = window.location.pathname;
-  const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
-  let eu = null;
-  let semResposta = false;
+// Quem está na sessão. semResposta = o servidor não respondeu, ou respondeu algo que não é a conta (ex.: página de erro do proxy).
+async function buscarSessao() {
   try {
-    eu = await api('/auth/eu');
-    semResposta = !eu?.usuario; // resposta que não é a conta (ex.: página de erro do proxy) também é servidor fora do ar
+    const eu = await api('/auth/eu');
+    return eu?.usuario ? { eu } : { eu: null, semResposta: true };
   } catch (e) {
-    if (e.status !== 401) {
-      servidor.falhaInicial = e;
-      semResposta = true;
-    }
+    if (e.status === 401) return { eu: null };
+    servidor.falhaInicial = e;
+    return { eu: null, semResposta: true };
   }
-  // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
-  if (semResposta) eu = null;
-  servidor.foraDoAr = semResposta && !publica;
-  if (!eu && !publica && !semResposta) window.history.replaceState(null, '', '/entrar');
-  if (eu && (caminho === '/entrar' || caminho === '/')) window.history.replaceState(null, '', '/feed');
-  if (eu) aplicarEu(eu);
-  // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
+}
+
+// O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
+async function carregarDados(eu) {
   const partes = [api('/regras').then(aplicarRegras), carregarPlacar()];
   if (eu) {
     // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
@@ -532,4 +537,35 @@ export default async function iniciar() {
   const falha = resultados.find((r) => r.status === 'rejected');
   if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;
   comTetos(EU.limites);
+}
+
+// A Login não precisa de dado nenhum para abrir: com a API dormindo (até ~50 s), ela espera a sessão só este tempo e
+// aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed.
+const ESPERA_LOGIN_MS = 1000;
+const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
+
+export default async function iniciar() {
+  AGORA.setTime(Date.now());
+  limparExemplo();
+  const caminho = window.location.pathname;
+  const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
+  const sessao = buscarSessao();
+  const limite = ehLogin(caminho) && new Promise((ok) => setTimeout(ok, ESPERA_LOGIN_MS));
+  const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
+  if (!resposta) {
+    sessao.then(({ eu }) => {
+      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar('/feed');
+      if (eu) aplicarEu(eu);
+      return carregarDados(eu);
+    });
+    return;
+  }
+  const { eu, semResposta = false } = resposta;
+  // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
+  servidor.foraDoAr = semResposta && !publica;
+  if (!eu && !publica && !semResposta) window.history.replaceState(null, '', '/entrar');
+  if (eu && ehLogin(caminho)) window.history.replaceState(null, '', '/feed');
+  if (eu) aplicarEu(eu);
+  const dados = carregarDados(eu);
+  if (!ehLogin(window.location.pathname)) await dados;
 }
