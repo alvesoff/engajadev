@@ -100,7 +100,7 @@ async function abrirPglite(pasta) {
 }
 
 /** O banco não respondeu (fora do ar, reiniciando ou sem conexão livre a tempo): a API responde 503, não 500. */
-const SEM_BANCO = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '53300', '08000', '08003', '08006']);
+const SEM_BANCO = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '53300', '08000', '08001', '08003', '08006']);
 const MENSAGENS_SEM_BANCO = /timeout exceeded when trying to connect|Connection terminated|not queryable/;
 export const semBanco = (e) => SEM_BANCO.has(e?.code) || (!e?.code && MENSAGENS_SEM_BANCO.test(e?.message ?? ''));
 
@@ -114,7 +114,7 @@ function abrirPg(url) {
     connectionString: url,
     max: Number(process.env.DATABASE_POOL_MAX) || 10,
     // Sem prazo, um banco fora do ar deixaria os pedidos pendurados para sempre à espera de conexão.
-    connectionTimeoutMillis: Number(process.env.DATABASE_ESPERA_MS) || 15_000,
+    connectionTimeoutMillis: Number(process.env.DATABASE_ESPERA_MS) || 10_000,
     types: { getTypeParser: (oid, formato) => PARSERS[oid] ?? pg.types.getTypeParser(oid, formato) },
   });
   pool.on('error', (e) => console.error(`[banco] conexão perdida: ${e.message}`));
@@ -193,4 +193,20 @@ export function transacao(db, fn) {
 export async function travarPessoas(tx, ...ids) {
   const unicos = [...new Set(ids.filter((id) => id != null).map(Number))].sort((a, b) => a - b);
   for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR NO KEY UPDATE', [id]);
+}
+
+/**
+ * Abre o banco esperando ele ficar pronto: no primeiro deploy (e quando o banco reinicia) a API pode subir antes do
+ * Postgres aceitar conexão. Tenta de novo só para falha de conexão; erro de migration ou de senha sobe na hora.
+ */
+export async function abrirBancoComEspera(opcoes, { tentativas = 12, esperaMs = 5000, abrir = abrirBanco, avisar = console.warn, dormir = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      return await abrir(opcoes);
+    } catch (e) {
+      if (i >= tentativas || !semBanco(e)) throw e;
+      avisar(`[banco] ainda não aceita conexão (${e.code || e.message}); nova tentativa ${i}/${tentativas - 1} em ${esperaMs / 1000} s`);
+      await dormir(esperaMs);
+    }
+  }
 }

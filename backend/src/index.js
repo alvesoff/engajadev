@@ -1,4 +1,4 @@
-import { abrirBanco } from './db.js';
+import { abrirBancoComEspera } from './db.js';
 import { criarApp } from './app.js';
 import { conferirAmbiente, lista } from './ambiente.js';
 import { transporteDoAmbiente } from './email.js';
@@ -6,6 +6,9 @@ import { manterConexoes, fecharServidor } from './servidor.js';
 
 const env = process.env;
 conferirAmbiente(env);
+
+// Uma promessa esquecida não derruba a API (o Node 22 encerraria o processo): vai para o log e segue.
+process.on('unhandledRejection', (motivo) => console.error(`[erro] promessa sem tratamento: ${motivo?.message ?? motivo}`));
 
 const porta = Number(env.PORT) || 4400;
 // TRUST_PROXY: "true"/"false", um número de proxies (ex.: "1") ou uma lista de IPs.
@@ -16,7 +19,7 @@ function lerTrustProxy(valor) {
   return valor;
 }
 
-const db = await abrirBanco({ url: env.DATABASE_URL || undefined, pasta: env.PGLITE_DIR || './data/pglite' });
+const db = await abrirBancoComEspera({ url: env.DATABASE_URL || undefined, pasta: env.PGLITE_DIR || './data/pglite' });
 const app = await criarApp({
   db,
   trustProxy: lerTrustProxy(env.TRUST_PROXY),

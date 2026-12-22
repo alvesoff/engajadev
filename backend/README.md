@@ -50,7 +50,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `PORT` | `4400` | Porta da API |
 | `DATABASE_URL` | vazio | Postgres (`postgres://...`). Vazio = PGlite local. Obrigatória em produção |
 | `DATABASE_POOL_MAX` | `10` | Conexões abertas com o Postgres |
-| `DATABASE_ESPERA_MS` | `15000` | Quanto um pedido espera por uma conexão com o Postgres antes de responder `503` |
+| `DATABASE_ESPERA_MS` | `10000` | Quanto um pedido espera por uma conexão com o Postgres antes de responder `503` |
 | `PGLITE_DIR` | `./data/pglite` | Pasta do PGlite local (só sem `DATABASE_URL`) |
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
@@ -98,6 +98,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `PUT` | `/api/auth/senha` | Troca a senha (`senhaAtual`, `senhaNova`) e sai dos outros aparelhos. 5 erros da senha atual bloqueiam por 15 minutos |
 | `GET` | `/api/posts` | Feed, do mais novo para o mais antigo. Filtros: `rede`, `antes` (página), `limite` |
 | `POST` | `/api/posts` | Publica um link (`url`, `titulo`, `descricao`). A rede é descoberta pelo endereço |
+| `GET` | `/api/posts/destaque` | Post Destaque da tela principal: `{ destaque }` com o post, `motivo` (`premio` ou `semana`) e `destaqueAte`, ou `null`. Critério: primeiro o prêmio "Post em destaque" ainda no prazo; senão, o post publicado na semana do Placar com mais curtidas + comentários (empate: mais comentários, depois o mais antigo). Só posts no ar de contas ativas; sem nenhuma curtida ou comentário na semana, não há destaque |
 | `GET` | `/api/posts/:id` | Um post com os comentários |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |

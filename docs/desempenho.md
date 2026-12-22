@@ -104,6 +104,8 @@ O script sai com erro se houver 5xx, pedido sem resposta, queda da API ou resumo
 | Entrar, p50 | 1.333 e 988 ms | 2.166 e 2.072 ms |
 | Resumos diferentes do livro-razão | 0 | 0 |
 
+Uma terceira rodada, já com a rota do Post Destaque (`GET /api/posts/destaque`), deu 27.998 pedidos (1.167 por segundo), nenhum 5xx e p95 de 14 ms nessa rota.
+
 No PGlite, depois das correções: 7.343 pedidos em 20 s, nenhum 5xx, p95 de até 154 ms (fora entrar, 538 ms).
 
 Entrar ficou mais lento **neste teste** porque as outras rotas deixaram de travar: sem pausa, quase todas as 40 pessoas acabam na fila do hash da senha, que é caro de propósito e ocupa um processador inteiro. Foram atendidas de 16 a 20 entradas por segundo, contra 3 a 4 antes.
@@ -115,12 +117,12 @@ Entrar ficou mais lento **neste teste** porque as outras rotas deixaram de trava
 3. **Virada da semana montada uma vez só.** Todos os pedidos que chegavam juntos refaziam o resumo, um depois do outro. Agora o primeiro refaz e os outros esperam por ele.
 4. **Conflito entre transações é repetido** (até 4 vezes) em vez de virar erro 500.
 5. **Conexão derrubada pelo banco no meio de uma transação** (reinício ou manutenção do Postgres) gerava um erro solto, que derruba a API inteira. Agora só aquele pedido falha, e a conexão quebrada sai do pool.
-6. **Banco fora do ar responde 503** com `Retry-After`, e o pedido espera no máximo 15 s por uma conexão (`DATABASE_ESPERA_MS`). Antes a espera não tinha fim.
+6. **Banco fora do ar responde 503** com `Retry-After`, e não 500. O prazo de espera por uma conexão, de 10 s, agora se ajusta em `DATABASE_ESPERA_MS`.
 7. **Conexões HTTP paradas duram 120 s** (eram 5 s, o padrão do Node). Um balanceador que reaproveita conexões podia mandar um pedido por uma que a API estava fechando. É prevenção: não foi observado em produção.
 
 ## Limites que barravam quem usa direito
 
-- **Limite geral por IP:** abrir o site faz uns 9 pedidos, e 300 leituras por minuto por IP acabavam com cerca de 35 pessoas da mesma rede (turma, evento, empresa). Agora cada pessoa conectada tem a sua conta, quem não entrou divide a do IP, e o IP inteiro tem um teto de 5 vezes o limite (1.500 leituras e 450 escritas). Cookie inventado não ganha conta própria.
+- **Limite geral por IP:** abrir o site faz uns 10 pedidos, e 300 leituras por minuto por IP acabavam com cerca de 30 pessoas da mesma rede (turma, evento, empresa). Agora cada pessoa conectada tem a sua conta, quem não entrou divide a do IP, e o IP inteiro tem um teto de 5 vezes o limite (1.500 leituras e 450 escritas). Cookie inventado não ganha conta própria.
 - **Entrar:** as tentativas ainda em andamento contavam como erros. Mais de 50 pessoas da mesma rede entrando no mesmo instante, com a senha certa, faziam as últimas esperar 15 minutos. Agora o aviso é de 5 segundos. O bloqueio por senha errada não mudou.
 - **Falha do servidor ao entrar** não gasta mais as tentativas da pessoa.
 - **Contas novas:** 10 por hora por rede continua valendo e barra uma turma se cadastrando junto. É proteção contra contas falsas; antes de um evento, aumente em Admin > Regras (`limites.cadastrosPorIpHora`), sem reiniciar.
@@ -128,7 +130,7 @@ Entrar ficou mais lento **neste teste** porque as outras rotas deixaram de trava
 ## Memória e consultas lentas
 
 - **Memória:** depois da coleta de lixo, 13,4, 12,1, 12,4 e 12,6 MB ao fim de cada quarto do teste (25.828 pedidos). Não cresce. O processo fica perto de 140 MB, com picos quando várias pessoas entram juntas (cada hash de senha usa 32 MB, até 4 de cada vez).
-- **Consultas acima de 40 ms** com 40 pessoas: só refazer o resumo da semana (60 a 96 ms, uma vez por semana) e quem esperou por ele. Nenhuma leitura de feed, placar, perfil ou carteira.
+- **Consultas acima de 40 ms** com 40 pessoas: só refazer o resumo da semana (60 a 96 ms, uma vez por semana) e as escritas que chegaram bem nesse instante. Nenhuma leitura de feed, placar, perfil ou carteira.
 
 ## O que ficou como está
 

@@ -42,7 +42,7 @@ function exigirProxy(segredo) {
  * Limite geral de toda a API (além dos limites de cada rota): segura quem martela a API com leituras
  * (perfil e ranking fazem várias consultas) ou com escritas em série. Folgado de propósito: uso normal não chega perto.
  *
- * Abrir o site faz uns 9 pedidos, e uma turma, um evento ou uma empresa sai toda pelo mesmo IP. Por isso são duas contas:
+ * Abrir o site faz uns 10 pedidos, e uma turma, um evento ou uma empresa sai toda pelo mesmo IP. Por isso são duas contas:
  * - `porRede`, antes de olhar a sessão: teto do IP, REDE vezes o limite de uma pessoa;
  * - `porPessoa`, depois da sessão: quem está conectado tem a sua conta; quem não está (ou manda um cookie inventado)
  *   divide a do IP.

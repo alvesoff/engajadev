@@ -487,6 +487,15 @@ CREATE TRIGGER lancamentos_semana_mudar AFTER UPDATE OF usuario_id, papel, ponto
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS excluido_em BIGINT;
 `,
   },
+  {
+    versao: 10,
+    nome: 'post destaque da semana',
+    sql: `
+-- Post Destaque da tela principal (src/destaque.js): procura entre os posts no ar publicados na semana do Placar.
+-- Sem este índice, a busca leria a tabela de posts inteira a cada visita ao feed.
+CREATE INDEX IF NOT EXISTS posts_ativos_criado ON posts (criado_em) WHERE removido_em IS NULL;
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

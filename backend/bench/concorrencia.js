@@ -152,6 +152,7 @@ try {
     [16, (eu) => pedir('placar', eu, 'GET', `/api/rankings?periodo=${['semana', 'geral'][sorteio(2)]}&tipo=${['engajador', 'criador'][sorteio(2)]}`)],
     [10, (eu) => pedir('post', eu, 'GET', `/api/posts/${quente()}`)],
     [6, (eu) => pedir('perfil', eu, 'GET', `/api/usuarios/pessoa${1 + sorteio(PESSOAS)}`)],
+    [10, (eu) => pedir('destaque (ver)', eu, 'GET', '/api/posts/destaque')],
     [6, (eu) => pedir('carteira', eu, 'GET', '/api/carteira')],
     [14, (eu) => pedir('curtir', eu, 'POST', `/api/posts/${quente()}/curtida`)],
     [6, (eu) => pedir('descurtir', eu, 'DELETE', `/api/posts/${quente()}/curtida`)],
@@ -164,7 +165,7 @@ try {
         if (!r?.post) return;
         quentes[sorteio(quentes.length)] = r.post.id;
         const sorte = sorteio(3);
-        if (sorte === 0) await pedir('destaque', eu, 'POST', '/api/premios/2/resgatar', { postId: r.post.id });
+        if (sorte === 0) await pedir('destaque (resgatar)', eu, 'POST', '/api/premios/2/resgatar', { postId: r.post.id });
         if (sorte === 1) {
           await new Promise((ok) => setTimeout(ok, 50));
           await pedir('remover post', eu, 'DELETE', `/api/posts/${r.post.id}`);
