@@ -83,7 +83,7 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
   });
 
   it('Feed: os posts curtidos no extrato já aparecem na fila como curtidos', async () => {
-    abrir('/feed?destaque=nenhum'); // só a fila: o Post Destaque repetiria um dos posts
+    abrir('/feed?destaque=nenhum'); // só a fila: o Post Destaque tira um dos posts da lista
     fireEvent.click(await screen.findByRole('button', { name: /^todos \d/i }, ESPERA));
     for (const d of EXTRATO)
       for (const i of d.itens.filter((x) => x.tipo === 'curtida')) {

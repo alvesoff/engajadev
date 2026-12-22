@@ -445,7 +445,7 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
   const linhaDe = (titulo) => screen.getByRole('heading', { name: titulo }).closest('article');
   afterEach(() => delete window.matchMedia);
 
-  // O Post Destaque repete um post da fila; os testes da fila abrem sem ele (?destaque=nenhum) e os dele vêm no fim.
+  // O Post Destaque tira um post da fila; os testes da fila abrem sem ele (?destaque=nenhum) e os dele vêm no fim.
   const SO_FILA = '/feed?destaque=nenhum';
 
   it('abre em Hoje, com o progresso do dia sem contar o post da própria pessoa', async () => {
@@ -519,6 +519,34 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     expect(within(bloco).queryByText(/rode só os testes afetados/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Todos 11' }));
     expect(within(screen.getByRole('region', { name: /destaque da semana/i })).getByRole('link', { name: /7 atalhos/i })).toBeTruthy();
+  });
+
+  it('o post do destaque não se repete na lista, em nenhuma aba, e só uma linha fica marcada como aberta', async () => {
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    const { container } = abrir('/feed');
+    await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
+    for (const [aba, total] of [['Hoje 6', null], ['Todos 11', 11], ['Mais engajados', 11]]) {
+      fireEvent.click(screen.getByRole('button', { name: aba }));
+      const links = [...container.querySelectorAll('.fila .linha-post a')].map((a) => a.getAttribute('href'));
+      expect(new Set(links).size).toBe(links.length);
+      expect(links[0]).toBe('/feed/p/atalhos-vscode'); // o do bloco
+      if (total) expect(links).toHaveLength(total); // bloco + lista = todos os posts, nenhum some
+      expect(container.querySelectorAll('.fila .linha-post--aberto')).toHaveLength(1);
+      const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    // em "Mais engajados" o primeiro é o destaque: é ele que abre no painel
+    expect(container.querySelector('.destaque .linha-post--aberto')).toBeTruthy();
+  });
+
+  it('a contagem do destaque muda junto com a curtida feita no painel ao lado', async () => {
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    abrir('/feed/p/atalhos-vscode');
+    const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
+    expect(within(bloco).getByText('77 curtidas · 18 comentários')).toBeTruthy();
+    const leitura = screen.getByRole('region', { name: 'Post aberto' });
+    fireEvent.click(within(leitura).getByRole('button', { name: /curti/i }));
+    expect(await within(bloco).findByText('76 curtidas · 18 comentários', {}, ESPERA)).toBeTruthy();
   });
 
   it('sem destaque, o bloco diz o que aparece ali; no feed vazio e no erro ele some', async () => {

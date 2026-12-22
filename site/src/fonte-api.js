@@ -237,13 +237,13 @@ async function carregarPlacar() {
 
 async function carregarFeed() {
   // O destaque vem junto, mas falhar nele não derruba o feed: só some o bloco.
-  const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ destaque: null }))]);
+  const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ falhou: true }))]);
   esvaziarLista(POSTS);
   const lista = r.posts.map(guardarPost);
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
   if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
-  Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana' });
+  Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
   ordenarPosts();
   EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
   EU.comentados = lista.filter((p) => p.comentou).map((p) => p.id);
