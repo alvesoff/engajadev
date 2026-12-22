@@ -42,6 +42,8 @@ const CAMINHOS = {
   historico: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2',
   grade: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   atividade: 'M3 12h4l3-8 4 16 3-8h4',
+  bandeira: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',
+  lixeira: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
   lua: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
 };
 
