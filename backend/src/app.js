@@ -17,6 +17,7 @@ import { transporteConsole } from './email.js';
 import { sincronizarAdmins, mascararEmail } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
+import { semBanco } from './db.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -38,18 +39,35 @@ function exigirProxy(segredo) {
 }
 
 /**
- * Limite geral por IP em toda a API (além dos limites de cada rota): segura quem martela a API com leituras
+ * Limite geral de toda a API (além dos limites de cada rota): segura quem martela a API com leituras
  * (perfil e ranking fazem várias consultas) ou com escritas em série. Folgado de propósito: uso normal não chega perto.
+ *
+ * Abrir o site faz uns 9 pedidos, e uma turma, um evento ou uma empresa sai toda pelo mesmo IP. Por isso são duas contas:
+ * - `porRede`, antes de olhar a sessão: teto do IP, REDE vezes o limite de uma pessoa;
+ * - `porPessoa`, depois da sessão: quem está conectado tem a sua conta; quem não está (ou manda um cookie inventado)
+ *   divide a do IP.
  */
-function limitarPorIp({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
-  const leituras = criarContadorJanela({ janelaMs: 60_000, agora });
-  const escritas = criarContadorJanela({ janelaMs: 60_000, agora });
-  return (req, res, next) => {
-    const escrita = !METODOS_SEGUROS.has(req.method);
-    const vaga = (escrita ? escritas : leituras).reservar(req.ip, escrita ? escritasPorMin : leiturasPorMin);
-    if (!vaga.esperaSegundos) return next();
-    res.setHeader('Retry-After', String(vaga.esperaSegundos));
-    next(new ErroHttp(429, 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.', { esperarSegundos: vaga.esperaSegundos }));
+const REDE = 5;
+function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
+  const criar = (chave, vezes, mensagem) => {
+    const leituras = criarContadorJanela({ janelaMs: 60_000, agora });
+    const escritas = criarContadorJanela({ janelaMs: 60_000, agora });
+    return (req, res, next) => {
+      const escrita = !METODOS_SEGUROS.has(req.method);
+      const vaga = (escrita ? escritas : leituras).reservar(chave(req), vezes * (escrita ? escritasPorMin : leiturasPorMin));
+      if (!vaga.esperaSegundos) return next();
+      res.setHeader('Retry-After', String(vaga.esperaSegundos));
+      next(new ErroHttp(429, mensagem(req), { esperarSegundos: vaga.esperaSegundos }));
+    };
+  };
+  const daRede = () => 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.';
+  return {
+    porRede: criar((req) => req.ip, REDE, daRede),
+    porPessoa: criar(
+      (req) => (req.usuario ? `pessoa:${req.usuario.id}` : `ip:${req.ip}`),
+      1,
+      (req) => (req.usuario ? 'Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.' : daRede()),
+    ),
   };
 }
 
@@ -96,7 +114,8 @@ function protegerApi(req, res, next) {
  * @param {string} [opcoes.contato] e-mail de quem administra, citado no aviso de e-mail trocado
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  * @param {number} [opcoes.cacheRankingMs] por quantos ms o placar e a posição no placar ficam guardados (0 = sem cache)
- * @param {object} [opcoes.limitesApi] limite geral por IP { leiturasPorMin, escritasPorMin }
+ * @param {object} [opcoes.limitesApi] limite geral por pessoa conectada, ou por IP de quem não está
+ *   { leiturasPorMin, escritasPorMin }; o IP inteiro tem 5 vezes isso
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
  */
@@ -162,10 +181,12 @@ export async function criarApp({
     }
   });
   if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
-  app.use('/api', limitarPorIp({ agora, ...limitesApi }));
+  const limitesDaApi = limitesGerais({ agora, ...limitesApi });
+  app.use('/api', limitesDaApi.porRede);
 
   app.use(express.json({ limit: '10kb' }));
   app.use(carregarSessao(ctx));
+  app.use('/api', limitesDaApi.porPessoa);
 
   app.use('/api/auth', rotasAuth(ctx, limites));
   app.use('/api/auth', rotasRecuperar(ctx, limitesEmail));
@@ -189,6 +210,10 @@ export async function criarApp({
       return res.status(err.status).json({ erro: 'Não deu para ler os dados enviados.' });
     }
     // Id, método, rota e pilha (com e-mails e endereços de banco removidos): nada de corpo nem cookie.
+    if (semBanco(err)) {
+      registro.erro(req, err, 503);
+      return res.set('Retry-After', '5').status(503).json({ erro: 'O servidor está sem conexão com o banco. Tente de novo em instantes.' });
+    }
     registro.erro(req, err);
     res.status(500).json({ erro: 'Algo deu errado no servidor. Tente de novo em instantes.' });
   });
