@@ -62,7 +62,7 @@ export default function ConfirmarEmail() {
 
   return (
     <PaginaEntrada topoDireita={topoEntrar()}>
-      <div className="card card--vidro form-entrada" aria-labelledby="titulo-confirmar" aria-busy={fase === 'confirmando'}>
+      <div className="form-entrada" aria-labelledby="titulo-confirmar" aria-busy={fase === 'confirmando'}>
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-confirmar" tabIndex={-1} ref={titulo}>
             {fase === 'ok' ? 'E-mail confirmado' : fase === 'erro' ? 'Não deu para confirmar' : 'Confirmando seu e-mail'}
@@ -74,7 +74,7 @@ export default function ConfirmarEmail() {
           {fase === 'erro' && <Alerta tipo="erro">{texto}</Alerta>}
         </div>
         {fase === 'ok' && (
-          <Botao tipo="primario" bloco para="/entrar" iconeFim="direita">
+          <Botao tipo="primario" bloco para="/entrar">
             Entrar
           </Botao>
         )}

@@ -112,13 +112,13 @@ async function main() {
     });
 
     await passo('feed', async () => {
-      await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+      await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
       await page.reload(); // a sessão (cookie) sobrevive a recarregar
-      await visivel(page.getByRole('heading', { name: 'O que a comunidade está postando' }));
+      await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
     });
 
     await passo('postar link', async () => {
-      await page.getByRole('link', { name: 'Postar link' }).first().click();
+      await page.getByRole('link', { name: 'Postar', exact: true }).first().click();
       await page.waitForURL('**/postar');
       await page.getByLabel('Link do post').fill(`https://dev.to/${conta.usuario}/teste-de-navegador`);
       await page.getByRole('button', { name: 'Conferir o post' }).click();

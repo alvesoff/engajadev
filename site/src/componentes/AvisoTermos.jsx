@@ -45,13 +45,13 @@ export default function AvisoTermos() {
 
   if (aceito) {
     return (
-      <div className="conteiner">
+      <div className="conteiner aviso-termos">
         <Alerta tipo="ok">Pronto! Você aceitou os termos em vigor.</Alerta>
       </div>
     );
   }
   return (
-    <section className="conteiner" aria-label="Termos atualizados">
+    <section className="conteiner aviso-termos" aria-label="Termos atualizados">
       <Alerta tipo="aviso">
         <div className="pilha pilha--p">
           <p>

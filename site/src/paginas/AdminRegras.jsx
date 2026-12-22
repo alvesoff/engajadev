@@ -9,6 +9,7 @@ import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
+import Icone from '../componentes/Icone.jsx';
 
 // Cada campo: a chave do backend (grupo.nome), rótulo e unidade. A faixa aceita vem de FAIXAS_REGRAS (a do backend).
 const GRUPOS = [
@@ -127,6 +128,33 @@ const CABECA = {
   apoio: 'Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar.',
 };
 
+// Conta ao vivo (v3): o teto de pontos de um dia é a soma dos dois tetos; muda enquanto você edita, e o termo editado acende.
+const ENG = 'limites.pontosDiariosEngajador';
+const CRI = 'limites.pontosDiariosCriador';
+function Equacao({ rascunho, base }) {
+  const n = (k) => Math.max(0, Number(rascunho[k]) || 0);
+  const termo = (k, nome) => (
+    <span className={`equacao__termo ${rascunho[k] !== base[k] ? 'equacao__termo--mudou' : ''}`.trim()}>
+      <b>{formatar(n(k))}</b>
+      <span>{nome}</span>
+    </span>
+  );
+  return (
+    <p className="equacao" aria-label={`Teto de pontos num dia: ${formatar(n(ENG) + n(CRI))}`}>
+      {termo(ENG, 'curtindo e comentando')}
+      <span className="equacao__op" aria-hidden="true">+</span>
+      {termo(CRI, 'recebendo nos posts')}
+      <span className="equacao__resultado">
+        <span className="equacao__op" aria-hidden="true">=</span>
+        <span className="equacao__termo equacao__termo--total">
+          <b>{formatar(n(ENG) + n(CRI))}</b>
+          <span>teto de pontos num dia</span>
+        </span>
+      </span>
+    </p>
+  );
+}
+
 export default function AdminRegras() {
   // modo api: as regras salvas e as faixas vêm do servidor (só admin); até chegarem, a tela carrega
   const [carga, setCarga] = useState(API ? { fase: 'carregando' } : { fase: 'pronto', regras: copiar(REGRAS), faixas: FAIXAS_REGRAS });
@@ -206,8 +234,20 @@ function Formulario({ salvasIniciais, faixas }) {
     : mudancas.length
       ? `${plural(mudancas.length, 'mudança', 'mudanças')} para revisar`
       : 'Nenhuma mudança';
+  // v3: botões redondos de − e + dos dois lados do valor, de 1 em 1, sem sair da faixa aceita
+  const passo = (k, d) => () => {
+    const [min, max] = faixas[k];
+    setRascunho({ ...rascunho, [k]: String(Math.min(max, Math.max(min, (Number(rascunho[k]) || 0) + d))) });
+  };
+  const botaoPasso = (c, d) => (
+    <button type="button" className="passo" aria-label={`${d < 0 ? 'Diminuir' : 'Aumentar'} ${c.rotulo}`} onClick={passo(c.chave, d)}>
+      <Icone nome={d < 0 ? 'menos' : 'mais'} />
+    </button>
+  );
   const campo = (c) => (
     <Campo
+      inicio={botaoPasso(c, -1)}
+      acao={botaoPasso(c, 1)}
       key={c.chave}
       id={`regra-${c.chave}`}
       rotulo={c.rotulo}
@@ -222,7 +262,7 @@ function Formulario({ salvasIniciais, faixas }) {
   );
 
   return (
-    <PaginaLista {...CABECA}
+    <PaginaLista {...CABECA} acoes={<Equacao rascunho={rascunho} base={base} />}
         rotuloLateral="Resumo" lateral={<>
           <section className="card pilha" aria-labelledby="resumo-mudancas">
             <h2 className="rotulo" id="resumo-mudancas">

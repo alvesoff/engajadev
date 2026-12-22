@@ -1,4 +1,4 @@
-// Login B (escolhido): marca gigante + placar no azul, card de vidro no meio, chamada à direita.
+// Login no estilo ProLine: formulário centrado na página branca; à direita, a vitrine azul com a chamada e o placar.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PlacarMini } from '../componentes/Entrada.jsx';
@@ -8,23 +8,14 @@ import { API, servidor } from '../fonte.js';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Vitrine marinho (1080+): a frase da marca, o apoio (que diz de qual comunidade é) e o placar da semana. Sem rótulo acima do título.
 function ChamadaEntrada() {
-  const itens = ['Um feed com os posts da comunidade', 'Pontos a cada curtida e comentário', 'Placar que zera toda segunda'];
   return (
     <div className="pilha pilha--g">
-      <p className="rotulo">Comunidade AceleraDev</p>
       <p className="frase-entrada">
         Seu post de tecnologia, <span className="destaque">lido por quem programa.</span>
       </p>
-      <p className="apoio">Divulgue seus posts, engaje nos dos colegas e suba no placar da comunidade.</p>
-      <ol className="lista-numerada lista-div">
-        {itens.map((t, i) => (
-          <li key={t}>
-            <span className="mono destaque indice-lista">0{i + 1}</span>
-            <span className="subtitulo">{t}</span>
-          </li>
-        ))}
-      </ol>
+      <p className="apoio">Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar, que zera toda segunda.</p>
     </div>
   );
 }
@@ -78,7 +69,7 @@ export default function Entrar() {
       painel={<PlacarMini />}
       lateral={<ChamadaEntrada />}
     >
-      <form className="card card--vidro form-entrada" onSubmit={enviar} noValidate aria-labelledby="titulo-entrar">
+      <form className="form-entrada" onSubmit={enviar} noValidate aria-labelledby="titulo-entrar">
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-entrar">
             Entrar
@@ -125,7 +116,7 @@ export default function Entrar() {
             {recusa}
           </Alerta>
         )}
-        <Botao tipo="primario" bloco type="submit" iconeFim="direita" carregando={enviando}>
+        <Botao tipo="primario" bloco type="submit" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
         <p className="legenda centro troca-entrada">

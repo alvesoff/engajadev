@@ -29,6 +29,7 @@ const TELAS = {
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
   Legal: () => import('./paginas/Legal.jsx'),
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
+  ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
 const Feed = lazy(TELAS.Feed);
 const PostPagina = lazy(TELAS.PostPagina);
@@ -46,6 +47,7 @@ const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
 const Legal = lazy(TELAS.Legal);
 const RecuperarSenha = lazy(TELAS.RecuperarSenha);
+const ComoPontuar = lazy(TELAS.ComoPontuar);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
@@ -70,6 +72,7 @@ const TITULOS = {
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
   '/conta': 'Minha conta',
+  '/como-pontuar': 'Como pontuar',
   '/padrao': 'Padrão visual',
   '/termos': 'Termos de uso',
   '/privacidade': 'Política de privacidade',
@@ -186,6 +189,7 @@ export default function App() {
           <Route path="/premios" element={<Premios />} />
           <Route path="/carteira" element={<Carteira />} />
           <Route path="/conta" element={<Conta />} />
+          <Route path="/como-pontuar" element={<ComoPontuar />} />
           <Route path="/padrao" element={<Padrao />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
           <Route path="*" element={<NaoEncontrada />} />

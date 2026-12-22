@@ -111,6 +111,7 @@ function guardarPost(b) {
     curtidas: b.curtidas,
     comentarios: b.comentarios,
     curtiu: !!b.curtiu,
+    comentou: !!b.comentou,
     criadoEm: b.criadoEm,
   };
   const i = POSTS.findIndex((p) => p.id === post.id);
@@ -240,6 +241,7 @@ async function carregarFeed() {
   const lista = r.posts.map(guardarPost);
   ordenarPosts();
   EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
+  EU.comentados = lista.filter((p) => p.comentou).map((p) => p.id);
   avisarPosts(lista);
 }
 
