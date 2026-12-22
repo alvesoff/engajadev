@@ -2,11 +2,10 @@ import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { abrirBanco } from '../src/db.js';
 import { limparContasDeTeste, relatorio, executar } from '../scripts/limpar-contas-de-teste.js';
 import { criarAmbiente } from './ajuda.js';
+import { bancoComUrl } from './postgres.js';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/limpar-contas-de-teste.js', import.meta.url));
 const COMENTARIO = 'Comentário caprichado sobre o post, com detalhes.';
@@ -190,10 +189,8 @@ describe('limpar contas de teste pela linha de comando', () => {
   });
 
   test('pelo DATABASE_URL (driver pg): sem opção só lista, --confirmar apaga', async () => {
-    const pglite = await PGlite.create();
-    const srv = new PGLiteSocketServer({ db: pglite, port: 0, host: '127.0.0.1', maxConnections: 1 });
-    await srv.start();
-    const url = `postgres://postgres@127.0.0.1:${srv.server.address().port}/postgres`;
+    const banco = await bancoComUrl();
+    const { url } = banco;
     const rodar = (...args) =>
       new Promise((ok, falha) => {
         const p = spawn(process.execPath, [SCRIPT, ...args], { env: { ...process.env, DATABASE_URL: url } });
@@ -203,7 +200,14 @@ describe('limpar contas de teste pela linha de comando', () => {
         p.on('error', falha);
         p.on('close', (codigo) => ok({ codigo, saida }));
       });
-    const contas = async () => (await pglite.query('SELECT usuario FROM usuarios ORDER BY id')).rows.map((u) => u.usuario);
+    const contas = async () => {
+      const db = await abrirBanco({ url, migrar: false });
+      try {
+        return await handles(db);
+      } finally {
+        await db.fechar();
+      }
+    };
     try {
       const db = await abrirBanco({ url });
       for (const u of ['ana', 'fumaca_1', 'e2e_1']) {
@@ -228,8 +232,7 @@ describe('limpar contas de teste pela linha de comando', () => {
       assert.equal(citada.codigo, 0, citada.saida);
       assert.deepEqual(await contas(), ['ana']);
     } finally {
-      await srv.stop();
-      await pglite.close();
+      await banco.fechar();
     }
   });
 });
