@@ -18,6 +18,7 @@ const DESCRICOES = {
   '/notificacoes': 'Seus avisos de pontos, prêmios e engajamento no EngajaDev.',
   '/premios': 'Os prêmios do EngajaDev e quanto custa cada um em pontos.',
   '/carteira': 'Seu saldo de pontos e o histórico do que você ganhou e gastou no EngajaDev.',
+  '/como-pontuar': 'Quanto vale cada ação no EngajaDev, os limites do dia, o que zera e o que fica.',
   '/conta': 'Os dados e a segurança da sua conta no EngajaDev.',
 };
 

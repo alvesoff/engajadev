@@ -79,9 +79,11 @@ function servirComEndereco(pasta, comEndereco) {
 }
 
 export default defineConfig(({ command, mode }) => {
-  // Sem um domínio https válido, o build para aqui, antes de gerar qualquer arquivo.
+  // Com VITE_SITE_URL inválida, o build para aqui, antes de gerar qualquer arquivo.
   const siteUrl = enderecoPublico(process.env, { command, mode, porta });
   return {
+    // Só os testes no navegador usam: cada ambiente com o próprio cache (e2e/ambiente.mjs). Sem ela, vale a pasta padrão do Vite.
+    cacheDir: process.env.VITE_CACHE_DIR || undefined,
     plugins: [react(), pedirTelaAtual(), enderecoDoSite(siteUrl)],
     define: { [MARCADOR]: JSON.stringify(siteUrl) },
     server: { port: porta, strictPort: true, proxy },

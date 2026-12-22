@@ -104,9 +104,21 @@ Sem este passo, "Esqueci a senha" e a troca de e-mail não funcionam.
 
 As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trechos "(a definir)". Isso precisa sair antes de abrir o cadastro ao público.
 
-- [ ] Defina os pontos em aberto em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx): idade mínima, canal de contato, responsável pelos dados e encarregado (DPO), e prazo de exclusão.
-- [ ] Passe o texto por uma revisão jurídica e tire o aviso de texto provisório.
-- [ ] Atualize a data `ATUALIZADO` no mesmo arquivo e `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js). Quem aceitou a versão anterior passa a ter o aceite pendente.
+Os pontos em aberto e a data ficam num arquivo só, [`site/src/textos-legais.js`](../site/src/textos-legais.js). Cada valor entra no meio de uma frase pronta (o comentário acima dele mostra qual). Troque o texto entre aspas inteiro, com os parênteses, e sem ponto final.
+
+| Nome no arquivo | O que escrever | Onde aparece |
+| --- | --- | --- |
+| `IDADE_MINIMA` | idade mínima para criar conta | Termos, "Sua conta" |
+| `CANAL_DE_CONTATO` | por onde falar com a equipe (um valor para as duas páginas) | Termos, "Contato"; Privacidade, "Seus direitos" |
+| `RESPONSAVEL_PELOS_DADOS` | responsável pelos dados e encarregado (DPO) | Privacidade, "Seus direitos" |
+| `PRAZO_DE_EXCLUSAO` | prazo de exclusão depois que a conta é apagada | Privacidade, "Por quanto tempo" |
+| `ATUALIZADO` | data da mudança, como `18 de dezembro de 2026` | fim das duas páginas |
+
+- [ ] Preencha os quatro pontos em aberto em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
+- [ ] Passe o texto por uma revisão jurídica. O restante do texto fica em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx), nas listas `TERMOS` e `PRIVACIDADE`.
+- [ ] Só depois da revisão, tire o aviso: a linha `<Alerta tipo="aviso">Texto provisório...` em `Legal.jsx` e a conferência dela em [`site/src/testes/termos-e-marca.test.jsx`](../site/src/testes/termos-e-marca.test.jsx).
+- [ ] Atualize `ATUALIZADO` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente.
+- [ ] Rode `npm test` na pasta `site` e na pasta `backend`.
 
 **Confira:** as duas páginas no ar não têm mais "(a definir)" nem "Texto provisório".
 
@@ -125,32 +137,16 @@ As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trech
 
 ## 8. Backup
 
-No plano pago a Render permite voltar a um ponto dos últimos dias (`engajadev-banco` > **Recovery**; o painel mostra quantos). Tenha também uma cópia fora da Render.
+No plano pago a Render permite voltar a um ponto dos últimos dias (`engajadev-banco` > **Recovery**). Tenha também uma cópia fora da Render. Os comandos estão em [Backup e restauração](operacao.md#backup-e-restauração).
 
-- [ ] Instale o cliente do Postgres (`pg_dump` e `pg_restore`), em versão igual ou mais nova que a do banco.
-- [ ] Libere o seu IP em `engajadev-banco` > **Networking** > **Access Control** e copie o **External Database URL**.
-- [ ] Gere a cópia:
+- [ ] Instale o cliente do Postgres, na mesma versão principal do banco.
+- [ ] [Faça um backup](operacao.md#fazer-um-backup) e anote a linha `No banco:`.
+- [ ] [Guarde o arquivo](operacao.md#onde-guardar) fora deste computador, em pasta de acesso restrito. Ele tem e-mails e dados das contas.
+- [ ] [Restaure](operacao.md#restaurar-um-backup) num banco **novo e vazio**, nunca no de produção.
+- [ ] Defina quem faz a cópia, em que dia e onde guarda. O recomendado é todo dia.
+- [ ] Tire o seu IP da lista de acesso do banco.
 
-  ```sh
-  cd backend
-  DATABASE_URL='<External Database URL>?sslmode=require' npm run backup
-  ```
-
-  No PowerShell, defina a variável antes e apague depois:
-
-  ```powershell
-  cd backend
-  $env:DATABASE_URL = '<External Database URL>?sslmode=require'
-  npm run backup
-  Remove-Item Env:DATABASE_URL
-  ```
-
-- [ ] Guarde o arquivo `backend/backups/engajadev-AAAAMMDD-HHMMSS.dump` em lugar seguro, fora deste computador. Ele tem e-mails e dados das contas.
-- [ ] Teste a restauração num banco **novo e vazio**, nunca no de produção: [Restaurar um backup](operacao.md#restaurar-um-backup). Backup que nunca foi restaurado não é garantia.
-- [ ] Defina quem faz a cópia, em que dia e onde guarda. O recomendado é todo dia; o projeto não agenda isso sozinho.
-- [ ] Tire o seu IP da lista de acesso.
-
-**Confira:** o comando termina com `Backup pronto:` e o banco de teste restaurado tem as tabelas e as contas.
+**Confira:** a restauração termina com `Backup restaurado.` e os mesmos números da linha `No banco:`.
 
 ## 9. Testes de produção
 
@@ -169,6 +165,7 @@ Use sempre o endereço **principal**. A fumaça não segue redirecionamento e fa
   cd site
   npm ci
   npm run e2e:producao -- https://seu-dominio.com.br
+  E2E_TELA=390x844 npm run e2e:producao -- https://seu-dominio.com.br   # em tamanho de celular
   ```
 
   Não confunda com `npm run e2e`, que testa uma cópia local.
@@ -183,7 +180,7 @@ Use sempre o endereço **principal**. A fumaça não segue redirecionamento e fa
 
 **Confira:** os dois scripts saem com código `0`. O código `1` é passo que falhou (o relatório diz qual) e o `2` é endereço faltando.
 
-Cada rodada de cada script cria uma conta de teste, e o limite é de 10 cadastros por rede por hora. A fumaça remove o post que criou; **o post do e2e fica no feed** até o passo 10. Se o e-mail não chegar, procure `[e-mail] não deu para enviar` no log da API: o motivo está na linha.
+Cada rodada de cada script cria uma conta de teste, e o limite é de 10 cadastros por rede por hora. Os dois excluem a conta e o post no fim; se a última linha disser que a conta **ficou no banco**, ela sai no passo 10. Se o e-mail não chegar, procure `[e-mail] não deu para enviar` no log da API: o motivo está na linha.
 
 ## 10. Limpar as contas de teste
 
@@ -229,6 +226,6 @@ A Render publica sozinha todo push na branch de produção que mude algo em `bac
 - [ ] O log da API não tem `[configuração]` nem `"nivel":"erro"` novos.
 - [ ] Se mudou algo de e-mail, `SITE_URL` ou Resend, faça um "Esqueci a senha" de verdade.
 - [ ] Se mudou `ADMIN_EMAILS`, uma conta de admin ainda abre `/admin/regras`.
-- [ ] As contas de teste foram limpas (passo 10). Pode juntar algumas rodadas, mas o post do e2e fica visível até lá.
+- [ ] As contas de teste foram limpas (passo 10). Só é preciso se algum script disse que a conta ficou no banco.
 
 Antes de um deploy com migration nova, faça um backup. Se algo quebrou: [Se a API não sobe](operacao.md#se-a-api-não-sobe), que inclui o **Rollback** na Render.

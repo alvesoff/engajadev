@@ -134,6 +134,8 @@ export function ProvedorEstado({ children }) {
       ...Object.keys(COMENTARIOS).filter((id) => COMENTARIOS[id].some((c) => c.autor === 'eu')),
     ]);
   }
+  // Posts em que a pessoa já comentou, com ou sem ponto (a bolinha de cada post na fila do feed).
+  const [comentados, setComentados] = useState(() => new Set(EU.comentados || comentouPontuando.current));
   const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
   const totaisDe = (t, id) => t[id] || { curtidas: 0, comentarios: 0 };
   // Modo api: quando uma tela recarrega posts do servidor (feed, detalhe, perfil), os números e o coração de cada um
@@ -145,6 +147,12 @@ export function ProvedorEstado({ children }) {
       setCurtidos((s) => {
         const n = new Set(s);
         for (const p of lista) if (p.curtiu) n.add(p.id);
+        else n.delete(p.id);
+        return n;
+      });
+      setComentados((s) => {
+        const n = new Set(s);
+        for (const p of lista) if (p.comentou) n.add(p.id);
         else n.delete(p.id);
         return n;
       });
@@ -275,6 +283,7 @@ export function ProvedorEstado({ children }) {
   // até o teto diário. Devolve os pontos que o comentário rendeu.
   const comentar = useCallback(
     (id, texto, resposta) => {
+      setComentados((s) => new Set(s).add(id));
       setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + 1 } }));
       let r;
       if (resposta) {
@@ -315,8 +324,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

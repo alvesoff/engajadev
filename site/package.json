@@ -15,7 +15,7 @@
     "orcamento": "node scripts/orcamento.mjs",
     "acessibilidade": "node scripts/auditar-acessibilidade.mjs",
     "e2e:producao": "node e2e/producao.mjs",
-    "e2e": "node --test --test-concurrency=1 --test-timeout=120000 e2e/*.e2e.mjs",
+    "e2e": "node --test --test-concurrency=2 --test-timeout=180000 e2e/*.e2e.mjs",
     "verificar": "npm run tokens && npm run sobras && npm test && npm run build && npm run orcamento && npm run estouro && npm run acessibilidade"
   },
   "dependencies": {
@@ -27,7 +27,7 @@
     "@testing-library/react": "^16.3.0",
     "@vitejs/plugin-react": "^5.0.0",
     "axe-core": "4.11.0",
-    "jsdom": "^26.1.0",
+    "jsdom": "^29.1.1",
     "playwright-core": "1.65.2",
     "postcss-custom-media": "^12.0.4",
     "vite": "^7.1.0",

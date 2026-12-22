@@ -192,7 +192,7 @@ function auditar() {
     let fundos = [];
     for (let a = av.parentElement; a && !fundos.length; a = a.parentElement) {
       const sa = estilo(a);
-      const cores = sa.backgroundImage !== 'none' ? sa.backgroundImage.match(/rgba?\([^)]+\)/g) || [] : [];
+      const cores = sa.backgroundImage !== 'none' ? (sa.backgroundImage.match(/rgba?\([^)]+\)/g) || []).filter((c) => (rgb(c)[3] ?? 1) > 0.5) : []; // textura quase transparente (pontilhado) não é o fundo: vale a cor embaixo dela
       if (cores.length) fundos = cores.map((c) => rgb(c).slice(0, 3));
       else {
         const bg = rgb(sa.backgroundColor);
@@ -274,6 +274,7 @@ function auditar() {
   // 15) número de lista colado no que vem depois: entre o fim do número ("01") e o avatar ou o nome, no mínimo 12 px
   for (const num of document.querySelectorAll('.indice-lista')) {
     if (!visivel(num) || !num.nextElementSibling) continue;
+    if (num.nextElementSibling.getBoundingClientRect().top >= num.getBoundingClientRect().bottom - TOL) continue; // pódio da Login: o nome fica embaixo da posição, não ao lado
     const faixa = document.createRange();
     faixa.selectNodeContents(num);
     const fimDoNumero = faixa.getBoundingClientRect().right;
@@ -326,6 +327,9 @@ function auditar() {
   const barra = document.querySelector('.barra-baixo');
   if (barra && visivel(barra)) {
     const topoBarra = barra.getBoundingClientRect().top;
+    // painel com rolagem própria (a fila do Feed): também é medido no fim da rolagem dele
+    const paineis = [...document.querySelectorAll('main *')].filter((e) => ['auto', 'scroll'].includes(estilo(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => [e, e.scrollTop]);
+    for (const [e] of paineis) e.scrollTop = e.scrollHeight;
     const clicaveis = [...document.querySelectorAll('main a[href], main button, main input, main textarea, main select')].filter((e) => visivel(e) && !e.closest('[aria-hidden="true"], .gaveta, .modal'));
     const ultimo = clicaveis.sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).pop();
     if (ultimo) {
@@ -334,6 +338,7 @@ function auditar() {
       const baseUltimo = ultimo.getBoundingClientRect().bottom + scrollY - rolagem;
       if (baseUltimo > topoBarra + 0.5) achados.push({ tipo: 'clicável escondido sob a barra fixa', el: nome(ultimo), texto: `${amostra(ultimo.textContent || ultimo.getAttribute('aria-label') || '')} (${Math.round(baseUltimo - topoBarra)} px)` });
     }
+    for (const [e, antes] of paineis) e.scrollTop = antes;
     // o rodapé inteiro (texto e "Sair") também fica acima da barra no fim da rolagem, inclusive quando a página é
     // mais curta que a tela (rolagem 0: o rodapé fica onde está, a barra cobre só o pé da janela)
     const rodape = document.querySelector('.rodape');

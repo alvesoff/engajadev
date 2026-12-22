@@ -27,7 +27,7 @@ function useTokenDoLink() {
 
 function Cartao({ id, titulo, apoio, onSubmit, children }) {
   return (
-    <form className="card card--vidro form-entrada" onSubmit={onSubmit} noValidate aria-labelledby={id}>
+    <form className="form-entrada" onSubmit={onSubmit} noValidate aria-labelledby={id}>
       <div className="pilha pilha--p">
         <h1 className="titulo" id={id}>
           {titulo}
@@ -93,7 +93,7 @@ function EsqueciSenha() {
             required
           />
           {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
-          <Botao tipo="primario" bloco type="submit" iconeFim="direita" carregando={enviando}>
+          <Botao tipo="primario" bloco type="submit" carregando={enviando}>
             {enviando ? 'Enviando' : 'Mandar o link'}
           </Botao>
         </>
@@ -142,7 +142,7 @@ function RedefinirSenha() {
     return (
       <Cartao id="titulo-redefinir" titulo="Criar senha nova" apoio="Abra esta tela pelo link que mandamos por e-mail.">
         <Alerta tipo="aviso">Este endereço está sem o código do link. Peça um link novo.</Alerta>
-        <Botao tipo="primario" bloco para="/esqueci-senha" iconeFim="direita">
+        <Botao tipo="primario" bloco para="/esqueci-senha">
           Pedir um link novo
         </Botao>
       </Cartao>
@@ -154,7 +154,7 @@ function RedefinirSenha() {
       {pronto ? (
         <>
           <Alerta tipo="ok">Senha nova criada. Entre com ela.</Alerta>
-          <Botao tipo="primario" bloco para="/entrar" iconeFim="direita">
+          <Botao tipo="primario" bloco para="/entrar">
             Entrar
           </Botao>
         </>
@@ -193,7 +193,7 @@ function RedefinirSenha() {
               {recusa} <Link to="/esqueci-senha" className="link-toque">Pedir um link novo</Link>
             </Alerta>
           )}
-          <Botao tipo="primario" bloco type="submit" iconeFim="direita" carregando={enviando}>
+          <Botao tipo="primario" bloco type="submit" carregando={enviando}>
             {enviando ? 'Salvando' : 'Criar senha nova'}
           </Botao>
         </>

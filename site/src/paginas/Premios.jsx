@@ -2,7 +2,7 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
+import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
 import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
@@ -67,15 +67,15 @@ function CarteiraLateral({ saldo, resgates }) {
         <h2 className="rotulo" id="saldo-lateral">
           Seu saldo
         </h2>
-        <p className="numero">
-          {formatar(saldo)}
-          <small>pts</small>
-        </p>
+        <div className="saldo-anel">
+          <Anel tamanho="g" valor={saldo} max={proximo ? proximo.pts : saldo || 1} rotulo={proximo ? `Progresso até ${proximo.nome}` : 'Saldo'}>
+            <span className="anel__numero">{formatar(saldo)}</span> <span className="anel__legenda">pts no saldo</span>
+          </Anel>
+        </div>
         {proximo && (
           <div className="pilha pilha--p separador">
             <span className="rotulo">Próximo prêmio</span>
             <span className="subtitulo">{proximo.nome}</span>
-            <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}`} />
             <span className="rotulo rotulo--neutro">
               {formatar(saldo)} de {formatar(proximo.pts)} · {umOuVarios(proximo.pts - saldo, 'falta', 'faltam')} {formatar(proximo.pts - saldo)}
             </span>
@@ -237,11 +237,30 @@ export default function Premios() {
                 <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
               )}
               {(fase === 'vazio' || fase === 'pronto') && lista.length > 0 && (
-                <ul className="grade-premios">
-                  {lista.map((p) => (
-                    <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={(x) => { envio.limpar(); setEscolhido(x); }} />
-                  ))}
-                </ul>
+                <>
+                  {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta */}
+                  {[lista.filter((p) => p.pts <= saldo), lista.filter((p) => p.pts > saldo)].map((grupo, g) =>
+                    grupo.length === 0 ? null : (
+                      <section key={g} className="pilha pilha--g" aria-labelledby={`grupo-premios-${g}`}>
+                        {g === 1 && (
+                          <p className="linha-saldo">
+                            <span>
+                              Seu saldo <b>{formatar(saldo)}</b>
+                            </span>
+                          </p>
+                        )}
+                        <h2 className="subtitulo grupo-premios" id={`grupo-premios-${g}`}>
+                          {g === 0 ? 'Cabem no seu saldo' : 'Ainda faltam pontos'} <span className="destaque">{grupo.length}</span>
+                        </h2>
+                        <ul className="grade-premios">
+                          {grupo.map((p) => (
+                            <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={(x) => { envio.limpar(); setEscolhido(x); }} />
+                          ))}
+                        </ul>
+                      </section>
+                    ),
+                  )}
+                </>
               )}
             </>
           ) : (

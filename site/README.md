@@ -29,7 +29,25 @@ O build precisa de `VITE_SITE_URL` com um domínio `https://`: sem ela (ou com `
 | `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
-| `npm run e2e` | Fora do `verificar` (inclui `e2e/acessibilidade.e2e.mjs`: axe em todas as rotas, públicas e logadas, com conta comum e admin, em 1280 e 390 px, mais Tab, Enter, Espaço e Esc nos fluxos principais): sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, Esqueci a senha e Criar senha nova (o link é lido do e-mail de log do backend, nada é enviado), Mudar e-mail com Confirmar e Cancelar troca, aviso de termos pendentes, troca de senha que derruba os outros aparelhos, página de erro, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
+| `npm run e2e` | Fora do `verificar` (inclui `e2e/acessibilidade-*.e2e.mjs` e `e2e/teclado.e2e.mjs`: axe em todas as rotas, públicas e logadas, com conta comum e admin, em 1280 e 390 px, mais Tab, Enter, Espaço e Esc nos fluxos principais): sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, Esqueci a senha e Criar senha nova (o link é lido do e-mail de log do backend, nada é enviado), Mudar e-mail com Confirmar e Cancelar troca, aviso de termos pendentes, troca de senha que derruba os outros aparelhos, página de erro, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
+
+### Testes no navegador: tempo e arquivos
+
+O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runner do GitHub tem 2 núcleos em repositório privado, e cada arquivo sobe a própria API, o próprio site, o próprio banco e o próprio navegador.
+
+| Arquivo em `e2e/` | O que cobre |
+| --- | --- |
+| `acessibilidade-publicas` | axe e foco nas rotas sem sessão, no cadastro e no login com erro (1280 e 390 px) |
+| `acessibilidade-logadas-desktop` e `-celular` | axe e foco nas rotas com sessão, no Admin e nos modais, um arquivo por tamanho de tela |
+| `teclado` | fluxos principais só com o teclado |
+| `fluxos-entrar` | cadastro, entrar e sair, Esqueci a senha, termos e vários aparelhos |
+| `fluxos-feed-e-pontos` | feed, posts, perfil, curtir, comentar, placar, carteira e prêmios |
+| `fluxos-conta-e-servidor` | Minha conta, mudar e-mail, páginas de erro e API fora do ar |
+
+- O limite por arquivo serve para encerrar um arquivo preso, não para medir velocidade: cada ação já falha sozinha em 15 s. No runner, um arquivo que passe de 90 s deve ser dividido, em vez de o limite subir.
+- Teste novo vai no arquivo do assunto. Arquivo novo começa com `ambienteDoArquivo()` (`e2e/ajuda.mjs`), que sobe e derruba o ambiente dele.
+- Para esperar uma animação, use `assentar(page)` (`e2e/acessibilidade.mjs`) em vez de uma pausa fixa.
+- Para rodar um arquivo só: `node --test e2e/teclado.e2e.mjs`.
 
 ## Telas
 
@@ -39,8 +57,8 @@ O build precisa de `VITE_SITE_URL` com um domínio `https://`: sem ela (ou com `
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
 | `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
-| `/feed` | Feed em lista densa, agrupada por dia | Feed v2 · Layout 1 · Lista densa |
-| `/feed/p/:id` | Detalhe do post em gaveta leve (640 px) sobre o feed | Detalhe do post - final |
+| `/feed` | Feed em dois painéis, "Para engajar hoje": a fila de posts com o que falta fazer e, ao lado, o post aberto | redesign-v3 · 01-feed |
+| `/feed/p/:id` | O post aberto ao lado da fila; abaixo de 768 px, gaveta que sobe de baixo | Detalhe do post - final |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
 | `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
@@ -48,6 +66,7 @@ O build precisa de `VITE_SITE_URL` com um domínio `https://`: sem ela (ou com `
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
 | `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
+| `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
 | `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |

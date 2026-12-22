@@ -7,6 +7,8 @@
 //
 // Baixa o binário (pacote embedded-postgres) para uma pasta temporária, sobe o servidor numa porta livre do 127.0.0.1,
 // roda os testes e no fim para o servidor e apaga a pasta. Não lê o DATABASE_URL: nunca toca no banco de produção.
+//
+// Com TESTE_POSTGRES_URL já definida (é o caso do CI) usa esse servidor, sem baixar nada. Ele precisa ser desta máquina.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -50,6 +52,17 @@ async function desligar(servidor, pasta) {
   servidor.process = undefined; // já saiu: o pacote não tenta parar de novo ao encerrar
 }
 
+/** Roda os testes no servidor do endereço dado e devolve o código de saída. */
+function testar(url, arquivos) {
+  const { DATABASE_URL: _fora, ...ambiente } = process.env;
+  // Cada arquivo de teste usa os próprios bancos, então dá para rodar alguns ao mesmo tempo.
+  const juntos = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
+  return rodar(process.execPath, ['--test', `--test-concurrency=${juntos}`, ...arquivos], {
+    cwd: RAIZ,
+    env: { ...ambiente, TESTE_POSTGRES_URL: url },
+  });
+}
+
 const args = process.argv.slice(2);
 const versao = /^\d+$/.test(args[0] ?? '') ? args.shift() : '18';
 if (!VERSOES[versao]) {
@@ -57,6 +70,17 @@ if (!VERSOES[versao]) {
   process.exit(2);
 }
 const arquivos = args.length ? args : ['test/**/*.test.js'];
+
+const pronto = process.env.TESTE_POSTGRES_URL;
+if (pronto) {
+  const host = URL.canParse(pronto) ? new URL(pronto).hostname : '';
+  if (!['127.0.0.1', 'localhost'].includes(host)) {
+    console.error('TESTE_POSTGRES_URL precisa ser o endereço de um Postgres desta máquina (127.0.0.1 ou localhost).');
+    process.exit(2);
+  }
+  console.log('Rodando os testes no Postgres de TESTE_POSTGRES_URL...');
+  process.exit(await testar(pronto, arquivos));
+}
 
 const pasta = await mkdtemp(join(tmpdir(), 'engajadev-postgres-'));
 let servidor;
@@ -88,14 +112,7 @@ try {
   await servidor.initialise();
   await servidor.start();
   console.log(`Postgres ${versao} no ar em 127.0.0.1:${porta}. Rodando os testes...`);
-
-  const { DATABASE_URL: _fora, ...ambiente } = process.env;
-  // Cada arquivo de teste usa os próprios bancos, então dá para rodar alguns ao mesmo tempo.
-  const juntos = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
-  codigo = await rodar(process.execPath, ['--test', `--test-concurrency=${juntos}`, ...arquivos], {
-    cwd: RAIZ,
-    env: { ...ambiente, TESTE_POSTGRES_URL: `postgres://engajadev:${senha}@127.0.0.1:${porta}/postgres` },
-  });
+  codigo = await testar(`postgres://engajadev:${senha}@127.0.0.1:${porta}/postgres`, arquivos);
 } catch (e) {
   console.error(`Não deu para testar no Postgres: ${e?.message ?? 'o servidor não subiu.'}`);
   console.error(log.join('').slice(-2000));

@@ -154,32 +154,16 @@ Os pedidos chegam à API pela Vercel, que manda o IP verdadeiro (`TRUST_PROXY=2`
 
 ## Backup do banco
 
-O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (`basic-256mb` ou maior) a Render guarda cópias automáticas e permite voltar a um ponto no tempo (painel > `engajadev-banco` > **Recovery**; confira no painel por quantos dias). Mesmo assim, guarde uma cópia sua, fora da Render:
+O banco grátis da Render **não tem backup** e some em 30 dias. Em plano pago (`basic-256mb` ou maior) a Render guarda cópias e permite voltar a um ponto no tempo (painel > `engajadev-banco` > **Recovery**). Mesmo assim, guarde uma cópia sua, fora da Render.
 
-1. **Liberar o seu IP por pouco tempo.** O banco não aceita conexão de fora (`ipAllowList: []`). No painel: `engajadev-banco` > **Networking > Access Control**, adicione o seu IP e copie o **External Database URL** (em **Connections**). Depois do backup, tire o seu IP da lista.
-2. **Gerar o backup** (precisa do `pg_dump` e do `pg_restore`, pacote `postgresql-client`, de versão igual ou mais nova que a do banco; a versão do banco aparece no painel da Render, em `engajadev-banco` > **Info**):
+O passo a passo (gerar, onde guardar, restaurar e conferir) está em [Backup e restauração](operacao.md#backup-e-restauração). Em resumo, na pasta `backend/`:
 
-   ```sh
-   DATABASE_URL='<External Database URL>' scripts/backup-banco.sh
-   ```
+```sh
+DATABASE_URL='<External Database URL>?sslmode=require' node scripts/backup.js
+DATABASE_URL='<URL do banco de destino>' node scripts/restaurar.js backups/engajadev-AAAAMMDD-HHMMSS.dump --confirmar
+```
 
-   Em qualquer sistema (inclusive Windows), com Node 22 e o `pg_dump` instalado, dá para usar o equivalente em Node, que lê o `DATABASE_URL` da variável e também não mostra o endereço:
-
-   ```sh
-   cd backend
-   DATABASE_URL='<External Database URL>' node scripts/backup.js     # ou: npm run backup
-   ```
-
-   Sem o `pg_dump` no computador, o `backup.js` não faz nada e mostra o caminho pela Render: painel > `engajadev-banco` > **Recovery** > **Export** > criar a exportação e baixar o arquivo quando ficar pronto (opção dos planos pagos; os nomes dos botões podem mudar, confira no painel). No banco grátis só vale instalar o `postgresql-client`.
-
-   Sai `backups/engajadev-AAAAMMDD-HHMMSS.dump` (a pasta `backups/` fica fora do git). O script confere se o arquivo abre, não mostra o endereço do banco e passa a senha ao `pg_dump` por variável de ambiente (`PGPASSWORD`), nunca na linha de comando; o arquivo nasce só com permissão do dono. Rode todo dia (cron, agendador de tarefas) e guarde as cópias em outro lugar. O arquivo tem e-mails e dados das contas: trate como segredo.
-3. **Restaurar** (sempre teste primeiro num banco novo e vazio; crie um na Render ou use um Postgres local):
-
-   ```sh
-   CONFIRMO_APAGAR=sim DATABASE_URL='<URL do banco de destino>' scripts/restaurar-banco.sh backups/engajadev-AAAAMMDD-HHMMSS.dump
-   ```
-
-   Substitui no destino as tabelas que estão no backup (tabelas que o backup não tem ficam como estão), tudo numa transação: se der erro, o destino fica como estava. Para voltar o banco de produção, depois de restaurar reinicie a API (Manual Deploy > Restart) e confira `/api/saude`. As migrations já vêm no backup; a API só aplica as que faltarem.
+Para agendar num servidor Linux sem Node, há os equivalentes em bash, que rodam na raiz do repositório: `scripts/backup-banco.sh` e `CONFIRMO_APAGAR=sim scripts/restaurar-banco.sh <arquivo>`, também com o endereço em `DATABASE_URL`. Os arquivos são do mesmo formato.
 
 ## Antes de publicar: testar num Postgres de verdade
 
@@ -195,7 +179,7 @@ npm run test:postgres -- 18 test/postgres-real.test.js     # só as migrations, 
 
 - Não precisa de Docker nem de instalar o Postgres: o comando baixa o binário (pacote `embedded-postgres`, perto de 100 MB) para uma pasta temporária, sobe o servidor numa porta livre do próprio computador e, no fim, para o servidor e apaga a pasta. Se for interrompido à força, pode sobrar uma pasta `engajadev-postgres-*` na pasta temporária do sistema: pode apagar.
 - **Nunca usa o `DATABASE_URL`**: não toca no banco de produção. Use a mesma versão principal do banco da Render (painel > `engajadev-banco` > **Info**).
-- Não roda no CI: o CI usa só o PGlite.
+- O CI também roda em cada PR, no Postgres 18, depois do `npm test`. Lá o Postgres é um contêiner do próprio CI: com `TESTE_POSTGRES_URL` definida, o comando usa esse servidor (só vale um desta máquina) e não baixa nada.
 
 O que `test/postgres-real.test.js` confere, com a API subindo como em produção (`NODE_ENV=production`) e a fumaça inteira passando em cada caso:
 
@@ -222,7 +206,7 @@ Regra para código novo: trave primeiro a pessoa (`travarPessoas`) e só depois 
 
 ### Teste de fumaça (rode depois de cada deploy)
 
-O script [`backend/scripts/fumaca.js`](../backend/scripts/fumaca.js) faz o fluxo real contra o endereço no ar: `/api/saude` (e confere que mostra a versão), cadastro de uma conta de teste, sair e entrar, ler o feed, postar um link, placar, carteira, remover o post e sair. Precisa só do Node 22 (não instala nada).
+O script [`backend/scripts/fumaca.js`](../backend/scripts/fumaca.js) faz o fluxo real contra o endereço no ar: `/api/saude` (e confere que mostra a versão), cadastro de uma conta de teste, sair e entrar, ler o feed, postar um link, placar, carteira, remover o post, sair e excluir a conta. Precisa só do Node 22 (não instala nada).
 
 ```sh
 cd backend
@@ -234,24 +218,25 @@ node scripts/fumaca.js https://<endereço-do-site>      # o fluxo completo, pelo
 - Direto na Render (sem passar pela Vercel) a API responde 403, menos o `/api/saude`. Para testar o endereço da Render, passe o segredo por variável de ambiente: `FUMACA_PROXY_SEGREDO='<PROXY_SEGREDO>' node scripts/fumaca.js https://engajadev-api.onrender.com`. Pelo site da Vercel isso não é necessário.
 - A API grátis da Render dorme: o primeiro pedido pode levar perto de um minuto. Cada pedido espera até 90 s (`FUMACA_TIMEOUT_MS` muda isso).
 - O relatório mostra só o nome de cada passo, o resultado e o tempo. Nunca imprime senha, cookie, segredo, e-mail ou corpo de resposta.
-- Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim. A API não tem rota para apagar conta, então a conta fica no banco (conta contra o limite de 10 cadastros por rede por hora). Para apagar as contas de teste do banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
+- Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim, junto com a conta (`DELETE /api/conta`). O cadastro conta no limite de 10 por rede por hora mesmo com a conta excluída. A última linha diz se a conta foi excluída; se ficou no banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
 - Se o `PROXY_SEGREDO` tiver sido trocado só de um lado, a fumaça pelo site falha já no cadastro (a saúde é aberta): veja [Site na Vercel](#2-site-na-vercel).
 
 ### Teste de navegador (e2e de produção)
 
-Depois da fumaça, o [`site/e2e/producao.mjs`](../site/e2e/producao.mjs) abre o site publicado num navegador de verdade (Playwright) e percorre a tela como uma pessoa: cadastro de uma conta de teste, sair, entrar, feed, postar um link, placar, carteira e sair. Também falha se a página lançar erro de JavaScript.
+Depois da fumaça, o [`site/e2e/producao.mjs`](../site/e2e/producao.mjs) abre o site publicado num navegador de verdade (Playwright) e percorre a tela como uma pessoa: cadastro de uma conta de teste, sair, entrar, feed, postar um link, placar, carteira, todas as telas, página que não existe, sair e excluir a conta. Também falha com erro no console (menos o 401 de quem não entrou), resposta 4xx ou 5xx inesperada ou rolagem lateral.
 
 ```sh
 cd site
 npm ci                                                 # só na primeira vez
 npm run e2e:producao -- https://<endereço-do-site>
+E2E_TELA=390x844 npm run e2e:producao -- https://<endereço-do-site>   # em tamanho de celular
 ```
 
 - Só lê a URL pelo argumento. Precisa do Chrome ou do Edge instalado (ou `E2E_CANAL=chromium` com `npx playwright-core install chromium`).
 - Sai com código `0` se todos os passos passaram, `1` se algum falhou e `2` se faltou a URL.
 - Só quando um passo falha tira um screenshot, na pasta `site/e2e-saida/` (mude com `E2E_SAIDA=<pasta>`; ela está no `.gitignore`).
 - Nunca imprime senha, cookie ou e-mail: a senha é gerada na hora e o relatório mostra só o nome de cada passo, o resultado e o tempo.
-- Cada rodada cria **uma conta** (`@e2e_xxxxxxxx`, e-mail `...@engajadev.invalid`) e **um post**. A conta dá para apagar pela tela (Minha conta > Excluir minha conta), mas o teste não guarda a senha; para limpar no banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Conta contra o limite de cadastros por rede por hora.
+- Cada rodada cria **uma conta** (`@e2e_xxxxxxxx`, e-mail `...@engajadev.invalid`) e **um post**, e exclui a conta pela tela no fim (Minha conta > Excluir minha conta), o que tira o post do ar. Se um passo falha no meio, tenta excluir pela API. A última linha diz se a conta foi excluída; se ficou no banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Conta contra o limite de cadastros por rede por hora.
 - A API grátis da Render dorme: cada espera é de até 90 s (`E2E_TIMEOUT_MS` muda isso).
 
 ### Conferência manual

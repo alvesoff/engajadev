@@ -1,90 +1,99 @@
-// Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2").
-// Uma folha só com divisórias, agrupada por dia ("Hoje · domingo, 6 de dezembro"); cada post é uma linha de leitura
-// (autor, título, resumo) com as ações quietas à direita. Sem selos de pontos, sem cartão de pontos: o saldo fica no topo
-// do app e a posição só no Placar. Lateral à direita: "Mais comentados hoje", que some abaixo de 1080 (repetiria posts da lista).
-import { useMemo, useState, useCallback } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+// Feed em dois painéis: "Para engajar hoje" (desenho em redesign-v3/01-feed).
+// À esquerda, a fila: quantos posts de hoje já têm curtida e comentário seus, as abas Hoje, Todos e Mais engajados e, em cada
+// post, o que falta fazer e quanto rende. À direita, o post aberto: conteúdo, link original, as duas ações e os comentários.
+// Abaixo de 768 px só a fila aparece; tocar num post abre a gaveta que sobe de baixo.
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta, AvisoCarregando } from '../componentes/ui.jsx';
-import { PaginaLista } from '../componentes/Paginas.jsx';
-import { LinhaPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
-import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
+import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
+import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
 const FILTROS = [
-  { valor: 'todas', nome: 'Todas' },
+  { valor: 'todas', nome: 'Todas as redes' },
   { valor: 'linkedin', nome: 'LinkedIn' },
   { valor: 'devto', nome: 'Dev.to' },
   { valor: 'instagram', nome: 'Instagram' },
   { valor: 'x', nome: 'X' },
 ];
-const ORDENS = [
-  { valor: 'recentes', nome: 'Mais recentes' },
-  { valor: 'engajados', nome: 'Mais engajados' },
-];
 
-// Lateral: os 3 posts de hoje com mais comentários.
-function MaisComentados({ carregando }) {
-  const { totais } = useEstado();
-  if (carregando) {
-    return (
-      <section className="card mais-comentados oculto-ate-desktop" aria-label="Mais comentados hoje" aria-busy="true">
-        <div className="esqueleto esqueleto--linha esqueleto--curta" />
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="mais-comentados__item" aria-hidden="true">
-            <div className="esqueleto esqueleto--linha" />
-            <div className="esqueleto esqueleto--linha esqueleto--curta" />
-          </div>
-        ))}
-      </section>
-    );
-  }
-  const hoje = POSTS.filter((p) => diaDoPost(p.quando, p.hora).hoje)
-    .map((p) => ({ p, n: totais[p.id]?.comentarios ?? p.comentarios }))
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 3);
-  if (!hoje.length) return null;
+// A largura mínima dos dois painéis fica em tokens.css, junto do breakpoint que o CSS usa.
+const larguraDosPaineis = () => window.matchMedia?.(`(min-width: ${getComputedStyle(document.documentElement).getPropertyValue('--dois-paineis').trim()})`);
+function useDoisPaineis() {
+  const [cabem, setCabem] = useState(() => !!larguraDosPaineis()?.matches);
+  useEffect(() => {
+    const m = larguraDosPaineis();
+    if (!m) return undefined;
+    const mudou = () => setCabem(m.matches);
+    m.addEventListener('change', mudou);
+    return () => m.removeEventListener('change', mudou);
+  }, []);
+  return cabem;
+}
+
+const deHoje = (p) => diaDoPost(p.quando, p.hora).hoje;
+const pontosDe = (p) => p.curtidas * REGRAS.pontos.curtir + p.comentarios * REGRAS.pontos.comentar;
+
+// Quantos posts de hoje já têm as duas ações. Os da própria pessoa não contam: neles não há o que engajar.
+function Progresso({ carregando }) {
+  const { curtidos, comentados } = useEstado();
+  const posts = carregando ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
+  const feitos = posts.filter((p) => curtidos.has(p.id) && comentados.has(p.id)).length;
+  const rende = `Curtir e comentar rende ${comPts(REGRAS.pontos.curtir + REGRAS.pontos.comentar)} por post.`;
   return (
-    <section className="card mais-comentados oculto-ate-desktop" aria-labelledby="mais-comentados">
-      <h2 className="rotulo" id="mais-comentados">
-        Mais comentados hoje
+    <>
+      <p className="legenda">
+        {posts.length > 0 && `Você engajou em ${feitos} de ${plural(posts.length, 'post', 'posts')} de hoje. `}
+        {rende}
+      </p>
+      {posts.length > 0 && (
+        <div className="fila__progresso" aria-hidden="true">
+          {posts.map((p, i) => (
+            <span key={p.id} className={i < feitos ? 'fila__feito' : undefined} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários, ou o do prêmio "Post em destaque"
+// (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na lista; sem destaque,
+// uma linha diz o que aparece aqui. A contagem é a do estado: acompanha a curtida e o comentário de quem está na tela.
+function Destaque({ destaque: d, abertoId }) {
+  const { totais } = useEstado();
+  const p = d?.post;
+  const t = p && (totais[p.id] || p);
+  return (
+    <section className="destaque" aria-labelledby="destaque-nome">
+      <h2 className="destaque__nome" id="destaque-nome">
+        <Icone nome="raio" classe="ic--p" />
+        {d?.motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
+        {p && <span className="destaque__conta">{plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}</span>}
       </h2>
-      <ol className="mais-comentados__lista">
-        {hoje.map(({ p, n }) => (
-          <li key={p.id} className="mais-comentados__item">
-            <Link className="mais-comentados__link" to={`/feed/p/${p.id}`}>
-              {p.titulo}
-            </Link>
-            <span className="legenda">
-              {pessoa(p.autor).nome} · {plural(n, 'comentário', 'comentários')}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {p ? (
+        <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
+      ) : (
+        <p className="legenda destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+      )}
     </section>
   );
 }
 
-// Carregando: a mesma folha, com linhas de esqueleto no lugar dos posts.
-function ListaCarregando() {
+function FilaCarregando() {
   return (
-    <div className="card lista-feed" role="status" aria-live="polite">
+    <div role="status">
       <AvisoCarregando texto="Carregando posts" />
-      <div className="lista-feed__dia" aria-hidden="true">
-        <div className="esqueleto esqueleto--linha esqueleto--curta" />
-      </div>
       <ul className="lista-feed__posts" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
-          <li key={i} className="linha-post linha-post--esqueleto">
-            <span className="esqueleto avatar" />
+          <li key={i} className="linha-post">
+            <span className="bolinha" />
             <div className="linha-post__corpo">
               <div className="esqueleto esqueleto--linha esqueleto--curta" />
               <div className="esqueleto esqueleto--titulo" />
-              <div className="esqueleto esqueleto--linha" />
-            </div>
-            <div className="linha-post__acoes">
-              <div className="esqueleto esqueleto--linha esqueleto--acoes" />
+              <div className="esqueleto esqueleto--linha esqueleto--curta" />
             </div>
           </li>
         ))}
@@ -93,14 +102,50 @@ function ListaCarregando() {
   );
 }
 
-function GavetaPost({ id, onFechar, focar }) {
-  const p = acharPost(id);
+// Painel da direita: o post aberto.
+function Leitura({ post }) {
+  const autor = pessoa(post.autor);
+  const rede = PLATAFORMAS[post.plataforma];
+  return (
+    <article className="leitura__post" aria-labelledby="leitura-titulo">
+      <div className="leitura__autor">
+        <Pessoa pessoa={autor} meta={[`@${autor.usuario}`, autor.cidade, post.quando].filter(Boolean).join(' · ')} />
+        {autor.topGeral && <span className="selo selo--info">{autor.topGeral}º no placar</span>}
+      </div>
+      <div className="pilha">
+        <h2 className="titulo" id="leitura-titulo">
+          {post.titulo}
+        </h2>
+        {post.resumo && <p className="apoio">{post.resumo}</p>}
+      </div>
+      <a className="link-original leitura__link" href={`https://${post.url}`} target="_blank" rel="noreferrer">
+        <span className={`plataforma__logo link-original__logo ${rede.classe}`} aria-hidden="true">
+          {rede.sigla}
+        </span>
+        <span className="pilha pilha--junta cresce">
+          <span className="pessoa__nome">
+            Ler no {rede.nome} <span className="sr-only">(abre em nova aba)</span>
+          </span>
+          <span className="mono leitura__url" title={post.url}>
+            {post.url}
+          </span>
+        </span>
+        <Icone nome="externo" />
+      </a>
+      <Comentarios post={post} modo="painel" />
+      <Link className="btn btn--texto btn--texto-sem-linha leitura__inteira" to={`/p/${post.id}`}>
+        <Icone nome="expandir" /> Abrir em página inteira
+      </Link>
+    </article>
+  );
+}
+
+function GavetaPost({ post, onFechar }) {
   const navegar = useNavigate();
-  if (!p) return null;
-  const paginaInteira = () => navegar(`/p/${p.id}`);
+  const paginaInteira = () => navegar(`/p/${post.id}`);
   return (
     <Gaveta
-      titulo={`Post: ${p.titulo}`}
+      titulo={`Post: ${post.titulo}`}
       onFechar={onFechar}
       classe="gaveta--leve gaveta--folha"
       cabeca={
@@ -112,11 +157,10 @@ function GavetaPost({ id, onFechar, focar }) {
         </>
       }
     >
-      {/* Gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
-          Pontos deste post, quem postou e limites ficam na lateral da página inteira. */}
+      {/* Uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam na página inteira. */}
       <div className="detalhe-gaveta">
-        <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
-        <Comentarios post={p} focar={focar} modo="gaveta" />
+        <CabecaPost post={post} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
+        <Comentarios post={post} modo="gaveta" />
       </div>
     </Gaveta>
   );
@@ -124,125 +168,142 @@ function GavetaPost({ id, onFechar, focar }) {
 
 export default function Feed() {
   const { id } = useParams();
-  const local = useLocation();
   const navegar = useNavigate();
+  const doisPaineis = useDoisPaineis();
   const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
-  const [filtro, setFiltro] = useState('todas');
-  const [ordem, setOrdem] = useState('recentes');
-  const [ordemAberta, setOrdemAberta] = useState(false);
+  const [rede, setRede] = useState('todas');
+  const [escolhida, setAba] = useState(null);
+  const [params] = useSearchParams();
   const fechar = useCallback(() => navegar('/feed'), [navegar]);
 
-  const lista = useMemo(() => {
-    const base = POSTS.filter((p) => filtro === 'todas' || p.plataforma === filtro);
-    return ordem === 'engajados'
-      ? [...base].sort((a, b) => b.curtidas * REGRAS.pontos.curtir + b.comentarios * REGRAS.pontos.comentar - (a.curtidas * REGRAS.pontos.curtir + a.comentarios * REGRAS.pontos.comentar))
-      : [...base].sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora));
-  }, [filtro, ordem]);
-  const mostrar = fase === 'vazio' ? [] : lista;
-  const redes = new Set(POSTS.map((p) => p.plataforma)).size;
-  const nomeFiltro = FILTROS.find((f) => f.valor === filtro).nome;
-  // primeiro post da lista com espera de 10 s para curtir de novo (estado de exemplo do cooldown)
-  const idEspera = lista[1]?.id;
+  const pronto = fase !== 'carregando' && fase !== 'erro';
+  const posts = pronto && fase !== 'vazio' ? [...POSTS].sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora)) : [];
+  const daRede = posts.filter((p) => rede === 'todas' || p.plataforma === rede);
+  const hoje = daRede.filter(deHoje);
+  // sem escolha da pessoa, a fila abre em Hoje; num dia em que ninguém postou, em Todos
+  const aba = escolhida || (posts.some(deHoje) ? 'hoje' : 'todos');
+  const lista = aba === 'hoje' ? hoje : aba === 'todos' ? daRede : [...daRede].sort((a, b) => pontosDe(b) - pontosDe(a));
+  // O destaque já está no alto da fila: sai da lista, para o mesmo post não aparecer duas vezes (as abas seguem contando ele).
+  const destaque = pronto && posts.length && params.get('destaque') !== 'nenhum' ? postDestaque() : null;
+  const naLista = lista.filter((p) => p.id !== destaque?.post?.id);
+  const abas = [
+    { valor: 'hoje', nome: 'Hoje', n: hoje.length },
+    { valor: 'todos', nome: 'Todos', n: daRede.length },
+    { valor: 'engajados', nome: 'Mais engajados' },
+  ];
+  const pedido = id && acharPost(id);
+  const aberto = doisPaineis && pronto ? pedido || lista[0] || posts[0] : null;
+  const semPosts = fase === 'erro' || (pronto && !posts.length);
 
-  // sem nenhum post: o vazio traz o único "Postar link" e a lateral some (não há "mais comentados" num feed vazio)
-  const semPosts = fase === 'vazio';
-  const grupos = ordem === 'recentes' ? agruparPorDia(mostrar) : [{ chave: 'engajados', nome: 'Mais engajados da semana', hoje: false, posts: mostrar }];
+  // outro post no painel: a leitura recomeça do alto (a fila fica onde estava)
+  useEffect(() => {
+    if (doisPaineis && id && window.scrollY) window.scrollTo(0, 0);
+  }, [doisPaineis, id]);
+
+  const nomeRede = FILTROS.find((f) => f.valor === rede).nome;
+  const linha = (p, titulo) => (
+    <li key={p.id}>
+      <LinhaPost post={p} hora={aba === 'todos' ? diaDoPost(p.quando, p.hora).hora : undefined} aberto={aberto?.id === p.id} titulo={titulo} />
+    </li>
+  );
 
   return (
-    <PaginaLista
-      classe={`modelo--feed ${fase === 'erro' || semPosts ? 'modelo--sem-lateral' : ''}`.trim()}
-      titulo="O que a comunidade está postando"
-      apoio={
-        fase === 'erro' || semPosts
-            ? 'Curta e comente o que te ajudar.'
-            : `${plural(POSTS.length, 'post', 'posts')} de ${redes} redes. Curta e comente o que te ajudar.`
-      }
-      acoes={
-        !semPosts && (
-          <Botao tipo="primario" iconeFim="direita" para="/postar" classe="feed__postar">
-            Postar link
-          </Botao>
-        )
-      }
-      barra={
-        <div className="barra-feed barra-feed--lista">
-          <div className="barra-feed__filtros">
-            <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar por rede" />
-            <BotaoIcone
-              icone="baixo"
-              rotulo={ordemAberta ? 'Fechar a ordem dos posts' : 'Ordenar os posts'}
-              aria-expanded={ordemAberta}
-              aria-controls="feed-ordem"
-              className={`btn btn--icone barra-feed__mais ${ordemAberta ? 'barra-feed__mais--aberto' : ''}`.trim()}
-              onClick={() => setOrdemAberta((a) => !a)}
-            />
-          </div>
-          <div id="feed-ordem" className={`barra-feed__ordem ${ordemAberta ? 'barra-feed__ordem--aberta' : ''}`.trim()}>
-            <Segmentado rotulo="Ordenar posts" valor={ordem} onChange={setOrdem} opcoes={ORDENS} />
-          </div>
-        </div>
-      }
-      lateral={fase === 'erro' || semPosts ? null : <MaisComentados carregando={fase === 'carregando'} />}
-      rotuloLateral="Mais comentados hoje"
-      aoVivo
-      depois={id && <GavetaPost id={id} onFechar={fechar} focar={local.state?.comentar} />}
-    >
-      {fase === 'carregando' && <ListaCarregando />}
-      {fase === 'erro' && (
-        <div className="card lista-feed lista-feed--estado">
-          <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
-        </div>
-      )}
-      {fase !== 'carregando' && fase !== 'erro' && mostrar.length === 0 && (
-        <div className="card lista-feed lista-feed--estado">
-          {filtro === 'todas' ? (
-            <Vazio
-              icone="feed"
-              titulo="Nenhum post por aqui ainda"
-              texto="Quando alguém postar um link, ele aparece aqui. Que tal ser a primeira pessoa?"
-              acao={
-                <Botao tipo="primario" iconeFim="direita" para="/postar">
-                  Postar link
-                </Botao>
-              }
-            />
-          ) : (
-            <Vazio
-              icone="feed"
-              titulo={`Ninguém postou do ${nomeFiltro} esta semana`}
-              texto={`Quando alguém postar um link do ${nomeFiltro}, ele aparece aqui. Que tal ser a primeira pessoa?`}
-              acao={
-                <Botao tipo="secundario" onClick={() => setFiltro('todas')}>
-                  Ver todas as redes
-                </Botao>
-              }
-            />
-          )}
-        </div>
-      )}
-      {(fase === 'pronto' || fase === 'vazio') && mostrar.length > 0 && (
-        <div className="card lista-feed">
-          {grupos.map((g) => (
-            <section key={g.chave} className="lista-feed__grupo" aria-labelledby={`dia-${g.chave}`}>
-              <div className="lista-feed__dia">
-                <h2 className="lista-feed__nome-dia" id={`dia-${g.chave}`}>
-                  {g.hoje && <Icone nome="atividade" classe="ic--p lista-feed__pulso" />}
-                  {g.nome}
-                </h2>
-                <span className="legenda">{plural(g.posts.length, 'post', 'posts')}</span>
-              </div>
-              <ul className="lista-feed__posts">
-                {g.posts.map((p) => (
-                  <li key={p.id}>
-                    <LinhaPost post={p} hora={ordem === 'recentes' ? diaDoPost(p.quando, p.hora).hora : undefined} espera={p.id === idEspera ? 10 : undefined} />
-                  </li>
+    <>
+      <div className={`modelo modelo--paineis ${semPosts ? 'modelo--sem-leitura' : ''}`.trim()}>
+        <section className="fila" aria-label="Posts para engajar">
+          <div className="fila__cabeca">
+            <div className="fila__titulo">
+              <h1 className="titulo">Para engajar hoje</h1>
+              <select className="fila__rede" aria-label="Filtrar por rede" value={rede} onChange={(e) => setRede(e.target.value)}>
+                {FILTROS.map((f) => (
+                  <option key={f.valor} value={f.valor}>
+                    {f.nome}
+                  </option>
                 ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </PaginaLista>
+              </select>
+            </div>
+            <Progresso carregando={!posts.length} />
+            <div className="fila__abas" role="group" aria-label="Quais posts mostrar">
+              {abas.map((a) => (
+                <button key={a.valor} type="button" aria-pressed={aba === a.valor} onClick={() => setAba(a.valor)}>
+                  {a.nome}{' '}
+                  {pronto && a.n !== undefined && <span className="num">{a.n}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="fila__lista">
+            {fase === 'carregando' && <FilaCarregando />}
+            {pronto && posts.length > 0 && !DESTAQUE.falhou && <Destaque destaque={destaque} abertoId={aberto?.id} />}
+            {fase === 'erro' && (
+              <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
+            )}
+            {pronto && !lista.length &&
+              (rede !== 'todas' ? (
+                <Vazio
+                  icone="feed"
+                  titulo={`Ninguém postou do ${nomeRede} ${aba === 'hoje' ? 'hoje' : 'por aqui ainda'}`}
+                  texto={`Quando alguém postar um link do ${nomeRede}, ele aparece aqui.`}
+                  acao={
+                    <Botao tipo="secundario" onClick={() => setRede('todas')}>
+                      Ver todas as redes
+                    </Botao>
+                  }
+                />
+              ) : posts.length ? (
+                <Vazio
+                  icone="feed"
+                  titulo="Ninguém postou hoje ainda"
+                  texto="Os posts dos outros dias também rendem pontos."
+                  acao={
+                    <Botao tipo="secundario" onClick={() => setAba('todos')}>
+                      Ver todos os posts
+                    </Botao>
+                  }
+                />
+              ) : (
+                <Vazio
+                  icone="feed"
+                  titulo="Nenhum post por aqui ainda"
+                  texto="Quando alguém postar um link, ele aparece aqui. Que tal ser a primeira pessoa?"
+                  acao={
+                    <Botao tipo="primario" para="/postar">
+                      Postar link
+                    </Botao>
+                  }
+                />
+              ))}
+            {naLista.length > 0 &&
+              (aba === 'todos' ? (
+                agruparPorDia(naLista).map((g) => (
+                  <section key={g.chave} aria-labelledby={`dia-${g.chave}`}>
+                    <h2 className="lista-feed__nome-dia" id={`dia-${g.chave}`}>
+                      {g.nome}
+                    </h2>
+                    <ul className="lista-feed__posts">{g.posts.map((p) => linha(p, 'h3'))}</ul>
+                  </section>
+                ))
+              ) : (
+                <ul className="lista-feed__posts">{naLista.map((p) => linha(p))}</ul>
+              ))}
+          </div>
+        </section>
+        {doisPaineis && !semPosts && (
+          <section className="leitura" aria-label="Post aberto" aria-busy={!aberto || undefined}>
+            {aberto ? (
+              <Leitura key={aberto.id} post={aberto} />
+            ) : (
+              <div className="leitura__post" aria-hidden="true">
+                <div className="esqueleto esqueleto--linha esqueleto--curta" />
+                <div className="esqueleto esqueleto--titulo" />
+                <div className="esqueleto esqueleto--linha" />
+                <div className="esqueleto esqueleto--bloco" />
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+      {pedido && !doisPaineis && <GavetaPost post={pedido} onFechar={fechar} />}
+    </>
   );
 }
-

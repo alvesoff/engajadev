@@ -104,8 +104,8 @@ export function BotaoIcone({ icone, rotulo, tamanho, ...resto }) {
 }
 
 /* ---------- Campo ---------- */
-// sufixo: unidade dentro do campo ("pts", "segundos"). emLinha: rótulo à esquerda e campo curto à direita (tabela de valores, como no Admin).
-export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, sufixo, emLinha = false, multilinha = false, id, ...resto }) {
+// sufixo: unidade dentro do campo ("pts", "segundos"). inicio: botão antes do valor (o − do Admin). emLinha: rótulo à esquerda e campo curto à direita (tabela de valores, como no Admin).
+export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, sufixo, emLinha = false, multilinha = false, id, ...resto }) {
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
@@ -120,6 +120,7 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, acao, contador, sufixo, 
         {contador && <span className="campo__contador">{contador}</span>}
       </label>
       <div className="campo__caixa">
+        {inicio}
         {icone && <Icone nome={icone} />}
         <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-describedby={mensagem ? idAjuda : undefined} {...resto} />
         {sufixo && <span className="campo__sufixo" aria-hidden="true">{sufixo}</span>}
@@ -190,8 +191,51 @@ export function Pessoa({ pessoa, meta, tamanho, link = true }) {
 }
 
 /* ---------- Progresso ---------- */
-export function Progresso({ valor, max, rotulo, variante = '' }) {
-  const pct = Math.max(0, Math.min(100, Math.round((valor / max) * 100)));
+/* ---------- Movimento ligado ao conteúdo ---------- */
+// Vira true uma vez, quando o elemento entra na tela. Sem IntersectionObserver (testes) ou com movimento reduzido, já nasce true:
+// nada anima e o número aparece inteiro.
+const semMovimento = () => typeof IntersectionObserver === 'undefined' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// Devolve um ref de função: funciona também quando o elemento só aparece depois (pódio que espera o placar carregar).
+export function useVisto() {
+  const [no, ref] = useState(null);
+  const [visto, setVisto] = useState(semMovimento);
+  useEffect(() => {
+    if (visto || !no) return undefined;
+    const o = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        setVisto(true);
+        o.disconnect();
+      }
+    }, { threshold: 0.35 });
+    o.observe(no);
+    return () => o.disconnect();
+  }, [visto, no]);
+  return [ref, visto];
+}
+
+// Placar eletrônico: o número sobe de 0 até o valor quando a seção aparece (e de novo se o valor trocar, como Engajador e Criador).
+export function NumeroSobe({ valor, visto }) {
+  const [direto] = useState(visto);
+  const [n, setN] = useState(visto ? valor : 0);
+  useEffect(() => {
+    if (direto) return setN(valor);
+    if (!visto) return undefined;
+    let quadro;
+    const t0 = performance.now();
+    const passo = (t) => {
+      const k = Math.min(1, (t - t0) / 900);
+      setN(Math.round(valor * (1 - (1 - k) ** 3)));
+      if (k < 1) quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(quadro);
+  }, [visto, valor, direto]);
+  return formatar(n);
+}
+
+// visto=false: a barra fica vazia e enche quando a seção aparece (a transição está em componentes.css).
+export function Progresso({ valor, max, rotulo, variante = '', visto = true }) {
+  const pct = visto ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
   return (
     <div className={`progresso ${variante ? `progresso--${variante}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor} aria-label={rotulo}>
       <div className="progresso__valor" style={{ width: `${pct}%` }} />
@@ -199,32 +243,50 @@ export function Progresso({ valor, max, rotulo, variante = '' }) {
   );
 }
 
+// Anel (v3): progresso redondo, para saldo, limites e pontos. Enche quando aparece; o miolo leva o número.
+export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
+  const [ref, visto] = useVisto();
+  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
+  return (
+    <span ref={ref} className={`anel anel--${tamanho}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={rotulo} style={{ '--v': visto ? pct : 0 }}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle className="anel__trilho" cx="50" cy="50" r="44" pathLength="100" />
+        <circle className="anel__valor" cx="50" cy="50" r="44" pathLength="100" />
+      </svg>
+      <span className="anel__miolo" aria-hidden="true">{children}</span>
+    </span>
+  );
+}
+
+// Adesivos (v3): quanto vale cada ação, em selos redondos e um pouco tortos, como adesivo colado no notebook.
+export function Adesivos({ classe = '' }) {
+  return (
+    <ul className={`adesivos ${classe}`.trim()} aria-label="Quanto vale cada ação">
+      {tabelaRegras().map((r) => (
+        <li key={r.nome} className="adesivo">
+          <b>+{formatar(r.pts)}</b>
+          <span>{r.nome}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
-// quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
-export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, quieta = false }) {
-  const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
-  if (espera) {
-    return (
-      // o coração (no cinza da espera) diz QUAL ação espera; o número é o tempo que falta
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
-        <Icone nome="coracao" />
-        <span aria-hidden="true">{espera} s</span>
-      </span>
-    );
-  }
+export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
   return (
-    <button type="button" className={`${classe}${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
+    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="coracao" />
       <span className="num">{formatar(total)}</span>
     </button>
   );
 }
 
-export function AcaoComentar({ total, onClick, quieta = false }) {
+export function AcaoComentar({ total, onClick }) {
   return (
-    <button type="button" className={`acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim()} onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}`}>
+    <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}`}>
       <Icone nome="comentario" />
       <span>{formatar(total)}</span>
     </button>
@@ -397,7 +459,7 @@ export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2 }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
   return (
     <div className="estado">
-      <span className="estado__icone">
+      <span className="estado__icone estado__icone--mancha">
         <Icone nome={icone} classe="ic--g" />
       </span>
       <Titulo className="subtitulo">{titulo}</Titulo>
@@ -411,9 +473,12 @@ export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS 
   const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
   return (
     <div className="estado estado--erro" role="alert">
-      <span className="estado__icone">
-        <Icone nome="alerta" classe="ic--g" />
-      </span>
+      {/* o pulso da marca partido, com um raio vermelho no meio: a conexão caiu (enfeite, o leitor de tela pula) */}
+      <svg className="estado__pulso" viewBox="0 0 160 40" aria-hidden="true" focusable="false">
+        <path d="M2 24h52l6-12 6 18 4-6" />
+        <path className="estado__raio" d="M80 6l-8 16h10l-6 14" />
+        <path d="M94 24h14l6-10 6 18 4-8h34" />
+      </svg>
       <Titulo className="subtitulo">{titulo}</Titulo>
       <p className="estado__texto">{texto}</p>
       {reconectando && <p className="estado__texto">Tentando reconectar sozinho…</p>}
