@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio } from './ui.jsx';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, useLarguraPresa } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { AcoesPost } from './AcoesPost.jsx';
@@ -182,7 +182,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   );
   const rotuloBotao = envio.enviando ? 'Enviando' : avisoCurto ? 'Publicar sem pontuar' : envio.falhou ? 'Tentar de novo' : 'Comentar';
   const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
-  const botao = { type: 'submit', 'aria-busy': envio.enviando || undefined };
+  const [refBotao, larguraPresa] = useLarguraPresa(envio.enviando && modo === 'barra');
   if (modo === 'barra') {
     return (
       <form className="comentar-barra" onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
@@ -191,7 +191,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
             Comentar no post de {primeiro}
           </label>
           <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
-          <button className="btn btn--primario comentar-barra__enviar" {...botao}>
+          <button ref={refBotao} type="submit" className="btn btn--primario comentar-barra__enviar" aria-busy={envio.enviando || undefined} style={larguraPresa}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
             ) : (
@@ -231,10 +231,9 @@ function FormComentario({ post, modo, campo, onEnviado }) {
         <span className="rotulo rotulo--neutro">
           {painel && limites.engajadorMax > 0 ? `${formatar(limites.engajador)} de ${comPts(limites.engajadorMax)} de hoje` : `+${REGRAS.pontos.comentar} pts com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres`}
         </span>
-        <button className="btn btn--primario" {...botao}>
-          {envio.enviando ? <span className="giro" aria-hidden="true" /> : <Icone nome={iconeBotao} />}
-          <span>{rotuloBotao}</span>
-        </button>
+        <Botao type="submit" icone={iconeBotao} carregando={envio.enviando}>
+          {rotuloBotao}
+        </Botao>
       </div>
     </form>
   );
@@ -282,7 +281,7 @@ function Engajar({ post, children }) {
         <h3 className="subtitulo" id={id}>
           Engajar neste post
         </h3>
-        <span className="legenda">
+        <span className="legenda num">
           {plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}
         </span>
       </div>
@@ -337,7 +336,7 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   const conversa = (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
-        <h2 className="subtitulo" id={`coment-${post.id}`}>
+        <h2 className="subtitulo num" id={`coment-${post.id}`}>
           Comentários · {formatar(total)}
         </h2>
         {lista.length > 0 && (

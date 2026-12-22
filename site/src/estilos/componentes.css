@@ -27,7 +27,7 @@
 .apoio { font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto-2); }
 .legenda { font-size: var(--t-legenda); font-weight: var(--p-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
 .rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--texto-2); } /* rótulo: Barlow 14 semibold em caixa normal, em cinza, porque o azul fica reservado ao que se clica */
-:where(h2).rotulo { font-size: var(--t-corpo); font-weight: var(--p-forte); color: var(--texto); } /* nome do card (h2): um degrau acima do texto dele, em vez do mesmo rótulo azul pequeno em todo card */
+:where(h2).rotulo { font-size: var(--t-subtitulo); font-weight: var(--p-forte); color: var(--texto); } /* nome do card (h2): 18, um degrau acima dos nomes de 16 das linhas dele, em vez do mesmo rótulo azul pequeno em todo card */
 .rotulo--neutro { color: var(--texto-3); }
 .rotulo--claro { color: var(--azul-100); }
 .numero { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
@@ -35,6 +35,8 @@
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
+.numero, .anel__numero, .linha-ranking, .acao-pts, .linha-saldo { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
+.apoio, .legenda, .comentario p { max-width: var(--largura-leitura); }
 .ok { color: var(--sucesso); }
 
 /* --- Marca: Batimento duas cores (uma marca só) --- */
@@ -77,7 +79,7 @@
 .btn--perigo:hover, .btn--perigo:active { background: var(--erro-texto); }
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-5); border-radius: var(--r-acao); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
-.btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); }
+.btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); margin-inline-start: calc(var(--e-1) * -1); } /* o respiro fica para fora: a letra alinha com o título e os campos */
 .btn--bloco { width: 100%; }
 .btn > .ic:last-child:not(:first-child) { transition: transform var(--rapido) var(--curva); }
 @media (hover: hover) { .btn:hover > .ic:last-child:not(:first-child) { transform: translateX(var(--e-0)); } } /* a seta do botão anda 2 px: resposta discreta, sem pulo */
@@ -101,6 +103,9 @@
 nav.segmentado { align-self: flex-start; background: var(--branco); } /* seções do Admin */
 @media (--bp-celular) { nav.segmentado a { padding: 0 var(--e-2); font-size: var(--t-legenda); } } /* as quatro cabem a partir de 360 */
 nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(--branco); }
+
+/* trocar de estado não é seco: a cor passa em 150 ms */
+.chip, .segmentado :is(button, a), .abas [role="tab"], .acao-pts, .passo, .notif, .linha-ranking__miolo { transition: background-color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), color var(--rapido) var(--curva); }
 
 /* --- Card (o da Login) --- */
 .card { background: var(--superficie); border: var(--linha) solid transparent; border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
@@ -197,15 +202,15 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .acao-pts--enviando .ic { animation: pulsar var(--lento) ease-in-out infinite alternate; }
 
 /* --- Estados: carregando, vazio, erro --- */
-.esqueleto { background: linear-gradient(90deg, var(--esqueleto-1) 25%, var(--esqueleto-2) 45%, var(--esqueleto-1) 65%); background-size: 300% 100%; animation: brilho 1.4s ease-in-out infinite; border-radius: var(--r-secundario); }
-@keyframes brilho { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.esqueleto { background: var(--esqueleto); animation: pulsar var(--lento) ease-in-out infinite alternate; border-radius: var(--r-secundario); } /* só opacidade: não repinta a cada quadro */
 .esqueleto--linha { height: var(--esq-linha); }
 .esqueleto--titulo { height: var(--esq-titulo); width: 60%; }
 .esqueleto--bloco { height: var(--esq-bloco); border-radius: var(--r-card); }
 /* Estado vazio e de erro: card normal, igual aos outros; dentro de outro card, sem moldura dentro de moldura */
-.estado { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: var(--e-3); padding: var(--e-10) var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
-.card .estado { box-shadow: none; } /* dentro de outro card: só a borda, sem sombra sobre sombra */
-.fila__lista .estado, .notificacoes-pagina > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
+.estado { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: var(--e-3); padding: var(--e-10) var(--card-respiro); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
+.card .estado { box-shadow: none; }
+.fila__lista .estado, .card > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
+.card > .estado { padding: var(--e-4) 0; }
 .estado__icone { display: flex; color: var(--texto-3); } /* só o traço, acima do título e alinhado com ele (sem a bolinha azul atrás) */
 /* Assinatura (decisão 8): o batimento da marca, discreto */
 .assinatura { height: var(--assinatura); width: auto; aspect-ratio: var(--marca-proporcao); flex: none; fill: none; stroke: currentColor; stroke-width: 72; stroke-linecap: round; stroke-linejoin: round; }
@@ -315,7 +320,8 @@ body { background: var(--granulado), var(--fundo); }
   .gaveta__cabeca, .gaveta__pe { padding-left: var(--e-8); padding-right: var(--e-8); }
   .gaveta__corpo { padding: var(--e-6) var(--e-8); }
 }
-.modal { position: fixed; z-index: var(--z-gaveta); left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(100% - var(--e-8)), var(--largura-modal)); max-height: calc(100vh - var(--e-8)); overflow-y: auto; background: var(--branco); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); padding: var(--card-respiro); animation: surgir var(--rapido) ease-out; }
+.modal { position: fixed; z-index: var(--z-gaveta); left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(100% - var(--e-8)), var(--largura-modal)); max-height: calc(100dvh - var(--e-8)); overflow-y: auto; background: var(--branco); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); padding: var(--card-respiro); animation: abrir var(--medio) var(--curva); }
+@keyframes abrir { from { opacity: 0; scale: .96; } }
 .sobre-tudo { position: relative; z-index: var(--z-gaveta); } /* denunciar e remover: por cima da gaveta do post */
 @keyframes surgir { from { opacity: 0; } to { opacity: 1; } }
 @keyframes entrar-dir { from { transform: translateX(var(--e-10)); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -345,7 +351,7 @@ body { background: var(--granulado), var(--fundo); }
 .sino__botao[aria-expanded="true"] { background: var(--azul-100); border-color: var(--azul-700); color: var(--azul-700); } /* sino aberto: painel visível */
 @media (--bp-desktop) { .sino__botao { display: inline-flex; } .sino__link { display: none; } }
 .veu--transparente { background: transparent; animation: none; }
-.painel-notif { position: absolute; right: 0; top: calc(100% + var(--e-2)); z-index: var(--z-gaveta); width: var(--largura-notif); max-height: calc(100vh - var(--topo) - var(--e-8)); display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-5); border-radius: var(--r-card); background: var(--branco); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-flutuante); animation: surgir var(--rapido) ease-out; }
+.painel-notif { position: absolute; right: 0; top: calc(100% + var(--e-2)); z-index: var(--z-gaveta); width: var(--largura-notif); max-height: calc(100dvh - var(--topo) - var(--e-8)); display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-5); border-radius: var(--r-card); background: var(--branco); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-flutuante); transform-origin: top right; animation: abrir var(--medio) var(--curva); }
 .painel-notif__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
 .painel-notif__lista { overflow-y: auto; margin: 0 calc(var(--e-2) * -1); padding: 0 var(--e-2); }
 .lista-notif { display: flex; flex-direction: column; gap: var(--e-1); }

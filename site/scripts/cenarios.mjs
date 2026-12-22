@@ -123,6 +123,7 @@ export const CENARIOS = [
   ['redefinir-senha-sem-link', '/redefinir-senha'],
   // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
   ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
+  ['gaveta-comentar-lenta', '/feed/p/build-monorepo?rede=lenta', depois(comentarGaveta, 1800)],
   ['comentar-falha', '/p/build-monorepo?rede=falha', depois(comentarPagina, 1200)],
   ['gaveta-comentar-falha', '/feed/p/build-monorepo?rede=falha', depois(comentarGaveta, 1200)],
   ['curtir-falha', '/p/build-monorepo?rede=falha', depois(clicar('.acao-pts[aria-pressed="false"]'), 1200)],

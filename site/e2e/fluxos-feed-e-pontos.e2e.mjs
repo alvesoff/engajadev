@@ -131,6 +131,50 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await visivel(page.getByText('Você').first());
   });
 
+  test('Comentar enviando mantém a largura e o respiro do botão (página, painel do feed e gaveta)', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('ocupado'));
+    // o servidor segura a resposta até o teste medir o botão ocupado
+    let soltar;
+    await page.route('**/comentarios', async (rota) => {
+      await new Promise((ok) => (soltar = ok));
+      await rota.continue();
+    });
+    const medir = () => page.locator('form:is(.comentar-caixa, .comentar-barra) button[type=submit]').evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const miolo = [...b.children].map((f) => f.getBoundingClientRect()).filter((f) => f.width > 2);
+      return { largura: r.width, folga: Math.min(...miolo.map((f) => f.left - r.left), ...miolo.map((f) => r.right - f.right)) };
+    });
+    for (const [largura, rota] of [[1440, '/p/3'], [390, '/p/3'], [1440, '/feed/p/3'], [390, '/feed/p/3']]) {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto(`${amb.site}${rota}`);
+      const campo = page.getByRole('textbox', { name: /^Comentar no post/ });
+      await campo.fill(`Comentário de teste com a largura ${largura} em ${rota}`);
+      const antes = await medir();
+      await campo.press('Tab');
+      await page.keyboard.press('Enter');
+      await visivel(page.locator('form button[type=submit][aria-busy=true]'));
+      const enviando = await medir();
+      assert.ok(Math.abs(enviando.largura - antes.largura) <= 1, `${rota} em ${largura}: de ${antes.largura} para ${enviando.largura} px`);
+      assert.ok(enviando.folga >= 8, `${rota} em ${largura}: giro ou texto a ${enviando.folga} px da borda`);
+      soltar();
+      await page.locator('form button[type=submit]:not([aria-busy])').waitFor();
+    }
+  });
+
+  test('Postar, Conferir: o Publicar aparece sem rolar em 1366 x 768', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('dobra'));
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(`${amb.site}/postar`);
+    await page.getByLabel('Link do post').fill('https://dev.to/teste/publicar-sem-rolar');
+    await page.getByRole('button', { name: 'Conferir o post' }).click();
+    await visivel(page.getByRole('heading', { name: 'Confira e publique' }));
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); // o clique do teste pode ter rolado a tela
+    const caixa = await page.getByRole('button', { name: 'Publicar' }).boundingBox();
+    assert.ok(caixa.y + caixa.height <= 768, `o Publicar termina em ${caixa.y + caixa.height}`);
+  });
+
   test('placar mostra o top da semana e o top geral', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('placar'));
