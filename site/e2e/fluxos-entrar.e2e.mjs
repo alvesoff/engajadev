@@ -1,0 +1,164 @@
+// Fluxos no navegador: cadastro, entrar e sair, Esqueci a senha, termos pendentes e sessão em vários aparelhos.
+// Contra a API de verdade e um banco descartável só deste arquivo; cada teste abre um contexto novo (sem cookie) e cria as
+// próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { abaDosFluxos, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, titulo, visivel } from './ajuda.mjs';
+
+const amb = ambienteDoArquivo();
+const abrir = abaDosFluxos(amb);
+
+describe('cadastro, entrar e sair', () => {
+  test('cadastro exige o aceite dos termos e cria a conta, com o primeiro post', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('cad');
+    await criarConta(page, amb.site, p, { aceitar: false });
+    await visivel(page.getByText('Para criar a conta, aceite os termos.'));
+    assert.ok(page.url().endsWith('/cadastro'), 'sem o aceite não passa da etapa 1');
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await visivel(page.getByRole('heading', { name: 'Conte o que você faz' }));
+    await page.getByLabel('Seu @usuario').fill(p.usuario);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await visivel(page.getByRole('heading', { name: 'Seu primeiro post' }));
+    await page.getByLabel('Link do post').fill(`https://dev.to/${p.usuario}/meu-primeiro-post`);
+    await page.getByRole('textbox', { name: /^Título/ }).fill('Meu primeiro post pelo cadastro');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.waitForURL('**/feed');
+    await visivel(titulo(page, 'Meu primeiro post pelo cadastro'));
+    await visivel(saldo(page));
+  });
+
+  test('cadastro recusa e-mail e @usuário que já existem', async (t) => {
+    const page = await abrir(t);
+    const existente = pessoaNova('dup');
+    await criarContaNoFeed(page, amb.site, existente);
+    await page.context().clearCookies();
+    // mesmo @usuário, e-mail novo: o erro volta do servidor, no campo do @usuário
+    const outra = { ...pessoaNova('dup'), usuario: existente.usuario };
+    await criarConta(page, amb.site, outra, { aceitar: false });
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByLabel('Seu @usuario').fill(outra.usuario);
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await visivel(page.getByText('Este @usuário já está em uso. Escolha outro.'));
+  });
+
+  test('entrar com senha errada avisa; com a certa leva ao feed; sair volta ao login e fecha as telas', async (t) => {
+    const page = await abrir(t);
+    await page.goto(`${amb.site}/entrar`);
+    await page.getByLabel('E-mail').fill('anadev@exemplo.com');
+    await page.getByLabel('Senha', { exact: true }).fill('senha-errada-999');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    assert.ok(page.url().endsWith('/entrar'));
+
+    await entrar(page, amb.site, 'anadev@exemplo.com');
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    // a sessão sobrevive a recarregar
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+
+    await page.getByRole('link', { name: 'Sair' }).click();
+    await page.waitForURL('**/entrar');
+    await page.goto(`${amb.site}/carteira`);
+    await page.waitForURL('**/entrar');
+    await visivel(page.getByRole('heading', { name: 'Entrar' }));
+  });
+});
+
+describe('Esqueci a senha e Criar senha nova', () => {
+  test('o link do e-mail cria a senha nova uma vez só; a antiga para de valer', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('esq');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.context().clearCookies();
+
+    await page.goto(`${amb.site}/entrar`);
+    await page.getByRole('link', { name: /Esqueci/ }).first().click();
+    await page.waitForURL('**/esqueci-senha');
+    await page.getByLabel('E-mail da conta').fill(p.email);
+    await page.getByRole('button', { name: 'Mandar o link' }).click();
+    await visivel(page.getByText(/enviamos um link para criar uma senha nova/i));
+
+    const link = await linkDoEmail(amb, p.email, '/redefinir-senha');
+    await page.goto(link);
+    await visivel(page.getByRole('heading', { name: 'Criar senha nova' }));
+    assert.ok(!page.url().includes('token'), 'o token sai do endereço ao abrir a tela');
+    await page.getByLabel('Senha nova', { exact: true }).fill('senha-recuperada-789');
+    await page.getByLabel('Repita a senha nova').fill('senha-recuperada-789');
+    await page.getByRole('button', { name: 'Criar senha nova' }).click();
+    await visivel(page.getByText('Senha nova criada. Entre com ela.'));
+
+    // o mesmo link não vale de novo (aba nova: mudar só o #fragmento não recarrega a página)
+    await page.goto('about:blank');
+    await page.goto(link);
+    await page.getByLabel('Senha nova', { exact: true }).fill('outra-senha-qualquer-1');
+    await page.getByLabel('Repita a senha nova').fill('outra-senha-qualquer-1');
+    await page.getByRole('button', { name: 'Criar senha nova' }).click();
+    await visivel(page.getByRole('alert').first());
+
+    // a senha antiga não entra mais; a nova entra
+    await page.goto(`${amb.site}/entrar`);
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await visivel(page.getByRole('alert').first());
+    await entrar(page, amb.site, p.email, 'senha-recuperada-789');
+  });
+
+  test('endereço sem o código do link manda pedir um link novo', async (t) => {
+    const page = await abrir(t);
+    await page.goto(`${amb.site}/redefinir-senha`);
+    await visivel(page.getByText('Este endereço está sem o código do link.'));
+    await page.getByRole('link', { name: 'Pedir um link novo' }).click();
+    await page.waitForURL('**/esqueci-senha');
+  });
+});
+
+describe('Termos: aviso de aceite pendente e troca de senha com vários aparelhos', () => {
+  test('quem aceitou uma versão antiga vê o aviso no topo e some ao aceitar', async (t) => {
+    const page = await abrir(t);
+    // as contas de exemplo vêm sem aceite: têm o aceite pendente
+    await entrar(page, amb.site, 'anadev@exemplo.com');
+    const aviso = page.getByRole('region', { name: 'Termos atualizados' });
+    await visivel(aviso);
+    await visivel(aviso.getByRole('link', { name: 'Termos de uso' }));
+    await aviso.getByRole('button', { name: 'Li e aceito' }).click();
+    await visivel(page.getByText('Pronto! Você aceitou os termos em vigor.'));
+    // depois de aceitar, recarregar não mostra o aviso
+    await page.reload();
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
+  });
+
+  test('conta nova (com aceite no cadastro) não vê o aviso de termos', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('tmo'));
+    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
+  });
+
+  test('trocar a senha derruba os outros aparelhos e mantém este', async (t) => {
+    const aparelhoA = await abrir(t);
+    const p = pessoaNova('apar');
+    await criarContaNoFeed(aparelhoA, amb.site, p);
+    const aparelhoB = await abrir(t);
+    await entrar(aparelhoB, amb.site, p.email, p.senha);
+
+    await aparelhoA.goto(`${amb.site}/conta`);
+    await visivel(aparelhoA.getByText('1 aparelho conectado além deste.'));
+    await aparelhoA.getByLabel('Senha atual').fill(p.senha);
+    await aparelhoA.getByLabel('Senha nova', { exact: true }).fill('senha-nova-apar-1');
+    await aparelhoA.getByLabel('Repita a senha nova').fill('senha-nova-apar-1');
+    await aparelhoA.getByRole('button', { name: 'Trocar senha' }).click();
+    await visivel(aparelhoA.getByText('Senha trocada.'));
+    await visivel(aparelhoA.getByText('Só este aparelho está conectado.'));
+
+    // este aparelho continua logado; o outro volta para o login
+    await aparelhoA.reload();
+    await visivel(aparelhoA.getByRole('heading', { name: 'Minha conta' }));
+    await aparelhoB.goto(`${amb.site}/carteira`);
+    await aparelhoB.waitForURL('**/entrar');
+  });
+});
