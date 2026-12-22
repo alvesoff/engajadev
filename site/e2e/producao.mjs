@@ -1,6 +1,8 @@
 // Teste de navegador no site PUBLICADO (Vercel + Render). Uso: npm run e2e:producao -- https://<endereço-do-site>
 // Percorre o fluxo real pela tela: cadastro de uma conta de teste, sair, entrar, feed, postar um link, placar, carteira e
-// sair. A única entrada é a URL (argumento); a senha é gerada na hora e nunca é impressa, nem o e-mail. Sai com código 0
+// todas as telas, 404, sair e excluir a conta. Falha também com erro no console, resposta 4xx/5xx inesperada ou rolagem
+// lateral. Tamanho da tela: E2E_TELA=390x844 (padrão 1280x900; até 600 de largura imita um celular, com toque).
+// A única entrada é a URL (argumento); a senha é gerada na hora e nunca é impressa, nem o e-mail. Sai com código 0
 // se tudo passou, 1 se algum passo falhou e 2 se faltou a URL. Só em falha tira screenshot, na pasta E2E_SAIDA
 // (padrão: site/e2e-saida). Navegador: E2E_CANAL=chrome|msedge|chromium (padrão: tenta Chrome, Edge e Chromium do Playwright).
 import { randomBytes } from 'node:crypto';
@@ -22,6 +24,13 @@ try {
   console.error('Uso: npm run e2e:producao -- https://<endereço-do-site>');
   process.exit(2);
 }
+
+const [largura, altura] = (/^(\d{3,4})x(\d{3,4})$/.exec(process.env.E2E_TELA || '1280x900') ?? []).slice(1).map(Number);
+if (!largura) {
+  console.error('E2E_TELA deve ser LARGURAxALTURA, por exemplo 390x844.');
+  process.exit(2);
+}
+const celular = largura <= 600;
 
 const sufixo = randomBytes(4).toString('hex');
 const conta = {
@@ -47,7 +56,13 @@ async function abrirNavegador() {
 }
 
 const visivel = (l) => l.waitFor({ state: 'visible' });
+const semRolagemLateral = async (onde) => {
+  const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (sobra > 0) throw new Error(`${onde}: a página rola ${sobra}px para o lado`);
+};
 const resultados = [];
+let contaCriada = false;
+let contaExcluida = false;
 let page;
 
 async function passo(nome, fn) {
@@ -75,14 +90,21 @@ async function passo(nome, fn) {
 }
 
 async function main() {
-  console.log(`E2E de produção em ${base}`);
+  console.log(`E2E de produção em ${base} (${largura}x${altura})`);
   const navegador = await abrirNavegador();
   try {
-    const contexto = await navegador.newContext({ viewport: { width: 1280, height: 900 }, locale: 'pt-BR' });
+    const contexto = await navegador.newContext({ viewport: { width: largura, height: altura }, isMobile: celular, hasTouch: celular, locale: 'pt-BR' });
     page = await contexto.newPage();
     page.setDefaultTimeout(TIMEOUT);
     const erros = [];
     page.on('pageerror', (e) => erros.push(e.message));
+    // Sem sessão, /api/auth/eu responde 401 e o navegador registra isso no console: é o esperado.
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !/status of 401/.test(m.text())) erros.push(`console: ${m.text()}`);
+    });
+    page.on('response', (r) => {
+      if (r.status() >= 400 && r.status() !== 401) erros.push(`${r.status()} em ${new URL(r.url()).pathname}`);
+    });
 
     await passo('cadastro', async () => {
       await page.goto(`${base}/cadastro`);
@@ -94,6 +116,7 @@ async function main() {
       await page.getByRole('button', { name: 'Continuar' }).click();
       await page.getByLabel('Seu @usuario').fill(conta.usuario);
       await page.getByRole('button', { name: 'Criar conta' }).click();
+      contaCriada = true; // a partir daqui a conta pode existir: a limpeza do fim tenta excluir
       await visivel(page.getByRole('heading', { name: 'Seu primeiro post' }));
       await page.getByRole('button', { name: 'Pular e ir para o feed' }).click();
       await page.waitForURL('**/feed');
@@ -118,7 +141,7 @@ async function main() {
     });
 
     await passo('postar link', async () => {
-      await page.getByRole('link', { name: 'Postar', exact: true }).first().click();
+      await page.getByRole('link', { name: 'Postar', exact: true }).filter({ visible: true }).first().click();
       await page.waitForURL('**/postar');
       await page.getByLabel('Link do post').fill(`https://dev.to/${conta.usuario}/teste-de-navegador`);
       await page.getByRole('button', { name: 'Conferir o post' }).click();
@@ -141,6 +164,24 @@ async function main() {
       await visivel(page.getByText(/^Saldo \d+/).first());
     });
 
+    await passo('todas as telas abrem, sem rolagem lateral', async () => {
+      for (const tela of ['/feed', '/postar', '/placar', '/premios', '/carteira', '/notificacoes', '/como-pontuar', '/conta', `/u/${conta.usuario}`, '/termos', '/privacidade']) {
+        await page.goto(base + tela);
+        await page.locator('h1').first().waitFor({ state: 'attached' });
+        await page.waitForLoadState('networkidle');
+        if (new URL(page.url()).pathname !== tela) throw new Error(`${tela} foi parar em ${new URL(page.url()).pathname}`);
+        await semRolagemLateral(tela);
+      }
+    });
+
+    await passo('página que não existe', async () => {
+      await page.goto(`${base}/pagina-que-nao-existe`);
+      await visivel(page.getByRole('heading', { name: 'Essa página não existe' }));
+      await semRolagemLateral('404');
+      await page.locator('#conteudo').getByRole('link', { name: 'Ir para o feed' }).click();
+      await page.waitForURL('**/feed');
+    });
+
     await passo('sair (fim)', async () => {
       await page.getByRole('link', { name: 'Sair' }).click();
       await page.waitForURL('**/entrar');
@@ -148,10 +189,32 @@ async function main() {
       await page.waitForURL('**/entrar');
     });
 
-    await passo('sem erro de JavaScript na página', async () => {
-      if (erros.length) throw new Error(`${erros.length} erro(s) de JavaScript na página`);
+    await passo('excluir a conta', async () => {
+      await page.getByLabel('E-mail').fill(conta.email);
+      await page.getByLabel('Senha', { exact: true }).fill(conta.senha);
+      await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+      await page.waitForURL('**/feed');
+      await page.goto(`${base}/conta`);
+      await page.getByRole('button', { name: 'Excluir minha conta' }).click();
+      const dialogo = page.getByRole('dialog');
+      await dialogo.getByLabel('Confirme com sua senha').fill(conta.senha);
+      await dialogo.getByRole('button', { name: 'Excluir minha conta' }).click();
+      await page.waitForURL('**/entrar?conta=excluida');
+      await visivel(page.getByText('Sua conta foi excluída'));
+      contaExcluida = true;
+    });
+
+    await passo('sem erro no console nem resposta inesperada', async () => {
+      if (erros.length) throw new Error(`${erros.length} erro(s): ${[...new Set(erros)].join(' | ').replace(/\s+/g, ' ').slice(0, 600)}`);
     });
   } finally {
+    // Um passo falhou no meio: exclui a conta pela API, para o teste não deixar conta nem post no site.
+    if (contaCriada && !contaExcluida && page) {
+      const pedidos = page.context().request;
+      const entrou = await pedidos.post(`${base}/api/auth/entrar`, { data: { email: conta.email, senha: conta.senha }, timeout: TIMEOUT }).catch(() => null);
+      const saiu = entrou?.ok() && (await pedidos.delete(`${base}/api/conta`, { data: { senha: conta.senha }, timeout: TIMEOUT }).catch(() => null));
+      contaExcluida = !!saiu && saiu.status() === 204;
+    }
     await navegador.close().catch(() => {});
   }
 }
@@ -165,5 +228,5 @@ try {
 }
 const ok = resultados.filter((r) => r.ok).length;
 console.log(`\n${falhou ? 'FALHOU' : 'OK'}: ${ok}/${resultados.length} passos`);
-if (!falhou) console.log(`Conta de teste @${conta.usuario} (e-mail @engajadev.invalid) fica no banco; veja docs/deploy.md.`);
+if (contaCriada) console.log(`Conta de teste @${conta.usuario}: ${contaExcluida ? 'criada e excluída' : 'ficou no banco; veja docs/operacao.md, "Limpar as contas de teste"'}.`);
 process.exit(falhou ? 1 : 0);
