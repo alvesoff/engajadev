@@ -3,11 +3,11 @@
 // post, o que falta fazer e quanto rende. À direita, o post aberto: conteúdo, link original, as duas ações e os comentários.
 // Abaixo de 768 px só a fila aparece; tocar num post abre a gaveta que sobe de baixo.
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, PLATAFORMAS, REGRAS, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
@@ -56,6 +56,28 @@ function Progresso({ carregando }) {
         </div>
       )}
     </>
+  );
+}
+
+// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários, ou o do prêmio "Post em destaque"
+// (critério em dados.js e no backend). Vale para qualquer aba e rede; sem destaque, uma linha diz o que aparece aqui.
+function Destaque({ abertoId }) {
+  const [params] = useSearchParams();
+  const d = params.get('destaque') === 'nenhum' ? null : postDestaque();
+  const p = d?.post;
+  return (
+    <section className="destaque" aria-labelledby="destaque-nome">
+      <h2 className="destaque__nome" id="destaque-nome">
+        <Icone nome="raio" classe="ic--p" />
+        {d?.motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
+        {p && <span className="destaque__conta">{plural(p.curtidas, 'curtida', 'curtidas')} · {plural(p.comentarios, 'comentário', 'comentários')}</span>}
+      </h2>
+      {p ? (
+        <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
+      ) : (
+        <p className="legenda destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+      )}
+    </section>
   );
 }
 
@@ -207,6 +229,7 @@ export default function Feed() {
           </div>
           <div className="fila__lista">
             {fase === 'carregando' && <FilaCarregando />}
+            {pronto && posts.length > 0 && <Destaque abertoId={aberto?.id} />}
             {fase === 'erro' && (
               <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
             )}

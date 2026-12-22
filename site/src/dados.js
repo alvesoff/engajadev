@@ -456,6 +456,21 @@ export function frasePlacar(lista) {
   };
 }
 
+// Post Destaque do Feed (o mesmo critério do backend, GET /api/posts/destaque): primeiro o prêmio "Post em destaque"
+// ainda no prazo; senão, o post publicado nesta semana do Placar com mais curtidas + comentários (empate: mais
+// comentários, depois o publicado primeiro). Sem nenhuma curtida ou comentário na semana, não há destaque.
+// No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor. No Feed, ?destaque=nenhum mostra o vazio.
+export const DESTAQUE = { id: null, motivo: 'semana' };
+export function postDestaque() {
+  if (SEM_EXEMPLO) return DESTAQUE.id ? { post: post(DESTAQUE.id), motivo: DESTAQUE.motivo } : null;
+  const desde = (7 * 86400 - segundosAteReset()) / 60; // minutos desde o começo da semana
+  const total = (p) => p.curtidas + p.comentarios;
+  const [melhor] = POSTS.filter((p) => idadeMin(p.quando, p.hora) <= desde && total(p) > 0).sort(
+    (a, b) => total(b) - total(a) || b.comentarios - a.comentarios || idadeMin(b.quando, b.hora) - idadeMin(a.quando, a.hora),
+  );
+  return melhor ? { post: melhor, motivo: 'semana' } : null;
+}
+
 // Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
 // contada do mesmo AGORA dos exemplos. Texto que não dá para ler vai para o fim da lista.
 // Post de outro dia pode trazer a hora ("21:40"): a idade conta daquele horário, para a lista não mostrar
