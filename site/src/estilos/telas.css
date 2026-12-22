@@ -51,7 +51,7 @@
    Página branca; topo enxuto com a marca escura à esquerda e a troca de tela à direita (a partir de 1280);
    formulário sem card, alinhado à esquerda; a partir de 1080, a vitrine azul-escura com grade de linhas ocupa a
    altura toda à direita, numa grade assimétrica (5 para 6). Rodapé fino com linha em cima. */
-.entrada { min-height: 100vh; display: flex; flex-direction: column; background: var(--fundo-entrada); }
+.entrada { min-height: 100vh; display: flex; flex-direction: column; background: var(--pontilhado), var(--chao); color: var(--branco); }
 .entrada__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-4); }
 .entrada__topo-direita { display: none; align-items: center; gap: var(--e-3); }
 .entrada__grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-10); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-6) var(--e-4) var(--e-12); flex: 1; align-items: start; }
@@ -66,7 +66,7 @@
 .entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
 .entrada__pulso { display: none; }
 @keyframes pulso-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.entrada__rodape { padding: var(--e-4); border-top: var(--linha) solid var(--borda); text-align: center; }
+.entrada__rodape { padding: var(--e-4); border-top: var(--linha) solid var(--vidro-borda); color: var(--chao-texto); text-align: center; }
 .form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: 100%; max-width: var(--largura-form); }
 @media (--bp-tablet) {
   .entrada__topo { padding: var(--e-6) var(--e-8); }
@@ -83,35 +83,42 @@
 
 /* Entrada no chão (v3): a página toda é o marinho pontilhado; o formulário é uma folha branca com uma fita ciano
    colada no topo; a chamada, o placar e o pulso ficam soltos no marinho, sem moldura. */
-.entrada { background: var(--pontilhado), var(--chao); color: var(--branco); }
 .entrada__topo .marca-gigante, .entrada__topo .marca-gigante .marca__texto { color: var(--branco); }
 .entrada__topo .marca-gigante .marca__dev { color: var(--ciano-300); }
 .entrada__topo .marca-gigante .marca__linha { stroke: var(--azul-300); }
 .entrada__topo .marca-gigante .marca__seta { stroke: var(--ciano-300); }
 .entrada__topo .apoio { color: var(--chao-texto); }
 .entrada__topo .btn--escuro { background: var(--branco); color: var(--azul-950); }
-.entrada__rodape { border-top-color: var(--vidro-borda); color: var(--chao-texto); }
 .entrada__rodape a { color: var(--azul-100); }
 .form-entrada { position: relative; padding: var(--e-10) var(--e-6) var(--e-8); border-radius: var(--r-folha); background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-flutuante); }
 .form-entrada::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-10); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-mini); background: var(--ciano-300); transform: rotate(-4deg); }
 @media (--bp-tablet) { .form-entrada { padding: var(--e-12) var(--e-10) var(--e-10); } }
 .form-entrada__par { display: flex; flex-direction: column; gap: var(--e-6); } /* no celular, um campo embaixo do outro */
-/* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe */
+/* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe.
+   Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
+.placar-mini { position: relative; --esqueleto-1: var(--vidro); --esqueleto-2: var(--vidro-forte); }
 .placar-mini, .placar-mini .rotulo { color: var(--branco); }
 .placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
-.placar-mini__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
-.placar-mini__lugar--2 { order: -1; } /* o 2º à esquerda do 1º */
-.placar-mini__avatar { padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
+.placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
+.placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
+.placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
+.placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
+.placar-mini__avatar { display: flex; padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
 .placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
-.placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-podio); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
-.placar-mini__lugar--1 .placar-mini__pts { font-size: var(--t-podio-1); color: var(--ciano-400); }
-.placar-mini__degrau { width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), transparent); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
+.placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-pts); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
+.placar-mini__lugar--1 .placar-mini__pts { color: var(--ciano-400); }
+.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), transparent); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
-.placar-mini__lugar--1 .placar-mini__degrau { height: var(--degrau-arco-1); transition-delay: calc(var(--sobe-atraso) * 2); }
-.placar-mini__lugar--2 .placar-mini__degrau { height: var(--degrau-arco-2); transition-delay: var(--sobe-atraso); }
-.placar-mini__lugar--3 .placar-mini__degrau { height: var(--degrau-arco-3); }
+.placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
+.placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
+/* lugar livre: anel tracejado; a frase fica sobre o pé dos degraus, onde eles somem no fundo */
+.placar-mini__lugar--livre .placar-mini__avatar { border-style: dashed; }
+.placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; }
+.placar-mini__lugar--livre :is(.nome-pessoa, .placar-mini__pts) { color: var(--chao-texto); }
+.placar-mini__aviso { position: absolute; inset: auto 0 0; }
+.placar-mini__aviso .btn { display: flex; margin: auto; color: var(--branco); }
 @media (--bp-entrada) {
   /* formulário no meio; a chamada de um lado e o pódio (ou os adesivos e os passos do cadastro) do outro; o pulso grande
      atravessa o fundo por trás dos três */
