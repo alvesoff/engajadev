@@ -71,7 +71,7 @@ describe('comentários em páginas', () => {
     await verMais(page).click();
     await page.locator('button[aria-busy="true"]', { hasText: 'Ver mais comentários' }).waitFor();
     const ocupado = await verMais(page).boundingBox();
-    assert.ok(Math.abs(ocupado.width - parado.width) <= 2 && Math.abs(ocupado.height - parado.height) < 1, `botão ocupado mudou de tamanho: ${JSON.stringify([parado, ocupado])}`);
+    assert.ok(Math.abs(ocupado.width - parado.width) < 1 && Math.abs(ocupado.height - parado.height) < 1, `botão ocupado mudou de tamanho: ${JSON.stringify([parado, ocupado])}`);
     soltar();
     await visivel(page.getByText('Não deu para carregar mais comentários: a conexão falhou. Tente de novo.'));
     assert.equal(await baloes(page).count(), 20);

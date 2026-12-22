@@ -228,7 +228,7 @@ function CartaoEmail() {
             E-mail
           </h2>
           <p className="legenda">
-            Você entra com <strong>{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao e-mail novo.
+            Você entra com <strong>{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao <span className="inteiro">e-mail novo</span>.
           </p>
         </div>
         {pendente && !resultado && (
@@ -259,7 +259,7 @@ function CartaoEmail() {
           icone="cadeado"
           type={ver ? 'text' : 'password'}
           autoComplete="current-password"
-          ajuda="Pedimos a senha para ninguém trocar o seu e-mail por você."
+          ajuda={<>Pedimos a senha para ninguém trocar o seu <span className="inteiro">e-mail</span> por você.</>}
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
           erro={erros.senhaAtual}
@@ -272,7 +272,7 @@ function CartaoEmail() {
         />
         {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
         <div className="linha">
-          <Botao tipo="primario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
+          <Botao tipo="secundario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
             {enviando ? 'Enviando' : 'Enviar link ao e-mail novo'}
           </Botao>
         </div>
@@ -397,7 +397,7 @@ function CartaoSenha({ aoTrocar }) {
         />
         <Resultado resultado={resultado} />
         <div className="linha">
-          <Botao tipo="primario" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
+          <Botao tipo="secundario" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
             {enviando ? 'Trocando' : 'Trocar senha'}
           </Botao>
         </div>
