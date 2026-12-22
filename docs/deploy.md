@@ -198,7 +198,7 @@ Regra para código novo: trave primeiro a pessoa (`travarPessoas`) e só depois 
 
 ### Teste de fumaça (rode depois de cada deploy)
 
-O script [`backend/scripts/fumaca.js`](../backend/scripts/fumaca.js) faz o fluxo real contra o endereço no ar: `/api/saude` (e confere que mostra a versão), cadastro de uma conta de teste, sair e entrar, ler o feed, postar um link, placar, carteira, remover o post e sair. Precisa só do Node 22 (não instala nada).
+O script [`backend/scripts/fumaca.js`](../backend/scripts/fumaca.js) faz o fluxo real contra o endereço no ar: `/api/saude` (e confere que mostra a versão), cadastro de uma conta de teste, sair e entrar, ler o feed, postar um link, placar, carteira, remover o post, sair e excluir a conta. Precisa só do Node 22 (não instala nada).
 
 ```sh
 cd backend
@@ -210,24 +210,25 @@ node scripts/fumaca.js https://<endereço-do-site>      # o fluxo completo, pelo
 - Direto na Render (sem passar pela Vercel) a API responde 403, menos o `/api/saude`. Para testar o endereço da Render, passe o segredo por variável de ambiente: `FUMACA_PROXY_SEGREDO='<PROXY_SEGREDO>' node scripts/fumaca.js https://engajadev-api.onrender.com`. Pelo site da Vercel isso não é necessário.
 - A API grátis da Render dorme: o primeiro pedido pode levar perto de um minuto. Cada pedido espera até 90 s (`FUMACA_TIMEOUT_MS` muda isso).
 - O relatório mostra só o nome de cada passo, o resultado e o tempo. Nunca imprime senha, cookie, segredo, e-mail ou corpo de resposta.
-- Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim. A API não tem rota para apagar conta, então a conta fica no banco (conta contra o limite de 10 cadastros por rede por hora). Para apagar as contas de teste do banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
+- Cada rodada cria **uma conta nova** (`@fumaca_xxxxxxxx`, e-mail `...@engajadev.invalid`, que nunca recebe mensagem) e **um post**, que o script remove no fim, junto com a conta (`DELETE /api/conta`). O cadastro conta no limite de 10 por rede por hora mesmo com a conta excluída. A última linha diz se a conta foi excluída; se ficou no banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Se o passo de remover o post falhar, o relatório mostra `FALHOU` e o post fica no feed: quem administra remove por lá.
 - Se o `PROXY_SEGREDO` tiver sido trocado só de um lado, a fumaça pelo site falha já no cadastro (a saúde é aberta): veja [Site na Vercel](#2-site-na-vercel).
 
 ### Teste de navegador (e2e de produção)
 
-Depois da fumaça, o [`site/e2e/producao.mjs`](../site/e2e/producao.mjs) abre o site publicado num navegador de verdade (Playwright) e percorre a tela como uma pessoa: cadastro de uma conta de teste, sair, entrar, feed, postar um link, placar, carteira e sair. Também falha se a página lançar erro de JavaScript.
+Depois da fumaça, o [`site/e2e/producao.mjs`](../site/e2e/producao.mjs) abre o site publicado num navegador de verdade (Playwright) e percorre a tela como uma pessoa: cadastro de uma conta de teste, sair, entrar, feed, postar um link, placar, carteira, todas as telas, página que não existe, sair e excluir a conta. Também falha com erro no console (menos o 401 de quem não entrou), resposta 4xx ou 5xx inesperada ou rolagem lateral.
 
 ```sh
 cd site
 npm ci                                                 # só na primeira vez
 npm run e2e:producao -- https://<endereço-do-site>
+E2E_TELA=390x844 npm run e2e:producao -- https://<endereço-do-site>   # em tamanho de celular
 ```
 
 - Só lê a URL pelo argumento. Precisa do Chrome ou do Edge instalado (ou `E2E_CANAL=chromium` com `npx playwright-core install chromium`).
 - Sai com código `0` se todos os passos passaram, `1` se algum falhou e `2` se faltou a URL.
 - Só quando um passo falha tira um screenshot, na pasta `site/e2e-saida/` (mude com `E2E_SAIDA=<pasta>`; ela está no `.gitignore`).
 - Nunca imprime senha, cookie ou e-mail: a senha é gerada na hora e o relatório mostra só o nome de cada passo, o resultado e o tempo.
-- Cada rodada cria **uma conta** (`@e2e_xxxxxxxx`, e-mail `...@engajadev.invalid`) e **um post**. A conta dá para apagar pela tela (Minha conta > Excluir minha conta), mas o teste não guarda a senha; para limpar no banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Conta contra o limite de cadastros por rede por hora.
+- Cada rodada cria **uma conta** (`@e2e_xxxxxxxx`, e-mail `...@engajadev.invalid`) e **um post**, e exclui a conta pela tela no fim (Minha conta > Excluir minha conta), o que tira o post do ar. Se um passo falha no meio, tenta excluir pela API. A última linha diz se a conta foi excluída; se ficou no banco, veja [Limpar as contas de teste](operacao.md#limpar-as-contas-de-teste). Conta contra o limite de cadastros por rede por hora.
 - A API grátis da Render dorme: cada espera é de até 90 s (`E2E_TIMEOUT_MS` muda isso).
 
 ### Conferência manual
