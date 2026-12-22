@@ -119,17 +119,18 @@
   .entrada__centro { grid-area: 1 / 2; }
   .entrada__painel { display: contents; }
   .entrada__painel > * { grid-row: 1; }
-  .entrada__painel > :first-child { grid-column: 1; align-items: flex-start; text-align: left; }
+  .entrada__painel > :first-child:not(.placar-mini, .entrada__pulso) { grid-column: 1; align-items: flex-start; text-align: left; }
   .entrada__painel > :first-child .adesivos { justify-content: flex-start; }
-  .entrada__painel > :nth-child(2) { grid-column: 3; }
+  .entrada__painel > :nth-child(2), .entrada__painel > .placar-mini { grid-column: 3; }
   .entrada .frase-entrada { max-width: var(--largura-frase-entrada); }
   /* formulário de computador: largo, baixo, título numa linha e campos em pares */
-  .entrada .form-entrada { max-width: none; gap: var(--e-4); padding: var(--e-8) var(--e-10); }
+  .entrada .form-entrada { max-width: none; gap: var(--e-4); padding: var(--e-8); }
   .form-entrada .titulo { font-size: var(--t-titulo); }
-  .form-entrada__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; }
   .form-entrada form { gap: var(--e-4); }
-  .entrada__pulso { grid-area: 1 / 1 / 2 / -1; align-self: end; z-index: -1; max-width: none; width: calc(100% + var(--e-10) * 2); height: calc(var(--pulso-altura) * 2); margin-left: calc(var(--e-10) * -1); opacity: .55; }
+  .entrada__painel > .entrada__pulso { grid-area: 1 / 1 / 2 / -1; align-self: end; z-index: -1; max-width: none; width: calc(100% + var(--e-10) * 2); height: calc(var(--pulso-altura) * 2); margin-left: calc(var(--e-10) * -1); opacity: .55; }
 }
+@media (--bp-largo) { .form-entrada__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; } } /* em pares só onde o exemplo de cada campo cabe inteiro */
+@media (--bp-mini) { .form-entrada { padding-inline: var(--e-5); } }
 
 /* Cadastro: trilha das etapas e barra de etapas */
 .cadastro-painel { align-items: flex-start; color: var(--azul-100); }
@@ -209,6 +210,9 @@
   .linha-post { margin-inline: var(--e-4); grid-template-columns: var(--av-p) minmax(0, 1fr); column-gap: var(--e-3); }
   .linha-post .avatar { --tam: var(--av-p); font-size: var(--t-sigla); }
 }
+/* prévia do post dentro do formulário (Cadastro, passo 3): a coluna é estreita, então as ações ficam embaixo do texto em qualquer tela */
+.form-entrada .linha-post { grid-template-columns: var(--av) minmax(0, 1fr); }
+.form-entrada .linha-post__acoes { grid-column: 2; grid-row: auto; }
 /* Lateral: "Mais comentados hoje" */
 .mais-comentados__lista { display: flex; flex-direction: column; margin-top: var(--e-2); }
 .mais-comentados__item { display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-4) 0; }
@@ -404,7 +408,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-raio, .ds-sombra { width: var(--e-16); height: var(--e-16); background: var(--superficie-2); border: var(--linha) solid var(--borda-campo); }
 .ds-sombra { background: var(--branco); border-color: var(--borda); border-radius: var(--r-botao); }
 .campo--demo-foco .campo__caixa { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
-.ds-menu { display: flex; margin: 0; flex-wrap: wrap; }
+.ds-menu { display: flex; margin: 0; flex-wrap: wrap; background: var(--chao); }
 .ds-regras { list-style: decimal; padding-left: var(--e-6); display: flex; flex-direction: column; gap: var(--e-2); }
 .ds-grade--estados .estado { padding: var(--e-6) var(--e-4); }
 .ds-secao .ds-grade--estados .estado { border: var(--linha) solid var(--borda); box-shadow: var(--sombra-card); } /* na /padrao o exemplo mostra o card como ele é nas telas */
@@ -468,12 +472,13 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* anel duplo: o das curtidas, menor e azul, fica dentro do dos comentários */
 .anel-duplo { display: grid; place-items: center; flex: none; }
 .anel-duplo > .anel { grid-area: 1 / 1; }
+.anel-duplo .anel__legenda { max-width: var(--e-12); } /* "pts gerados" em duas linhas: não encosta no anel de dentro */
 .anel-duplo > .anel--m .anel__valor, .pontos-post__chave--curtidas::before { stroke: var(--azul-700); background: var(--azul-700); }
 .pontos-post__chave::before { content: ''; display: inline-block; width: var(--e-2); height: var(--e-2); margin-right: var(--e-2); border-radius: var(--r-total); background: var(--ciano-700); }
 .pontos-post__resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; flex: 1; }
 .pontos-post__resumo dt { font-size: var(--t-legenda); font-weight: var(--p-forte); }
 .pontos-post__resumo dd { margin: 0; font-size: var(--t-rotulo); color: var(--texto-2); }
-@media (--bp-estreito) { .pontos-post__topo { flex-direction: column; align-items: stretch; gap: var(--e-3); } } /* celular estreito: o resumo desce para baixo do total e não parte "comentários" */
+@media (--bp-passos-compactos) { .pontos-post__topo { flex-direction: column; align-items: stretch; gap: var(--e-3); } } /* celular: o resumo desce para baixo do total e não parte "comentários" */
 @media (--bp-ate-desktop) {
   .pontos-post__dica { background: none; border: 0; border-top: var(--linha) solid var(--borda); border-radius: 0; padding: var(--e-3) 0 0; color: var(--ciano-700); font-weight: var(--p-forte); }
 }

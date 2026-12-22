@@ -192,7 +192,7 @@ function auditar() {
     let fundos = [];
     for (let a = av.parentElement; a && !fundos.length; a = a.parentElement) {
       const sa = estilo(a);
-      const cores = sa.backgroundImage !== 'none' ? sa.backgroundImage.match(/rgba?\([^)]+\)/g) || [] : [];
+      const cores = sa.backgroundImage !== 'none' ? (sa.backgroundImage.match(/rgba?\([^)]+\)/g) || []).filter((c) => (rgb(c)[3] ?? 1) > 0.5) : []; // textura quase transparente (pontilhado) não é o fundo: vale a cor embaixo dela
       if (cores.length) fundos = cores.map((c) => rgb(c).slice(0, 3));
       else {
         const bg = rgb(sa.backgroundColor);
@@ -274,6 +274,7 @@ function auditar() {
   // 15) número de lista colado no que vem depois: entre o fim do número ("01") e o avatar ou o nome, no mínimo 12 px
   for (const num of document.querySelectorAll('.indice-lista')) {
     if (!visivel(num) || !num.nextElementSibling) continue;
+    if (num.nextElementSibling.getBoundingClientRect().top >= num.getBoundingClientRect().bottom - TOL) continue; // pódio da Login: o nome fica embaixo da posição, não ao lado
     const faixa = document.createRange();
     faixa.selectNodeContents(num);
     const fimDoNumero = faixa.getBoundingClientRect().right;

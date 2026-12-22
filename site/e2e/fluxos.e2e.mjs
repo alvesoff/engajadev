@@ -248,7 +248,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     const confirmar = page.getByRole('button', { name: 'Confirmar resgate' });
     // dois toques seguidos: só um resgate
     await confirmar.dblclick().catch(() => {});
-    await visivel(page.getByText('Saldo 5'));
+    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
     const feito = page.getByRole('dialog', { name: 'Resgate confirmado' });
     await visivel(feito.getByText('Adesivos EngajaDev'));
     await feito.getByRole('button', { name: 'Continuar' }).click();

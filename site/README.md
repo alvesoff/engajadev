@@ -46,6 +46,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
 | `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
+| `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
 | `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |

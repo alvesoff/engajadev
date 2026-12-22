@@ -1103,9 +1103,9 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
   it('barra do Feed só reserva a lateral quando ela fica ao lado (1280), e os ajustes de celular estreito existem', () => {
     const telas = ler('telas.css');
     expect(telas).toMatch(/@media \(--bp-largo\) \{ \.barra-feed--lista \{ margin-right/);
-    expect(telas).toMatch(/@media \(--bp-estreito\) \{ \.pontos-post__topo \{ flex-direction: column;/);
+    expect(telas).toMatch(/@media \(--bp-passos-compactos\) \{ \.pontos-post__topo \{ flex-direction: column;/);
     expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column-reverse;/);
-    expect(ler('componentes.css')).toMatch(/@media \(--bp-estreito\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
+    expect(ler('componentes.css')).toMatch(/@media \(--bp-passos-compactos\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
   });
 });
 

@@ -136,7 +136,7 @@
 .campo--linha .campo__caixa { grid-column: 2; grid-row: 1 / span 2; }
 .campo--linha .campo__ajuda { grid-column: 1; grid-row: 2; align-self: start; }
 .campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1 / span 2; align-self: center; } /* sem faixa: rótulo no meio do campo */
-@media (--bp-estreito) { /* celular estreito: o campo desce para baixo do rótulo, para o rótulo não partir palavra */
+@media (--bp-passos-compactos) { /* celular estreito: o campo desce para baixo do rótulo, para o rótulo não partir palavra */
   .campo--linha { grid-template-columns: minmax(0, 1fr); row-gap: var(--e-2); }
   .campo--linha .campo__rotulo, .campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1; align-self: start; }
   .campo--linha .campo__caixa { grid-column: 1; grid-row: 2; }
@@ -256,6 +256,7 @@ body { background: var(--granulado), var(--fundo); }
 .topo { background: var(--pontilhado), var(--chao); backdrop-filter: none; border-bottom: 0; color: var(--branco); }
 .topo .marca, .topo .marca__texto { color: var(--branco); }
 .topo .marca__dev { color: var(--ciano-300); }
+.topo .avatar--voce { background: var(--branco); color: var(--azul-700); } /* azul sobre o marinho sumia (1,95:1): branco, como no pódio */
 .menu { padding: var(--e-1); border-radius: var(--r-total); background: var(--vidro); box-shadow: inset 0 0 0 var(--linha) var(--vidro-borda); }
 .menu a { color: var(--azul-100); }
 .menu a:hover { background: var(--vidro-forte); color: var(--branco); }
@@ -330,6 +331,9 @@ body { background: var(--granulado), var(--fundo); }
 .aviso__acao:hover { background: var(--azul-900); }
 .aviso__acao:active { background: var(--azul-700); }
 .aviso__acao:focus-visible { outline: var(--anel) solid var(--ciano-400); outline-offset: 0; box-shadow: none; }
+
+/* Aviso de termos atualizados: por cima do fundo marinho do cabeçalho, que sobe atrás de tudo até o topo da tela */
+.aviso-termos { position: relative; z-index: 1; padding-top: var(--e-4); }
 
 /* Aviso "servidor acordando" (api.js): faixa no topo, só texto, não captura toque (a tela segue usável por baixo) */
 .aviso-servidor { position: fixed; z-index: var(--z-aviso); top: var(--e-3); left: 50%; transform: translateX(-50%); width: min(calc(100% - var(--e-8)), var(--largura-aviso)); padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); background: var(--azul-950); color: var(--branco); box-shadow: var(--sombra-flutuante); font-weight: var(--p-semi); pointer-events: none; animation: surgir var(--rapido) ease-out; }
