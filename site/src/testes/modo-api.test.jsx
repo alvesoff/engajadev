@@ -262,7 +262,7 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     await abrirTela('/premios');
     expect(await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA)).toBeTruthy();
     expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
-    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
     expect(screen.queryByText('Não deu para carregar o catálogo')).toBeNull();
     expect(n).toBe(3);
   });
@@ -288,7 +288,22 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     await abrirTela('/premios');
     await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
     window.dispatchEvent(new Event('online'));
-    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Modo api · catálogo de prêmios', () => {
+  it('prêmio que saiu do catálogo some de /premios quando a tela recarrega', async () => {
+    const [, { premios: [adesivo] }] = rotas['GET /api/premios'];
+    const caneca = { ...adesivo, id: 2, nome: 'Caneca' };
+    // a abertura do site ainda traz a caneca; a recarga da tela já vem sem ela
+    let pedidos = 0;
+    rotas['GET /api/premios'] = () => [200, { premios: pedidos++ === 0 ? [adesivo, caneca] : [adesivo] }];
+    const { dados } = await abrirTela('/premios');
+    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(pedidos).toBe(2);
+    expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
+    expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
   });
 });
 
