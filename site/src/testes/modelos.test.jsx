@@ -1,4 +1,4 @@
-// Modelos de página: toda tela usa um dos quatro modelos, e no código (e no celular) a lateral vem depois do principal.
+// Modelos de página: toda tela usa um dos cinco modelos, e no código (e no celular) a lateral vem depois do principal.
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -20,7 +20,7 @@ function abrir(rota) {
 const TELAS = [
   ['/entrar', 'entrada'],
   ['/cadastro', 'entrada'],
-  ['/feed', 'modelo--lista'],
+  ['/feed', 'modelo--paineis'],
   ['/placar', 'modelo--lista'],
   ['/premios', 'modelo--lista'],
   ['/carteira', 'modelo--lista'],

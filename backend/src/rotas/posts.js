@@ -12,7 +12,8 @@ const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 const SELECT_POST = `
   SELECT p.*, u.nome AS autor_nome, u.usuario AS autor_usuario,
-    EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu
+    EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu,
+    EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou
   FROM posts p JOIN usuarios u ON u.id = p.usuario_id`;
 
 export function postPublico(p) {
@@ -28,6 +29,7 @@ export function postPublico(p) {
     curtidas: p.n_curtidas,
     comentarios: p.n_comentarios,
     curtiu: Boolean(p.curtiu),
+    comentou: Boolean(p.comentou),
   };
 }
 

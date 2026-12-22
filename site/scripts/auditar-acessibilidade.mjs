@@ -211,7 +211,7 @@ async function rodarLargura(largura) {
 
   // Esc fecha a camada e o foco volta ao que abriu
   const camadas = [
-    ['gaveta do post', '/feed', '.lista-feed__posts .card-post__link', '.gaveta'],
+    ...(largura < 768 ? [['gaveta do post', '/feed', '.lista-feed__posts .card-post__link', '.gaveta']] : []), // a partir de 768 o post abre ao lado
     ['modal de resgate', '/premios', '.grade-premios button:not([disabled])', '.modal'],
     ...(largura >= 1080 ? [['painel do sino', '/carteira', '.sino__botao', '.painel-notif']] : []),
   ];

@@ -82,14 +82,13 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
     expect(screen.queryByText(`+${EU.hoje} pts`)).toBeNull();
   });
 
-  it('Feed: os posts curtidos no extrato já vêm com o coração marcado', async () => {
+  it('Feed: os posts curtidos no extrato já aparecem na fila como curtidos', async () => {
     abrir('/feed');
-    await screen.findByRole('heading', { name: POSTS[0].titulo }, ESPERA);
+    fireEvent.click(await screen.findByRole('button', { name: /^todos \d/i }, ESPERA));
     for (const d of EXTRATO)
       for (const i of d.itens.filter((x) => x.tipo === 'curtida')) {
-        const titulo = POSTS.find((p) => p.id === i.post).titulo;
-        const linha = screen.getAllByText(titulo).map((el) => el.closest('article')).find(Boolean);
-        expect(within(linha).getAllByRole('button', { pressed: true }).length).toBeGreaterThan(0);
+        const linha = screen.getByRole('heading', { name: POSTS.find((p) => p.id === i.post).titulo }).closest('article');
+        expect(within(linha).getByText(/falta comentar|curtiu e comentou/i)).toBeTruthy();
       }
   });
 });
@@ -176,7 +175,7 @@ describe('Estados de toque e lateral de 768 a 1279 (CSS)', () => {
 describe('Feed e foco (lote 19)', () => {
   it('posts de outros dias mostram a própria hora, não a hora do agora', async () => {
     const { container } = abrir('/feed');
-    await screen.findByRole('heading', { name: POSTS[0].titulo }, ESPERA);
+    fireEvent.click(await screen.findByRole('button', { name: /^todos \d/i }, ESPERA));
     expect(container.textContent).toMatch(/LinkedIn · 11:40/);
     expect(container.textContent).not.toMatch(/· 14:27/);
   });

@@ -1,6 +1,6 @@
-// Modelos de página: TODA tela usa um destes quatro arranjos (medidas na /padrao, seção "Modelos de página").
+// Modelos de página: TODA tela usa um destes arranjos (medidas na /padrao, seção "Modelos de página"); o Feed tem o seu, em dois painéis (Feed.jsx).
 // a) PaginaEntrada  · Login e Cadastro: formulário centrado na página branca + vitrine azul da marca (1080+).
-// b) PaginaLista    · Feed, Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
+// b) PaginaLista    · Placar, Prêmios, Carteira: cabeçalho + conteúdo principal + coluna lateral de cards.
 // c) PaginaPassos   · Postar link: Voltar + título; formulário (barra de passos no topo) + prévia ao lado.
 // d) PaginaConteudo · Detalhe do post, Perfil, Notificações, Admin, /padrao, Termos, Privacidade, página não encontrada:
 //                     "Voltar" (quando há para onde voltar) + um objeto só.

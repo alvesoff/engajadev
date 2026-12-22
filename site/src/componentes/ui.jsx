@@ -274,30 +274,19 @@ export function Adesivos({ classe = '' }) {
 
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
-// quieta = sem contorno, para a lista densa do feed; sem quieta, com contorno (detalhe do post, perfil).
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
-export function AcaoCurtir({ total, curtido, onClick, espera, enviando = false, quieta = false }) {
-  const classe = `acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim();
-  if (espera) {
-    return (
-      // o coração (no cinza da espera) diz QUAL ação espera; o número é o tempo que falta
-      <span className={`${classe} acao-pts--espera`} role="img" aria-label={`Espere ${plural(espera, 'segundo', 'segundos')} para curtir de novo`} title={`Espere ${espera} s para curtir de novo`}>
-        <Icone nome="coracao" />
-        <span aria-hidden="true">{espera} s</span>
-      </span>
-    );
-  }
+export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
   return (
-    <button type="button" className={`${classe}${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
+    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="coracao" />
       <span className="num">{formatar(total)}</span>
     </button>
   );
 }
 
-export function AcaoComentar({ total, onClick, quieta = false }) {
+export function AcaoComentar({ total, onClick }) {
   return (
-    <button type="button" className={`acao-pts ${quieta ? 'acao-pts--quieta' : ''}`.trim()} onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}`}>
+    <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}`}>
       <Icone nome="comentario" />
       <span>{formatar(total)}</span>
     </button>

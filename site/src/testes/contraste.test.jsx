@@ -163,7 +163,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(regra('.pts')).toMatch(/font-variant-numeric: tabular-nums/);
     expect(regra('.pts')).not.toMatch(/fonte-mono/);
     expect(regra('.mono')).toMatch(/font-family: var\(--fonte-mono\)/);
-    for (const sel of ['.selo--pts', '.acao-pts--espera', '.acao-pts--quieta']) {
+    for (const sel of ['.selo--pts']) {
       expect(regra(sel)).not.toMatch(/fonte-mono/);
       expect(regra(sel)).toMatch(/tabular-nums/);
     }
@@ -189,6 +189,6 @@ describe('Estado vazio e de erro como card normal', () => {
   it('nenhum vazio com borda tracejada; dentro de outro card, sem sombra; card que é só o vazio, sem moldura', () => {
     expect(todo).not.toMatch(/\.estado[^{]*\{[^}]*dashed/);
     expect(regra(".card .estado")).toMatch(/box-shadow: none;/);
-    expect(regra(".lista-feed--estado .estado, .notificacoes-pagina > .estado")).toMatch(/border: 0;/);
+    expect(regra(".fila__lista .estado, .notificacoes-pagina > .estado")).toMatch(/border: 0;/);
   });
 });

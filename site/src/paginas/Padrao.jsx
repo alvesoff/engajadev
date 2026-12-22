@@ -106,7 +106,7 @@ const REGRAS = [
   'Campo de número (Admin): em linha, rótulo à esquerda e campo curto à direita, com a unidade dentro do campo e a faixa como dica.',
   'Card de prêmio: ícone pequeno no canto, na cor da categoria e sem faixa de fundo, sem rótulo de categoria (o filtro já diz); preço (Barlow forte, números alinhados) e ação na mesma linha, com a escassez (Poucas unidades) logo abaixo do preço. Com saldo, "Resgatar" é secundário (a ação se repete em todos os cards da grade); sem saldo, "Faltam 220 pts" com cadeado em fundo neutro, sem cara de botão. A barra de progresso tem lugar em todo card, vazio quando já dá para resgatar.',
   'Gaveta do post: leve, 640 px, uma coluna (conteúdo, ações, comentários). A lateral de pontos aparece só na página inteira do post.',
-  'Menu do topo (desktop): 5 itens, Feed, Placar, Prêmios, Carteira, Perfil. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
+  'Menu do topo (desktop): 5 itens, Feed, Postar, Placar, Prêmios e Carteira; o perfil abre pelo avatar. Barra de baixo (celular): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA fonte (REGRAS em dados.js, no mesmo formato e com os mesmos números do backend; no modo api, vêm de /api/regras). Como ganhar pontos, Cadastro, Postar, Detalhe, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
   `Campos do post com um limite só (REGRAS.texto em dados.js): título até ${REGRAS_JOGO.texto.tituloMax} e descrição até ${REGRAS_JOGO.texto.descricaoMax} caracteres, com o mesmo contador (0/${REGRAS_JOGO.texto.tituloMax}, 0/${REGRAS_JOGO.texto.descricaoMax}) no Postar link e no Cadastro; o Admin edita os dois.`,
   'Postar não rende ponto (publicarPost = 0): quem posta ganha com o que o post recebe (curtida recebida +1, comentário recebido +2), até o teto diário de criador. Curtir e comentar rendem para quem engaja até o teto de engajador; comentário só pontua com 20+ caracteres e 1 vez por post. Não existe bônus de primeiro post.',
@@ -173,14 +173,15 @@ const GRADE = [
 ];
 const MODELOS = [
   { id: 'entrada', nome: 'a) Entrada', comp: '<PaginaEntrada>', uso: 'Login e Cadastro', esquema: ['cartao', 'painel'] },
-  { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Feed, Placar, Prêmios, Carteira, Admin', esquema: ['cabeca', 'principal', 'lateral'] },
+  { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Placar, Prêmios, Carteira, Admin', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
+  { id: 'paineis', nome: 'e) Dois painéis', comp: 'Feed.jsx', uso: 'Feed: fila à esquerda e post aberto à direita (768+)', esquema: ['fila', 'objeto'] },
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Página branca, formulário à esquerda sem card e, a partir de 1080, a vitrine marinho com a chamada, o placar e o pulso.'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do formulário, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no formulário. A vitrine azul mostra a frase e a trilha das etapas. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
-  ['Feed', 'Lista com coluna lateral', 'Layout 1 · Lista densa (Penpot "Feed - 5 layouts v2"): cabeçalho padrão com "Postar link" alinhado ao topo; filtros e ordem na largura da coluna principal; uma folha só com divisórias, agrupada por dia; "Mais comentados hoje" na lateral à direita, só a partir de 1080 (abaixo disso repetiria posts da lista). Saiu a faixa azul e o cartão de pontos.'],
+  ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (440 px; 360 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; à direita, o post aberto. Abaixo de 768, só a fila, e o post abre na gaveta.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; "A semana zera em" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º) e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; a contagem na lateral; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; carteira na coluna lateral à DIREITA no desktop (lateral sempre à direita; antes à esquerda); no celular o catálogo vem primeiro e a carteira depois, com "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); resumo do saldo na largura toda antes da grade; extrato no principal; 32 px entre colunas.'],
@@ -198,7 +199,7 @@ const AJUSTES = [
   ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
   ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
   ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. A mesma marca do Login (Batimento), uma marca só no produto. Barra de passos sempre compacta ("Passo N de 3").'],
-  ['Feed', 'Lista densa (decisão 1): uma folha só com divisórias, agrupada por dia; ações quietas à direita com contadores de largura fixa (coração e balão na mesma coluna). "Postar link" é o primário do topo só a partir de 1080 (abaixo, a barra de baixo tem Postar). Vazio: um só "Postar link", sem a lateral e sem a contagem de posts no subtítulo; erro: o subtítulo não repete a mensagem.'],
+  ['Feed', 'Cada post da fila tem a bolinha de estado (vazia, meia ou feita) e diz o que falta e quanto rende. No post aberto, Curtir e Comentar são tarefas do card "Engajar neste post". Posts da própria pessoa não entram na conta do dia.'],
   ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Conferir o post/Publicar = primário. As redes aceitas ficam só na ajuda do campo; o que o post rende fica só no card Você ganha; o limite só no card Limite de hoje. No limite, a prévia vazia diz quando dá para colar de novo.'],
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
@@ -561,16 +562,9 @@ function PadraoCompleto() {
         <div className="linha">
           <AcaoCurtir total={48} curtido={curtido} onClick={() => setCurtido((c) => !c)} />
           <AcaoComentar total={12} onClick={() => avisar('Exemplo: abre os comentários')} />
-          <AcaoCurtir total={48} espera={10} />
           <AcaoCurtir total={49} curtido enviando />
         </div>
-        <div className="linha">
-          <span className="rotulo rotulo--neutro">Quietas (linha do feed)</span>
-          <AcaoCurtir quieta total={48} curtido={curtido} onClick={() => setCurtido((c) => !c)} />
-          <AcaoComentar quieta total={12} onClick={() => avisar('Exemplo: abre os comentários')} />
-          <AcaoCurtir quieta total={48} espera={10} />
-        </div>
-        <p className="legenda">Curtir: normal, curtido, espera entre curtidas (10 s) e enviando (o coração já mudou e pulsa até a rede responder). Avatar: p (listas), padrão, g (pódio e cadastro) e xg (capa do perfil).</p>
+        <p className="legenda">Curtir: normal, curtido e enviando (o coração já mudou e pulsa até a rede responder). Avatar: p (listas), padrão, g (pódio e cadastro) e xg (capa do perfil).</p>
         <Progresso valor={980} max={1200} rotulo="Exemplo de progresso" />
         <div className="linha">
           <span className="marca__icone-demo">
@@ -585,6 +579,9 @@ function PadraoCompleto() {
             <Icone nome="feed" /> Feed
           </a>
           <a href="#ds-navegacao">
+            <Icone nome="mais" /> Postar
+          </a>
+          <a href="#ds-navegacao">
             <Icone nome="placar" /> Placar
           </a>
           <a href="#ds-navegacao">
@@ -593,11 +590,8 @@ function PadraoCompleto() {
           <a href="#ds-navegacao">
             <Icone nome="carteira" /> Carteira
           </a>
-          <a href="#ds-navegacao">
-            <Icone nome="perfil" /> Perfil
-          </a>
         </nav>
-        <p className="legenda">Desktop: Feed, Placar, Prêmios, Carteira, Perfil. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira.</p>
+        <p className="legenda">Desktop: Feed, Postar, Placar, Prêmios, Carteira. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira.</p>
         <div className="ds-tabela" role="table" aria-label="Moldura do app">
           {NA_MOLDURA.map(([nome, uso]) => (
             <div key={nome} className="ds-tabela__linha" role="row">
@@ -693,12 +687,12 @@ function PadraoCompleto() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha do feed com as ações quietas; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
+<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha da fila com o que falta fazer; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
         <div className="card lista-feed">
-          <LinhaPost post={POSTS[3]} />
-          <LinhaPost post={POSTS[4]} espera={10} />
+          <LinhaPost post={POSTS[3]} aberto />
+          <LinhaPost post={POSTS[4]} />
         </div>
-        <p className="legenda">Linha do feed: normal e com a espera entre curtidas (10 s).</p>
+        <p className="legenda">Linha da fila do feed: o post aberto e outro com uma ação feita.</p>
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>
@@ -727,7 +721,7 @@ function PadraoCompleto() {
           <Comentarios post={POSTS[2]} vazio />
         </div>
       </Secao>
-<Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos quatro modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
+<Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos cinco modelos, com grade fixa em px. Os componentes de layout ficam em componentes/Paginas.jsx; a tela só entrega o conteúdo.">
         <div className="ds-modelos">
           {MODELOS.map((m) => (
             <div key={m.id} className="ds-modelo">

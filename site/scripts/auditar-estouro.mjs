@@ -327,6 +327,9 @@ function auditar() {
   const barra = document.querySelector('.barra-baixo');
   if (barra && visivel(barra)) {
     const topoBarra = barra.getBoundingClientRect().top;
+    // painel com rolagem própria (a fila do Feed): também é medido no fim da rolagem dele
+    const paineis = [...document.querySelectorAll('main *')].filter((e) => ['auto', 'scroll'].includes(estilo(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => [e, e.scrollTop]);
+    for (const [e] of paineis) e.scrollTop = e.scrollHeight;
     const clicaveis = [...document.querySelectorAll('main a[href], main button, main input, main textarea, main select')].filter((e) => visivel(e) && !e.closest('[aria-hidden="true"], .gaveta, .modal'));
     const ultimo = clicaveis.sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).pop();
     if (ultimo) {
@@ -335,6 +338,7 @@ function auditar() {
       const baseUltimo = ultimo.getBoundingClientRect().bottom + scrollY - rolagem;
       if (baseUltimo > topoBarra + 0.5) achados.push({ tipo: 'clicável escondido sob a barra fixa', el: nome(ultimo), texto: `${amostra(ultimo.textContent || ultimo.getAttribute('aria-label') || '')} (${Math.round(baseUltimo - topoBarra)} px)` });
     }
+    for (const [e, antes] of paineis) e.scrollTop = antes;
     // o rodapé inteiro (texto e "Sair") também fica acima da barra no fim da rolagem, inclusive quando a página é
     // mais curta que a tela (rolagem 0: o rodapé fica onde está, a barra cobre só o pé da janela)
     const rodape = document.querySelector('.rodape');

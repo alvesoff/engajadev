@@ -12,14 +12,14 @@ import { API, servidor } from '../fonte.js';
 // Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
 const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
 
-// Decisão 4: 5 itens no menu do topo; no celular a barra troca Prêmios por Postar e Prêmios abre pela Carteira.
+// 5 itens no menu do topo, com Postar; o perfil abre pelo avatar. No celular a barra troca Prêmios por Perfil e Prêmios abre pela Carteira.
 // No desktop largo (1280+) o menu vira a coluna lateral e cada item mostra o ícone.
-const itensMenu = () => [
+const itensMenu = [
   { para: '/feed', nome: 'Feed', icone: 'feed' },
+  { para: '/postar', nome: 'Postar', icone: 'mais' },
   { para: '/placar', nome: 'Placar', icone: 'placar' },
   { para: '/premios', nome: 'Prêmios', icone: 'premio' },
   { para: '/carteira', nome: 'Carteira', icone: 'carteira' },
-  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
 ];
 
 const itensBaixo = () => [
@@ -39,7 +39,7 @@ export function Topo() {
       <div className="conteiner topo__barra">
         <Marca para="/feed" />
         <nav className="menu" aria-label="Menu principal">
-          {itensMenu().map((i) => (
+          {itensMenu.map((i) => (
             <NavLink key={i.para} to={i.para}>
               <Icone nome={i.icone} />
               {i.nome}

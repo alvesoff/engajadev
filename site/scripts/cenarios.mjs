@@ -15,7 +15,7 @@ export const depois = (acao, ms) => async (p) => {
 };
 const COMENTARIO = 'Usei o cache remoto do Turborepo e caiu de 9 para 3 minutos.';
 const comentarPagina = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-caixa button[type=submit]');
-const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-barra button[type=submit]');
+const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], ':is(.comentar-barra, .engajar) button[type=submit]');
 const resgatar = async (p) => {
   await clicar('.grade-premios button:not([disabled])')(p);
   await clicar('button:has-text("Confirmar resgate")')(p);
@@ -38,7 +38,8 @@ export const CENARIOS = [
   ['feed-carregando', '/feed?estado=carregando'],
   ['feed-vazio', '/feed?estado=vazio'],
   ['feed-erro', '/feed?estado=erro'],
-  ['feed-aviso', '/feed', clicar('.acao-pts')],
+  ['feed-aviso', '/p/build-monorepo', clicar('.acao-pts')],
+  ['feed-todos', '/feed', clicar('.fila__abas button:nth-child(2)')],
   ['gaveta-post', '/feed/p/build-monorepo'],
   ['detalhe', '/p/build-monorepo'],
   ['detalhe-carregando', '/p/build-monorepo?estado=carregando'],
@@ -88,7 +89,7 @@ export const CENARIOS = [
   ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
   ['comentar-falha', '/p/build-monorepo?rede=falha', depois(comentarPagina, 1200)],
   ['gaveta-comentar-falha', '/feed/p/build-monorepo?rede=falha', depois(comentarGaveta, 1200)],
-  ['curtir-falha', '/feed?rede=falha', depois(clicar('.acao-pts[aria-pressed="false"]'), 1200)],
+  ['curtir-falha', '/p/build-monorepo?rede=falha', depois(clicar('.acao-pts[aria-pressed="false"]'), 1200)],
   ['postar-lenta', '/postar?estado=conferir&rede=lenta', depois(clicar('button:has-text("Publicar")'), 1800)],
   ['postar-falha', '/postar?estado=conferir&rede=falha', depois(clicar('button:has-text("Publicar")'), 1200)],
   ['cadastro-3-falha', '/cadastro?etapa=3&rede=falha', depois(preencher([['#cad-post-link', 'https://dev.to/ana/filas-no-node'], ['#cad-post-titulo', 'Filas no Node sem dor de cabeça']], 'form button[type=submit]'), 1200)],
@@ -99,7 +100,7 @@ export const CENARIOS = [
 // Coerência dos vazios: nenhum número da tela contradiz o estado. Para cada vazio, o que NÃO pode aparecer
 // (no texto visível e nos nomes dos botões). A auditoria de estouro confere em todas as larguras.
 export const COERENCIA_VAZIO = {
-  'feed-vazio': [[/Mais comentados/, 'lateral de mais comentados num feed sem posts'], [/[1-9]\d* comentários?/, 'contagem de comentários sem post']],
+  'feed-vazio': [[/Você engajou em/, 'progresso do dia num feed sem posts'], [/[1-9]\d* comentários?/, 'contagem de comentários sem post']],
   'detalhe-vazio': [[/Comentar, [1-9]\d* comentários?/, 'balão com comentários e "Ninguém comentou ainda"'], [/[1-9]\d* comentários?\b/, 'comentários contados no vazio'], [/[1-9]\d*\s*×\s*3 pts/, 'pontos de comentário no vazio']],
   'perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
   'meu-perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],

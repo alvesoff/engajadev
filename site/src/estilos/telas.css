@@ -151,76 +151,82 @@
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
-/* Feed: filtros e ordem na largura da coluna principal; no celular a ordem abre pelo botão de seta ao lado das redes */
-.barra-feed--lista { gap: var(--e-3); }
-.barra-feed__filtros { display: flex; align-items: center; gap: var(--e-2); min-width: 0; }
-.barra-feed__filtros .chips { flex: 1; min-width: 0; scroll-padding-inline-end: calc(var(--toque) + var(--e-4)); } /* o chip focado para antes do Ordenar, sem ficar embaixo dele */
-.barra-feed__mais { flex: none; }
-.barra-feed__mais--aberto .ic { transform: rotate(180deg); }
-.barra-feed__ordem { display: none; }
-.barra-feed__ordem--aberta { display: block; }
-.barra-feed__ordem .segmentado { display: flex; }
-@media (--bp-tablet) {
-  .barra-feed--lista { flex-direction: row; align-items: center; justify-content: space-between; }
-  .barra-feed__mais { display: none; }
-  .barra-feed__ordem { display: block; flex: none; }
-}
-@media (--bp-largo) { .barra-feed--lista { margin-right: calc(var(--largura-lateral) + var(--e-8)); } .modelo--sem-lateral .barra-feed--lista { margin-right: 0; } } /* a lateral só fica ao lado a partir de 1280; sem lateral (vazio, erro), a barra vai até a borda do card */
-@media (--bp-celular) { .modelo--feed .cabecalho-pagina .rotulo, .modelo--feed .cabecalho-pagina .apoio { display: none; } } /* no celular: só o título */
-@media (--bp-ate-desktop) { .modelo--feed .feed__postar { display: none; } } /* abaixo de 1080 "Postar" já está na barra de baixo: nunca duas vezes */
-/* A folha: um card só, com divisórias; no celular vai de ponta a ponta, sem cantos */
+/* Feed em dois painéis: a fila à esquerda (presa na altura da tela, com rolagem própria) e o post aberto à direita. Abaixo de 768, só a fila */
+.modelo--paineis { display: grid; min-height: calc(100dvh - var(--topo)); background: var(--branco); }
+.modelo--paineis:not(:first-child) { margin-top: var(--e-4); } /* embaixo do aviso de termos */
+.modelo--sem-leitura .fila { width: 100%; max-width: var(--largura-pagina-estreita); margin: 0 auto; } /* vazio e erro: sem post para abrir ao lado */
+.fila { display: flex; flex-direction: column; min-width: 0; }
+.fila__cabeca { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-5) 0; border-bottom: var(--linha) solid var(--borda); }
+.fila__titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-1) var(--e-3); }
+.modelo--paineis .titulo { font-family: var(--fonte); font-size: var(--t-fila); letter-spacing: var(--ls-paineis); }
+.fila__rede { min-height: var(--toque); max-width: 100%; padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); border-radius: var(--r-acao); background: var(--branco); font-size: var(--t-legenda); font-weight: var(--p-semi); }
+.fila__progresso { display: flex; gap: var(--e-1); margin-top: var(--e-1); }
+.fila__progresso span { flex: 1; height: var(--barra); border-radius: var(--r-total); background: var(--trilho); }
+.fila__progresso .fila__feito { background: var(--azul-700); }
+.fila__abas { display: flex; flex-wrap: wrap; column-gap: var(--e-5); }
+.fila__abas button { min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-bottom: var(--anel) solid transparent; background: none; font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); cursor: pointer; }
+.fila__abas button:hover { color: var(--texto); }
+.fila__abas button[aria-pressed="true"] { border-color: var(--azul-700); color: var(--texto); }
+.fila__lista .estado { box-shadow: none; }
+.fila__lista .carregando-aviso { padding: var(--e-4); }
 .lista-feed { padding: 0; overflow: hidden; }
-.lista-feed--estado { padding: var(--e-16) var(--e-6); } /* vazio e erro: a folha mantém a altura de uma lista curta, como no Penpot */
-.lista-feed__dia { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-6); border-bottom: var(--linha) solid var(--borda); }
-.lista-feed__grupo + .lista-feed__grupo .lista-feed__dia { border-top: var(--linha) solid var(--borda); }
-.lista-feed__nome-dia { display: inline-flex; align-items: center; gap: var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); line-height: var(--a-legenda); color: var(--texto-2); }
-.lista-feed__dia .legenda { color: var(--texto-3); white-space: nowrap; }
-.lista-feed__pulso { color: var(--azul-700); }
-.lista-feed__posts > li + li .linha-post { border-top: var(--linha) solid var(--borda); }
-.linha-post { display: grid; grid-template-columns: var(--av) minmax(0, 1fr); column-gap: var(--e-4); row-gap: var(--e-2); margin: 0 var(--e-6); padding: var(--e-5) 0; }
-/* A linha inteira abre o post: o ::after do link do título cobre a linha; as ações ficam por cima dele */
+.lista-feed__nome-dia { padding: var(--e-3) var(--e-5) var(--e-2); border-bottom: var(--linha) solid var(--borda); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); }
+.linha-post { display: grid; grid-template-columns: var(--bolinha) minmax(0, 1fr); gap: var(--e-3); padding: var(--e-4) var(--e-5); }
+.lista-feed__posts .linha-post { border-bottom: var(--linha) solid var(--borda); }
+/* A linha inteira abre o post: o ::after do link do título cobre a linha */
 .linha-post:has(.card-post__link) { position: relative; cursor: pointer; }
 .linha-post .subtitulo.linha-post__titulo { position: static; }
-.linha-post .card-post__link::after { inset: 0; height: auto; transform: none; border-radius: var(--r-secundario); }
+.linha-post .card-post__link::after { inset: 0; height: auto; transform: none; }
 .linha-post .card-post__link:focus-visible { box-shadow: none !important; outline: none; } /* o título corta (line-clamp): o anel vai para a camada que cobre a linha inteira */
-.linha-post .card-post__link:focus-visible::after { box-shadow: var(--foco); outline: var(--anel) solid transparent; }
-.linha-post:hover .card-post__link { text-decoration: underline; }
-.linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; }
-.linha-post__meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--e-2); font-size: var(--t-legenda); line-height: var(--a-legenda); }
-.linha-post__autor { --linhas-nome: 1; font-weight: var(--p-semi); color: var(--texto); }
+.linha-post .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--azul-700); outline: var(--anel) solid transparent; } /* por dentro: a fila corta o que passa dela */
+.linha-post:has(.card-post__link):hover { background: var(--azul-50); }
+.linha-post.linha-post--aberto { background: var(--azul-100); box-shadow: inset var(--e-1) 0 0 var(--azul-700); }
+.linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-0); min-width: 0; }
+.linha-post__meta { font-size: var(--t-legenda); line-height: var(--a-legenda); }
+.linha-post .linha-post__autor { display: inline; font-weight: var(--p-semi); color: var(--texto); }
 .linha-post__onde { color: var(--texto-3); }
+.linha-post__onde::before { content: '· '; }
 .linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
-.linha-post__resumo { display: none; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-lista); line-clamp: var(--linhas-resumo-lista); overflow: hidden; color: var(--texto-2); }
-.linha-post__acoes { position: relative; z-index: 1; grid-column: 2; display: flex; align-items: center; gap: var(--e-1); }
-.linha-post__acoes .btn--icone { border-color: transparent; color: var(--texto-2); } /* abrir na rede: quieto como curtir e comentar; o contorno em toda linha repetia o mesmo botão 11 vezes */
-.linha-post__acoes .btn--icone:hover { border-color: transparent; background: var(--superficie-2); color: var(--texto); }
-.lista-feed__posts .acao-pts--quieta { min-width: var(--largura-acao-quieta); justify-content: flex-start; } /* contador com largura fixa: coração e balão na mesma coluna em todas as linhas */
-.linha-post--esqueleto .linha-post__corpo { gap: var(--e-2); }
+.linha-post .linha-post__titulo { font-size: var(--t-corpo); }
+.linha-post--feito .linha-post__titulo { color: var(--texto-2); }
+.linha-post__falta { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
+.linha-post--feito .linha-post__falta { font-weight: var(--p-medio); color: var(--texto-3); }
+.linha-post--aberto :is(.linha-post__onde, .linha-post__falta) { color: var(--azul-700); }
+.linha-post__meu { color: var(--texto-3); }
+.bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
+.bolinha--meia, .bolinha--feita { border-color: var(--azul-700); }
+.bolinha--meia { background: linear-gradient(90deg, var(--azul-700) 50%, transparent 50%); }
+.bolinha--feita { background: var(--azul-700); color: var(--branco); }
+.bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
-.esqueleto--acoes { width: var(--largura-esqueleto-acoes); }
-@media (--bp-tablet) { .linha-post__resumo { display: -webkit-box; } }
+.leitura { min-width: 0; border-left: var(--linha) solid var(--borda); background: var(--azul-50); }
+.leitura__post { display: flex; flex-direction: column; gap: var(--e-6); max-width: var(--largura-pagina-estreita); margin: 0 auto; padding: var(--e-6); }
+.leitura .titulo { font-size: var(--t-titulo); }
+.leitura__autor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); }
+.leitura .leitura__link { flex-wrap: nowrap; background: var(--branco); color: inherit; text-decoration: none; }
+.leitura__link:hover { border-color: var(--azul-700); }
+.leitura__link > .ic { color: var(--azul-700); }
+.leitura__url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--p-medio); color: var(--texto-3); }
+.leitura__inteira { align-self: flex-start; }
+.engajar { padding: 0; }
+.engajar__cabeca, .engajar__tarefa { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
+.engajar__cabeca { flex-wrap: wrap; justify-content: space-between; }
+.engajar__tarefa:nth-last-child(2) { padding-bottom: var(--e-3); border: 0; } /* Comentar: o campo vem logo embaixo */
+.engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 @media (--bp-medio) {
-  .linha-post { grid-template-columns: var(--av) minmax(0, 1fr) auto; }
-  .linha-post__acoes { grid-column: 3; grid-row: 1; align-self: start; }
+  .modelo--paineis { grid-template-columns: var(--largura-lateral) minmax(0, 1fr); }
+  .modelo--sem-leitura { grid-template-columns: minmax(0, 1fr); }
+  .modelo--paineis:not(.modelo--sem-leitura) .fila { position: sticky; top: var(--topo); height: calc(100dvh - var(--topo)); }
+  .fila__lista { flex: 1; min-height: 0; overflow-y: auto; }
+  .modelo--paineis + .rodape { margin-top: 0; }
 }
-@media (--bp-celular) {
-  .modelo--feed .lista-feed { margin-inline: calc(var(--e-4) * -1); border-radius: 0; border-inline: 0; box-shadow: none; }
-  .lista-feed__dia { padding-inline: var(--e-4); }
-  .linha-post { margin-inline: var(--e-4); grid-template-columns: var(--av-p) minmax(0, 1fr); column-gap: var(--e-3); }
-  .linha-post .avatar { --tam: var(--av-p); font-size: var(--t-sigla); }
+@media (--bp-medio) and (--bp-ate-desktop) { .fila__lista { padding-bottom: calc(var(--barra-baixo) + var(--e-8)); scroll-padding-bottom: calc(var(--barra-baixo) + var(--e-8)); } } /* a barra de baixo flutua por cima */
+@media (--bp-desktop) {
+  .modelo--paineis:not(.modelo--sem-leitura) { grid-template-columns: var(--largura-fila) minmax(0, 1fr); }
+  .leitura__post { padding: var(--e-8) var(--e-10) var(--e-16); }
 }
-/* prévia do post dentro do formulário (Cadastro, passo 3): a coluna é estreita, então as ações ficam embaixo do texto em qualquer tela */
-.form-entrada .linha-post { grid-template-columns: var(--av) minmax(0, 1fr); }
-.form-entrada .linha-post__acoes { grid-column: 2; grid-row: auto; }
-/* Lateral: "Mais comentados hoje" */
-.mais-comentados__lista { display: flex; flex-direction: column; margin-top: var(--e-2); }
-.mais-comentados__item { display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-4) 0; }
-.mais-comentados__item + .mais-comentados__item { border-top: var(--linha) solid var(--borda); }
-.mais-comentados__item:last-child { padding-bottom: 0; }
-.mais-comentados__link { display: block; padding-block: calc((var(--toque) - 1lh) / 2); margin-block: calc((var(--toque) - 1lh) / -2); font-weight: var(--p-semi); line-height: var(--a-subtitulo); color: var(--texto); text-decoration: none; }
-.mais-comentados__link:hover { text-decoration: underline; }
-.mais-comentados .legenda { color: var(--texto-3); }
+@media (--bp-janela-baixa) { .modelo--paineis:not(.modelo--sem-leitura) .fila { position: static; height: auto; } }
 
 /* --- Detalhe do post --- */
 .link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
@@ -263,7 +269,6 @@
 .perfil { display: flex; flex-direction: column; }
 .perfil__capa { height: var(--capa); border-radius: var(--r-card); padding: var(--e-4); display: flex; justify-content: flex-end; align-items: flex-start; }
 .perfil__capa .perfil__assinatura { position: absolute; right: var(--e-6); bottom: var(--e-4); height: var(--assinatura-g); color: var(--assinatura-azul); }
-.lista-feed > .carregando-aviso { padding: var(--e-4) var(--e-4) 0; }
 .perfil__cabeca { display: flex; flex-direction: column; gap: var(--e-4); padding: 0 var(--e-4); margin-top: calc(var(--av-xg) / -2); position: relative; z-index: 1; }
 .perfil__info { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; flex: 1; }
 .perfil__bio-numeros { display: flex; flex-direction: column; gap: var(--e-6); }
@@ -455,6 +460,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-caixa__campo { flex: 1; min-width: 0; min-height: var(--area-texto); border: 0; resize: vertical; background: transparent; font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto); }
 .comentar-caixa__campo::placeholder, .comentar-barra__campo::placeholder { color: var(--texto-dica); }
 .comentar-caixa__campo:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
+/* no painel do feed o contorno fica só no campo, e o rodapé embaixo dele */
+.engajar .comentar-caixa { padding: 0 var(--e-5) var(--e-5); border: 0; border-radius: 0; background: none; box-shadow: none; }
+.engajar .comentar-caixa__miolo { padding: var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-campo); }
+.engajar .comentar-caixa__miolo:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
+.engajar .comentar-caixa--erro .comentar-caixa__miolo { border-color: var(--erro); }
 .comentar-caixa__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
 .comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--branco); border-top: var(--linha) solid var(--borda); }
 .comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }
@@ -569,6 +579,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .ds-modelo__esquema--lista { grid-template-columns: 2fr 1fr; grid-template-rows: auto 1fr; }
 .ds-modelo__esquema--lista .ds-modelo__bloco--cabeca, .ds-modelo__esquema--passos .ds-modelo__bloco--cabeca { grid-column: 1 / -1; }
 .ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
+.ds-modelo__esquema--paineis { grid-template-columns: 1fr 2fr; }
 .ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
 .ds-tabela__linha--3 { align-items: start; }
 @media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }

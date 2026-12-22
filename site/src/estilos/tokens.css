@@ -111,7 +111,7 @@
   --t-marca-menu: 24px; /* marca no menu */
   --t-marca-compacta: 26px; /* marca no topo do Login e do Cadastro, escura sobre o branco */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
-  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em;
+  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em; --ls-paineis: -0.02em;
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
@@ -181,8 +181,6 @@
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
-  --largura-esqueleto-acoes: 156px; /* feed carregando: bloco das ações (curtir, comentar, abrir) */
-  --largura-acao-quieta: 76px; /* linha do feed: curtir e comentar com largura fixa (ícone + até 3 dígitos ou "10 s"), para alinhar as colunas */
   --largura-modal: 480px;
   --largura-aviso: 420px;
   --largura-card-premio: 264px; /* coluna mínima do card de prêmio */
@@ -190,6 +188,10 @@
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
+  --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
+  --largura-fila: 440px;     /* fila do feed ao lado do post aberto (360 abaixo de 1080) */
+  --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
+  --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 380px;
   --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
@@ -200,7 +202,6 @@
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
-  --linhas-resumo-lista: 1;  /* linha do feed: resumo em uma linha, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */

@@ -1,67 +1,72 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Pontos, Vazio } from './ui.jsx';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio } from './ui.jsx';
 import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 
-// Linha do post na lista do feed (Layout 1 · Lista densa): avatar, "Autor  Rede · há 2 h", título (até 2 linhas),
-// resumo de uma linha e as ações quietas à direita (no celular, embaixo do título). Sem selo de pontos.
-// previa = mesma linha, sem nada clicável (prévia do Postar link e do Cadastro).
-export function LinhaPost({ post, autor: autorDado, hora, espera, previa = false }) {
-  const { curtidos, pendentes, totais, curtir } = useEstado();
-  const navegar = useNavigate();
-  const autor = autorDado || pessoa(post.autor);
-  const rede = nomeDaRede(post.plataforma);
-  const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
-  const idTitulo = `post-${post.id}`;
-  const Titulo = previa ? 'h2' : 'h3'; // na prévia (Postar e Cadastro) não há o título do dia antes
+// O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
+export const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
+function useEngajou(post) {
+  const { curtidos, comentados } = useEstado();
+  const curtiu = curtidos.has(post.id);
+  const comentou = comentados.has(post.id);
+  return { meu: ehMeu(post), curtiu, comentou, feito: curtiu && comentou };
+}
+
+// Bolinha de estado: vazia (nada feito), meia (falta uma das duas ações) ou cheia com o check (feito). O texto ao lado diz o mesmo.
+function Bolinha({ meia, feita }) {
   return (
-    <article className="linha-post" aria-labelledby={idTitulo}>
-      <Avatar pessoa={autor} />
+    <span className={`bolinha ${feita ? 'bolinha--feita' : meia ? 'bolinha--meia' : ''}`.trim()} aria-hidden="true">
+      {feita && <Icone nome="check" />}
+    </span>
+  );
+}
+
+// Linha do post na fila do feed: bolinha de estado, "Autor · Rede · há 2 h", título e o que falta fazer com os pontos que rende.
+// aberto = é o post que está no painel de leitura. previa = a mesma linha como as outras pessoas vão ver, com o resumo e sem
+// nada clicável (Postar link e Cadastro).
+export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa = false, titulo: Titulo = 'h2' }) {
+  const engajou = useEngajou(post);
+  const { meu, curtiu, comentou, feito } = previa ? {} : engajou;
+  const autor = autorDado || pessoa(post.autor);
+  const idTitulo = `post-${post.id}`;
+  const { curtir, comentar } = REGRAS.pontos;
+  const falta = meu
+    ? 'Seu post'
+    : feito
+      ? 'Curtiu e comentou'
+      : curtiu
+        ? `Falta comentar · +${comPts(comentar)}`
+        : comentou
+          ? `Falta curtir · +${comPts(curtir)}`
+          : `Curtir e comentar · +${comPts(curtir + comentar)}`;
+  return (
+    <article className={`linha-post ${aberto ? 'linha-post--aberto' : ''} ${feito ? 'linha-post--feito' : ''}`.trim()} aria-labelledby={idTitulo}>
+      {meu ? <Icone nome="perfil" classe="linha-post__meu" /> : <Bolinha meia={curtiu || comentou} feita={feito} />}
       <div className="linha-post__corpo">
         <p className="linha-post__meta">
           <span className="linha-post__autor nome-pessoa" title={autor.nome}>
             {autor.nome}
-          </span>
+          </span>{' '}
           <span className="linha-post__onde">
-            {rede} · {hora || post.quando}
+            {nomeDaRede(post.plataforma)} · {hora || post.quando}
           </span>
         </p>
         <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
           {previa ? (
             post.titulo
           ) : (
-            <Link className="card-post__link" to={`/feed/p/${post.id}`}>
+            <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
               {post.titulo}
             </Link>
           )}
         </Titulo>
-        {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
+        {previa && post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
+        <p className="linha-post__falta">{falta}</p>
       </div>
-      {previa ? (
-        <div className="linha-post__acoes" aria-hidden="true">
-          <span className="acao-pts acao-pts--quieta">
-            <Icone nome="coracao" /> <span>0</span>
-          </span>
-          <span className="acao-pts acao-pts--quieta">
-            <Icone nome="comentario" /> <span>0</span>
-          </span>
-          <span className="btn btn--icone">
-            <Icone nome="externo" />
-          </span>
-        </div>
-      ) : (
-        <div className="linha-post__acoes">
-          <AcaoCurtir quieta total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} espera={espera} />
-          <AcaoComentar quieta total={t.comentarios} onClick={() => navegar(`/feed/p/${post.id}`, { state: { comentar: true } })} />
-          <a className="btn btn--icone" href={`https://${post.url}`} target="_blank" rel="noreferrer" aria-label={`Abrir o post no ${rede} (abre em nova aba)`} title={`Abrir no ${rede}`}>
-            <Icone nome="externo" />
-          </a>
-        </div>
-      )}
     </article>
   );
 }
@@ -92,11 +97,13 @@ export function LinkOriginal({ post }) {
   );
 }
 
-// Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé) ou 'barra' (gaveta: barra fixa no pé).
+// Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé), 'painel' (a mesma
+// caixa dentro do card Engajar, no painel do feed) ou 'barra' (gaveta: barra fixa no pé).
 // É o ÚNICO botão primário do detalhe.
 // Envio com rede: "Enviando" (campo só de leitura), aviso de conexão lenta e, se falhar, o texto fica no campo e o botão vira "Tentar de novo".
-function FormComentario({ post, modo, focar, campo, onEnviado }) {
-  const { comentar } = useEstado();
+function FormComentario({ post, modo, campo, onEnviado }) {
+  const { comentar, limites } = useEstado();
+  const painel = modo === 'painel';
   const envio = useEnvio();
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
@@ -141,7 +148,6 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
       setAvisado('');
     },
     maxLength: REGRAS.texto.comentarioMax,
-    autoFocus: focar,
     readOnly: envio.enviando,
     'aria-invalid': erro ? true : undefined,
     'aria-describedby': problema || envio.demorou || avisoCurto ? idErro : undefined,
@@ -213,16 +219,16 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   return (
     <form className={`comentar-caixa ${problema ? 'comentar-caixa--erro' : ''}`.trim()} onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
       <div className="comentar-caixa__miolo">
-        <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />
+        {!painel && <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />}
         <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
           Comentar no post de {primeiro}
         </label>
-        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={`Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
+        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={painel ? 'O que você achou? Uma dúvida, uma experiência parecida…' : `Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
       </div>
       {mensagem}
       <div className="comentar-caixa__pe">
         <span className="rotulo rotulo--neutro">
-          +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
+          {painel && limites.engajadorMax > 0 ? `${formatar(limites.engajador)} de ${comPts(limites.engajadorMax)} de hoje` : `+${REGRAS.pontos.comentar} pts com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres`}
         </span>
         <button className="btn btn--primario" {...botao}>
           {envio.enviando ? <span className="giro" aria-hidden="true" /> : <Icone nome={iconeBotao} />}
@@ -233,11 +239,77 @@ function FormComentario({ post, modo, focar, campo, onEnviado }) {
   );
 }
 
-// modo 'pagina' (formulário em caixa acima da lista) ou 'gaveta' (lista e barra fixa no pé da gaveta).
+// Card "Engajar neste post" do painel do feed: as duas ações como tarefas, cada uma com a bolinha e o que rende.
+// children = o formulário de comentário.
+function Engajar({ post, children }) {
+  const { pendentes, totais, curtir } = useEstado();
+  const { meu, curtiu, comentou } = useEngajou(post);
+  const t = totaisVisiveis(totais[post.id], post);
+  const id = useId();
+  const tarefas = [
+    {
+      nome: 'Curtir',
+      feita: curtiu,
+      pronto: 'Você já curtiu este post.',
+      pts: REGRAS.pontos.curtir,
+      texto: `Vale ${comPts(REGRAS.pontos.curtir)}.`,
+      acao: (
+        <Botao
+          tipo="secundario"
+          icone="coracao"
+          classe="engajar__curtir"
+          carregando={pendentes.has(post.id)}
+          aria-pressed={curtiu}
+          aria-label={`${curtiu ? 'Descurtir' : 'Curtir'}, ${plural(t.curtidas, 'curtida', 'curtidas')}`}
+          onClick={() => curtir(post.id)}
+        >
+          {curtiu ? 'Descurtir' : 'Curtir'}
+        </Botao>
+      ),
+    },
+    {
+      nome: 'Comentar',
+      feita: comentou,
+      pronto: 'Você já comentou neste post.',
+      pts: REGRAS.pontos.comentar,
+      texto: `Um comentário que acrescente algo, com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres. Vale ${comPts(REGRAS.pontos.comentar)}.`,
+    },
+  ];
+  return (
+    <section className="card engajar" aria-labelledby={id}>
+      <div className="engajar__cabeca">
+        <h3 className="subtitulo" id={id}>
+          Engajar neste post
+        </h3>
+        <span className="legenda">
+          {plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}
+        </span>
+      </div>
+      {tarefas.map((x) => (
+        <div key={x.nome} className="engajar__tarefa">
+          <Bolinha feita={x.feita} />
+          <div className="cresce">
+            <p className="pessoa__nome">
+              {x.nome}
+              {x.feita && <span className="sr-only"> (feito)</span>}
+            </p>
+            <p className="legenda">{meu ? 'No seu próprio post não rende pontos.' : x.feita ? x.pronto : x.texto}</p>
+          </div>
+          {!meu && !x.feita && <span className="pts">+{x.pts}</span>}
+          {x.acao}
+        </div>
+      ))}
+      {children}
+    </section>
+  );
+}
+
+// modo 'pagina' (formulário em caixa acima da lista), 'painel' (formulário no card Engajar, acima da lista) ou 'gaveta' (lista e
+// barra fixa no pé da gaveta).
 // Cada comentário mostra o selo de pontos só quando se sabe que ele pontuou (o seu, recém-publicado): o backend não diz
 // quais comentários antigos renderam ponto.
 const daLista = (id) => (COMENTARIOS[id] || []).map((c) => ({ ...c, p: c.autor === 'eu' ? { ...EU, eu: true } : pessoa(c.autor) }));
-export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
+export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   const { totais } = useEstado();
   const campo = useRef(null);
   const [lista, setLista] = useState(() => (vazio ? [] : daLista(post.id)));
@@ -260,8 +332,8 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
     if (!el) return;
     el.focus();
   };
-  const form = <FormComentario post={post} modo={modo === 'gaveta' ? 'barra' : 'caixa'} focar={focar} campo={campo} onEnviado={enviado} />;
-  return (
+  const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={enviado} />;
+  const conversa = (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
         <h2 className="subtitulo" id={`coment-${post.id}`}>
@@ -302,6 +374,13 @@ export function Comentarios({ post, focar, modo = 'pagina', vazio = false }) {
       )}
       {modo === 'gaveta' && form}
     </section>
+  );
+  if (modo !== 'painel') return conversa;
+  return (
+    <>
+      <Engajar post={post}>{form}</Engajar>
+      {conversa}
+    </>
   );
 }
 
@@ -507,7 +586,7 @@ export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazi
   if (!rede) {
     return <Vazio icone="olho" titulo="O card aparece aqui" texto={textoVazio} />;
   }
-  // A prévia é a própria linha do feed (Layout 1 · Lista densa), sem nada clicável.
+  // A prévia é a própria linha da fila do feed, sem nada clicável.
   const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '' };
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
