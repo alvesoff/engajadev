@@ -230,6 +230,50 @@ describe('várias conexões ao mesmo tempo (só num Postgres de verdade)', soRea
     }
   });
 
+  /** Espera até `n` consultas deste banco estarem paradas numa trava. */
+  async function esperarNaFila(db, n) {
+    for (let i = 0; i < 200; i += 1) {
+      const { parados } = await db.get("SELECT COUNT(*) AS parados FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'");
+      if (parados >= n) return;
+      await new Promise((ok) => setTimeout(ok, 25));
+    }
+    assert.fail(`esperava ${n} consultas paradas na trava`);
+  }
+
+  for (const [acao, rota, corpo, tabela] of [
+    ['curtida', 'curtida', {}, 'curtidas'],
+    ['comentário', 'comentarios', { texto: 'Comentário caprichado sobre o post, com detalhes.' }, 'comentarios'],
+  ]) {
+    test(`${acao} que chega junto com a moderação: post removido não dá pontos a ninguém`, async () => {
+      const amb = await criarAmbiente({ admins: ['chefe@exemplo.com'] });
+      try {
+        const chefe = await amb.pessoa('chefe');
+        const ana = await amb.pessoa('ana');
+        const bia = await amb.pessoa('bia');
+        const post = await amb.postar(ana);
+        let remocao;
+        let engajamento;
+        // Com a autora travada, a remoção entra na fila primeiro. A ação lê o post ainda no ar e fica logo atrás dela.
+        await amb.db.transacao(async (tx) => {
+          await travarPessoas(tx, ana.id);
+          remocao = chefe.del(`/api/posts/${post}`);
+          await esperarNaFila(amb.db, 1);
+          engajamento = bia.post(`/api/posts/${post}/${rota}`, corpo);
+          await esperarNaFila(amb.db, 2);
+        });
+        assert.equal((await remocao).status, 200);
+        const r = await engajamento;
+        assert.equal(r.status, 404, r.texto);
+        assert.match(r.texto, /Este post foi removido/);
+        assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
+        assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
+        assert.equal((await amb.db.get(`SELECT COUNT(*) AS n FROM ${tabela} WHERE post_id = ?`, [post])).n, 0);
+      } finally {
+        await amb.fechar();
+      }
+    });
+  }
+
   test('dois "Esqueci a senha" ao mesmo tempo: só um link fica valendo', async () => {
     const amb = await criarAmbiente();
     try {

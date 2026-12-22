@@ -1,14 +1,14 @@
 // Termos de uso e Política de privacidade: telas públicas (abrem sem conta), ligadas pelo Cadastro e pelos rodapés.
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
 // A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
-// Os pontos ainda em aberto aparecem como "(a definir)" e estão listados no PR.
+// Os pontos ainda em aberto (idade mínima, contato, responsável pelos dados e prazo de exclusão) e a data ficam em
+// ../textos-legais.js: edite lá, não aqui.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-
-const ATUALIZADO = '18 de dezembro de 2026';
+import { ATUALIZADO, CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
 
 // Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
 // sempre na tela; se a conexão falhar, o aviso de erro traz "Tentar de novo".
@@ -76,7 +76,7 @@ const TERMOS = [
   ]],
   ['Sua conta', [
     'Cada pessoa tem uma conta só. Você é responsável pela sua senha e por tudo o que for feito pela sua conta.',
-    'Idade mínima para criar conta: (a definir).',
+    `Idade mínima para criar conta: ${IDADE_MINIMA}.`,
   ]],
   ['O que pode ser postado', [
     'Links para conteúdo de tecnologia, de preferência seu. Cada link entra uma vez só no EngajaDev, mesmo escrito de outro jeito.',
@@ -90,7 +90,7 @@ const TERMOS = [
     'Quando estes termos mudarem, a data no fim da página muda e, se a mudança for importante, avisamos pelo site.',
   ]],
   ['Contato', [
-    'Dúvidas sobre estes termos: (canal de contato a definir).',
+    `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`,
   ]],
 ];
 
@@ -109,10 +109,10 @@ const PRIVACIDADE = [
   ]],
   ['Seus direitos', [
     'Pela LGPD, você pode pedir para ver, corrigir, levar ou apagar os seus dados, e saber com quem eles são compartilhados.',
-    'Como pedir: (canal de contato a definir). Responsável pelos dados e encarregado (DPO): (a definir).',
+    `Como pedir: ${CANAL_DE_CONTATO}. Responsável pelos dados e encarregado (DPO): ${RESPONSAVEL_PELOS_DADOS}.`,
   ]],
   ['Por quanto tempo', [
-    'Os dados ficam guardados enquanto a sua conta existir. Prazo de exclusão depois que a conta é apagada: (a definir).',
+    `Os dados ficam guardados enquanto a sua conta existir. Prazo de exclusão depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`,
   ]],
 ];
 
