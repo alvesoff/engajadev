@@ -1,8 +1,8 @@
 // Sobe o ambiente dos testes no navegador: o backend de verdade (com um banco PGlite descartável, numa pasta temporária,
 // já com os dados de exemplo) e o site em modo api (VITE_FONTE=api), cada um numa porta livre. Nada de dados de exemplo
-// do site e nenhum mock: o navegador fala com a API real.
+// do site e nenhum mock: o navegador fala com a API real. Cada arquivo de teste sobe o seu, então eles rodam em paralelo.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -34,13 +34,14 @@ const REGRAS = {
   texto: { tituloMax: 120, descricaoMax: 500, comentarioMax: 1000 },
 };
 
-async function portaLivre() {
+/** Reserva uma porta livre: fica ocupada até liberar(), para outro ambiente que sobe ao mesmo tempo não pegar a mesma. */
+async function reservarPorta() {
   return new Promise((resolve, reject) => {
     const s = createServer();
     s.once('error', reject);
     s.listen(0, '127.0.0.1', () => {
       const { port } = s.address();
-      s.close(() => resolve(port));
+      resolve({ porta: port, liberar: () => new Promise((r) => s.close(r)) });
     });
   });
 }
@@ -90,7 +91,27 @@ export async function subir() {
   const pasta = mkdtempSync(path.join(tmpdir(), 'engajadev-e2e-'));
   const arquivoRegras = path.join(pasta, 'regras.json');
   writeFileSync(arquivoRegras, JSON.stringify(REGRAS));
-  const [portaApi, portaSite] = [await portaLivre(), await portaLivre()];
+  // Cache do Vite só deste ambiente: dois Vites preparando as dependências na mesma pasta atrapalham um ao outro.
+  mkdirSync(path.join(SITE, 'node_modules/.vite-e2e'), { recursive: true });
+  const cacheVite = mkdtempSync(path.join(SITE, 'node_modules/.vite-e2e/'));
+  const filhos = [];
+  const apagarPastas = () => {
+    for (const p of [pasta, cacheVite]) rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+  // Arquivo que passa do limite de tempo recebe SIGTERM do node --test: sem isto, a API, o site e o banco continuariam
+  // rodando e deixariam os arquivos seguintes mais lentos.
+  const interromper = () => {
+    for (const f of filhos) f.kill('SIGKILL');
+    try {
+      apagarPastas();
+    } finally {
+      process.exit(143);
+    }
+  };
+  process.once('SIGTERM', interromper);
+
+  const [reservaApi, reservaSite] = [await reservarPorta(), await reservarPorta()];
+  const [portaApi, portaSite] = [reservaApi.porta, reservaSite.porta];
   const envApi = {
     PORT: String(portaApi),
     PGLITE_DIR: path.join(pasta, 'banco'),
@@ -111,6 +132,7 @@ export async function subir() {
   const ambiente = { ...envApi, DATABASE_URL: '' };
 
   const semeadura = rodar(process.execPath, ['src/semear.js'], { cwd: BACKEND, env: ambiente, nome: 'semear' });
+  filhos.push(semeadura);
   const codigo = await new Promise((r) => semeadura.once('exit', r));
   if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
 
@@ -118,23 +140,36 @@ export async function subir() {
   let api;
   const subirApi = async () => {
     api = rodar(process.execPath, ['src/index.js'], { cwd: BACKEND, env: ambiente, nome: 'backend', registro: registroApi });
+    filhos.push(api);
     await esperar(`http://127.0.0.1:${portaApi}/api/saude`, api);
   };
+  await reservaApi.liberar();
   await subirApi();
 
+  await reservaSite.liberar();
   const vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], {
     cwd: SITE,
-    env: { VITE_FONTE: 'api', SITE_PORT: String(portaSite), ENGAJADEV_API: `http://127.0.0.1:${portaApi}` },
+    env: { VITE_FONTE: 'api', VITE_CACHE_DIR: cacheVite, SITE_PORT: String(portaSite), ENGAJADEV_API: `http://127.0.0.1:${portaApi}` },
     nome: 'site',
   });
+  filhos.push(vite);
+  let navegador;
   try {
     await esperar(`http://127.0.0.1:${portaSite}/`, vite);
+    navegador = await abrirNavegador();
+    // A primeira página é a mais lenta: o Vite ainda prepara as dependências e os módulos. Abrir uma vez aqui deixa esse
+    // tempo na subida do ambiente, e não no limite de 15 s da primeira ação do primeiro teste.
+    const aquecer = await navegador.newPage();
+    await aquecer.goto(`http://127.0.0.1:${portaSite}/entrar`, { waitUntil: 'networkidle', timeout: 60_000 });
+    await aquecer.close();
   } catch (e) {
+    await navegador?.close().catch(() => {});
     await Promise.all([parar(api), parar(vite)]);
+    process.off('SIGTERM', interromper);
+    apagarPastas();
     throw e;
   }
 
-  const navegador = await abrirNavegador();
   return {
     site: `http://127.0.0.1:${portaSite}`,
     api: `http://127.0.0.1:${portaApi}`,
@@ -155,7 +190,8 @@ export async function subir() {
     async parar() {
       await navegador.close().catch(() => {});
       await Promise.all([parar(api), parar(vite)]);
-      rmSync(pasta, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      process.off('SIGTERM', interromper);
+      apagarPastas();
     },
   };
 }

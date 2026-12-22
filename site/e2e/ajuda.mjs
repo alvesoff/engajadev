@@ -1,5 +1,40 @@
 // Passos que os testes repetem: criar conta, entrar, sair. Tudo pela tela, como uma pessoa faria.
-import { SENHA_EXEMPLO } from './ambiente.mjs';
+import { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { SENHA_EXEMPLO, subir } from './ambiente.mjs';
+
+/** Sobe um ambiente só para o arquivo de teste (antes do primeiro teste) e derruba no fim. Use amb.* só dentro dos testes. */
+export function ambienteDoArquivo() {
+  const amb = {};
+  before(async () => {
+    Object.assign(amb, await subir());
+  });
+  after(async () => {
+    await amb.parar?.();
+  });
+  return amb;
+}
+
+/** Abre uma aba nova num contexto sem cookie; falha o teste se a página lançar erro de JS. */
+export async function abrirAba(amb, t, opcoes) {
+  const contexto = await amb.navegador.newContext({ locale: 'pt-BR', ...opcoes });
+  const page = await contexto.newPage();
+  page.setDefaultTimeout(15_000);
+  const erros = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  t.after(async () => {
+    await contexto.close();
+    assert.deepEqual(erros, [], 'a página lançou erro de JavaScript');
+  });
+  return page;
+}
+
+/** A aba dos testes de fluxo: desktop. */
+export const abaDosFluxos = (amb) => (t) => abrirAba(amb, t, { viewport: { width: 1280, height: 900 } });
+
+export const visivel = (locator) => locator.waitFor({ state: 'visible' });
+export const titulo = (page, texto) => page.locator('.card-post__link', { hasText: texto });
+export const saldo = (page) => page.getByText(/^Saldo \d+/).first();
 
 let contador = 0;
 /** Dados únicos de uma pessoa nova (o banco é compartilhado entre os testes do arquivo). */
@@ -37,4 +72,14 @@ export async function entrar(page, site, email, senha = SENHA_EXEMPLO) {
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL('**/feed');
+}
+
+/** Espera o backend "mandar" o e-mail (transporte de log) e devolve o link dele. */
+export async function linkDoEmail(amb, para, caminho) {
+  for (let i = 0; i < 50; i++) {
+    const link = amb.linkDoEmail(para, caminho);
+    if (link) return link;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`o e-mail para ${para} (${caminho}) não chegou ao log do backend`);
 }
