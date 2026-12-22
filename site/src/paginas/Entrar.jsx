@@ -32,6 +32,7 @@ export default function Entrar() {
 
   const enviar = (e) => {
     e.preventDefault();
+    if (enviando) return; // clique duplo não entra duas vezes
     const novos = {};
     if (!EMAIL_OK.test(email)) novos.email = 'Digite um e-mail válido, como voce@exemplo.com.';
     if (senha.length < 8) novos.senha = 'A senha tem pelo menos 8 caracteres.';
