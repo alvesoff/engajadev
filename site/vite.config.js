@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
+import { MARCADOR, enderecoPublico } from './endereco-do-site.js';
 import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
@@ -42,11 +43,9 @@ function pedirTelaAtual() {
   };
 }
 
-// Endereço público do site (og:image, canonical, sitemap.xml e robots.txt). Vem da variável de build VITE_SITE_URL; sem ela,
-// vale o endereço padrão abaixo, que é o que está escrito nos arquivos (index.html, public/robots.txt, public/sitemap.xml).
-const ENDERECO_PADRAO = 'https://engajadev.vercel.app';
-const SITE_URL = (process.env.VITE_SITE_URL || ENDERECO_PADRAO).trim().replace(/\/+$/, '');
-const comEndereco = (texto) => texto.split(ENDERECO_PADRAO).join(SITE_URL);
+// Endereço público do site (endereco-do-site.js): entra no lugar do marcador no index.html, no robots.txt e no sitemap.xml.
+const SITE_URL = enderecoPublico(process.env, porta);
+const comEndereco = (texto) => texto.split(MARCADOR).join(SITE_URL);
 const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' };
 
 function enderecoDoSite() {
@@ -54,7 +53,8 @@ function enderecoDoSite() {
   return {
     name: 'endereco-do-site',
     configResolved: (config) => (saida = config.build.outDir),
-    transformIndexHtml: { order: 'post', handler: comEndereco },
+    // Antes de o Vite ler o HTML: com o marcador, ele trataria a imagem de compartilhamento como arquivo do projeto.
+    transformIndexHtml: { order: 'pre', handler: comEndereco },
     // Desenvolvimento e preview: robots.txt e sitemap.xml saem com o endereço configurado.
     configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir)),
     configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir)),
@@ -81,7 +81,7 @@ function servirComEndereco(pasta) {
 
 export default defineConfig({
   plugins: [react(), pedirTelaAtual(), enderecoDoSite()],
-  define: { __SITE_URL__: JSON.stringify(SITE_URL) },
+  define: { [MARCADOR]: JSON.stringify(SITE_URL) },
   server: { port: porta, strictPort: true, proxy },
   preview: { port: porta, strictPort: true, proxy },
   test: {

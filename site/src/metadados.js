@@ -38,7 +38,7 @@ function meta(doc, seletor, atributo, nome) {
   return el;
 }
 
-// Endereço público do site, definido no build (VITE_SITE_URL, ver docs/deploy.md): canonical e og:url não dependem do
+// Endereço público do site, definido no build (endereco-do-site.js): canonical e og:url não dependem do
 // endereço em que a página foi aberta (preview da Vercel, por exemplo).
 export function aplicarMetadados(titulo, pathname, doc = document, origem = __SITE_URL__) {
   const completo = `${titulo} · ${SITE}`;

@@ -51,7 +51,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
 | `ADMIN_EMAILS` | e-mails de quem administra, depois de criarem a conta | você, no painel da Render |
-| `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
+| `SITE_URL` | endereço principal do site, com `https://` (ex.: `https://seu-dominio.com.br`) | você, no painel da Render |
 | `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
 | `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
 | `CONTATO_EMAIL` | e-mail de quem administra, citado no aviso de e-mail trocado | opcional, no painel da Render |
@@ -72,9 +72,17 @@ No primeiro deploy a API pode subir antes de o Postgres aceitar conexão: ela te
 | --- | --- | --- |
 | `ENGAJADEV_API_URL` | `https://engajadev-api.onrender.com` (o endereço que a Render der) | Para onde `/api/*` é repassado |
 | `ENGAJADEV_PROXY_SEGREDO` | o mesmo valor de `PROXY_SEGREDO` da Render (segredo) | Prova para a API que o pedido veio do site |
-| `VITE_SITE_URL` (opcional) | o endereço público do site, sem barra no fim (ex.: `https://meusite.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale `https://engajadev.vercel.app` |
+| `VITE_SITE_URL` (recomendada; obrigatória com domínio próprio) | o endereço principal do site, com `https://` e sem caminho (ex.: `https://seu-dominio.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale o domínio de produção que a Vercel informa ao build (`VERCEL_PROJECT_PRODUCTION_URL`). Com valor inválido, ou sem nenhum dos dois, o build na Vercel para com o motivo no log e o site publicado continua o anterior |
 
-Ao trocar para um domínio próprio, preencha `VITE_SITE_URL` com ele (e `SITE_URL` na Render) e refaça o deploy.
+### Trocar de domínio
+
+Nenhum domínio fica escrito no código: a troca é só nas variáveis, sem commit.
+
+1. Adicione o domínio na Vercel ([passo 3 do lançamento](lancamento.md#3-domínio-próprio)).
+2. Na Vercel, preencha `VITE_SITE_URL` com o endereço principal e faça um **Redeploy**: mudam o `canonical`, o `og:url`, a imagem de compartilhamento, o `sitemap.xml` e o `robots.txt`.
+3. Na Render, preencha `SITE_URL` com o mesmo endereço e faça o deploy: mudam os links dos e-mails.
+
+`ENGAJADEV_API_URL` não muda: o repasse de `/api` ([`site/middleware.js`](../site/middleware.js)) funciona em qualquer domínio do site. O valor de `VITE_SITE_URL` é explícito porque, com o domínio e o `www` cadastrados, a Vercel pode informar o que só redireciona.
 
 ### Quem pode aparecer nos buscadores
 

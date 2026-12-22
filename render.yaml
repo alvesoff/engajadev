@@ -46,7 +46,7 @@ services:
         generateValue: true
       - key: ADMIN_EMAILS
         sync: false
-      # Endereço do site na Vercel, para os links dos e-mails (ex.: https://engajadev.vercel.app)
+      # Endereço principal do site, para os links dos e-mails (ex.: https://seu-dominio.com.br). Trocou de domínio, troque no painel
       - key: SITE_URL
         sync: false
       # E-mail pelo Resend: a chave é segredo, fica só no painel da Render

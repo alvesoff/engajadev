@@ -8,7 +8,8 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { PAGINAS_PUBLICAS, indexavel } from '../metadados.js';
+import { PAGINAS_PUBLICAS, aplicarMetadados, indexavel } from '../metadados.js';
+import { MARCADOR, enderecoPublico } from '../../endereco-do-site.js';
 
 const raiz = path.resolve(__dirname, '../..');
 const ler = (...p) => fs.readFileSync(path.join(raiz, ...p), 'utf8');
@@ -46,8 +47,8 @@ describe('index.html', () => {
 
   it('a imagem do Open Graph é um arquivo do site, com endereço completo', () => {
     const url = html.match(/property="og:image" content="([^"]+)"/)[1];
-    expect(url).toMatch(/^https:\/\//);
-    expect(existe('public', new URL(url).pathname.slice(1))).toBe(true);
+    expect(url.startsWith(`${MARCADOR}/`)).toBe(true);
+    expect(existe('public', url.slice(MARCADOR.length + 1))).toBe(true);
   });
 
   it('não ganha script embutido novo (o site não afrouxa a política de conteúdo)', () => {
@@ -71,11 +72,11 @@ describe('manifest, robots, sitemap e favicon.ico', () => {
     const r = ler('public', 'robots.txt');
     expect(r).toMatch(/User-agent: \*/);
     expect(r).toMatch(/Disallow: \/api\//);
-    expect(r).toMatch(/Sitemap: https:\/\/\S+\/sitemap\.xml/);
+    expect(r).toContain(`Sitemap: ${MARCADOR}/sitemap.xml`);
   });
 
   it('o sitemap lista só o início, os Termos e a Privacidade', () => {
-    const urls = [...ler('public', 'sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+    const urls = [...ler('public', 'sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(MARCADOR, ''));
     expect(urls).toEqual(['/', '/termos', '/privacidade']);
     for (const u of urls) expect(u === '/' || PAGINAS_PUBLICAS.includes(u), u).toBe(true);
   });
@@ -118,20 +119,64 @@ describe('metadados por rota', () => {
   });
 });
 
-describe('endereço público do site vem do build', () => {
-  const rodar = (extra) => {
+describe('o domínio do site vem só de variável de ambiente', () => {
+  // Sem nada herdado de quem roda o teste (na Vercel essas variáveis existem).
+  const LIMPO = { VITE_SITE_URL: '', VERCEL: '', VERCEL_PROJECT_PRODUCTION_URL: '' };
+  const construir = (extra) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engajadev-site-'));
-    execFileSync(process.execPath, [path.resolve(__dirname, '../../node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], { cwd: path.resolve(__dirname, '../..'), env: { ...process.env, ...extra }, stdio: 'pipe' });
-    return (arq) => fs.readFileSync(path.join(dir, arq), 'utf8');
+    try {
+      execFileSync(process.execPath, [path.join(raiz, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], { cwd: raiz, env: { ...process.env, ...LIMPO, ...extra }, stdio: 'pipe' });
+      const js = fs.readdirSync(path.join(dir, 'assets')).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, 'assets', f), 'utf8')).join('\n');
+      return { js, ...Object.fromEntries(['index.html', 'robots.txt', 'sitemap.xml'].map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])) };
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   };
-  it('VITE_SITE_URL troca og:image, sitemap e robots; sem ela fica o endereço padrão', { timeout: 120000 }, () => {
-    const lido = rodar({ VITE_SITE_URL: 'https://exemplo.com.br/' });
-    expect(lido('index.html')).toContain('content="https://exemplo.com.br/icone-512.png"');
-    expect(lido('index.html')).not.toContain('engajadev.vercel.app');
-    expect(lido('robots.txt')).toContain('Sitemap: https://exemplo.com.br/sitemap.xml');
-    expect(lido('sitemap.xml')).toContain('<loc>https://exemplo.com.br/termos</loc>');
-    const padrao = rodar({ VITE_SITE_URL: '' });
-    expect(padrao('index.html')).toContain('https://engajadev.vercel.app/icone-512.png');
-    expect(padrao('sitemap.xml')).toContain('<loc>https://engajadev.vercel.app/</loc>');
+
+  it('VITE_SITE_URL vale antes do domínio da Vercel, com ou sem barra no fim', () => {
+    const env = { VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'projeto.exemplo' };
+    expect(enderecoPublico({ ...env, VITE_SITE_URL: ' https://exemplo.com.br/ ' }, 5410)).toBe('https://exemplo.com.br');
+    expect(enderecoPublico(env, 5410)).toBe('https://projeto.exemplo');
+    expect(enderecoPublico({}, 5410)).toBe('http://localhost:5410');
+  });
+
+  it('valor errado, ou nenhum endereço na Vercel, para o build com o motivo', () => {
+    for (const ruim of ['exemplo.com.br', 'https://exemplo.com.br/blog', 'https://exemplo.com.br?a=1']) {
+      expect(() => enderecoPublico({ VITE_SITE_URL: ruim }, 5410), ruim).toThrow(/VITE_SITE_URL/);
+    }
+    expect(() => enderecoPublico({ VERCEL: '1', VITE_SITE_URL: 'http://exemplo.com.br' }, 5410)).toThrow(/https/);
+    expect(() => enderecoPublico({ VERCEL: '1' }, 5410)).toThrow(/VITE_SITE_URL não foi definida/);
+  });
+
+  it('o build leva o domínio para a imagem de compartilhamento, o sitemap, o robots e o canonical', { timeout: 120000 }, () => {
+    for (const [extra, endereco] of [
+      [{ VITE_SITE_URL: 'https://exemplo.com.br/' }, 'https://exemplo.com.br'],
+      [{ VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'projeto.exemplo' }, 'https://projeto.exemplo'],
+    ]) {
+      const saida = construir(extra);
+      expect(saida['index.html']).toContain(`property="og:image" content="${endereco}/icone-512.png"`);
+      expect(saida['robots.txt']).toContain(`Sitemap: ${endereco}/sitemap.xml`);
+      expect([...saida['sitemap.xml'].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([`${endereco}/`, `${endereco}/termos`, `${endereco}/privacidade`]);
+      expect(saida.js).toContain(endereco); // o canonical e o og:url são montados pelo app
+      expect(Object.values(saida).join('\n')).not.toContain(MARCADOR);
+    }
+  });
+
+  it('canonical e og:url usam o endereço configurado, não o da aba', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    aplicarMetadados('Termos de uso', '/termos', doc, 'https://exemplo.com.br');
+    expect(doc.head.querySelector('link[rel="canonical"]').getAttribute('href')).toBe('https://exemplo.com.br/termos');
+    expect(doc.head.querySelector('meta[property="og:url"]').getAttribute('content')).toBe('https://exemplo.com.br/termos');
+  });
+
+  it('nenhum arquivo do site, da API ou do Blueprint traz o domínio publicado escrito', () => {
+    const repo = path.resolve(raiz, '..');
+    const arquivos = execFileSync('git', ['ls-files', 'site', 'backend', 'render.yaml'], { cwd: repo, encoding: 'utf8' })
+      .split('\n')
+      .filter((f) => /\.(jsx?|mjs|json|html|txt|xml|ya?ml|webmanifest|css|example)$/.test(f) && !/package-lock|\/testes?\/|\/test\//.test(f));
+    expect(arquivos).toContain('site/index.html');
+    expect(arquivos).toContain('backend/src/emails.js');
+    const comDominio = arquivos.filter((f) => fs.existsSync(path.join(repo, f)) && /[\w-]+\.(vercel\.app|onrender\.com)|https?:\/\/(www\.)?engajadev\.(com|dev|app|tech|io)/.test(fs.readFileSync(path.join(repo, f), 'utf8')));
+    expect(comDominio).toEqual([]);
   });
 });

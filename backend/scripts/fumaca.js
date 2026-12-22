@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Teste de fumaça de produção: roda o fluxo real contra uma URL já no ar (Vercel ou Render).
 //
-//   node scripts/fumaca.js https://engajadev.vercel.app
-//   npm run fumaca -- https://engajadev.vercel.app
+//   node scripts/fumaca.js https://seu-dominio.com.br
+//   npm run fumaca -- https://seu-dominio.com.br
 //
 // Passos: saúde (com versão), cadastro de uma conta de teste, entrar, feed, postar um link, placar,
 // carteira, remover o post e sair. Sai com código 0 se tudo passou e 1 se algo falhou.
@@ -22,7 +22,7 @@ const CABECALHO_PROXY = 'x-engajadev-proxy';
 export async function rodarFumaca({ base, versaoEsperada, segredoProxy, timeoutMs = 90_000, log = console.log } = {}) {
   const raiz = String(base ?? '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\/[^/\s]+$/.test(raiz)) {
-    throw new Error('Informe a URL base, por exemplo: node scripts/fumaca.js https://engajadev.vercel.app');
+    throw new Error('Informe a URL base, por exemplo: node scripts/fumaca.js https://seu-dominio.com.br');
   }
 
   // Dados da conta de teste: únicos a cada rodada. O domínio .invalid nunca recebe e-mail.
