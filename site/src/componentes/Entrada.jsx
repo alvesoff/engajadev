@@ -1,31 +1,43 @@
 // Arranjo das telas de entrada (Login e Cadastro): formulário centrado e vitrine azul da marca à direita.
 import { Link } from 'react-router-dom';
-import { MarcaGigante, Avatar, Botao, NumeroSobe, useVisto } from './ui.jsx';
+import { MarcaGigante, Avatar, Botao, NumeroSobe, Selo, useVisto } from './ui.jsx';
 import { EU, formatar, placarDaSemana } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 
+// Pódio de exemplo, só para a tela Entrar numa semana em que ninguém pontuou: pessoas inventadas e pontos que as regras
+// permitem (curtir 1, comentar 3). Fica aqui, e não em dados.js, para nunca chegar ao Placar de dentro do site.
+const PODIO_EXEMPLO = [
+  { p: { nome: 'Lívia Rocha', iniciais: 'LR', cor: 5 }, pts: 10 },
+  { p: { nome: 'Davi Moura', iniciais: 'DM', cor: 2 }, pts: 8 },
+  { p: { nome: 'Iara Reis', iniciais: 'IR', cor: 4 }, pts: 7 },
+];
+
 // Prévia do placar na Login: o pódio da semana (v3), com as 3 primeiras pessoas pelo nome (sem "Você": quem ainda não
 // entrou não tem posição). A lista segue a ordem do placar (1º, 2º, 3º) para o leitor de tela; o CSS põe o 1º no meio.
 // Os degraus sobem e os pontos contam quando o pódio aparece. A 3ª é a Ana Souza com os mesmos pontos do Placar.
-// O bloco aparece sempre, com os 3 lugares e do mesmo tamanho: com menos de 3 pessoas os lugares que sobram ficam
-// livres; sem ninguém, diz que ninguém pontuou; carregando ou com erro, diz isso, e nunca que o placar está vazio.
-export function PlacarMini() {
+// O bloco aparece sempre, com os 3 lugares e do mesmo tamanho: com 1 ou 2 pessoas, o lugar vago diz "pode ser você"; sem
+// ninguém, mostra o pódio de exemplo com o selo "Exemplo" (só com `exemplo`, na tela Entrar) ou diz que ninguém pontuou.
+// Carregando ou com erro, diz isso: nunca o exemplo, nem que o placar está vazio.
+export function PlacarMini({ exemplo = false }) {
   const [ref, visto] = useVisto();
   const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPlacar(), undefined, !API || servidor.placarPronto);
   const carregando = fase === 'carregando';
   const erro = fase === 'erro';
   // modo api sem sessão: só as pessoas do placar real (sem uma linha "Você" vazia)
-  const linhas = carregando || erro || fase === 'vazio'
+  const reais = carregando || erro || fase === 'vazio'
     ? []
     : placarDaSemana(EU.semana)
         .filter((l) => !l.p.eu || EU.usuario)
         .map((l) => (l.p.eu ? { ...l, p: { ...EU, cor: 5 } } : l));
-  const aviso = carregando || erro || !linhas.length;
+  const mostraExemplo = exemplo && !carregando && !erro && !reais.length;
+  const linhas = mostraExemplo ? PODIO_EXEMPLO : reais;
+  const aviso = !linhas.length;
   return (
-    <section ref={ref} className={`placar-mini ${aviso ? 'placar-mini--aviso' : ''} ${visto ? 'visto' : ''}`.trim()} aria-label="Placar da semana" aria-busy={carregando}>
+    <section ref={ref} className={`placar-mini ${aviso ? 'placar-mini--aviso' : ''} ${visto ? 'visto' : ''}`.trim()} aria-label={mostraExemplo ? 'Placar da semana (exemplo)' : 'Placar da semana'} aria-busy={carregando}>
       <h2 className="rotulo">
         Placar da semana <span className="placar-mini__zera">zera toda segunda</span>
+        {mostraExemplo && <> <Selo tipo="vidro">Exemplo</Selo></>}
       </h2>
       <ol className="placar-mini__lista" aria-hidden={carregando || erro || undefined}>
         {[0, 1, 2].map((i) => {
@@ -36,16 +48,14 @@ export function PlacarMini() {
                 {l ? <Avatar pessoa={l.p} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
               </span>
               <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
-              {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está livre */}
+              {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está vago */}
               <span className={`pessoa__nome nome-pessoa ${carregando ? 'esqueleto esqueleto--curta' : ''}`.trim()} title={l?.p.nome}>
-                {l ? l.p.nome : carregando || erro ? '\u00a0' : 'livre'}
+                {l ? l.p.nome : carregando || erro ? '\u00a0' : 'pode ser você'}
               </span>
-              {/* lugar livre ao lado de quem pontuou guarda a linha dos pontos, vazia, para os degraus ficarem na altura certa */}
-              {!aviso && (
-                <span className="placar-mini__pts" title={l && `${formatar(l.pts)} pts`} aria-hidden={!l || undefined}>
-                  {l ? <NumeroSobe valor={l.pts} visto={visto} /> : '\u00a0'}
-                </span>
-              )}
+              {/* sem pontos, a linha deles fica guardada e vazia: nada pula quando o placar chega */}
+              <span className="placar-mini__pts" title={l && `${formatar(l.pts)} pts`} aria-hidden={!l || undefined}>
+                {l ? <NumeroSobe valor={l.pts} visto={visto} /> : '\u00a0'}
+              </span>
               <span className="placar-mini__degrau" aria-hidden="true" />
             </li>
           );
@@ -53,6 +63,7 @@ export function PlacarMini() {
       </ol>
       <div className="placar-mini__aviso" role="status">
         {carregando && 'Carregando o placar…'}
+        {mostraExemplo && <span className="sr-only">Placar de exemplo, com pessoas e pontos inventados. Ainda ninguém pontuou nesta semana.</span>}
         {erro && (
           <>
             Não deu para carregar o placar.

@@ -104,7 +104,7 @@
 .form-entrada__par { display: flex; flex-direction: column; gap: var(--e-6); } /* no celular, um campo embaixo do outro */
 /* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe.
    Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
-.placar-mini { --esqueleto-1: var(--vidro); --esqueleto-2: var(--vidro-forte); }
+.placar-mini { position: relative; --esqueleto: var(--vidro-forte); }
 .placar-mini, .placar-mini .rotulo { color: var(--branco); }
 .placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
@@ -121,7 +121,9 @@
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
 .placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
 .placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
-/* lugar livre: anel tracejado. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
+/* o selo Exemplo fica logo acima do título, fora da linha dele: não empurra o pódio */
+.placar-mini .selo { position: absolute; bottom: calc(100% + var(--e-1)); left: 50%; transform: translateX(-50%); }
+/* lugar vago: anel tracejado. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
 .placar-mini__lugar--livre .placar-mini__avatar { border-style: dashed; }
 .placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; }
 .placar-mini__lugar--livre .nome-pessoa { color: var(--chao-texto); }

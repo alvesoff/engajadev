@@ -11,9 +11,22 @@ const TODOS = [['Ana Dev', 'anadev', 10], ['Bruno QA', 'brunoqa', 8], ['Caio Ops
 const json = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
 const nunca = () => new Promise(() => {});
 
-const bloco = () => screen.getByRole('region', { name: 'Placar da semana' });
+const bloco = () => screen.getByRole('region', { name: /^Placar da semana/ });
 const lugares = () => [...bloco().querySelectorAll('.placar-mini__lugar')];
-const livres = () => lugares().filter((l) => /livre/.test(l.textContent)).length;
+const livres = () => lugares().filter((l) => /pode ser você/.test(l.textContent)).length;
+const EXEMPLO = /Lívia Rocha|Davi Moura|Iara Reis/;
+function confereExemplo() {
+  confereBloco();
+  expect(screen.getByRole('region', { name: 'Placar da semana (exemplo)' })).toBeTruthy();
+  expect(bloco().querySelector('.selo').textContent).toBe('Exemplo');
+  expect(bloco().querySelector('[role=status]').textContent).toMatch(/Placar de exemplo, com pessoas e pontos inventados/);
+  expect(lugares().map((l) => l.querySelector('.nome-pessoa').textContent)).toEqual(['Lívia Rocha', 'Davi Moura', 'Iara Reis']);
+  expect(livres()).toBe(0);
+}
+const semExemplo = () => {
+  expect(bloco().textContent).not.toMatch(EXEMPLO);
+  expect(bloco().querySelector('.selo')).toBeNull();
+};
 function confereBloco() {
   expect(bloco().textContent).toMatch(/Placar da semana zera toda segunda/);
   expect(lugares()).toHaveLength(3);
@@ -70,15 +83,28 @@ describe('Entrar · placar da semana no modo exemplo', () => {
     });
     confereBloco();
     expect(livres()).toBe(3 - n);
+    semExemplo();
     expect(bloco().textContent).not.toMatch(NINGUEM);
   });
 
-  it('vazio: 3 lugares livres, sem pontos, e a frase', async () => {
+  it('ninguém pontuou: pódio cheio de exemplo, com o selo, e o leitor de tela sabe que é exemplo', async () => {
     await exemplo('/entrar?estado=vazio');
-    confereBloco();
-    expect(livres()).toBe(3);
-    expect(bloco().textContent).toMatch(NINGUEM);
-    expect(bloco().querySelector('.placar-mini__lista').textContent).toBe('1ºlivre2ºlivre3ºlivre');
+    confereExemplo();
+  });
+
+  it('as pessoas do exemplo não existem nos dados do site e os pontos cabem nas regras', async () => {
+    const { PESSOAS, EU, REGRAS } = await import('../dados.js');
+    for (const p of [EU, ...Object.values(PESSOAS)]) expect(p.nome).not.toMatch(EXEMPLO);
+    await exemplo('/entrar?estado=vazio');
+    const pts = lugares().map((l) => parseInt(l.querySelector('.placar-mini__pts').title, 10));
+    expect(pts).toEqual([...pts].sort((a, b) => b - a));
+    for (const n of pts) expect(n > 0 && n <= REGRAS.limites.pontosDiariosEngajador).toBe(true);
+  });
+
+  it.each(['/placar?estado=vazio', '/esqueci-senha?estado=vazio', '/cadastro'])('%s não recebe as pessoas do exemplo', async (rota) => {
+    await exemplo(rota);
+    await waitFor(() => expect(document.querySelector('main')).toBeTruthy(), ESPERA);
+    expect(document.body.textContent).not.toMatch(EXEMPLO);
   });
 
   it('carregando e erro: o mesmo bloco, sem dizer que ninguém pontuou nem que há lugar livre', async () => {
@@ -88,6 +114,7 @@ describe('Entrar · placar da semana no modo exemplo', () => {
       expect(bloco().textContent).toMatch(frase);
       expect(bloco().textContent).not.toMatch(NINGUEM);
       expect(livres()).toBe(0);
+      semExemplo();
       cleanup();
     }
   });
@@ -107,6 +134,7 @@ describe('Entrar · placar da semana no modo api', () => {
     await screen.findByText('Ana Dev', {}, ESPERA);
     confereBloco();
     expect(livres()).toBe(3 - n);
+    semExemplo();
     expect(bloco().textContent).not.toMatch(NINGUEM);
   });
 
@@ -117,10 +145,10 @@ describe('Entrar · placar da semana no modo api', () => {
     confereBloco();
     expect(bloco().textContent).toMatch(/Carregando o placar/);
     expect(bloco().textContent).not.toMatch(NINGUEM);
+    semExemplo();
     responder();
     await screen.findByText(NINGUEM, {}, ESPERA);
-    confereBloco();
-    expect(livres()).toBe(3);
+    confereExemplo();
   });
 
   it('API dormindo: a tela Entrar abre sem esperar a sessão, com o placar carregando', async () => {
@@ -149,6 +177,7 @@ describe('Entrar · placar da semana no modo api', () => {
     confereBloco();
     expect(bloco().textContent).not.toMatch(NINGUEM);
     expect(livres()).toBe(0);
+    semExemplo();
     voltou = true;
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await screen.findByText('Ana Dev', {}, ESPERA);
