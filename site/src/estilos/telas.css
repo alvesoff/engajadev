@@ -199,6 +199,12 @@
 .linha-post--feito .linha-post__falta { font-weight: var(--p-medio); color: var(--texto-3); }
 .linha-post--aberto :is(.linha-post__onde, .linha-post__falta) { color: var(--azul-700); }
 .linha-post__meu { color: var(--texto-3); }
+/* Post Destaque no alto da fila: o nome em azul com o raio e a contagem à direita, e a mesma linha de post embaixo */
+.destaque { border-bottom: var(--linha-forte) solid var(--borda); }
+.destaque__nome { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-0) var(--e-1); padding: var(--e-4) var(--e-5) var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
+.destaque__conta { margin-left: auto; font-weight: var(--p-legenda); color: var(--texto-3); }
+.destaque .linha-post { padding-top: var(--e-3); }
+.destaque__vazio { padding: 0 var(--e-5) var(--e-4); }
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
 .bolinha--meia, .bolinha--feita { border-color: var(--azul-700); }
 .bolinha--meia { background: linear-gradient(90deg, var(--azul-700) 50%, transparent 50%); }
