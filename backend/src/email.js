@@ -6,7 +6,9 @@
  * Trocar de serviço é escrever outro transporte com a mesma função enviar({ para, assunto, texto, html }).
  */
 
-export function transporteResend({ chave, remetente, fetch: buscar = globalThis.fetch }) {
+const LIMITE_RESEND_MS = 10_000;
+
+export function transporteResend({ chave, remetente, fetch: buscar = globalThis.fetch, limiteMs = LIMITE_RESEND_MS }) {
   return {
     nome: 'resend',
     async enviar({ para, assunto, texto, html }) {
@@ -16,8 +18,19 @@ export function transporteResend({ chave, remetente, fetch: buscar = globalThis.
         method: 'POST',
         headers: { authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
         body: JSON.stringify({ from: remetente, to: [para], subject: assunto, text: texto, html }),
+        // Sem limite, um Resend fora do ar deixava o pedido (ex.: mudar e-mail) pendurado até a hospedagem desistir.
+        signal: AbortSignal.timeout(limiteMs),
+      }).catch((e) => {
+        if (e?.name === 'TimeoutError' || e?.name === 'AbortError') throw new Error(`Resend não respondeu em ${limiteMs / 1000} s`);
+        // Só o código do erro: a mensagem original pode trazer o cabeçalho com a RESEND_API_KEY (ex.: chave com quebra de linha).
+        const codigo = [e?.cause?.code, e?.code].find((c) => typeof c === 'string' && /^[A-Z][A-Z0-9_]*$/.test(c)) ?? 'sem código';
+        throw new Error(`não deu para falar com o Resend (${codigo})`);
       });
-      if (!r.ok) throw new Error(`Resend respondeu ${r.status}`);
+      if (!r.ok) {
+        // O Resend explica o motivo (ex.: domínio do remetente não verificado) no corpo; vai para o log, nunca para a tela.
+        const motivo = await r.json().then((j) => String(j?.message ?? '').slice(0, 200)).catch(() => '');
+        throw new Error(`Resend respondeu ${r.status}${motivo ? `: ${motivo}` : ''}`);
+      }
     },
   };
 }
@@ -42,9 +55,23 @@ export function transporteMemoria() {
   };
 }
 
+/** Transporte que recusa todo envio e diz por quê: melhor falhar claro do que mandar um e-mail que não funciona. */
+export function transporteIndisponivel(motivo) {
+  return {
+    nome: 'indisponivel',
+    async enviar() {
+      throw new Error(motivo);
+    },
+  };
+}
+
 /** Escolhe o transporte pelas variáveis de ambiente. */
 export function transporteDoAmbiente(env) {
   const tipo = env.EMAIL_TRANSPORTE || (env.NODE_ENV === 'production' ? 'resend' : 'console');
+  // Sem SITE_URL os links dos e-mails apontariam para localhost: não envia nada até o endereço ser definido.
+  if (env.NODE_ENV === 'production' && tipo === 'resend' && !env.SITE_URL) {
+    return transporteIndisponivel('SITE_URL não foi definida: o e-mail não é enviado para não levar um link para localhost');
+  }
   if (tipo === 'resend') return transporteResend({ chave: env.RESEND_API_KEY, remetente: env.EMAIL_REMETENTE });
   if (tipo === 'console') return transporteConsole();
   throw new Error(`EMAIL_TRANSPORTE desconhecido: ${tipo}`);

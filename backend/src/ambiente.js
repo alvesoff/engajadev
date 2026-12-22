@@ -29,6 +29,9 @@ export function problemasDoAmbiente(env) {
     problemas.push('EMAIL_TRANSPORTE=console em produção: os e-mails, com os links de senha nova, iriam para o log. Use resend.');
   }
   if (env.SITE_URL && !/^https?:\/\/[^/]+\/?$/.test(env.SITE_URL)) problemas.push('SITE_URL precisa ser um endereço como https://site.com.');
+  if (env.NODE_ENV === 'production' && env.SITE_URL && /^http:\/\//.test(env.SITE_URL)) {
+    problemas.push('SITE_URL em produção precisa ser https (os links dos e-mails e o cookie da sessão dependem disso).');
+  }
   return problemas;
 }
 
@@ -41,7 +44,7 @@ export function avisosDoAmbiente(env) {
   const transporte = env.EMAIL_TRANSPORTE || (env.NODE_ENV === 'production' ? 'resend' : 'console');
   if (transporte === 'resend' && !env.RESEND_API_KEY) avisos.push('RESEND_API_KEY não foi definida: os e-mails (senha nova e confirmação de e-mail novo) não vão ser enviados.');
   if (transporte === 'resend' && !env.EMAIL_REMETENTE) avisos.push('EMAIL_REMETENTE não foi definido (ex.: EngajaDev <nao-responda@seu-dominio>).');
-  if (env.NODE_ENV === 'production' && !env.SITE_URL) avisos.push('SITE_URL não foi definida: os links dos e-mails vão apontar para localhost.');
+  if (env.NODE_ENV === 'production' && !env.SITE_URL) avisos.push('SITE_URL não foi definida: nenhum e-mail com link é enviado até ela existir (para não mandar link para localhost).');
   // Os limites de tentativas (entrar, senha, e-mail) ficam na memória do processo: com mais de um, cada um conta
   // sozinho e quem ataca ganha N vezes mais tentativas.
   const processos = Number(env.WEB_CONCURRENCY || 1);

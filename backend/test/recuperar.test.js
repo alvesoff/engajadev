@@ -188,7 +188,7 @@ describe('transporte de e-mail', () => {
   });
 
   test('escolha pelo ambiente: resend em produção, console no desenvolvimento', () => {
-    assert.equal(transporteDoAmbiente({ NODE_ENV: 'production' }).nome, 'resend');
+    assert.equal(transporteDoAmbiente({ NODE_ENV: 'production', SITE_URL: 'https://s.com' }).nome, 'resend');
     assert.equal(transporteDoAmbiente({}).nome, 'console');
     assert.equal(transporteDoAmbiente({ EMAIL_TRANSPORTE: 'console' }).nome, 'console');
     assert.throws(() => transporteDoAmbiente({ EMAIL_TRANSPORTE: 'pombo' }));
