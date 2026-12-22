@@ -7,6 +7,7 @@ import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferi
 import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
+import { auditar } from '../auditoria.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -245,6 +246,7 @@ export function rotasPosts(ctx) {
     const autor = post.usuario_id === req.usuario.id;
     if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem publicou ou quem administra pode remover este post.');
     const motivo = autor ? 'autor' : 'moderacao';
+    let auditado = false;
     const estornados = await emTransacao(async (t) => {
       const { changes } = await t.db.run(
         'UPDATE posts SET removido_em = ?, removido_por = ?, removido_motivo = ? WHERE id = ? AND removido_em IS NULL',
@@ -254,8 +256,11 @@ export function rotasPosts(ctx) {
       if (!changes) return 0;
       await resolverDenuncias(t, post.id, { por: req.usuario.id, resultado: 'removido' });
       if (motivo === 'autor') return 0;
+      await auditar(t, req.usuario, 'post_removido', { alvoId: post.id });
+      auditado = true;
       return (await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ?', [post.id, post.usuario_id])).changes;
     });
+    if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
   });
 

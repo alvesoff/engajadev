@@ -96,6 +96,15 @@ export function exigirLogin(req, _res, next) {
   next();
 }
 
+/**
+ * Middleware das rotas de quem administra: sem sessão, 401; com sessão de quem não é admin, 403.
+ * Confere em todo pedido (ctx.ehAdmin: concessão no banco e e-mail em ADMIN_EMAILS); o que a tela mostra não conta.
+ */
+export const exigirAdmin = (ctx, mensagem) => [
+  exigirLogin,
+  (req, _res, next) => next(ctx.ehAdmin(req.usuario) ? undefined : erro(403, mensagem)),
+];
+
 /** Cabeçalhos Set-Cookie que apagam a sessão (o nome novo e, se for outro, o antigo). */
 export const cookieDeSaida = () => (nomeDoCookie() === COOKIE_ANTIGO ? [cookie('', 0)] : [cookie('', 0), cookie('', 0, COOKIE_ANTIGO)]);
 
