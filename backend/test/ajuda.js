@@ -1,5 +1,6 @@
 import { abrirBanco } from '../src/db.js';
 import { criarApp } from '../src/app.js';
+import { definirAdmin } from '../src/admin.js';
 
 export const MIN = 60_000;
 export const HORA = 60 * MIN;
@@ -7,7 +8,11 @@ export const DIA = 24 * HORA;
 /** Quinta-feira, 19/11/2026, 12:00 em Brasília (15:00 UTC). */
 export const QUINTA_MEIO_DIA = Date.UTC(2026, 10, 19, 15, 0, 0);
 
-/** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
+/**
+ * Sobe a API numa porta livre, com banco em memória e relógio controlado.
+ * admins: e-mails que viram admin logo depois do cadastro feito por pessoa(), como faria
+ * quem cuida do servidor com npm run admin.
+ */
 export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
@@ -18,7 +23,8 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   const db = abrirBanco(':memory:');
   // Nos testes o cooldown e o limite de cadastros ficam desligados, a não ser que o teste peça.
   const regrasTeste = { ...regras, limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0, ...regras?.limites } };
-  const app = criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras, admins });
+  const app = criarApp({ db, agora: () => relogio.agora, limites, regras: regrasTeste, arquivoRegras })
+  const listaAdmins = new Set((admins ?? []).map((e) => e.toLowerCase()));;
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
@@ -67,6 +73,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     });
     if (r.status !== 201) throw new Error(`cadastro de ${apelido} falhou: ${r.texto}`);
     c.id = r.body.id;
+    if (listaAdmins.has(r.body.email)) definirAdmin(db, r.body.email);
     return c;
   }
 
