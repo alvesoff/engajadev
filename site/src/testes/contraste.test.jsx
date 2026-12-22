@@ -56,7 +56,7 @@ describe('Controles e barras visíveis (auditoria G5)', () => {
     expect(regra('.progresso')).toMatch(/background: var\(--trilho\)/);
     expect(contraste(valor('trilho'), valor('branco'))).toBeGreaterThanOrEqual(1.5);
     for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), valor('trilho'))).toBeGreaterThanOrEqual(3);
-    expect(regra('.progresso--suave .progresso__valor')).toMatch(/var\(--ciano-700\)/);
+    expect(regra('.anel__valor')).toMatch(/var\(--ciano-700\)/); // v3: o anel (limites, pontos do post) usa o mesmo par ciano-700 sobre o trilho
   });
 });
 
@@ -117,7 +117,7 @@ describe('Palavra nunca quebra no meio', () => {
     expect(r).toMatch(/white-space:\s*nowrap/);
     expect(r).toMatch(/overflow-wrap:\s*normal/);
     expect(tokens).toMatch(/--t-marca:\s*clamp\([^)]*cqi[^)]*\)/);
-    expect(ler('telas.css')).toMatch(/\.entrada__painel \{ container-type: inline-size;/);
+    expect(ler('telas.css')).toMatch(/\.entrada__painel \{ display: contents; \}/); // v3: a chamada e o pódio ficam embaixo do formulário, tudo no meio da tela
   });
   it('o número de lista tem coluna fixa e não parte', () => {
     const r = regra(ler('componentes.css'), '.indice-lista');

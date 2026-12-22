@@ -14,6 +14,7 @@
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
+@custom-media --bp-entrada (min-width: 900px); /* Entrar e Criar conta: formulário no meio e desenhos dos lados */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
 @custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
@@ -76,12 +77,27 @@
   --degrade-marca: var(--azul-950); /* superfície da marca: marinho liso (o nome ficou; não há mais degradê) */
   --pulso-traco: 3px; --pulso-altura: 96px; --pulso-duracao: 1400ms; /* o pulso da vitrine */ /* azul escuro com grade de linhas, como papel milimetrado: sem degradê */
 
+  /* ---------- Chão marinho, textura e onda (v3) ---------- */
+  --chao: var(--azul-950);   /* topo e cabeçalho das telas: o mesmo marinho da entrada */
+  --chao-texto: var(--azul-300); /* apoio sobre o chão: 9,6:1 */
+  --pontilhado: radial-gradient(rgba(156, 192, 245, .16) 1px, transparent 1.5px) 0 0 / 18px 18px; /* grade de pontos sobre o marinho */
+  --granulado: radial-gradient(rgba(10, 26, 51, .05) 1px, transparent 1.5px) 0 0 / 22px 22px; /* grão leve no fundo claro */
+  --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1440v20c-120 8-260-6-380 4-40 3-52-20-62-20-12 0-14 34-30 34-14 0-16-26-28-26-16 0-40 18-100 14C640 20 400 34 200 22 120 18 60 26 0 22z'/%3E%3C/svg%3E"); /* borda de baixo do chão: uma onda com o pulso da marca no meio */
+  --altura-onda: 40px;
+  --fita: 92px; --fita-altura: 22px; /* fita ciano colada no topo da folha de entrada */
+  --anel-g: 148px; --anel-m: 96px; --anel-p: 64px; --anel-traco: 10px; /* anéis de progresso: saldo, limites, pontos */
+  --serra: 10px; /* dente da borda serrilhada do recibo */
+  --picote: 14px; /* meia-lua do picote do ingresso */
+
   /* ---------- Tipografia · escala fixa (medida na Login) ---------- */
   --fonte: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fonte-titulo: "Barlow Condensed", "Barlow", system-ui, sans-serif; /* letra de placar: títulos de tela, frase da entrada e números grandes */
   --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /*                 tamanho              peso                  altura de linha        */
   --t-entrada: 52px;    --p-entrada: 800;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
+  --t-entrada-g: clamp(40px, 4.6vw, 88px); /* frase da entrada (v3): ao lado do formulário no desktop, embaixo dele no celular */
+  --largura-vitrine: 560px; /* chamada e pódio da entrada embaixo do formulário (celular e tablet) */
+  --largura-frase-entrada: 14ch; /* frase da entrada em quatro linhas curtas ao lado do formulário, como no desenho v3 */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
   --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.1;     /* números de destaque (saldo, pontos, degrau do pódio) */
   --t-titulo-pagina: clamp(34px, calc(3vw + 20px), 56px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
@@ -103,22 +119,20 @@
 
   /* ---------- Raios ---------- */
   --r-mini: 6px;        /* logo da rede no selo */
-  --r-secundario: 8px;  /* botão secundário, itens do segmentado */
-  --r-botao: 8px;       /* aviso, alerta, item de lista com fundo */
-  --r-campo: 6px;       /* campos de texto: canto seco, como um terminal */
-  --r-painel: 10px;     /* painel branco da tela no desktop largo */
-  --r-card: 10px;       /* card, gaveta, modal: canto discreto, para o card não parecer um balão */
-  --r-vitrine: 14px;    /* só a vitrine azul do Login e do Cadastro */
+  --r-secundario: 999px; /* botão secundário, itens do segmentado: pílula (v3) */
+  --r-botao: 16px;      /* aviso, alerta, item de lista com fundo */
+  --r-campo: 14px;      /* campos de texto: canto macio (v3) */
+  --r-card: 28px 12px;  /* card, gaveta, modal: folha com cantos alternados, 28 e 12 (v3), para não parecer caixa dentro de caixa */
+  --r-balao: 22px;      /* balão de comentário (um canto só fica pequeno, perto do avatar); gaveta e folha do celular */
+  --r-folha: 36px 14px; /* folha grande: formulário de entrada e papéis principais */
   --r-total: 999px;     /* selos, chips, avatares */
-  --r-acao: var(--r-mini); /* botões, chips e abas: canto seco de 6 px (pílula só em selo e avatar) */
+  --r-acao: var(--r-total); /* botões, chips e abas: pílula (v3) */
 
   /* ---------- Sombras ---------- */
-  --sombra-card: none; /* card apoiado na página: só a borda separa, nada flutua */
+  --sombra-card: 0 1px 0 rgba(10, 26, 51, .04), 0 22px 44px -30px rgba(10, 26, 51, .45); /* folha que flutua um pouco sobre o fundo granulado (v3) */
   --sombra-botao: 0 1px 2px rgba(10, 26, 51, .24); /* primário com peso, sem halo azul embaixo */
   --sombra-leve: 0 1px 3px rgba(10, 26, 51, .12);
   --sombra-flutuante: 0 30px 70px rgba(10, 26, 51, .28);
-  --sombra-painel: 0 1px 2px rgba(10, 26, 51, .05), 0 0 0 1px rgba(10, 26, 51, .07); /* painel branco da tela: anel fino em vez de borda */
-  --sombra-vitrine: inset 0 0 0 1px rgba(156, 192, 245, .18); /* vitrine: só um fio claro por dentro, sem halo */
 
   /* ---------- Linhas ---------- */
   --linha: 1px;  --linha-forte: 2px;  --linha-avatar: 5px;  --anel: 3px;
@@ -144,6 +158,9 @@
   --assinatura-g: 36px;      /* altura do batimento na capa do perfil */
   --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
+  --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
+  --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
+  --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
   --sobe-duracao: 700ms; --sobe-atraso: 140ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 
@@ -174,10 +191,9 @@
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
-  --largura-form: 380px;     /* coluna do formulário do Login e do Cadastro */
+  --largura-form: 380px;
+  --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
   --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
-  --largura-menu-lateral: 232px; /* menu lateral do desktop largo */
-  --respiro-painel: 8px;     /* margem em volta do painel branco da tela */
   --topo: 72px;
   --barra-baixo: 68px;
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
@@ -188,7 +204,7 @@
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
-  --largura-campo-curto: 168px; /* campo de número com a unidade dentro (Admin de regras) */
+  --largura-campo-curto: 260px; /* campo de número do Admin, com o − e o + redondos dos lados e a unidade dentro */
   --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
   --z-topo: 30; --z-veu: 50; --z-gaveta: 51; --z-aviso: 60; --z-pular: 100;
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */
