@@ -13,7 +13,7 @@ export const SEM_PG_DUMP = `Não achei o pg_dump neste computador. Duas saídas:
   1. Instale o cliente do Postgres (postgresql-client, versão igual ou mais nova que a do banco) e rode este script de novo; ou
   2. Faça o backup pela Render (sem instalar nada): painel > engajadev-banco > Recovery > Export (ou Backups, no plano pago) >
      "Create export" e baixe o arquivo quando ficar pronto. No banco grátis não há essa opção: use a saída 1.
-Passo a passo completo em docs/deploy.md, seção "Backup do banco".`;
+Passo a passo completo em docs/operacao.md, seção "Backup e restauração".`;
 
 /** Separa o DATABASE_URL nas variáveis PG* do pg_dump. Nunca devolve nem escreve o endereço inteiro. */
 export function ambienteDoUrl(url) {
@@ -41,8 +41,35 @@ export function nomeDoArquivo(data = new Date()) {
   return `engajadev-${data.getUTCFullYear()}${p(data.getUTCMonth() + 1)}${p(data.getUTCDate())}-${p(data.getUTCHours())}${p(data.getUTCMinutes())}${p(data.getUTCSeconds())}.dump`;
 }
 
-function temComando(cmd, env) {
+export function temComando(cmd, env) {
   return !spawnSync(cmd, ['--version'], { env, stdio: 'ignore' }).error;
+}
+
+/** O ambiente dos programas do Postgres: sem o DATABASE_URL, com as PG* e com mensagens sem acento (no Windows sairiam ilegíveis). */
+export function ambientePg(env, pg) {
+  const { DATABASE_URL: _segredo, ...base } = env;
+  return { ...base, ...pg, LC_ALL: 'C', LC_MESSAGES: 'C' };
+}
+
+/** O erro de um programa do Postgres. Não traz o endereço, mas por garantia tira a senha se ela aparecer. */
+export function erroDoComando(r, pg) {
+  return String(r.stderr || r.error?.message || '').split(pg.PGPASSWORD || '\u0000').join('***').trim() || 'sem mensagem';
+}
+
+/** Uma consulta pelo psql, sem ler o psqlrc de quem roda. */
+export function consultar(ambiente, sql) {
+  return spawnSync('psql', ['--no-psqlrc', '--tuples-only', '--no-align', '--set', 'ON_ERROR_STOP=1', '--command', sql], { env: ambiente, encoding: 'utf8' });
+}
+
+/** Quantas contas, posts, curtidas etc. há no banco, numa linha, para comparar antes e depois. null se não der para contar. */
+export function resumoDoBanco(ambiente) {
+  // Só ASCII no SQL: no Windows o psql recebe os argumentos em outra codificação.
+  const r = consultar(ambiente, `SELECT (SELECT count(*) FROM usuarios), (SELECT count(*) FROM posts),
+    (SELECT count(*) FROM curtidas WHERE ativa = 1), (SELECT count(*) FROM comentarios),
+    (SELECT coalesce(sum(total), 0) FROM placar_geral), (SELECT coalesce(max(versao), 0) FROM migracoes)`);
+  if (r.status !== 0) return null;
+  const [contas, posts, curtidas, comentarios, pontos, migration] = r.stdout.trim().split('|');
+  return `${contas} contas, ${posts} posts, ${curtidas} curtidas, ${comentarios} comentários, ${pontos} pontos no placar geral, migration ${migration}`;
 }
 
 /** Roda o backup. Devolve { codigo, mensagem } (0 = ok) e nunca inclui o DATABASE_URL na mensagem. */
@@ -57,8 +84,7 @@ export function fazerBackup({ env = process.env, pasta = 'backups', agora = new 
   }
   if (!temComando('pg_dump', env)) return { codigo: 1, mensagem: SEM_PG_DUMP };
 
-  const { DATABASE_URL: _segredo, ...base } = env;
-  const ambiente = { ...base, ...pg };
+  const ambiente = ambientePg(env, pg);
   mkdirSync(pasta, { recursive: true });
   const arquivo = join(pasta, nomeDoArquivo(agora));
   const parcial = `${arquivo}.parcial`;
@@ -66,9 +92,7 @@ export function fazerBackup({ env = process.env, pasta = 'backups', agora = new 
     // --no-owner/--no-privileges: o arquivo restaura em qualquer banco, sem depender do usuário da Render.
     const dump = spawnSync('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', '--file', parcial], { env: ambiente, encoding: 'utf8' });
     if (dump.status !== 0) {
-      // O stderr do pg_dump não traz o endereço, mas por garantia tira a senha se ela aparecer.
-      const msg = String(dump.stderr || dump.error?.message || '').split(pg.PGPASSWORD ?? '\u0000').join('***').trim();
-      return { codigo: 1, mensagem: `O pg_dump falhou: ${msg || 'sem mensagem'}` };
+      return { codigo: 1, mensagem: `O pg_dump falhou: ${erroDoComando(dump, pg)}` };
     }
     // Backup que não abre não serve: confere a lista de tabelas se o pg_restore existir.
     if (temComando('pg_restore', env)) {
@@ -77,7 +101,9 @@ export function fazerBackup({ env = process.env, pasta = 'backups', agora = new 
     }
     renameSync(parcial, arquivo);
     try { chmodSync(arquivo, 0o600); } catch { /* Windows */ }
-    return { codigo: 0, mensagem: `Backup pronto: ${arquivo} (${statSync(arquivo).size} bytes). Guarde uma cópia fora deste computador; o arquivo tem dados das contas.` };
+    const resumo = temComando('psql', env) ? resumoDoBanco(ambiente) : null;
+    const contagem = resumo ? `\nNo banco: ${resumo}. Anote esta linha junto do arquivo: ela serve para conferir a restauração.` : '';
+    return { codigo: 0, mensagem: `Backup pronto: ${arquivo} (${statSync(arquivo).size} bytes). Guarde uma cópia fora deste computador; o arquivo tem dados das contas.${contagem}` };
   } finally {
     if (existsSync(parcial)) rmSync(parcial, { force: true });
   }

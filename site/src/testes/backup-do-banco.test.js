@@ -123,7 +123,8 @@ describe.skipIf(!temBash)('restaurar o banco', () => {
     expect(r.ambr.split('\n')[0]).toBe(AMBIENTE);
     expect(r.restore).not.toContain('SENHA-SECRETA');
     expect(r.restore).not.toContain('postgres://');
-    expect(r.restore).not.toContain('--dbname');
+    expect(r.restore).toContain('--dbname engajadev '); // sem o --dbname o pg_restore de verdade recusa; leva só o nome do banco
+    expect(r.restore).not.toContain('banco.exemplo');
   });
 });
 

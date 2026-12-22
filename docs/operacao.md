@@ -63,7 +63,7 @@ As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas n
 4. Faça push; o deploy tenta de novo. Se precisar voltar o código, use **Rollback** na Render: o banco continua no estado anterior às migrations pendentes.
    - Mensagem `O banco tem a migration N "x", mas o código espera "y"`: o banco foi criado por outra versão do código (ordem diferente). Confira se o deploy é da branch certa; não mexa na tabela `migracoes` sem um backup.
 5. Se a migration falhou **depois de aplicada** (dados errados, não erro): restaure o último backup num banco novo, confira, e só então decida (veja [Restaurar um backup](#restaurar-um-backup)).
-6. Antes de qualquer migration arriscada, faça um backup (`scripts/backup-banco.sh`, veja [deploy.md](deploy.md#backup-do-banco)).
+6. Antes de qualquer migration arriscada, [faça um backup](#fazer-um-backup).
 
 ## Se o Postgres grátis expirar
 
@@ -107,8 +107,8 @@ FUMACA_VERSAO_ESPERADA=abc1234 node scripts/fumaca.js https://<endereço-do-site
 
 A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/limpar-contas-de-teste.js`](../backend/scripts/limpar-contas-de-teste.js) apaga as contas cujo @usuário **começa com** `fumaca_`, `e2e_` ou `print_` (maiúsculas ou minúsculas) **e** cujo e-mail termina em `.invalid` (o dos testes), com tudo que depende delas.
 
-1. Faça um backup ([abaixo](#restaurar-um-backup)): o que for apagado só volta por ele.
-2. Libere o seu IP no banco e copie o **External Database URL** ([deploy.md](deploy.md#backup-do-banco)), com `?sslmode=require` no fim.
+1. Faça um backup ([abaixo](#fazer-um-backup)): o que for apagado só volta por ele.
+2. Libere o seu IP no banco e copie o **External Database URL** ([Fazer um backup](#fazer-um-backup)), com `?sslmode=require` no fim.
 3. **Liste** (padrão, igual a `--dry-run`; não muda nada):
 
    ```sh
@@ -127,24 +127,66 @@ A fumaça e os testes de navegador deixam contas no banco. O [`backend/scripts/l
 - Tudo numa transação: se algo falhar, nada é apagado. O script não aplica migrations e não mostra o endereço do banco nem e-mails.
 - Código de saída `0` = ok; `1` = falhou; `2` = uso errado (opção desconhecida, `--incluir-emails-reais` sem nomes ou sem `DATABASE_URL`).
 
-## Restaurar um backup
+## Backup e restauração
 
-Detalhes e pré-requisitos (`pg_dump`/`pg_restore`, liberar o seu IP no banco) estão em [deploy.md](deploy.md#backup-do-banco). Resumo:
+Os comandos rodam na pasta `backend/`, em qualquer sistema, só com o Node 22 e o cliente do Postgres (`pg_dump`, `pg_restore` e `psql`). Eles não mostram o endereço do banco.
 
-1. **Gerar** (de preferência todo dia, guardando fora da Render):
+**Uma vez só:** instale o Postgres na mesma versão principal do banco (painel > `engajadev-banco` > **Info**). No Windows, use o instalador de postgresql.org e ponha `C:\Program Files\PostgreSQL\<versão>\bin` no PATH; ele traz também um Postgres local, que serve para testar a restauração.
 
-   ```sh
-   DATABASE_URL='<External Database URL>' scripts/backup-banco.sh
-   ```
+### Fazer um backup
 
-   Sai `backups/engajadev-AAAAMMDD-HHMMSS.dump`. O arquivo tem e-mails e dados de contas: trate como segredo.
-2. **Restaurar sempre primeiro num banco novo e vazio** para conferir o backup:
+1. No painel, em `engajadev-banco` > **Networking** > **Access Control**, libere o seu IP. Em **Connections**, copie o **External Database URL**.
+2. Gere o arquivo:
 
    ```sh
-   CONFIRMO_APAGAR=sim DATABASE_URL='<URL do banco de destino>' scripts/restaurar-banco.sh backups/engajadev-AAAAMMDD-HHMMSS.dump
+   DATABASE_URL='<External Database URL>?sslmode=require' node scripts/backup.js
    ```
 
-3. **Voltar a produção:** com o banco de produção como destino, rode o mesmo comando (ele substitui as tabelas do backup, numa transação: se der erro, nada muda). Em seguida reinicie a API (**Manual Deploy > Restart**), confira `/api/saude` e rode a [fumaça](#rodar-a-fumaça).
-4. Em plano pago também dá para voltar a um ponto no tempo: Render > `engajadev-banco` > **Recovery**.
-5. Tire o seu IP da lista de acesso do banco (**Networking > Access Control**) quando terminar.
-6. O que foi feito depois do backup se perde: avise quem usou o site no período.
+   No PowerShell:
+
+   ```powershell
+   $env:DATABASE_URL = '<External Database URL>?sslmode=require'
+   node scripts/backup.js
+   Remove-Item Env:DATABASE_URL
+   ```
+
+3. O comando termina com `Backup pronto:` e o nome do arquivo (`backups/engajadev-AAAAMMDD-HHMMSS.dump`, hora em UTC). **Anote a linha `No banco:`** junto do arquivo, com os números de contas, posts, curtidas, comentários, pontos e migration.
+4. Tire o seu IP da lista de acesso.
+
+### Onde guardar
+
+- Fora deste computador e fora da Render, numa pasta da equipe com acesso restrito. O arquivo tem e-mails e dados das contas: trate como segredo e nunca ponha no git, em chat ou em issue.
+- Faça todo dia e antes de cada deploy com migration nova. O projeto não agenda isso sozinho.
+- Guarde mais de um: se o estrago só for notado depois, o último backup já pode estar estragado.
+
+### Restaurar um backup
+
+Teste primeiro num banco **novo e vazio**, como um no Postgres do seu computador (`createdb -U postgres ensaio`):
+
+1. Veja o que há no destino. Este comando não muda nada:
+
+   ```sh
+   DATABASE_URL='postgres://postgres:<senha>@localhost:5432/ensaio' node scripts/restaurar.js backups/engajadev-AAAAMMDD-HHMMSS.dump
+   ```
+
+   No PowerShell, defina e apague `$env:DATABASE_URL` como no backup.
+2. Se o destino é o certo, rode de novo com `--confirmar` no fim. Tudo acontece numa transação: se der erro, o destino fica como estava.
+
+### Conferir
+
+- O comando termina com `Backup restaurado.` e os números do banco. Eles têm de bater com a linha `No banco:` anotada no backup. Se alguém usou o site bem na hora do backup, pode haver uma diferença pequena.
+- `npm ci` e depois `npm run migrar`, com o mesmo `DATABASE_URL`, respondem `O banco já está em dia.` (ou aplicam só as migrations criadas depois do backup).
+
+O ensaio completo (criar dados, backup, estragar, restaurar e comparar todas as tabelas) roda sozinho num Postgres descartável com `node --test test/restaurar.test.js`. Se o Postgres não estiver no PATH, diga a pasta dele em `PG_BIN`; sem ele, o ensaio é pulado.
+
+### Voltar a produção
+
+O que foi feito no site depois do backup se perde. Em plano pago, veja antes se **Recovery** (voltar a um ponto no tempo) resolve.
+
+1. Suspenda a API na Render (`engajadev-api` > **Settings** > **Suspend**), para ninguém gravar no meio.
+2. Faça um backup do estado atual, mesmo estragado.
+3. Restaure com o endereço do banco de produção: primeiro sem `--confirmar`, para conferir o destino, e depois com ele.
+4. Confira os números, religue a API (**Resume**), veja `/api/saude` e rode a [fumaça](#rodar-a-fumaça).
+5. Tire o seu IP da lista de acesso e avise quem usou o site no período.
+
+Se o comando disser que o destino **tem tabelas que o backup não tem**, uma migration posterior criou tabelas e nada foi mudado. Restaure num banco novo da Render, troque o `DATABASE_URL` da API para ele e atualize o nome do banco no `render.yaml`.
