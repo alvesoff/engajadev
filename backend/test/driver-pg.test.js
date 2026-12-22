@@ -1,30 +1,25 @@
-// O caminho de produção: o driver `pg` falando com um Postgres pela rede (aqui, o PGlite servido por socket).
+// O caminho de produção: o driver `pg` falando com um Postgres pela rede (aqui, o PGlite servido por socket; em `npm run test:postgres`, um Postgres de verdade).
 // Com uma conexão só no pool, qualquer consulta feita fora da transação enquanto ela está aberta travaria o teste:
 // isso garante que o código usa o banco da transação dentro dela.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { abrirBanco } from '../src/db.js';
 import { criarApp } from '../src/app.js';
 import { semear } from '../src/semear.js';
+import { bancoComUrl } from './postgres.js';
 
 const COMENTARIO = 'Comentário caprichado sobre o post, com detalhes.';
 
 describe('driver pg contra um Postgres pela rede', () => {
-  let pglite;
-  let servidorPg;
+  let banco;
   let db;
   let app;
   let api;
   let base;
   before(async () => {
-    pglite = await PGlite.create();
-    servidorPg = new PGLiteSocketServer({ db: pglite, port: 0, host: '127.0.0.1', maxConnections: 1 });
-    await servidorPg.start();
-    const porta = servidorPg.server.address().port;
+    banco = await bancoComUrl();
     process.env.DATABASE_POOL_MAX = '1';
-    db = await abrirBanco({ url: `postgres://postgres@127.0.0.1:${porta}/postgres` });
+    db = await abrirBanco({ url: banco.url });
     app = await criarApp({ db, admins: ['chefe@exemplo.com'], regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
     api = await new Promise((ok) => {
       const s = app.listen(0, '127.0.0.1', () => ok(s));
@@ -35,8 +30,7 @@ describe('driver pg contra um Postgres pela rede', () => {
     delete process.env.DATABASE_POOL_MAX;
     await new Promise((ok) => api.close(ok));
     await db.fechar();
-    await servidorPg.stop();
-    await pglite.close();
+    await banco.fechar();
   });
 
   function cliente() {
@@ -130,16 +124,13 @@ describe('driver pg contra um Postgres pela rede', () => {
   });
 
   test('semear funciona pelo driver pg', async () => {
-    const outro = await PGlite.create();
-    const srv = new PGLiteSocketServer({ db: outro, port: 0, host: '127.0.0.1', maxConnections: 1 });
-    await srv.start();
-    const b = await abrirBanco({ url: `postgres://postgres@127.0.0.1:${srv.server.address().port}/postgres` });
+    const outro = await bancoComUrl();
+    const b = await abrirBanco({ url: outro.url });
     try {
       assert.deepEqual(await semear(b), { pessoas: 6, posts: 8, acoes: 31, premios: 4 });
     } finally {
       await b.fechar();
-      await srv.stop();
-      await outro.close();
+      await outro.fechar();
     }
   });
 });

@@ -496,6 +496,16 @@ ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS excluido_em BIGINT;
 CREATE INDEX IF NOT EXISTS posts_ativos_criado ON posts (criado_em) WHERE removido_em IS NULL;
 `,
   },
+  {
+    versao: 11,
+    nome: 'comentários do post em páginas',
+    sql: `
+-- GET /api/posts/:id/comentarios lê os comentários de um post em ordem de id, uma página por vez. Com o id no índice,
+-- a página sai pronta dele, sem ler e ordenar todos os comentários do post. Cobre o índice antigo, só de post_id.
+CREATE INDEX IF NOT EXISTS comentarios_post_id ON comentarios (post_id, id);
+DROP INDEX IF EXISTS comentarios_post;
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

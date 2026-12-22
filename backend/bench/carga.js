@@ -48,6 +48,7 @@ const ROTAS = [
   ['carteira + extrato (pessoa comum)', '/api/carteira', 'tok-comum'],
   ['extrato, página funda', '/api/carteira?antes=500000', 'tok-top'],
   ['post com comentários', '/api/posts/25001'],
+  ['comentários do post (1ª página)', '/api/posts/25001/comentarios'],
 ];
 
 async function medir([nome, caminho, token]) {

@@ -1,4 +1,4 @@
-import { abrirBanco } from '../src/db.js';
+import { abrirBanco, POSTGRES_REAL } from './postgres.js';
 import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
 import { transporteMemoria } from '../src/email.js';
@@ -19,7 +19,8 @@ export async function bancoDeTeste() {
   await migrar(db);
   return db;
 }
-export const devolverBanco = (db) => livres.push(db);
+// Num Postgres de verdade criar um banco é rápido, e guardar conexões abertas seguraria o fim do teste: fecha e apaga.
+export const devolverBanco = async (db) => (POSTGRES_REAL ? db.fechar() : void livres.push(db));
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
 export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, avisar, limitesEmail, limitesApi, segredoProxy, trustProxy, versao, contato, registrar, escreverLog } = {}) {
@@ -126,9 +127,13 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     return out;
   }
 
-  /** Espera os e-mails mandados depois da resposta (o envio sai logo depois dela). */
+  /** Espera os e-mails mandados depois da resposta: até ficar um tempo sem sair nenhum (pela rede o banco demora mais). */
   async function emails() {
-    await new Promise((ok) => setTimeout(ok, 50));
+    let antes;
+    do {
+      antes = email.enviados.length;
+      await new Promise((ok) => setTimeout(ok, POSTGRES_REAL ? 400 : 50));
+    } while (email.enviados.length !== antes);
     return email.enviados;
   }
 
@@ -144,7 +149,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     pontosDe,
     fechar: async () => {
       await new Promise((ok) => servidor.close(ok));
-      devolverBanco(db);
+      await devolverBanco(db);
     },
   };
 }

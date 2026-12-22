@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente } from './ajuda.js';
-import { abrirBanco } from '../src/db.js';
+import { abrirBanco } from './postgres.js';
 import { MIGRACOES, migrar } from '../src/migracoes.js';
 
 const ADMIN = 'chefe@exemplo.com';

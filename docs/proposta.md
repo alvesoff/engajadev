@@ -95,6 +95,7 @@ Os rankings e a carteira são somas da tabela `lancamentos`. Nada é apagado na 
 | POST | `/api/posts` | publica um link | **pronta** |
 | GET | `/api/posts/:id` | um post com os comentários | **pronta** |
 | POST / DELETE | `/api/posts/:id/curtida` | curte e descurte | **pronta** |
+| GET | `/api/posts/:id/comentarios` | comentários do post em páginas, do mais novo para o mais antigo | **pronta** |
 | POST | `/api/posts/:id/comentarios` | comenta | **pronta** |
 | GET | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | rankings | **pronta** |
 | GET | `/api/carteira` | saldo e extrato de pontos | **pronta** |

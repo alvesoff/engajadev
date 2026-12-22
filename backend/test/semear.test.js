@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirBanco } from '../src/db.js';
+import { abrirBanco } from './postgres.js';
 import { semear } from '../src/semear.js';
 
 test('semear preenche um banco vazio e recusa banco com contas', async () => {

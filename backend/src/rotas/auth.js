@@ -7,7 +7,7 @@ import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
 import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } from '../emails.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
-import { limparTokensVelhos } from './recuperar.js';
+import { limparTokensVelhos, travarDonoDoLink } from './recuperar.js';
 
 const PRODUCAO = () => process.env.NODE_ENV === 'production';
 export const COOKIE_ANTIGO = 'engajadev_sessao';
@@ -18,6 +18,7 @@ export const COOKIE_ANTIGO = 'engajadev_sessao';
 export const nomeDoCookie = () => (PRODUCAO() ? `__Host-${COOKIE_ANTIGO}` : COOKIE_ANTIGO);
 const SESSAO_DIAS = 30;
 const MIN = 60_000;
+const ESPERA_FILA_S = 5;
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -172,6 +173,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   });
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
+  // Tentativas desta rede que ainda estão conferindo a senha: contam no limite, mas ainda não são erros.
+  const entrandoPorIp = new Map();
 
   // Contas criadas por IP na última hora (anti-gaming: contas falsas em série).
   // A vaga é reservada antes de calcular o hash (que é demorado), para pedidos simultâneos
@@ -260,6 +263,11 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     const esperaEmail = limiteEmail.tentar(chaveEmail);
     const esperaIp = esperaEmail ? 0 : limiteIp.tentar(chaveIp);
     if (esperaIp) limiteEmail.desfazer(chaveEmail);
+    // Muita gente da mesma rede entrando junto (uma turma, um evento): ninguém errou a senha, é só esperar a vez.
+    if (esperaIp && !limiteIp.bloqueadoPor(chaveIp, entrandoPorIp.get(req.ip) ?? 0)) {
+      res.setHeader('Retry-After', String(ESPERA_FILA_S));
+      throw erro(429, 'Muita gente entrando ao mesmo tempo nesta rede. Espere alguns segundos e tente de novo.', { esperarSegundos: ESPERA_FILA_S });
+    }
     const espera = Math.max(esperaEmail, esperaIp);
     if (espera > 0) {
       res.setHeader('Retry-After', String(espera));
@@ -269,8 +277,22 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       });
     }
 
-    const u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(email) = ?', [email]);
-    const ok = u && senha.length <= 128 ? await conferirSenha(senha, u.senha_hash) : await conferirSenhaFalsa(senha.slice(0, 128));
+    entrandoPorIp.set(req.ip, (entrandoPorIp.get(req.ip) ?? 0) + 1);
+    let u;
+    let ok;
+    try {
+      u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(email) = ?', [email]);
+      ok = u && senha.length <= 128 ? await conferirSenha(senha, u.senha_hash) : await conferirSenhaFalsa(senha.slice(0, 128));
+    } catch (e) {
+      // O servidor falhou, não a pessoa: a tentativa não conta.
+      limiteEmail.desfazer(chaveEmail);
+      limiteIp.desfazer(chaveIp);
+      throw e;
+    } finally {
+      const restam = entrandoPorIp.get(req.ip) - 1;
+      if (restam) entrandoPorIp.set(req.ip, restam);
+      else entrandoPorIp.delete(req.ip);
+    }
     if (!ok) throw erro(401, 'E-mail ou senha incorretos.');
     limiteEmail.limpar(chaveEmail);
     limiteIp.desfazer(chaveIp);
@@ -506,6 +528,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     let u;
     try {
       ({ antes, u } = await transacao(ctx.db, async (tx) => {
+        await travarDonoDoLink(tx, hashToken(token));
         // Marca o link como usado na mesma instrução que confere: dois cliques juntos não trocam duas vezes.
         const t = await tx.get(
           `UPDATE tokens_conta SET usado_em = ? WHERE token_hash = ? AND tipo = 'email' AND usado_em IS NULL AND expira_em > ?
@@ -513,7 +536,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
           [agora, hashToken(token), agora],
         );
         if (!t) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
-        const velho = await tx.get('SELECT email FROM usuarios WHERE id = ? FOR UPDATE', [t.usuario_id]);
+        const velho = await tx.get('SELECT email FROM usuarios WHERE id = ?', [t.usuario_id]);
         const novo = await tx.get('UPDATE usuarios SET email = ? WHERE id = ? RETURNING *', [t.email_novo, t.usuario_id]);
         // Um link de senha nova mandado ao e-mail antigo deixa de valer.
         await tx.run("UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'senha' AND usado_em IS NULL", [agora, t.usuario_id]);
