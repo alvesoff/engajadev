@@ -24,6 +24,9 @@ const resgatar = async (p) => {
 export const CENARIOS = [
   ['login', '/entrar'],
   ['login-erros', '/entrar', clicar('form button[type=submit]')],
+  ['login-placar-carregando', '/entrar?estado=carregando'],
+  ['login-placar-vazio', '/entrar?estado=vazio'],
+  ['login-placar-erro', '/entrar?estado=erro'],
   ['cadastro-1', '/cadastro'],
   ['cadastro-1-erros', '/cadastro', clicar('form button[type=submit]')],
   ['cadastro-2', '/cadastro?etapa=2'],

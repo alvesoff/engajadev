@@ -338,16 +338,18 @@ export const useEstado = () => useContext(Contexto);
 // carregar (modo api) = função que busca no servidor o que a tela precisa; a tela fica em 'carregando' até ela
 // terminar e vai para 'erro' se ela falhar; chave = o que muda o que carregar busca (o id do post, o @ do perfil).
 // No modo exemplo, carregar é ignorado.
+// jaTem = o dado já chegou antes da tela (placar da Login): começa em 'pronto', sem passar pelo carregando.
 // No modo api, depois de uma falha a tela tenta de novo sozinha (ATRASOS_NOVA_TENTATIVA, no máximo 3 vezes, sem piscar o
 // carregando) e tenta na hora quando o navegador avisa que a rede voltou. Acabadas as tentativas, só "Tentar de novo".
 // reconectando = true enquanto ainda há tentativa sozinha por vir (a tela avisa).
 // VITE_ESCALA_NOVA_TENTATIVA encurta as esperas nos testes (0.01 = 1/100); sem ela, valem os 2, 5 e 10 s.
 const ESCALA_NOVA_TENTATIVA = Number(import.meta.env.VITE_ESCALA_NOVA_TENTATIVA) || 1;
 const ATRASOS_NOVA_TENTATIVA = [2000, 5000, 10000].map((ms) => ms * ESCALA_NOVA_TENTATIVA);
-export function useEstadoTela(espera = 450, carregar, chave) {
+export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
   const [params] = useSearchParams();
   const forcado = params.get('estado');
-  const [fase, setFase] = useState(forcado || 'carregando');
+  const [fase, setFase] = useState(forcado || (jaTem ? 'pronto' : 'carregando'));
+  const [pulaCarga] = useState(jaTem);
   const [tentativa, setTentativa] = useState(0);
   const [sozinhas, setSozinhas] = useState(0); // novas tentativas sozinhas já feitas desde a última falha pedida pela pessoa
   const carregarAtual = useRef(carregar);
@@ -381,6 +383,10 @@ export function useEstadoTela(espera = 450, carregar, chave) {
       setFase(forcado);
       return undefined;
     }
+    if (pulaCarga && tentativa === 0) {
+      setFase('pronto');
+      return undefined;
+    }
     setFase('carregando');
     setSozinhas(0);
     if (API && carregarAtual.current) {
@@ -397,7 +403,7 @@ export function useEstadoTela(espera = 450, carregar, chave) {
     }
     const t = setTimeout(() => setFase('pronto'), espera);
     return () => clearTimeout(t);
-  }, [forcado, espera, tentativa, chave]);
+  }, [forcado, espera, tentativa, chave, pulaCarga]);
   const tentar = useCallback(() => setTentativa((n) => n + 1), []);
   return { fase, tentar, reconectando: automatica && fase === 'erro' && sozinhas < ATRASOS_NOVA_TENTATIVA.length };
 }

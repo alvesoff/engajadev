@@ -52,7 +52,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
-| `/entrar` | Login (marca Batimento, a mesma do resto do app) | Login - Escolhido (B) |
+| `/entrar` | Login (marca Batimento, a mesma do resto do app) com o placar da semana sempre visível: `?estado=carregando`, `vazio` ou `erro` mostram os outros estados | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
 | `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
