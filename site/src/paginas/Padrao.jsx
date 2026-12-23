@@ -11,6 +11,7 @@ import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componente
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
+import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
@@ -751,6 +752,10 @@ function PadraoCompleto() {
         </div>
         <div className="card">
           <Comentarios post={POSTS[2]} vazio />
+        </div>
+        <div className="card linha entre">
+          <p className="legenda">Denunciar o perfil de outra pessoa: ao lado de copiar o link, no Perfil. Depois de enviar, vira "Denunciado".</p>
+          <DenunciarPerfil usuario={POSTS[1].autor} />
         </div>
       </Secao>
 <Secao id="ds-modelos" titulo="14 · Modelos de página" apoio="Toda tela usa um dos cinco modelos, com grade fixa em px.">
