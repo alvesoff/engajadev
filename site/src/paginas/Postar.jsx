@@ -40,7 +40,7 @@ export default function Postar() {
     if (focoNoTitulo) document.getElementById('titulo-postar')?.focus();
   }, [focoNoTitulo]);
   const focarTitulo = () => setFocoNoTitulo((n) => n + 1);
-  const erroLink = tocado && link && !rede ? (API ? 'Esse link não parece válido. Cole o endereço completo do post.' : 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.') : '';
+  const erroLink = tocado && link && !rede ? (API ? 'Esse link não parece válido. Cole o endereço completo do post.' : 'Esse link não é de um post público. Cole o endereço completo do post.') : '';
   // Publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend): os pontos de quem posta vêm do que o post recebe.
   const ganho = REGRAS.pontos.publicarPost;
   // Um dado só para o aviso de limite, a faixa com o "Limite de hoje" e o aviso de publicado.
@@ -197,7 +197,7 @@ export default function Postar() {
               ok={!!rede}
               ajuda={
                 bloqueio ? undefined /* travado: o aviso acima já diz quando libera */
-                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
+                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : 'Cole o link público do seu post: LinkedIn, Instagram, YouTube, GitHub ou outra rede.'
               }
               acao={
                 !bloqueio && (

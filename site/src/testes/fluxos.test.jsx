@@ -959,7 +959,7 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
     expect(screen.getByText(/o limite zera à meia-noite/i)).toBeTruthy();
-    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
+    expect(screen.queryByText(/cole o link público do seu post/i)).toBeNull();
   });
 
   it('o campo desativado tem visual próprio no Design System (só tokens)', async () => {
@@ -1212,7 +1212,7 @@ describe('Postar sem repetição (lote 10)', () => {
   it('as redes aceitas aparecem uma vez (na ajuda do campo) e o +10 não se repete no subtítulo', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent.match(/LinkedIn, Instagram, Dev\.to ou X/g)).toHaveLength(1);
+    expect(container.textContent.match(/Cole o link público do seu post: LinkedIn, Instagram, YouTube, GitHub ou outra rede\./g)).toHaveLength(1);
     expect(screen.queryByText(/antes de publicar/i)).toBeNull();
     cleanup();
     const conferir = abrir('/postar?estado=conferir');
