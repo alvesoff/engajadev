@@ -189,7 +189,7 @@ function Silhueta() {
   return (
     <svg className="silhueta" viewBox="0 0 40 40" focusable="false">
       <circle cx="20" cy="16" r="6.5" />
-      <path d="M7 40c0-8.5 5.8-14 13-14s13 5.5 13 14z" />
+      <path d="M7 40c0-8.5 5.8-14 13-14s13 5.5 13 14" />
     </svg>
   );
 }

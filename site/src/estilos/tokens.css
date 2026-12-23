@@ -236,7 +236,7 @@
   --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
   --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
   /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
-  --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --r-topo: 20px; --t-marca-topo: 27px;
+  --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --dentro-topo: 0 6px 0 14px; --r-topo: 20px; --t-marca-topo: 27px; --t-historico: 30px;
   --topo: calc(var(--vao-topo) + var(--altura-topo) + env(safe-area-inset-top, 0px));
   --barra-baixo: 64px; --largura-barra: 318px; --r-barra: 24px; --largura-item-barra: 52px; --postar: 46px;
   --vao-barra: max(14px, var(--borda-segura)); --folga-barra: 34px;
@@ -259,7 +259,7 @@
 }
 @media (--bp-computador) {
   :root {
-    --vao-topo: 16px; --lado-topo: 24px; --altura-topo: 68px; --r-topo: 24px; --t-marca-topo: 34px;
+    --vao-topo: 16px; --lado-topo: 24px; --altura-topo: 68px; --dentro-topo: 0 14px 0 28px; --r-topo: 24px; --t-marca-topo: 34px; --t-historico: 34px;
     --barra-baixo: 68px; --largura-barra: 420px; --r-barra: 26px; --vao-barra: max(22px, var(--borda-segura)); --folga-barra: 56px;
     --vao-posts: 56px;
   }
@@ -293,7 +293,8 @@
   --veu: rgba(0, 0, 0, .72); --anel-foco: rgba(242, 245, 250, .24); --anel-erro: rgba(255, 107, 107, .25);
   --pontilhado: none; --granulado: none;
   /* capas do Feed e barra: marinho, com o texto claro que passa no AA em cima dele */
-  --marinho-2: #152a4c; --marinho-3: #1e3761; --capa-folha: #132747; --capa-folha-texto: #8fa8d3; --capa-texto: #d3ddee; --capa-rosto: #8fb4ee; --quadros: #6f93cf;
+  --marinho-2: #152a4c; --marinho-3: #1e3761; --capa-folha: #132747; --capa-folha-texto: #8fa8d3; --capa-texto: #d3ddee; --foto-chao: #1c3154; --foto-letra: #a9bada; --quadros: #6f93cf; --capa-penumbra: rgba(0, 0, 0, .4);
+  --sombra-barra: 0 0 0 5px var(--fundo), 0 0 28px 12px rgba(0, 0, 0, .6); /* a barra é marinho como as capas: o preto em volta separa as duas */
   --texto-barra: #b9c6dd; --sobre-postar: #03131a; --postar-ativo: #5cc9d3; --borda-seguir: #34435e;
   --capa-sombra: linear-gradient(rgba(0, 0, 0, .78), rgba(0, 0, 0, .66) 50%, transparent);
   --sombra-card: none; --sombra-botao: none; --sombra-leve: none; --sombra-flutuante: 0 0 0 1px var(--borda);

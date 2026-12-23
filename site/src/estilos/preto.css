@@ -6,7 +6,8 @@
    ===================================================================== */
 [data-tema="escuro"]:where(:not(:has(.entrada))) {
   /* --- Pessoa sem foto --- */
-  .silhueta { width: 100%; height: 100%; border-radius: inherit; fill: currentColor; }
+  .avatar:has(.silhueta) { background: var(--foto-chao); color: var(--foto-letra); }
+  .silhueta { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; transform: translateY(-9%) scale(.68); }
   :is(.card--azul, .capa-post, .linha-ranking--eu) .avatar { border: 0; }
 
   /* --- Ícones: traço fino, o mesmo dos ícones da barra e das ações --- */

@@ -69,6 +69,26 @@ export function partesDoPost(post, falhou) {
   };
 }
 
+// O azul do retrato: a foto fica sem cor e cada tom de cinza vira um azul, do quase preto ao claro. A curva escurece o meio-tom, para
+// a luz ficar no rosto e o fundo se perder no marinho. Um filtro só, desenhado uma vez na página (feed.css o chama pelo id).
+const CURVA = [
+  '.016 .016 .019 .025 .036 .073 .135 .237 .379 .572 .807 .878 .878',
+  '.039 .040 .046 .059 .082 .141 .225 .338 .481 .658 .866 .937 .937',
+  '.094 .096 .105 .128 .167 .258 .383 .508 .657 .801 .954 1 1',
+];
+export const AzulDoRetrato = () => (
+  <svg className="sr-only" aria-hidden="true" focusable="false">
+    <filter id="azul-do-retrato" colorInterpolationFilters="sRGB">
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues={CURVA[0]} />
+        <feFuncG type="table" tableValues={CURVA[1]} />
+        <feFuncB type="table" tableValues={CURVA[2]} />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+);
+
 export function Capa({ post, partes, onFalha, primeira = false }) {
   const { autor, imagem, retrato, repo, titulo, longo, corpo, trecho, arquivos } = partes;
   const lado = trecho || arquivos;

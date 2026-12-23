@@ -8,12 +8,12 @@
 .capa { position: relative; isolation: isolate; display: flex; flex-direction: column; aspect-ratio: 37 / 29; overflow: clip; border-radius: var(--e-6); background: var(--azul-950); color: var(--texto); } /* clip, e não hidden: com título longo a capa cresce */
 .capa--imagem { aspect-ratio: 37 / 36; }
 .capa--longo { aspect-ratio: 37 / 38; }
-.capa__imagem { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.capa__imagem { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .capa--imagem::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 40%; background: var(--capa-sombra); }
 .capa__quem { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--e-3); align-self: flex-start; max-width: 100%; padding: var(--e-4) var(--e-4) var(--e-2); color: inherit; text-decoration: none; line-height: 1.3; }
 .capa__quem b { display: block; overflow-wrap: anywhere; }
-.capa__onde { display: flex; align-items: center; gap: var(--e-1); color: var(--capa-texto); }
-.origem { flex: none; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.capa__onde { display: flex; align-items: center; gap: calc(var(--e-1) + var(--e-0)); color: var(--capa-texto); }
+.origem { flex: none; width: var(--ic-p); height: var(--ic-p); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 /* o link ocupa a capa toda; o texto fica no pé */
 .capa__link { flex: 1; display: flex; align-items: flex-end; padding: 0 var(--e-4) var(--e-4); color: inherit; text-decoration: none; }
@@ -21,20 +21,20 @@
 .capa__link:hover::after { box-shadow: inset 0 0 0 var(--linha-forte) var(--texto-2); }
 .capa__link:focus-visible { box-shadow: none !important; }
 .capa__link:focus-visible::after { border-radius: var(--e-6); box-shadow: inset 0 0 0 var(--anel) var(--texto); }
-.capa__texto { width: 55%; min-width: 0; }
+.capa__texto { width: 59%; min-width: 0; }
 .capa__site { display: block; color: var(--capa-texto); overflow-wrap: anywhere; }
 .capa__texto strong, .capa__corpo { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.capa__texto strong { -webkit-line-clamp: 6; line-clamp: 6; margin-top: var(--e-1); padding-bottom: .12em; font-family: var(--fonte-titulo); font-size: 7.84cqi; font-weight: var(--p-extra); line-height: 1.02; text-wrap: balance; }
+.capa__texto strong { -webkit-line-clamp: 6; line-clamp: 6; margin-top: var(--e-1); padding-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.84cqi; font-weight: var(--p-extra); line-height: 1.02; text-wrap: balance; }
 .capa__corpo { -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.32; color: var(--capa-texto); }
+.capa--com-folha .capa__texto { width: 57%; }
 .capa--so-texto .capa__texto { width: 85%; }
 .capa--longo .capa__texto { width: 100%; }
 .capa--longo .capa__texto strong { font-size: 7.3cqi; line-height: 1.05; text-wrap: pretty; }
 
-/* a foto de quem publicou, em azul: cinza, multiplicada por azul claro, com o preto virando marinho */
-.capa__rosto { position: absolute; z-index: -1; inset: 0 -16% 0 auto; width: 78%; isolation: isolate; background: var(--capa-rosto); -webkit-mask: linear-gradient(90deg, transparent 6%, var(--fundo) 46%); mask: linear-gradient(90deg, transparent 6%, var(--fundo) 46%); }
-.capa__rosto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; }
-.capa__rosto::after { content: ''; position: absolute; inset: 0; background: var(--azul-950); mix-blend-mode: lighten; }
-.capa--longo .capa__rosto { right: -8%; bottom: 34%; width: 80%; -webkit-mask-image: linear-gradient(90deg, transparent 6%, var(--fundo) 46%), linear-gradient(var(--fundo) 50%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 6%, var(--fundo) 46%), linear-gradient(var(--fundo) 50%, transparent); mask-composite: intersect; }
+/* a foto de quem publicou, em azul: o filtro está em Capa.jsx (AzulDoRetrato) */
+.capa__rosto { --some: linear-gradient(90deg, transparent 6%, var(--fundo) 46%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); position: absolute; z-index: -1; inset: 0 -16% 0 auto; width: 78%; -webkit-mask: var(--some), var(--luz); -webkit-mask-composite: source-in; mask: var(--some), var(--luz); mask-composite: intersect; } /* some para a esquerda, e a luz fica no rosto */
+.capa__rosto img { width: 100%; height: 100%; object-fit: cover; filter: url(#azul-do-retrato); }
+.capa--longo .capa__rosto { --luz: linear-gradient(var(--fundo) 50%, transparent); right: -8%; bottom: 34%; width: 80%; }
 
 /* sem foto boa: um pedaço do texto ou os arquivos do repositório, saindo pela borda */
 .capa__folha { position: absolute; z-index: -1; inset: 19cqi -24% 0 59%; padding: 4.3cqi 0 0 4.3cqi; overflow: hidden; border-radius: var(--e-4) 0 0 0; background: var(--capa-folha); color: var(--capa-folha-texto); line-height: 1.5; -webkit-mask: linear-gradient(var(--fundo) 55%, transparent); mask: linear-gradient(var(--fundo) 55%, transparent); }
@@ -67,13 +67,13 @@
   .capa__link { padding: 0 3.9cqi 3.9cqi; }
   .capa__link:focus-visible::after { border-radius: var(--ic-g); }
   .capa__texto { width: 54%; }
-  .capa__texto strong { margin-top: var(--e-2); font-size: 6.84cqi; }
-  .capa--longo .capa__texto { width: 58%; }
+  .capa__texto strong { margin-block: var(--e-2) var(--e-1); font-size: 6.84cqi; }
+  .capa--longo .capa__texto { width: 59%; }
   .capa--longo.capa--so-texto .capa__texto { width: 100%; }
   .capa--longo .capa__texto strong { font-size: 5cqi; line-height: 1.06; }
   .capa__corpo { text-wrap: balance; }
   .capa__rosto { right: -6%; width: 66%; }
-  .capa--longo .capa__rosto { right: -8%; bottom: 0; width: 62%; -webkit-mask: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); mask: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); }
+  .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; width: 62%; }
   .capa__folha { inset: 13.7cqi -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: max(var(--t-corpo), 2.5cqi); }
   .capa--longo .capa__folha { left: 66%; bottom: 0; }
   .capa__arquivo { gap: var(--e-3); padding: 1.1cqi 0; }

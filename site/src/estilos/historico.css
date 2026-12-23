@@ -1,6 +1,6 @@
 /* Histórico: a tela do celular e o painel à direita do computador (componentes/Historico.jsx e Coracao.jsx). */
 .historico-tela { width: min(var(--largura-modal), 100% - var(--e-4) * 2); margin: 0 auto; padding-top: var(--e-5); }
-.historico__titulo { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1.1; letter-spacing: 0; }
+.historico__titulo { font-family: var(--fonte-titulo); font-size: var(--t-historico); font-weight: var(--p-extra); line-height: 1.1; letter-spacing: 0; }
 .historico section > :is(h2, h3) { margin: var(--e-5) 0 var(--e-3); font-size: var(--t-corpo); font-weight: var(--p-semi); }
 .historico .estado { max-width: none; padding: var(--e-6) 0; border: 0; background: none; }
 .historico__quando { color: var(--texto-2); font-weight: var(--p-corpo); }

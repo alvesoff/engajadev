@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
-import { Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
+import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { POSTS, postDestaque, post as acharPost, plural, formatar, idadeMin } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
@@ -192,6 +192,7 @@ export default function Feed() {
   return (
     <>
       <h1 className="sr-only">Feed</h1>
+      <AzulDoRetrato />
       <div className="posts">
         {fase === 'carregando' && <PostsCarregando />}
         {fase === 'erro' && (

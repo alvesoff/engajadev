@@ -264,12 +264,12 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .alerta .ic { margin-top: var(--e-0); }
 
 /* --- Cabeçalho das telas de dentro: o nome à esquerda e o coração à direita, em faixa arredondada --- */
-.topo { position: sticky; top: 0; z-index: var(--z-topo); padding: calc(var(--vao-topo) + env(safe-area-inset-top, 0px)) var(--lado-topo) 0; background: var(--fundo); }
-.topo__barra { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); height: var(--altura-topo); padding: 0 var(--e-2) 0 var(--e-4); border-radius: var(--r-topo); background: var(--azul-950); }
+.topo { position: sticky; top: 0; z-index: var(--z-topo); padding: calc(var(--vao-topo) + env(safe-area-inset-top)) var(--lado-topo) 0; background: var(--fundo); }
+.topo__barra { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); height: var(--altura-topo); padding: var(--dentro-topo); border-radius: var(--r-topo); background: var(--azul-950); }
 .topo .marca { font-size: var(--t-marca-topo); color: var(--branco); }
 .topo .marca__dev { color: var(--ciano-300); }
 .coracao { position: relative; }
-.topo .coracao :is(a, button) { border-color: transparent; background: none; color: var(--branco); }
+.coracao > :is(a, button).btn--icone { border-color: transparent; background: none; color: var(--branco); }
 .coracao__botao { display: none; }
 .coracao__ponto { position: absolute; top: var(--e-2); right: var(--e-2); width: var(--e-3); height: var(--e-3); border-radius: var(--r-total); background: var(--branco); border: var(--linha-forte) solid var(--azul-950); pointer-events: none; }
 @media (--bp-computador) { .coracao__botao { display: inline-flex; } .coracao__link { display: none; } }
@@ -295,7 +295,7 @@ body { background: var(--granulado), var(--fundo); }
 .cabecalho-pagina .btn--primario:hover { background: var(--ciano-400); }
 
 /* --- Barra de baixo, em todas as larguras: parada, só ícones, Postar no meio --- */
-.barra-baixo { position: fixed; left: 50%; bottom: var(--vao-barra); z-index: var(--z-topo); width: min(var(--largura-barra), 100% - var(--e-4)); padding: 0 var(--e-2); border-radius: var(--r-barra); background: var(--azul-950); transform: translateX(-50%); }
+.barra-baixo { position: fixed; left: 50%; bottom: var(--vao-barra); z-index: var(--z-topo); width: min(var(--largura-barra), 100% - var(--e-4)); padding: 0 var(--e-2); border-radius: var(--r-barra); background: var(--azul-950); box-shadow: var(--sombra-barra); transform: translateX(-50%); }
 /* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário.
    Nas Regras do Admin ela fica: quando voltasse, empurraria o "Revisar e aplicar" no meio do toque */
 @media (--tela-de-toque) {
@@ -364,6 +364,7 @@ body { background: var(--granulado), var(--fundo); }
 
 .notif { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: var(--e-3); border-radius: var(--r-botao); color: var(--texto); text-decoration: none; }
 .notif:hover { background: var(--superficie-2); }
+.notif__texto { display: flex; flex-direction: column; font-size: var(--t-legenda); line-height: var(--a-legenda); }
 
 /* --- Visibilidade por largura --- */
 @media (--bp-celular) { .oculto-celular { display: none !important; } }
