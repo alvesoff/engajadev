@@ -2,8 +2,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/EscolherPost.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo, LinhasAcao } from '../componentes/ui.jsx';
-import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, formatarCurto, plural, umOuVarios } from '../dados.js';
+import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo, LinhasAcao } from '../componentes/ui.jsx';
+import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 import { API, servidor } from '../fonte.js';
@@ -81,11 +81,10 @@ function PremioPerto({ premio, saldo, onResgatar }) {
         {premio.selo && <span className="selo selo--aviso">{premio.selo}</span>}
       </div>
       <div className="estado__lado">
-        <Anel tamanho="g" valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`}>
-          <span className="anel__numero">{formatarCurto(saldo)}</span> <span className="anel__legenda">de {formatarCurto(premio.pts)} pts</span>
-        </Anel>
         <div className="pilha">
           <p className="numero">{falta > 0 ? `${umOuVarios(falta, 'Falta', 'Faltam')} ${comPts(falta)}` : 'Pronto para resgatar'}</p>
+          <Progresso valor={Math.min(saldo, premio.pts)} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
+          <p className="legenda">{formatar(saldo)} de {comPts(premio.pts)}</p>
           {falta > 0 && REGRAS.pontos.comentar > 0 && <p className="apoio">{bastamComentarios(falta)}</p>}
           {falta > 0 ? (
             <Botao para="/feed">Ganhar pontos</Botao>

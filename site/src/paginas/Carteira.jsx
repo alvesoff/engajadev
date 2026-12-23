@@ -71,18 +71,7 @@ export default function Carteira() {
   );
 
   return (
-    <PaginaLista titulo="Carteira de pontos"
-        apoio="Seu saldo, o que cada ação rendeu e quanto ainda dá para ganhar hoje."
-        acoes={
-          <>
-            <Botao tipo="secundario" icone="info" para="/como-pontuar">
-              Como pontuar
-            </Botao>
-            <Botao tipo="secundario" icone="premio" para="/premios">
-              Ver prêmios
-            </Botao>
-          </>
-        } rotuloLateral="Limites e regras" lateral={<>
+    <PaginaLista titulo="Carteira de pontos" rotuloLateral="Limites e regras" lateral={<>
           {!semSaldo && <section className="card pilha" aria-labelledby="limites">
             <div className="card__cabeca">
               <h2 className="rotulo" id="limites">
@@ -117,6 +106,14 @@ export default function Carteira() {
               {!semSaldo && <small>pts</small>}
             </p>
             <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
+            <div className="linha bilhete__acoes">
+              <Botao tipo="primario" icone="premio" para="/premios">
+                Ver prêmios
+              </Botao>
+              <Botao tipo="secundario" icone="info" para="/como-pontuar">
+                Como pontuar
+              </Botao>
+            </div>
           </div>
           {!semSaldo && <div className="estado__lado">
             <Anel valor={ptsHoje} max={ptsMax || ptsHoje} rotulo={ptsMax ? `Hoje: +${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `Hoje: +${comPts(ptsHoje)}`}>
