@@ -138,8 +138,9 @@ export const CENARIOS = [
   ['redefinir-senha', '/redefinir-senha#token=exemplo'],
   ['redefinir-senha-erros', '/redefinir-senha#token=exemplo', preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'outra']], 'form button[type=submit]')],
   ['redefinir-senha-sem-link', '/redefinir-senha'],
-  ['redefinir-senha-pronta', '/redefinir-senha#token=exemplo', depois(preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'senha-nova-1']], 'form button[type=submit]'), 900)],
-  ['redefinir-senha-vencido', '/redefinir-senha#token=expirado', depois(preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'senha-nova-1']], 'form button[type=submit]'), 900)],
+  // ?token (e não #token): só o # mudando, o navegador não recarrega e a tela ficaria no estado do cenário anterior
+  ['redefinir-senha-pronta', '/redefinir-senha?token=exemplo', depois(preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'senha-nova-1']], 'form button[type=submit]'), 900)],
+  ['redefinir-senha-vencido', '/redefinir-senha?token=expirado', depois(preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'senha-nova-1']], 'form button[type=submit]'), 900)],
   // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
   ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
   ['gaveta-comentar-lenta', '/feed/p/build-monorepo?rede=lenta', depois(comentarGaveta, 1800)],
