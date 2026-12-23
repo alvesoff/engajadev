@@ -326,11 +326,13 @@ export function criarPrevias({ db, agora, buscar, anotar = () => {}, aoFalhar = 
       anotar(link.rede, 'ok');
       return achado;
     } catch (e) {
-      guardar(link.url, null);
       anotar(link.rede, motivoDe(e));
-      if (!recusou(e)) return 'falhou';
-      pausas.set(link.rede, agora() + c.pausaMs);
-      return 'recusou';
+      if (recusou(e)) {
+        pausas.set(link.rede, agora() + c.pausaMs);
+        return 'recusou'; // a culpa não é do link: ele não conta como falha
+      }
+      guardar(link.url, null);
+      return 'falhou';
     }
   }
 

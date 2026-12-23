@@ -9,7 +9,8 @@ import { criarAmbiente } from './ajuda.js';
 import { abrirBanco, bancoComUrl } from './postgres.js';
 import { analisarLink } from '../src/redes.js';
 import { hostInterno } from '../src/endereco.js';
-import { FONTES, textoPuro, siteDoLink } from '../src/previa-fontes.js';
+import { FONTES, primeirosArquivos, textoPuro, siteDoLink } from '../src/previa-fontes.js';
+import { tamanhoDoJpeg } from '../src/jpeg.js';
 import { criarPrevias, PREVIA_NO_AR } from '../src/previas.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 
@@ -17,7 +18,15 @@ const enderecoDe = (bruto) => {
   const { url, rede } = analisarLink(bruto);
   return FONTES[rede]?.endereco(new URL(url)) ?? null;
 };
-const vazia = (site) => ({ titulo: null, descricao: null, imagem: null, site });
+/** A prévia como sai na API: tudo null, menos o que o teste diz. */
+const vazia = (site, resto = {}) => ({ site, titulo: null, descricao: null, imagem: null, imagemLargura: null, imagemAltura: null, duracao: null, repositorio: null, ...resto });
+/** Um JPEG com o tamanho no cabeçalho, sem desenho nenhum: é só o que a API confere. */
+const jpeg = (largura, altura, bytes = 200) => {
+  const b = Buffer.alloc(bytes);
+  b.set([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, altura >> 8, altura & 255, largura >> 8, largura & 255, 1, 1, 0x11, 0]);
+  b.set([0xff, 0xd9], bytes - 2);
+  return b;
+};
 const VIDEO = 'https://youtu.be/dQw4w9WgXcQ';
 const ate = async (cond) => {
   for (let i = 0; i < 100; i++) {
@@ -103,7 +112,7 @@ describe('de onde sai a prévia', () => {
   });
 
   test('o nome do site sai do endereço', () => {
-    assert.equal(siteDoLink('https://lnkd.in/p/abc', 'linkedin'), 'LinkedIn');
+    assert.equal(siteDoLink('https://lnkd.in/p/abc', 'linkedin'), 'linkedin.com');
     assert.equal(siteDoLink('https://blog.exemplo.com/x', 'outra'), 'blog.exemplo.com');
   });
 
@@ -242,7 +251,7 @@ describe('busca da prévia', () => {
   test('traz o título e guarda: o segundo pedido não sai de novo', async () => {
     redes.json({ title: 'Um\u0000 vídeo', thumbnail_url: 'https://fora.com/x.jpg' });
     const { obter, anotado } = montar();
-    const esperado = { titulo: 'Um vídeo', descricao: null, imagem: null, site: 'YouTube' };
+    const esperado = vazia('youtube.com', { titulo: 'Um vídeo' });
     assert.deepEqual(await Promise.all([obter(VIDEO), obter(VIDEO, 2)]), [esperado, esperado]);
     assert.deepEqual(await obter(VIDEO), esperado);
     assert.equal(redes.pedidos.length, 1);
@@ -255,21 +264,88 @@ describe('busca da prévia', () => {
   test('cada rede: título e descrição da resposta', async () => {
     const { obter } = montar();
     redes.json({ title: 'Filas', description: 'No Node' });
-    assert.deepEqual(await obter('https://dev.to/ana/filas'), { titulo: 'Filas', descricao: 'No Node', imagem: null, site: 'Dev.to' });
-    redes.json({ full_name: 'ana/repo', description: null, title: 'outro' });
-    assert.deepEqual(await obter('https://github.com/ana/repo'), { titulo: 'ana/repo', descricao: null, imagem: null, site: 'GitHub' });
+    assert.deepEqual(await obter('https://dev.to/ana/filas'), vazia('dev.to', { titulo: 'Filas', descricao: 'No Node' }));
     redes.json({ title: 'Um bug', body: 'x' });
-    assert.deepEqual(await obter('https://github.com/ana/repo/issues/3'), { titulo: 'Um bug', descricao: null, imagem: null, site: 'GitHub' });
+    assert.deepEqual(await obter('https://github.com/ana/repo/issues/3'), vazia('github.com', { titulo: 'Um bug' }));
     redes.json({ title: 'Post', body: '# Oi\n\n**negrito** e [link](https://x.com)' });
-    assert.deepEqual(await obter('https://tabnews.com.br/ana/post'), { titulo: 'Post', descricao: 'Oi negrito e link', imagem: null, site: 'TabNews' });
+    assert.deepEqual(await obter('https://tabnews.com.br/ana/post'), vazia('tabnews.com.br', { titulo: 'Post', descricao: 'Oi negrito e link' }));
+  });
+
+  /** O GitHub de mentira: os dados do repositório e a lista de arquivos, cada um com a sua resposta. */
+  const github = ({ repo = { full_name: 'ana/fila', description: 'Uma fila', language: 'Go', stargazers_count: 312, forks_count: 18 }, raiz = [], status = [200, 200] } = {}) =>
+    redes.responder((req, res) => {
+      const daRaiz = req.url.endsWith('/contents/');
+      res.writeHead(status[daRaiz ? 1 : 0], { 'content-type': 'application/json' }).end(JSON.stringify(daRaiz ? raiz : repo));
+    });
+
+  test('GitHub: dono e nome, linguagem, estrelas, forks e os primeiros arquivos, com pastas primeiro', async () => {
+    const item = (name, type = 'file') => ({ name, type, path: name, url: 'https://fora.com' });
+    github({ raiz: [item('.github', 'dir'), item('.gitignore'), item('cmd', 'dir'), item('LICENSE'), item('README.md'), item('go.mod'), item('interno', 'dir'), item('main.go')] });
+    const { obter } = montar();
+    const nomes = [['cmd', true], ['interno', true], ['.github', true], ['LICENSE', false], ['README.md', false], ['go.mod', false]];
+    assert.deepEqual(await obter('https://github.com/ana/fila'), vazia('github.com', {
+      titulo: 'ana/fila', descricao: 'Uma fila',
+      repositorio: { nome: 'ana/fila', linguagem: 'Go', estrelas: 312, forks: 18, arquivos: nomes.map(([nome, pasta]) => ({ nome, pasta })) },
+    }));
+    assert.deepEqual(redes.chamadas.toSorted(), ['https://api.github.com/repos/ana/fila', 'https://api.github.com/repos/ana/fila/contents/']);
+    assert.equal(redes.pedidos.some((p) => p.headers.authorization), false, 'sem chave');
+    // Um repositório sem linguagem e com lixo no lugar dos números e dos nomes.
+    github({ repo: { full_name: 'ana/fila', stargazers_count: '9', forks_count: -1 }, raiz: [null, 5, { name: 7 }, { name: '\u202e' }, { name: 'a\u202eb\nc', type: 'dir' }] });
+    const { repositorio } = await montar().obter('https://github.com/ana/fila');
+    assert.deepEqual(repositorio, { nome: 'ana/fila', linguagem: null, estrelas: 0, forks: 0, arquivos: [{ nome: 'a b c', pasta: true }] });
+    assert.deepEqual(primeirosArquivos([]), []);
+    // Issue não pede os arquivos nem mostra números que não perguntou.
+    redes.zerar();
+    redes.json({ title: 'Um bug' });
+    assert.equal((await montar().obter('https://github.com/ana/fila/issues/3')).repositorio, null);
+    assert.equal(redes.pedidos.length, 1);
+  });
+
+  test('GitHub sem a lista de arquivos: o repositório vem sem eles; com o limite acabado, a rede ganha uma pausa', async () => {
+    github({ status: [200, 404] });
+    const a = montar();
+    assert.deepEqual((await a.obter('https://github.com/ana/fila')).repositorio.arquivos, []);
+    assert.deepEqual(a.anotado, ['github arquivos_status_404', 'github ok']);
+    for (const status of [[403, 403], [429, 429], [200, 403]]) {
+      github({ status });
+      const b = montar();
+      const veio = await b.obter('https://github.com/ana/fila');
+      assert.equal(veio?.titulo ?? null, status[0] === 200 ? 'ana/fila' : null);
+      redes.zerar();
+      github();
+      assert.equal(await b.obter('https://github.com/ana/outra'), null);
+      assert.equal(redes.pedidos.length, 0, 'na pausa nenhum pedido sai');
+      b.relogio.agora += 11 * 60_000;
+      assert.equal((await b.obter('https://github.com/ana/outra')).titulo, 'ana/fila');
+    }
+  });
+
+  test('tamanho do JPEG: lido do arquivo, e o que não é um JPEG inteiro não serve', () => {
+    assert.deepEqual(tamanhoDoJpeg(jpeg(960, 403)), { largura: 960, altura: 403 });
+    for (const [caso, b] of [
+      ['vazio', Buffer.alloc(0)], ['texto', Buffer.from('<svg onload=alert(1)>'.repeat(20))], ['cortado', jpeg(960, 403).subarray(0, 150)],
+      ['pequeno', jpeg(99, 403)], ['enorme', jpeg(960, 4001)], ['sem quadro', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda]), Buffer.alloc(200), Buffer.from([0xff, 0xd9])])],
+      ['tamanho zero', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0]), Buffer.alloc(200), Buffer.from([0xff, 0xd9])])],
+    ]) assert.equal(tamanhoDoJpeg(b), null, caso);
+  });
+
+  test('capa: só dos servidores de imagem da rede, com endereço montado aqui', () => {
+    const u = new URL('https://youtu.be/dQw4w9WgXcQ');
+    assert.deepEqual(FONTES.youtube.imagens({ thumbnail_url: 'https://fora.com/x.jpg' }, u), ['https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg']);
+    const capa = (cover_image) => FONTES.devto.imagens({ cover_image, social_image: 'https://media2.dev.to/dynamic/image/width=1/https%3A%2F%2Fa.com%2Fgerada.png' });
+    assert.deepEqual(capa('https://media2.dev.to/dynamic/image/width=1000,height=420/https%3A%2F%2Fa.com%2Fx.png'), ['https://media2.dev.to/dynamic/image/width=960,format=jpeg,quality=75/https%3A%2F%2Fa.com%2Fx.png']);
+    for (const fora of [
+      null, 5, '', 'https://fora.com/x.jpg', 'http://media2.dev.to/dynamic/image/w/https%3A%2F%2Fa.com%2Fx', 'https://media2.dev.to.fora.com/dynamic/image/w/https%3A%2F%2Fa', 'https://media2.dev.to@fora.com/dynamic/image/w/https%3A%2F%2Fa',
+      'https://media2.dev.to/dynamic/image/w/../../../x', 'https://media2.dev.to/dynamic/image/w/https%3A%2F%2Fa/..%2f..', 'https://media2.dev.to/dynamic/image/w/https%3A%2F%2Fa?x=1',
+    ]) assert.deepEqual(capa(fora), [], String(fora));
   });
 
   test('LinkedIn, Instagram, X, Medium e site comum: só o nome do site, e nenhum pedido sai', async () => {
     const { obter } = montar();
-    assert.deepEqual(await obter('https://lnkd.in/p/abc'), vazia('LinkedIn'));
-    assert.deepEqual(await obter('https://www.instagram.com/p/abc'), vazia('Instagram'));
-    assert.deepEqual(await obter('https://x.com/jack/status/20'), vazia('X'));
-    assert.deepEqual(await obter('https://medium.com/@ana/x'), vazia('Medium'));
+    assert.deepEqual(await obter('https://lnkd.in/p/abc'), vazia('linkedin.com'));
+    assert.deepEqual(await obter('https://www.instagram.com/p/abc'), vazia('instagram.com'));
+    assert.deepEqual(await obter('https://x.com/jack/status/20'), vazia('x.com'));
+    assert.deepEqual(await obter('https://medium.com/@ana/x'), vazia('medium.com'));
     assert.deepEqual(await obter('https://blog.com.br/x'), vazia('blog.com.br'));
     assert.equal(redes.chamadas.length, 0);
   });
@@ -358,7 +434,7 @@ describe('busca da prévia', () => {
   });
 
   test('uma pessoa só não gasta os pedidos de todos no GitHub', async () => {
-    redes.json({ full_name: 'a/b' });
+    github({ repo: { full_name: 'a/b' } });
     const { p, obter, anotado, relogio } = montar({ porPessoaMin: 1000 });
     const { porPessoa, maximo } = FONTES.github.limite;
     assert.ok(porPessoa * 4 <= maximo);
@@ -366,8 +442,9 @@ describe('busca da prévia', () => {
     assert.equal(await obter('https://github.com/a/outro'), null);
     assert.equal(anotado.at(-1), 'github limite_pessoa');
     assert.equal((await obter('https://github.com/a/outro', 2)).titulo, 'a/b');
-    redes.json({ title: 'x', full_name: 'a/b' });
+    redes.json({ title: 'x' });
     assert.equal((await obter(VIDEO)).titulo, 'x');
+    github({ repo: { full_name: 'a/b' } });
     relogio.agora += 61 * 60_000;
     p.limpar();
     assert.equal((await obter('https://github.com/a/outro')).titulo, 'a/b');
@@ -437,7 +514,8 @@ describe('prévia na API', () => {
   before(async () => {
     redes = await redesFalsas();
     linhas = [];
-    amb = await criarAmbiente({ admins: ['dona@exemplo.com'], registrar: true, escreverLog: (l) => linhas.push(l), previaNoAr: true, previa: { buscar: (u, o) => redes.buscar(u, o), porPessoaMin: 100 } });
+    redes.responder((_q, res) => res.writeHead(404).end());
+    amb = await criarAmbiente({ admins: ['dona@exemplo.com'], registrar: true, escreverLog: (l) => linhas.push(l), previaNoAr: true, previa: { buscar: (u, o) => redes.buscar(u, o), porPessoaMin: 100 }, regras: { limites: { postsPorDia: 0 } } });
     ana = await amb.pessoa('ana');
   });
   after(async () => {
@@ -460,7 +538,7 @@ describe('prévia na API', () => {
   test('publicar usa a prévia que o servidor buscou e ignora a que vem no corpo', async () => {
     redes.json({ title: 'Título da rede', description: 'Descrição da rede' });
     const url = 'https://dev.to/ana/um';
-    const esperado = { titulo: 'Título da rede', descricao: 'Descrição da rede', imagem: null, site: 'Dev.to' };
+    const esperado = vazia('dev.to', { titulo: 'Título da rede', descricao: 'Descrição da rede' });
     assert.deepEqual((await ana.post('/api/previa', { url: `${url}?utm_source=x` })).body, { previa: esperado });
     const r = await ana.post('/api/posts', { url, titulo: 'O meu título', previa: { titulo: 'falso', imagem: { url: 'https://fora.com/x.png' } } });
     assert.equal(r.status, 201);
@@ -480,7 +558,7 @@ describe('prévia na API', () => {
     redes.responder((_q, res) => (soltar = () => res.writeHead(200, { 'content-type': 'application/json' }).end('{"title":"Chegou"}')));
     const r = await ana.post('/api/posts', { url: 'https://dev.to/ana/dois', titulo: 'Sem esperar' });
     assert.equal(r.status, 201);
-    assert.deepEqual(r.body.post.previa, vazia('Dev.to'));
+    assert.deepEqual(r.body.post.previa, vazia('dev.to'));
     await ate(() => soltar);
     soltar();
     await ate(() => previaNoBanco(r.body.post.id));
@@ -493,13 +571,13 @@ describe('prévia na API', () => {
     assert.deepEqual((await ana.post('/api/previa', { url })).body, { previa: null });
     const r = await ana.post('/api/posts', { url, titulo: 'Publicado' });
     assert.equal(r.status, 201);
-    assert.deepEqual(r.body.post.previa, vazia('Dev.to'));
+    assert.deepEqual(r.body.post.previa, vazia('dev.to'));
   });
 
   test('link com IP não é publicado, e post antigo ganha o nome do site pelo endereço', async () => {
     assert.equal((await ana.post('/api/posts', { url: 'https://127.0.0.1/x', titulo: 'Interno' })).status, 400);
     const { rows } = await amb.db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (?, 'https://lnkd.in/p/antigo', 'Antigo', 'linkedin', 1) RETURNING id", [ana.id]);
-    assert.deepEqual((await ana.get(`/api/posts/${rows[0].id}`)).body.post.previa, vazia('LinkedIn'));
+    assert.deepEqual((await ana.get(`/api/posts/${rows[0].id}`)).body.post.previa, vazia('linkedin.com'));
   });
 
   test('remover o post e excluir a conta apagam a prévia e a imagem', async () => {
@@ -544,6 +622,138 @@ describe('prévia na API', () => {
     assert.equal(await previaNoBanco(id), undefined);
   });
 
+  /** YouTube de mentira: o título e as capas. `capas` diz o status de cada tamanho. */
+  const youtube = ({ capas = { maxresdefault: 200, mqdefault: 200 }, titulo = 'Filas', bytes } = {}) =>
+    redes.responder((req, res) => {
+      if (req.url.startsWith('/oembed')) return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ title: titulo }));
+      const nome = /([a-z]+)\.jpg$/.exec(req.url)?.[1];
+      const [l, a] = nome === 'maxresdefault' ? [1280, 720] : [320, 180];
+      res.writeHead(capas[nome] ?? 404, { 'content-type': 'image/jpeg' }).end(jpeg(l, a, bytes));
+    });
+  const previaDe = async (id) => (await amb.cliente().get(`/api/posts/${id}`)).body.post.previa;
+  const quietas = async () => {
+    let antes = -1;
+    await ate(async () => {
+      const parou = antes === redes.pedidos.length;
+      antes = redes.pedidos.length;
+      await new Promise((ok) => setTimeout(ok, 60));
+      return parou && antes === redes.pedidos.length;
+    });
+  };
+
+  test('capa: chega junto do post no feed e no perfil, servida pela API a quem não entrou, e nunca com endereço de fora', async () => {
+    youtube();
+    const { id } = (await ana.post('/api/posts', { url: 'https://youtu.be/capa0000001', titulo: 'Vídeo' })).body.post;
+    await ate(async () => (await previaDe(id)).imagem);
+    const p = await previaDe(id);
+    assert.match(p.imagem, /^\/api\/previa\/imagens\/[\w-]{22}\.jpg$/);
+    assert.deepEqual(p, vazia('youtube.com', { titulo: 'Filas', imagem: p.imagem, imagemLargura: 1280, imagemAltura: 720 }));
+    redes.zerar();
+    for (const rota of ['/api/posts', '/api/usuarios/ana']) {
+      const r = await amb.cliente().get(rota);
+      assert.deepEqual(r.body.posts.find((x) => x.id === id).previa, p, rota);
+      assert.ok(!/ytimg|media2|previa_|tentativas/.test(r.texto), rota);
+    }
+    const r = await fetch(amb.base + p.imagem);
+    assert.equal(r.status, 200);
+    assert.deepEqual([r.headers.get('content-type'), r.headers.get('x-content-type-options'), r.headers.get('cache-control')], ['image/jpeg', 'nosniff', 'private, max-age=86400, immutable']);
+    assert.ok(Buffer.from(await r.arrayBuffer()).equals(jpeg(1280, 720)));
+    for (const nome of ['x.jpg', 'a'.repeat(22) + '.jpg', '..%2f..%2fx', 'a'.repeat(22)]) assert.equal((await fetch(`${amb.base}/api/previa/imagens/${nome}`)).status, 404, nome);
+    await ana.del(`/api/posts/${id}`);
+    assert.equal((await fetch(amb.base + p.imagem)).status, 404, 'saiu do ar com o post');
+  });
+
+  test('capa que não serve: tenta a menor; nenhuma serve, o post fica com o título e a capa é tentada de novo mais tarde', async () => {
+    youtube({ capas: { mqdefault: 200 } });
+    const novo = async (n) => (await ana.post('/api/posts', { url: `https://youtu.be/capa000000${n}`, titulo: `Vídeo ${n}` })).body.post.id;
+    const a = await novo(2);
+    await ate(async () => (await previaDe(a)).imagemLargura === 320);
+    youtube({ capas: {} });
+    const b = await novo(3);
+    await ate(async () => (await previaNoBanco(b))?.tentativas === 1);
+    assert.deepEqual(await previaDe(b), vazia('youtube.com', { titulo: 'Filas' }));
+    youtube();
+    redes.zerar();
+    await ana.get('/api/posts');
+    await quietas();
+    assert.equal(redes.pedidos.length, 0, 'não insiste a cada visita');
+    amb.relogio.avancar(61 * 60_000);
+    await ana.get('/api/posts');
+    await ate(async () => (await previaDe(b)).imagemLargura === 1280);
+    assert.equal((await previaNoBanco(b)).tentativas, 0);
+  });
+
+  test('imagem grande demais, de outro tipo ou que redireciona não é guardada', async () => {
+    const casos = [
+      (res) => res.writeHead(200, { 'content-type': 'image/jpeg' }).end(jpeg(1280, 720, 700 * 1024)),
+      (res) => res.writeHead(200, { 'content-type': 'image/svg+xml' }).end('<svg/>'),
+      (res) => res.writeHead(200, { 'content-type': 'image/jpeg' }).end(Buffer.from('<script>'.repeat(50))),
+      (res) => res.writeHead(302, { location: 'http://127.0.0.1/x.jpg' }).end(),
+    ];
+    for (const [n, responder] of casos.entries()) {
+      redes.responder((req, res) => (req.url.startsWith('/oembed') ? res.writeHead(200, { 'content-type': 'application/json' }).end('{"title":"T"}') : responder(res)));
+      const { id } = (await ana.post('/api/posts', { url: `https://youtu.be/ruim000000${n}`, titulo: `Ruim ${n}` })).body.post;
+      await ate(async () => (await previaNoBanco(id))?.titulo);
+      await quietas();
+      assert.equal((await previaDe(id)).imagem, null, String(n));
+    }
+  });
+
+  test('post antigo ganha a prévia quando alguém abre o feed, e o que falhou não é pedido a cada visita', async () => {
+    const antigo = async (url) => (await amb.db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (?, ?, 'Antigo', 'devto', 1) RETURNING id", [ana.id, url])).rows[0].id;
+    const [bom, ruim] = [await antigo('https://dev.to/ana/antigo-bom'), await antigo('https://dev.to/ana/antigo-ruim')];
+    redes.responder((req, res) => (req.url.endsWith('bom') ? res.writeHead(200, { 'content-type': 'application/json' }).end('{"title":"Voltou"}') : res.writeHead(404).end()));
+    const ler = async () => {
+      redes.zerar();
+      const r = await amb.cliente().get('/api/posts?limite=50');
+      await quietas();
+      return [r.body.posts, redes.pedidos.map((p) => p.url).filter((u) => u.includes('antigo'))];
+    };
+    const [primeira, pedidos] = await ler();
+    assert.equal(primeira.find((p) => p.id === bom).previa.titulo, null, 'a resposta não esperou a rede');
+    assert.deepEqual(pedidos.toSorted(), ['/api/articles/ana/antigo-bom', '/api/articles/ana/antigo-ruim']);
+    const [segunda, nada] = await ler();
+    assert.equal(segunda.find((p) => p.id === bom).previa.titulo, 'Voltou');
+    assert.deepEqual(nada, []);
+    for (const [horas, vezes] of [[1, 2], [4, 3], [16, 4], [64, 5], [500, 5]]) {
+      amb.relogio.avancar(horas * 3_600_000 + 60_000);
+      await ler();
+      assert.equal((await previaNoBanco(ruim)).tentativas, vezes, `${horas} h`);
+    }
+  });
+
+  test('estrelas e forks são lidos de novo depois de um dia; com o limite do GitHub acabado, ficam os que já estavam', async () => {
+    let estrelas = 10;
+    let status = [200, 200];
+    redes.responder((req, res) => {
+      const raiz = req.url.endsWith('/contents/');
+      const ehRepo = req.url.startsWith('/repos/');
+      if (!ehRepo) return res.writeHead(404).end();
+      res.writeHead(status[raiz ? 1 : 0], { 'content-type': 'application/json' }).end(JSON.stringify(raiz ? [{ name: 'src', type: 'dir' }] : { full_name: 'ana/fila', language: 'Go', stargazers_count: estrelas, forks_count: 2 }));
+    });
+    const { id } = (await ana.post('/api/posts', { url: 'https://github.com/ana/fila', titulo: 'Fila' })).body.post;
+    const repo = async () => (await previaDe(id)).repositorio;
+    const certo = (n) => ({ nome: 'ana/fila', linguagem: 'Go', estrelas: n, forks: 2, arquivos: [{ nome: 'src', pasta: true }] });
+    await ate(repo);
+    assert.deepEqual(await repo(), certo(10));
+    estrelas = 11;
+    await quietas();
+    assert.deepEqual(await repo(), certo(10), 'no mesmo dia vale o guardado');
+
+    status = [403, 403];
+    amb.relogio.avancar(25 * 3_600_000);
+    await repo();
+    await quietas();
+    assert.deepEqual(await repo(), certo(10));
+    assert.equal((await previaNoBanco(id)).tentativas, 0, 'limite acabado não conta como falha do post');
+
+    status = [200, 403];
+    amb.relogio.avancar(11 * 60_000);
+    await repo();
+    await ate(async () => (await repo()).estrelas === 11);
+    assert.deepEqual(await repo(), certo(11), 'sem a lista nova, ficam os arquivos que já estavam');
+  });
+
   test('o log diz a rede e o resultado, nunca o link', async () => {
     redes.json({ title: 'x' });
     linhas.length = 0;
@@ -554,16 +764,16 @@ describe('prévia na API', () => {
   });
 });
 
-describe('prévia desligada, como vai ao ar', () => {
-  test('PREVIA_NO_AR é false: a rota dá 404, os posts saem sem o campo previa e nenhum pedido sai, em nenhuma rede', async () => {
-    assert.equal(PREVIA_NO_AR, false);
+describe('prévia desligada', () => {
+  test('com PREVIA_NO_AR = false a rota dá 404, os posts saem sem o campo previa e nenhum pedido sai, em nenhuma rede', async () => {
+    assert.equal(PREVIA_NO_AR, true, 'o Feed Retrato depende dela');
     const pedidos = [];
     const anotar = (u) => {
       pedidos.push(String(u?.url ?? u));
       return Promise.reject(new Error('nenhum pedido pode sair'));
     };
     const linhas = [];
-    const amb = await criarAmbiente({ admins: ['dona@exemplo.com'], registrar: true, escreverLog: (l) => linhas.push(l), previa: { buscar: anotar } });
+    const amb = await criarAmbiente({ admins: ['dona@exemplo.com'], registrar: true, escreverLog: (l) => linhas.push(l), previaNoAr: false, previa: { buscar: anotar } });
     const fetchDeVerdade = globalThis.fetch;
     // Além do `buscar` da prévia, vigia o fetch do processo: só os pedidos do teste para a API local passam.
     globalThis.fetch = (u, o) => (String(u?.url ?? u).startsWith(amb.base) ? fetchDeVerdade(u, o) : anotar(u));
@@ -599,23 +809,24 @@ describe('prévia desligada, como vai ao ar', () => {
     }
   });
 
-  test('a API de verdade, em produção e com PREVIA_BUSCA=1, publica sem abrir conexão nenhuma para fora', async () => {
+  // Os nomes que o processo inteiro tentou alcançar. Nenhum pedido sai de verdade: a vigia barra todos.
+  for (const [busca, fora] of [['0', []], ['1', ['api.github.com', 'dev.to', 'www.tabnews.com.br', 'www.youtube.com']]]) test(`a API de verdade, em produção e com PREVIA_BUSCA=${busca}, publica e só procura ${fora.length ? 'as APIs oficiais' : 'este computador'}`, async () => {
     const { url, fechar } = await bancoComUrl();
     try {
       const { stdout } = await promisify(execFile)(process.execPath, ['--import', new URL('./previas-sem-rede.mjs', import.meta.url).href, fileURLToPath(new URL('../src/index.js', import.meta.url))], {
-        env: { ...process.env, NODE_ENV: 'production', PREVIA_BUSCA: '1', DATABASE_URL: url, PGLITE_DIR: '', PORT: '0', PROXY_SEGREDO: 'segredo-de-teste-com-mais-de-32-letras', LOG_PEDIDOS: '0', ADMIN_EMAILS: '', RESEND_API_KEY: '', EMAIL_TRANSPORTE: 'resend', TRUST_PROXY: '1', SITE_URL: 'https://engajadev.exemplo' },
+        env: { ...process.env, NODE_ENV: 'production', PREVIA_BUSCA: busca, DATABASE_URL: url, PGLITE_DIR: '', PORT: '0', PROXY_SEGREDO: 'segredo-de-teste-com-mais-de-32-letras', LOG_PEDIDOS: '0', ADMIN_EMAILS: '', RESEND_API_KEY: '', EMAIL_TRANSPORTE: 'resend', TRUST_PROXY: '1', SITE_URL: 'https://engajadev.exemplo' },
         timeout: 30_000,
       });
       const r = JSON.parse(stdout.split('\n').find((l) => l.startsWith('RESULTADO ')).slice(10));
-      assert.deepEqual(r, { status: [201, 201, 201, 201, 404], fora: [], vigia: true });
+      assert.deepEqual(r, { status: [201, 201, 201, 201, 201, 201, 201, 200], fora, vigia: true });
     } finally {
       await fechar();
     }
   });
 });
 
-describe('migration 19: entra depois da 22, volta e entra de novo', () => {
-  const DEZENOVE = MIGRACOES.find((m) => m.versao === 19);
+describe('migrations 19 e 20: entram depois da 22, voltam e entram de novo', () => {
+  const [DEZENOVE, VINTE] = [19, 20].map((v) => MIGRACOES.find((m) => m.versao === v));
   const sem = (...versoes) => MIGRACOES.filter((m) => !versoes.includes(m.versao));
   const banco = async (fn) => {
     const db = await abrirBanco({ migrar: false });
@@ -649,14 +860,14 @@ describe('migration 19: entra depois da 22, volta e entra de novo', () => {
   };
   const aplicadas = async (db) => (await db.all('SELECT versao FROM migracoes ORDER BY versao')).map((l) => l.versao);
 
-  for (const [caso, antes] of [['com a 22 já no banco', sem(19)], ['sem a 22 no banco', sem(19, 22)]]) {
+  for (const [caso, antes] of [['com a 22 já no banco', sem(19, 20)], ['sem a 22 no banco', sem(19, 20, 22)]]) {
     test(`${caso}, com dados: ida, volta duas vezes e ida de novo, sem mudar nada do resto`, () =>
       banco(async (db) => {
         await migrar(db, antes);
         await semear(db);
         const [estruturaAntes, linhasAntes, versoesAntes] = [await estrutura(db), await linhasDe(db), await aplicadas(db)];
         assert.equal(versoesAntes.includes(22), caso.startsWith('com'));
-        const comDezenove = [...antes, DEZENOVE];
+        const comAsDuas = [...antes, DEZENOVE, VINTE];
         const usar = async () => {
           assert.deepEqual(await linhasDe(db), linhasAntes);
           await db.run("INSERT INTO previas (post_id, titulo, buscada_em) VALUES (1, 'x', 0), (2, 'y', 0)");
@@ -669,19 +880,24 @@ describe('migration 19: entra depois da 22, volta e entra de novo', () => {
           await db.run('UPDATE posts SET removido_em = NULL, removido_motivo = NULL WHERE id = 1');
         };
 
-        assert.deepEqual(await migrar(db, comDezenove), [19]);
+        assert.deepEqual(await migrar(db, comAsDuas), [19, 20]);
         const estruturaDepois = await estrutura(db);
         await usar();
+        // Só a 20: a 19 fica como era antes dela, e a 20 entra de novo.
+        await db.transacao((tx) => tx.exec(VINTE.volta));
+        assert.deepEqual(await aplicadas(db), [...versoesAntes, 19].sort((a, b) => a - b));
+        assert.deepEqual(await migrar(db, comAsDuas), [20]);
+        assert.deepEqual(await estrutura(db), estruturaDepois);
         for (let i = 0; i < 2; i += 1) {
           await db.transacao((tx) => tx.exec(DEZENOVE.volta));
-          assert.deepEqual(await estrutura(db), estruturaAntes, 'a volta não deixa nada da 19');
+          assert.deepEqual(await estrutura(db), estruturaAntes, 'a volta da 19 leva a 20 junto e não deixa nada das duas');
           assert.deepEqual(await linhasDe(db), linhasAntes);
           assert.deepEqual(await aplicadas(db), versoesAntes);
         }
         await db.run("UPDATE posts SET removido_em = 9, removido_motivo = 'autor' WHERE id = 2");
         await db.run('UPDATE posts SET removido_em = NULL, removido_motivo = NULL WHERE id = 2');
 
-        assert.deepEqual(await migrar(db, comDezenove), [19]);
+        assert.deepEqual(await migrar(db, comAsDuas), [19, 20]);
         assert.deepEqual(await estrutura(db), estruturaDepois);
         await usar();
         assert.deepEqual(await migrar(db), caso.startsWith('com') ? [] : [22]);
@@ -691,7 +907,7 @@ describe('migration 19: entra depois da 22, volta e entra de novo', () => {
 
   test('antes ou depois da 22, o banco fica igual', async () => {
     const jeitos = [];
-    for (const primeiro of [sem(19), sem(22)]) {
+    for (const primeiro of [sem(19, 20), sem(22)]) {
       await banco(async (db) => {
         await migrar(db, primeiro);
         await migrar(db);

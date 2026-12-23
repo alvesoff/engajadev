@@ -1,6 +1,7 @@
 /**
  * Carregado antes do src/index.js (test/previas.test.js): vigia toda conexão que o processo abre e toda busca de nome na rede.
- * Quando a API sobe, publica um post de cada rede que a prévia saberia buscar e imprime o que saiu para fora desta máquina.
+ * Quando a API sobe, publica um post de cada rede, inclusive LinkedIn, lnkd.in e Instagram, abre o feed e imprime os nomes que ela
+ * tentou alcançar fora desta máquina. Todos são barrados aqui.
  */
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 
@@ -45,13 +46,21 @@ setTimeout(async () => {
     return r.status;
   };
   const status = [];
-  await mandar('/auth/cadastro', { nome: 'Ana', usuario: 'ana', email: 'ana@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
+  // Duas pessoas, porque cada uma publica até 5 posts por dia.
+  const cadastrar = (usuario) => {
+    cookie = '';
+    return mandar('/auth/cadastro', { nome: usuario, usuario, email: `${usuario}@exemplo.com`, senha: 'senha-forte-123', aceitouTermos: true });
+  };
+  await cadastrar('ana');
   for (const url of ['https://youtu.be/dQw4w9WgXcQ', 'https://dev.to/ana/um', 'https://github.com/a/b', 'https://www.tabnews.com.br/ana/um']) status.push(await mandar('/posts', { url, titulo: 'Um título' }));
+  await cadastrar('bia');
+  for (const url of ['https://www.linkedin.com/posts/ana-1', 'https://lnkd.in/p/abc', 'https://www.instagram.com/p/abc/']) status.push(await mandar('/posts', { url, titulo: 'Um título' }));
   status.push(await mandar('/previa', { url: 'https://dev.to/ana/dois' }));
-  await esperar(300); // a busca de quem publica sem esperar sairia depois da resposta
-  const saiu = [...fora];
+  await fetch(`http://127.0.0.1:${portaDaApi}/api/posts`, { headers: { 'x-engajadev-proxy': process.env.PROXY_SEGREDO } });
+  await esperar(500); // a busca de quem publica sem esperar sairia depois da resposta
+  const [saiu, antes] = [[...new Set(fora)].sort(), fora.length];
   // Prova de que a vigia funciona: um pedido para fora é visto, e não chega a sair.
   await fetch('https://dev.to/').catch(() => {});
-  console.log(`RESULTADO ${JSON.stringify({ status, fora: saiu, vigia: fora.length > saiu.length })}`);
+  console.log(`RESULTADO ${JSON.stringify({ status, fora: saiu, vigia: fora.length > antes })}`);
   process.exit(0);
 }, 0);
