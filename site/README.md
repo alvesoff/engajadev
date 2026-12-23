@@ -40,6 +40,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `teclado` | fluxos principais só com o teclado |
 | `fluxos-entrar` | cadastro, entrar e sair, Esqueci a senha, termos e vários aparelhos |
 | `fluxos-feed-e-pontos` | feed, posts, perfil, curtir, comentar, placar, carteira e prêmios |
+| `fluxos-comentarios` | comentários do post em páginas (página, painel e gaveta), falha da página seguinte e salto de tela |
 | `fluxos-denunciar-e-administrar` | denunciar post e telas de administrador: denúncias, prêmios e resgates |
 | `fluxos-conta-e-servidor` | Minha conta, mudar e-mail, páginas de erro e API fora do ar |
 
@@ -77,7 +78,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 
 As telas de `/admin` só aparecem e só funcionam para quem está em `ADMIN_EMAILS` (modo api): para essas pessoas o topo ganha o botão **Admin** e os posts ganham **Remover post**. No modo exemplo elas abrem pelo endereço, e `?admin` em qualquer tela mostra o que quem administra vê (ex.: `/feed?admin`). **Denunciar** aparece nos posts dos outros, para todo mundo.
 
-Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).
+Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`). A primeira página de comentários de um post tem os dela: `?comentarios=carregando` e `?comentarios=erro` (ex.: `/p/build-monorepo?comentarios=erro`).
 
 ## Design System
 

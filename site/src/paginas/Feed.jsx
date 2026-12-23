@@ -164,7 +164,7 @@ function GavetaPost({ post, onFechar }) {
       {/* Uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam na página inteira. */}
       <div className="detalhe-gaveta">
         <CabecaPost post={post} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
-        <Comentarios post={post} modo="gaveta" />
+        <Comentarios key={post.id} post={post} modo="gaveta" />
       </div>
     </Gaveta>
   );

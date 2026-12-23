@@ -26,7 +26,8 @@ function respostasPadrao() {
     'GET /api/auth/eu': [200, EU_API],
     'GET /api/regras': [200, REGRAS_API],
     'GET /api/posts?limite=50': [200, { posts: [POST_7], proximo: null, destaques: [] }],
-    'GET /api/posts/7': [200, { post: POST_7, comentarios: [] }],
+    'GET /api/posts/7?comentarios=0': [200, { post: POST_7 }],
+    'GET /api/posts/7/comentarios?limite=20': [200, { comentarios: [], total: POST_7.comentarios, proximo: null }],
     'GET /api/rankings?periodo=semana&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 1 }])],
     'GET /api/rankings?periodo=semana&tipo=criador': [200, ranking([])],
     'GET /api/rankings?periodo=geral&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
@@ -86,7 +87,8 @@ describe('Item 1 · página do post', () => {
 
   it('a linha de ranking tem a mesma forma em todo post: sem contagem de posts, nem no post da própria pessoa', async () => {
     const POST_8 = { ...POST_7, id: 8, url: 'https://dev.to/anadev/filas', titulo: 'Filas no Node', autor: autor(1, 'Ana Dev', 'anadev') };
-    rotas['GET /api/posts/8'] = [200, { post: POST_8, comentarios: [] }];
+    rotas['GET /api/posts/8?comentarios=0'] = [200, { post: POST_8 }];
+    rotas['GET /api/posts/8/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
     rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 30 }])];
     for (const rota of ['/p/7', '/p/8']) {
       await abrirTela(rota);
