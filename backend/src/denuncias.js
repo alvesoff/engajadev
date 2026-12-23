@@ -46,14 +46,16 @@ export async function denunciar(ctx, usuario, tipo, alvo, corpo) {
 
 async function gravarDenuncia(ctx, usuario, tipo, alvo, motivo, detalhe) {
   const { tabela, coluna, nome } = ALVOS[tipo];
-  const repetida = () => erro(409, `Você já denunciou este ${nome}. A moderação vai analisar.`);
+  const repetida = (resultado) =>
+    erro(409, `Você já denunciou este ${nome}. ${resultado === 'mantido' ? `A moderação já conferiu e decidiu manter o ${nome}.` : 'A moderação vai analisar.'}`);
   await travarQuemAge(ctx.db, usuario.id);
   // Segura o comentário até o fim: se ele está saindo agora, espera e não grava; se sai logo depois, quem o apaga já acha
   // esta denúncia e a fecha.
   if (tipo === 'comentario' && !(await ctx.db.get('SELECT 1 FROM comentarios WHERE id = ? FOR SHARE', [alvo.id]))) {
     throw erro(404, 'Este comentário não existe mais.');
   }
-  if (await ctx.db.get(`SELECT 1 FROM ${tabela} WHERE ${coluna} = ? AND usuario_id = ?`, [alvo.id, usuario.id])) throw repetida();
+  const anterior = await ctx.db.get(`SELECT resultado FROM ${tabela} WHERE ${coluna} = ? AND usuario_id = ?`, [alvo.id, usuario.id]);
+  if (anterior) throw repetida(anterior.resultado);
   const r = ctx.regras();
   const maximo = r.limites.denunciasPorDia;
   if (maximo > 0) {

@@ -101,6 +101,9 @@ function PremioPerto({ premio, saldo, onResgatar }) {
   );
 }
 
+// O que o resgate custou. O cancelado não custou nada: os pontos voltaram.
+const CustoResgate = ({ r }) => (r.status === 'Cancelado' ? <span className="legenda">{comPts(r.pts)} de volta</span> : <span className="pts">−{comPts(r.pts)}</span>);
+
 function UltimosResgates({ resgates, onVerTodos }) {
   return (
     <section className="card pilha" aria-labelledby="ultimos">
@@ -124,7 +127,7 @@ function UltimosResgates({ resgates, onVerTodos }) {
                 <span className="pessoa__nome">{p.nome}</span>
                 <span className="selo selo--info">{r.status}</span>
               </span>
-              <span className="pts">−{formatar(r.pts)}</span>
+              <CustoResgate r={r} />
             </li>
           );
         })}
@@ -230,6 +233,8 @@ export default function Premios() {
             PREMIOS.filter((x) => x.id === premio.id).forEach((x) => (x.pts = custo));
             setEscolhido((x) => x && { ...x, pts: custo });
           }
+          // acabou ou saiu do catálogo: a lista atrás do aviso passa a dizer isso também
+          if (!custo && (e.status === 404 || e.status === 409)) return servidor.carregarCatalogo().then(() => Promise.reject(e), () => Promise.reject(e));
           throw e;
         });
     const status = post ? 'Entregue' : 'Pedido feito'; // o destaque vale na hora
@@ -259,6 +264,7 @@ export default function Premios() {
     if (envio.incerto) enviarResgate(escolhido, true);
     else if (escolha.conferir()) enviarResgate(escolhido);
   };
+  const saiuDoCatalogo = API && envio.falhou && !envio.incerto && !!escolhido && !PREMIOS.some((x) => x.id === escolhido.id && !semEstoque(x));
   const precoMudou = !!envio.recusado?.dados?.custo;
   // com o resgate já cobrado e a resposta perdida, o saldo de agora pode não cobrir outro: conferir continua valendo
   const cobre = !escolhido || saldo >= escolhido.pts || envio.enviando || envio.incerto;
@@ -305,9 +311,9 @@ export default function Premios() {
             )}
             <div className="acoes-form">
               <Botao tipo="texto" onClick={fecharEscolha} disabled={envio.enviando}>
-                Cancelar
+                {saiuDoCatalogo ? 'Voltar ao catálogo' : 'Cancelar'}
               </Botao>
-              {escolha.semOpcao ? (
+              {saiuDoCatalogo ? null : escolha.semOpcao ? (
                 <Botao tipo="primario" icone="mais" para="/postar">
                   Postar link
                 </Botao>
@@ -432,10 +438,10 @@ export default function Premios() {
                       </span>
                       <span className="pilha pilha--junta cresce">
                         <span className="subtitulo">{p.nome}</span>
-                        <span className="legenda">{p.descricao}</span>
+                        <span className="legenda">{r.criadoEm ? `Pedido em ${ateQuando(r.criadoEm)}` : p.descricao}</span>
                       </span>
                       <span className="selo selo--info">{r.status}</span>
-                      <span className="pts">−{formatar(r.pts)} pts</span>
+                      <CustoResgate r={r} />
                     </li>
                   );
                 })}

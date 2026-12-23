@@ -205,7 +205,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   ) : envio.falhou ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
-      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'Não deu para enviar: a conexão falhou. Seu comentário continua aqui; é só tentar de novo.'}</span>
+      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'A conexão falhou antes da resposta. Seu comentário continua aqui; pode tentar de novo, ele não sai repetido.'}</span>
     </p>
   ) : (
     envio.enviando &&

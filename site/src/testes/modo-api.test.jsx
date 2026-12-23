@@ -30,8 +30,7 @@ function respostasPadrao({ logado = true } = {}) {
     'GET /api/posts?limite=50': [200, { posts: [POST_8, POST_7], proximo: null, destaques: [] }],
     'GET /api/rankings?periodo=semana&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }])],
     'GET /api/rankings?periodo=semana&tipo=criador': [200, ranking([{ posicao: 1, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 3 }])],
-    'GET /api/rankings?periodo=geral&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
-    'GET /api/rankings?periodo=geral&tipo=criador': [200, ranking([])],
+    'GET /api/rankings?periodo=geral&tipo=total': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
     'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, resgatado: 0, porPapel: { engajador: 6, criador: 3 }, semana: 9, hoje: { engajador: 2, criador: 1 }, extrato: [{ id: 3, tipo: 'curtir', papel: 'engajador', pontos: 2, criadoEm: AGORA - 6e4, post: { id: 7, titulo: 'Testes que não quebram' } }], proximo: 3, resgates: [] }],
     'GET /api/notificacoes/nao-lidas': [200, { naoLidas: 0 }],
     'GET /api/premios': [200, { premios: [{ id: 1, nome: 'Adesivo', descricao: 'Um adesivo.', custo: 100, estoque: null, tipo: 'brinde', diasDestaque: null, ativo: true }] }],
@@ -202,6 +201,31 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(linha.textContent).toMatch(/Curtiu e comentou/);
   });
 
+  it('comentário com a resposta perdida: tentar de novo avisa o servidor, e na tela fica um só', async () => {
+    const TEXTO = 'Explicação direta, usei hoje no trabalho.';
+    rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
+    rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
+    let gravado = null;
+    rotas['POST /api/posts/7/comentarios'] = (init) => {
+      const { texto, repetindoHa } = JSON.parse(init.body);
+      if (!gravado) {
+        gravado = { id: 90, texto, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };
+        throw new TypeError('Failed to fetch');
+      }
+      return repetindoHa >= 0 ? [200, { comentario: gravado, pontos: { engajador: 5, criador: 2 }, repetido: true }] : [201, { comentario: { ...gravado, id: 91 }, pontos: { engajador: 0, criador: 0 } }];
+    };
+    await abrirTela('/p/7');
+    fireEvent.change(await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA), { target: { value: TEXTO } });
+    fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
+    expect(await screen.findByText(/A conexão falhou antes da resposta\. Seu comentário continua aqui/, {}, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    expect(await screen.findByText('Comentário publicado', {}, ESPERA)).toBeTruthy();
+    expect(screen.getAllByText(TEXTO, { selector: '.comentario p' })).toHaveLength(1);
+    const [primeiro, segundo] = chamadas.filter((c) => c.chave === 'POST /api/posts/7/comentarios').map((c) => c.corpo);
+    expect(primeiro).toEqual({ texto: TEXTO });
+    expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
+  });
+
   it('Post Destaque: vem de GET /api/posts/destaque, não se repete na lista e a contagem acompanha a curtida', async () => {
     rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
@@ -350,7 +374,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
 
   it('Top geral vazio fala do mínimo de pontos das regras, e o da semana fala da semana', async () => {
     rotas['GET /api/regras'] = [200, { ...REGRAS_API, ranking: { limiarTopGeral: 25, tamanho: 50 } }];
-    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');
     expect(await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA)).toBeTruthy();
     expect(screen.getByText(/^Ninguém pontuou ainda esta semana\. Curtir vale /)).toBeTruthy();
@@ -360,12 +384,41 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByText(/^Ninguém pontuou ainda esta semana com os próprios posts\./)).toBeTruthy();
     expect(within(document.querySelector('.podio-card')).getByRole('link', { name: 'Postar link' }).getAttribute('href')).toBe('/postar');
     fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
-    expect(screen.getByText(/^Ninguém entrou no Top geral ainda\. Entra quem junta 25\spts curtindo e comentando, ou 25\spts com os próprios posts/)).toBeTruthy();
+    expect(screen.getByText(/^Ninguém entrou no Top geral ainda\. Entra quem junta 25\spts, somando o que ganha curtindo e comentando e o que os próprios posts recebem/)).toBeTruthy();
     expect(screen.queryByText(/esta semana|zerou na segunda/)).toBeNull();
   });
 
+  it('Top geral: uma linha por pessoa, com o total e a posição que o servidor somou', async () => {
+    const pessoa = (posicao, id, usuario, pontos) => ({ posicao, id, nome: usuario, usuario, pontos });
+    rotas['GET /api/rankings?periodo=geral&tipo=total'] = [200, ranking([pessoa(1, 2, 'brunoqa', 21), pessoa(2, 3, 'carla', 18), pessoa(3, 1, 'anadev', 16)])];
+    // as listas de cada papel vêm cortadas no mínimo: quem somasse as duas erraria a conta
+    rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([pessoa(1, 1, 'anadev', 16), pessoa(2, 2, 'brunoqa', 12)])];
+    rotas['GET /api/rankings?periodo=geral&tipo=criador'] = [200, ranking([])];
+    const { dados } = await carregar();
+    expect(dados.RANKING_GERAL).toEqual(['brunoqa', 'carla', 'eu']);
+    expect(dados.PESSOAS.brunoqa).toMatchObject({ pontos: 21, topGeral: 1 });
+    expect(dados.EU.topGeral).toBe(3);
+  });
+
+  it('a API anterior recusa tipo=total: o Placar abre com a soma das duas listas dela', async () => {
+    const pessoa = (posicao, id, usuario, pontos) => ({ posicao, id, nome: usuario, usuario, pontos });
+    rotas['GET /api/rankings?periodo=geral&tipo=total'] = [400, { erro: 'Tipo inválido. Use "engajador" ou "criador".' }];
+    rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([pessoa(1, 1, 'anadev', 16), pessoa(2, 2, 'brunoqa', 12)])];
+    rotas['GET /api/rankings?periodo=geral&tipo=criador'] = [200, ranking([pessoa(1, 2, 'brunoqa', 11)])];
+    const { dados, servidor } = await carregar();
+    expect(servidor.placarPronto).toBe(true);
+    expect(dados.RANKING_GERAL).toEqual(['brunoqa', 'eu']);
+    expect(dados.PESSOAS.brunoqa).toMatchObject({ pontos: 23, topGeral: 1 });
+  });
+
+  it('os posts de hoje são os que o servidor conta, também os que já saíram do feed', async () => {
+    rotas['GET /api/carteira'] = [200, { ...rotas['GET /api/carteira'][1], hoje: { engajador: 2, criador: 1, posts: 3 } }];
+    const { dados } = await carregar();
+    expect(dados.EU.limites.posts).toBe(3);
+  });
+
   it('Placar vazio: os três degraus, sem ninguém de exemplo e sem posição', async () => {
-    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');
     await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
     expect([...document.querySelectorAll('.podio__lugar--livre .nome-pessoa')].map((e) => e.textContent)).toEqual(['2º lugar: ninguém ainda', '1º lugar: Pode ser você', '3º lugar: ninguém ainda']);
@@ -662,7 +715,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     rotas['GET /api/carteira'] = carteira();
     rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
     rotas['GET /api/usuarios/leo'] = perfil({ ...EU_API, id: 9, nome: 'Leo Dias', usuario: 'leo' });
-    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/u/anadev');
     fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
     expect(await screen.findByText('Nada rendeu pontos ainda', {}, ESPERA)).toBeTruthy();

@@ -308,7 +308,7 @@ function Formulario({ salvasIniciais, faixas }) {
               {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
             </p>
             <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
-            {envio.falhou && <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : 'Não deu para aplicar: a conexão falhou. É só tentar de novo.'}</Alerta>}
+            {envio.falhou && <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : 'A conexão falhou antes da resposta e não sabemos se as regras mudaram. Tente de novo: aplicar outra vez não repete nada.'}</Alerta>}
             <div className="acoes-form">
               <Botao tipo="texto" onClick={() => setConfirmando(false)} disabled={envio.enviando}>
                 Cancelar

@@ -23,6 +23,38 @@ export const premioPublico = (p) => ({
   ativo: Boolean(p.ativo),
 });
 
+// Quanto tempo um pedido de criar igual ao anterior conta como o mesmo pedido, e o número fixo da trava de quem cria.
+const MESMO_PEDIDO = 10 * 60_000;
+const TRAVA_CRIAR = 7_340_023;
+
+/**
+ * Cria o prêmio. O mesmo pedido de novo (a resposta se perdeu e a pessoa tentou outra vez, dois toques) devolve o que já
+ * foi criado, com `repetido: true`: igual em tudo e criado há menos de 10 minutos. A trava faz o segundo esperar o primeiro.
+ * No estoque conta o que já saiu em resgates, para um resgate no meio não esconder a repetição.
+ */
+export async function criarPremio(ctx, p, admin) {
+  return transacao(ctx.db, async (db) => {
+    await db.get(`SELECT pg_advisory_xact_lock(${TRAVA_CRIAR})`);
+    const agora = ctx.agora();
+    const igual = await db.get(
+      `SELECT * FROM premios p
+       WHERE nome = ? AND descricao = ? AND custo = ? AND tipo = ? AND ativo = ? AND criado_em > ?
+         AND dias_destaque IS NOT DISTINCT FROM ?::bigint
+         AND estoque + (SELECT COUNT(*) FROM resgates r WHERE r.premio_id = p.id AND r.status <> 'cancelado') IS NOT DISTINCT FROM ?::bigint
+       ORDER BY id DESC LIMIT 1`,
+      [p.nome, p.descricao, p.custo, p.tipo, p.ativo ? 1 : 0, agora - MESMO_PEDIDO, p.diasDestaque, p.estoque],
+    );
+    if (igual) return { premio: igual, repetido: true };
+    const criado = await db.get(
+      `INSERT INTO premios (nome, descricao, custo, estoque, tipo, dias_destaque, ativo, criado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      [p.nome, p.descricao, p.custo, p.estoque, p.tipo, p.diasDestaque, p.ativo ? 1 : 0, agora],
+    );
+    await auditar({ ...ctx, db }, admin, 'premio_criado', { alvoId: criado.id });
+    return { premio: criado, repetido: false };
+  });
+}
+
 /** Total já gasto em resgates (pendentes e entregues; cancelados voltam para o saldo). */
 export async function totalResgatado(ctx, usuarioId) {
   const { s } = await ctx.db.get(`SELECT COALESCE(SUM(custo), 0) AS s FROM resgates WHERE usuario_id = ? AND status <> 'cancelado'`, [usuarioId]);

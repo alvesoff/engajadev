@@ -20,6 +20,8 @@ const REDE_LENTA = 4000;
 export const REDE_NORMAL = 900;
 const DEMORA = 1500;
 const ESPERA_CONTA = 5000;
+const MINUTO = 60000;
+const diaDasRegras = (ms) => Math.floor((ms + REGRAS.periodo.fusoHorarioMinutos * MINUTO) / 864e5); // o dia vira na meia-noite do servidor
 const jaFalhou = new Set();
 const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
 // null = sem espera (aplica na hora); senão uma promessa que resolve (enviou) ou rejeita (falhou)
@@ -138,7 +140,17 @@ export function ProvedorEstado({ children }) {
     document.addEventListener('visibilitychange', voltou);
     window.addEventListener('focus', voltou);
     window.addEventListener('online', voltou);
+    // Site aberto na virada do dia: os limites de hoje zeram. O relógio só olha a hora; o pedido sai uma vez, na virada
+    // (e de novo de 5 em 5 minutos enquanto falhar).
+    let pedido = 0;
+    const relogio = setInterval(() => {
+      const agora = Date.now();
+      if (!EU.usuario || !servidor.contaDe || diaDasRegras(agora) === diaDasRegras(servidor.contaDe) || agora - pedido < 5 * MINUTO) return;
+      pedido = agora;
+      sincronizar();
+    }, MINUTO);
     return () => {
+      clearInterval(relogio);
       servidor.aoCarregarConta = null;
       document.removeEventListener('visibilitychange', voltou);
       window.removeEventListener('focus', voltou);

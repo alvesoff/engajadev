@@ -41,7 +41,7 @@ const ICONE_ACAO = { curtida: 'coracao', comentario: 'comentario', post: 'link',
 function atividadeDe(p, semPosts) {
   const itens = [];
   if (p.eu) {
-    (EXTRATO[0]?.itens || []).filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
+    (EXTRATO.map((d) => d.itens.filter((i) => !i.soCarteira)).find((l) => l.length) || []).filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
       .forEach((i) => itens.push({ icone: i.icone || ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
   } else {
     const post = semPosts ? null : POSTS.find((x) => x.autor === p.usuario);
