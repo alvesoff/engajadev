@@ -8,6 +8,7 @@ import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
+import { notificar } from '../notificacoes.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -202,6 +203,7 @@ export function rotasPosts(ctx) {
 
   r.post('/:id/curtida', exigirLogin, async (req, res) => {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
+    let nova = null; // só a primeira curtida da pessoa no post avisa o autor: descurtir e curtir de novo não toca o sino
     const pontos = await emTransacao(async (t) => {
       // Trava quem curte e o autor: os limites do dia dos dois são conferidos sem outra ação no meio.
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
@@ -219,9 +221,11 @@ export function rotasPosts(ctx) {
         req.usuario.id,
         ctx.agora(),
       ]);
-      return pontuarCurtida(t, { curtida: rows[0], post });
+      nova = rows[0];
+      return pontuarCurtida(t, { curtida: nova, post });
     });
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)), pontos });
+    if (nova) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'curtida', postId: post.id, em: nova.criado_em });
   });
 
   r.delete('/:id/curtida', exigirLogin, async (req, res) => {
@@ -263,6 +267,7 @@ export function rotasPosts(ctx) {
       comentario: comentarioPublico({ ...c, nome: req.usuario.nome, usuario: req.usuario.usuario }),
       pontos: resultado.pontos,
     });
+    notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
   });
 
   /**
@@ -315,6 +320,7 @@ export function rotasPosts(ctx) {
     });
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
+    if (auditado) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
   });
 
   return r;

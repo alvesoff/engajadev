@@ -8,7 +8,7 @@ import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -362,6 +362,32 @@ async function carregarPerfil(usuario) {
   return p;
 }
 
+// ---------- Notificações ----------
+
+// Tipo do backend (backend/src/notificacoes.js) → o que a linha diz e para onde leva. Curtidas do mesmo post vêm numa linha só.
+const NOTIFICACAO = {
+  curtida: (n) => ({ tipo: 'curtida', texto: `${n.pessoas > 1 ? `e mais ${plural(n.pessoas - 1, 'pessoa', 'pessoas')} curtiram` : 'curtiu'} seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
+  comentario: (n) => ({ tipo: 'comentario', texto: `comentou no seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
+  resgate: (n) => ({ tipo: 'resgate', texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
+  // Leva aos Termos: é lá que está o que não pode.
+  post_removido: (n) => ({ tipo: 'removido', texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
+};
+function notificacaoDe(n) {
+  if (n.quem) garantirPessoa(n.quem);
+  return { id: n.id, ...NOTIFICACAO[n.tipo](n), quem: n.quem?.usuario ?? null, quando: quandoComentario(n.criadoEm), grupo: ['Hoje', 'Ontem'][Math.max(0, diasAtras(n.criadoEm))] ?? 'Antes', lida: n.lida };
+}
+// Uma página (20, da mais nova para a mais antiga). antes = o `proximo` da página anterior.
+async function buscarNotificacoes(antes) {
+  const r = await api(`/notificacoes${antes ? `?antes=${antes}` : ''}`).catch((e) => {
+    // Site e API são publicados em tempos diferentes: enquanto a API ainda não tem a rota, é como não ter notificação.
+    if (e.status === 404) return { notificacoes: [], proximo: null, naoLidas: 0 };
+    throw e;
+  });
+  AGORA.setTime(Date.now()); // a aba pode estar aberta há horas: "há 5 min" conta de agora
+  // Tipo que este site ainda não conhece (a API nova entrou antes) fica de fora em vez de quebrar a lista.
+  return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map(notificacaoDe), proximo: r.proximo, naoLidas: r.naoLidas };
+}
+
 // ---------- Ações ----------
 
 // O resgate de uma tentativa, na carteira recém-buscada (null = não foi feito). API anterior à migração 21 não devolve a
@@ -455,6 +481,18 @@ Object.assign(servidor, {
   async sairDosOutros() {
     const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
     return { encerradas: r?.encerradas || 0 };
+  },
+  buscarNotificacoes,
+  async contarNaoLidas() {
+    return (await api('/notificacoes/nao-lidas', { quieto: true })).naoLidas;
+  },
+  // As duas devolvem quantas não lidas sobraram.
+  async marcarNotificacaoLida(id) {
+    return (await api(`/notificacoes/${encodeURIComponent(id)}/lida`, { metodo: 'POST', quieto: true })).naoLidas;
+  },
+  // ate = a mais nova que a lista mostrou: o que chegou depois continua sem ler.
+  async marcarNotificacoesLidas(ate) {
+    return (await api('/notificacoes/lidas', { metodo: 'POST', corpo: { ate } })).naoLidas;
   },
   carregarCarteira,
   carregarPlacar,
@@ -585,7 +623,7 @@ function limparExemplo() {
   esvaziarLista(PREMIOS);
   esvaziarLista(RESGATES);
   esvaziarLista(EXTRATO);
-  esvaziarLista(NOTIFICACOES); // o backend ainda não tem notificações
+  esvaziarLista(NOTIFICACOES); // as de verdade são buscadas quando o sino ou a tela abre
   esvaziarLista(RANKING_GERAL);
   esvaziarLista(USUARIOS_EM_USO); // quem diz se o @ está em uso é o servidor
   for (const tipo of ['engajador', 'criador']) {

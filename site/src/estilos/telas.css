@@ -639,6 +639,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
 .lista-admin__mais { align-self: center; }
+.notificacoes-pagina__mais { align-items: center; }
 .escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
 .escolher-post .opcao { padding-block: var(--e-2); }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */

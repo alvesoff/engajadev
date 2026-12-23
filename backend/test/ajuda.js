@@ -2,6 +2,7 @@ import { abrirBanco, POSTGRES_REAL } from './postgres.js';
 import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
 import { transporteMemoria } from '../src/email.js';
+import { terminarAvisos } from '../src/notificacoes.js';
 
 export const MIN = 60_000;
 export const HORA = 60 * MIN;
@@ -137,9 +138,13 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     return email.enviados;
   }
 
+  /** Espera as notificações, que são gravadas depois da resposta. */
+  const avisos = () => terminarAvisos(app.locals.ctx);
+
   return {
     db,
     base,
+    avisos,
     emails,
     transporteEmail: email,
     relogio,
@@ -149,6 +154,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     pontosDe,
     fechar: async () => {
       await new Promise((ok) => servidor.close(ok));
+      await avisos();
       await devolverBanco(db);
     },
   };

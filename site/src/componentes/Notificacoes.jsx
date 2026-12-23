@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Avatar, Botao, Carregando, Vazio, Erro, useCamada } from './ui.jsx';
-import { pessoa } from '../dados.js';
+import { pessoa, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { API } from '../fonte.js';
 
 // Um ícone e uma cor por tipo. Notificação de pessoa: avatar + selinho do tipo.
 // Notificação do sistema: o ícone grande JÁ é o do tipo (na cor do tipo), sem selinho.
@@ -15,6 +16,8 @@ export const TIPOS_NOTIFICACAO = {
   pontos: { icone: 'raio', nome: 'Pontos ganhos', classe: 'notif__tipo--ok', quadro: 'icone-quadro--ok' },
   placar: { icone: 'sobe', nome: 'Subiu no Placar', classe: 'notif__tipo--ciano', quadro: 'icone-quadro--ciano' },
   premio: { icone: 'premio', nome: 'Prêmio liberado', classe: '', quadro: '' },
+  resgate: { icone: 'premio', nome: 'Pedido de prêmio', classe: '', quadro: '' },
+  removido: { icone: 'alerta', nome: 'Post removido', classe: '', quadro: '' },
 };
 const GRUPOS = ['Hoje', 'Ontem', 'Antes'];
 const LIMITE_PAINEL = 5; // o painel mostra as 5 mais novas; "Ver todas" abre a tela com o resto
@@ -111,11 +114,10 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, 
 // focar = id do título que recebe o foco: o botão fica desativado depois de marcar, e o foco não pode cair no body.
 // Na página é o h1; no painel do sino é o h2 do painel (o h1 da página fica fora do modal).
 export function MarcarTodas({ focar }) {
-  const { naoLidas, marcarTodas, avisar } = useEstado();
+  const { naoLidas, marcarTodas } = useEstado();
   const marcar = () => {
     document.getElementById(focar)?.focus();
     marcarTodas();
-    avisar('Todas as notificações marcadas como lidas');
   };
   return (
     <Botao tipo="texto" icone="check" onClick={marcar} disabled={naoLidas === 0}>
@@ -126,15 +128,21 @@ export function MarcarTodas({ focar }) {
 
 export function PainelNotificacoes({ onFechar }) {
   const ref = useRef(null);
+  const { carregarNotificacoes } = useEstado();
   const [fase, setFase] = useState('carregando');
-  const carregar = useCallback(() => {
-    setFase('carregando');
-    return setTimeout(() => setFase('pronto'), 300);
-  }, []);
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
-    const t = carregar();
-    return () => clearTimeout(t);
-  }, [carregar]);
+    let vivo = true;
+    setFase('carregando');
+    const busca = API ? carregarNotificacoes() : new Promise((ok) => setTimeout(ok, 300));
+    busca.then(
+      () => vivo && setFase('pronto'),
+      () => vivo && setFase('erro'),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [tentativa, carregarNotificacoes]);
   useCamada(true, onFechar, ref);
   return (
     <>
@@ -147,7 +155,7 @@ export function PainelNotificacoes({ onFechar }) {
           <MarcarTodas focar="titulo-notif" />
         </div>
         <div className="painel-notif__lista">
-          <ListaNotificacoes fase={fase} onTentar={carregar} onAbrir={onFechar} limite={LIMITE_PAINEL} />
+          <ListaNotificacoes fase={fase} onTentar={() => setTentativa((n) => n + 1)} onAbrir={onFechar} limite={LIMITE_PAINEL} />
         </div>
         <Link to="/notificacoes" className="btn btn--texto" onClick={onFechar}>
           Ver todas <Icone nome="direita" />
@@ -159,14 +167,20 @@ export function PainelNotificacoes({ onFechar }) {
 
 // Sino do topo: botão que abre o painel (desktop) e link para a tela (celular). O sino nunca gera aviso.
 export function Sino() {
-  const { naoLidas: lidasDoEstado } = useEstado();
+  const { naoLidas: lidasDoEstado, conferirNaoLidas } = useEstado();
   const local = useLocation();
+  // Na tela de notificações quem traz a contagem é a própria lista.
+  useEffect(() => {
+    if (local.pathname !== '/notificacoes') conferirNaoLidas();
+    document.addEventListener('visibilitychange', conferirNaoLidas);
+    return () => document.removeEventListener('visibilitychange', conferirNaoLidas);
+  }, [local.pathname, conferirNaoLidas]);
   // o ponto segue a lista da tela: na tela de notificações vazia (?estado=vazio) não há não lidas
   const telaVazia = local.pathname === '/notificacoes' && new URLSearchParams(local.search).get('estado') === 'vazio';
   const naoLidas = telaVazia ? 0 : lidasDoEstado;
   const [aberto, setAberto] = useState(false);
   const fechar = useCallback(() => setAberto(false), []);
-  const rotulo = naoLidas ? `Notificações: ${naoLidas} novas` : 'Notificações';
+  const rotulo = naoLidas ? `Notificações: ${plural(naoLidas, 'nova', 'novas')}` : 'Notificações';
   return (
     <span className="sino">
       <button type="button" className="btn btn--icone sino__botao" aria-label={rotulo} title="Notificações" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
