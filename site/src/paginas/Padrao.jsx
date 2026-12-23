@@ -7,6 +7,7 @@ import {
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, LinhasAcao, useVisto, NumeroSobe, Anel, Adesivos } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
+import Atalhos from '../componentes/Atalhos.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
 import { PlacarMini } from '../componentes/Entrada.jsx';
@@ -166,7 +167,7 @@ const GRADE = [
   ['Colunas (Lista e Conteúdo)', 'Principal + lateral de 360 px a partir de 1280, com a lateral SEMPRE à direita (sem opção de lado); 24 px entre colunas no celular e 32 px no desktop; 24 px entre cards de uma coluna.'],
   ['Colunas (Passos)', 'Voltar e título em cima, na largura toda; embaixo, o bloco do formulário e a prévia em duas metades iguais a partir de 1080, 32 px entre elas.'],
   ['Barra de passos', 'Sempre o primeiro item do bloco do formulário, o mesmo componente (BarraPassos) no Postar link e no Cadastro. Uma saída só no fluxo: o Voltar do modelo; dentro do formulário, só "Passo anterior". Abaixo de 480 px, só o passo atual mostra o nome, com "Passo N de T" em cima; os outros ficam só com o número (o nome continua para leitor de tela). A partir de 480 px, a barra completa com os nomes; o Cadastro usa sempre a compacta (BarraPassos compacta), porque três nomes não cabem no card de 456 px. Textos de apoio não dizem "ao lado": no celular a prévia vem embaixo.'],
-  ['Coluna estreita', '720 px no centro (Notificações e página não encontrada).'],
+  ['Coluna estreita', '720 px no centro (Minha conta, Termos e Privacidade).'],
   ['Título e ação principal', 'Título sempre no topo à esquerda; a ação principal da tela fica à direita no desktop, alinhada ao TOPO do bloco do título (o rótulo, ou o título quando não há rótulo), e embaixo do subtítulo no celular.'],
   ['"Voltar"', 'Botão de texto sem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
   ['De 768 a 1279 (P7)', 'A lateral desce para depois do principal e os cards dela ficam 2 por linha, na mesma ordem e com o mesmo conteúdo (24 px entre eles); card sozinho na última linha ocupa a largura toda.'],
@@ -656,6 +657,7 @@ function PadraoCompleto() {
         <Vazio icone="carteira" titulo="Vazio com conteúdo ao lado" texto="A ação fica no canhoto; depois do picote, o que ajuda a sair do vazio." acao={<Botao tipo="primario">Ir para o feed</Botao>}>
           <LinhasAcao rotulo="Quanto vale cada ação" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
         </Vazio>
+        <Atalhos rotulo="Atalhos: para onde ir quando a tela não tem o que mostrar" />
         <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>

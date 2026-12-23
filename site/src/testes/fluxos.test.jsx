@@ -1075,13 +1075,14 @@ describe('Admin em uma coluna (vistoria do lote 3)', () => {
 });
 
 describe('Perfil sem repetir posição e conquistas (revisão de design)', () => {
-  it('"1º no top geral" aparece uma vez só (nos números); a lateral fica com a semana', async () => {
+  it('"1º no top geral" aparece uma vez só (nos números); a posição na semana fica na capa, junto do nome', async () => {
     const { container } = abrir('/u/biaramos');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(container.querySelector('.perfil__capa .selo')).toBeNull();
-    const lateral = container.querySelector('.modelo__lateral');
-    expect(within(lateral).queryByText('Top geral')).toBeNull();
-    expect(within(lateral).getByRole('heading', { name: 'Posição na semana' })).toBeTruthy();
+    const semana = within(container.querySelector('.perfil__capa')).getByRole('region', { name: 'Posição na semana' });
+    expect(within(semana).queryByText('Top geral')).toBeNull();
+    expect(screen.getAllByText('Top geral')).toHaveLength(1);
+    expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
   it('sem card de conquistas na lateral (fica só a aba)', async () => {
@@ -1409,7 +1410,7 @@ describe('Decisões de layout e texto (lote 16)', () => {
 });
 
 describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
-  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/placar?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
+  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/placar?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio'])(
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
@@ -1450,10 +1451,10 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     expect(screen.getByRole('link', { name: /^Saldo 0 pontos/ })).toBeTruthy();
   });
 
-  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: Criador sem posição ("Poste para entrar"), sem conquista nem atividade de post', async (rota) => {
+  it.each([['/u/anasouza?estado=vazio', 'Poste para entrar'], ['/u/biaramos?estado=vazio', 'Fora do placar']])('%s: Criador sem posição ("%s"), sem conquista nem atividade de post', async (rota, semPosicao) => {
     const { container } = abrir(rota);
     await screen.findByText(/ainda não postou/i, {}, ESPERA);
-    expect(screen.getByText('Poste para entrar')).toBeTruthy();
+    expect(screen.getByText(semPosicao)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: /conquistas/i }));
     const primeiro = [...container.querySelectorAll('.conquista')].find((c) => c.textContent.includes('Primeiro link'));
     expect(primeiro.textContent).toMatch(/Bloqueada/);

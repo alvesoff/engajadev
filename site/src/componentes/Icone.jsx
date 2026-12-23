@@ -27,7 +27,6 @@ const CAMINHOS = {
   email: 'M3 5h18v14H3zM3 6l9 7 9-7',
   compartilhar: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   coroa: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
-  megafone: 'M3 10v4h3l7 4V6L6 10zM17 9a4 4 0 0 1 0 6',
   calendario: 'M4 6h16v15H4zM4 10h16M9 3v4M15 3v4',
   sobe: 'M12 19V5M6 11l6-6 6 6',
   busca: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',

@@ -289,7 +289,7 @@ body { background: var(--granulado), var(--fundo); }
 .menu a[aria-current="page"] { background: var(--branco); color: var(--azul-950); font-weight: var(--p-forte); }
 .topo .saldo-chip { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .topo .saldo-chip .pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); font-size: var(--t-subtitulo); color: var(--ciano-400); }
-.topo .btn--icone { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+:is(.topo, .perfil) .btn--icone { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .topo .selo { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 #conteudo { overflow-x: clip; }
 .pagina { position: relative; isolation: isolate; }
