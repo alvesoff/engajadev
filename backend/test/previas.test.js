@@ -120,6 +120,108 @@ describe('de onde sai a prévia', () => {
     for (const v of ['\u3164\u200c', '\u{e0020}\u{e0041}', '\u200d', '\u0301\u0301\u0301', '\u2800 \u115f']) assert.equal(textoPuro(v, 10), null, escape(v));
     for (const v of [null, undefined, 5, {}, ['a'], '', ' \n ']) assert.equal(textoPuro(v, 10), null);
   });
+
+  // Títulos de verdade. Os caracteres invisíveis estão escritos como \u para dar para ler o teste.
+  for (const [escrita, ...titulos] of [
+    ['hindi e outras do norte da Índia', 'हिन्दी में प्रोग्रामिंग सीखें', 'ज़िंदगी में ज़ीं और फ़ॉर्म', 'क्\u200dष और क्\u200cष अलग हैं', 'র\u200d\u09cd\u09afাব ও র\u200d\u09cd\u09afাম', 'ગુજરાતીમાં કોડ', 'ਪੰਜਾਬੀ ਵਿੱਚ ਕੋਡ'],
+    ['tâmil, telugo, canarês, malaiala e cingalês', 'தமிழில் நிரலாக்கம்', 'సాఫ్ట్\u200cవేర్ పరిచయం', 'ಸಾಫ್ಟ್\u200cವೇರ್ ಅಭಿವೃದ್ಧಿ', 'സോഫ്റ്റ്\u200cവെയർ വികസനം', 'ශ්\u200dරී ලංකා'],
+    ['persa, árabe e urdu', 'می\u200cخواهم برنامه\u200cنویسی یاد بگیرم', 'آموزش HTML\u200cها و ۲۰\u200cساله\u200cها', 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 'مُحَمَّدٌ رَّسُولُ ٱللَّهِ', 'اردو میں پروگرامنگ', 'سال ۱۴۰۴ ه\u200d.ش', 'زبان C++\u200e و C#\u200e برای همه'],
+    ['hebraico', 'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים', 'שָּׁ֣ב', 'מדריך C++\u200e למתחילים'],
+    ['tailandês, laosiano, khmer e birmanês', 'การเขียนโปรแกรมที่นี่ น้ำ กี๊', 'ภาษา\u200bไทย\u200bไม่\u200bเว้น\u200bวรรค', 'ພາສາລາວ ຂຽນໂປຣແກຣມ', 'ភាសា\u200bខ្មែរ ខ្ញុំ', 'မြန်မာဘာသာ လျှော့ မျှော် လွှဲ', 'ညွှံ့'],
+    ['tibetano e mongol', 'བོད་སྐད་ བསྒྲུབས་ ཧཱུྃ', 'ཧྐྵྨླྺྼྻྂ', 'ᠮᠣᠩᠭᠣᠯ ᠪᠢᠴᠢᠭ', 'ᠬᠠᠷ\u180eᠠ ᠭ\u180bᠠ'],
+    ['chinês, japonês e coreano', '学习编程', 'プログラミング入門 がぎぐ', '葛\u{e0100}城市と葛\u{e0101}飾区', '한국어 프로그래밍'],
+    ['latino, grego e cirílico', 'Lập trình tiếng Việt', 'Ação, São João e naïve', 'ọ̀rọ̀ Yorùbá', 'ᾧ ἄνδρα μοι', 'Программирование с нуля'],
+    ['emoji', '👨‍👩‍👧‍👦 👩🏽‍💻 🏳️‍🌈 🏴‍☠️ ❤️‍🔥 🐈‍⬛ 🙅🏾‍♀️ 👩🏻‍❤️‍💋‍👨🏿', '🇧🇷 1️⃣ #️⃣ ☎︎ ☎️', ...['gbeng', 'gbsct', 'gbwls'].map((r) => `\u{1f3f4}${[...r].map((l) => String.fromCodePoint(0xe0000 + l.charCodeAt(0))).join('')}\u{e007f} fim`)],
+  ]) {
+    test(`texto puro não mexe no que é da escrita: ${escrita}`, () => {
+      for (const t of titulos) {
+        const certo = t.normalize('NFC');
+        assert.equal(textoPuro(t, 200), certo, escape(t));
+        assert.equal(textoPuro(t.normalize('NFD'), 200), certo, `decomposto: ${escape(t)}`);
+      }
+    });
+  }
+
+  test('texto puro tira o que é perigoso em qualquer escrita', () => {
+    // Todo caractere de controle ou de formatação que não aparece, colado numa letra latina. O U+034F e os seletores
+    // U+FE00 a U+FE0F contam como marcas da letra.
+    const some = /[\p{Cc}\p{Default_Ignorable_Code_Point}\p{Bidi_Control}\u2028\u2029\ufff9-\ufffb]/u;
+    let vistos = 0;
+    for (let n = 0; n < 0x110000; n += 1) {
+      const c = String.fromCodePoint(n);
+      if (!some.test(c) || n === 0x34f || (n >= 0xfe00 && n <= 0xfe0f)) continue;
+      vistos += 1;
+      assert.match(textoPuro(`a${c}${c}b`, 9), /^a ?b$/, `U+${n.toString(16)}`);
+    }
+    assert.ok(vistos > 4000);
+
+    for (const letra of ['ا', 'ש', 'ह', 'ก', 'ᠮ', '葛', '😀']) {
+      for (const c of '\u0000\u001b\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u{e0041}') {
+        assert.ok(!textoPuro(`${letra}${c}${letra}`, 9).includes(c), `${letra} U+${c.codePointAt(0).toString(16)}`);
+      }
+    }
+    assert.equal(textoPuro('زبان \u2068C++\u2069!', 50), 'زبان C++!');
+    assert.equal(textoPuro('pro\u00adgra\u00adma\u00adção', 50), 'programação');
+
+    // Dados escondidos: fila de juntores ou de seletores, e etiquetas fora das três bandeiras.
+    assert.equal(textoPuro(`می${'\u200c\u200d'.repeat(50)}خواهم`, 50), 'می\u200cخواهم');
+    assert.equal(textoPuro(`ا${'\u200e\u200f'.repeat(50)}ب`, 50), 'ا\u200eب');
+    assert.equal(textoPuro(`ا${'\u061c\u200c'.repeat(50)}ب`, 200).match(/\u200c/g).length, 1);
+    assert.equal(textoPuro(`葛${'\u{e0100}'.repeat(50)}城`, 50), '葛\u{e0100} 城');
+    assert.equal(textoPuro('\u{1f3f4}\u{e0061}\u{e0062}\u{e0063}\u{e007f}fim', 50), '\u{1f3f4} fim');
+    assert.equal(textoPuro('😀\u200da 😀\u200d', 50), '😀 a 😀');
+  });
+
+  test('texto puro limita as marcas empilhadas, no máximo que cada escrita usa', () => {
+    const marcas = (t) => [...t].filter((c) => /[\p{Mn}\p{Me}]/u.test(c)).length;
+    for (const [letra, marca, maximo] of [['e', '\u0301\u0336', 2], ['😀', '\u20dd', 2], ['ก', '\u0e47\u0e49', 3], ['ह', '\u0941\u0902', 5], ['ا', '\u064e\u0651', 5], ['ש', '\u05b8\u05c1', 5], ['ཧ', '\u0f90\u0f72', 9]]) {
+      for (const meio of ['', '\u200d', '\u200b', '\u200e', '\u2060']) {
+        const limpo = textoPuro(`${letra}${`${marca}${meio}`.repeat(60)}fim`, 200);
+        assert.ok(limpo.startsWith(letra.normalize('NFC')) || letra === 'e', escape(limpo));
+        // Seja qual for o invisível no meio, nenhum trecho sem espaço passa do limite.
+        for (const pedaco of limpo.split(' ')) assert.ok(marcas(pedaco) <= maximo, `${letra} ${escape(meio)}: ${marcas(pedaco)}`);
+      }
+    }
+  });
+
+  test('texto puro corta no tamanho sem partir a letra, a sílaba nem o emoji', () => {
+    assert.equal(textoPuro('हिन्दी में', 3), 'हि…');
+    assert.equal(textoPuro('ก็ที่นี่', 5), 'ก็…');
+    assert.equal(textoPuro('👨‍👩‍👧‍👦👨‍👩‍👧‍👦', 10), '👨‍👩‍👧‍👦…');
+    assert.equal(textoPuro('🇧🇷🇵🇹🇦🇴', 4), '🇧🇷…');
+    assert.equal(textoPuro('👩🏽‍💻 dev', 5), '👩🏽‍💻…');
+    assert.equal(textoPuro('1️⃣2️⃣', 5), '1️⃣…');
+    assert.equal(textoPuro('👨‍👩‍👧‍👦 família', 5), null, 'nem o primeiro emoji cabe');
+    assert.equal(textoPuro('हिन्दी', 6), 'हिन्दी', 'o que cabe não ganha reticências');
+
+    const letras = new Intl.Segmenter('pt-BR', { granularity: 'grapheme' });
+    const partes = (t) => [...letras.segment(t)].map((l) => l.segment);
+    for (const t of ['می\u200cخواهم برنامه\u200cنویسی', 'ज़िंदगी में क्\u200dष', 'บ้านที่นี่น้ำ', 'མན་བསྒྲུབས་', 'မြန်မာလျှော့', '👨‍👩‍👧‍👦🏳️‍🌈1️⃣🇧🇷', '葛\u{e0100}がぎ']) {
+      const texto = t.repeat(400);
+      const inteiras = partes(texto);
+      for (let max = 20; max <= 60; max += 1) {
+        const cortado = textoPuro(texto, max);
+        assert.ok([...cortado].length <= max);
+        assert.ok(cortado.endsWith('…') && !cortado.includes('\ufffd'));
+        const ficaram = partes(cortado.slice(0, -1));
+        assert.deepEqual(ficaram, inteiras.slice(0, ficaram.length));
+        assert.equal(textoPuro(cortado, max), cortado, 'limpar de novo não muda nada');
+      }
+    }
+    // O começo do texto é cortado antes da limpeza: nem ali um emoji sai pela metade, e as reticências dizem que faltou.
+    for (let n = 70; n < 80; n += 1) assert.equal(textoPuro(`a${' '.repeat(n)}👩🏽‍💻${'b'.repeat(50)}`, 10).includes('\ufffd'), false);
+    assert.equal(textoPuro(`a${' '.repeat(500)}b`, 10), 'a…');
+  });
+
+  test('texto puro continua rápido com texto enorme feito para travar', () => {
+    const inicio = performance.now();
+    for (const t of ['\u0301', 'e\u0336', '\u200d', 'ह\u200d', '😀\u200d', '\u202e', '\u{1f3f4}\u{e0067}', 'ا\u200e', 'ก\u0e47\u200b', ' ']) {
+      textoPuro(t.repeat(500_000), 300);
+      FONTES.tabnews.ler({ title: 'x', body: t.repeat(500_000) });
+    }
+    const demora = performance.now() - inicio;
+    assert.ok(demora < 1000, `demorou ${demora} ms`);
+  });
 });
 
 describe('busca da prévia', () => {

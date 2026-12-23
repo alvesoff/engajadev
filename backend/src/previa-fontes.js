@@ -21,29 +21,111 @@ export function siteDoLink(url, rede) {
   }
 }
 
-// Nenhum destes tem o que fazer num título: caracteres de controle, marcas que invertem a direção do texto, etiquetas
-// escondidas (U+E00xx) e letras que aparecem em branco. O U+200D fica, porque os emojis usam.
-const INVISIVEIS =
-  /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]/gu;
-// Acentos empilhados numa letra só, que invadem as linhas de cima e de baixo. Duas marcas bastam para as línguas comuns.
-const ACENTOS_DEMAIS = /(\p{M}{2})\p{M}+/gu;
+// Limpeza do texto que vem de fora. Sai o que engana ou quebra a tela; fica o que faz parte da escrita: o hindi, o persa, o
+// tailandês, o mongol, os ideogramas e os emojis usam caracteres invisíveis de propósito.
+
+// scx, e não sc: assim entram também as marcas que várias escritas dividem, como as vogais do árabe.
+const classe = (...escritas) => escritas.map((e) => `\\p{scx=${e}}`).join('');
+/** Escritas em que os juntores (U+200C e U+200D) mudam a forma da letra. */
+const COM_JUNTOR = classe(
+  'Arabic', 'Syriac', 'Mandaic', 'Nko', 'Adlam', 'Hanifi_Rohingya', 'Mongolian', 'Phags_Pa', 'Devanagari', 'Bengali', 'Gurmukhi', 'Gujarati',
+  'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala', 'Meetei_Mayek', 'Tibetan', 'Myanmar', 'Khmer', 'Balinese', 'Javanese', 'Sundanese',
+);
+/** Escritas sem espaço entre as palavras: o U+200B diz onde a linha pode quebrar. */
+const SEM_ESPACO = classe('Thai', 'Lao', 'Khmer', 'Myanmar', 'Tibetan', 'Javanese', 'Balinese', 'Tai_Le', 'New_Tai_Lue', 'Tai_Tham', 'Tai_Viet', 'Han', 'Hiragana', 'Katakana');
+const DA_DIREITA = /(?=\p{L})[\p{sc=Arabic}\p{sc=Hebrew}\p{sc=Syriac}\p{sc=Thaana}\p{sc=Nko}\p{sc=Adlam}]/u;
+
+/** Saem sem deixar nada no lugar: hífen e ligações invisíveis, vogais mudas do khmer e as marcas que embutem outra direção. */
+const SEM_EFEITO = /[\u00ad\u17b4\u17b5\u202a-\u202c\u2060-\u206f\ufeff]/gu;
+/** U+200E, U+200F e U+061C só ajeitam a pontuação ao lado de letras da direita para a esquerda. */
+const MARCAS_DE_DIRECAO = /[\u061c\u200e\u200f]/gu;
+/** Uma marca de direção ou um juntor basta: a fila deles só serve para esconder dados. */
+const REPETIDOS = /([\u061c\u200e\u200f])[\u061c\u200e\u200f]+|([\u200c\u200d])[\u200c\u200d]+/gu;
+
+// Viram espaço: controles, inversão de direção, letras em branco, etiquetas escondidas e, fora do lugar deles, os
+// invisíveis que cada escrita usa.
+const EMOJI = '\\p{Extended_Pictographic}[\\ufe0f\\u{1f3fb}-\\u{1f3ff}]?';
+const LIGA = `(?!\\u061c)[${COM_JUNTOR}]`; // o U+061C é do árabe, mas não é letra
+const etiquetas = (regiao) => [...regiao, '\x7f'].map((l) => `\\u{${(0xe0000 + l.charCodeAt(0)).toString(16)}}`).join('');
+const VIRA_ESPACO = new RegExp(
+  [
+    // Bandeiras da Inglaterra, da Escócia e de Gales: o emoji é feito de etiquetas, e é o único uso delas que fica.
+    `(?<bandeira>\\u{1f3f4}(?:${['gbeng', 'gbsct', 'gbwls'].map(etiquetas).join('|')}))`,
+    '[\\u0000-\\u001f\\u007f-\\u009f\\u115f\\u1160\\u2028\\u2029\\u202d\\u202e\\u2800\\u3164\\uffa0\\ufff0-\\ufffb\\u{1bca0}-\\u{1bca3}\\u{1d173}-\\u{1d17a}\\u{e0000}-\\u{e00ff}\\u{e01f0}-\\u{e0fff}]',
+    // Juntor ao lado de letra que se junta, ou entre dois emojis (só o U+200D).
+    `(?<!${LIGA})\\u200c(?!${LIGA})`,
+    `(?<!${LIGA})(?<!${EMOJI})\\u200d(?!${LIGA})`,
+    `(?<!${LIGA})\\u200d(?!${LIGA}|\\p{Extended_Pictographic})`,
+    `(?<![${SEM_ESPACO}])\\u200b`,
+    '\\u200b(?!\\p{L})',
+    '[\\u061c\\u200e\\u200f](?=\\p{M})',
+    // Seletores que escolhem o desenho da letra: um por letra do mongol ou por ideograma.
+    '(?<!(?=\\p{L})\\p{sc=Mongolian}[\\u180b-\\u180d\\u180f]?)[\\u180b-\\u180f]',
+    '(?<!\\p{sc=Han})[\\u{e0100}-\\u{e01ef}]',
+  ].join('|'),
+  'gu',
+);
+
+/**
+ * Quantas marcas sem largura própria (acentos, vogais, tons) cabem numa letra. Passou disso é texto que invade as linhas
+ * de cima e de baixo. O tibetano escreve as consoantes de baixo como marcas, e por isso tem mais.
+ */
+const MARCAS_POR_LETRA = [
+  [/\p{scx=Tibetan}/u, 9],
+  [/[\p{scx=Thai}\p{scx=Lao}]/u, 3],
+  [new RegExp(`[${COM_JUNTOR}\\p{scx=Hebrew}]`, 'u'), 5],
+];
+const LETRA_COM_MARCAS = /(\P{M}?)((?:\p{M}|(?<=\p{M})[\u200c\u200d](?=\p{M})){3,})/gu;
+const EMPILHA = /[\p{Mn}\p{Me}]/u;
+
+function semMarcasDemais(texto) {
+  return texto.replace(LETRA_COM_MARCAS, (_tudo, letra, marcas) => {
+    let cabem = MARCAS_POR_LETRA.find(([escrita]) => escrita.test(letra))?.[1] ?? 2;
+    return letra + [...marcas].filter((m) => !EMPILHA.test(m) || cabem-- > 0).join('');
+  });
+}
+
 const VISIVEL = /[\p{L}\p{N}\p{P}\p{S}]/u;
+const LETRAS = new Intl.Segmenter('pt-BR', { granularity: 'grapheme' });
+
+/** O começo do texto com até `max` unidades do JavaScript, sem a última letra, que pode ter ficado pela metade. */
+function comeco(texto, max) {
+  if (texto.length <= max) return texto;
+  const parte = texto.slice(0, max);
+  return parte.slice(0, LETRAS.segment(parte).containing(max - 1).index || max);
+}
+
+/** Corta em `max` caracteres, contando as reticências, sem separar a letra das marcas dela nem partir um emoji. */
+function cortar(texto, max) {
+  let fim = 0;
+  let conta = 0;
+  for (const { segment, index } of LETRAS.segment(texto)) {
+    conta += [...segment].length;
+    if (conta > max - 1) break;
+    fim = index + segment.length;
+  }
+  return fim ? `${texto.slice(0, fim).trimEnd()}…` : null;
+}
 
 /** Texto vindo de fora como texto puro: uma linha só, sem caractere de controle, com tamanho limitado. Sem nada visível vira null. */
 export function textoPuro(valor, max) {
   if (typeof valor !== 'string') return null;
-  // Corta antes de limpar (um texto enorme não gasta tempo à toa) e depois no tamanho certo, sem partir um emoji.
-  const limpo = valor.slice(0, max * 8).toWellFormed().replace(INVISIVEIS, ' ').normalize('NFC').replace(ACENTOS_DEMAIS, '$1').replace(/\s+/g, ' ').trim();
+  // Corta antes de limpar (um texto enorme não gasta tempo à toa) e depois no tamanho certo.
+  const parte = comeco(valor, max * 8);
+  let limpo = parte.toWellFormed().replace(SEM_EFEITO, '');
+  if (!DA_DIREITA.test(limpo)) limpo = limpo.replace(MARCAS_DE_DIRECAO, '');
+  limpo = limpo.replace(REPETIDOS, '$1$2').replace(VIRA_ESPACO, (_tudo, bandeira) => bandeira ?? ' ').normalize('NFC');
+  limpo = semMarcasDemais(limpo).replace(/\s+/g, ' ').trim();
   if (!VISIVEL.test(limpo)) return null;
-  const letras = [...limpo];
-  return letras.length <= max ? limpo : `${letras.slice(0, max - 1).join('').trimEnd()}…`;
+  const faltou = parte.length < valor.length;
+  if ([...limpo].length <= max - (faltou ? 1 : 0)) return faltou ? `${limpo}…` : limpo;
+  return cortar(limpo, max);
 }
 
 /** O começo de um texto em Markdown, sem as marcas mais comuns. É só um resumo: o que sobrar aparece como texto. */
 function semMarkdown(texto) {
   if (typeof texto !== 'string') return null;
-  return texto
-    .slice(0, 4000)
+  return comeco(texto, 4000)
     .replace(/```[^`]*```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
