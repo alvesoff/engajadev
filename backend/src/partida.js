@@ -1,13 +1,11 @@
 import { criarRegistro, limparTexto } from './registro.js';
 import { semBanco } from './db.js';
+import { FalhaNaPartida } from './erros.js';
 
 /** Quanto a partida inteira pode levar. Passou disso, a API sai com erro e a hospedagem a sobe de novo. */
 export const PRAZO_DA_PARTIDA_MS = 90_000;
 /** Quanto a saída por erro espera o banco soltar as conexões. */
-const SOLTAR_BANCO_MS = 5_000;
-
-/** Falha com um texto feito para o log: sai sem a pilha. */
-export class FalhaNaPartida extends Error {}
+const DESISTIR_MS = 5_000;
 
 const MOTIVOS = {
   '28P01': 'o banco recusou a senha',
@@ -64,10 +62,12 @@ export async function limparAoSubir(db, limpezas, { prazoMs = 5_000, esperaTrava
  *   {"ts":"…","nivel":"info","evento":"partida","passo":"migrações","ms":35,"aplicadas":[22]}
  * @param {object} opcoes
  * @param {number} [opcoes.prazoMs] prazo da partida inteira
- * @param {() => Promise<unknown>} [opcoes.soltarBanco] encerra as conexões abertas antes de sair com erro
+ * @param {() => Promise<unknown>} [opcoes.aoDesistir] responde a quem espera e encerra as conexões abertas, antes de sair com erro
  */
-export function criarPartida({ prazoMs = PRAZO_DA_PARTIDA_MS, soltarBanco = async () => {}, sair = (codigo) => process.exit(codigo), escreverErro = (m) => console.error(m), registro = criarRegistro() } = {}) {
+export function criarPartida({ prazoMs = PRAZO_DA_PARTIDA_MS, aoDesistir = async () => {}, sair = (codigo) => process.exit(codigo), escreverErro = (m) => console.error(m), registro = criarRegistro() } = {}) {
   const inicio = Date.now();
+  let relogio;
+  let valendo;
   let atual = 'início';
   let acabou = false; // subiu, falhou ou recebeu sinal para sair: daqui em diante nada mais é da partida
 
@@ -76,12 +76,17 @@ export function criarPartida({ prazoMs = PRAZO_DA_PARTIDA_MS, soltarBanco = asyn
     acabou = true;
     clearTimeout(relogio);
     escreverErro(`[erro] a API não subiu: ${motivoDaFalha(e)} [passo: ${atual}, ${Math.round((Date.now() - inicio) / 1000)} s de partida]`);
-    await terminouEm(soltarBanco(), SOLTAR_BANCO_MS);
+    await terminouEm(aoDesistir(), DESISTIR_MS);
     sair(1);
   }
 
   const parar = () => new Promise(() => {}); // o processo está saindo: a partida não segue
-  const relogio = setTimeout(() => falhou(new FalhaNaPartida(`a partida passou do prazo de ${prazoMs / 1000} s`)), prazoMs);
+  function contar(ms) {
+    clearTimeout(relogio);
+    valendo = ms;
+    if (!acabou) relogio = setTimeout(() => falhou(new FalhaNaPartida(`a partida passou do prazo de ${valendo / 1000} s`)), ms);
+  }
+  contar(prazoMs);
 
   return {
     /** Roda um passo e escreve a linha dele. `detalhes(resultado)` acrescenta campos à linha. */
@@ -91,10 +96,13 @@ export function criarPartida({ prazoMs = PRAZO_DA_PARTIDA_MS, soltarBanco = asyn
       const comeco = Date.now();
       const r = await fn();
       if (acabou) return parar();
+      if (valendo !== prazoMs) contar(prazoMs); // o prazo maior era só deste passo
       registro.linha('info', { evento: 'partida', passo: nome, ms: Date.now() - comeco, ...detalhes(r) });
       return r;
     },
     falhou,
+    /** Um passo que está andando e pode demorar ganha um prazo só dele, contado de agora. */
+    prorrogar: (ms) => contar(Math.max(ms, prazoMs)),
     /** A API subiu, ou recebeu sinal para sair: o prazo deixa de valer. */
     terminar() {
       acabou = true;
