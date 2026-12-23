@@ -131,30 +131,32 @@ export async function subir() {
   delete envApi.DATABASE_URL;
   const ambiente = { ...envApi, DATABASE_URL: '' };
 
-  const semeadura = rodar(process.execPath, ['src/semear.js'], { cwd: BACKEND, env: ambiente, nome: 'semear' });
-  filhos.push(semeadura);
-  const codigo = await new Promise((r) => semeadura.once('exit', r));
-  if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
-
   const registroApi = [];
   let api;
+  let vite;
+  let navegador;
   const subirApi = async () => {
     api = rodar(process.execPath, ['src/index.js'], { cwd: BACKEND, env: ambiente, nome: 'backend', registro: registroApi });
     filhos.push(api);
     await esperar(`http://127.0.0.1:${portaApi}/api/saude`, api);
   };
-  await reservaApi.liberar();
-  await subirApi();
 
-  await reservaSite.liberar();
-  const vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], {
-    cwd: SITE,
-    env: { VITE_FONTE: 'api', VITE_CACHE_DIR: cacheVite, SITE_PORT: String(portaSite), ENGAJADEV_API: `http://127.0.0.1:${portaApi}` },
-    nome: 'site',
-  });
-  filhos.push(vite);
-  let navegador;
   try {
+    const semeadura = rodar(process.execPath, ['src/semear.js'], { cwd: BACKEND, env: ambiente, nome: 'semear' });
+    filhos.push(semeadura);
+    const codigo = await new Promise((r) => semeadura.once('exit', r));
+    if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
+
+    await reservaApi.liberar();
+    await subirApi();
+
+    await reservaSite.liberar();
+    vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], {
+      cwd: SITE,
+      env: { VITE_FONTE: 'api', VITE_CACHE_DIR: cacheVite, SITE_PORT: String(portaSite), ENGAJADEV_API: `http://127.0.0.1:${portaApi}` },
+      nome: 'site',
+    });
+    filhos.push(vite);
     await esperar(`http://127.0.0.1:${portaSite}/`, vite);
     navegador = await abrirNavegador();
     // A primeira página é a mais lenta: o Vite ainda prepara as dependências e os módulos. Abrir uma vez aqui deixa esse
@@ -164,7 +166,8 @@ export async function subir() {
     await aquecer.close();
   } catch (e) {
     await navegador?.close().catch(() => {});
-    await Promise.all([parar(api), parar(vite)]);
+    // As portas reservadas também: abertas, elas seguram o processo vivo e o arquivo de teste nunca termina.
+    await Promise.all([parar(api), parar(vite), reservaApi.liberar(), reservaSite.liberar()]);
     process.off('SIGTERM', interromper);
     apagarPastas();
     throw e;
