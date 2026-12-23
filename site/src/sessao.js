@@ -33,15 +33,22 @@ export const esquecerConta = () => {
 /** A conta desta página saiu (ou foi trocada) em outra aba: não é sessão vencida, e nada do que ela escrevia fica guardado. */
 export const saiuEmOutraAba = () => lembrada !== null && contaConectada() !== lembrada;
 
-/** Apaga o que esta aba guardou de uma conta que já saiu do navegador: agora e sempre que outra aba sair. */
-export function vigiarOutrasAbas() {
+/**
+ * Apaga o que esta aba guardou de uma conta que já saiu do navegador: agora e sempre que outra aba sair.
+ * aoTrocarConta: outra aba entrou com outra conta, e a tela desta ainda é da anterior.
+ */
+export function vigiarOutrasAbas(aoTrocarConta) {
   const conferir = () => {
     const conta = contaConectada();
     if (!conta || !lerVolta(conta)) tentar(() => sessionStorage.removeItem(VOLTA));
   };
   conferir();
   // key null: o navegador limpou tudo
-  window.addEventListener('storage', (e) => (e.key === CONTA || e.key === null) && conferir());
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CONTA && e.key !== null) return;
+    conferir();
+    if (contaConectada() && saiuEmOutraAba()) aoTrocarConta();
+  });
 }
 
 // ---------- O que a pessoa escrevia ----------

@@ -95,7 +95,17 @@ export function carregarSessao(ctx) {
 
 export function exigirLogin(req, _res, next) {
   if (!req.usuario) return next(naoConectado());
-  next();
+  next(deOutraConta(req));
+}
+
+/**
+ * O site diz, em X-Conta, de qual conta é a tela que mandou o pedido. Se nesse meio-tempo outra aba entrou com outra conta,
+ * a sessão já é dela: o pedido é recusado, em vez de valer no nome de quem não o fez. Sem o cabeçalho, nada muda.
+ */
+function deOutraConta(req) {
+  const conta = req.get('x-conta');
+  if (conta === undefined || conta === String(req.usuario.id)) return undefined;
+  return erro(409, 'Você entrou com outra conta neste navegador. Atualize a página para continuar.', { outraConta: true });
 }
 
 /**
