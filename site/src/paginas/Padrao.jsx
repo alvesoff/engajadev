@@ -13,6 +13,7 @@ import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } f
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
+import '../estilos/padrao.css';
 
 const REGRA_MARCA = 'Uma marca só, a logo aprovada (Batimento duas cores): no cabeçalho do app, no Login e no Cadastro. No fundo claro, linha azul e seta ciano; no azul, linha clara e seta ciano claro.';
 const REGRA_ASSINATURA = 'O batimento da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha.';

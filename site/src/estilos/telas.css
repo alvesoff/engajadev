@@ -353,7 +353,7 @@
 
 /* --- Ranking --- */
 .podio-card { display: flex; flex-direction: column; gap: var(--e-6); background: var(--pontilhado), var(--chao); } /* o chão marinho das telas */
-.podio-card__assinatura, .ds-assinatura--azul { color: var(--assinatura-azul); }
+.podio-card__assinatura { color: var(--assinatura-azul); }
 .podio-card__assinatura { margin-left: auto; }
 .podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); align-items: end; text-align: center; }
 .podio__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
@@ -465,38 +465,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .recibo::after { bottom: calc(var(--serra) * -1); transform: scaleY(-1); } /* os dentes ficam para fora: o papel termina no recorte */
 @keyframes imprimir { from { clip-path: inset(-20% -20% 100%); } to { clip-path: inset(-20%); } } /* -20%: a serrilha de cima e a sombra não são cortadas */
 
-/* --- Página Padrão (Design System) --- */
-.ds-secao { display: flex; flex-direction: column; gap: var(--e-6); scroll-margin-top: calc(var(--topo) + var(--e-4)); }
-.ds-codigo { font-family: var(--fonte-mono); font-size: var(--t-legenda); color: var(--azul-700); overflow-wrap: anywhere; }
-.ds-cores { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-tablet) { .ds-cores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-desktop) { .ds-cores { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.ds-cores li { display: flex; gap: var(--e-3); align-items: flex-start; }
-.ds-amostra { width: var(--e-12); height: var(--e-12); border-radius: var(--r-botao); border: var(--linha) solid var(--borda); flex: none; }
-.ds-tabela { display: flex; flex-direction: column; }
-.ds-tabela__linha > [role="cell"] { container-type: inline-size; } /* amostra da frase de entrada mede a própria coluna, como na Login */
-.ds-tabela__linha { display: grid; gap: var(--e-3); grid-template-columns: minmax(0, 1fr); padding: var(--e-4) 0; border-top: var(--linha) solid var(--borda); }
-@media (--bp-medio) { .ds-tabela__linha { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: center; } }
-.ds-espacos { display: flex; flex-direction: column; gap: var(--e-2); }
-.ds-espacos li { display: grid; grid-template-columns: var(--e-16) var(--e-12) 1fr; align-items: center; gap: var(--e-3); }
-.ds-barra { height: var(--e-3); background: var(--azul-700); border-radius: var(--r-mini); }
-.ds-grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (--bp-tablet) { .ds-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-desktop) { .ds-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* blocos largos (prévia do post, pontos do post): 1 por linha abaixo de 1080 (como no Postar e no Detalhe), 2 por linha a partir dele */
-@media (--bp-tablet) { .ds-grade--duas { grid-template-columns: minmax(0, 1fr); } }
-@media (--bp-desktop) { .ds-grade--duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ds-placar-mini .placar-mini { max-width: var(--largura-lateral); padding: var(--e-6); border-radius: var(--r-folha); background: var(--pontilhado), var(--chao); } /* o pódio da Login, no marinho dele */
-.ds-como-ganhar { max-width: var(--largura-lateral); } /* o card da Carteira, na largura da lateral */
-.ds-raio, .ds-sombra { width: var(--e-16); height: var(--e-16); background: var(--superficie-2); border: var(--linha) solid var(--borda-campo); }
-.ds-sombra { background: var(--branco); border-color: var(--borda); border-radius: var(--r-botao); }
-.campo--demo-foco .campo__caixa { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
-.ds-menu { display: flex; margin: 0; flex-wrap: wrap; background: var(--chao); }
-.ds-regras { list-style: decimal; padding-left: var(--e-6); display: flex; flex-direction: column; gap: var(--e-2); }
-.ds-grade--estados .estado { padding: var(--e-6) var(--e-4); }
-.ds-secao .ds-grade--estados .estado { border: var(--linha) solid var(--borda); box-shadow: var(--sombra-card); } /* na /padrao o exemplo mostra o card como ele é nas telas */
-.ds-secao .ds-grade--estados .estado--erro { border-color: var(--erro-borda); }
-.marca__icone-demo .marca__icone { height: var(--av-g); }
 .modal__cabeca { align-items: flex-start; flex-wrap: nowrap; }
 
 .pilha > .selo { align-self: flex-start; }
@@ -504,9 +472,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-desktop) { .barra-feed .chips { flex-wrap: wrap; } }
 .pilha > .btn--texto { align-self: flex-start; }
 .pilha--g > [role]:empty { margin-bottom: calc(var(--e-6) * -1); } /* aviso ainda vazio (região viva): não abre um buraco antes do botão */
-/* Design System: amostra das marcas num tamanho menor */
-.ds-marca .marca-gigante:not(.marca-gigante--compacta) { font-size: var(--t-entrada); }
-.ds-sino { display: inline-flex; } /* na /padrao o exemplo do sino aparece em qualquer largura */
 
 /* --- Detalhe do post (final do Penpot): página inteira e gaveta --- */
 .cabeca-post { display: flex; flex-direction: column; gap: var(--e-5); }
@@ -588,9 +553,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .podio-card { padding-bottom: 0; } /* os degraus encostam no pé do card, como no Penpot */
 .linha-ranking .legenda.so-celular { display: block; }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
-/* /padrao · estados dos botões: 5 colunas com rótulo (Normal, Hover, Pressionado, Desabilitado, Carregando) */
-.ds-estados-botao { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); overflow-x: auto; }
-.ds-estados-botao__linha { display: grid; grid-template-columns: repeat(5, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }
 /* Cadastro · etapas 2 e 3 e Admin de regras */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
 .grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
@@ -649,24 +611,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
    com o texto na mesma linha dos campos (o respiro do botão fica para fora) */
 .form-entrada .btn--texto { align-self: flex-start; }
 
-/* /padrao · Modelos de página: esquema de cada modelo e tabela de 3 colunas (tela × modelo × ajuste) */
-.ds-modelos { display: grid; gap: var(--e-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-coluna-estado)), 1fr)); }
-.ds-modelo { display: flex; flex-direction: column; gap: var(--e-1); }
-.ds-modelo__esquema { display: grid; gap: var(--e-1); aspect-ratio: 4 / 3; margin-bottom: var(--e-2); padding: var(--e-2); border-radius: var(--r-botao); background: var(--superficie-2); border: var(--linha) solid var(--borda); }
-.ds-modelo__bloco { border-radius: var(--r-secundario); background: var(--branco); border: var(--linha) solid var(--borda); }
-.ds-modelo__bloco--painel { background: var(--azul-700); border-color: var(--azul-700); }
-.ds-modelo__bloco--cabeca, .ds-modelo__bloco--voltar { min-height: var(--e-3); background: var(--azul-100); border-color: var(--azul-100); }
-.ds-modelo__bloco--voltar { width: 40%; }
-.ds-modelo__esquema--entrada { grid-template-columns: 1fr 1fr; background: var(--branco); }
-.ds-modelo__esquema--entrada .ds-modelo__bloco--cartao { margin: var(--e-3) var(--e-6); border-style: dashed; }
-.ds-modelo__esquema--entrada .ds-modelo__bloco--painel { margin: var(--e-2); border-radius: var(--r-card); }
-.ds-modelo__esquema--lista { grid-template-columns: 2fr 1fr; grid-template-rows: auto 1fr; }
-.ds-modelo__esquema--lista .ds-modelo__bloco--cabeca, .ds-modelo__esquema--passos .ds-modelo__bloco--cabeca { grid-column: 1 / -1; }
-.ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
-.ds-modelo__esquema--paineis { grid-template-columns: 1fr 2fr; }
-.ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
-.ds-tabela__linha--3 { align-items: start; }
-@media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }
 
 /* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
 .selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
@@ -681,16 +625,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: var(--largura-busca-premio); } /* sem espaço ao lado dos chips, a busca desce de linha em vez de virar só a lupa */
 }
 
-/* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */
-.ds-indice { gap: var(--e-3); }
-.ds-indice-telas { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--e-1); } /* índice das telas: linhas de 44 que não se sobrepõem (target-size) */
-.ds-indice-telas .link-toque { margin-block: 0; min-width: var(--toque); text-align: center; } /* nome curto (Feed, Login) com 44 de largura clicável */
-.ds-indice__lista { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--e-6); }
-.ds-indice__link { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); border-bottom: var(--linha) solid var(--borda); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
-.ds-indice__link:hover { color: var(--azul-700); }
-.ds-indice__num { min-width: var(--e-8); }
-@media (--bp-tablet) { .ds-indice__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-desktop) { .ds-indice__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* --- Revisão do lote 19: alinhamentos e lateral entre 768 e 1279 --- */
 /* Placar: o fundo de hover e a linha "Você" saem para fora, mas número, nome e pontos alinham com o título do card */
