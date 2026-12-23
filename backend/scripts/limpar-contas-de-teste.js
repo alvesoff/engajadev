@@ -22,6 +22,7 @@ const USO = `Uso: DATABASE_URL='<endereço do banco>' node scripts/limpar-contas
 const NOS_PREFIXOS = `(${PREFIXOS.map(() => 'starts_with(lower(u.usuario), ?)').join(' OR ')})`;
 
 // O que sai, na ordem de apagar. O que não está aqui (e venha a ser criado) sai pelo ON DELETE CASCADE de usuarios.
+// notificacoes não tem chave estrangeira: as destas contas param de aparecer e a API apaga em até 30 dias.
 const DOS_POSTS = 'post_id IN (SELECT id FROM posts WHERE usuario_id = ANY(@ids::int[]))';
 const DA_PESSOA = 'usuario_id = ANY(@ids::int[])';
 const DEPENDENTES = [

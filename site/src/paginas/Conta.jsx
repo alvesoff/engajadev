@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Avatar, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import MenuConta from '../componentes/MenuConta.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
@@ -658,6 +659,7 @@ export default function Conta() {
   const [versao, setVersao] = useState(0);
   return (
     <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />}>
+      <MenuConta naConta />
       <div className="conta">
         <IndicePagina rotulo="Seções da conta" secoes={SECOES} />
         <div className="pilha pilha--g">

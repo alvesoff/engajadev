@@ -47,6 +47,29 @@ describe('feed e posts', () => {
     await visivel(page.getByRole('heading', { name: 'Perfil não encontrado' }));
   });
 
+  test('perfil de quem tem poucos pontos (fora do Top geral) abre pelo toque no feed e pelo endereço', async (t) => {
+    const autora = pessoaNova('novata');
+    const outra = await abrir(t);
+    await criarContaNoFeed(outra, amb.site, autora);
+    const r = await outra.request.post(`${amb.api}/api/posts`, { data: { url: `https://dev.to/${autora.usuario}/primeiro`, titulo: `Primeiro post de ${autora.usuario}` } });
+    assert.equal(r.status(), 201, await r.text());
+
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('visita'));
+    const conferir = async () => {
+      await visivel(page.getByRole('heading', { level: 1, name: autora.nome }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Pontos' }).getByText('0', { exact: true }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Posts' }).getByText('1', { exact: true }));
+      assert.equal(await page.getByText('Não deu para abrir esta página').count(), 0);
+    };
+    await page.goto(`${amb.site}/u/${autora.usuario}`);
+    await conferir();
+    await page.goto(`${amb.site}/feed`);
+    await page.locator(`a[href="/u/${autora.usuario}"]`).first().click();
+    await page.waitForURL(`**/u/${autora.usuario}`);
+    await conferir();
+  });
+
   test('postar link em 2 passos publica no feed; o mesmo link (com variantes) é recusado', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('post');
@@ -253,5 +276,32 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     // e a carteira mostra o saldo certo depois de recarregar
     await page.goto(`${amb.site}/carteira`);
     await visivel(page.getByText('Saldo 5'));
+  });
+});
+
+describe('notificações', () => {
+  test('curtida e comentário de outra pessoa acendem o sino de quem postou; desfazer a curtida tira a dela', async (t) => {
+    const [autora, leitora] = [await abrir(t), await abrir(t)];
+    const [p, q] = [pessoaNova('autora'), pessoaNova('leitora')];
+    await criarContaNoFeed(autora, amb.site, p);
+    await criarContaNoFeed(leitora, amb.site, q);
+    const chamar = (page, metodo, caminho, corpo) =>
+      page.evaluate(async ([m, c, b]) => (await fetch(`/api${c}`, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) })).json(), [metodo, caminho, corpo]);
+    const { post } = await chamar(autora, 'POST', '/posts', { url: `https://dev.to/${p.usuario}/sino`, titulo: 'O sino toca' });
+    await chamar(leitora, 'POST', `/posts/${post.id}/curtida`);
+    await chamar(leitora, 'POST', `/posts/${post.id}/comentarios`, { texto: 'Gostei muito do passo a passo.' });
+
+    await autora.reload();
+    await autora.getByRole('button', { name: 'Notificações: 2 novas' }).click();
+    const painel = autora.getByRole('dialog', { name: 'Notificações' });
+    await visivel(painel.getByText('curtiu seu post “O sino toca”'));
+    await chamar(leitora, 'DELETE', `/posts/${post.id}/curtida`);
+    await painel.getByRole('link', { name: 'Ver todas' }).click();
+    await visivel(autora.getByText('1 não lida.'));
+    assert.equal(await autora.getByText('curtiu seu post “O sino toca”').count(), 0);
+
+    await autora.getByRole('link', { name: /comentou no seu post “O sino toca”/ }).click();
+    await autora.waitForURL(`**/p/${post.id}`);
+    await visivel(autora.getByRole('button', { name: 'Notificações', exact: true }));
   });
 });

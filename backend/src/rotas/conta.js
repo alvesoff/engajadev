@@ -14,7 +14,7 @@ const MIN = 60_000;
  *
  * Regras (docs/excluir-conta.md):
  * - a linha em `usuarios` fica, mas sem nada pessoal (nome, @usuário, e-mail, bio, senha, termos) e com `excluido_em`;
- * - sessões, links de e-mail, concessão de admin, curtidas, comentários, denúncias feitas e o extrato de pontos são apagados;
+ * - sessões, links de e-mail, concessão de admin, notificações recebidas, curtidas, comentários, denúncias feitas e o extrato de pontos são apagados;
  * - os posts saem do ar (como quando a própria pessoa remove), sem título nem descrição; o link continua bloqueado
  *   para ninguém ganhar pontos repostando o mesmo post;
  * - resgates pendentes são cancelados (o estoque volta) e todos os resgates somem junto com a carteira;
@@ -52,6 +52,8 @@ export async function excluirConta(ctx, usuario) {
     await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM comentarios WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM denuncias WHERE usuario_id = ?', [id]);
+    // As que ela recebeu. Nas dos outros ela some sozinha: a notificação não guarda quem agiu (src/notificacoes.js).
+    await tx.run('DELETE FROM notificacoes WHERE usuario_id = ?', [id]);
     await tx.run(
       `UPDATE posts SET titulo = 'Post removido', descricao = '', removido_em = COALESCE(removido_em, ?),
               removido_motivo = COALESCE(removido_motivo, 'autor'), removido_por = NULL

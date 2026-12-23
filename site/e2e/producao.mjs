@@ -56,6 +56,13 @@ async function abrirNavegador() {
 }
 
 const visivel = (l) => l.waitFor({ state: 'visible' });
+// pelo próprio Perfil: avatar do topo no computador, barra de baixo no celular; o Sair fica no menu da conta
+const sair = async (p) => {
+  await p.getByRole('link', { name: /^(Meu perfil|Perfil$)/ }).filter({ visible: true }).first().click();
+  await p.waitForURL('**/u/*');
+  await p.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
+  await p.waitForURL('**/entrar');
+};
 const semRolagemLateral = async (onde) => {
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (sobra > 0) throw new Error(`${onde}: a página rola ${sobra}px para o lado`);
@@ -123,8 +130,7 @@ async function main() {
     });
 
     await passo('sair', async () => {
-      await page.getByRole('link', { name: 'Sair' }).click();
-      await page.waitForURL('**/entrar');
+      await sair(page);
     });
 
     await passo('login', async () => {
@@ -183,8 +189,7 @@ async function main() {
     });
 
     await passo('sair (fim)', async () => {
-      await page.getByRole('link', { name: 'Sair' }).click();
-      await page.waitForURL('**/entrar');
+      await sair(page);
       await page.goto(`${base}/carteira`); // sem sessão, a tela fechada manda para o login
       await page.waitForURL('**/entrar');
     });

@@ -26,6 +26,8 @@ describe('comentar de novo depois de ficar sem resposta', () => {
       }
       assert.equal(await total(), 1);
       assert.equal((await bia.get('/api/carteira')).body.saldo, 3);
+      await amb.avisos();
+      assert.equal((await ana.get('/api/notificacoes')).body.notificacoes.length, 1); // e o sino toca uma vez
 
       // o pedido que nunca chegou: grava agora. Outra pessoa com o mesmo texto não é repetição
       const caio = await amb.pessoa('caio');

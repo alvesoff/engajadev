@@ -579,61 +579,34 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     }
   });
 
-  it('fim da fila: quanto ainda dá para ganhar hoje, os posts dos outros dias e Postar link', async () => {
-    abrir(SO_FILA);
-    // ainda falta curtir e comentar: não diz "Você viu tudo"
-    const fim = await screen.findByRole('region', { name: 'Fim da lista de hoje' }, ESPERA);
-    expect(within(fim).getByText('20 pts')).toBeTruthy();
-    expect(within(fim).getByText('10 de 30 pts curtindo e comentando')).toBeTruthy();
-    expect(within(fim).getByRole('link', { name: 'Postar link' }).getAttribute('href')).toBe('/postar');
-    fireEvent.click(within(fim).getByRole('button', { name: 'Ver mais 5 posts' }));
+  it('a lista de Hoje acaba no último post, com "Ver mais" quando há posts de outros dias; Todos acaba no último post', async () => {
+    const { container } = abrir(SO_FILA);
+    await screen.findAllByRole('article', {}, ESPERA);
+    const lista = container.querySelector('.fila__lista');
+    const mais = screen.getByRole('button', { name: 'Ver mais 5 posts' });
+    expect(lista.lastElementChild).toBe(mais.parentElement);
+    expect(lista.lastElementChild.previousElementSibling.querySelectorAll('.linha-post')).toHaveLength(6);
+    fireEvent.click(mais);
     expect(screen.getByRole('button', { name: 'Todos 11' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('region', { name: 'Fim da lista' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Ver mais/ })).toBeNull();
+    expect([...lista.querySelectorAll('.linha-post')].at(-1).closest('section')).toBe(lista.lastElementChild);
   });
 
-  it('"Você viu tudo de hoje" só quando não falta curtir nem comentar em nenhum post de hoje', async () => {
-    const antes = { curtidos: EU.curtidos, comentados: EU.comentados };
-    const todos = POSTS.map((p) => p.id);
-    Object.assign(EU, { curtidos: todos, comentados: todos });
-    try {
-      abrir(SO_FILA);
-      expect(await screen.findByRole('region', { name: 'Você viu tudo de hoje' }, ESPERA)).toBeTruthy();
-      expect(screen.queryByRole('region', { name: 'Fim da lista de hoje' })).toBeNull();
-    } finally {
-      Object.assign(EU, antes);
-    }
-  });
-
-  it('com filtro de rede, o fim da fila diz que acabou naquela rede enquanto falta engajar em outra', async () => {
-    const antes = { curtidos: EU.curtidos, comentados: EU.comentados };
-    const feitos = POSTS.filter((p) => p.plataforma === 'instagram').map((p) => p.id);
-    Object.assign(EU, { curtidos: feitos, comentados: feitos });
-    try {
-      abrir(SO_FILA);
-      await screen.findByRole('region', { name: 'Fim da lista de hoje' }, ESPERA);
-      const filtro = screen.getByLabelText('Filtrar por rede');
-      fireEvent.change(filtro, { target: { value: 'instagram' } });
-      expect(screen.getByRole('region', { name: 'Você viu tudo do Instagram hoje' })).toBeTruthy();
-      expect(screen.queryByText('Você viu tudo de hoje')).toBeNull();
-      fireEvent.change(filtro, { target: { value: 'linkedin' } });
-      expect(screen.getByRole('region', { name: 'Fim da lista de hoje' })).toBeTruthy();
-    } finally {
-      Object.assign(EU, antes);
-    }
-  });
-
-  it.each([
-    [30, 30, /Você chegou ao limite de 30 pts de hoje/],
-    [12, 0, /ganhos hoje, sem teto/],
-  ])('fim da fila com %i pontos e teto %i', async (engajador, engajadorMax, frase) => {
-    const antes = { ...EU.limites };
+  it.each([[10, 30], [30, 30], [12, 0]])('com %i pontos hoje e teto %i, a fila não traz bloco de fim nem pontos do dia', async (engajador, engajadorMax) => {
+    const antes = { limites: { ...EU.limites }, curtidos: EU.curtidos, comentados: EU.comentados };
     Object.assign(EU.limites, { engajador, engajadorMax });
+    const todos = POSTS.map((p) => p.id);
+    if (engajador === 30) Object.assign(EU, { curtidos: todos, comentados: todos }); // tudo feito: também não diz "Você viu tudo"
     try {
-      abrir(SO_FILA);
-      expect(within(await screen.findByRole('region', { name: 'Fim da lista de hoje' }, ESPERA)).getByText(frase)).toBeTruthy();
+      const { container } = abrir(SO_FILA);
+      await screen.findAllByRole('article', {}, ESPERA);
+      const lista = container.querySelector('.fila__lista');
+      expect(lista.textContent).not.toMatch(/fim da lista|você viu tudo|dá para ganhar|ganhos hoje|limite de|curtindo e comentando/i);
+      expect(lista.querySelector('.fila__progresso')).toBeNull();
+      expect(within(lista).queryByRole('link', { name: 'Postar link' })).toBeNull();
     } finally {
-      Object.assign(EU.limites, antes);
+      Object.assign(EU.limites, antes.limites);
+      Object.assign(EU, { curtidos: antes.curtidos, comentados: antes.comentados });
     }
   });
 

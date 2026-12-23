@@ -8,6 +8,7 @@ import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
+import { notificar } from '../notificacoes.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -170,14 +171,21 @@ export function rotasPosts(ctx) {
     return { titulo, descricao };
   }
 
-  const linkRepetido = () => erro(409, 'Este link já foi divulgado no EngajaDev.', { campo: 'url' });
+  const jaDivulgado = (db, link) => db.get('SELECT * FROM posts WHERE url = ?', [link.url]);
+
+  // Quem publicou pode cair aqui sem ter errado: o post foi salvo e a resposta se perdeu no caminho.
+  const linkRepetido = (post, eu) => {
+    const meu = post?.usuario_id === eu && !post.removido_em;
+    return erro(409, `Este link já foi divulgado no EngajaDev.${meu ? ' Foi você quem publicou, e o post está no feed.' : ''}`, { campo: 'url' });
+  };
 
   r.post('/', exigirLogin, async (req, res) => {
     const link = analisarLink(req.body?.url);
     if (!texto(req.body?.url)) throw erro(400, 'Cole o link do seu post.', { campo: 'url' });
     if (!link) throw erro(400, 'Este link não parece válido. Ele precisa começar com http:// ou https://.', { campo: 'url' });
     const { titulo, descricao } = validarTextos(req.body);
-    if (await ctx.db.get('SELECT 1 FROM posts WHERE url = ?', [link.url])) throw linkRepetido();
+    const repetido = await jaDivulgado(ctx.db, link);
+    if (repetido) throw linkRepetido(repetido, req.usuario.id);
     const resultado = await emTransacao(async (t) => {
       await travarPessoas(t.db, req.usuario.id);
       await conferirLimitePosts(t, req.usuario.id);
@@ -187,7 +195,7 @@ export function rotasPosts(ctx) {
          ON CONFLICT (url) DO NOTHING RETURNING *`,
         [req.usuario.id, link.url, titulo, descricao, link.rede, ctx.agora()],
       );
-      if (!rows.length) throw linkRepetido();
+      if (!rows.length) throw linkRepetido(await jaDivulgado(t.db, link), req.usuario.id);
       const post = rows[0];
       return { id: post.id, pontos: await pontuarPublicacao(t, { post }) };
     });
@@ -213,6 +221,7 @@ export function rotasPosts(ctx) {
 
   r.post('/:id/curtida', exigirLogin, async (req, res) => {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
+    let nova = null; // só a primeira curtida da pessoa no post avisa o autor: descurtir e curtir de novo não toca o sino
     const pontos = await emTransacao(async (t) => {
       // Trava quem curte e o autor: os limites do dia dos dois são conferidos sem outra ação no meio.
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
@@ -230,9 +239,11 @@ export function rotasPosts(ctx) {
         req.usuario.id,
         ctx.agora(),
       ]);
-      return pontuarCurtida(t, { curtida: rows[0], post });
+      nova = rows[0];
+      return pontuarCurtida(t, { curtida: nova, post });
     });
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)), pontos });
+    if (nova) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'curtida', postId: post.id, em: nova.criado_em });
   });
 
   r.delete('/:id/curtida', exigirLogin, async (req, res) => {
@@ -277,6 +288,7 @@ export function rotasPosts(ctx) {
       pontos: resultado.pontos,
       ...(resultado.repetido && { repetido: true }),
     });
+    if (!resultado.repetido) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
   });
 
   /**
@@ -329,6 +341,7 @@ export function rotasPosts(ctx) {
     });
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
+    if (auditado) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
   });
 
   return r;
