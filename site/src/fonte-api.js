@@ -393,12 +393,16 @@ const NOTIFICACAO = {
   // Leva aos Termos: é lá que está o que não pode.
   post_removido: (n) => ({ tipo: 'removido', texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
 };
-function notificacaoDe(n) {
-  if (n.quem) garantirPessoa(n.quem);
+function notificacaoDe(n, desde) {
+  if (n.quem) {
+    const p = garantirPessoa(n.quem);
+    if (typeof n.quem.sigo === 'boolean') acertarSeguir(p, { sigo: n.quem.sigo }, desde); // para seguir de volta dali mesmo
+  }
   return { id: n.id, ...NOTIFICACAO[n.tipo](n), quem: n.quem?.usuario ?? null, quando: quandoComentario(n.criadoEm), grupo: ['Hoje', 'Ontem'][Math.max(0, diasAtras(n.criadoEm))] ?? 'Antes', lida: n.lida };
 }
 // Uma página (20, da mais nova para a mais antiga). antes = o `proximo` da página anterior.
 async function buscarNotificacoes(antes) {
+  const desde = mexeuEmSeguir;
   const r = await api(`/notificacoes${antes ? `?antes=${antes}` : ''}`).catch((e) => {
     // Site e API são publicados em tempos diferentes: enquanto a API ainda não tem a rota, é como não ter notificação.
     if (e.status === 404) return { notificacoes: [], proximo: null, naoLidas: 0 };
@@ -406,7 +410,7 @@ async function buscarNotificacoes(antes) {
   });
   AGORA.setTime(Date.now()); // a aba pode estar aberta há horas: "há 5 min" conta de agora
   // Tipo que este site ainda não conhece (a API nova entrou antes) fica de fora em vez de quebrar a lista.
-  return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map(notificacaoDe), proximo: r.proximo, naoLidas: r.naoLidas };
+  return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map((n) => notificacaoDe(n, desde)), proximo: r.proximo, naoLidas: r.naoLidas };
 }
 
 // ---------- Ações ----------

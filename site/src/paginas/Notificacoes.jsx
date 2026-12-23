@@ -7,6 +7,7 @@ import { EU, comPts, plural } from '../dados.js';
 import { ListaNotificacoes, MarcarTodas } from '../componentes/Notificacoes.jsx';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import '../estilos/preto.css';
+import '../estilos/avisos-preto.css';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 
 export default function Notificacoes() {

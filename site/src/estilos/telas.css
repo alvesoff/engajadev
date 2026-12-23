@@ -327,41 +327,10 @@
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
 .segmentos .segmentos__cheio { background: var(--azul-700); }
 
-/* --- Perfil público: a capa é o chão marinho das outras telas, com a pessoa, os números e a posição na semana --- */
-.perfil { gap: var(--e-6); }
-.perfil__cabeca { display: grid; flex: 1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e-4); }
-.perfil__cabeca > .avatar { --tam: var(--anel-m); }
-.perfil__acoes, .perfil__bio-numeros { grid-column: 1 / -1; }
-.perfil__bio-numeros { display: flex; flex-direction: column; gap: var(--e-6); }
 #conteudo:last-child:has(> .modelo--documento) { padding-bottom: var(--e-12); } /* Termos e Privacidade de quem está logado: sem rodapé embaixo */
 /* Menu da conta (Perfil e Minha conta): dois por linha no celular, uma linha só a partir de 600 */
 .menu-conta { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: var(--e-2); }
 @media (--bp-tablet) { .menu-conta { grid-template-columns: repeat(4, max-content); } }
-.perfil :is(.numero, .subtitulo) { color: var(--branco); }
-.perfil .legenda { color: var(--chao-texto); }
-.perfil__semana { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-6) var(--e-6); border-radius: var(--r-card); background: var(--vidro); }
-.perfil__posicoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-4); }
-.perfil__posicoes li { display: flex; flex-direction: column; gap: var(--e-1); min-height: calc(var(--t-numero-g) + var(--e-12)); } /* com número, texto ou esqueleto, a mesma altura */
-.perfil__posicoes .numero { color: var(--ciano-400); }
-@media (--bp-medio) {
-  .perfil__cabeca { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--e-6); }
-  .perfil__cabeca > .avatar { --tam: var(--av-xg); }
-  .perfil__acoes { grid-column: 3; }
-  /* Notificações na página: o dia numa coluna e a hora no fim da linha, como num diário (no painel do sino, tudo empilhado) */
-  .notificacoes-pagina section { display: grid; grid-template-columns: var(--largura-numero) minmax(0, 1fr); }
-  .notificacoes-pagina section + section { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
-  .notificacoes-pagina .numero { padding-top: var(--e-3); }
-  .notificacoes-pagina .notif > .pilha { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--e-6); }
-  .notificacoes-pagina .notif .legenda { flex: none; }
-}
-@media (--bp-desktop) {
-  .perfil__cabeca > .avatar { grid-row: span 2; align-self: start; }
-  .perfil__bio-numeros { grid-column: 2 / -1; }
-  .item-post { grid-template-columns: var(--largura-numero) minmax(0, 1fr) auto; }
-  .item-post > :first-child { flex-direction: column; align-items: flex-start; }
-}
-@media (--bp-ate-largo) { .perfil { flex-direction: column; align-items: stretch; } }
-@media (--bp-largo) { .perfil__semana { width: var(--largura-lateral); } }
 /* Ícone da linha: só o traço na cor do tipo, sem o quadrado colorido atrás (o quadrado em todo item é cara de modelo pronto) */
 .icone-quadro { width: var(--ic-g); height: var(--ic-g); display: grid; place-items: center; flex: none; color: var(--texto-3); }
 .icone-quadro--ciano { color: var(--ciano-700); }
@@ -369,9 +338,6 @@
 .notif__sistema { width: var(--av); height: var(--av); } /* na lista de notificações o ícone ocupa o lugar do avatar: o texto fica na mesma coluna */
 .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .conquista--bloqueada .icone-quadro { color: var(--texto-dica); }
-.item-post { display: grid; align-items: center; gap: var(--e-4) var(--e-8); padding-block: var(--e-5); }
-/* posts do perfil numa folha só, com divisórias, como o Feed (não um card solto por post): onde e quando, o post, as ações */
-.lista-posts-perfil { padding-block: 0; }
 .atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
 .grade-conquistas { display: grid; gap: var(--e-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (--bp-medio) { .grade-conquistas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

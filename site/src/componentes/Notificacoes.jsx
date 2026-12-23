@@ -1,12 +1,16 @@
 // Notificações do sino: a lista (agrupada por Hoje, Ontem e Antes), o painel do desktop e o botão do sino.
 // No desktop o sino abre um painel; no celular o sino leva à tela /notificacoes (com Voltar).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import { Preto } from './icones-pretos.js';
 import { Avatar, Botao, Carregando, Vazio, Erro, useCamada } from './ui.jsx';
 import { pessoa, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
+
+// Quem começou a seguir você: dá para seguir de volta dali mesmo. Arquivo à parte, baixado só com o aviso na tela.
+const BotaoSeguir = lazy(() => import('./Seguir.jsx'));
 
 // Um ícone e uma cor por tipo. Notificação de pessoa: avatar + selinho do tipo.
 // Notificação do sistema: o ícone grande JÁ é o do tipo (na cor do tipo), sem selinho.
@@ -46,6 +50,7 @@ function TextoNotificacao({ nome, texto }) {
 }
 
 export function ItemNotificacao({ n, onAbrir }) {
+  const preto = useContext(Preto);
   const tipo = TIPOS_NOTIFICACAO[n.tipo];
   const p = n.quem ? pessoa(n.quem) : null;
   return (
@@ -74,6 +79,11 @@ export function ItemNotificacao({ n, onAbrir }) {
         </span>
         {!n.lida && <span className="notif__ponto" aria-hidden="true" />}
       </Link>
+      {preto && n.tipo === 'seguidor' && p && (
+        <Suspense fallback={null}>
+          <BotaoSeguir pessoa={p} redondo />
+        </Suspense>
+      )}
     </li>
   );
 }

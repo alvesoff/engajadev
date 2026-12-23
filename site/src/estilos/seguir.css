@@ -1,23 +1,10 @@
-/* Seguir pessoas: o botão, os números do perfil que abrem lista e a lista. Arquivo à parte: só o perfil e a /padrao baixam. */
+/* Seguir pessoas: o botão e a lista. Arquivo à parte: só o perfil e a /padrao baixam. */
 
 /* --- Botão --- */
 /* a largura é a de "Seguindo" nos dois estados; no toque, sem o clarão do navegador, sem selecionar o texto e sem esperar o segundo toque */
 .btn--seguir { flex: none; min-width: var(--largura-seguir); padding: 0 var(--e-4); white-space: nowrap; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .btn--seguir-g { min-width: var(--largura-seguir-g); min-height: var(--altura-primario); padding: 0 var(--e-6); border: var(--linha) solid transparent; }
 .btn--seguindo:not(.btn--seguir-g) { background: var(--superficie-2); border-color: transparent; color: var(--texto-2); }
-
-/* --- Números do perfil: três por linha no celular, na mesma coluna --- */
-.numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-4) var(--e-2); margin: 0; }
-.numeros div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--e-1); }
-.numeros dd { margin: 0; }
-.numeros > :nth-child(4):nth-last-child(-n + 2) { grid-column: span 2; } /* Pontos leva o número maior: com Top geral ao lado, a linha fecha */
-.numeros .esqueleto { display: block; width: var(--e-12); }
-.numeros a { --nome: calc(var(--t-rotulo) * var(--a-rotulo) + var(--e-1)); display: block; padding: 0 var(--e-2) var(--nome); margin: 0 calc(var(--e-2) * -1) calc(var(--nome) * -1); border-radius: var(--r-botao); color: inherit; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } /* desce por cima do nome: o número e o nome são um alvo só */
-.numeros div:has(a) dt { text-decoration: underline var(--vidro-borda); text-underline-offset: var(--e-1); } /* só estes dois abrem lista */
-.numeros a:hover { background: var(--vidro); }
-.numeros a:active { background: var(--vidro-forte); }
-.numeros a:focus-visible { border-radius: var(--r-botao); }
-@media (--bp-medio) { .numeros { display: flex; flex-wrap: wrap; gap: var(--e-4) var(--e-8); } }
 
 /* --- Lista: folha no celular, janela a partir de 600 --- */
 .gaveta.gaveta--janela { height: auto; max-height: calc(var(--altura-folha) - var(--teclado)); } /* do tamanho da lista, até o limite */

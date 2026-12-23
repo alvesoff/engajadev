@@ -55,7 +55,7 @@ export default function Icone({ nome, classe = '', cheio = false }) {
   const preto = useContext(Preto) && PRETOS[nome];
   if (preto) {
     return (
-      <svg className={`ic ${preto[1] ? 'ic--troca' : ''} ${classe}`} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">
+      <svg className={`ic ic--preto ${preto[1] ? 'ic--troca' : ''} ${classe}`} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">
         {preto.map((d) => (
           <path key={d} d={d} />
         ))}

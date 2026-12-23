@@ -7,6 +7,7 @@ import BotaoSeguir from '../componentes/Seguir.jsx';
 import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts, conquistasDe } from '../dados.js';
 import { useListaSeguir, useSeguir } from '../seguir.js';
 import '../estilos/preto.css';
+import '../estilos/perfil-preto.css';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';

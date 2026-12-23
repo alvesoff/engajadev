@@ -180,7 +180,6 @@
   --folga-campo: 24px;      /* espaço acima e abaixo de um campo focado ao rolar até ele (topo e barra de baixo não cobrem) */
   --barra-aplicar: 120px;   /* altura da barra fixa "Revisar e aplicar" do Admin (com folga): o campo focado rola para cima dela */
   --altura-tela-carregando: 100dvh; /* espaço da tela enquanto o arquivo dela chega: a barra de rolagem não some e volta (CLS) */
-  --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
@@ -246,8 +245,9 @@
   --topo: 52px; --barra-baixo: 62px; --marca-icone: 20px; --t-marca-menu: 24px;
   --ic: 26px; --traco-ic: 5; --postar: 46px; --postar-ic: 22px; --postar-texto: #00131a; --contorno-barra: rgba(163, 173, 189, .16); --chao-fim: 40px;
   --foto: 84px; --av: 44px; --foto-fundo: #14171d; --ponto-novo: 6px; --linha-aviso: 68px;
-  --t-nome: 22px; --t-tela: 28px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --ponto-sino: 7px; --r-preto: 10px; --altura-botao-lista: 34px;
+  --t-nome: 22px; --t-tela: 28px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --ponto-sino: 7px; --r-preto: 10px; --r-card: 18px; --altura-botao-lista: 34px; --largura-coluna: 560px; --largura-barra-em-pe: 68px;
   /* pessoa sem foto: silhueta clara no círculo cinza-escuro */
   --silhueta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='15.5' r='6.8'/%3E%3Cellipse cx='20' cy='37' rx='13.2' ry='11.5'/%3E%3C/svg%3E");
   --silhueta-cor: #6f7a8b;
 }
+@media (--bp-desktop) { :root:has(.em-preto) { --topo: 64px; } }

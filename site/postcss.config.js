@@ -30,7 +30,7 @@ const hoverSoComMouse = () => ({
 // O código continua só com tokens. Ficam como estão os que têm mais de um valor (media query, reserva de dvh) e os que o JavaScript lê ou escreve.
 const src = path.join(import.meta.dirname, 'src');
 const codigo = fs.readdirSync(src, { recursive: true }).filter((a) => /\.jsx?$/.test(a) && !a.startsWith('testes')).map((a) => fs.readFileSync(path.join(src, a), 'utf8')).join('\n');
-const cssDeTela = ['padrao', 'seguir', 'preto'].map((a) => fs.readFileSync(path.join(src, `estilos/${a}.css`), 'utf8')).join('\n'); // arquivos à parte: os tokens que eles usam ficam no :root
+const cssDeTela = ['padrao', 'seguir', 'preto', 'perfil-preto', 'avisos-preto'].map((a) => fs.readFileSync(path.join(src, `estilos/${a}.css`), 'utf8')).join('\n'); // arquivos à parte: os tokens que eles usam ficam no :root
 const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo + cssDeTela); // --t-, --p- e --a-: a /padrao monta o nome
 const tokensPoucoUsados = () => ({
   postcssPlugin: 'tokens-pouco-usados',
