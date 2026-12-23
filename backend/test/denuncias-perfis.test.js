@@ -297,3 +297,44 @@ describe('migrations 17 e 18 com a versão antiga da API no ar', () => {
     }
   });
 });
+
+// A 22 (seguir pessoas) está em outra branch e troca a mesma lista de tipos do sino. Aqui vai só essa parte dela.
+describe('migration 18 junto com a 22, em qualquer ordem', () => {
+  const TIPOS = ['curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao', 'seguidor'];
+  const DEZOITO = MIGRACOES.find((m) => m.versao === 18);
+  const VINTE_E_DOIS = {
+    versao: 22,
+    nome: 'seguir pessoas',
+    sql: `ALTER TABLE notificacoes DROP CONSTRAINT IF EXISTS notificacoes_tipo_check;
+          ALTER TABLE notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (tipo IN (${TIPOS.map((t) => `'${t}'`).join(', ')}));`,
+  };
+  const antes = MIGRACOES.filter((m) => ![18, 22].includes(m.versao));
+
+  for (const [caso, ordem, avisoAntes] of [
+    ['a 18 entra depois da 22, com aviso de seguidor já gravado', [VINTE_E_DOIS, DEZOITO], true],
+    ['a 18 entra depois da 22, sem nenhum aviso de seguidor', [VINTE_E_DOIS, DEZOITO], false],
+    ['a 18 entra antes da 22', [DEZOITO, VINTE_E_DOIS], false],
+    ['a 18 entra sem a 22', [DEZOITO], false],
+  ]) {
+    test(`${caso}: nenhum aviso se perde nem é recusado`, async () => {
+      const db = await abrirBanco({ migrar: false });
+      try {
+        let n = 0;
+        const gravar = (tipo) => db.run('INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em) VALUES (1, ?, ?, ?, 1)', [tipo, ++n, n]);
+        const lista = [...antes];
+        await migrar(db, lista);
+        await gravar('curtida');
+        for (const [i, m] of ordem.entries()) {
+          lista.push(m);
+          assert.deepEqual(await migrar(db, lista), [m.versao]);
+          if (i === 0 && avisoAntes) await gravar('seguidor');
+        }
+        assert.equal((await db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, n);
+        for (const tipo of TIPOS) await gravar(tipo);
+        await assert.rejects(gravar('inventado'), /notificacoes_tipo_check/);
+      } finally {
+        await db.fechar();
+      }
+    });
+  }
+});

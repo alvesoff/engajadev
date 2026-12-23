@@ -577,9 +577,10 @@ CREATE INDEX IF NOT EXISTS denuncias_perfis_usuario ON denuncias_perfis (usuario
     sql: `
 -- Dois tipos novos no sino, para quem denunciou: algo saiu do ar ou não. A linha não aponta para nada (nem post, nem pessoa).
 -- Trava só notificacoes, por um instante; a versão antiga da API não mostra nem conta estes tipos.
+-- A lista já inclui o tipo da migration 22 (seguir pessoas): esta pode rodar antes ou depois dela.
 ALTER TABLE notificacoes DROP CONSTRAINT IF EXISTS notificacoes_tipo_check;
 ALTER TABLE notificacoes ADD CONSTRAINT notificacoes_tipo_check
-  CHECK (tipo IN ('curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao'));
+  CHECK (tipo IN ('curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao', 'seguidor'));
 `,
   },
 ];
