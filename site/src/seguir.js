@@ -106,7 +106,7 @@ function paginaDeExemplo(usuario, lista, antes) {
 const pedirPagina = (usuario, lista, antes) =>
   API
     ? servidor.carregarSeguir(usuario, lista, antes)
-    : (esperaRede(`${lista}:${usuario}`) || new Promise((ok) => setTimeout(ok, ESPERA_EXEMPLO))).then(() => paginaDeExemplo(usuario, lista, antes));
+    : ((antes && esperaRede(`${lista}:${usuario}`)) || new Promise((ok) => setTimeout(ok, ESPERA_EXEMPLO))).then(() => paginaDeExemplo(usuario, lista, antes));
 
 // lista: 'seguidores' (quem segue o dono do perfil) ou 'seguindo' (quem ele segue). A tela monta de novo (key) a cada lista.
 // fase: 'carregando' | 'erro' | 'pronto', da primeira página ou da seguinte. No exemplo, ?lista=carregando|vazio|erro mostra os estados.
