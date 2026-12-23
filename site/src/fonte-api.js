@@ -92,6 +92,13 @@ const desdeDe = (ms) => {
   return `${MESES[d.getMonth()]} ${d.getFullYear()}`;
 };
 
+// A aba fica aberta por horas: a cada resposta do servidor o relógio volta a ser o de agora, e o "há 5 min" dos posts que já
+// estavam na tela é refeito junto.
+function acertarRelogio() {
+  AGORA.setTime(Date.now());
+  for (const p of POSTS) if (p.criadoEm) Object.assign(p, { hora: undefined }, quandoPost(p.criadoEm));
+}
+
 // Pessoa como as telas esperam: iniciais e uma das 6 cores de avatar (sempre a mesma para o mesmo @).
 const iniciais = (nome) => iniciaisDe(nome) || '?';
 const corDe = (usuario) => ([...String(usuario)].reduce((s, c) => s + c.charCodeAt(0), 0) % 6) + 1;
@@ -206,6 +213,7 @@ function numerosConta(c) {
 }
 async function carregarCarteira() {
   const c = await api('/carteira');
+  acertarRelogio(); // "Hoje" do extrato e os posts de hoje, depois da meia-noite
   aplicarExtrato(c.extrato);
   aplicarResgates(c.resgates);
   return numerosConta(c);
@@ -266,25 +274,87 @@ async function buscarPlacar() {
 
 // ---------- Feed, post e perfil ----------
 
+// Até onde o feed já veio: proximo = o cursor da próxima página de todas as redes; redes = o de cada rede pedida à parte;
+// vez = muda quando o feed recarrega (a página pedida antes disso não vale mais).
+const paginas = { proximo: null, redes: {}, vez: 0, pedidos: new Map() };
+// Posts buscados pelo id e em que momento (contador): o feed que já estava a caminho não os apaga.
+const buscadosPorId = new Map();
+let contador = 0;
+
 async function carregarFeed() {
+  contador += 1;
+  const inicio = contador;
   // O destaque vem junto, mas falhar nele não derruba o feed: só some o bloco.
   const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ falhou: true }))]);
+  acertarRelogio();
+  const abertos = POSTS.filter((p) => buscadosPorId.get(p.id) > inicio || postsCarregando.has(p.id));
   esvaziarLista(POSTS);
+  POSTS.push(...abertos);
   const lista = r.posts.map(guardarPost);
+  Object.assign(paginas, { proximo: r.proximo ?? null, redes: {}, vez: paginas.vez + 1 });
+  paginas.pedidos.clear();
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
   if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
   Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
   ordenarPosts();
-  EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
-  EU.comentados = lista.filter((p) => p.comentou).map((p) => p.id);
+  const todos = [...lista, ...abertos.filter((p) => !lista.some((l) => l.id === p.id))];
+  EU.curtidos = todos.filter((p) => p.curtiu).map((p) => p.id);
+  EU.comentados = todos.filter((p) => p.comentou).map((p) => p.id);
   avisarPosts(lista);
+}
+
+// O cursor da próxima página: com o filtro de uma rede, os posts dela já vieram até onde o feed de todas as redes chegou.
+function cursorDe(rede) {
+  const daRede = rede ? paginas.redes[rede] : undefined;
+  if (daRede === undefined) return paginas.proximo;
+  return daRede && paginas.proximo ? Math.min(daRede, paginas.proximo) : null;
+}
+// Há posts mais antigos para trazer? (sem rede = o feed todo)
+const temMaisPosts = (rede) => cursorDe(rede) !== null;
+// O post já faz parte das páginas trazidas? Um post antigo aberto pelo id, ou vindo de um perfil, também fica em POSTS, mas o
+// lugar dele na lista do feed é mais adiante.
+const jaNoFeed = (post, rede) => {
+  const antes = cursorDe(rede);
+  return antes === null || Number(post.id) >= antes;
+};
+// Traz a próxima página (50 posts mais antigos) e junta a POSTS. Devolve { novos, temMais }. Dois toques = um pedido só.
+function carregarMaisPosts(rede) {
+  const chave = rede || '';
+  const antes = cursorDe(rede);
+  if (antes === null) return Promise.resolve({ novos: 0, temMais: false });
+  if (!paginas.pedidos.has(chave)) {
+    const { vez } = paginas;
+    const pedido = api(`/posts?limite=50&antes=${encodeURIComponent(antes)}${rede ? `&rede=${encodeURIComponent(rede)}` : ''}`)
+      .then((r) => {
+        if (vez !== paginas.vez) return { novos: 0, temMais: temMaisPosts(rede) }; // o feed recarregou no meio
+        acertarRelogio();
+        const tinha = new Set(POSTS.map((p) => p.id));
+        const lista = r.posts.map(guardarPost);
+        ordenarPosts();
+        if (rede) paginas.redes[rede] = r.proximo ?? null;
+        else paginas.proximo = r.proximo ?? null;
+        avisarPosts(lista);
+        return { novos: lista.filter((p) => !tinha.has(p.id)).length, temMais: temMaisPosts(rede) };
+      })
+      .finally(() => paginas.pedidos.get(chave) === pedido && paginas.pedidos.delete(chave));
+    paginas.pedidos.set(chave, pedido);
+  }
+  return paginas.pedidos.get(chave);
+}
+// O post saiu do ar: sai também do que as telas já tinham guardado.
+function esquecerPost(id) {
+  const i = POSTS.findIndex((p) => p.id === String(id));
+  if (i >= 0) POSTS.splice(i, 1);
+  delete COMENTARIOS[id];
+  if (DESTAQUE.id === String(id)) DESTAQUE.id = null;
 }
 
 const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
   const r = await api(`/posts/${encodeURIComponent(id)}/comentarios?limite=20${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`);
+  acertarRelogio();
   const comentarios = r.comentarios.map(comentarioDe);
   const ja = (antes && COMENTARIOS[id]) || [];
   COMENTARIOS[id] = [...ja, ...comentarios.filter((c) => !ja.some((x) => x.id === c.id))]; // o perfil lê daqui
@@ -297,19 +367,29 @@ function carregarComentarios(id, antes) {
   if (!antes) adiantada = null;
   return pronta || pedirComentarios(id, antes);
 }
-function carregarPost(id) {
+// Busca um post pelo id, esteja ele no feed ou não (post antigo aberto pelo perfil). null = não existe ou saiu do ar.
+// soPost = sem adiantar os comentários (no feed, o bloco deles pede quando aparece).
+function carregarPost(id, { soPost = false } = {}) {
   if (!postsCarregando.has(id)) {
-    adiantada = { id, pedido: pedirComentarios(id) };
-    adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
+    if (!soPost) {
+      adiantada = { id, pedido: pedirComentarios(id) };
+      adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
+    }
     const p = api(`/posts/${encodeURIComponent(id)}?comentarios=0`)
       .then((r) => {
+        acertarRelogio();
         const post = guardarPost(r.post);
+        contador += 1;
+        buscadosPorId.set(post.id, contador);
         ordenarPosts();
         avisarPosts([post]);
         return post;
       })
       .catch((e) => {
-        if (e.status === 404) return null;
+        if (e.status === 404) {
+          esquecerPost(id);
+          return null;
+        }
         throw e;
       })
       .finally(() => setTimeout(() => postsCarregando.delete(id), 0));
@@ -326,6 +406,7 @@ async function carregarPerfil(usuario) {
     if (e.status === 404) return null;
     throw e;
   }
+  acertarRelogio();
   const u = r.usuario;
   const p = garantirPessoa(u);
   const lugar = (x) => (x ? { lugar: x.posicao, pts: x.pontos } : null);
@@ -435,6 +516,9 @@ Object.assign(servidor, {
   carregarCarteira,
   carregarPlacar,
   carregarFeed,
+  carregarMaisPosts,
+  temMaisPosts,
+  jaNoFeed,
   carregarPost,
   carregarComentarios,
   carregarPerfil,
