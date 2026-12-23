@@ -43,17 +43,27 @@ export const ouvirSessaoVencida = (ouvinte) => {
   aoPerderSessao = ouvinte;
 };
 
+// Tudo o que muda alguma coisa vai com a conta desta tela (X-Conta). Se outra aba entrou com outra conta, o servidor recusa em
+// vez de gravar no nome dela: é ele quem confere, porque só ele sabe, na hora, de quem é a sessão. A tela então recomeça.
+let contaDaTela = () => undefined;
+let aoTrocarConta = null;
+export const ouvirContaTrocada = (qualConta, ouvinte) => {
+  contaDaTela = qualConta;
+  aoTrocarConta = ouvinte;
+};
+
 // arquivo: true devolve o corpo como veio, para salvar no aparelho: { blob, nome }. Erro continua igual.
 export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arquivo = false } = {}) {
   let res;
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
+  const conta = metodo === 'GET' ? undefined : contaDaTela();
   if (!quieto) comecouEspera();
   try {
     res = await fetch(`/api${caminho}`, {
       method: metodo,
       credentials: 'same-origin',
-      headers: corpo === undefined ? {} : { 'content-type': 'application/json' },
+      headers: { ...(corpo !== undefined && { 'content-type': 'application/json' }), ...(conta && { 'x-conta': String(conta) }) },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
       signal: controle.signal,
     });
@@ -86,6 +96,10 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
     dados = null;
   }
   if (res.status === 401 && aoPerderSessao && !SEM_SESSAO.includes(caminho) && (await aoPerderSessao())) return new Promise(() => {});
+  if (dados?.outraConta && aoTrocarConta) {
+    aoTrocarConta();
+    return new Promise(() => {}); // como na sessão vencida: a página vai ser trocada
+  }
   if (!res.ok) {
     const mensagem = dados?.erro ?? 'O servidor não respondeu como esperado. Tente de novo em instantes.';
     throw Object.assign(new Error(mensagem), { status: res.status, campo: dados?.campo, dados });

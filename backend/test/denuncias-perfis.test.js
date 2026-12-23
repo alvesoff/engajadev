@@ -4,6 +4,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente, DIA } from './ajuda.js';
 import { abrirBanco, POSTGRES_REAL } from './postgres.js';
+import { criarApp } from '../src/app.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 
 const soReal = { skip: POSTGRES_REAL ? false : 'precisa de várias conexões: npm run test:postgres' };
@@ -265,6 +266,28 @@ describe('excluir a conta', () => {
       assert.equal((await excluir(ana)).status, 204);
       assert.deepEqual(await linhas(), []);
       assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, 0);
+    }));
+
+  test('excluída pela versão antiga da API (sem esta parte): o que sobrou é acertado quando a nova sobe, e o resto não muda', () =>
+    com(async ({ amb, ana, bia, caio, dona, chefe, admin }) => {
+      await denunciar(ana);
+      await chefe.post(`${admin}/manter`); // já decidida: continua como está
+      await denunciar(ana);
+      await denunciar(caio); // feita por quem também sai
+      await denunciar(caio, 'ana');
+      await denunciar(dona, 'caio');
+      await denunciar(ana, 'dona'); // sem ninguém excluído
+      await amb.db.run("INSERT INTO denuncias_perfis (perfil_id, usuario_id, motivo, criado_em) VALUES (999999, ?, 'spam', 1)", [ana.id]);
+      const linhas = () => amb.db.all('SELECT * FROM denuncias_perfis ORDER BY id');
+      const [mantida, aberta, , , contraCaio, intacta] = await linhas();
+      await amb.db.run('UPDATE usuarios SET excluido_em = 77 WHERE id IN (?, ?)', [bia.id, caio.id]);
+      const fechada = { resolvida_em: 77, resolvida_por: null, resultado: 'removido' };
+      const certo = [mantida, { ...aberta, ...fechada }, { ...contraCaio, ...fechada }, intacta];
+      for (let i = 0; i < 2; i++) {
+        await criarApp({ db: amb.db });
+        assert.deepEqual(await linhas(), certo);
+      }
+      assert.deepEqual((await perfis(chefe)).map((p) => p.perfil.usuario), ['dona']);
     }));
 
   test('denunciar, limpar e excluir a conta ao mesmo tempo: nada trava, nenhuma denúncia fica aberta e o nome não volta', () =>

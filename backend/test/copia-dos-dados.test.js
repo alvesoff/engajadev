@@ -246,6 +246,14 @@ describe('quem pode baixar', () => {
     assert.equal((await m.chefe.post(`/api/conta/${m.bia.id}/copia`, { senha: SENHA })).status, 404);
   });
 
+  test('outra aba entrou com outra conta: 409, sem o arquivo da conta nova', async () => {
+    const r = await baixar(m.bia, { senha: SENHA }, { cabecalhos: { 'x-conta': String(m.ana.id) } });
+    assert.equal(r.status, 409);
+    assert.equal(r.body.outraConta, true);
+    assert.equal(r.headers.get('content-disposition'), null);
+    assert.equal((await baixar(m.bia, { senha: SENHA }, { cabecalhos: { 'x-conta': String(m.bia.id) } })).status, 200);
+  });
+
   test('não existe por GET (a senha nunca vai no endereço) e pedido vindo de outro site é barrado', async () => {
     assert.equal((await m.ana.get(`/api/conta/copia?senha=${SENHA}`)).status, 404);
     for (const site of ['cross-site', 'same-site']) assert.equal((await baixar(m.ana, { senha: SENHA }, { cabecalhos: { 'sec-fetch-site': site } })).status, 403);
