@@ -283,12 +283,13 @@
 @media (--bp-janela-baixa) { .modelo--paineis:not(.modelo--sem-leitura) .fila { position: static; height: auto; } }
 
 /* --- Detalhe do post --- */
-.link-original { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: var(--e-2) var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); color: var(--texto); text-decoration: none; }
-.link-original:active { background: var(--superficie-2); }
-.link-original__texto { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: var(--a-subtitulo); }
-.link-original__abrir { font-weight: var(--p-semi); }
-.link-original__logo { width: var(--av-p); height: var(--av-p); }
-.link-original__url { font-size: var(--t-legenda); color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* uma linha com reticências: o endereço inteiro fica no title e no botão "Abrir no ..." */
+.cartao-link { display: flex; overflow: hidden; border: var(--linha) solid var(--borda); border-radius: var(--r-botao); background: var(--superficie); color: var(--texto); text-decoration: none; }
+.cartao-link:active { background: var(--superficie-2); }
+.cartao-link__rede { display: grid; flex: none; place-items: center; width: var(--cartao-rede); min-height: var(--cartao-alto); background: var(--azul-950); color: var(--branco); }
+.cartao-link__rede .ic { width: var(--av); height: var(--av); }
+.cartao-link__texto { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: var(--e-1); min-width: 0; padding: var(--e-3) var(--e-4); }
+.cartao-link .titulo { font-size: var(--t-secao); overflow-wrap: anywhere; }
+.cartao-link__site { font-size: var(--t-legenda); color: var(--texto-2); }
 .comentar { display: flex; flex-direction: column; gap: var(--e-4); }
 .comentario { display: flex; gap: var(--e-3); padding: var(--e-4) 0; }
 .comentario p { overflow-wrap: anywhere; }
@@ -553,22 +554,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .comentar-barra__enviar { min-width: var(--altura-primario); padding: 0 var(--e-2); gap: var(--e-1); }
   .comentar-barra__pts { padding: 0 var(--e-1); } /* botão estreito: o campo guarda espaço para "Comentário: +3 pts" inteiro em 320 */
 }
-/* Pontos deste post: completo no desktop, compacto abaixo dele */
-.pontos-post { display: flex; flex-direction: column; gap: var(--e-4); }
-.pontos-post__topo { display: flex; align-items: center; gap: var(--e-6); }
-.pontos-post__chave::before { content: ''; display: inline-block; width: var(--e-2); height: var(--e-2); margin-right: var(--e-2); border-radius: var(--r-total); background: var(--ciano-700); }
-/* anel duplo: o das curtidas, menor e azul, fica dentro do dos comentários */
-.anel-duplo { display: grid; place-items: center; flex: none; }
-.anel-duplo > .anel { grid-area: 1 / 1; }
-.anel-duplo .anel__legenda { max-width: var(--e-12); } /* "pts gerados" em duas linhas: não encosta no anel de dentro */
-.anel-duplo > .anel--m .anel__valor, .pontos-post__chave--curtidas::before { stroke: var(--curtidas); background: var(--curtidas); }
-.pontos-post__resumo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); margin: 0; flex: 1; }
-.pontos-post__resumo dt { font-size: var(--t-legenda); font-weight: var(--p-forte); }
-.pontos-post__resumo dd { margin: 0; font-size: var(--t-rotulo); color: var(--texto-2); }
-@media (--bp-passos-compactos) { .pontos-post__topo { flex-direction: column; align-items: stretch; gap: var(--e-3); } } /* celular: o resumo desce para baixo do total e não parte "comentários" */
-@media (--bp-ate-desktop) {
-  .pontos-post__dica { background: none; border: 0; border-top: var(--linha) solid var(--borda); border-radius: 0; padding: var(--e-3) 0 0; color: var(--ciano-700); font-weight: var(--p-forte); }
-}
+/* Pontos do post: uma linha de apoio embaixo das ações */
+.pontos-post { margin: 0; font-size: var(--t-legenda); color: var(--texto-2); }
+.pontos-post .pts { color: inherit; }
 /* Gaveta do post (decisão 6): leve, uma coluna só; pontos, autor e limites só na página inteira */
 .detalhe-gaveta { display: flex; flex-direction: column; gap: var(--e-6); flex: 1; min-height: 100%; padding: var(--e-6) var(--e-4) 0; }
 @media (--bp-tablet) { .detalhe-gaveta { padding: var(--e-6) var(--e-8) 0; } }
@@ -641,11 +629,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* Capa do post (v3): o post aberto fica no marinho, como a frase da entrada; o link original e as ações viram vidro */
 .capa-post { background: var(--pontilhado), var(--capa); border-radius: var(--r-folha); color: var(--branco); }
-.capa-post .titulo, .capa-post .pessoa__nome, .capa-post .link-original { color: var(--branco); }
+.capa-post :is(.titulo, .pessoa__nome):not(.cartao-link *), .capa-post .pontos-post { color: var(--branco); }
 .capa-post .apoio, .capa-post .pessoa__meta, .capa-post .rotulo--neutro { color: var(--chao-texto); }
-.capa-post .link-original { background: var(--vidro); border-color: var(--vidro-borda); }
 .capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
-.capa-post .link-original__url { color: var(--chao-texto); }
 
 /* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }

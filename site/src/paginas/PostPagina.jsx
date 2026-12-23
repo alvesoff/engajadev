@@ -1,8 +1,7 @@
-// Detalhe do post em página inteira ("Detalhe do post - final" no Penpot): post e comentários + coluna de pontos.
-// Posts e posição de quem postou ficam junto do autor, no topo. No celular: post, comentários, card compacto de pontos e limites.
+// Detalhe do post em página inteira: o post, a linha de pontos e a conversa.
 import { useParams } from 'react-router-dom';
 import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
-import { CabecaPost, Comentarios, PontosPost, LimitesHoje } from '../componentes/Post.jsx';
+import { CabecaPost, Comentarios, PontosPost } from '../componentes/Post.jsx';
 import { post as acharPost } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
@@ -38,12 +37,7 @@ export default function PostPagina() {
   }
 
   return (
-    <PaginaConteudo rotuloLateral="Pontos e limites" lateral={<>
-          <div className="oculto-ate-desktop">
-            <PontosPost post={p} semComentarios={fase === 'vazio'} />
-          </div>
-          <LimitesHoje />
-        </>} voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
+    <PaginaConteudo estreita voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
 <div className="pilha pilha--g detalhe-post">
           {fase === 'carregando' && (
             <>
@@ -55,13 +49,11 @@ export default function PostPagina() {
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
               <article className="card capa-post">
-                <CabecaPost post={p} comoTitulo="h1" comAutor semComentarios={fase === 'vazio'} />
+                <CabecaPost post={p} comoTitulo="h1" semComentarios={fase === 'vazio'} />
+                <PontosPost post={p} semComentarios={fase === 'vazio'} />
               </article>
               <div className="card">
                 <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
-              </div>
-              <div className="so-ate-desktop">
-                <PontosPost post={p} semComentarios={fase === 'vazio'} />
               </div>
             </>
           )}

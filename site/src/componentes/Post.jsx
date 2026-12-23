@@ -1,7 +1,7 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
 import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Icone from './Icone.jsx';
+import Icone, { IconeRede } from './Icone.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
@@ -112,21 +112,21 @@ function nomeDaRede(id) {
   return PLATAFORMAS[id]?.nome || id;
 }
 
-export function LinkOriginal({ post }) {
-  const p = PLATAFORMAS[post.plataforma];
+// O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
+export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo }) {
   return (
-    <a className="link-original" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-      <span className={`plataforma__logo link-original__logo ${p.classe}`} aria-hidden="true">
-        {p.sigla}
+    <a className="cartao-link" href={`https://${post.url}`} target="_blank" rel="noreferrer" aria-label={`Abrir no ${nomeDaRede(post.plataforma)}, em outra aba: ${post.titulo}`}>
+      <span className="cartao-link__rede">
+        <IconeRede id={post.plataforma} />
       </span>
-      <span className="link-original__texto">
-        <span className="link-original__abrir">Abrir no {p.nome}</span>
-        <span className="link-original__url" title={post.url}>
-          {post.url}
+      <span className="cartao-link__texto">
+        <Titulo className="titulo" id={idTitulo}>
+          {post.titulo}
+        </Titulo>
+        <span className="cartao-link__site" title={post.url}>
+          {post.url.split('/')[0]}
         </span>
       </span>
-      <Icone nome="externo" />
-      <span className="sr-only">(abre em nova aba)</span>
     </a>
   );
 }
@@ -468,58 +468,25 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   );
 }
 
-// Cabeça do post: autor, título, resumo, link original e a linha de ações (contorno).
-// A rede aparece uma vez só: no link original ("Abrir no LinkedIn"); sem selo da rede no canto.
-// enxuta = gaveta no celular: resumo em até 3 linhas com reticências e sem o card do link; "Abrir no LinkedIn" e "Página inteira" viram links.
-// comAutor (página inteira): posts e posição no placar ficam junto do autor, no lugar do card "Quem postou".
-export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, comAutor = false, onPaginaInteira, semComentarios = false }) {
+// Cabeça do post: autor, o cartão do link (com o título), resumo e a linha de ações.
+// enxuta = gaveta no celular: resumo em até 3 linhas com reticências e "Página inteira".
+export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, onPaginaInteira, semComentarios = false }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const autor = pessoa(post.autor);
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
-  const Titulo = comoTitulo;
-  const rede = PLATAFORMAS[post.plataforma];
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
     <div className="cabeca-post">
-      <Pessoa
-        pessoa={autor}
-        meta={
-          comAutor ? (
-            <>
-              <span className="pessoa__meta-linha">@{autor.usuario} · {post.quando}</span>
-              {/* no modo api o backend não manda a contagem de posts de quem postou junto do post (só a de quem já abriu o perfil): a contagem
-                  some para todos, e a linha de um post tem a mesma forma que a do outro ("Xº no Top geral") */}
-              {autor.topGeral && (
-                <span className="pessoa__meta-linha">
-                  {!API && autor.posts != null && `${plural(autor.posts, 'post', 'posts')} · `}{autor.topGeral}º no Top geral
-                </span>
-              )}
-            </>
-          ) : (
-            `@${autor.usuario} · ${post.quando}`
-          )
-        }
-      />
-      <div className="pilha pilha--p">
-        <Titulo className="titulo" id={idTitulo}>
-          {post.titulo}
-        </Titulo>
-        {post.resumo && <p className={`apoio ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>}
-      </div>
-      <div className={enxuta ? 'oculto-celular' : ''}>
-        <LinkOriginal post={post} />
-      </div>
+      <Pessoa pessoa={autor} meta={`${nomeDaRede(post.plataforma)}, ${post.quando}`} />
+      <CartaoLink post={post} comoTitulo={comoTitulo} idTitulo={idTitulo} />
+      {post.resumo && <p className={`cabeca-post__resumo ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>}
       <div className="linha linha--p">
         <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
         <AcaoComentar total={t.comentarios} onClick={focarComentario} />
         <AcoesPost key={post.id} post={post} />
       </div>
       {enxuta && (
-        <div className="linha entre so-celular cabeca-post__links">
-          <a className="btn btn--texto btn--texto-sem-linha" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-            <Icone nome="externo" /> Abrir no {rede.nome}
-            <span className="sr-only">(abre em nova aba)</span>
-          </a>
+        <div className="linha so-celular cabeca-post__links">
           <button type="button" className="btn btn--texto btn--texto-sem-linha" onClick={onPaginaInteira}>
             <Icone nome="expandir" /> Página inteira
           </button>
@@ -529,62 +496,15 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
   );
 }
 
-// "Pontos deste post": o ÚNICO lugar com "84 pts gerados" e "Comentar vale 3x".
-// No celular vira o card compacto (número + duas colunas + dica numa linha).
+// Pontos que o post já rendeu, numa linha discreta embaixo das ações. É o único lugar com "pts gerados".
 export function PontosPost({ post, semComentarios = false }) {
   const { totais } = useEstado();
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
-  const pc = t.comentarios * REGRAS.pontos.comentar;
-  const pcur = t.curtidas * REGRAS.pontos.curtir;
-  const total = pcur + pc;
-  const idTitulo = useId();
+  const total = t.curtidas * REGRAS.pontos.curtir + t.comentarios * REGRAS.pontos.comentar;
   return (
-    <section className="card pontos-post" aria-labelledby={idTitulo}>
-      <h2 className="rotulo" id={idTitulo}>
-        Pontos deste post
-      </h2>
-      <div className="pontos-post__topo">
-        {/* anel duplo (v3): por fora, a parte dos comentários; por dentro, a das curtidas; no miolo, o total */}
-        <div className="anel-duplo">
-          <Anel tamanho="g" valor={pc} max={total || 1} rotulo="Pontos de comentários" />
-          <Anel valor={pcur} max={total || 1} rotulo="Pontos de curtidas">
-            <span className="anel__numero">{formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
-          </Anel>
-        </div>
-        <dl className="pontos-post__resumo so-ate-desktop">
-          <div>
-            <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
-            <dd className="pts">{comPts(pc)} · ×{REGRAS.pontos.comentar}</dd>
-          </div>
-          <div>
-            <dt>{plural(t.curtidas, 'curtida', 'curtidas')}</dt>
-            <dd className="pts">{comPts(pcur)} · ×{REGRAS.pontos.curtir}</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="pilha oculto-ate-desktop">
-        <div className="pilha pilha--p">
-          <div className="linha entre">
-            <span className="pessoa__nome pontos-post__chave">Comentários</span>
-            <span className="pts">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
-          </div>
-        </div>
-        <div className="pilha pilha--p">
-          <div className="linha entre">
-            <span className="pessoa__nome pontos-post__chave pontos-post__chave--curtidas">Curtidas</span>
-            <span className="pts">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
-          </div>
-        </div>
-      </div>
-      <div className="alerta alerta--ok pontos-post__dica">
-        <Icone nome="raio" />
-        <span>
-          {REGRAS.pontos.curtir > 0 && REGRAS.pontos.comentar > REGRAS.pontos.curtir
-            ? `Comentar vale ${formatar(REGRAS.pontos.comentar / REGRAS.pontos.curtir)}× mais que curtir.`
-            : `Comentar vale ${comPts(REGRAS.pontos.comentar)} e curtir, ${comPts(REGRAS.pontos.curtir)}.`}
-        </span>
-      </div>
-    </section>
+    <p className="pontos-post">
+      <span className="pts">{comPts(total)}</span> {total === 1 ? 'gerado' : 'gerados'} neste post
+    </p>
   );
 }
 
@@ -609,24 +529,6 @@ export function LinhaLimite({ icone, rotulo, valor, max, children }) {
         {children && <span className="legenda">{children}</span>}
       </div>
     </div>
-  );
-}
-
-// Pontos de hoje por papel, com o teto diário do backend (REGRAS.limites.pontosDiariosEngajador e ...Criador).
-export function LimitesHoje() {
-  const { limites } = useEstado();
-  return (
-    <section className="card pilha" aria-labelledby="limites-hoje">
-      <h2 className="rotulo" id="limites-hoje">
-        Limites de hoje
-      </h2>
-      {/* mesmos nomes, mesma ordem e mesmo formato da Carteira ("10/30") */}
-      <LinhaLimite icone="raio" rotulo="Pontos curtindo e comentando" valor={limites.engajador} max={limites.engajadorMax} />
-      <LinhaLimite icone="coracao" rotulo="Pontos dos seus posts" valor={limites.criador} max={limites.criadorMax} />
-      <p className="legenda linha linha--p">
-        <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
-      </p>
-    </section>
   );
 }
 

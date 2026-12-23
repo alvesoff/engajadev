@@ -167,6 +167,7 @@
   --altura-secundario: 44px; /* botão "CRIAR CONTA" */
   --altura-campo: 48px;
   --toque: 44px;             /* alvo mínimo de toque */
+  --cartao-rede: 92px; --cartao-alto: 112px; /* cartão do link do post: o lado da marca da rede e a altura mínima */
   --ic-p: 16px; --ic: 20px; --ic-g: 28px;
   --av-p: 32px; --av: 40px; --av-g: 56px; --av-xg: 128px;
   --marca-icone: 20px;          /* altura do Batimento no cabeçalho (a largura sai da proporção) */

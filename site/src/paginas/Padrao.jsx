@@ -11,7 +11,7 @@ import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componente
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
-import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import { LinhaPost, PostDestaque, CabecaPost, PontosPost, Comentarios, Previa } from '../componentes/Post.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
@@ -740,11 +740,8 @@ function PadraoCompleto() {
           </div>
         </div>
         <div className="card pilha">
-          <CabecaPost post={POSTS[1]} comoTitulo="h3" comAutor />
-        </div>
-        <div className="ds-grade ds-grade--duas">
+          <CabecaPost post={POSTS[1]} comoTitulo="h3" />
           <PontosPost post={POSTS[1]} />
-          <LimitesHoje />
         </div>
         <div className="card">
           <Comentarios post={POSTS[1]} />
