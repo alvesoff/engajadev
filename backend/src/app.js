@@ -20,6 +20,7 @@ import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.j
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { limparAoSubir } from './partida.js';
 import { varrerDenunciasDePerfil } from './denuncias.js';
 import { SEGUIR_NO_AR, varrerSeguir } from './seguir.js';
 
@@ -190,8 +191,7 @@ export async function criarApp({
   const avisosAdmin = await ctx.sincronizarAdmins();
   if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
-  await varrerSeguir(db);
-  await varrerDenunciasDePerfil(db);
+  await limparAoSubir(db, { 'seguir pessoas': varrerSeguir, 'denúncias de perfil': varrerDenunciasDePerfil }, { avisar });
 
   const app = express();
   app.disable('x-powered-by');

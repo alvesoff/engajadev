@@ -247,6 +247,17 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     semSegredo(api.log, banco.url);
   });
 
+  cenario('limpeza da partida que falha ou espera uma tabela em uso: só avisa, e a API abre', { emDia: true }, async (banco, subir) => {
+    await banco.outra.query('ALTER TABLE seguidores RENAME TO seguidores_fora');
+    await banco.outra.query('BEGIN; LOCK TABLE denuncias_perfis IN ACCESS EXCLUSIVE MODE');
+    const api = await subir(banco.url);
+    await api.noAr();
+    assert.equal((await fetch(`${api.base}/api/saude`)).status, 200);
+    assert.match(api.log, /a limpeza "seguir pessoas" ficou para a próxima subida: .*\(42P01\)/);
+    assert.match(api.log, /a limpeza "denúncias de perfil" ficou para a próxima subida: outra conexão está segurando a trava do banco/);
+    semSegredo(api.log, banco.url);
+  });
+
   cenario('banco lento, que responde: sobe', { emDia: true }, async (banco, subir, porNoMeio) => {
     const lento = await porNoMeio({ atrasoMs: 200 });
     const api = await subir(lento.url);
