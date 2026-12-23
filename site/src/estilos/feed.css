@@ -1,4 +1,4 @@
-/* Só do Feed: vem no arquivo dele, para as outras telas não baixarem. O escuro dele está em escuro/feed/tokens.css. */
+/* Só do Feed: vem no arquivo dele, para as outras telas não baixarem. */
 /* --- Feed simples: uma coluna, um cartão por post, na ordem de rede social --- */
 .feed-simples { width: 100%; max-width: var(--largura-feed); margin: 0 auto; padding: var(--e-3) var(--e-3) var(--e-6); }
 .feed-simples__rede { margin-bottom: var(--e-3); }
@@ -42,11 +42,11 @@
   .cartao-post__comentarios:hover, .cartao-post__autor:hover .pessoa__nome { text-decoration: underline; }
 }
 
-/* modo escuro do Feed (cores em escuro/feed/tokens.css): o que era branco fixo passa a ser a superfície do cartão */
-:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) { color: var(--texto); }
+/* o que era branco fixo na gaveta e nas janelas que abrem do Feed passa a ser a superfície do cartão */
 :is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) :is(.gaveta, .modal, .btn--icone, .btn--secundario, .acao-pts:not([aria-pressed="true"]), .comentar-barra, .comentar-barra__campo, .campo__caixa) { background-color: var(--superficie); }
-:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) .btn--primario { color: var(--azul-950); }
-:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) .avatar--voce { color: var(--azul-950); }
+#conteudo:has(.feed-simples) .plataforma__logo { background: var(--rede-azul); color: var(--branco); }
+#conteudo:has(.feed-simples) .plataforma__logo--rosa { background: var(--rede-rosa); }
+#conteudo:has(.feed-simples) .plataforma__logo--escuro { background: var(--branco); color: var(--azul-950); }
 body:has(.feed-simples) .aviso { border: var(--linha) solid var(--vidro-borda); }
 .feed-simples .cartao-post { background: var(--superficie); }
 body:has(.feed-simples) .barra-baixo { border: var(--linha) solid var(--vidro-forte); } /* separa a barra marinha dos cartões que passam embaixo */
@@ -72,7 +72,7 @@ body:has(.feed-simples) .barra-baixo { border: var(--linha) solid var(--vidro-fo
 .destaque-aberto__selo { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-legenda); color: var(--aviso); }
 .destaque-aberto .cartao-post__previa { display: flex; flex: 1; align-items: center; }
 .destaque-aberto .previa-link { flex: 1; min-width: 0; }
-.destaque-aberto .previa-link:not(:has(.previa-link__imagem)) { aspect-ratio: 1; } /* sem imagem: um quadrado, com a sigla no alto e o título no pé */
+.destaque-aberto .previa-link:not(:has(.previa-link__imagem)) { aspect-ratio: 1; overflow: visible; } /* sem imagem: um quadrado, com a sigla no alto e o título no pé; título longo estica (com overflow escondido, a proporção cortaria) */
 .destaque-aberto .previa-link:not(:has(.previa-link__imagem)) .previa-link__texto { justify-content: flex-end; }
 .destaque-aberto .previa-link__texto > .subtitulo { display: block; font-family: var(--fonte-titulo); font-size: var(--t-titulo-pagina); font-weight: var(--p-titulo); line-height: var(--a-titulo); }
 @media (hover: hover) and (pointer: fine) { .destaques__item:hover .destaques__nome { text-decoration: underline; } }

@@ -187,34 +187,8 @@
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
-/* Feed em dois painéis: a fila à esquerda (presa na altura da tela, com rolagem própria) e o post aberto à direita. Abaixo de 768, só a fila */
-.modelo--paineis { --lado: var(--e-4); display: grid; min-height: calc(100dvh - var(--topo)); background: var(--branco); } /* --lado: a fila começa na mesma linha do logo */
-.modelo--paineis:not(:first-child) { margin-top: var(--e-4); } /* embaixo do aviso de termos */
-.modelo--sem-leitura { align-content: start; background: none; } /* vazio e erro: sem post para abrir ao lado, a tela toda é da fila */
-.fila { display: flex; flex-direction: column; min-width: 0; }
-.fila__cabeca { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-5) 0 var(--lado); border-bottom: var(--linha) solid var(--borda); }
-.fila__titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-1) var(--e-3); }
-.modelo--paineis .titulo { font-family: var(--fonte); font-size: var(--t-fila); letter-spacing: var(--ls-paineis); }
-.fila__rede { min-height: var(--toque); max-width: 100%; padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); border-radius: var(--r-acao); background: var(--branco); font-size: var(--t-legenda); font-weight: var(--p-semi); }
-.fila__progresso { display: flex; gap: var(--e-1); margin-top: var(--e-1); }
-.fila__progresso span { flex: 1; height: var(--barra); border-radius: var(--r-total); background: var(--trilho); }
-.fila__progresso .fila__feito { background: var(--azul-700); }
-.fila__abas { display: flex; flex-wrap: wrap; column-gap: var(--e-5); }
-.fila__abas button { min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-bottom: var(--anel) solid transparent; background: none; font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); cursor: pointer; }
-.fila__abas button:hover { color: var(--texto); }
-.fila__abas button[aria-pressed="true"] { border-color: var(--azul-700); color: var(--texto); }
-.fila__lista .estado { box-shadow: none; }
-.modelo--sem-leitura .fila__cabeca { padding: var(--e-6) var(--lado) 0; border: 0; }
-.modelo--sem-leitura .estado { margin: var(--e-6) var(--lado); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-card); }
-.fila :is(.linha-post, .lista-feed__nome-dia, .fila__destaque-vazio) { padding-left: var(--lado); }
-/* Fim da fila: ocupa o resto da coluna e diz quanto falta para o limite do dia e por onde seguir */
-.fila__fim { display: flex; flex: 1 0 auto; flex-direction: column; gap: var(--e-3); padding: var(--e-6) var(--e-5) var(--e-8) var(--lado); background: var(--pontilhado), var(--azul-50); }
-.fila__fim-pts { display: block; font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); color: var(--azul-700); }
-.fila__lista .carregando-aviso { padding: var(--e-4); }
 .lista-feed { padding: 0; overflow: hidden; }
-.lista-feed__nome-dia { padding: var(--e-3) var(--e-5) var(--e-2); border-bottom: var(--linha) solid var(--borda); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); }
 .linha-post { display: grid; grid-template-columns: var(--bolinha) minmax(0, 1fr); gap: var(--e-3); padding: var(--e-4) var(--e-5); }
-.lista-feed__posts .linha-post { border-bottom: var(--linha) solid var(--borda); }
 /* A linha inteira abre o post: o ::after do link do título cobre a linha */
 .linha-post:has(.card-post__link) { position: relative; cursor: pointer; }
 .linha-post .subtitulo.linha-post__titulo { position: static; }
@@ -235,19 +209,6 @@
 .linha-post--feito .linha-post__falta { font-weight: var(--p-medio); color: var(--texto-3); }
 .linha-post--aberto :is(.linha-post__onde, .linha-post__falta) { color: var(--azul-700); }
 .linha-post__meu { color: var(--texto-3); }
-/* Post Destaque no alto da fila: cartão marinho (capa-post, como na página do post) com o título na letra de placar.
-   Aberto ao lado, ganha a mesma faixa das linhas, em ciano. Sem destaque, só uma linha de apoio. */
-.fila__destaque { padding: var(--e-4) var(--e-5) var(--e-5) var(--lado, var(--e-5)); border-bottom: var(--linha) solid var(--borda); }
-.fila__destaque-vazio { padding: var(--e-3) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
-.fila__destaque .post-destaque.capa-post { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-5); background: var(--pontilhado), var(--chao); }
-.fila__destaque .linha-post--aberto { box-shadow: inset var(--e-2) 0 0 var(--ciano-300); }
-.fila__destaque .card-post__link::after { border-radius: var(--r-folha); }
-.fila__destaque .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--branco); }
-.post-destaque__nome { display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--ciano-300); }
-.post-destaque__titulo { padding-bottom: var(--e-0); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-destaque); line-clamp: var(--linhas-titulo-destaque); overflow: hidden; text-wrap: balance; font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); }
-.post-destaque__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-3); font-size: var(--t-legenda); color: var(--chao-texto); }
-.post-destaque__acao { display: flex; align-items: center; gap: var(--e-1); font-weight: var(--p-forte); color: var(--branco); }
-.post-destaque__acao--cheia { min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--ciano-300); color: var(--azul-950); }
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
 .bolinha--meia, .bolinha--feita { border-color: var(--azul-700); }
 .bolinha--meia { background: linear-gradient(90deg, var(--azul-700) 50%, transparent 50%); }
@@ -255,35 +216,11 @@
 .bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
-.leitura { min-width: 0; border-left: var(--linha) solid var(--borda); background: var(--azul-50); }
-.leitura__post { display: flex; flex-direction: column; gap: var(--e-6); max-width: var(--largura-pagina-estreita); margin: 0 auto; padding: var(--e-6); }
-.leitura .titulo { font-size: var(--t-titulo); }
-.leitura__autor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); }
-.leitura .leitura__link { flex-wrap: nowrap; background: var(--branco); color: inherit; text-decoration: none; }
-.leitura__link:hover { border-color: var(--azul-700); }
-.leitura__link > .ic { color: var(--azul-700); }
-.leitura__url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--p-medio); color: var(--texto-3); }
 .engajar { padding: 0; }
 .engajar__cabeca, .engajar__tarefa { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
 .engajar__cabeca { flex-wrap: wrap; justify-content: space-between; }
 .engajar__tarefa:nth-last-child(2) { padding-bottom: var(--e-3); border: 0; } /* Comentar: o campo vem logo embaixo */
-.engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
-@media (--bp-medio) {
-  .modelo--paineis { grid-template-columns: calc(var(--largura-lateral) + var(--e-6)) minmax(0, 1fr); }
-  .modelo--sem-leitura { grid-template-columns: minmax(0, 1fr); }
-  .modelo--paineis:not(.modelo--sem-leitura) .fila { position: sticky; top: var(--topo); height: calc(100dvh - var(--topo)); }
-  .modelo--paineis { --lado: var(--e-8); }
-  .fila__lista { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .modelo--paineis:not(.modelo--sem-leitura) .fila__lista { overflow-y: auto; } /* sem leitura a tela é que rola: cortaria a sombra do cartão */
-  .modelo--paineis + .rodape { margin-top: 0; }
-}
-@media (--bp-medio) and (--bp-ate-desktop) { .fila__lista { padding-bottom: calc(var(--barra-baixo) + var(--e-8)); scroll-padding-bottom: calc(var(--barra-baixo) + var(--e-8)); } } /* a barra de baixo flutua por cima */
-@media (--bp-desktop) {
-  .modelo--paineis:not(.modelo--sem-leitura) { grid-template-columns: var(--largura-fila) minmax(0, 1fr); }
-  .leitura__post { padding: var(--e-8) var(--e-10) var(--e-16); }
-}
-@media (--bp-largo) { .modelo--paineis { --lado: var(--e-16); } }
-@media (--bp-janela-baixa) { .modelo--paineis:not(.modelo--sem-leitura) .fila { position: static; height: auto; } }
+.engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); } /* a barra de baixo flutua por cima */
 
 /* --- Detalhe do post --- */
 .link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
@@ -605,56 +542,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .podio-card { padding-bottom: 0; } /* os degraus encostam no pé do card, como no Penpot */
 .linha-ranking .legenda.so-celular { display: block; }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
-/* Cadastro · etapas 2 e 3 e Admin de regras */
+/* Cadastro · etapas 2 e 3 */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
 .grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
-/* Admin: uma tabela compacta por grupo, uma regra por linha, com divisória */
-.tabela-regras { display: flex; flex-direction: column; }
-.tabela-regras > * + * { border-top: var(--linha) solid var(--borda); padding-top: var(--e-3); margin-top: var(--e-3); }
-/* Admin de regras: teto, mudanças e ação ficam na lateral, presas à vista (a lista de mudanças encolhe e rola; a ação não). A ação vem antes do teto, para aparecer inteira já no topo da página em 800 de altura.
-   Abaixo de 1280 a lateral vira "contents": o teto sobe para antes dos grupos, e as mudanças e a barra ficam no fim da página. */
-.teto-dia { flex: none; background: var(--pontilhado), var(--chao); }
-.teto-dia .resumo-resgate { padding: 0; background: none; }
-.teto-dia .resumo-resgate div { border-color: var(--vidro-borda); }
-.teto-dia dd { font-family: var(--fonte-titulo); color: var(--branco); }
-.teto-dia .teto-dia__acesa { color: var(--ciano-400); }
-.teto-dia .resumo-resgate div:last-child .pts { font-size: var(--t-titulo); line-height: 1; }
-@media (--bp-ate-largo) {
-  .admin-regras .modelo__lateral { display: contents; }
-  .teto-dia { order: -1; }
-}
-/* desktop largo: duas colunas quando cada uma cabe o rótulo ao lado do campo (perto de 1280 fica uma só) */
-@media (--bp-largo) {
-  .tabela-regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(var(--largura-lateral), 50% - var(--e-8) / 2), 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
-  .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
-}
-/* Admin: barra de ações fixa no pé da tela (acima do menu de baixo no celular; quando o teclado abre, o menu some e ela desce) */
-.barra-aplicar { position: sticky; z-index: var(--z-topo); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-3)); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); }
-@media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
-@media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } }
-@media (--bp-desktop) and (--bp-ate-largo) { html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
-@media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
-@media (--bp-largo) {
-  .admin-regras .modelo__lateral { position: sticky; top: calc(var(--topo) + var(--e-6)); max-height: calc(100dvh - var(--topo) - var(--e-6) * 2); }
-  /* resumo e ação formam um cartão só: em cima o que mudou, embaixo os botões. A contagem já está na lista: aqui, só para leitor de tela */
-  .resumo-mudancas { overflow: auto; border-end-start-radius: 0; border-end-end-radius: 0; }
-  .barra-aplicar { flex: none; margin-top: calc(var(--e-6) * -1); padding: var(--e-4) var(--card-respiro); border-color: transparent; border-top-color: var(--borda); border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: var(--sombra-card); }
-  .barra-aplicar__estado { position: absolute; clip-path: inset(50%); }
-}
-.barra-aplicar--parada { position: static; } /* sem mudança, não há o que aplicar: a barra espera no fim da página e não cobre campo */
-@media (--bp-janela-baixa) { .admin-regras .modelo__lateral { position: static; max-height: none; } }
-@media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
-.barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
-.barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
-@media (--bp-celular) { .barra-aplicar { padding-inline-start: var(--e-4); } }
-@media (--bp-celular), (--bp-largo) {
-  .barra-aplicar__estado { flex-basis: 100%; }
-  .barra-aplicar__botoes { flex: 1; justify-content: space-between; }
-}
-@media (--bp-largo) { .barra-aplicar__botoes { gap: var(--e-1); } } /* os dois botões cabem numa linha da lateral */
-.lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
-.lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
-.lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
 /* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
 .lista-admin li:not(:first-child) { padding-top: var(--e-4); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
@@ -704,11 +594,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .modelo__lateral { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
   .modelo__lateral > * { flex: 1 1 calc((100% - var(--e-6)) / 2); }
 }
-
-/* Capa marinho do Post Destaque (o post aberto fica no cartão comum desde a prévia do link) */
-.capa-post { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); color: var(--branco); }
-.capa-post .pessoa__nome { color: var(--branco); }
-.capa-post .pessoa__meta { color: var(--chao-texto); }
 
 /* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
