@@ -288,7 +288,24 @@
 /* --- Detalhe do post --- */
 .link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
 .link-original__logo { width: var(--av-g); height: var(--av-g); border-radius: var(--r-botao); font-size: var(--t-subtitulo); }
-.link-original__url { color: var(--azul-700); font-weight: var(--p-forte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* uma linha com reticências: o endereço inteiro fica no title e no botão "Abrir no ..." */
+/* Prévia do link (PreviaDoLink): capa na cor da rede, com a sigla grande ao fundo, o título na letra de placar e o domínio no pé. O link
+   do pé cobre a capa inteira (o clique abre o original). Com um link no título (o que abre o post), o texto dele fica por cima.
+   Nada aqui tem position: a camada do link do título (card-post__link::after) pode cobrir a linha toda, por fora da capa. */
+.previa-link { --cor: var(--azul-700); display: grid; grid-template-rows: auto 1fr var(--altura-campo); overflow: hidden; border-radius: var(--r-card); background: var(--pontilhado), var(--cor); color: var(--branco); font-size: var(--t-legenda); line-height: var(--a-legenda); overflow-wrap: anywhere; }
+.previa-link:has(.plataforma__logo--escuro) { --cor: var(--azul-950); }
+.previa-link:has(.plataforma__logo--rosa) { --cor: var(--curtir); }
+.previa-link__sigla { grid-area: 1 / 1 / -1 / 1; place-self: end; margin: 0 var(--e-3) calc(var(--e-6) * -1) 0; font-family: var(--fonte-titulo); font-size: var(--t-sigla-capa); font-weight: var(--p-extra); line-height: 1; color: var(--vidro-forte); }
+.previa-link__texto { grid-area: 2 / 1; display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; padding: var(--e-4) var(--e-4) var(--e-1); }
+.previa-link__texto .subtitulo { font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-titulo); line-height: var(--a-titulo); color: inherit; }
+.previa-link__texto a > span { position: relative; z-index: 2; }
+.previa-link__texto p, .previa-link__dominio { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
+.previa-link__titulo { font-weight: var(--p-forte); }
+.previa-link__original { grid-area: 1 / 1 / -1 / 1; z-index: 1; display: flex; align-items: end; gap: var(--e-2); padding: var(--e-3) var(--e-4); color: inherit; font-weight: var(--p-semi); line-height: var(--a-subtitulo); text-decoration: none; }
+.previa-link__original:focus-visible { box-shadow: inset 0 0 0 var(--anel) var(--ciano-300) !important; border-radius: var(--r-card); }
+.previa-link__dominio { flex: 1; min-width: 0; }
+.previa-link:not(.previa-link--imagem) .plataforma__logo { background: var(--branco); color: var(--cor); }
+.previa-link--imagem { border: var(--linha) solid var(--borda); background: var(--branco); color: var(--texto); }
+.previa-link__imagem { display: block; grid-area: 1 / 1; width: 100%; height: auto; aspect-ratio: var(--proporcao-previa); object-fit: cover; background: var(--esqueleto); }
 .comentar { display: flex; flex-direction: column; gap: var(--e-4); }
 .comentario { display: flex; gap: var(--e-3); padding: var(--e-4) 0; }
 .comentario p { overflow-wrap: anywhere; }
@@ -512,7 +529,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-link-post__url { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--azul-700); font-weight: var(--p-semi); } /* como no Detalhe do post: endereço numa linha com reticências, inteiro no title */
 @media (--bp-celular) { .cabeca-post__resumo--enxuta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-gaveta); line-clamp: var(--linhas-resumo-gaveta); overflow: hidden; } }
 @media (--bp-celular) {
-  .link-original .btn { width: 100%; }
   .detalhe-post > .capa-post { padding: var(--e-6) var(--e-5); } /* no celular a capa continua no marinho, com respiro menor */
 }
 .comentarios-bloco { display: flex; flex-direction: column; gap: var(--e-5); }
@@ -685,11 +701,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* Capa do post (v3): o post aberto fica no marinho, como a frase da entrada; o link original e as ações viram vidro */
 .capa-post { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); color: var(--branco); }
-.capa-post .titulo, .capa-post .pessoa__nome, .capa-post .link-original__url { color: var(--branco); }
+.capa-post .titulo, .capa-post .pessoa__nome { color: var(--branco); }
 .capa-post .apoio, .capa-post .pessoa__meta, .capa-post .rotulo--neutro { color: var(--chao-texto); }
-.capa-post .link-original { background: var(--vidro); border-color: var(--vidro-borda); }
 .capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
-.capa-post .link-original .btn--secundario { background: var(--ciano-300); border-color: transparent; color: var(--azul-950); }
 
 /* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }

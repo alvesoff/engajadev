@@ -7,6 +7,7 @@ import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../da
 import { useEstado, useEnvio } from '../estado.jsx';
 import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
+import PreviaDoLink from './PreviaDoLink.jsx';
 import { API, servidor } from '../fonte.js';
 
 // O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
@@ -45,6 +46,17 @@ export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa
   const { meu, curtiu, comentou, feito } = previa ? {} : engajou;
   const autor = autorDado || pessoa(post.autor);
   const idTitulo = `post-${post.id}`;
+  const tituloDoPost = (
+    <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
+      {previa ? (
+        post.titulo
+      ) : (
+        <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
+          {post.titulo}
+        </Link>
+      )}
+    </Titulo>
+  );
   return (
     <article className={`linha-post ${aberto ? 'linha-post--aberto' : ''} ${feito ? 'linha-post--feito' : ''}`.trim()} aria-labelledby={idTitulo}>
       {meu ? <Icone nome="perfil" classe="linha-post__meu" /> : <Bolinha meia={curtiu || comentou} feita={feito} />}
@@ -57,15 +69,7 @@ export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa
             {nomeDaRede(post.plataforma)} · {hora || post.quando}
           </span>
         </p>
-        <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
-          {previa ? (
-            post.titulo
-          ) : (
-            <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
-              {post.titulo}
-            </Link>
-          )}
-        </Titulo>
+        {previa && post.url ? <PreviaDoLink post={post}>{tituloDoPost}</PreviaDoLink> : tituloDoPost}
         {previa && post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
         <p className="linha-post__falta">{oQueFalta({ meu, curtiu, comentou, feito })}</p>
       </div>
@@ -110,27 +114,6 @@ export function PostDestaque({ post, motivo, aberto = false }) {
 // Nome da rede como aparece na linha do post ("LinkedIn", "Dev.to", "Instagram", "X").
 function nomeDaRede(id) {
   return PLATAFORMAS[id]?.nome || id;
-}
-
-export function LinkOriginal({ post }) {
-  const p = PLATAFORMAS[post.plataforma];
-  return (
-    <div className="link-original">
-      <span className={`plataforma__logo link-original__logo ${p.classe}`} aria-hidden="true">
-        {p.sigla}
-      </span>
-      <div className="pilha pilha--p cresce">
-        <span className="rotulo rotulo--neutro">Link original</span>
-        <span className="link-original__url" title={post.url}>
-          {post.url}
-        </span>
-      </div>
-      <a className="btn btn--secundario" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-        <Icone nome="externo" /> Abrir no {p.nome}
-        <span className="sr-only">(abre em nova aba)</span>
-      </a>
-    </div>
-  );
 }
 
 // Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé), 'painel' (a mesma
@@ -479,7 +462,6 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
   const autor = pessoa(post.autor);
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
   const Titulo = comoTitulo;
-  const rede = PLATAFORMAS[post.plataforma];
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
     <div className="cabeca-post">
@@ -508,20 +490,14 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
         </Titulo>
         {post.resumo && <p className={`apoio ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>}
       </div>
-      <div className={enxuta ? 'oculto-celular' : ''}>
-        <LinkOriginal post={post} />
-      </div>
+      <PreviaDoLink post={post} aberto />
       <div className="linha linha--p">
         <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
         <AcaoComentar total={t.comentarios} onClick={focarComentario} />
         <AcoesPost key={post.id} post={post} />
       </div>
       {enxuta && (
-        <div className="linha entre so-celular cabeca-post__links">
-          <a className="btn btn--texto btn--texto-sem-linha" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-            <Icone nome="externo" /> Abrir no {rede.nome}
-            <span className="sr-only">(abre em nova aba)</span>
-          </a>
+        <div className="linha so-celular cabeca-post__links">
           <button type="button" className="btn btn--texto btn--texto-sem-linha" onClick={onPaginaInteira}>
             <Icone nome="expandir" /> Página inteira
           </button>

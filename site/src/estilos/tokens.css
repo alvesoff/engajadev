@@ -209,6 +209,8 @@
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
+  --proporcao-previa: 1200 / 630; /* imagem da prévia do link: a proporção do cartão das redes */
+  --t-sigla-capa: 168px;     /* sigla da rede ao fundo da capa do link */
   --linhas-titulo-destaque: 3; /* Post Destaque: título com no máximo 3 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
