@@ -49,6 +49,13 @@ const inicioDoDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).
 // Quantos dias de calendário antes de AGORA (0 = hoje).
 const diasAtras = (ms) => Math.round((inicioDoDia(AGORA) - inicioDoDia(new Date(ms))) / 86400000);
 
+// Com o site aberto por horas, o "agora" anda a cada carga e os posts que já estavam na lista ganham a idade nova (o feed
+// ordena e separa os dias por ela).
+function acertarRelogio() {
+  AGORA.setTime(Date.now());
+  for (const p of POSTS) if (p.criadoEm) Object.assign(p, { hora: undefined }, quandoPost(p.criadoEm));
+}
+
 // "agora", "há 5 min", "há 2 h", "ontem", "há 3 dias", "há 2 semanas": os mesmos textos dos dados de exemplo
 // (idadeMin, em dados.js, sabe ler). Do 2º dia em diante vai junto a hora do post.
 function quandoPost(ms) {
@@ -206,6 +213,7 @@ async function carregarCarteira() {
   }
   if (vez < contaNaTela) return numeros; // resposta atrasada: a tela já tem uma mais nova
   contaNaTela = vez;
+  acertarRelogio();
   aplicarExtrato(c.extrato);
   aplicarResgates(c.resgates);
   numeros = numerosConta(c);
@@ -268,6 +276,7 @@ async function carregarFeed() {
   // O destaque vem junto, mas falhar nele não derruba o feed: só some o bloco.
   const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ falhou: true }))]);
   esvaziarLista(POSTS);
+  acertarRelogio();
   const lista = r.posts.map(guardarPost);
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
@@ -283,6 +292,7 @@ const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
   const r = await api(`/posts/${encodeURIComponent(id)}/comentarios?limite=20${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`);
+  acertarRelogio();
   const comentarios = r.comentarios.map(comentarioDe);
   const ja = (antes && COMENTARIOS[id]) || [];
   COMENTARIOS[id] = [...ja, ...comentarios.filter((c) => !ja.some((x) => x.id === c.id))]; // o perfil lê daqui
@@ -301,6 +311,7 @@ function carregarPost(id) {
     adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
     const p = api(`/posts/${encodeURIComponent(id)}?comentarios=0`)
       .then((r) => {
+        acertarRelogio();
         const post = guardarPost(r.post);
         ordenarPosts();
         avisarPosts([post]);
@@ -324,6 +335,7 @@ async function carregarPerfil(usuario) {
     if (e.status === 404) return null;
     throw e;
   }
+  acertarRelogio();
   const u = r.usuario;
   const p = garantirPessoa(u);
   const lugar = (x) => (x ? { lugar: x.posicao, pts: x.pontos } : null);
@@ -437,6 +449,7 @@ Object.assign(servidor, {
     const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
     return { encerradas: r?.encerradas || 0 };
   },
+  acertarRelogio,
   carregarCarteira,
   carregarPlacar,
   carregarFeed,

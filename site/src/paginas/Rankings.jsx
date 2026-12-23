@@ -1,11 +1,11 @@
 // Placar: Layout 1 "Pódio + lista": top 3 só no pódio, lista do 4º em diante com a sua linha em destaque.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, ComoGanhar, useVisto, NumeroSobe } from '../componentes/ui.jsx';
-import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { AGORA, RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
-import { servidor } from '../fonte.js';
+import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
 
 function quem(u) {
@@ -59,14 +59,28 @@ function textoLivre(tipo) {
   return `Ninguém pontuou ainda esta semana. Curtir vale ${comPts(curtir)} e comentar, ${comPts(comentar)}.`;
 }
 
-// Quanto falta para a semana zerar. Só troca de valor (e redesenha a tela) quando o minuto muda.
-function useContagem() {
-  const [inicio] = useState(() => ({ seg: segundosAteReset(), em: Date.now() }));
-  const [min, setMin] = useState(Math.floor(inicio.seg / 60));
+// Quanto falta para a semana zerar, pelo relógio de agora (no modo exemplo, o AGORA dos dados mais o tempo de tela aberta).
+// Só troca de valor (e redesenha a tela, com o dia da frase ao lado) quando o minuto muda. aoVirar: a semana acabou de zerar.
+function useContagem(aoVirar) {
+  const [ler] = useState(() => {
+    const abriu = Date.now();
+    return () => Math.floor(segundosAteReset(API ? Date.now() : AGORA.getTime() + Date.now() - abriu) / 60);
+  });
+  const [min, setMin] = useState(ler);
+  const virar = useRef(aoVirar);
+  virar.current = aoVirar;
   useEffect(() => {
-    const t = setInterval(() => setMin(Math.max(0, Math.floor((inicio.seg - (Date.now() - inicio.em) / 1000) / 60))), 1000);
+    let antes = min;
+    const t = setInterval(() => {
+      const falta = ler();
+      if (falta === antes) return;
+      if (API) servidor.acertarRelogio();
+      if (falta > antes) virar.current();
+      antes = falta;
+      setMin(falta);
+    }, 1000);
     return () => clearInterval(t);
-  }, [inicio]);
+  }, [ler]);
   return tempoQueFalta(min);
 }
 
@@ -236,7 +250,7 @@ export default function Rankings() {
   const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar());
   const [periodo, setPeriodo] = useState('semana');
   const [tipoSemana, setTipo] = useState('engajador');
-  const zeraEm = useContagem();
+  const zeraEm = useContagem(() => API && tentar());
   const geral = periodo === 'geral';
   const tipo = geral ? 'geral' : tipoSemana;
   const ordem = ordemDe(tipo);
