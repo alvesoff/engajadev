@@ -20,6 +20,7 @@ import { sincronizarAdmins, mascararEmail } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { varrerSeguir } from './seguir.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -166,6 +167,7 @@ export async function criarApp({
     avisar('ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy). Sem conta: ' + pendentes.map(mascararEmail).join(', '));
   }
   await ctx.regras.recarregar();
+  await varrerSeguir(db);
 
   const app = express();
   app.disable('x-powered-by');

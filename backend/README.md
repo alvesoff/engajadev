@@ -114,7 +114,11 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais) |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, e extrato |
-| `GET` | `/api/usuarios/:usuario` | Perfil público: posts, pontos e posição nos rankings (sem e-mail) |
+| `GET` | `/api/usuarios/:usuario` | Perfil público: posts, pontos e posição nos rankings (sem e-mail). Traz `numeros.seguidores`, `numeros.seguindo` e `sigo` |
+| `POST` | `/api/usuarios/:usuario/seguir` | Segue a pessoa. Detalhes [abaixo](#seguir-pessoas) |
+| `DELETE` | `/api/usuarios/:usuario/seguir` | Deixa de seguir |
+| `GET` | `/api/usuarios/:usuario/seguidores` | Quem segue a pessoa, em páginas (`antes`, `limite`). Pública |
+| `GET` | `/api/usuarios/:usuario/seguindo` | Quem a pessoa segue, em páginas (`antes`, `limite`). Pública |
 | `GET` | `/api/notificacoes` | Notificações de quem está conectado, em páginas (`antes`, `limite`), com `naoLidas`. Detalhes [abaixo](#notificações) |
 | `GET` | `/api/notificacoes/nao-lidas` | Só a contagem: `{ naoLidas }` |
 | `POST` | `/api/notificacoes/:id/lida` | Marca uma como lida. Devolve `naoLidas`. `404` se não é da pessoa |
@@ -199,6 +203,27 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página daqui, em paralelo. O comentário devolvido pelo `POST` entra no começo da lista.
 
+### Seguir pessoas
+
+Seguir não dá pontos e não mexe em placar, carteira nem na ordem do feed. O código está em `src/seguir.js`.
+
+`POST` e `DELETE /api/usuarios/:usuario/seguir` pedem sessão e respondem `{ "seguindo": true, "numeros": { "seguidores": 12, "seguindo": 3 } }`, com os números da pessoa do endereço. Repetir o pedido dá a mesma resposta. Seguir a si mesmo: `400`. Pessoa que não existe ou excluiu a conta: `404`. Valem os limites gerais de pedidos por minuto (`429`).
+
+`GET /api/usuarios/:usuario/seguidores?limite=20&antes=981` (e `/seguindo`) responde:
+
+```json
+{
+  "pessoas": [{ "usuario": "ana_dev", "nome": "Ana Souza", "sigo": true, "eu": false }],
+  "total": 134,
+  "proximo": 961
+}
+```
+
+- Quem começou a seguir por último vem primeiro. Deixar de seguir e seguir de novo leva a pessoa de volta ao começo.
+- `sigo`: se quem está conectado segue aquela pessoa. É `null` na própria pessoa (também no perfil) e `false` sem sessão. `eu` marca a própria pessoa.
+- `limite`, `antes` e `proximo` funcionam como nos [comentários](#comentários-em-páginas).
+- Os números ficam prontos em `seguir_numeros`, mantidos pelo banco: o perfil lê uma linha, com qualquer quantidade de seguidores.
+
 ### Notificações
 
 | `tipo` | Quando | Quem recebe | Vem preenchido |
@@ -207,9 +232,10 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 | `comentario` | Outra pessoa comentou no post. Uma linha por comentário | O autor | `quem`, `post` |
 | `resgate` | Quem administra marcou o pedido como entregue ou cancelado | Quem pediu | `resgate` (`status`, `premio`) |
 | `post_removido` | A moderação removeu o post | O autor | `post`. Não diz quem removeu |
+| `seguidor` | Alguém começou a seguir a pessoa. Um aviso por seguidor, só na primeira vez | Quem foi seguido | `quem` (o link é o perfil de `quem.usuario`) |
 
-- Agir no que é seu não avisa. Descurtir e curtir de novo também não.
-- A tabela `notificacoes` guarda só ids e horas. Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.
+- Agir no que é seu não avisa. Descurtir e curtir de novo também não, nem deixar de seguir e seguir de novo: o aviso some ao desfazer e, se a pessoa volta a seguir dentro dos 30 dias, é o mesmo aviso que reaparece (lido, se já tinha sido lido).
+- A tabela `notificacoes` guarda só ids e horas (na de `seguidor`, o id de quem seguiu, apagado junto com a conta). Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.
 - Ficam **30 dias**, e uma curtida mais antiga que isso não traz a linha de volta. As vencidas são apagadas no máximo uma vez por hora, de carona no uso (gravar ou abrir a lista), porque o servidor dorme.
 - Gravar a notificação acontece depois da resposta, fora da transação: banco lento não atrasa a ação e, se falhar, a curtida, o comentário, o pedido ou a remoção valem do mesmo jeito, e sai uma linha `"evento":"notificacao"` no log.
 - O `id` de uma linha de curtidas muda quando chega curtida nova. Marcar o `id` antigo dá `404`: o que chegou depois continua sem ler.
