@@ -6,6 +6,7 @@ import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, LinhasAcao, useVisto, NumeroSobe, Anel, Adesivos } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
+import EscolherPost from '../componentes/EscolherPost.jsx';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
@@ -123,6 +124,13 @@ const REGRAS = [
   'Palavras: "pontos" no texto e "pts" só colado a um número (+3 pts, 980 pts). Post é o que aparece no feed; link é o endereço que se cola (Postar link, Link do post), e o que se conta é post (Posts hoje, +10 pts por post publicado). Limites e placar "zeram" (à meia-noite, toda segunda). Botão diz a ação que faz (Conferir o post, Confirmar resgate), não só "Continuar" onde há um nome melhor; erro diz o que houve e o que fazer (tentar de novo, corrigir o campo).',
   'Só tema claro, por enquanto. Marca e pulso como assinatura: regra na seção 0.',
 ];
+
+// Prêmio de destaque, na confirmação do resgate: um post marcado, um livre e um que já está em destaque.
+const ESCOLHA = {
+  dados: { total: 3, posts: [{ id: 'a', titulo: 'Filas no Node sem dor de cabeça' }, { id: 'b', titulo: 'Como revisar PR sem travar o time' }, { id: 'c', titulo: 'Logs que ajudam', destaqueAte: new Date(2026, 11, 8, 12).getTime() }] },
+  post: { id: 'a' },
+  escolher: () => {},
+};
 
 // Índice da /padrao: lista vertical no celular (um item por linha, 44 px) e grade de colunas a partir de 600 px.
 const INDICE = [
@@ -659,6 +667,7 @@ function PadraoCompleto() {
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
         <span className="rotulo rotulo--neutro">Envio pela rede (useEnvio): conexão lenta e falha</span>
+        <EscolherPost escolha={ESCOLHA} />
         <AvisoEnvio envio={{ enviando: true, demorou: true }} falha="" />
         <AvisoEnvio envio={{ falhou: true }} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
         <p className="legenda">Enquanto envia, o botão do formulário mostra o giro e "Publicando" (coluna Carregando da seção 5); na falha, vira "Tentar de novo" com o ícone de recarregar, o mesmo do erro de carregar.</p>

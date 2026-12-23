@@ -425,7 +425,7 @@ body { background: var(--granulado), var(--fundo); }
 .gaveta__corpo, .modal { overscroll-behavior: contain; } /* rolar até o fim da gaveta não rola a página de trás */
 @keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
 
-.btn--texto:disabled { text-decoration: none; color: var(--texto-2); }
+.btn--texto:disabled { text-decoration: none; }
 
 /* ---------- Regra: texto nunca ultrapassa o bloco ----------
    O bloco cresce (altura mínima, nunca altura fixa) ou o texto quebra; resumo longo usa reticências (line-clamp).

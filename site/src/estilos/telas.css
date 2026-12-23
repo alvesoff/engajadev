@@ -584,19 +584,22 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
 @media (--bp-largo) {
   .admin-regras .modelo__lateral { position: sticky; top: calc(var(--topo) + var(--e-6)); max-height: calc(100dvh - var(--topo) - var(--e-6) * 2); }
-  .resumo-mudancas { overflow: auto; }
-  .barra-aplicar { flex: none; position: static; }
+  /* resumo e ação formam um cartão só: em cima o que mudou, embaixo os botões. A contagem já está na lista: aqui, só para leitor de tela */
+  .resumo-mudancas { overflow: auto; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .barra-aplicar { flex: none; position: static; margin-top: calc(var(--e-6) * -1); padding: var(--e-4) var(--card-respiro); border-color: transparent; border-top-color: var(--borda); border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: var(--sombra-card); }
+  .barra-aplicar__estado { position: absolute; clip-path: inset(50%); }
 }
 .barra-aplicar--parada { position: static; } /* sem mudança, não há o que aplicar: a barra espera no fim da página e não cobre campo */
 @media (--bp-janela-baixa) { .admin-regras .modelo__lateral { position: static; max-height: none; } }
 @media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
 .barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
 .barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
+@media (--bp-celular) { .barra-aplicar { padding-inline-start: var(--e-4); } }
 @media (--bp-celular), (--bp-largo) {
-  .barra-aplicar { padding-inline-start: var(--e-4); }
   .barra-aplicar__estado { flex-basis: 100%; }
   .barra-aplicar__botoes { flex: 1; justify-content: space-between; }
 }
+@media (--bp-largo) { .barra-aplicar__botoes { gap: var(--e-1); } } /* os dois botões cabem numa linha da lateral */
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
 .lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -605,6 +608,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
 .lista-admin__mais { align-self: center; }
+.escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
+.escolher-post .opcao { padding-block: var(--e-2); }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
@@ -692,6 +697,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* Minha conta: no computador, índice preso à esquerda e as seções à direita; o Perfil repete as duas colunas por dentro */
 .conta { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.conta .alerta > div { flex: 1; } /* a ação do aviso fica na ponta dele */
 .conta__excluir { margin-top: var(--e-8); }
 .conta__indice > :last-child { border: 0; }
 @media (--bp-desktop) {

@@ -76,8 +76,8 @@ function Resultado({ resultado }) {
   );
 }
 
-// Cabeça de uma seção: título e legenda, com a ação dela à direita (no celular, embaixo).
-function Cabeca({ id, titulo, legenda, acao }) {
+// Cabeça de uma seção: título, legenda e situação de agora, com a ação dela à direita (no celular, embaixo).
+function Cabeca({ id, titulo, legenda, situacao, acao }) {
   return (
     <div className="linha entre">
       <div className="pilha pilha--p lista-admin__texto">
@@ -85,6 +85,11 @@ function Cabeca({ id, titulo, legenda, acao }) {
           {titulo}
         </h2>
         <p className="legenda">{legenda}</p>
+        {situacao && (
+          <p className="legenda">
+            <strong>{situacao}</strong>
+          </p>
+        )}
       </div>
       {acao}
     </div>
@@ -286,14 +291,16 @@ function CartaoEmail() {
         acao={botao}
       />
       {pendente && !resultado && (
-        <>
-          <Alerta tipo="info">Falta confirmar {pendente}. Abra o link que enviamos para esse <span className="inteiro">e-mail</span>; até lá, vale o atual.</Alerta>
-          <div className="linha">
+        <Alerta tipo="info">
+          <div className="linha entre">
+            <p className="lista-admin__texto">
+              Falta confirmar {pendente}. Abra o link que enviamos para esse <span className="inteiro">e-mail</span>; até lá, vale o atual.
+            </p>
             <Botao tipo="secundario" onClick={cancelar} carregando={cancelando.enviando} aria-disabled={cancelando.enviando || undefined}>
               {cancelando.enviando ? 'Cancelando' : 'Cancelar troca'}
             </Botao>
           </div>
-        </>
+        </Alerta>
       )}
       {!aberta && resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
       {aberta && (
@@ -523,6 +530,7 @@ function CartaoAparelhos({ versao }) {
         id="conta-aparelhos"
         titulo="Aparelhos conectados"
         legenda="Se você entrou em um computador ou celular que não é seu, saia dele por aqui."
+        situacao={fase === 'pronto' && (outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste.` : 'Só este aparelho está conectado.')}
         acao={
           fase === 'pronto' && (
             <Botao tipo="secundario" onClick={sair} disabled={outras === 0 || enviando} carregando={enviando}>
@@ -534,12 +542,7 @@ function CartaoAparelhos({ versao }) {
       {fase === 'carregando' && <Carregando texto="Buscando os aparelhos" blocos={1} solto />}
       {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
       {fase === 'pronto' && (
-        <>
-          <p className="subtitulo">
-            {outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste.` : 'Só este aparelho está conectado.'}
-          </p>
-          <Resultado resultado={resultado} />
-        </>
+        <Resultado resultado={resultado} />
       )}
     </section>
   );
