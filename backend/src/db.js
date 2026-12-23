@@ -5,11 +5,12 @@
  * - Sem DATABASE_URL (desenvolvimento e testes): usa o PGlite, um Postgres completo que roda dentro do Node,
  *   sem nada para instalar. Guarda os dados em PGLITE_DIR (padrão ./data/pglite) ou só na memória.
  *
- * Todas as consultas passam por um objeto `Banco` com quatro métodos:
+ * Todas as consultas passam por um objeto `Banco`:
  *   get(sql, params)  -> a primeira linha (ou undefined)
  *   all(sql, params)  -> todas as linhas
  *   run(sql, params)  -> { changes, rows } (rows traz o RETURNING)
- *   transacao(fn)     -> roda fn(bancoDaTransacao) entre BEGIN e COMMIT; se fn lançar erro, ROLLBACK
+ *   encerrar(ms)      -> fecha as conexões; as que passarem de ms são derrubadas (saída do processo)
+ *   transacao(fn, prazos) -> roda fn(bancoDaTransacao) entre BEGIN e COMMIT; se fn lançar erro, ROLLBACK
  * No SQL, os parâmetros podem ser `?` (na ordem de um array) ou `@nome` (de um objeto). Eles viram $1, $2...
  */
 import { mkdirSync } from 'node:fs';
@@ -56,7 +57,7 @@ function valores(ordem, params) {
 }
 
 /** Monta um Banco em cima de uma função que roda uma consulta e devolve { rows, rowCount }. */
-function criarBanco(executar, { transacao, fechar, exec }) {
+function criarBanco(executar, { transacao, fechar, encerrar, exec }) {
   const consultar = async (sql, params) => {
     const { texto, ordem } = converter(sql);
     return executar(texto, valores(ordem, params));
@@ -75,6 +76,7 @@ function criarBanco(executar, { transacao, fechar, exec }) {
     exec,
     transacao,
     fechar,
+    encerrar,
   };
 }
 
@@ -95,6 +97,7 @@ async function abrirPglite(pasta) {
         return fn(tx);
       }),
     fechar: () => pgl.close(),
+    encerrar: () => pgl.close().then(() => true),
   });
   banco.pglite = pgl;
   return banco;
@@ -110,6 +113,13 @@ const CONFLITO = new Set(['40P01', '40001']);
 const TENTATIVAS = 4;
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+/**
+ * Prazos opcionais de uma transação, em ms: `trava` = espera por uma trava, `consulta` = duração de cada consulta, `parada` =
+ * tempo sem mandar nada (passou, o banco encerra a conexão e solta as travas, mesmo que o processo não responda mais).
+ * Só no Postgres de verdade: o PGlite tem uma conexão só, que ninguém mais disputa.
+ */
+const PRAZOS = { trava: 'lock_timeout', consulta: 'statement_timeout', parada: 'idle_in_transaction_session_timeout' };
+
 function abrirPg(url) {
   const pool = new pg.Pool({
     connectionString: url,
@@ -119,8 +129,40 @@ function abrirPg(url) {
     types: { getTypeParser: (oid, formato) => PARSERS[oid] ?? pg.types.getTypeParser(oid, formato) },
   });
   pool.on('error', (e) => console.error(`[banco] conexão perdida: ${e.message}`));
+  // As conexões abertas agora, até a última palavra delas: o pool dá a dele por fechada antes de o banco saber.
+  const abertas = new Set();
+  pool.on('connect', (cliente) => {
+    abertas.add(cliente);
+    cliente.once('end', () => abertas.delete(cliente));
+  });
+  async function fechouTudo(ms) {
+    for (const fim = Date.now() + ms; abertas.size; await esperar(20)) if (Date.now() >= fim) return false;
+    return true;
+  }
+  /**
+   * Fecha as conexões e confere que fecharam. A que passar do prazo está presa numa consulta ou numa trava, e continuaria
+   * no banco depois de este processo sair, segurando o que segurava: pede ao próprio banco para encerrá-la.
+   * Devolve se todas fecharam por conta própria.
+   */
+  async function encerrar(prazoMs = 2_000) {
+    pool.end().catch(() => {}); // já encerrado
+    if (await fechouTudo(prazoMs)) return true;
+    const pids = [...abertas].map((c) => c.processID).filter(Boolean);
+    const chefe = new pg.Client({ connectionString: url, connectionTimeoutMillis: 2_000, query_timeout: 2_000 });
+    chefe.on('error', () => {});
+    try {
+      await chefe.connect();
+      await chefe.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid = ANY($1::int[]) AND usename = current_user AND datname = current_database()', [pids]);
+      await fechouTudo(1_000);
+    } catch (e) {
+      console.error(`[banco] ${pids.length} conexões não puderam ser encerradas (${e.code ?? 'sem resposta'})`);
+    } finally {
+      chefe.end().catch(() => {});
+    }
+    return false;
+  }
   const executar = (cliente) => (texto, params) => cliente.query(texto, params);
-  async function umaVez(fn) {
+  async function umaVez(fn, prazos) {
     const cliente = await pool.connect();
     // Fora da fila do pool ninguém escuta o erro desta conexão: sem isto, o banco derrubar a conexão no meio de uma
     // transação derrubaria a API inteira. A consulta em andamento falha e o erro segue por ela.
@@ -131,6 +173,8 @@ function abrirPg(url) {
     cliente.on('error', aoQuebrar);
     try {
       await cliente.query('BEGIN');
+      const limites = Object.entries(PRAZOS).filter(([nome]) => prazos?.[nome]);
+      if (limites.length) await cliente.query(limites.map(([nome, ajuste]) => `SET LOCAL ${ajuste} = ${Number(prazos[nome])}`).join('; '));
       const tx = criarBanco(executar(cliente), { exec: (sql) => cliente.query(sql), transacao: (f) => f(tx), fechar: () => {} });
       const r = await fn(tx);
       await cliente.query('COMMIT');
@@ -148,10 +192,10 @@ function abrirPg(url) {
   const banco = criarBanco(executar(pool), {
     exec: (sql) => pool.query(sql),
     // fn pode rodar mais de uma vez (conflito com outra transação): dentro dela, só consultas ao banco.
-    async transacao(fn) {
+    async transacao(fn, prazos) {
       for (let tentativa = 1; ; tentativa += 1) {
         try {
-          return await umaVez(fn);
+          return await umaVez(fn, prazos);
         } catch (e) {
           if (!CONFLITO.has(e?.code) || tentativa >= TENTATIVAS) throw e;
           await esperar(Math.random() * 50 * tentativa);
@@ -159,6 +203,7 @@ function abrirPg(url) {
       }
     },
     fechar: () => pool.end(),
+    encerrar,
   });
   return banco;
 }
@@ -208,16 +253,16 @@ export async function travarQuemAge(tx, usuarioId, ...outras) {
 }
 
 /**
- * Abre o banco esperando ele ficar pronto: no primeiro deploy (e quando o banco reinicia) a API pode subir antes do
+ * Roda fn esperando o banco ficar pronto: no primeiro deploy (e quando o banco reinicia) a API pode subir antes do
  * Postgres aceitar conexão. Tenta de novo só para falha de conexão; erro de migration ou de senha sobe na hora.
  */
-export async function abrirBancoComEspera(opcoes, { tentativas = 12, esperaMs = 5000, abrir = abrirBanco, avisar = console.warn, dormir = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export async function esperarBanco(fn, { tentativas = 12, esperaMs = 5000, avisar = console.warn, dormir = esperar } = {}) {
   for (let i = 1; ; i++) {
     try {
-      return await abrir(opcoes);
+      return await fn();
     } catch (e) {
       if (i >= tentativas || !semBanco(e)) throw e;
-      avisar(`[banco] ainda não aceita conexão (${e.code || e.message}); nova tentativa ${i}/${tentativas - 1} em ${esperaMs / 1000} s`);
+      avisar(`[banco] ainda não aceita conexão (${e.code || 'sem resposta'}); nova tentativa ${i}/${tentativas - 1} em ${esperaMs / 1000} s`);
       await dormir(esperaMs);
     }
   }
