@@ -80,3 +80,40 @@ export function analisarLink(bruto) {
   if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, '') || '/';
   return { url: u.toString(), rede };
 }
+
+/**
+ * Como a rede identifica o post, quando o mesmo post tem mais de um endereço: { chave, trecho } ou null.
+ * Ex.: youtu.be/ID, /shorts/ID e /watch?v=ID; /posts/...-activity-ID-... e /feed/update/urn:li:activity:ID; x.com e
+ * twitter.com. `chave` é igual em todos os endereços do post; `trecho` é o pedaço que aparece em qualquer um deles (é por
+ * ele que a busca no banco acha os candidatos). Link curto (lnkd.in) não diz qual é o post: o servidor não o abre.
+ */
+export function chaveDoPost(url, rede) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  let caminho = u.pathname;
+  try {
+    caminho = decodeURIComponent(caminho);
+  } catch {
+    // caminho com % solto: usa como veio
+  }
+  const com = (tipo, trecho) => (trecho ? { chave: `${rede}:${tipo}:${trecho}`, trecho } : null);
+  if (rede === 'linkedin') {
+    const post = caminho.match(/(activity|share|ugcPost)[-:](\d{10,})/i);
+    if (post) return com(post[1].toLowerCase(), post[2]);
+    // br.linkedin.com e linkedin.com mostram o mesmo artigo
+    return com('artigo', caminho.match(/^\/pulse\/([^/]+)/)?.[1]);
+  }
+  if (rede === 'x') return com('post', caminho.match(/\/status(?:es)?\/(\d+)/)?.[1]);
+  if (rede === 'instagram') return com('post', caminho.match(/^\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([\w-]+)/)?.[1]);
+  if (rede === 'youtube') {
+    const curto = /(^|\.)youtu\.be$/.test(u.hostname) && caminho.match(/^\/([\w-]+)/)?.[1];
+    return com('video', curto || caminho.match(/^\/(?:shorts|live|embed)\/([\w-]+)/)?.[1] || (caminho === '/watch' && u.searchParams.get('v')));
+  }
+  // medium.com/@ana/titulo-1a2b3c4d5e6f, ana.medium.com/titulo-1a2b3c4d5e6f e medium.com/p/1a2b3c4d5e6f
+  if (rede === 'medium') return com('texto', caminho.match(/(?:-|^\/p\/)([0-9a-f]{10,12})$/)?.[1]);
+  return null;
+}
