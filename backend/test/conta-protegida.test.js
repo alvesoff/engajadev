@@ -76,6 +76,7 @@ describe('excluir a conta', () => {
         curtida: (c) => c.post(`/api/posts/${postBia}/curtida`),
         post: (c) => c.post('/api/posts', { url: 'https://dev.to/teste/tarde-demais', titulo: 'Tarde demais' }),
         denuncia: (c) => c.post(`/api/posts/${postBia}/denuncias`, { motivo: 'spam' }),
+        seguir: (c) => c.post('/api/usuarios/bia/seguir'),
         email: (c) => c.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' }),
         excluir,
       };
@@ -87,7 +88,7 @@ describe('excluir a conta', () => {
         assert.equal(r.status, 401, `${nome}: ${r.texto}`);
         const u = await amb.db.get('SELECT nome, bio FROM usuarios WHERE id = ?', [c.id]);
         assert.deepEqual(u, { nome: 'Conta excluída', bio: '' }, nome);
-        for (const t of ['comentarios', 'curtidas', 'posts', 'denuncias', 'tokens_conta', 'sessoes', 'lancamentos']) {
+        for (const t of ['comentarios', 'curtidas', 'posts', 'denuncias', 'tokens_conta', 'sessoes', 'lancamentos', 'seguir_numeros']) {
           const { n } = await amb.db.get(`SELECT COUNT(*) AS n FROM ${t} WHERE usuario_id = ?`, [c.id]);
           assert.equal(n, 0, `${nome} deixou linha em ${t}`);
         }
