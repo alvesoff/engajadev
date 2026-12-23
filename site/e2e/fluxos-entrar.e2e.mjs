@@ -114,7 +114,7 @@ describe('Esqueci a senha e Criar senha nova', () => {
     await page.getByLabel('Senha nova', { exact: true }).fill('senha-recuperada-789');
     await page.getByLabel('Repita a senha nova').fill('senha-recuperada-789');
     await page.getByRole('button', { name: 'Criar senha nova' }).click();
-    await visivel(page.getByText('Senha nova criada. Entre com ela.'));
+    await visivel(page.getByRole('heading', { name: 'Senha nova criada' }));
 
     // o mesmo link não vale de novo (aba nova: mudar só o #fragmento não recarrega a página)
     await page.goto('about:blank');
@@ -174,6 +174,7 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
 
     await aparelhoA.goto(`${amb.site}/conta`);
     await visivel(aparelhoA.getByText('1 aparelho conectado além deste.'));
+    await aparelhoA.getByRole('button', { name: 'Trocar senha' }).click(); // abre os campos
     await aparelhoA.getByLabel('Senha atual').fill(p.senha);
     await aparelhoA.getByLabel('Senha nova', { exact: true }).fill('senha-nova-apar-1');
     await aparelhoA.getByLabel('Repita a senha nova').fill('senha-nova-apar-1');

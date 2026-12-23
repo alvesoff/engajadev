@@ -29,8 +29,8 @@ function sobreOsPontos({ pontos, autor }) {
 }
 
 // A aba "Posts removidos": os que a moderação tirou do ar, com quem removeu. O que a própria pessoa apagou não aparece: só ela decide.
-// aoSair(): a lista foi buscada de novo ou esvaziou, e o foco precisa de um lugar fora dela.
-function PostsRemovidos({ onDevolvido, aoSair }) {
+// aoMudar(): um post voltou, por aqui ou por outra pessoa. aoSair(): a lista foi buscada de novo ou esvaziou, e o foco precisa de um lugar fora dela.
+function PostsRemovidos({ aoMudar, aoSair }) {
   const itens = useRef(null);
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.removidos);
@@ -51,7 +51,7 @@ function PostsRemovidos({ onDevolvido, aoSair }) {
   const feito = ({ pontos }) => {
     fechar();
     avisar(pontos ? `Post de volta ao feed, com ${comPts(pontos)} para ${escolhido.autor.nome}` : 'Post de volta ao feed');
-    onDevolvido();
+    aoMudar();
     // acabou a página e ainda há mais: busca os próximos
     if (dados.posts.length === 1) aoSair();
     if (dados.posts.length === 1 && dados.proximo) return tentar();
@@ -63,6 +63,7 @@ function PostsRemovidos({ onDevolvido, aoSair }) {
   const jaMudou = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
+    aoMudar();
     aoSair();
     tentar();
   };
@@ -115,17 +116,23 @@ export default soAdmin(function AdminDenuncias() {
   const [aba, setAba] = useState('conferir');
   const abas = useRef(null);
   const focarAba = () => requestAnimationFrame(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
+  const [feitas, setFeitas] = useState(0);
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
     fechar();
     avisar(texto);
+    setFeitas((n) => n + 1);
     const sem = (lista) => lista?.filter((x) => x !== escolha.item);
     mudar((d) => ({ ...d, fila: sem(d.fila), comentarios: sem(d.comentarios) }));
+  };
+  const buscarDeNovo = () => {
+    setFeitas((n) => n + 1);
+    tentar();
   };
   const jaTratada = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
-    tentar();
+    buscarDeNovo();
   };
   const { post: doPost, comentario: doComentario, total } = escolha?.item || {};
   const autor = (doComentario || doPost)?.autor;
@@ -135,11 +142,12 @@ export default soAdmin(function AdminDenuncias() {
   return (
     <PaginaAdmin
       secao="denuncias"
+      versao={feitas}
       titulo="Denúncias"
       apoio="Tudo continua no ar até você decidir. Só quem administra vê quem denunciou."
       acoes={
         dados && fase === 'pronto' && (
-          <p className="equacao__termo equacao__termo--total">
+          <p className="equacao__termo">
             <b>{formatar(fila.length)}</b>
             <span>{umOuVarios(fila.length, 'item para conferir', 'itens para conferir')}</span>
           </p>
@@ -174,7 +182,7 @@ export default soAdmin(function AdminDenuncias() {
       </div>
       {/* o post devolvido pode trazer de volta à fila a denúncia de um comentário dele */}
       {aba === 'removidos' ? (
-        <PostsRemovidos onDevolvido={tentar} aoSair={focarAba} />
+        <PostsRemovidos aoMudar={buscarDeNovo} aoSair={focarAba} />
       ) : (
         <>
           {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}

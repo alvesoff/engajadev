@@ -1152,15 +1152,32 @@ describe('Admin compacto (revisão de design)', () => {
 });
 
 describe('Admin em uma coluna (vistoria do lote 3)', () => {
-  it('abaixo de 1280 o resumo vem antes da barra de ações; rótulo sem faixa fica no meio do campo', async () => {
+  it('a partir de 1280 resumo e ação ficam presos na lateral; abaixo, teto em cima e resumo antes da barra; rótulo sem faixa fica no meio do campo', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-    expect(telas.replace(/\s+/g, ' ')).toContain('@media (--bp-ate-largo) { .admin-regras .modelo__principal, .admin-regras .form-regras { display: contents; } .admin-regras .modelo__lateral { order: 1; } .admin-regras .acoes-form { order: 2; }');
+    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8').replace(/\s+/g, ' ');
+    expect(telas).toContain('@media (--bp-ate-largo) { .admin-regras .modelo__lateral { display: contents; } .teto-dia { order: -1; } }');
+    expect(telas).toContain('@media (--bp-largo) { .admin-regras .modelo__lateral { position: sticky;');
     const comp = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
     expect(comp).toContain('.campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1 / span 2; align-self: center; }');
     const { container } = abrir('/admin/regras');
-    expect(container.querySelector('.admin-regras form.form-regras .acoes-form')).toBeTruthy();
+    const ordem = [...container.querySelector('.admin-regras .modelo__lateral').children].map((e) => e.className.match(/teto-dia|resumo-mudancas|barra-aplicar/)[0]);
+    // a ação vem antes do teto e gruda no pé da janela: em 1440 × 800, no topo da página, o botão aparece inteiro
+    expect(ordem).toEqual(['resumo-mudancas', 'barra-aplicar', 'teto-dia']);
+    expect(telas).toMatch(/\.barra-aplicar \{ position: sticky;/);
+    expect(telas.match(/@media \(--bp-largo\) \{ \.admin-regras .*?\.barra-aplicar \{([^}]*)\}/)[1]).not.toContain('position');
+    // a ação fica fora do formulário, mas é dele: Enter num campo e o clique abrem a mesma confirmação
+    expect(screen.getByRole('button', { name: /revisar e aplicar/i }).form.id).toBe('form-regras');
+  });
+
+  it('conta do teto em linhas: muda ao editar, e teto 0 é sem limite, não zero', () => {
+    abrir('/admin/regras');
+    const linhas = () => [...screen.getByRole('region', { name: 'Teto de pontos num dia' }).querySelectorAll('dl > div')].map((d) => d.textContent);
+    expect(linhas()).toEqual(['Curtindo e comentando30 pts', 'Recebendo nos posts60 pts', 'Teto num dia90 pts']);
+    fireEvent.change(screen.getByLabelText('Pontos curtindo e comentando'), { target: { value: '40' } });
+    expect(linhas()[2]).toBe('Teto num dia100 pts');
+    fireEvent.change(screen.getByLabelText('Pontos recebidos nos posts'), { target: { value: '0' } });
+    expect(linhas().slice(1)).toEqual(['Recebendo nos postssem limite', 'Teto num diasem limite']);
   });
 });
 

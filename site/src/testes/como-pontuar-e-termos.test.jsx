@@ -1,0 +1,58 @@
+// Como pontuar: cada ação com a sua regra e o teto do dia do lado certo. Termos e Privacidade: o índice sai das seções da própria
+// página e leva a elas. Entrar, senha e e-mail têm o pódio alinhado ao formulário; o Cadastro fica fora desse arranjo.
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, screen, cleanup, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ProvedorEstado } from '../estado.jsx';
+import { REGRAS, tabelaRegras } from '../dados.js';
+import App from '../App.jsx';
+
+afterEach(cleanup);
+const ESPERA = { timeout: 3000 };
+const abrir = (rota) => render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>).container;
+
+describe('Como pontuar', () => {
+  it('mostra toda ação das regras uma vez, com os pontos e a regra, no grupo do teto que vale para ela', async () => {
+    abrir('/como-pontuar');
+    const engaja = await screen.findByRole('region', { name: 'Quando você engaja' }, ESPERA);
+    const rende = screen.getByRole('region', { name: 'Quando seu post rende' });
+    const linhas = [...engaja.querySelectorAll('li'), ...rende.querySelectorAll('li')];
+    expect(linhas).toHaveLength(tabelaRegras().length);
+    for (const r of tabelaRegras()) {
+      const linha = within(['curtir', 'comentar'].includes(r.acao) ? engaja : rende).getByText(r.nome).closest('li');
+      expect(linha.textContent).toContain(`+${r.pts}`);
+      expect(linha.textContent).toContain(r.limite);
+    }
+    expect(engaja.textContent).toContain(`até ${REGRAS.limites.pontosDiariosEngajador} pts por dia`);
+    expect(rende.textContent).toContain(`até ${REGRAS.limites.pontosDiariosCriador} pts por dia`);
+  });
+
+  it('separa o que zera do que fica', async () => {
+    abrir('/como-pontuar');
+    const nomes = (regiao) => within(regiao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(nomes(await screen.findByRole('region', { name: 'O que zera' }, ESPERA))).toEqual(['Limites do dia', 'Placar da semana']);
+    expect(nomes(screen.getByRole('region', { name: 'O que fica' }))).toEqual(['Saldo da carteira', 'Top geral']);
+  });
+});
+
+describe('Termos e Privacidade: índice', () => {
+  it.each(['/termos', '/privacidade'])('%s: um link por seção, na mesma ordem, e cada um acha a sua seção', async (rota) => {
+    const c = abrir(rota);
+    const links = [...(await screen.findByRole('navigation', { name: 'Seções desta página' }, ESPERA)).querySelectorAll('a')];
+    expect(links.map((a) => a.textContent)).toEqual([...c.querySelectorAll('article h2')].map((h) => h.textContent));
+    expect(new Set(links.map((a) => a.hash)).size).toBe(links.length);
+    for (const a of links) {
+      expect(a.hash).toMatch(/^#[a-z0-9-]+$/);
+      expect(document.getElementById(a.hash.slice(1)).querySelector('h2').textContent).toBe(a.textContent);
+    }
+  });
+});
+
+describe('Telas de entrada', () => {
+  it.each([['/entrar', true], ['/esqueci-senha', true], ['/redefinir-senha', true], ['/confirmar-email', true], ['/cadastro', false]])('%s: pódio alinhado ao formulário: %s', async (rota, podio) => {
+    const c = abrir(rota);
+    await screen.findByRole('heading', { level: 1 }, ESPERA);
+    expect(Boolean(c.querySelector('.entrada--podio .placar-mini'))).toBe(podio);
+    expect(Boolean(c.querySelector('.entrada--podio'))).toBe(podio);
+  });
+});

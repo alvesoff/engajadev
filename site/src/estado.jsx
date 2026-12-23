@@ -105,16 +105,18 @@ export function ProvedorEstado({ children }) {
     }
   }, []);
   // Modo api: depois de cada ação, os números da conta voltam do servidor (ele é quem sabe quanto pontuou de verdade).
+  // Devolve true quando os números chegaram (os resgates e o extrato vêm junto) e false se a conexão falhou.
   const sincronizar = useCallback(() => {
-    if (!API) return;
-    servidor.conta().then(
+    if (!API) return Promise.resolve(true);
+    return servidor.conta().then(
       (c) => {
         setSaldo(c.saldo);
         setSemana(c.semana);
         setHoje(c.hoje);
         setLimites((l) => ({ ...l, ...c.limites }));
+        return true;
       },
-      () => {},
+      () => false,
     );
   }, []);
   // posts com o coração marcado (modo exemplo: as curtidas do extrato; modo api: o que o servidor diz)
@@ -337,8 +339,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar],
+    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
+    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

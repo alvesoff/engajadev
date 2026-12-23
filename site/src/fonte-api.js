@@ -460,8 +460,16 @@ Object.assign(servidor, {
   async removerPost(id) {
     await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
   },
-  async resgatar(premioId) {
-    const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: {} });
+  // Os posts que a pessoa pode pôr em destaque: os dela que estão no ar (o perfil traz os 50 mais novos). destaqueAte = já
+  // está em destaque até lá, e o backend recusa de novo (resgatar(), em backend/src/premios.js).
+  async meusPosts() {
+    const [perfil, carteira] = await Promise.all([api(`/usuarios/${encodeURIComponent(EU.usuario)}`), api('/carteira')]);
+    const prazos = new Map(carteira.resgates.filter((r) => r.post && r.status !== 'cancelado' && r.destaqueAte > Date.now()).map((r) => [r.post.id, r.destaqueAte]));
+    return { posts: perfil.posts.map((p) => ({ id: String(p.id), titulo: p.titulo, destaqueAte: prazos.get(p.id) || null })), total: perfil.numeros.posts };
+  },
+  // postId só no prêmio de destaque; os outros vão sem corpo
+  async resgatar(premioId, postId) {
+    const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: postId ? { postId: Number(postId) } : {} });
     await carregarCarteira().catch(() => {});
     return r;
   },

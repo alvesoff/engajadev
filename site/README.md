@@ -68,15 +68,15 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
-| `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
-| `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
+| `/como-pontuar` | Como pontuar: quanto vale cada ação e o teto do dia de cada lado, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
+| `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados; e-mail e senha abrem em "Trocar", e no computador há um índice à esquerda | — |
 | `/admin/resgates` | Atender resgates: total por atender, entregue ou cancelado com confirmação, lista em páginas (`/admin` leva para cá) | Admin do item 252 |
 | `/admin/denuncias` | Denúncias: um card por post ou comentário denunciado, com os motivos; manter ou remover. Na aba Posts removidos, devolver ao feed um que saiu por engano | Admin do item 252 |
 | `/admin/premios` | Criar e editar prêmio, numa gaveta; ao editar vai só o que mudou | Admin do item 252 |
 | `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |
 | `/confirmar-email#token=…` | Confirmação do e-mail novo: abre pelo link enviado ao e-mail novo e confirma na hora | — |
-| `/termos` e `/privacidade` | Termos de uso e Política de privacidade (telas públicas; texto provisório, a versão final ainda será revisada) | — |
+| `/termos` e `/privacidade` | Termos de uso e Política de privacidade (telas públicas, com índice das seções no computador; texto provisório, a versão final ainda será revisada) | — |
 
 As telas de `/admin` só aparecem e só funcionam para quem está em `ADMIN_EMAILS` (modo api): para essas pessoas o topo ganha o botão **Admin** e os posts ganham **Remover post**. No modo exemplo elas abrem pelo endereço, e `?admin` em qualquer tela mostra o que quem administra vê (ex.: `/feed?admin`). **Denunciar** aparece nos posts dos outros, para todo mundo.
 

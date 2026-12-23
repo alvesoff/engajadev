@@ -108,23 +108,23 @@
 .placar-mini, .placar-mini .rotulo { color: var(--branco); }
 .placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
-.placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
+.placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
 .placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
 .placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
 .placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
 .placar-mini__avatar { display: flex; padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
 .placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
-.placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-pts); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
+.placar-mini__pts { font-family: var(--fonte-titulo); --t-cabe: min(var(--t-pts), var(--t-podio-cabe) / var(--letras, 1)); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: var(--t-pts); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .placar-mini__lugar--1 .placar-mini__pts { color: var(--ciano-400); }
-.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), transparent); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
+.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), var(--vidro)); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
 .placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
 .placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
 /* o selo Exemplo fica logo acima do título, fora da linha dele: não empurra o pódio */
 .placar-mini .selo { position: absolute; bottom: calc(100% + var(--e-1)); left: 50%; transform: translateX(-50%); }
 /* lugar vago: anel tracejado. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
-.placar-mini__lugar--livre .placar-mini__avatar { border-style: dashed; }
+.placar-mini__lugar--livre .placar-mini__avatar { border-color: var(--vidro-borda); }
 .placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; }
 .placar-mini__lugar--livre .nome-pessoa { color: var(--chao-texto); }
 .placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso)); }
@@ -151,6 +151,20 @@
   .entrada:has(.form-entrada :is(fieldset, textarea)) .entrada__painel > :not(.entrada__pulso) { position: sticky; top: var(--e-10); }
   .entrada:has(.trilha__passo--feita) .entrada__pulso { clip-path: inset(0 0 0 50%); } /* cadastro, passos 2 e 3: com o formulário alto, a linha sai só de trás dele para a direita; o trecho da esquerda ficava solto */
 }
+/* Entrar, senha e e-mail: o pódio vai do alto ao pé do formulário, e o pulso corre numa faixa só dele, embaixo dos dois */
+@media (--bp-entrada) {
+  .entrada--podio .entrada__grade { position: relative; align-content: center; padding-bottom: calc(var(--pulso-faixa) + var(--e-4)); }
+  .entrada--podio .entrada__painel > .entrada__pulso { position: absolute; grid-area: auto; inset: auto 0 0; width: 100%; height: var(--pulso-faixa); margin: 0; }
+  .entrada--podio .frase-entrada { font-size: var(--t-entrada-podio); }
+  .entrada--podio .entrada__centro { align-self: stretch; }
+  .entrada--podio .form-entrada { justify-content: center; }
+  .entrada--podio .placar-mini { align-self: stretch; display: flex; flex-direction: column; max-width: none; min-height: var(--placar-altura); }
+  .entrada--podio .placar-mini__lista { flex: 1; width: 100%; align-items: stretch; gap: var(--e-2); }
+  .entrada--podio .placar-mini__lugar { height: auto; }
+  .entrada--podio .placar-mini__lugar--2 { padding-top: var(--e-10); }
+  .entrada--podio .placar-mini__lugar--3 { padding-top: var(--e-16); }
+}
+.resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
 @media (--bp-largo) { .entrada__grade { gap: var(--e-10); } .form-entrada__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; } } /* em pares só onde o exemplo de cada campo cabe inteiro */
 @media (--bp-mini) { .form-entrada { padding-inline: var(--e-5); } }
 
@@ -576,40 +590,57 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Admin: uma tabela compacta por grupo, uma regra por linha, com divisória */
 .tabela-regras { display: flex; flex-direction: column; }
 .tabela-regras > * + * { border-top: var(--linha) solid var(--borda); padding-top: var(--e-3); margin-top: var(--e-3); }
-/* desktop largo: duas colunas de linhas (abaixo de 1280 o rótulo ficaria espremido) */
-/* Admin em uma coluna (abaixo de 1280): o resumo das mudanças vem logo antes de Desfazer e Revisar e aplicar.
-   Coluna principal e formulário viram "contents" para o resumo (lateral) entrar entre os grupos e a barra de ações. */
+/* Admin de regras: teto, mudanças e ação ficam na lateral, presas à vista (a lista de mudanças encolhe e rola; a ação não). A ação vem antes do teto, para aparecer inteira já no topo da página em 800 de altura.
+   Abaixo de 1280 a lateral vira "contents": o teto sobe para antes dos grupos, e as mudanças e a barra ficam no fim da página. */
+.teto-dia { flex: none; background: var(--pontilhado), var(--chao); }
+.teto-dia .resumo-resgate { padding: 0; background: none; }
+.teto-dia .resumo-resgate div { border-color: var(--vidro-borda); }
+.teto-dia dd { font-family: var(--fonte-titulo); color: var(--branco); }
+.teto-dia .teto-dia__acesa { color: var(--ciano-400); }
+.teto-dia .resumo-resgate div:last-child .pts { font-size: var(--t-titulo); line-height: 1; }
 @media (--bp-ate-largo) {
-  .admin-regras .modelo__principal, .admin-regras .form-regras { display: contents; }
-  .admin-regras .modelo__lateral { order: 1; }
-  .admin-regras .acoes-form { order: 2; }
+  .admin-regras .modelo__lateral { display: contents; }
+  .teto-dia { order: -1; }
 }
+/* desktop largo: duas colunas quando cada uma cabe o rótulo ao lado do campo (perto de 1280 fica uma só) */
 @media (--bp-largo) {
-  .tabela-regras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
+  .tabela-regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(var(--largura-lateral), 50% - var(--e-8) / 2), 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
   .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
 }
 /* Admin: barra de ações fixa no pé da tela (acima do menu de baixo no celular; quando o teclado abre, o menu some e ela desce) */
 .barra-aplicar { position: sticky; z-index: var(--z-topo); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-3)); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); }
 @media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
-@media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
+@media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } }
+@media (--bp-desktop) and (--bp-ate-largo) { html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
 @media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
+@media (--bp-largo) {
+  .admin-regras .modelo__lateral { position: sticky; top: calc(var(--topo) + var(--e-6)); max-height: calc(100dvh - var(--topo) - var(--e-6) * 2); }
+  /* resumo e ação formam um cartão só: em cima o que mudou, embaixo os botões. A contagem já está na lista: aqui, só para leitor de tela */
+  .resumo-mudancas { overflow: auto; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .barra-aplicar { flex: none; margin-top: calc(var(--e-6) * -1); padding: var(--e-4) var(--card-respiro); border-color: transparent; border-top-color: var(--borda); border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: var(--sombra-card); }
+  .barra-aplicar__estado { position: absolute; clip-path: inset(50%); }
+}
+.barra-aplicar--parada { position: static; } /* sem mudança, não há o que aplicar: a barra espera no fim da página e não cobre campo */
+@media (--bp-janela-baixa) { .admin-regras .modelo__lateral { position: static; max-height: none; } }
 @media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
 .barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
 .barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
-@media (--bp-celular) {
-  .barra-aplicar { padding-inline-start: var(--e-4); }
+@media (--bp-celular) { .barra-aplicar { padding-inline-start: var(--e-4); } }
+@media (--bp-celular), (--bp-largo) {
   .barra-aplicar__estado { flex-basis: 100%; }
   .barra-aplicar__botoes { flex: 1; justify-content: space-between; }
 }
+@media (--bp-largo) { .barra-aplicar__botoes { gap: var(--e-1); } } /* os dois botões cabem numa linha da lateral */
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
 .lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
 /* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
 .lista-admin li:not(:first-child) { padding-top: var(--e-4); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
-.cabecalho-pagina__acoes > .equacao__termo { width: auto; }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
 .lista-admin__mais { align-self: center; }
+.escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
+.escolher-post .opcao { padding-block: var(--e-2); }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
@@ -661,24 +692,49 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .capa-post .link-original .btn--secundario { background: var(--ciano-300); border-color: transparent; color: var(--azul-950); }
 
-/* Conta ao vivo do Admin (v3): números em letra de placar no chão marinho; o termo que você mudou acende em ciano */
-.equacao, .equacao__resultado { display: flex; align-items: flex-start; gap: var(--e-2) var(--e-4); }
-.equacao { flex-wrap: wrap; } /* o "=" e o total andam juntos: se não couber numa linha, descem os dois */
+/* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
-.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--branco); transition: color var(--medio) var(--curva); }
-.equacao__termo--mudou b, .equacao__termo--total b { color: var(--ciano-400); }
-.equacao__op { line-height: var(--t-numero-g); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); color: var(--ciano-300); }
-@media (--bp-celular) {
-  .equacao, .equacao__resultado { column-gap: var(--e-2); }
-  .equacao__termo { width: min-content; overflow-wrap: break-word; } /* a legenda quebra embaixo do número e a conta cabe numa linha */
+.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--ciano-400); }
+
+/* Minha conta: no computador, índice preso à esquerda e as seções à direita; o Perfil repete as duas colunas por dentro */
+.conta { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.conta .alerta > div { flex: 1; } /* a ação do aviso fica na ponta dele */
+.conta__excluir { margin-top: var(--e-8); }
+@media (--bp-desktop) {
+  .conta { grid-template-columns: var(--largura-card-premio) minmax(0, 1fr); column-gap: var(--e-8); }
 }
 
-/* --- Como pontuar (v3): adesivos grandes e a trilha pontilhada do que zera e do que fica --- */
-.adesivos--g .adesivo { width: var(--anel-g); height: var(--anel-g); padding: var(--e-6); } /* a folga faz o nome da ação quebrar antes da linha do anel */
-.adesivos--g .adesivo b { font-size: var(--t-numero-g); }
-.adesivos--g .adesivo span { font-size: var(--t-legenda); }
-.trilha-pontos { display: flex; flex-direction: column; }
-.trilha-pontos__passo { position: relative; display: flex; flex-direction: column; gap: var(--e-1); padding: 0 0 var(--e-6) var(--e-10); }
-.trilha-pontos__passo::before { content: ''; position: absolute; left: 0; top: var(--e-1); width: var(--e-5); height: var(--e-5); border-radius: var(--r-total); border: var(--linha-forte) solid var(--azul-700); background: var(--superficie); }
-.trilha-pontos__passo--fica::before { border-color: var(--sucesso); background: var(--sucesso); }
-.trilha-pontos__passo:not(:last-child)::after { content: ''; position: absolute; left: calc(var(--e-5) / 2 - var(--linha)); top: var(--e-8); bottom: var(--e-1); border-left: var(--linha-forte) dotted var(--borda-campo); }
+/* --- Como pontuar (v3): adesivo e regra na mesma linha, teto do dia embaixo; o que zera (noite) e o que fica (verde) lado a lado --- */
+.par { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-card-premio)), 1fr)); gap: var(--e-8); } /* dois lado a lado onde cabem; senão, um embaixo do outro */
+.como-pontuar .adesivo { flex: none; }
+.destino h2, .documento h2 { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--a-titulo); }
+.destino h3 { color: inherit; }
+.destino--zera { background: var(--pontilhado), var(--chao); color: var(--branco); }
+.destino--zera p { color: var(--chao-texto); }
+.destino--fica { background: var(--sucesso-fundo); color: var(--sucesso-texto); }
+@media (--bp-largo) {
+  /* zera e fica ocupam a largura toda, embaixo da tabela e do seu dia, que têm a mesma altura */
+  .como-pontuar .modelo__principal { display: contents; }
+  .como-pontuar .modelo__lateral { grid-area: 1 / 2; align-self: stretch; }
+  .como-pontuar .modelo__lateral > .card { flex: 1; justify-content: center; }
+  .modelo__principal > .par { grid-column: 1 / -1; }
+  .como-pontuar .adesivo { width: var(--av-xg); height: var(--av-xg); }
+  .como-pontuar .adesivo b { font-size: var(--t-numero-g); }
+}
+
+/* --- Termos e Privacidade: índice preso à esquerda no computador; no papel, o título da seção ao lado do texto --- */
+.documento { gap: var(--e-10); }
+.documento p { max-width: var(--largura-termos); }
+.documento h2 { font-size: var(--t-secao); }
+.indice-pagina a { display: flex; align-items: center; min-height: var(--toque); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
+.indice-pagina a:hover { color: var(--azul-700); }
+@media (--bp-desktop) {
+  .modelo--documento { max-width: var(--largura-documento); }
+  .documento-grade { display: grid; grid-template-columns: var(--largura-card-premio) minmax(0, 1fr); gap: var(--e-8); align-items: start; }
+  .indice-pagina { position: sticky; top: calc(var(--topo) + var(--e-4)); max-height: calc(100dvh - var(--topo) - var(--e-8)); overflow-y: auto; }
+}
+@media (--bp-largo) {
+  .documento { padding: var(--e-12); }
+  .documento__secao { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-termos); gap: var(--e-8); }
+  .documento__pe > p { grid-column: 2; } /* a data fica na coluna do texto */
+}

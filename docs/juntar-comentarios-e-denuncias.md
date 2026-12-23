@@ -1,6 +1,6 @@
-# Como juntar esta branch com a do sino e a de Minha conta
+# Como juntar esta branch com a do sino
 
-Branch: `feat/apagar-e-denunciar-comentario-e-devolver-post-removido`. Apague este arquivo depois de juntar.
+Branch: `feat/apagar-e-denunciar-comentario-e-devolver-post-removido`. Já traz os lotes 4 e 5 (Minha conta, regras do Admin, Entrar, Como pontuar e Termos). Apague este arquivo depois de juntar.
 
 ## Com `feat/sino-avisa-curtida-comentario-e-brinde`
 
@@ -20,10 +20,3 @@ Com ela:
 
 - **O aviso "post removido" some quando o post volta.** Se for removido de novo, aparece só o aviso novo.
 - **Só avisa quando `removido_motivo = 'moderacao'`.** Post que a própria pessoa apagou ou de conta excluída não gera aviso.
-
-## Com `feat/minha-conta-com-indice-e-admin-com-resumo-sempre-a-vista`
-
-Conflitos em `site/src/estado.jsx` e `site/src/paginas/AdminDenuncias.jsx`:
-
-- `estado.jsx`: nas duas listas ficam `comentarioSaiu` (desta) e `sincronizar` (da outra).
-- `AdminDenuncias.jsx`: ficam `naFila`, as abas e o **filtro por item desta branch** em `saiuDaFila` (`x !== escolha.item`), mais o `feitas`/`setFeitas` da outra. Com o filtro dela, pelo id do post, o comentário removido continuaria na fila.

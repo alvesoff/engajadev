@@ -27,6 +27,7 @@ describe('Minha conta', () => {
     const p = pessoaNova('senha');
     await criarContaNoFeed(page, amb.site, p);
     await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Trocar senha' }).click(); // abre os campos
     await page.getByLabel('Senha atual').fill('senha-completamente-errada');
     await page.getByLabel('Senha nova', { exact: true }).fill('outra-senha-456');
     await page.getByLabel('Repita a senha nova').fill('outra-senha-456');
@@ -86,6 +87,7 @@ describe('Minha conta', () => {
 describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
   async function pedirTroca(page, p, emailNovo) {
     await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Trocar e-mail' }).click(); // abre os campos
     await page.getByLabel('E-mail novo').fill(emailNovo);
     await page.getByLabel('Sua senha').fill(p.senha);
     await page.getByRole('button', { name: 'Enviar link ao e-mail novo' }).click();
@@ -112,7 +114,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
     // o link é de uso único
     await outro.goto('about:blank');
     await outro.goto(await linkDoEmail(amb, novo, '/confirmar-email'));
-    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+    await visivel(outro.getByRole('heading', { name: 'Link vencido' }));
 
     // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
     await page.goto(`${amb.site}/carteira`);
@@ -138,7 +140,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
 
     const outro = await abrir(t);
     await outro.goto(link);
-    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+    await visivel(outro.getByRole('heading', { name: 'Link vencido' }));
 
     // segue entrando com o e-mail de antes
     await page.context().clearCookies();

@@ -1,21 +1,70 @@
-// Como pontuar (v3): quanto vale cada ação em adesivos, o seu dia num anel e a trilha do que zera e do que fica.
+// Como pontuar (v3): quanto vale cada ação em adesivos, com a regra ao lado e o teto do dia de cada lado do jogo (engajar e
+// receber); o seu dia num anel; e, em dois cartões, o que zera e o que fica.
 import Icone from '../componentes/Icone.jsx';
-import { Adesivos, Anel, Botao } from '../componentes/ui.jsx';
+import { Anel, Botao, Progresso } from '../componentes/ui.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
-import { fraseTetos, resetSemanal, formatar, comPts } from '../dados.js';
+import { resetSemanal, formatar, comPts, tabelaRegras } from '../dados.js';
 import { useNumerosConta } from '../estado.jsx';
+
+const CORES = ['--branco', '--av-1', '--av-2', '--av-6']; // as mesmas dos adesivos do Cadastro, na mesma ordem
+const ENGAJANDO = ['curtir', 'comentar']; // o resto rende para quem postou
+
+function Ganhos({ id, titulo, acoes, hoje, max }) {
+  return (
+    <section className="pilha pilha--g" aria-labelledby={id}>
+      <h3 className="rotulo" id={id}>
+        {titulo}
+      </h3>
+      <ul className="pilha pilha--g cresce">
+        {acoes.map((r, linha) => (
+          <li key={r.nome} className="linha-limite">
+            <span className="adesivo" style={{ '--cor': `var(${CORES[r.i % CORES.length]})`, rotate: linha % 2 ? '11deg' : undefined }}>
+              <b>+{formatar(r.pts)}</b>
+              <span>{r.pts === 1 ? 'pt' : 'pts'}</span>
+            </span>
+            <span className="pilha pilha--junta">
+              <span className="subtitulo">{r.nome}</span>
+              <span className="legenda">{r.limite}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="pilha pilha--p">
+        <p className="linha entre num">
+          <span className="legenda">Hoje: {comPts(hoje)}</span>
+          <strong>{max ? `até ${comPts(max)} por dia` : 'sem teto no dia'}</strong>
+        </p>
+        {max > 0 && <Progresso valor={Math.min(hoje, max)} max={max} rotulo={`${titulo}: ${formatar(hoje)} de ${comPts(max)} hoje`} />}
+      </div>
+    </section>
+  );
+}
+
+function Destino({ id, titulo, icone, classe, itens }) {
+  return (
+    <section className={`card pilha destino ${classe}`} aria-labelledby={id}>
+      <h2 className="linha" id={id}>
+        <Icone nome={icone} classe="ic--g" />
+        <span>{titulo}</span>
+      </h2>
+      <ul className="par">
+        {itens.map(([nome, texto]) => (
+          <li key={nome}>
+            <h3 className="subtitulo">{nome}</h3>
+            <p>{texto}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default function ComoPontuar() {
   const { limites } = useNumerosConta();
   const ptsHoje = limites.engajador + limites.criador;
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const { dia, hora, fuso } = resetSemanal();
-  const trilha = [
-    { nome: 'Limites do dia', fica: false, texto: `Zeram à meia-noite (${fuso}). ${fraseTetos()}` },
-    { nome: 'Placar da semana', fica: false, texto: `Zera ${dia} às ${hora} (${fuso}). Começa do zero para todo mundo.` },
-    { nome: 'Saldo da carteira', fica: true, texto: 'Não zera. Resgatar um prêmio tira do saldo e não mexe no placar.' },
-    { nome: 'Top geral', fica: true, texto: 'O ranking de sempre: soma tudo desde que você entrou.' },
-  ];
+  const acoes = tabelaRegras().map((r, i) => ({ ...r, i }));
   return (
     <PaginaLista
       classe="como-pontuar"
@@ -33,12 +82,14 @@ export default function ComoPontuar() {
             {' '}
             <span className="anel__legenda">{ptsMax ? `de ${formatar(ptsMax)} possíveis` : 'hoje'}</span>
           </Anel>
-          <Botao tipo="primario" para="/feed">
-            Ganhar pontos no feed
-          </Botao>
-          <Botao tipo="texto" para="/carteira">
-            Ver o extrato
-          </Botao>
+          <div className="pilha pilha--p centro">
+            <Botao tipo="primario" para="/feed">
+              Ganhar pontos no feed
+            </Botao>
+            <Botao tipo="texto" para="/carteira">
+              Ver o extrato
+            </Botao>
+          </div>
         </section>
       }
     >
@@ -46,28 +97,33 @@ export default function ComoPontuar() {
         <h2 className="subtitulo" id="quanto-vale">
           Quanto vale cada ação
         </h2>
-        <Adesivos classe="adesivos--g" />
-        <p className="legenda">{fraseTetos()}</p>
+        <div className="par">
+          <Ganhos id="ganhos-engajando" titulo="Quando você engaja" acoes={acoes.filter((r) => ENGAJANDO.includes(r.acao))} hoje={limites.engajador} max={limites.engajadorMax} />
+          <Ganhos id="ganhos-recebendo" titulo="Quando seu post rende" acoes={acoes.filter((r) => !ENGAJANDO.includes(r.acao))} hoje={limites.criador} max={limites.criadorMax} />
+        </div>
       </section>
-      <section className="card pilha pilha--g" aria-labelledby="zera-fica">
-        <h2 className="subtitulo" id="zera-fica">
-          O que zera e o que fica
-        </h2>
-        <ol className="trilha-pontos">
-          {trilha.map((t) => (
-            <li key={t.nome} className={`trilha-pontos__passo ${t.fica ? 'trilha-pontos__passo--fica' : ''}`.trim()}>
-              <span className="linha linha--p">
-                <span className="pessoa__nome">{t.nome}</span>
-                <span className={`selo ${t.fica ? 'selo--pts' : 'selo--info'}`}>
-                  <Icone nome={t.fica ? 'check' : 'lua'} classe="ic--p" />
-                  {t.fica ? 'fica' : 'zera'}
-                </span>
-              </span>
-              <span className="legenda">{t.texto}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="par">
+        <Destino
+          id="o-que-zera"
+          titulo="O que zera"
+          icone="lua"
+          classe="destino--zera"
+          itens={[
+            ['Limites do dia', <>Voltam a zero à <span className="inteiro">meia-noite</span> ({fuso}).</>],
+            ['Placar da semana', `Zera ${dia} às ${hora} (${fuso}). Começa do zero para todo mundo.`],
+          ]}
+        />
+        <Destino
+          id="o-que-fica"
+          titulo="O que fica"
+          icone="check"
+          classe="destino--fica"
+          itens={[
+            ['Saldo da carteira', 'Não zera. Resgatar um prêmio tira do saldo e não mexe no placar.'],
+            ['Top geral', 'O ranking de sempre: soma tudo desde que você entrou.'],
+          ]}
+        />
+      </div>
     </PaginaLista>
   );
 }
