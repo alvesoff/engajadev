@@ -388,6 +388,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio__imagem--ciano { color: var(--ciano-700); }
 .card-premio__selo { flex-basis: auto; margin-inline-end: 100%; } /* escassez logo abaixo do preço, numa linha própria (não aperta o preço e a ação) */
 .card-premio__selo--vaga { visibility: hidden; }
+.grade-premios:not(:has(.selo--aviso)) .card-premio__selo--vaga { display: none; }
 .ic--premio { width: var(--ic-g); height: var(--ic-g); }
 /* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
 .card-premio__pe { position: relative; padding-top: var(--e-4); border-top: var(--linha-forte) dashed var(--trilho); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
@@ -423,8 +424,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Recibo (v3): o extrato é um papel com a borda serrilhada em cima e embaixo, que se imprime de cima para baixo */
 .recibo { position: relative; border-radius: 0; margin-block: var(--serra); animation: imprimir var(--sobe-duracao) var(--curva) both; }
 .recibo::before, .recibo::after { content: ''; position: absolute; left: 0; right: 0; height: var(--serra); background: radial-gradient(circle at 50% 0, transparent calc(var(--serra) * .7), var(--superficie) calc(var(--serra) * .7 + var(--linha))) 0 0 / calc(var(--serra) * 2) var(--serra) repeat-x; }
-.recibo::before { top: calc(var(--serra) * -1); transform: scaleY(-1); }
-.recibo::after { bottom: calc(var(--serra) * -1); }
+.recibo::before { top: calc(var(--serra) * -1); }
+.recibo::after { bottom: calc(var(--serra) * -1); transform: scaleY(-1); } /* os dentes ficam para fora: o papel termina no recorte */
 @keyframes imprimir { from { clip-path: inset(-20% -20% 100%); } to { clip-path: inset(-20%); } } /* -20%: a serrilha de cima e a sombra não são cortadas */
 
 /* --- Página Padrão (Design System) --- */

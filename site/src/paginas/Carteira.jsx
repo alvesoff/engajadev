@@ -1,8 +1,9 @@
 // Carteira de pontos: o saldo num bilhete de três partes (saldo, hoje, próximo prêmio), o extrato em recibo e os limites ao lado.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Anel, Botao, Chips, Carregando, Erro, Vazio, Progresso, ComoGanhar, LinhasAcao } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, fraseTetos, tabelaRegras, umOuVarios } from '../dados.js';
+import { Anel, Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
+import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, formatarCurto, tabelaRegras, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -47,12 +48,25 @@ export default function Carteira() {
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
   const curto = EXTRATO.reduce((n, d) => n + d.itens.length, 0) <= EXTRATO_CURTO;
   const proximo = PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
+  // o link "Como ganhar pontos" do Placar no celular traz até /carteira#como-ganhar
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#como-ganhar') document.getElementById('como-ganhar')?.scrollIntoView?.({ block: 'start' });
+  }, [hash, fase]);
+  // sem a frase dos tetos do dia: "Limites de hoje", ao lado, já diz
   const comoGanhar = (
-    <ComoGanhar>
+    <section id="como-ganhar" className="card pilha" aria-labelledby="titulo-como-ganhar">
+      <h2 className="rotulo" id="titulo-como-ganhar">
+        Como ganhar pontos
+      </h2>
+      <LinhasAcao itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
       <p className="legenda linha linha--p">
         <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
       </p>
-    </ComoGanhar>
+      <Link to="/feed" className="btn btn--texto">
+        Ganhar pontos no feed <Icone nome="direita" />
+      </Link>
+    </section>
   );
 
   return (
@@ -105,7 +119,7 @@ export default function Carteira() {
           </div>
           <div className="estado__lado">
             <Anel valor={ptsHoje} max={ptsMax || ptsHoje} rotulo={ptsMax ? `Hoje: +${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `Hoje: +${comPts(ptsHoje)}`}>
-              <span className="anel__numero">{hoje > 0 ? `+${formatar(hoje)}` : '0'}</span> <span className="anel__legenda">hoje</span>
+              <span className="anel__numero">{hoje > 0 ? `+${formatarCurto(hoje)}` : '0'}</span> <span className="anel__legenda">hoje</span>
             </Anel>
             <p className="apoio">{ptsMax ? (ptsHoje < ptsMax ? `Ainda dá para ganhar ${comPts(ptsMax - ptsHoje)} até a meia-noite.` : 'Você chegou ao limite de hoje. Ele zera à meia-noite.') : 'Sem teto de pontos por dia.'}</p>
           </div>
@@ -128,7 +142,6 @@ export default function Carteira() {
               Hoje · {diaCurto(0)} <span className="extrato__pts">0 pts</span>
             </p>
             <LinhasAcao rotulo="Ainda não aconteceu" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
-            <p className="legenda">{fraseTetos()}</p>
           </Vazio>
         ) : (
         <section className="card pilha pilha--g recibo" aria-labelledby="extrato">

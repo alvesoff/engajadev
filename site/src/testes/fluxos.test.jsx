@@ -689,14 +689,15 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(container.textContent).not.toMatch(/post do dia|\+20 no 1º/i);
   });
 
-  it('a Carteira mostra a tabela inteira, com os tetos do dia e sem bônus', async () => {
+  it('a Carteira mostra a tabela inteira, sem bônus; os tetos do dia ficam só em Limites de hoje', async () => {
     abrir('/carteira');
     const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
     const bloco = titulo.closest('section');
-    for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário', /até 30 pts por dia curtindo e comentando/i]) {
+    for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário']) {
       expect(within(bloco).getByText(t)).toBeTruthy();
     }
-    expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
+    expect(bloco.textContent).not.toMatch(/bônus|postar um link|por dia/i);
+    expect(screen.getByRole('progressbar', { name: 'Pontos curtindo e comentando' }).getAttribute('aria-valuemax')).toBe('30');
   });
 
   it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (no card do limite)', async () => {
