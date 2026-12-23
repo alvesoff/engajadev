@@ -4,7 +4,7 @@ Branch: `feat/apagar-e-denunciar-comentario-e-devolver-post-removido`. Já traz 
 
 ## Com `feat/sino-avisa-curtida-comentario-e-brinde`
 
-Conflitos em `backend/src/migracoes.js`, `backend/src/registro.js`, `backend/src/rotas/conta.js`, `backend/src/rotas/posts.js`, `docs/excluir-conta.md`, `site/README.md` e `site/src/estado.jsx`. Em todos, ficam os dois lados:
+Conflitos em `backend/src/migracoes.js`, `backend/src/registro.js`, `backend/src/rotas/conta.js`, `backend/src/rotas/posts.js`, `docs/excluir-conta.md` e `site/src/estado.jsx`. Em todos, ficam os dois lados:
 
 - `migracoes.js`: a 13 vem antes da 14, 15 e 16. Confira o fechamento (`` `, }, { ``) entre a 13 e a 14.
 - `registro.js`: junte os trechos das duas listas em `SEGMENTOS_FIXOS`.
