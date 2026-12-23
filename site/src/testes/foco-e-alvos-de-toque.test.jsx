@@ -202,7 +202,7 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     expect(regra(componentes, '.btn')).toMatch(/white-space: normal; text-align: center;/);
     expect(regra(componentes, '.saldo-chip')).toMatch(/flex-wrap: wrap; white-space: normal;/);
     expect(componentes).toMatch(/\.saldo-chip > span \{ flex: 0 1 auto; \}/);
-    const telas = css('telas.css');
+    const telas = css('admin-regras.css');
     expect(regra(telas, '.barra-aplicar__botoes')).toMatch(/flex-wrap: wrap; justify-content: flex-end;/);
     expect(css('tokens.css')).toMatch(/@custom-media --bp-janela-baixa \(max-height: 499px\);/);
     expect(telas).toMatch(/@media \(--bp-janela-baixa\) \{ \.barra-aplicar \{ position: static; \} \}/);

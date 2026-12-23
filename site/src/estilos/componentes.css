@@ -69,13 +69,13 @@
 /* --- Botões: primário, secundário e texto (os da Login) --- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: normal; text-align: center; transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva), box-shadow var(--rapido) var(--curva); }
 /* Botões em pílula (estilo ProLine): primário, secundário, escuro e de ícone com o mesmo canto redondo. */
-.btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--azul-700); color: var(--branco); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
+.btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--azul-700); color: var(--sobre-acao); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
 .btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--azul-600); }
 /* Secundário = contorno: nunca compete com o primário. */
 .btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-5); border-radius: var(--r-acao); background: var(--branco); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--secundario:hover, .btn--secundario.btn--mostra-hover { background: var(--azul-50); border-color: var(--azul-700); }
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
-.btn--perigo { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--erro); color: var(--branco); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
+.btn--perigo { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--erro); color: var(--sobre-acao); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--perigo:hover, .btn--perigo:active { background: var(--erro-texto); }
 .btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-5); border-radius: var(--r-acao); background: var(--azul-950); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
 .btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
@@ -136,8 +136,8 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 /* − e + redondos do Admin (v3): o valor fica no meio, entre os dois */
 .campo__caixa:has(> .passo) { padding-inline: var(--e-0); }
 .campo__caixa:has(> .passo) input { text-align: center; font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); font-weight: var(--p-extra); }
-.passo { flex: none; display: grid; place-items: center; width: var(--toque); height: var(--toque); border: 0; border-radius: var(--r-total); background: var(--superficie-2); color: var(--azul-950); }
-.passo:hover { background: var(--azul-100); }
+.passo { flex: none; display: grid; place-items: center; width: var(--toque); height: var(--toque); border: 0; border-radius: var(--r-total); background: var(--superficie-2); color: var(--texto); }
+.passo:hover { background: var(--realce); }
 .passo:active { background: var(--azul-150); }
 .campo--linha { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-campo-curto); column-gap: var(--e-4); row-gap: 0; align-items: center; }
 .campo--linha .campo__rotulo { grid-column: 1; grid-row: 1; align-self: end; }
@@ -166,7 +166,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 /* --- Selo (badge/tag) --- */
 .selo { display: inline-flex; align-items: center; gap: var(--e-1); padding: var(--e-0) var(--e-2); border-radius: var(--r-total); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-legenda); white-space: nowrap; }
 .selo--pts { background: var(--sucesso-fundo); color: var(--sucesso); font-variant-numeric: tabular-nums; } /* selo de pontos é número: Barlow, algarismos de largura fixa */
-.selo--info { background: var(--azul-100); color: var(--azul-700); }
+.selo--info { background: var(--realce); color: var(--azul-700); }
 .selo--neutro { background: var(--superficie-2); color: var(--texto-2); }
 .selo--aviso { background: var(--aviso-fundo); color: var(--aviso); }
 .selo--erro { background: var(--erro-fundo); color: var(--erro); }
@@ -178,7 +178,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 
 /* --- Avatar e pessoa --- */
 .avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--azul-950); background: var(--av-1); }
-.avatar--voce { background: var(--azul-700); color: var(--branco); }
+.avatar--voce { background: var(--azul-700); color: var(--sobre-acao); }
 .avatar--p { --tam: var(--av-p); font-size: var(--t-sigla); } .avatar--g { --tam: var(--av-g); font-size: var(--t-subtitulo); } /* iniciais sempre num tamanho da escala */
 .avatar--xg { --tam: var(--av-xg); font-size: var(--t-entrada); border: var(--linha-avatar) solid var(--branco); box-shadow: var(--sombra-card); }
 .avatar--c1 { background: var(--av-1); } .avatar--c2 { background: var(--av-2); } .avatar--c3 { background: var(--av-3); }
@@ -251,7 +251,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .estado__pulso path { fill: none; stroke: var(--azul-950); stroke-width: var(--anel); stroke-linecap: round; stroke-linejoin: round; }
 .estado__pulso .estado__raio { stroke: var(--erro); }
 .alerta { display: flex; gap: var(--e-3); align-items: flex-start; padding: var(--e-3) var(--e-4); border-radius: var(--r-botao); border: var(--linha) solid; font-size: var(--t-legenda); line-height: var(--a-legenda); }
-.alerta--info { background: var(--azul-100); border-color: var(--azul-150); color: var(--azul-950); }
+.alerta--info { background: var(--realce); border-color: var(--azul-150); color: var(--texto); }
 .alerta--ok { background: var(--sucesso-fundo); border-color: var(--sucesso-borda); color: var(--sucesso-texto); }
 .alerta--aviso { background: var(--aviso-fundo); border-color: var(--aviso-borda); color: var(--aviso-texto); }
 .alerta--erro { background: var(--erro-fundo); border-color: var(--erro-borda); color: var(--erro-texto); }

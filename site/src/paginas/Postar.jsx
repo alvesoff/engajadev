@@ -10,7 +10,6 @@ import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { mesmoTexto } from '../componentes/PreviaDoLink.jsx';
 import { useBuscaPrevia, entregaTitulo } from '../previa.js';
-import '../estilos/escuro/tokens.css';
 
 const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
@@ -196,6 +195,8 @@ export default function Postar() {
               icone="link"
               type="url"
               inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
               placeholder="Cole o link do post"
               value={link}
               disabled={!!bloqueio}

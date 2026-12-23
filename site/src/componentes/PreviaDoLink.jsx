@@ -1,4 +1,4 @@
-// Prévia do link de um post: cartão claro com a sigla da rede na cor dela, o domínio e, se vier, o título (children). LinkedIn,
+// Prévia do link de um post: cartão com a sigla da rede sobre a capa, o domínio e, se vier, o título (children). LinkedIn,
 // Instagram e X não entregam título nem imagem a quem busca: o cartão com a sigla é o caso comum, e não a falta de algo.
 // Quando a página do link tem imagem, ela entra no lugar da sigla; se não abrir, volta a sigla.
 // O clique abre o original em outra aba. Um título que é link (o que abre o post) continua levando ao post.
@@ -73,7 +73,7 @@ export default function PreviaDoLink({ post, menor = false, aberto = false, chil
             {sigla}
           </span>
         )}
-        <span className="previa-link__dominio">{dominio}</span>
+        <span className="previa-link__dominio" translate="no">{dominio}</span>
         <span className="previa-link__acao">
           <span className={aberto ? undefined : 'sr-only'}>
             {outra ? 'Abrir o link' : `Abrir no ${rede.nome}`}
