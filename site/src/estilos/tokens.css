@@ -153,8 +153,6 @@
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
   --assinatura: 14px;        /* altura do batimento como assinatura (pódio e aviso de carregando) */
-  --assinatura-g: 36px;      /* altura do batimento na capa do perfil */
-  --capa: 176px;             /* capa do perfil */
   --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
@@ -188,7 +186,7 @@
   --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do texto na lista do Admin */
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
-  --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
+  --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */

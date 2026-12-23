@@ -52,6 +52,8 @@
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
   .modelo-passos__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+.grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
+@media (--bp-tablet) { .grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* --- Entrada (Login e Cadastro), no estilo das telas de entrada do ProLineVoice ---
    Página branca; topo enxuto com a marca escura à esquerda e a troca de tela à direita (a partir de 1280);
@@ -298,36 +300,52 @@
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
 .segmentos .segmentos__cheio { background: var(--azul-700); }
 
-/* --- Perfil público --- */
-.perfil { display: flex; flex-direction: column; }
-.perfil__capa { height: var(--capa); border-radius: var(--r-card); padding: var(--e-4); display: flex; justify-content: flex-end; align-items: flex-start; }
-.perfil__capa .perfil__assinatura { position: absolute; right: var(--e-6); bottom: var(--e-4); height: var(--assinatura-g); color: var(--assinatura-azul); }
-.perfil__cabeca { display: flex; flex-direction: column; gap: var(--e-4); margin-top: calc(var(--av-xg) / -2); position: relative; z-index: 1; }
-.perfil__cabeca > .avatar { margin-inline-start: var(--e-4); } /* só o avatar recua na capa; nome, bio e números ficam na margem da página */
-.perfil__info { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; flex: 1; }
+/* --- Perfil público: a capa é o chão marinho das outras telas, com a pessoa, os números e a posição na semana --- */
+.perfil { gap: var(--e-6); }
+.perfil__cabeca { display: grid; flex: 1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e-4); }
+.perfil__cabeca > .avatar { --tam: var(--anel-m); }
+.perfil__acoes, .perfil__bio-numeros { grid-column: 1 / -1; }
 .perfil__bio-numeros { display: flex; flex-direction: column; gap: var(--e-6); }
 .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-numero)), 1fr)); gap: var(--e-4); margin: 0; } /* número grande (1.234.567) ganha a coluna inteira em vez de sair dela */
-.numeros div { display: flex; flex-direction: column-reverse; gap: var(--e-1); padding-left: var(--e-4); border-left: var(--linha) solid var(--borda); }
+.numeros div { display: flex; flex-direction: column-reverse; gap: var(--e-1); }
 .numeros dd { margin: 0; }
-/* Perfil: os 4 números numa linha só, embaixo da bio, a partir de 768 (sem coluna em pé nem buraco ao lado da bio) */
+.perfil :is(.numero, .subtitulo) { color: var(--branco); }
+.perfil .legenda { color: var(--chao-texto); }
+.perfil__semana { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-6) var(--e-6); border-radius: var(--r-card); background: var(--vidro); }
+.perfil__posicoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-4); }
+.perfil__posicoes li { display: flex; flex-direction: column; gap: var(--e-1); min-height: calc(var(--t-numero-g) + var(--e-12)); } /* com número, texto ou esqueleto, a mesma altura */
+.perfil__posicoes .numero { color: var(--ciano-400); }
 @media (--bp-medio) { .numeros { grid-template-columns: repeat(4, var(--largura-numero)); justify-content: start; } }
-
-@media (--bp-largo) {
-  .perfil__cabeca { flex-direction: row; align-items: flex-start; padding: 0 var(--e-6); }
-  .perfil__info { padding-top: calc(var(--av-xg) / 2 + var(--e-4)); }
-  .perfil__bio-numeros .apoio { max-width: var(--largura-texto); }
+@media (--bp-medio) {
+  .perfil__cabeca { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--e-6); }
+  .perfil__cabeca > .avatar { --tam: var(--av-xg); }
+  .perfil__acoes { grid-column: 3; }
+  /* Notificações na página: o dia numa coluna e a hora no fim da linha, como num diário (no painel do sino, tudo empilhado) */
+  .notificacoes-pagina section { display: grid; grid-template-columns: var(--largura-numero) minmax(0, 1fr); }
+  .notificacoes-pagina section + section { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
+  .notificacoes-pagina .numero { padding-top: var(--e-3); }
+  .notificacoes-pagina .notif > .pilha { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--e-6); }
+  .notificacoes-pagina .notif .legenda { flex: none; }
 }
-/* ícone da linha: só o traço na cor do tipo, sem o quadrado colorido atrás (o quadrado em todo item é cara de modelo pronto) */
+@media (--bp-desktop) {
+  .perfil__cabeca > .avatar { grid-row: span 2; align-self: start; }
+  .perfil__bio-numeros { grid-column: 2 / -1; }
+  .item-post { grid-template-columns: var(--largura-numero) minmax(0, 1fr) auto; }
+  .item-post > :first-child { flex-direction: column; align-items: flex-start; }
+}
+@media (--bp-ate-largo) { .perfil { flex-direction: column; align-items: stretch; } }
+@media (--bp-largo) { .perfil__semana { width: var(--largura-lateral); } }
+/* Ícone da linha: só o traço na cor do tipo, sem o quadrado colorido atrás (o quadrado em todo item é cara de modelo pronto) */
 .icone-quadro { width: var(--ic-g); height: var(--ic-g); display: grid; place-items: center; flex: none; color: var(--texto-3); }
 .icone-quadro--ciano { color: var(--ciano-700); }
 .icone-quadro--curtir { color: var(--curtir); }
 .notif__sistema { width: var(--av); height: var(--av); } /* na lista de notificações o ícone ocupa o lugar do avatar: o texto fica na mesma coluna */
-.lista-posicoes li, .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
+.lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .conquista--bloqueada .icone-quadro { color: var(--texto-dica); }
-.item-post { display: flex; flex-direction: column; gap: var(--e-4); padding-block: var(--e-5); }
-/* posts do perfil numa folha só, com divisórias, como o Feed (não um card solto por post) */
+.item-post { display: grid; align-items: center; gap: var(--e-4) var(--e-8); padding-block: var(--e-5); }
+/* posts do perfil numa folha só, com divisórias, como o Feed (não um card solto por post): onde e quando, o post, as ações */
 .lista-posts-perfil { padding-block: 0; }
-@media (--bp-medio) { .item-post { flex-direction: row; align-items: flex-end; } }
+.atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
 .grade-conquistas { display: grid; gap: var(--e-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (--bp-medio) { .grade-conquistas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .conquista { display: flex; flex-direction: column; gap: var(--e-2); align-items: flex-start; }
@@ -677,8 +695,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* --- Revisão do lote 19: alinhamentos e lateral entre 768 e 1279 --- */
 /* Placar: o fundo de hover e a linha "Você" saem para fora, mas número, nome e pontos alinham com o título do card */
 @media (--bp-tablet) { .lista-ranking { margin-inline: calc(var(--e-3) * -1); } }
-/* Perfil: botões (Compartilhar, Editar perfil / Seguir) terminam na borda da capa e da lateral, não 40 px antes */
-@media (--bp-largo) { .perfil__cabeca { padding-right: 0; } }
 /* P7: de 768 a 1279 a lateral desce e os cards ficam 2 por linha, na mesma ordem;
    card sozinho na última linha ocupa a largura toda (flex que cresce: não depende de quantos cards estão visíveis) */
 @media (--bp-medio) and (--bp-ate-largo) {

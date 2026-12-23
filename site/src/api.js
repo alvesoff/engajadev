@@ -2,7 +2,7 @@
 // em erro lança um Error com a mensagem do servidor (em português), mais .status, .campo e .dados.
 //
 // A API grátis da Render dorme depois de 15 min parada e o 1º pedido pode levar até ~50 s. Quando um pedido passa de
-// AVISO_APOS_MS sem resposta, aparece um aviso no topo (região viva, sem bloquear a tela) que some quando o servidor responde.
+// AVISO_APOS_MS sem resposta, aparece um aviso embaixo (região viva, sem bloquear a tela) que some quando o servidor responde.
 // O limite de espera é folgado (TEMPO_MAX_MS): passou dele, o pedido falha como falta de conexão e cada tela oferece "Tentar de novo".
 export const AVISO_APOS_MS = 4000;
 export const TEMPO_MAX_MS = 70000;

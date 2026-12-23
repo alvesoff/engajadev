@@ -119,6 +119,21 @@ describe('Modo api · sessão e entrar', () => {
     expect(dados.NOTIFICACOES).toHaveLength(0);
   });
 
+  it('sem sessão, endereço que não existe mostra a 404 com Entrar, sem ir para o login nem mostrar a moldura', async () => {
+    rotas = respostasPadrao({ logado: false });
+    await abrirTela('/nada-aqui');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Essa página não existe' }, ESPERA)).toBeTruthy();
+    expect(window.location.pathname).toBe('/nada-aqui');
+    expect(within(document.getElementById('conteudo')).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
+    expect(document.querySelector('.topo, .barra-baixo')).toBeNull();
+  });
+
+  it('com sessão, a 404 continua dentro da moldura e leva ao feed', async () => {
+    await abrirTela('/nada-aqui');
+    expect(await screen.findByRole('link', { name: 'Ir para o feed' }, ESPERA)).toBeTruthy();
+    expect(document.querySelector('.topo')).toBeTruthy();
+  });
+
   it('entrar manda e-mail e senha para POST /api/auth/entrar e recarrega no feed', async () => {
     rotas = respostasPadrao({ logado: false });
     rotas['POST /api/auth/entrar'] = [200, EU_API];

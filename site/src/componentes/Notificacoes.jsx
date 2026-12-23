@@ -95,7 +95,7 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, 
         if (!itens.length) return null;
         return (
           <section key={g} className="pilha pilha--p" aria-label={g}>
-            <Titulo className="rotulo rotulo--neutro">{g}</Titulo>
+            <Titulo className={nivel === 2 ? 'numero' : 'rotulo rotulo--neutro'}>{g}</Titulo>
             <ul className="lista-notif">
               {itens.map((n) => (
                 <ItemNotificacao key={n.id} n={n} onAbrir={abrir} />
