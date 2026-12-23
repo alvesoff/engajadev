@@ -82,7 +82,6 @@ describe('de onde sai a prévia', () => {
     for (const link of [VIDEO, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10', 'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://youtube.com/live/dQw4w9WgXcQ']) {
       assert.equal(enderecoDe(link), yt, link);
     }
-    assert.equal(enderecoDe('https://twitter.com/jack/status/20?s=20'), 'https://publish.x.com/oembed?omit_script=1&dnt=true&url=https%3A%2F%2Fx.com%2Fjack%2Fstatus%2F20');
     assert.equal(enderecoDe('https://dev.to/ana_dev/filas-no-node-1ab'), 'https://dev.to/api/articles/ana_dev/filas-no-node-1ab');
     assert.equal(enderecoDe('https://github.com/nodejs/node'), 'https://api.github.com/repos/nodejs/node');
     assert.equal(enderecoDe('https://github.com/nodejs/node/pull/12'), 'https://api.github.com/repos/nodejs/node/issues/12');
@@ -91,7 +90,7 @@ describe('de onde sai a prévia', () => {
 
   test('link que não é de post, tentativa de sair do endereço e redes sem busca não geram pedido', () => {
     for (const link of [
-      'https://youtube.com/@canal', 'https://youtube.com/watch?v=abc', 'https://youtu.be/..%2F..%2Fx', 'https://youtu.be/dQw4w9WgXcQ%26x', 'https://x.com/jack', 'https://x.com/a%2Fb/status/20',
+      'https://youtube.com/@canal', 'https://youtube.com/watch?v=abc', 'https://youtu.be/..%2F..%2Fx', 'https://youtu.be/dQw4w9WgXcQ%26x', 'https://x.com/jack/status/20', 'https://twitter.com/jack/status/20',
       'https://dev.to/ana', 'https://sub.dev.to/ana/x', 'https://dev.to/ana/x%2F..%2F..%2Fusers', 'https://dev.to/ana/x%3Fa=1', 'https://github.com/nodejs', 'https://github.com/a/%2e%2e',
       'https://github.com/a/..%2f..', 'https://github.com/nodejs/node/blob/main/README.md', 'https://gist.github.com/a/b', 'https://tabnews.com.br/ana',
       'https://linkedin.com/posts/ana_x-1', 'https://lnkd.in/p/abc', 'https://instagram.com/p/abc', 'https://medium.com/@ana/x', 'https://blog.com.br/x',
@@ -112,16 +111,6 @@ describe('de onde sai a prévia', () => {
     assert.equal(textoPuro('x\ud800y', 9), 'x\ufffdy');
     assert.equal([...textoPuro('a'.repeat(1e6), 200)].length, 200);
     for (const v of [null, undefined, 5, {}, ['a'], '', ' \n ']) assert.equal(textoPuro(v, 10), null);
-  });
-
-  test('X: autor e texto do post, sem HTML', () => {
-    const ler = (html, author_name = 'Ana') => FONTES.x.ler({ html, author_name });
-    assert.deepEqual(ler('<blockquote><p lang="pt">Oi &amp;lt;b&amp;gt; <a href="x">#dev</a><br>fim &lt;script&gt; pic.twitter.com/abc</p>&mdash; Ana</blockquote>'), {
-      descricao: 'Ana: Oi &lt;b&gt;  #dev  fim <script>',
-    });
-    assert.deepEqual(ler('<blockquote>sem parágrafo</blockquote>'), { descricao: null });
-    assert.deepEqual(ler(undefined), { descricao: null });
-    assert.deepEqual(ler('<p>' + '<'.repeat(400_000) + '</p>'), { descricao: null });
   });
 });
 
@@ -163,14 +152,13 @@ describe('busca da prévia', () => {
     assert.deepEqual(await obter('https://github.com/ana/repo/issues/3'), { titulo: 'Um bug', descricao: null, imagem: null, site: 'GitHub' });
     redes.json({ title: 'Post', body: '# Oi\n\n**negrito** e [link](https://x.com)' });
     assert.deepEqual(await obter('https://tabnews.com.br/ana/post'), { titulo: 'Post', descricao: 'Oi negrito e link', imagem: null, site: 'TabNews' });
-    redes.json({ author_name: 'jack', html: '<blockquote><p>just setting up</p></blockquote>' });
-    assert.deepEqual(await obter('https://x.com/jack/status/20'), { titulo: null, descricao: 'jack: just setting up', imagem: null, site: 'X' });
   });
 
-  test('LinkedIn, Instagram, Medium e site comum: só o nome do site, e nenhum pedido sai', async () => {
+  test('LinkedIn, Instagram, X, Medium e site comum: só o nome do site, e nenhum pedido sai', async () => {
     const { obter } = montar();
     assert.deepEqual(await obter('https://lnkd.in/p/abc'), vazia('LinkedIn'));
     assert.deepEqual(await obter('https://www.instagram.com/p/abc'), vazia('Instagram'));
+    assert.deepEqual(await obter('https://x.com/jack/status/20'), vazia('X'));
     assert.deepEqual(await obter('https://medium.com/@ana/x'), vazia('Medium'));
     assert.deepEqual(await obter('https://blog.com.br/x'), vazia('blog.com.br'));
     assert.equal(redes.chamadas.length, 0);

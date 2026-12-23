@@ -66,7 +66,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `EMAIL_REMETENTE` | `EngajaDev <nao-responda@domínio-de-SITE_URL>` | Só para mandar de outro endereço. Sem domínio próprio em `SITE_URL` (`localhost`, `*.vercel.app`) não há remetente padrão |
 | `RANKING_CACHE_SEGUNDOS` | `10` | Por quantos segundos a API guarda o placar e a posição no placar na memória. `0` desliga (o placar atualiza na hora, mas cada visita soma de novo) |
 | `LOG_PEDIDOS` | ligado | Uma linha JSON por pedido (id, método, rota, status e duração; sem query, corpo, cookie nem e-mail). `0` desliga. Toda resposta traz o id em `X-Request-Id` |
-| `PREVIA_BUSCA` | ligada em produção, desligada fora | O servidor busca o título do link colado nas APIs públicas de YouTube, X, Dev.to, GitHub e TabNews. `0` desliga (os posts saem só com o nome do site), `1` liga |
+| `PREVIA_BUSCA` | ligada em produção, desligada fora | O servidor busca o título do link colado nas APIs públicas de YouTube, Dev.to, GitHub e TabNews. `0` desliga (os posts saem só com o nome do site), `1` liga |
 
 Os textos dos e-mails (senha nova, confirmar e-mail novo, os dois avisos de troca de e-mail e o de conta excluída) ficam em `src/emails.js`. `npm run email:preview` grava cada um (HTML e texto puro) numa pasta temporária e mostra o endereço do `index.html` para abrir no navegador; não envia nada.
 

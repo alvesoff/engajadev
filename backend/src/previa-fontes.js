@@ -3,7 +3,8 @@
  * (o id do vídeo, o dono e o repositório...), confere o formato e monta um endereço fixo da API pública da rede.
  * O servidor só fala com os hosts desta lista.
  *
- * Ficam sem busca, de propósito: LinkedIn e Instagram (proíbem robôs), Medium e os outros sites.
+ * Ficam sem busca, de propósito: LinkedIn e Instagram (proíbem robôs), X (quem guarda o texto de um post precisa apagá-lo
+ * quando ele muda lá), Medium e os outros sites.
  */
 const MIN = 60_000;
 const HORA = 60 * MIN;
@@ -32,26 +33,6 @@ export function textoPuro(valor, max) {
   if (!limpo) return null;
   const letras = [...limpo];
   return letras.length <= max ? limpo : `${letras.slice(0, max - 1).join('').trimEnd()}…`;
-}
-
-const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…' };
-/** Troca as entidades do HTML pelo caractere, uma vez só ("&amp;lt;" vira "&lt;", não "<"). */
-function semEntidades(texto) {
-  return texto.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,6}));/gi, (tudo, dec, hex, nome) => {
-    if (nome) return ENTIDADES[nome.toLowerCase()] ?? tudo;
-    const n = dec ? Number(dec) : parseInt(hex, 16);
-    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' ';
-  });
-}
-
-/** O texto do post dentro do HTML de incorporação do X: o primeiro parágrafo, sem as marcas. */
-function textoDoTweet(html) {
-  if (typeof html !== 'string' || html.length > 20_000) return null;
-  const inicio = html.indexOf('<p');
-  const abre = inicio < 0 ? -1 : html.indexOf('>', inicio);
-  const fim = abre < 0 ? -1 : html.indexOf('</p>', abre);
-  if (fim < 0) return null;
-  return semEntidades(html.slice(abre + 1, fim).replace(/<[^>]*>/g, ' ')).replace(/\s*pic\.(twitter|x)\.com\/\w+\s*$/, '');
 }
 
 /** O começo de um texto em Markdown, sem as marcas mais comuns. É só um resumo: o que sobrar aparece como texto. */
@@ -88,22 +69,6 @@ export const FONTES = {
       return casa(/^[\w-]{11}$/, id) ? comUrl('https://www.youtube.com/oembed?format=json&url=', `https://www.youtube.com/watch?v=${id}`) : null;
     },
     ler: (d) => ({ titulo: d.title }),
-  },
-  x: {
-    limite: { maximo: 60, janelaMs: MIN },
-    endereco(u) {
-      const p = partes(u);
-      if (!/^(mobile\.)?(x|twitter)\.com$/.test(u.hostname) || p[1] !== 'status') return null;
-      return casa(/^\w{1,15}$/, p[0]) && casa(/^\d{1,19}$/, p[2])
-        ? comUrl('https://publish.x.com/oembed?omit_script=1&dnt=true&url=', `https://x.com/${p[0]}/status/${p[2]}`)
-        : null;
-    },
-    // O X não dá título: quem publica escreve o seu. O cartão mostra o autor e o texto do post.
-    ler(d) {
-      const autor = textoPuro(d.author_name, 60);
-      const texto = textoDoTweet(d.html);
-      return { descricao: texto?.trim() ? (autor ? `${autor}: ${texto}` : texto) : null };
-    },
   },
   devto: {
     limite: { maximo: 20, janelaMs: MIN },

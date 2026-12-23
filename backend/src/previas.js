@@ -12,7 +12,7 @@ const MIN = 60_000;
 const HORA = 60 * MIN;
 
 const AGENTE = 'EngajaDev/1.0 (previa de link)';
-const HOSTS = new Set(['www.youtube.com', 'publish.x.com', 'dev.to', 'api.github.com', 'www.tabnews.com.br']);
+const HOSTS = new Set(['www.youtube.com', 'dev.to', 'api.github.com', 'www.tabnews.com.br']);
 
 const PADRAO = {
   /** Tempo total de um pedido, da conexão ao último byte. */
