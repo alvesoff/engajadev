@@ -27,7 +27,7 @@ export const soAdmin = (Tela) =>
 
 // secao: qual das quatro está aberta. Fora dos Resgates (que já mostram o total no título), a seção diz quantos esperam.
 // versao: a tela soma 1 a cada ação feita, e o número é buscado de novo (outra pessoa pode ter pedido ou atendido no meio).
-export function PaginaAdmin({ secao, versao = 0, children, ...resto }) {
+export function PaginaAdmin({ secao, versao = 0, classe = '', children, ...resto }) {
   const [pendentes, setPendentes] = useState(0);
   useEffect(() => {
     if (secao === 'resgates') return undefined;
@@ -39,6 +39,7 @@ export function PaginaAdmin({ secao, versao = 0, children, ...resto }) {
   }, [secao, versao]);
   return (
     <PaginaLista
+      classe={`modelo--admin ${classe}`.trim()}
       rotulo="Admin"
       barra={
         <Segmentado

@@ -13,3 +13,7 @@
   .documento__secao { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-termos); gap: var(--e-8); }
   .documento__pe > p { grid-column: 2; } /* a data fica na coluna do texto */
 }
+/* tema escuro: uma coluna, como as outras telas */
+[data-tema="escuro"] :is(.documento-grade, .documento__secao) { grid-template-columns: minmax(0, 1fr); gap: var(--e-2); }
+[data-tema="escuro"] .documento { padding: 0; }
+[data-tema="escuro"] .documento__pe > p { grid-column: auto; }
