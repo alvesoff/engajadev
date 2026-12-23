@@ -8,9 +8,20 @@ import { contatoPublico } from '../../endereco-do-site.js';
 
 const SRC = path.resolve(__dirname, '..');
 
-async function textoDe(rota, contato) {
+// Uma simulação só, do começo ao fim do arquivo; muda o valor que ela devolve, não o registro dela. Trocar com
+// vi.doUnmock + vi.doMock a cada teste falhava ao acaso: os dois só valem na próxima importação, um depois do outro, e o App
+// carrega as outras telas sozinho 1,5 s depois de abrir. Com a máquina ocupada, a importação dele repetia o doUnmock depois
+// do doMock, e a tela saía com o contato de verdade (vazio).
+const contato = vi.hoisted(() => ({ valor: '' }));
+vi.mock('../contato.js', () => ({
+  get CONTATO_EMAIL() {
+    return contato.valor;
+  },
+}));
+
+async function textoDe(rota, valor) {
+  contato.valor = valor;
   vi.resetModules();
-  vi.doMock('../contato.js', () => ({ CONTATO_EMAIL: contato }));
   const { default: Legal } = await import('../paginas/Legal.jsx');
   render(
     <MemoryRouter initialEntries={[rota]}>
@@ -20,10 +31,7 @@ async function textoDe(rota, contato) {
   return (await screen.findByRole('article')).textContent;
 }
 
-afterEach(() => {
-  cleanup();
-  vi.doUnmock('../contato.js');
-});
+afterEach(cleanup);
 
 describe('e-mail de contato', () => {
   it.each(['/termos', '/privacidade'])('%s mostra o e-mail preenchido', async (rota) => {

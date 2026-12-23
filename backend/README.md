@@ -240,7 +240,7 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 
 - O admin monta o catálogo: **brindes** (entregues pela organização) e **destaque** (o post da pessoa fica no topo do feed por alguns dias).
 - Resgatar desconta da carteira na hora: `saldo = tudo o que ganhou − resgates não cancelados`. Resgatar **não** muda rankings, perfil nem o limite de pontos de hoje.
-- Brinde fica `pendente` até o admin marcar `entregue`. Cancelar devolve os pontos e o estoque uma vez só.
+- Brinde fica `pendente` até o admin marcar `entregue`. Cancelar devolve os pontos e o estoque uma vez só, mesmo se a pessoa excluir a conta no mesmo instante. Quem mexe nos dois trava o resgate antes do prêmio.
 - Saldo, estoque e resgate são conferidos e gravados juntos, então não dá para gastar os mesmos pontos duas vezes.
 - `chave` é o nome único de cada tentativa (8 a 100 letras, números, `-` ou `_`). O mesmo pedido com a mesma chave devolve `200`, o resgate já feito e `"repetido": true`, sem cobrar de novo. `GET /api/carteira` traz a `chave` de cada resgate, para o site conferir se uma tentativa sem resposta foi feita.
 - `GET /api/carteira` traz também `removidos`: os posts da pessoa que a moderação tirou do ar e que tinham dado pontos a ela (eles saíram do saldo e voltam se o post for devolvido).

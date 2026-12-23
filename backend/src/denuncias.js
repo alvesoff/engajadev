@@ -61,6 +61,7 @@ export async function denunciar(ctx, usuario, tipo, alvo, corpo) {
 
 async function gravarDenuncia(ctx, usuario, tipo, alvo, motivo, detalhe) {
   const { tabela, coluna, nome, deNovo } = ALVOS[tipo];
+  // Já decidida como "mantido", ela não volta para a fila: a resposta diz isso, em vez de prometer outra análise.
   const repetida = (resultado) =>
     erro(409, `Você já denunciou este ${nome}. ${resultado === 'mantido' ? `A moderação já conferiu e decidiu manter o ${nome}.` : 'A moderação vai analisar.'}`);
   // O dono do perfil também: se a conta dele está sendo excluída agora, espera e não grava.

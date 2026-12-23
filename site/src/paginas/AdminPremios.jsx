@@ -3,9 +3,11 @@
 import { useId, useState } from 'react';
 import { AvisoEnvio, Botao, Campo, Carregando, Erro, Gaveta, Segmentado, Selo, Vazio } from '../componentes/ui.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
+import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import { acoesAdmin } from '../admin-acoes.js';
 import { comPts, formatar, plural } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
+import { useRascunho } from '../sessao.js';
 
 // As faixas do backend (validarPremio, em backend/src/premios.js).
 const NOME = [3, 80];
@@ -45,7 +47,7 @@ function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
   const envio = useEnvio();
   const idForm = useId();
   const [inicial] = useState(() => (premio ? paraRascunho(premio) : NOVO));
-  const [r, setR] = useState(inicial);
+  const [r, setR] = useRascunho(`admin:premio:${premio?.id ?? 'novo'}`, inicial);
   const [erros, setErros] = useState({});
   const mudar = (campo, valor) => {
     setR((x) => ({ ...x, [campo]: valor }));
@@ -54,7 +56,12 @@ function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
   const corpo = paraCorpo(r);
   const antes = paraCorpo(inicial);
   const mudou = Object.keys(corpo).filter((k) => corpo[k] !== antes[k]);
-  const fechar = () => !envio.enviando && onFechar();
+  const { confirmar, dialogo } = useSairSemSalvar(mudou.length > 0, {
+    titulo: 'Sair sem salvar o prêmio?',
+    texto: 'O que você escreveu ainda não foi salvo e se perde.',
+    sair: 'Sair sem salvar',
+  });
+  const fechar = () => !envio.enviando && confirmar(onFechar);
   const salvar = (e) => {
     e.preventDefault();
     if (envio.enviando) return;
@@ -76,6 +83,7 @@ function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
   // atributos de um campo de texto do formulário
   const campo = (nome) => ({ id: `premio-${nome}`, value: r[nome], onChange: (e) => mudar(nome, e.target.value), erro: erros[nome] });
   return (
+    <>
     <Gaveta
       titulo={premio ? `Editar ${premio.nome}` : 'Criar prêmio'}
       classe="gaveta--leve gaveta--folha"
@@ -127,6 +135,8 @@ function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
         </label>
       </form>
     </Gaveta>
+    {dialogo}
+    </>
   );
 }
 
@@ -135,7 +145,7 @@ const estoqueDe = (p) => (p.estoque === null ? 'sem limite de estoque' : p.estoq
 export default soAdmin(function AdminPremios() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.premios);
-  const [aberto, setAberto] = useState(null); // 'novo' ou o prêmio em edição
+  const [aberto, setAberto] = useRascunho('admin:premio-aberto', null); // 'novo' ou o prêmio em edição, como estava ao abrir
   const lista = fase === 'vazio' ? [] : dados || [];
   const noAr = lista.filter((p) => p.ativo).length;
   const [feitas, setFeitas] = useState(0);

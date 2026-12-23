@@ -2,14 +2,15 @@
 // primeira tela: busca a sessão e o que as telas leem de dados.js, troca o conteúdo daquelas estruturas pelo que o
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
-import { api, conferirEnvio, enviarConferindo } from './api.js';
+import { api, conferirEnvio, enviarConferindo, ouvirSessaoVencida } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
+import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
 import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -65,13 +66,6 @@ const inicioDoDia = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).
 // Quantos dias de calendário antes de AGORA (0 = hoje).
 const diasAtras = (ms) => Math.round((inicioDoDia(AGORA) - inicioDoDia(new Date(ms))) / 86400000);
 
-// Com o site aberto por horas, o "agora" anda a cada carga e os posts que já estavam na lista ganham a idade nova (o feed
-// ordena e separa os dias por ela).
-function acertarRelogio() {
-  AGORA.setTime(Date.now());
-  for (const p of POSTS) if (p.criadoEm) Object.assign(p, { hora: undefined }, quandoPost(p.criadoEm));
-}
-
 // "agora", "há 5 min", "há 2 h", "ontem", "há 3 dias", "há 2 semanas": os mesmos textos dos dados de exemplo
 // (idadeMin, em dados.js, sabe ler). Do 2º dia em diante vai junto a hora do post.
 function quandoPost(ms) {
@@ -99,6 +93,13 @@ const desdeDe = (ms) => {
   const d = new Date(ms);
   return `${MESES[d.getMonth()]} ${d.getFullYear()}`;
 };
+
+// A aba fica aberta por horas: a cada resposta do servidor o relógio volta a ser o de agora, e o "há 5 min" dos posts que já
+// estavam na tela é refeito junto.
+function acertarRelogio() {
+  AGORA.setTime(Date.now());
+  for (const p of POSTS) if (p.criadoEm) Object.assign(p, { hora: undefined }, quandoPost(p.criadoEm));
+}
 
 // Pessoa como as telas esperam: iniciais e uma das 6 cores de avatar (sempre a mesma para o mesmo @).
 const iniciais = (nome) => iniciaisDe(nome) || '?';
@@ -220,8 +221,9 @@ function aplicarExtrato({ extrato, resgates, removidos = [] }) {
 const STATUS_RESGATE = { pendente: 'Pedido feito', entregue: 'Entregue', cancelado: 'Cancelado' };
 function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
-  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte, criadoEm: r.criadoEm });
+  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte, criadoEm: r.criadoEm, quando: quandoComentario(r.criadoEm) });
 }
+const aplicarEngajarHoje = (h) => Object.assign(ENGAJAR_HOJE, { posts: h?.posts ?? null, engajados: h?.engajados ?? 0 });
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
   // os posts de hoje são os do limite do servidor (o removido conta). A API anterior não manda: vale a conta do feed.
@@ -247,10 +249,11 @@ async function carregarCarteira() {
   }
   if (vez < contaNaTela) return numeros; // resposta atrasada: a tela já tem uma mais nova
   contaNaTela = vez;
-  acertarRelogio();
+  acertarRelogio(); // "Hoje" do extrato e os posts de hoje, depois da meia-noite
   servidor.contaDe = Date.now(); // de quando são os números da tela (estado.jsx troca na virada do dia)
   aplicarExtrato(c);
   aplicarResgates(c.resgates);
+  aplicarEngajarHoje(c.engajarHoje);
   numeros = numerosConta(c);
   servidor.aoCarregarConta?.(numeros);
   return numeros;
@@ -317,20 +320,81 @@ async function buscarPlacar() {
 
 // ---------- Feed, post e perfil ----------
 
+// Até onde o feed já veio: proximo = o cursor da próxima página de todas as redes; redes = o de cada rede pedida à parte;
+// vez = muda quando o feed recarrega (a página pedida antes disso não vale mais).
+const paginas = { proximo: null, redes: {}, vez: 0, pedidos: new Map() };
+// Posts buscados pelo id e em que momento (contador): o feed que já estava a caminho não os apaga.
+const buscadosPorId = new Map();
+let contador = 0;
+
 async function carregarFeed() {
+  contador += 1;
+  const inicio = contador;
   // O destaque vem junto, mas falhar nele não derruba o feed: só some o bloco.
   const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ falhou: true }))]);
-  esvaziarLista(POSTS);
   acertarRelogio();
+  const abertos = POSTS.filter((p) => buscadosPorId.get(p.id) > inicio || postsCarregando.has(p.id));
+  esvaziarLista(POSTS);
+  POSTS.push(...abertos);
   const lista = r.posts.map(guardarPost);
+  aplicarEngajarHoje(r.engajarHoje);
+  Object.assign(paginas, { proximo: r.proximo ?? null, redes: {}, vez: paginas.vez + 1 });
+  paginas.pedidos.clear();
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
   if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
   Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
   ordenarPosts();
-  EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
-  EU.comentados = lista.filter((p) => p.comentou).map((p) => p.id);
+  const todos = [...lista, ...abertos.filter((p) => !lista.some((l) => l.id === p.id))];
+  EU.curtidos = todos.filter((p) => p.curtiu).map((p) => p.id);
+  EU.comentados = todos.filter((p) => p.comentou).map((p) => p.id);
   avisarPosts(lista);
+}
+
+// O cursor da próxima página: com o filtro de uma rede, os posts dela já vieram até onde o feed de todas as redes chegou.
+function cursorDe(rede) {
+  const daRede = rede ? paginas.redes[rede] : undefined;
+  if (daRede === undefined) return paginas.proximo;
+  return daRede && paginas.proximo ? Math.min(daRede, paginas.proximo) : null;
+}
+// Há posts mais antigos para trazer? (sem rede = o feed todo)
+const temMaisPosts = (rede) => cursorDe(rede) !== null;
+// O post já faz parte das páginas trazidas? Um post antigo aberto pelo id, ou vindo de um perfil, também fica em POSTS, mas o
+// lugar dele na lista do feed é mais adiante.
+const jaNoFeed = (post, rede) => {
+  const antes = cursorDe(rede);
+  return antes === null || Number(post.id) >= antes;
+};
+// Traz a próxima página (50 posts mais antigos) e junta a POSTS. Devolve { novos, temMais }. Dois toques = um pedido só.
+function carregarMaisPosts(rede) {
+  const chave = rede || '';
+  const antes = cursorDe(rede);
+  if (antes === null) return Promise.resolve({ novos: 0, temMais: false });
+  if (!paginas.pedidos.has(chave)) {
+    const { vez } = paginas;
+    const pedido = api(`/posts?limite=50&antes=${encodeURIComponent(antes)}${rede ? `&rede=${encodeURIComponent(rede)}` : ''}`)
+      .then((r) => {
+        if (vez !== paginas.vez) return { novos: 0, temMais: temMaisPosts(rede) }; // o feed recarregou no meio
+        acertarRelogio();
+        const tinha = new Set(POSTS.map((p) => p.id));
+        const lista = r.posts.map(guardarPost);
+        ordenarPosts();
+        if (rede) paginas.redes[rede] = r.proximo ?? null;
+        else paginas.proximo = r.proximo ?? null;
+        avisarPosts(lista);
+        return { novos: lista.filter((p) => !tinha.has(p.id)).length, temMais: temMaisPosts(rede) };
+      })
+      .finally(() => paginas.pedidos.get(chave) === pedido && paginas.pedidos.delete(chave));
+    paginas.pedidos.set(chave, pedido);
+  }
+  return paginas.pedidos.get(chave);
+}
+// O post saiu do ar: sai também do que as telas já tinham guardado.
+function esquecerPost(id) {
+  const i = POSTS.findIndex((p) => p.id === String(id));
+  if (i >= 0) POSTS.splice(i, 1);
+  delete COMENTARIOS[id];
+  if (DESTAQUE.id === String(id)) DESTAQUE.id = null;
 }
 
 const semResposta = new Map(); // comentários enviados sem resposta: post e texto → quando foi a primeira tentativa
@@ -351,20 +415,29 @@ function carregarComentarios(id, antes) {
   if (!antes) adiantada = null;
   return pronta || pedirComentarios(id, antes);
 }
-function carregarPost(id) {
+// Busca um post pelo id, esteja ele no feed ou não (post antigo aberto pelo perfil). null = não existe ou saiu do ar.
+// soPost = sem adiantar os comentários (no feed, o bloco deles pede quando aparece).
+function carregarPost(id, { soPost = false } = {}) {
   if (!postsCarregando.has(id)) {
-    adiantada = { id, pedido: pedirComentarios(id) };
-    adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
+    if (!soPost) {
+      adiantada = { id, pedido: pedirComentarios(id) };
+      adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
+    }
     const p = api(`/posts/${encodeURIComponent(id)}?comentarios=0`)
       .then((r) => {
         acertarRelogio();
         const post = guardarPost(r.post);
+        contador += 1;
+        buscadosPorId.set(post.id, contador);
         ordenarPosts();
         avisarPosts([post]);
         return post;
       })
       .catch((e) => {
-        if (e.status === 404) return null;
+        if (e.status === 404) {
+          esquecerPost(id);
+          return null;
+        }
         throw e;
       })
       .finally(() => setTimeout(() => postsCarregando.delete(id), 0));
@@ -446,6 +519,7 @@ let telaPedida = null;
 
 Object.assign(servidor, {
   recomecar(rota) {
+    servidor.recomecando = true; // é o site que recarrega: ninguém precisa confirmar que quer sair da página
     window.location.assign((rota === '/feed' && telaPedida) || rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
@@ -454,8 +528,10 @@ Object.assign(servidor, {
     if (!r?.versao) throw new Error('Resposta sem a versão dos termos.');
     return r.versao;
   },
+  // Devolve a tela para onde ir: a de antes, se a sessão desta conta venceu nesta aba; senão, o feed.
   async entrar(email, senha) {
-    await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
+    const eu = await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
+    return rotaDeVolta(eu?.id) || '/feed';
   },
   // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
   async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
@@ -469,14 +545,26 @@ Object.assign(servidor, {
   },
   async redefinirSenha(token, senhaNova) {
     await api('/auth/redefinir-senha', { metodo: 'POST', corpo: { token, senhaNova } });
+    await conferirSessao();
   },
-  async sair() {
-    try {
-      await api('/auth/sair', { metodo: 'POST' });
-    } finally {
-      limparTentativas();
-      servidor.recomecar('/entrar');
-    }
+  // Só sai da tela depois que o servidor encerrou a sessão. Se ele não respondeu, avisa: a conta continua aberta aqui.
+  // Quem chama não precisa tratar a falha (devolve false). Cliques repetidos esperam o mesmo pedido.
+  sair() {
+    saida ||= api('/auth/sair', { metodo: 'POST' }).then(
+      () => {
+        esquecerConta();
+        limparTentativas();
+        servidor.recomecar('/entrar');
+        return true;
+      },
+      (e) => {
+        saida = null;
+        const texto = e.status ? 'Não deu para sair agora. Sua conta continua aberta neste aparelho.' : 'Não deu para sair: a conexão falhou. Sua conta continua aberta neste aparelho.';
+        servidor.avisar?.(texto, null, { erro: true, acao: { rotulo: 'Tentar de novo', descricao: 'sair', onClick: () => servidor.sair() } });
+        return false;
+      },
+    );
+    return saida;
   },
   conta: carregarCarteira,
   // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
@@ -502,6 +590,7 @@ Object.assign(servidor, {
       EU.email = r.email;
       EU.emailPendente = null;
     }
+    await conferirSessao();
     return { email: r?.email || '' };
   },
   // Termos: a versão em vigor (a data da última mudança) e o aceite dela.
@@ -518,6 +607,7 @@ Object.assign(servidor, {
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
   async excluirConta({ senha }) {
     await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+    esquecerConta();
     limparTentativas();
     servidor.recomecar('/entrar?conta=excluida');
   },
@@ -545,6 +635,9 @@ Object.assign(servidor, {
   carregarCarteira,
   carregarPlacar,
   carregarFeed,
+  carregarMaisPosts,
+  temMaisPosts,
+  jaNoFeed,
   carregarPost,
   carregarComentarios,
   carregarPerfil,
@@ -582,7 +675,13 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     ordenarPosts();
     avisarPosts([post]);
-    return { post, pontos: r.pontos };
+    return { post, pontos: r.pontos, repetido: !!r.repetido };
+  },
+  async editarPost(id, { titulo, descricao }) {
+    const post = guardarPost((await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: { titulo, descricao } })).post);
+    ordenarPosts();
+    avisarPosts([post]);
+    return post;
   },
   // O post volta com a contagem e o "você comentou" já sem o comentário.
   async apagarComentario(postId, id) {
@@ -660,6 +759,7 @@ Object.assign(servidor, {
 // ---------- Início ----------
 
 function aplicarEu(eu) {
+  lembrarConta(eu.id);
   Object.assign(EU, {
     id: eu.id,
     usuario: eu.usuario,
@@ -702,8 +802,6 @@ function limparExemplo() {
   esvaziarObjeto(VARIACAO);
   esvaziarObjeto(ACOES_SEMANA);
   esvaziarLista(PREMIOS);
-  esvaziarLista(RESGATES);
-  esvaziarLista(EXTRATO);
   esvaziarLista(NOTIFICACOES); // as de verdade são buscadas quando o sino ou a tela abre
   esvaziarLista(RANKING_GERAL);
   esvaziarLista(USUARIOS_EM_USO); // quem diz se o @ está em uso é o servidor
@@ -712,7 +810,12 @@ function limparExemplo() {
     esvaziarObjeto(PONTOS_SEMANA[tipo]);
   }
   RANKING.pontuaram = undefined;
-  for (const k of ['cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
+  limparConta();
+}
+function limparConta() {
+  esvaziarLista(RESGATES);
+  esvaziarLista(EXTRATO);
+  for (const k of ['id', 'email', 'emailPendente', 'admin', 'cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
   Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: null, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
   Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });
 }
@@ -727,6 +830,63 @@ async function buscarSessao() {
     servidor.falhaInicial = e;
     return { eu: null, semResposta: true };
   }
+}
+
+// ---------- Fim da sessão ----------
+
+let saida = null; // o pedido de Sair em andamento (ou que já deu certo)
+let indoAoEntrar = false;
+
+// Criar a senha nova e confirmar o e-mail encerram as sessões da conta, mas quem abriu o link pode estar em outra: pergunta ao
+// servidor, para o Entrar não mandar ao feed uma pessoa que já não está conectada.
+async function conferirSessao() {
+  if (!EU.usuario) return;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return;
+  esquecerConta();
+  limparConta();
+}
+
+/**
+ * O servidor respondeu 401 a quem estava na conta. Confere antes de sair da tela: se a sessão ainda vale, ou se ele não
+ * respondeu, devolve false e a tela mostra o erro dela (assim não há como ficar indo e voltando do Entrar).
+ */
+async function sessaoVencida() {
+  if (saida && (await saida)) return true; // foi a própria pessoa que saiu
+  if (indoAoEntrar) return true;
+  if (!EU.usuario) return false;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return false;
+  if (!indoAoEntrar) {
+    indoAoEntrar = true;
+    const saiu = saiuEmOutraAba();
+    if (!saiu) guardarVolta(EU.id, window.location.pathname + window.location.search);
+    servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
+  }
+  return true;
+}
+
+// Voltar do navegador: ele pode mostrar a página de antes do jeito que estava, sem carregar de novo. Por isso ela é guardada
+// escondida, e só reaparece se a conta dela ainda é a conectada neste navegador; depois confere com o servidor.
+const esconderPagina = (sim) => {
+  const raiz = document.getElementById('raiz');
+  if (raiz) raiz.style.visibility = sim ? 'hidden' : '';
+};
+function vigiarVoltar() {
+  window.addEventListener('pagehide', (e) => {
+    if (e.persisted && EU.usuario) esconderPagina(true);
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    const { pathname, search } = window.location;
+    // o Entrar guardado teria a senha digitada e o botão parado em "Entrando"; a tela de quem saía, um botão que não responde
+    if (saida || indoAoEntrar || ehLogin(pathname) || (EU.usuario && contaConectada() !== String(EU.id))) {
+      servidor.recomecar(pathname + search);
+      return;
+    }
+    esconderPagina(false);
+    sessaoVencida();
+  });
 }
 
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
@@ -749,10 +909,14 @@ async function carregarDados(eu) {
 // aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed.
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
+const ehEntrada = (caminho) => ehLogin(caminho) || caminho === '/cadastro'; // telas de quem não tem sessão
 
 export default async function iniciar() {
   AGORA.setTime(Date.now());
   limparExemplo();
+  ouvirSessaoVencida(sessaoVencida);
+  vigiarVoltar();
+  vigiarOutrasAbas();
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();
@@ -760,7 +924,7 @@ export default async function iniciar() {
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {
-      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar('/feed');
+      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
       if (eu) aplicarEu(eu);
       return carregarDados(eu);
     });
@@ -772,9 +936,17 @@ export default async function iniciar() {
   if (servidor.foraDoAr) return; // o aviso não precisa dos dados: esperar por eles dobrava o tempo até ele aparecer
   // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
   const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
-  if (!eu && pedeConta && !semResposta) window.history.replaceState(null, '', '/entrar');
-  if (eu && ehLogin(caminho)) window.history.replaceState(null, '', '/feed');
-  if (eu) aplicarEu(eu);
+  if (!eu && pedeConta && !semResposta) {
+    // quem já esteve conectado neste navegador fica sabendo que a sessão terminou, e volta para a tela que abriu
+    const antes = !ehLogin(caminho) && contaConectada();
+    if (antes) guardarVolta(antes, caminho + window.location.search);
+    window.history.replaceState(null, '', antes ? '/entrar?sessao=vencida' : '/entrar');
+  }
+  if (eu && ehEntrada(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
+  if (eu) {
+    aplicarEu(eu);
+    recuperarTextos(eu.id);
+  }
   const dados = carregarDados(eu);
   if (!ehLogin(window.location.pathname)) await dados;
   if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;

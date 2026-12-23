@@ -27,7 +27,9 @@ function preparar(eu = EU_API) {
     'GET /api/regras': [200, {}],
     'GET /api/posts?limite=50': [200, { posts: [POST_8, POST_7], proximo: null }],
     'GET /api/posts/7': [200, { post: POST_7, comentarios: [] }],
+    'GET /api/posts/7?comentarios=0': [200, { post: POST_7 }],
     'GET /api/posts/8': [200, { post: POST_8, comentarios: [] }],
+    'GET /api/posts/8?comentarios=0': [200, { post: POST_8 }],
     'GET /api/rankings?periodo=semana&tipo=engajador': vazio,
     'GET /api/rankings?periodo=semana&tipo=criador': vazio,
     'GET /api/rankings?periodo=geral&tipo=total': vazio,
@@ -473,6 +475,27 @@ describe('Denunciar e remover no post (modo api)', () => {
     expect(await screen.findByText('Post removido')).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 1, name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Filas no Node')).toBeNull());
+  });
+});
+
+describe('Aplicar as regras com a resposta perdida (modo api)', () => {
+  it('não afirma que nada mudou: diz que repetir é seguro, e tentar de novo aplica', async () => {
+    const regra = (chave, valor, min, max) => ({ chave, valor, min, max });
+    const { REGRAS, FAIXAS_REGRAS } = await import('../dados.js');
+    const detalhe = (curtir) => [200, { regras: Object.entries(FAIXAS_REGRAS).map(([k, f]) => regra(k, k === 'pontos.curtir' ? curtir : REGRAS[k.split('.')[0]][k.split('.')[1]], ...f)) }];
+    rotas['GET /api/admin/regras'] = detalhe(1);
+    await abrir('/admin/regras');
+    fireEvent.change(await screen.findByLabelText('Curtir um post', {}, ESPERA), { target: { value: '2' } });
+    clicar('Revisar e aplicar');
+    const responder = fetch.getMockImplementation();
+    fetch.mockImplementation((url, init) => (init?.method === 'PUT' ? Promise.reject(new TypeError('Failed to fetch')) : responder(url, init)));
+    clicar('Aplicar regras', modal());
+    expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toBe('A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.');
+    fetch.mockImplementation(responder);
+    rotas['PUT /api/admin/regras'] = detalhe(2);
+    clicar('Aplicar regras', modal());
+    expect(await screen.findByText('Regras aplicadas · 1 mudança', {}, ESPERA)).toBeTruthy();
+    expect(pedidos('PUT')).toEqual([{ chave: 'PUT /api/admin/regras', corpo: { 'pontos.curtir': 2 } }]);
   });
 });
 

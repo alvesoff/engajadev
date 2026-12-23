@@ -8,7 +8,9 @@ import { Botao, Campo, Modal, Alerta, Chips, Carregando, Erro } from '../compone
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
+import { useRascunho } from '../sessao.js';
 import { PaginaAdmin, soAdmin } from '../componentes/Admin.jsx';
+import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import Icone from '../componentes/Icone.jsx';
 
 // Cada campo: a chave do backend (grupo.nome), rótulo e unidade. A faixa aceita vem de FAIXAS_REGRAS (a do backend).
@@ -79,7 +81,11 @@ const ler = (regras, k) => regras[k.split('.')[0]][k.split('.')[1]];
 const diaDoBackend = (n) => DIAS_SEMANA[(Number(n) + 6) % 7];
 const diaParaBackend = (nome) => (DIAS_SEMANA.indexOf(nome) + 1) % 7;
 
-function validar(rascunho, faixas) {
+const COMENTARIO_MIN = 'limites.comentarioMinCaracteres';
+const COMENTARIO_MAX = 'texto.comentarioMax';
+
+// base = os valores em vigor: numa regra que cruza dois campos, o erro fica no que a pessoa mudou
+function validar(rascunho, faixas, base) {
   const erros = {};
   CAMPOS.forEach(({ chave }) => {
     const v = rascunho[chave];
@@ -89,6 +95,12 @@ function validar(rascunho, faixas) {
   });
   if (!erros['pontos.comentar'] && !erros['pontos.curtir'] && Number(rascunho['pontos.comentar']) < Number(rascunho['pontos.curtir']))
     erros['pontos.comentar'] = 'Comentar precisa valer pelo menos o mesmo que curtir.';
+  const [min, max] = [COMENTARIO_MIN, COMENTARIO_MAX].map((k) => Number(rascunho[k]));
+  if (!erros[COMENTARIO_MIN] && !erros[COMENTARIO_MAX] && min > max) {
+    if (rascunho[COMENTARIO_MAX] !== base[COMENTARIO_MAX] && rascunho[COMENTARIO_MIN] === base[COMENTARIO_MIN])
+      erros[COMENTARIO_MAX] = `Não pode ser menor que o mínimo para pontuar (${formatar(min)}).`;
+    else erros[COMENTARIO_MIN] = `Não pode passar do tamanho máximo do comentário (${formatar(max)}).`;
+  }
   return erros;
 }
 
@@ -190,20 +202,30 @@ export default soAdmin(function AdminRegras() {
   );
 });
 
+const SEM_MUDANCA = {};
+
 function Formulario({ salvasIniciais, faixas }) {
   const { avisar } = useEstado();
   const envio = useEnvio();
   const [salvas, setSalvas] = useState(salvasIniciais);
-  const [rascunho, setRascunho] = useState(() => paraRascunho(salvasIniciais));
   const [confirmando, setConfirmando] = useState(false);
   const [aplicadas, setAplicadas] = useState(0);
   const base = paraRascunho(salvas);
+  // Só os campos mudados: se a sessão vence, eles voltam por cima das regras que valerem na hora.
+  const [mudados, setMudados] = useRascunho('admin:regras', SEM_MUDANCA);
+  const rascunho = { ...base, ...mudados };
+  const setRascunho = (r) => setMudados(Object.fromEntries(Object.entries(r).filter(([k, v]) => v !== base[k])));
   // A validação roda a cada tecla: valor inválido mostra o erro no campo, não entra no resumo e trava o Aplicar.
-  const erros = validar(rascunho, faixas);
+  const erros = validar(rascunho, faixas, base);
   const temErro = Object.keys(erros).length > 0;
   const alteradas = Object.keys(rascunho).filter((k) => rascunho[k] !== base[k]);
   const mudancas = alteradas.filter((k) => !erros[k]);
   const podeAplicar = mudancas.length > 0 && !temErro;
+  const { dialogo } = useSairSemSalvar(alteradas.length > 0, {
+    titulo: 'Sair sem aplicar as mudanças?',
+    texto: 'O que você mudou nas regras ainda não vale para a comunidade e se perde se você sair.',
+    sair: 'Sair sem aplicar',
+  });
   const mudar = (k) => (e) => setRascunho({ ...rascunho, [k]: e.target.value });
 
   const revisar = () => {
@@ -223,7 +245,7 @@ function Formulario({ salvasIniciais, faixas }) {
           });
         }
         setSalvas(novas);
-        setRascunho(paraRascunho(novas));
+        setMudados(SEM_MUDANCA);
         setConfirmando(false);
         setAplicadas((n) => n + 1);
         avisar(`Regras aplicadas · ${plural(Object.keys(corpo).length, 'mudança', 'mudanças')}`);
@@ -231,7 +253,7 @@ function Formulario({ salvasIniciais, faixas }) {
       API ? servidor.salvarRegrasAdmin(corpo) : undefined,
     );
   };
-  const desfazer = () => setRascunho(base);
+  const desfazer = () => setMudados(SEM_MUDANCA);
   const nErros = Object.keys(erros).length;
   const estadoBarra = temErro
     ? `${umOuVarios(nErros, 'Um valor tem erro', `${nErros} valores têm erro`)}: corrija para aplicar`
@@ -308,7 +330,7 @@ function Formulario({ salvasIniciais, faixas }) {
               {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
             </p>
             <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
-            {envio.falhou && <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : 'A conexão falhou antes da resposta e não sabemos se as regras mudaram. Tente de novo: aplicar outra vez não repete nada.'}</Alerta>}
+            {envio.falhou && <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : 'A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.'}</Alerta>}
             <div className="acoes-form">
               <Botao tipo="texto" onClick={() => setConfirmando(false)} disabled={envio.enviando}>
                 Cancelar
@@ -319,7 +341,7 @@ function Formulario({ salvasIniciais, faixas }) {
             </div>
           </div>
         </Modal>
-      )}</>}>
+      )}{dialogo}</>}>
 <form
           className="pilha pilha--g"
           id="form-regras"

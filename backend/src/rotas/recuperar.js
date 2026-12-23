@@ -112,7 +112,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     if (!valido) throw erro(400, LINK_INVALIDO, { campo: 'token' });
     const hash = await gerarHash(nova);
     const agora = ctx.agora();
-    await transacao(ctx.db, async (tx) => {
+    const { email } = await transacao(ctx.db, async (tx) => {
       await travarDonoDoLink(tx, hashToken(token));
       // Marca o token como usado na mesma instrução que confere: dois envios juntos não usam o mesmo link.
       const t = await tx.get(
@@ -121,12 +121,15 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
         [agora, hashToken(token), agora],
       );
       if (!t) throw erro(400, LINK_INVALIDO, { campo: 'token' });
-      await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, t.usuario_id]);
+      const dona = await tx.get('UPDATE usuarios SET senha_hash = ? WHERE id = ? RETURNING email', [hash, t.usuario_id]);
       // Quem pediu a senha nova pode ter perdido o aparelho: sai de todos.
       await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [t.usuario_id]);
       // E um pedido de troca de e-mail feito por quem tomou a conta deixa de valer.
       await tx.run('UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL', [agora, t.usuario_id]);
+      return dona;
     });
+    // Só aqui, com o link conferido e a troca gravada: quem errou a senha até bloquear entra já com a nova.
+    ctx.liberarEntrada?.(email);
     res.json({ ok: true, mensagem: 'Senha nova criada. Entre com ela.' });
   });
 

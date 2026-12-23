@@ -17,6 +17,7 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 |---|---|
 | Nome, @usuário, e-mail, bio, senha, aceite dos termos | Trocados por valores neutros: `Conta excluída`, `excluida-<id>`, `excluida-<id>-<parte sorteada>@excluida.invalid`, bio vazia, senha invalidada (`!`), termos vazios. O @usuário e o e-mail antigos ficam livres para outra pessoa |
 | Sessões (todos os aparelhos), links de e-mail pendentes, concessão de admin | Apagados. O cookie é limpo na resposta |
+| E-mail em `admin_emails_vistos` (só de quem está no `ADMIN_EMAILS`) | Apagado. Fica um resumo com a hora em que ele entrou na lista, para uma conta nova com o mesmo e-mail não contar como a antiga. O resumo é feito com uma chave derivada do `PROXY_SEGREDO`: quem lê o banco não descobre o e-mail testando endereços. Ele some quando o e-mail sai do `ADMIN_EMAILS`, e trocar o `PROXY_SEGREDO` invalida os resumos antigos |
 | Posts | Saem do ar como quando a pessoa remove um post (`removido_motivo = 'autor'`), sem título nem descrição. **O link continua bloqueado**: repostar o mesmo link faria todo mundo pontuar de novo pelo mesmo post. As denúncias abertas desses posts são fechadas |
 | Comentários e curtidas feitos por ela | Apagados, junto com o registro dos comentários que ela já tinha apagado (só ids e horas) |
 | Denúncias que ela fez | Apagadas, de posts e de comentários. As abertas contra os comentários dela são fechadas |

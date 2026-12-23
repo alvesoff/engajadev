@@ -11,6 +11,7 @@ const post = (id, rede, url) => ({ id, url, titulo: `Post ${rede}`, descricao: '
 const POSTS = [post(1, 'youtube', 'https://youtu.be/abc'), post(2, 'github', 'https://github.com/a/b'), post(3, 'outra', 'https://blog.ana.dev/x')];
 let enviados;
 let responderPostar;
+let comSessao;
 
 async function abrir(rota) {
   window.history.replaceState(null, '', rota);
@@ -27,6 +28,7 @@ async function abrir(rota) {
 
 beforeEach(() => {
   enviados = [];
+  comSessao = true;
   responderPostar = () => [201, { post: { ...POSTS[0], id: 9 }, pontos: { criador: 0 } }];
   const json = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
@@ -34,7 +36,7 @@ beforeEach(() => {
       enviados.push(JSON.parse(init.body));
       return json(...responderPostar());
     }
-    if (url === '/api/auth/eu') return json(200, EU);
+    if (url === '/api/auth/eu') return comSessao ? json(200, EU) : json(401, { erro: 'Entre na sua conta para continuar.' });
     if (url.startsWith('/api/posts?')) return json(200, { posts: POSTS, proximo: null, destaques: [] });
     return json(404, { erro: 'sem rota simulada' });
   }));
@@ -113,6 +115,7 @@ describe('Postar: link colado com texto junto', () => {
     fireEvent.change(await campo(), { target: { value: 'https://blog.ana.dev/filas' } });
     expect(screen.getByText(/^Blog ou site reconhecido · link público\./)).toBeTruthy();
     cleanup();
+    comSessao = false; // quem já está conectado vai do Cadastro para o Feed
     await abrir('/cadastro?etapa=3');
     fireEvent.change(await screen.findByLabelText(/^Link do/, {}, ESPERA), { target: { value: 'https://blog.ana.dev/filas' } });
     expect(screen.getByText('Link reconhecido · link público.')).toBeTruthy();

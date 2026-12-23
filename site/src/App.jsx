@@ -4,6 +4,7 @@ import { EU, pessoa, plural, post } from './dados.js';
 import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
+import './voltar.js'; // antes de o roteador montar
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
 import Abertura from './Abertura.jsx';
@@ -172,6 +173,13 @@ function ForaDoAr() {
   );
 }
 
+// Entrar e Cadastro com a sessão aberta vão ao Feed (modo api). Só confere ao abrir a tela: a conta nasce na etapa 2 do
+// Cadastro, e quem está nas etapas seguintes continua nele.
+function SemSessao({ children }) {
+  const [conectada] = useState(() => API && !!EU.usuario);
+  return conectada ? <Navigate to="/feed" replace /> : children;
+}
+
 export default function App() {
   const { pathname } = useLocation();
   // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado.
@@ -189,8 +197,8 @@ export default function App() {
       <Suspense fallback={<Abertura />}>
       <Routes>
         <Route path="/" element={<Navigate to="/entrar" replace />} />
-        <Route path="/entrar" element={<Entrar />} />
-        <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/entrar" element={<SemSessao><Entrar /></SemSessao>} />
+        <Route path="/cadastro" element={<SemSessao><Cadastro /></SemSessao>} />
         <Route path="/confirmar-email" element={<ConfirmarEmail />} />
         <Route path="/termos" element={<Legal />} />
         <Route path="/privacidade" element={<Legal />} />

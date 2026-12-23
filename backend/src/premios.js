@@ -198,12 +198,29 @@ export async function listarResgates(ctx, { status, antes, limite } = {}) {
   return { resgates, proximo: status && linhas.length > max ? resgates.at(-1).id : null, pendentes: n };
 }
 
+/**
+ * Apaga os resgates destas pessoas (a conta vai sair) e devolve ao estoque os que estavam pendentes: ninguém vai entregá-los.
+ * Apagar vem primeiro: a linha que o admin está atendendo espera por ele e volta com a situação final, então o que ele acabou de
+ * cancelar ou entregar não conta outra vez. Resgate antes de prêmio, e os prêmios pelo id, é a mesma ordem de mudarStatus: não
+ * há impasse. Rode com as pessoas travadas. Devolve quantos resgates saíram.
+ */
+export async function apagarResgates(tx, pessoas) {
+  const { rows, changes } = await tx.run('DELETE FROM resgates WHERE usuario_id = ANY(?::int[]) RETURNING premio_id, status', [pessoas]);
+  const voltam = new Map();
+  for (const r of rows) if (r.status === 'pendente') voltam.set(r.premio_id, (voltam.get(r.premio_id) ?? 0) + 1);
+  for (const [premio, quantos] of [...voltam].sort(([a], [b]) => a - b)) {
+    await tx.run('UPDATE premios SET estoque = estoque + ? WHERE id = ? AND estoque IS NOT NULL', [quantos, premio]);
+  }
+  return changes;
+}
+
 /** Admin marca como entregue ou cancela. Só sai de "pendente"; cancelar devolve os pontos e o estoque uma vez só. */
 export async function mudarStatus(contexto, id, novo, admin) {
   if (!['entregue', 'cancelado'].includes(novo)) throw erro(400, 'Status inválido. Use "entregue" ou "cancelado".');
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
-    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes.
+    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes, nem quando a pessoa
+    // exclui a conta no mesmo instante (apagarResgates). Primeiro o resgate, depois o prêmio.
     const r = await db.get('SELECT * FROM resgates WHERE id = ? FOR UPDATE', [paraId(id)]);
     if (!r) throw erro(404, 'Resgate não encontrado.');
     if (r.status !== 'pendente') throw erro(409, `Este resgate já está ${r.status === 'entregue' ? 'entregue' : 'cancelado'}.`);

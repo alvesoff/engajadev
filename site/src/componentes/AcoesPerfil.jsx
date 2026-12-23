@@ -1,15 +1,15 @@
 // "Denunciar" no perfil de outra pessoa. O resto da moderação de perfil fica na fila de denúncias do Admin.
-import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Botao } from './ui.jsx';
 import { Denunciar } from './AcoesPost.jsx';
 import { useEstado } from '../estado.jsx';
+import { useRascunho } from '../sessao.js';
 import { chavePerfil, denunciados, denunciarPerfil } from '../post-acoes.js';
 
 export function DenunciarPerfil({ usuario }) {
   const { avisar } = useEstado();
-  const [aberto, setAberto] = useState(false);
   const chave = chavePerfil(usuario);
+  const [aberto, setAberto] = useRascunho(`${chave}:janela`, false);
   const denunciado = denunciados.has(chave);
   const fechar = () => setAberto(false);
   return (

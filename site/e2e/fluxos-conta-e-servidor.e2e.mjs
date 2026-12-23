@@ -119,7 +119,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
 
     // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
     await page.goto(`${amb.site}/carteira`);
-    await page.waitForURL('**/entrar');
+    await page.waitForURL('**/entrar?sessao=vencida');
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();

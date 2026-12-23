@@ -275,6 +275,28 @@ describe('O pedido que chega atrasado não cobra duas vezes', () => {
     expect(await topo(/^Saldo 10 pontos/)).toBeTruthy();
   });
 
+  it('saiu da conta e entrou de novo antes de o pedido chegar: ao abrir o prêmio, avisa que ele já foi pedido', async () => {
+    const chegar = await perderPedido();
+    window.sessionStorage.clear(); // sair da conta apaga a tentativa
+    await recarregar();
+    await screen.findByRole('button', { name: 'Resgatar Caneca' }, ESPERA);
+    chegar();
+    await abrirDeNovo();
+    expect(await modal().findByText(/Você já pediu este prêmio \(agora\)\. Confirmar faz outro pedido e tira mais 4 pts do seu saldo\./, {}, ESPERA)).toBeTruthy();
+    expect(banco.resgates).toHaveLength(1);
+    // quem quer mesmo dois continua podendo
+    tocar('Confirmar resgate');
+    await waitFor(() => expect(banco.resgates).toHaveLength(2), ESPERA);
+  });
+
+  it.each([['de dois dias atrás', { criadoEm: Date.now() - 2 * 864e5 }], ['cancelado', { status: 'cancelado' }], ['de outro prêmio', { premio: { id: 2, nome: 'Adesivo' } }]])('pedido %s não vira aviso', async (_, mudou) => {
+    banco.resgates.push({ id: 9, premio: { id: 1, nome: 'Caneca' }, custo: 4, status: 'pendente', criadoEm: Date.now() - 6e4, ...mudou });
+    await abrirCaneca();
+    await waitFor(() => expect(pedidos('GET /api/carteira').length).toBeGreaterThan(1), ESPERA);
+    expect(modal().getByText(/não muda sua posição/)).toBeTruthy();
+    expect(modal().queryByText(/Você já pediu/)).toBeNull();
+  });
+
   it.each([['conferindo', true], ['repetindo o pedido', false]])('a equipe cancelou antes (%s): diz que foi cancelado e que os pontos voltaram, não que está confirmado', async (_, aoAbrir) => {
     const chegar = await perderPedido();
     const cancelar = () => {

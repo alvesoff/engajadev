@@ -8,6 +8,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { abrirBanco, transacao } from '../src/db.js';
+import { apagarResgates } from '../src/premios.js';
 import { limparTexto } from '../src/registro.js';
 
 export const PREFIXOS = ['fumaca_', 'e2e_', 'print_'];
@@ -77,17 +78,10 @@ export async function limparContasDeTeste(db, { confirmar = false, incluirEmails
 
     const params = { ids: contas.map((c) => c.id) };
     const totais = {};
-    if (confirmar && contas.length) {
-      // Prêmio pendente não vai ser entregue a ninguém: o estoque volta (como em excluir conta).
-      await tx.run(
-        `UPDATE premios SET estoque = estoque + r.n
-           FROM (SELECT premio_id, COUNT(*) AS n FROM resgates WHERE ${DA_PESSOA} AND status = 'pendente' GROUP BY premio_id) r
-          WHERE premios.id = r.premio_id AND premios.estoque IS NOT NULL`,
-        params,
-      );
-    }
     for (const [tabela, onde] of DEPENDENTES) {
-      totais[tabela] = confirmar
+      // Prêmio pendente não vai ser entregue a ninguém: o estoque volta (como em excluir conta).
+      if (confirmar && tabela === 'resgates') totais[tabela] = await apagarResgates(tx, params.ids);
+      else totais[tabela] = confirmar
         ? (await tx.run(`DELETE FROM ${tabela} WHERE ${onde}`, params)).changes
         : (await tx.get(`SELECT COUNT(*) AS n FROM ${tabela} WHERE ${onde}`, params)).n;
     }
