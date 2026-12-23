@@ -217,8 +217,8 @@ export function rotasPosts(ctx) {
       nova = rows[0];
       return pontuarCurtida(t, { curtida: nova, post });
     });
-    if (nova) await notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'curtida', postId: post.id, em: nova.criado_em });
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)), pontos });
+    if (nova) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'curtida', postId: post.id, em: nova.criado_em });
   });
 
   r.delete('/:id/curtida', exigirLogin, async (req, res) => {
@@ -256,11 +256,11 @@ export function rotasPosts(ctx) {
       return { comentario, pontos: await pontuarComentario(t, { comentario, post }) };
     });
     const c = resultado.comentario;
-    await notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
     res.status(201).json({
       comentario: comentarioPublico({ ...c, nome: req.usuario.nome, usuario: req.usuario.usuario }),
       pontos: resultado.pontos,
     });
+    notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
   });
 
   /**
@@ -311,11 +311,9 @@ export function rotasPosts(ctx) {
       auditado = true;
       return (await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ?', [post.id, post.usuario_id])).changes;
     });
-    if (auditado) {
-      ctx.registrarAcao(req, 'post_removido');
-      await notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
-    }
+    if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
+    if (auditado) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
   });
 
   return r;

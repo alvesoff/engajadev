@@ -599,6 +599,74 @@ describe('Modo api · notificações', () => {
     rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
     await screen.findByText('Tudo lido por aqui.', {}, ESPERA);
+    expect(chamadas.at(-1)).toEqual({ chave: 'POST /api/notificacoes/lidas', corpo: { ate: 9 } }); // só até a mais nova da lista
+    expect(document.querySelector('.sino__ponto')).toBeNull();
+  });
+
+  it('"Marcar todas" com notificação nova no meio: ela aparece sem ler e o sino continua aceso', async () => {
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
+    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 1 }];
+    await abrirTela('/notificacoes');
+    const botao = await screen.findByRole('button', { name: 'Marcar todas como lidas' }, ESPERA);
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: [notif(10), ...LISTA.map((n) => ({ ...n, lida: true }))], proximo: null, naoLidas: 1 }];
+    fireEvent.click(botao);
+    await screen.findByText('Marcadas como lidas. 1 chegou depois.', {}, ESPERA);
+    await waitFor(() => expect(links()).toHaveLength(6), ESPERA);
+    expect(links().map((a) => a.classList.contains('notif--nova'))).toEqual([true, false, false, false, false, false]);
+    expect(screen.getByRole('button', { name: 'Notificações: 1 nova' })).toBeTruthy();
+  });
+
+  it('contagem que demorou e chega depois de marcar tudo não reacende o sino', async () => {
+    let responderContagem;
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
+    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      if (url !== '/api/notificacoes/nao-lidas') return responder(url, init);
+      return new Promise((ok) => (responderContagem = () => ok(new Response(JSON.stringify({ naoLidas: 3 }), { status: 200 }))));
+    }));
+    await abrirTela('/feed');
+    await waitFor(() => expect(responderContagem).toBeTruthy(), ESPERA);
+    fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }, ESPERA));
+    const painel = screen.getByRole('dialog', { name: 'Notificações' });
+    await within(painel).findAllByRole('listitem', {}, ESPERA);
+    fireEvent.click(within(painel).getByRole('button', { name: 'Marcar todas como lidas' }));
+    await screen.findByText('Todas as notificações marcadas como lidas', {}, ESPERA);
+    responderContagem();
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(document.querySelector('.sino__ponto')).toBeNull();
+  });
+
+  it('lista pedida antes de uma marcação terminar é lida de novo, e não mostra como nova o que já foi marcado', async () => {
+    const segurar = {};
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
+    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
+    const m = await abrirTela('/notificacoes');
+    const botao = await screen.findByRole('button', { name: 'Marcar todas como lidas' }, ESPERA);
+    const { buscarNotificacoes, marcarNotificacoesLidas } = m.servidor;
+    m.servidor.marcarNotificacoesLidas = (ate) => new Promise((ok) => (segurar.marca = ok)).then(() => marcarNotificacoesLidas(ate));
+    m.servidor.buscarNotificacoes = vi.fn(async (antes) => {
+      const r = await buscarNotificacoes(antes); // lida no servidor antes da marcação...
+      if (!segurar.lista) await new Promise((ok) => (segurar.lista = ok)); // ...mas a resposta chega depois
+      return r;
+    });
+    fireEvent.click(botao);
+    fireEvent.click(screen.getByRole('button', { name: 'Notificações: 3 novas' })); // abre o painel: pede a lista
+    await waitFor(() => expect(segurar.lista && segurar.marca).toBeTruthy(), ESPERA);
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA.map((n) => ({ ...n, lida: true })), proximo: null, naoLidas: 0 }];
+    segurar.marca();
+    await screen.findByText('Todas as notificações marcadas como lidas', {}, ESPERA);
+    segurar.lista();
+    const painel = screen.getByRole('dialog', { name: 'Notificações' });
+    await within(painel).findAllByRole('listitem', {}, ESPERA);
+    expect(m.servidor.buscarNotificacoes).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('.notif--nova, .sino__ponto')).toBeNull();
+  });
+
+  it('site novo com a API antiga (sem a rota): a tela mostra o vazio normal, não um erro', async () => {
+    delete rotas['GET /api/notificacoes/nao-lidas']; // sem rota simulada = 404, como na API antiga
+    await abrirTela('/notificacoes');
+    expect(await screen.findByText('Nenhuma notificação por aqui', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Não deu para carregar as notificações')).toBeNull();
     expect(document.querySelector('.sino__ponto')).toBeNull();
   });
 

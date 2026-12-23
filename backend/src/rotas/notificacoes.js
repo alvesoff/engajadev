@@ -19,7 +19,7 @@ export function rotasNotificacoes(ctx) {
   });
 
   r.post('/lidas', async (req, res) => {
-    await marcarTodasLidas(ctx, req.usuario.id);
+    await marcarTodasLidas(ctx, req.usuario.id, req.body?.ate);
     res.json({ naoLidas: await contarNaoLidas(ctx, req.usuario.id) });
   });
 

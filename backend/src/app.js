@@ -150,6 +150,7 @@ export async function criarApp({
     contato: contato || null,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
+    avisando: new Set(), // notificações sendo gravadas depois da resposta (src/notificacoes.js)
     limpeza: { proxima: 0 }, // quando as notificações vencidas podem ser apagadas de novo
   };
   // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.

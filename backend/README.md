@@ -118,7 +118,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/notificacoes` | Notificações de quem está conectado, em páginas (`antes`, `limite`), com `naoLidas`. Detalhes [abaixo](#notificações) |
 | `GET` | `/api/notificacoes/nao-lidas` | Só a contagem: `{ naoLidas }` |
 | `POST` | `/api/notificacoes/:id/lida` | Marca uma como lida. Devolve `naoLidas`. `404` se não é da pessoa |
-| `POST` | `/api/notificacoes/lidas` | Marca todas como lidas. Devolve `naoLidas` |
+| `POST` | `/api/notificacoes/lidas` | Marca todas como lidas até `ate` (o maior `id` que a pessoa viu na lista). O que chegou depois continua sem ler. Devolve `naoLidas` |
 | `GET` | `/api/regras` | Regras em vigor (pública, usada na tela "Como pontuar") |
 | `GET` | `/api/admin/regras` | Cada regra com valor, faixa e de onde veio. Só admin |
 | `PUT` | `/api/admin/regras` | Muda regras: `{ "pontos.curtir": 2 }`. `null` volta ao arquivo ou ao padrão. Só admin |
@@ -210,8 +210,8 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 
 - Agir no que é seu não avisa. Descurtir e curtir de novo também não.
 - A tabela `notificacoes` guarda só ids e horas. Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.
-- Ficam **30 dias**. As vencidas são apagadas no máximo uma vez por hora, de carona no uso (gravar ou abrir a lista), porque o servidor dorme.
-- Gravar a notificação acontece depois da ação, fora da transação: se falhar, a curtida, o comentário, o pedido ou a remoção valem do mesmo jeito, e sai uma linha `"evento":"notificacao"` no log.
+- Ficam **30 dias**, e uma curtida mais antiga que isso não traz a linha de volta. As vencidas são apagadas no máximo uma vez por hora, de carona no uso (gravar ou abrir a lista), porque o servidor dorme.
+- Gravar a notificação acontece depois da resposta, fora da transação: banco lento não atrasa a ação e, se falhar, a curtida, o comentário, o pedido ou a remoção valem do mesmo jeito, e sai uma linha `"evento":"notificacao"` no log.
 - O `id` de uma linha de curtidas muda quando chega curtida nova. Marcar o `id` antigo dá `404`: o que chegou depois continua sem ler.
 
 ## Prêmios (2ª fase)

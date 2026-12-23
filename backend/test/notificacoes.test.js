@@ -23,6 +23,7 @@ async function com(fn, opcoes) {
       amb.relogio.avancar(MIN);
       const r = await c[metodo](caminho, corpo);
       assert.ok(r.status < 300, r.texto);
+      await amb.avisos(); // a notificação é gravada depois da resposta
       return r.body;
     };
     await fn({
@@ -42,6 +43,8 @@ const lista = async (c, q = '') => {
   return r.body;
 };
 const naoLidas = async (c) => (await c.get('/api/notificacoes/nao-lidas')).body.naoLidas;
+/** Abre a lista e marca tudo o que ela mostrou. */
+const marcarTodas = async (c) => c.post('/api/notificacoes/lidas', { ate: (await lista(c)).notificacoes[0].id });
 
 describe('o que gera notificação', () => {
   test('curtida e comentário de outra pessoa avisam o autor, da mais nova para a mais antiga', () =>
@@ -125,7 +128,7 @@ describe('curtidas do mesmo post', () => {
   test('curtida nova depois de lida acende de novo; se for desfeita, apaga', () =>
     com(async ({ ana, bia, caio, curtir, descurtir }) => {
       await curtir(bia);
-      await ana.post('/api/notificacoes/lidas');
+      await marcarTodas(ana);
       assert.equal(await naoLidas(ana), 0);
       await curtir(caio);
       assert.equal(await naoLidas(ana), 1);
@@ -142,7 +145,7 @@ describe('curtidas do mesmo post', () => {
       assert.deepEqual(await lista(ana), { notificacoes: [], proximo: null, naoLidas: 0 });
       await curtir(bia);
       assert.equal(await naoLidas(ana), 1); // ela ainda não tinha visto
-      await ana.post('/api/notificacoes/lidas');
+      await marcarTodas(ana);
       for (let i = 0; i < 3; i++) {
         await descurtir(bia);
         await curtir(bia);
@@ -210,8 +213,25 @@ describe('ler e marcar', () => {
       assert.deepEqual((await ana.post(uma)).body, { naoLidas: 2 });
       assert.deepEqual((await ana.post(uma)).body, { naoLidas: 2 });
       assert.deepEqual((await lista(ana)).notificacoes.map((n) => n.lida), [false, true, false]);
-      assert.deepEqual((await ana.post('/api/notificacoes/lidas')).body, { naoLidas: 0 });
+      assert.deepEqual((await marcarTodas(ana)).body, { naoLidas: 0 });
       assert.ok((await lista(ana)).notificacoes.every((n) => n.lida));
+    }));
+
+  test('marcar todas vai até o que a lista mostrou: o que chegou depois continua sem ler', () =>
+    com(async ({ ana, bia, caio, curtir, comentar }) => {
+      await curtir(bia);
+      await comentar(bia);
+      const vista = (await lista(ana)).notificacoes;
+      await comentar(caio); // chega depois
+      await curtir(caio); // a linha de curtidas que ela viu volta ao topo com outra pessoa
+      assert.deepEqual((await ana.post('/api/notificacoes/lidas', { ate: vista[0].id })).body, { naoLidas: 2 });
+      assert.deepEqual((await lista(ana)).notificacoes.map((n) => [n.tipo, n.quem.usuario, n.lida]), [
+        ['curtida', 'caio', false],
+        ['comentario', 'caio', false],
+        ['comentario', 'bia', true],
+      ]);
+      for (const corpo of [{}, { ate: 'abc' }, { ate: -1 }]) assert.equal((await ana.post('/api/notificacoes/lidas', corpo)).status, 400);
+      assert.equal(await naoLidas(ana), 2);
     }));
 
   test('ninguém vê nem marca as de outra pessoa; sem sessão, 401', () =>
@@ -221,7 +241,7 @@ describe('ler e marcar', () => {
       assert.equal((await caio.post(`/api/notificacoes/${id}/lida`)).status, 404);
       assert.equal((await caio.post('/api/notificacoes/999999/lida')).status, 404);
       assert.equal((await caio.post('/api/notificacoes/abc/lida')).status, 404);
-      await caio.post('/api/notificacoes/lidas');
+      assert.equal((await caio.post('/api/notificacoes/lidas', { ate: id })).status, 200);
       assert.equal(await naoLidas(ana), 1);
       const fora = amb.cliente();
       for (const r of [await fora.get('/api/notificacoes'), await fora.get('/api/notificacoes/nao-lidas'), await fora.post('/api/notificacoes/lidas'), await fora.post(`/api/notificacoes/${id}/lida`)]) {
@@ -252,7 +272,7 @@ describe('ler e marcar', () => {
         return r;
       };
       assert.deepEqual(await status(() => ana.get('/api/notificacoes/nao-lidas')), [200, 200, 200, 429]);
-      assert.deepEqual(await status(() => ana.post('/api/notificacoes/lidas')), [200, 200, 200, 429]);
+      assert.deepEqual(await status(() => ana.post('/api/notificacoes/lidas', { ate: 1 })), [200, 200, 200, 429]);
     } finally {
       await amb.fechar();
     }
@@ -274,9 +294,55 @@ describe('prazo de guarda', () => {
       assert.deepEqual((await lista(ana)).notificacoes, []);
       assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, 0);
     }));
+
+  test('curtida antiga, já lida, não volta quando o aviso venceu e alguém curte e desfaz', () =>
+    com(async ({ amb, ana, bia, caio, curtir, descurtir }) => {
+      await curtir(bia);
+      await marcarTodas(ana);
+      amb.relogio.avancar(31 * DIA);
+      for (const [c, u] of [[ana, 'ana'], [caio, 'caio']]) await c.post('/api/auth/entrar', { email: `${u}@exemplo.com`, senha: SENHA });
+      await lista(ana); // apaga a vencida, e com ela o "já li"
+      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, 0);
+      await curtir(caio);
+      assert.deepEqual((await lista(ana)).notificacoes.map((n) => [n.quem.usuario, n.pessoas, n.lida]), [['caio', 2, false]]);
+      await descurtir(caio);
+      assert.deepEqual(await lista(ana), { notificacoes: [], proximo: null, naoLidas: 0 });
+    }));
 });
 
 describe('falha das notificações', () => {
+  test('aviso preso no banco não segura a resposta nem muda os pontos de curtir e comentar', () =>
+    com(async ({ amb, ana, bia, caio, post }) => {
+      // sem o aviso preso: o que cada ação rende
+      const normal = await amb.postar(ana);
+      const esperado = [(await bia.post(`/api/posts/${normal}/curtida`)).body.pontos, (await caio.post(`/api/posts/${normal}/comentarios`, { texto: COMENTARIO })).body.pontos];
+      await amb.avisos();
+      const { run } = amb.db;
+      let soltar;
+      const preso = new Promise((ok) => (soltar = ok));
+      let presos = 0;
+      amb.db.run = async (sql, params) => {
+        if (sql.includes('INTO notificacoes')) {
+          presos += 1;
+          await preso;
+        }
+        return run(sql, params);
+      };
+      try {
+        const curtida = await bia.post(`/api/posts/${post}/curtida`);
+        const comentario = await caio.post(`/api/posts/${post}/comentarios`, { texto: COMENTARIO });
+        assert.deepEqual([curtida.status, comentario.status], [200, 201]);
+        assert.deepEqual([curtida.body.pontos, comentario.body.pontos], esperado);
+        assert.equal(presos, 2);
+        assert.equal((await lista(ana)).naoLidas, 2); // só as do post normal
+      } finally {
+        soltar();
+        amb.db.run = run;
+      }
+      await amb.avisos();
+      assert.equal((await lista(ana)).naoLidas, 4);
+    }));
+
   test('curtir, comentar, remover post e atender pedido seguem funcionando; a falha vai para o log sem dado pessoal', async () => {
     const linhas = [];
     await com(
@@ -352,6 +418,7 @@ test('curtidas ao mesmo tempo no mesmo post dividem uma linha só', soReal, asyn
     for (let i = 0; i < 8; i++) outras.push(await amb.pessoa(`pessoa${i}`));
     const status = await Promise.all(outras.map(async (c) => (await c.post(`/api/posts/${post}/curtida`)).status));
     assert.ok(status.every((s) => s === 200), status.join());
+    await amb.avisos();
     const r = await lista(ana);
     assert.deepEqual([r.notificacoes.length, r.notificacoes[0].pessoas, r.naoLidas], [1, 8, 1]);
   } finally {

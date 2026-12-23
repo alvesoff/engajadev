@@ -3,6 +3,7 @@ import { criarApp } from './app.js';
 import { conferirAmbiente, lista } from './ambiente.js';
 import { transporteDoAmbiente } from './email.js';
 import { manterConexoes, fecharServidor } from './servidor.js';
+import { terminarAvisos } from './notificacoes.js';
 
 const env = process.env;
 conferirAmbiente(env);
@@ -55,6 +56,7 @@ function encerrar(sinal) {
   const forcar = setTimeout(() => process.exit(1), 10_000);
   forcar.unref();
   fecharServidor(servidor).then(async () => {
+    await terminarAvisos(app.locals.ctx);
     await db.fechar().catch(() => {});
     process.exit(0);
   });

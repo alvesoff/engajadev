@@ -3,7 +3,7 @@
 // (servidor, de fonte-api.js) e os números da conta voltam dele depois de cada ação.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { EU, POSTS, NOTIFICACOES, REGRAS, EXTRATO, COMENTARIOS } from './dados.js';
+import { EU, POSTS, NOTIFICACOES, REGRAS, EXTRATO, COMENTARIOS, plural } from './dados.js';
 import { API, servidor } from './fonte.js';
 import { MOTIVOS } from './api.js';
 
@@ -194,39 +194,75 @@ export function ProvedorEstado({ children }) {
   const [maisNotificacoes, setMaisNotificacoes] = useState(null);
   const conferidoEm = useRef(-Infinity);
   const naoLidas = API ? contagem : notificacoes.filter((n) => !n.lida).length;
+  // Os pedidos do sino são numerados na saída: a resposta que chega depois de uma mais nova é descartada. `marcado` = o
+  // último pedido que já tinha saído quando uma marcação terminou: o que ele leu pode ser de antes dela.
+  const carregarNotificacoesAtual = useRef(null);
+  const pedidos = useRef({ saiu: 0, valeu: 0, marcado: 0 });
+  const usarContagem = useCallback((pedido, total) => {
+    if (pedido < pedidos.current.valeu) return;
+    pedidos.current.valeu = pedido;
+    setContagem(total);
+  }, []);
+  const marcou = useCallback(
+    (pedido, total) => {
+      pedidos.current.marcado = pedidos.current.saiu;
+      usarContagem(pedido, total);
+    },
+    [usarContagem],
+  );
   const carregarNotificacoes = useCallback(async (antes) => {
+    const pedido = ++pedidos.current.saiu;
     const r = await servidor.buscarNotificacoes(antes);
+    if (pedido <= pedidos.current.marcado) return carregarNotificacoesAtual.current(antes); // marcou no meio: lê de novo
     conferidoEm.current = Date.now();
     // Uma linha de curtidas pode ter voltado ao topo com outro id: na página seguinte, nada repete.
     setNotificacoes((l) => (antes ? [...l, ...r.lista.filter((n) => !l.some((x) => x.id === n.id))] : r.lista));
     setMaisNotificacoes(r.proximo);
-    setContagem(r.naoLidas);
-  }, []);
+    usarContagem(pedido, r.naoLidas);
+    return undefined;
+  }, [usarContagem]);
+  carregarNotificacoesAtual.current = carregarNotificacoes;
   // Falhou: o sino fica como estava e a pessoa não é avisada, porque não foi ela que pediu.
   const conferirNaoLidas = useCallback(() => {
     if (!API || !EU.usuario || document.hidden || Date.now() - conferidoEm.current < CONFERIR_SINO_MS) return;
     conferidoEm.current = Date.now();
-    servidor.contarNaoLidas().then(setContagem, () => {});
-  }, []);
+    const pedido = ++pedidos.current.saiu;
+    servidor.contarNaoLidas().then(
+      (total) => pedido > pedidos.current.marcado && usarContagem(pedido, total),
+      () => {},
+    );
+  }, [usarContagem]);
   const marcarLida = useCallback(
     (id) => {
-      if (API && !notificacoes.find((n) => n.id === id)?.lida) servidor.marcarNotificacaoLida(id).then(setContagem, () => {});
+      if (API && !notificacoes.find((n) => n.id === id)?.lida) {
+        const pedido = ++pedidos.current.saiu;
+        servidor.marcarNotificacaoLida(id).then((total) => marcou(pedido, total), () => {});
+      }
       setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n)));
     },
-    [notificacoes],
+    [notificacoes, marcou],
   );
   const marcarTodasAtual = useRef(null);
   const marcarTodas = useCallback(() => {
-    const feito = (sobraram = 0) => {
-      setContagem(sobraram);
+    if (!API) {
       setNotificacoes((l) => l.map((n) => ({ ...n, lida: true })));
       avisar('Todas as notificações marcadas como lidas');
+      return;
+    }
+    const ate = notificacoes[0]?.id; // a lista vem da mais nova para a mais antiga
+    if (!ate) return; // a lista ainda não chegou: nada foi visto
+    const pedido = ++pedidos.current.saiu;
+    const feito = (sobraram) => {
+      marcou(pedido, sobraram);
+      setNotificacoes((l) => l.map((n) => (n.id <= ate ? { ...n, lida: true } : n)));
+      if (!sobraram) return avisar('Todas as notificações marcadas como lidas');
+      avisar(`Marcadas como lidas. ${plural(sobraram, 'chegou', 'chegaram')} depois.`);
+      carregarNotificacoes().catch(() => {});
     };
-    if (!API) return feito();
-    servidor.marcarNotificacoesLidas().then(feito, () =>
+    servidor.marcarNotificacoesLidas(ate).then(feito, () =>
       avisar('Não deu para marcar como lidas. Confira a conexão.', null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: () => marcarTodasAtual.current() } }),
     );
-  }, [avisar]);
+  }, [avisar, notificacoes, marcou, carregarNotificacoes]);
   marcarTodasAtual.current = marcarTodas;
 
   // Modo exemplo: quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, próprio post).

@@ -69,8 +69,8 @@ export function rotasPremios(ctx) {
   r.put('/admin/resgates/:id', admin, async (req, res) => {
     const resgate = await mudarStatus(ctx, req.params.id, req.body?.status, req.usuario);
     ctx.registrarAcao(req, `resgate_${resgate.status}`);
-    await notificar(ctx, { para: resgate.usuario.id, por: req.usuario.id, tipo: 'resgate', refId: resgate.id });
     res.json(resgate);
+    notificar(ctx, { para: resgate.usuario.id, por: req.usuario.id, tipo: 'resgate', refId: resgate.id });
   });
 
   return r;

@@ -6,7 +6,8 @@
  * quem agiu. Isso é lido na hora, das tabelas de sempre. Por isso descurtir ou excluir a conta de quem agiu tira a
  * pessoa da notificação sem nenhum passo a mais, e a notificação que ficou sem ninguém deixa de aparecer.
  *
- * Gravar uma notificação nunca derruba a ação que a causou: roda depois da transação e engole a falha (vai para o log).
+ * Gravar uma notificação nunca derruba nem atrasa a ação que a causou: roda depois da resposta e engole a falha (vai
+ * para o log).
  */
 import { erro, paraId } from './erros.js';
 
@@ -32,7 +33,8 @@ export async function limparVencidas(ctx) {
 }
 
 /**
- * Avisa `para` do que `por` fez. Chame depois da transação da ação, com o ctx de fora dela. Nunca lança erro.
+ * Avisa `para` do que `por` fez. Chame depois de responder ao pedido, com o ctx de fora da transação. Não espera a
+ * gravação nem lança erro; quem precisa que ela termine (encerrar a API, os testes) usa terminarAvisos.
  * As curtidas do mesmo post dividem uma linha só, que volta ao topo (id novo) a cada curtida nova.
  * @param {object} n
  * @param {number} n.para quem recebe
@@ -42,15 +44,23 @@ export async function limparVencidas(ctx) {
  * @param {number} [n.refId] id do comentário ou do resgate
  * @param {number} [n.em] quando aconteceu
  */
-export async function notificar(ctx, { para, por, tipo, postId = null, refId = null, em = ctx.agora() }) {
+export function notificar(ctx, { para, por, tipo, postId = null, refId = null, em = ctx.agora() }) {
   if (para === por) return;
+  const gravando = gravar(ctx, { para, tipo, post: postId, ref: refId, em }).finally(() => ctx.avisando.delete(gravando));
+  ctx.avisando.add(gravando);
+}
+
+/** Espera as notificações que ainda estão sendo gravadas. */
+export const terminarAvisos = (ctx) => Promise.all(ctx.avisando);
+
+async function gravar(ctx, linha) {
   try {
     await ctx.db.run(
       `INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em)
          SELECT u.id, @tipo::text, @post::int, @ref::int, @em::bigint FROM usuarios u WHERE u.id = @para AND u.excluido_em IS NULL
        ON CONFLICT (post_id) WHERE tipo = 'curtida'
          DO UPDATE SET id = EXCLUDED.id, criado_em = GREATEST(notificacoes.criado_em, EXCLUDED.criado_em)`,
-      { para, tipo, post: postId, ref: refId, em },
+      linha,
     );
   } catch (e) {
     ctx.registrarFalha('notificacao', e);
@@ -71,10 +81,11 @@ const DE = `
     WHERE n.tipo = 'curtida' AND cu.post_id = n.post_id AND cu.ativa = 1 AND cu.usuario_id <> n.usuario_id
     ORDER BY cu.criado_em DESC, cu.id DESC LIMIT 1
   ) ultima ON true`;
-// Só as da própria pessoa, dentro do prazo e que ainda apontam para algo que existe.
+// Só as da própria pessoa, dentro do prazo e que ainda apontam para algo que existe. O prazo vale também para a curtida:
+// se a linha venceu e foi apagada, alguém curtir e desfazer não traz de volta uma curtida antiga, já lida ou não.
 const VALE = `
   n.usuario_id = @eu AND n.criado_em >= @desde AND CASE n.tipo
-    WHEN 'curtida' THEN p.removido_em IS NULL AND ultima.usuario_id IS NOT NULL
+    WHEN 'curtida' THEN p.removido_em IS NULL AND ultima.criado_em >= @desde
     WHEN 'comentario' THEN p.removido_em IS NULL AND c.id IS NOT NULL
     WHEN 'resgate' THEN r.id IS NOT NULL
     ELSE p.id IS NOT NULL
@@ -135,6 +146,12 @@ export async function marcarLida(ctx, eu, id) {
   if (!changes) throw erro(404, 'Notificação não encontrada.');
 }
 
-export async function marcarTodasLidas(ctx, eu) {
-  await ctx.db.run('UPDATE notificacoes SET lida_ate = criado_em WHERE usuario_id = ? AND (lida_ate IS NULL OR lida_ate < criado_em)', [eu]);
+/**
+ * Marca todas até a mais nova que a pessoa viu (`ate`, o maior id da lista dela). A que chegou depois tem id maior,
+ * inclusive a linha de curtidas que voltou ao topo, e continua sem ler.
+ */
+export async function marcarTodasLidas(ctx, eu, ate) {
+  const id = paraId(ate);
+  if (!id) throw erro(400, 'Diga até qual notificação marcar como lida.', { campo: 'ate' });
+  await ctx.db.run('UPDATE notificacoes SET lida_ate = criado_em WHERE usuario_id = ? AND id <= ? AND (lida_ate IS NULL OR lida_ate < criado_em)', [eu, id]);
 }

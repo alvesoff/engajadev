@@ -330,7 +330,11 @@ function notificacaoDe(n) {
 }
 // Uma página (20, da mais nova para a mais antiga). antes = o `proximo` da página anterior.
 async function buscarNotificacoes(antes) {
-  const r = await api(`/notificacoes${antes ? `?antes=${antes}` : ''}`);
+  const r = await api(`/notificacoes${antes ? `?antes=${antes}` : ''}`).catch((e) => {
+    // Site e API são publicados em tempos diferentes: enquanto a API ainda não tem a rota, é como não ter notificação.
+    if (e.status === 404) return { notificacoes: [], proximo: null, naoLidas: 0 };
+    throw e;
+  });
   AGORA.setTime(Date.now()); // a aba pode estar aberta há horas: "há 5 min" conta de agora
   // Tipo que este site ainda não conhece (a API nova entrou antes) fica de fora em vez de quebrar a lista.
   return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map(notificacaoDe), proximo: r.proximo, naoLidas: r.naoLidas };
@@ -431,8 +435,9 @@ Object.assign(servidor, {
   async marcarNotificacaoLida(id) {
     return (await api(`/notificacoes/${encodeURIComponent(id)}/lida`, { metodo: 'POST', quieto: true })).naoLidas;
   },
-  async marcarNotificacoesLidas() {
-    return (await api('/notificacoes/lidas', { metodo: 'POST' })).naoLidas;
+  // ate = a mais nova que a lista mostrou: o que chegou depois continua sem ler.
+  async marcarNotificacoesLidas(ate) {
+    return (await api('/notificacoes/lidas', { metodo: 'POST', corpo: { ate } })).naoLidas;
   },
   carregarCarteira,
   carregarPlacar,
