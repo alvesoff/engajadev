@@ -117,7 +117,8 @@ const publica = (l) => ({
   tipo: l.tipo,
   criadoEm: l.quando,
   lida: !l.nova,
-  quem: l.quem_id ? { id: l.quem_id, nome: l.quem_nome, usuario: l.quem_usuario } : null,
+  // `sigo` só no aviso de seguidor: é o que deixa seguir de volta dali mesmo.
+  quem: l.quem_id ? { id: l.quem_id, nome: l.quem_nome, usuario: l.quem_usuario, ...(l.tipo === 'seguidor' && { sigo: l.sigo }) } : null,
   // Quantas pessoas a linha junta (só a de curtidas junta mais de uma).
   pessoas: l.pessoas,
   post: l.post_id ? { id: l.post_id, titulo: l.titulo } : null,
@@ -138,6 +139,9 @@ export async function listarNotificacoes(ctx, eu, { antes, limite } = {}) {
               WHEN 'seguidor' THEN 1
               ELSE 0
             END AS pessoas,
+            CASE WHEN n.tipo = 'seguidor' THEN
+              (SELECT 1 FROM seguidores m WHERE m.seguidor_id = @eu AND m.seguido_id = s.seguidor_id AND m.ativa = 1 LIMIT 1) IS NOT NULL
+            END AS sigo,
             r.status AS resgate_status, pr.nome AS premio_nome
      ${DE}
      LEFT JOIN usuarios q ON q.id = COALESCE(c.usuario_id, ultima.usuario_id, s.seguidor_id)

@@ -249,7 +249,7 @@ Seguir não dá pontos e não mexe em placar, carteira nem na ordem do feed. O c
 | `comentario` | Outra pessoa comentou no post. Uma linha por comentário | O autor | `quem`, `post` |
 | `resgate` | Quem administra marcou o pedido como entregue ou cancelado | Quem pediu | `resgate` (`status`, `premio`) |
 | `post_removido` | A moderação removeu o post | O autor | `post`. Não diz quem removeu |
-| `seguidor` | Alguém começou a seguir a pessoa. Um aviso por seguidor, só na primeira vez | Quem foi seguido | `quem` (o link é o perfil de `quem.usuario`) |
+| `seguidor` | Alguém começou a seguir a pessoa. Um aviso por seguidor, só na primeira vez | Quem foi seguido | `quem` (o link é o perfil de `quem.usuario`), com `quem.sigo`: `true` se quem recebe já segue a pessoa de volta, `false` se não. Só este tipo traz `sigo` |
 
 - Agir no que é seu não avisa. Descurtir e curtir de novo também não, nem deixar de seguir e seguir de novo: o aviso some ao desfazer e, se a pessoa volta a seguir dentro dos 30 dias, é o mesmo aviso que reaparece (lido, se já tinha sido lido).
 - A tabela `notificacoes` guarda só ids e horas (na de `seguidor`, o id de quem seguiu, apagado junto com a conta). Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.

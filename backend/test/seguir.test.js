@@ -170,10 +170,49 @@ describe('aviso no sino', () => {
       await seguir(bia, 'ana');
       const { notificacoes, naoLidas } = await sino(ana);
       assert.deepEqual(notificacoes.map(({ id: _id, ...n }) => n), [
-        { tipo: 'seguidor', criadoEm: amb.relogio.agora, lida: false, quem: { id: bia.id, nome: 'Bia', usuario: 'bia' }, pessoas: 1, post: null, resgate: null },
+        { tipo: 'seguidor', criadoEm: amb.relogio.agora, lida: false, quem: { id: bia.id, nome: 'Bia', usuario: 'bia', sigo: false }, pessoas: 1, post: null, resgate: null },
       ]);
       assert.equal(naoLidas, 1);
       assert.deepEqual((await sino(bia)).notificacoes, []);
+    }));
+
+  test('diz se já sigo quem me seguiu, e muda quando sigo de volta ou deixo de seguir; os outros avisos não trazem sigo', () =>
+    com(async ({ amb, ana, bia, caio, seguir, deixar }) => {
+      const post = await amb.postar(ana);
+      await caio.post(`/api/posts/${post}/curtida`);
+      await amb.avisos();
+      await seguir(bia, 'ana');
+      await seguir(caio, 'ana');
+      const quem = async (c = ana) => (await sino(c)).notificacoes.map((n) => [n.tipo, n.quem.usuario, n.quem.sigo]);
+      assert.deepEqual(await quem(), [['seguidor', 'caio', false], ['seguidor', 'bia', false], ['curtida', 'caio', undefined]]);
+      assert.equal('sigo' in (await sino(ana)).notificacoes[2].quem, false);
+      await seguir(ana, 'bia');
+      assert.deepEqual(await quem(), [['seguidor', 'caio', false], ['seguidor', 'bia', true], ['curtida', 'caio', undefined]]);
+      assert.deepEqual(await quem(bia), [['seguidor', 'ana', true]], 'do lado de quem foi seguida de volta também');
+      await deixar(ana, 'bia');
+      assert.deepEqual((await quem())[1], ['seguidor', 'bia', false], 'a linha desligada não conta');
+    }));
+
+  test('sigo não custa uma consulta por aviso: 1 ou 12 avisos, o mesmo número de consultas', () =>
+    com(async ({ amb, ana, bia, seguir }) => {
+      let consultas = 0;
+      for (const m of ['all', 'get', 'run']) {
+        const original = amb.db[m];
+        amb.db[m] = (...a) => ((consultas += 1), original.apply(amb.db, a));
+      }
+      const contar = async () => {
+        await sino(ana); // a primeira leitura pode limpar as vencidas
+        consultas = 0;
+        const n = (await sino(ana)).notificacoes.length;
+        return [n, consultas];
+      };
+      await seguir(bia, 'ana');
+      const [um, comUm] = await contar();
+      for (let i = 0; i < 11; i++) await seguir(await amb.pessoa(`pes${i}`), 'ana');
+      const [doze, comDoze] = await contar();
+      assert.deepEqual([um, doze], [1, 12]);
+      assert.ok(comUm > 0);
+      assert.equal(comDoze, comUm);
     }));
 
   test('desfazer tira o aviso não lido; seguir de novo não gera outro, nem depois de lido, nem depois de 30 dias', () =>
