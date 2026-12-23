@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { AvisoEnvio, Botao, Campo, Carregando, Erro, Gaveta, Segmentado, Selo, Vazio } from '../componentes/ui.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
+import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import { acoesAdmin } from '../admin-acoes.js';
 import { comPts, formatar, plural } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
@@ -48,7 +49,12 @@ function FormPremio({ premio, onFechar, onSalvo }) {
   const corpo = paraCorpo(r);
   const antes = paraCorpo(inicial);
   const mudou = Object.keys(corpo).filter((k) => corpo[k] !== antes[k]);
-  const fechar = () => !envio.enviando && onFechar();
+  const { confirmar, dialogo } = useSairSemSalvar(mudou.length > 0, {
+    titulo: 'Sair sem salvar o prêmio?',
+    texto: 'O que você escreveu ainda não foi salvo e se perde.',
+    sair: 'Sair sem salvar',
+  });
+  const fechar = () => !envio.enviando && confirmar(onFechar);
   const salvar = (e) => {
     e.preventDefault();
     if (envio.enviando) return;
@@ -70,6 +76,7 @@ function FormPremio({ premio, onFechar, onSalvo }) {
   // atributos de um campo de texto do formulário
   const campo = (nome) => ({ id: `premio-${nome}`, value: r[nome], onChange: (e) => mudar(nome, e.target.value), erro: erros[nome] });
   return (
+    <>
     <Gaveta
       titulo={premio ? `Editar ${premio.nome}` : 'Criar prêmio'}
       classe="gaveta--leve gaveta--folha"
@@ -112,6 +119,8 @@ function FormPremio({ premio, onFechar, onSalvo }) {
         </label>
       </form>
     </Gaveta>
+    {dialogo}
+    </>
   );
 }
 

@@ -200,7 +200,7 @@ function aplicarResgates(resgates) {
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
   const hojePosts = POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
-  Object.assign(EU, { saldo: c.saldo, semana: c.semana, hoje: c.hoje.engajador + c.hoje.criador, pontos: c.totalGanho, pontosTotais: c.totalGanho });
+  Object.assign(EU, { saldo: c.saldo, aCobrir: c.aCobrir || 0, semana: c.semana, hoje: c.hoje.engajador + c.hoje.criador, pontos: c.totalGanho, pontosTotais: c.totalGanho });
   Object.assign(EU.limites, { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts });
   return { saldo: EU.saldo, semana: EU.semana, hoje: EU.hoje, limites: { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts } };
 }
@@ -401,6 +401,7 @@ async function procurarResgate(premioId, chave) {
 
 Object.assign(servidor, {
   recomecar(rota) {
+    servidor.recomecando = true; // quem recarrega é o site: a tela com rascunho não pergunta de novo
     window.location.assign(rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".

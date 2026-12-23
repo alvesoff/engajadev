@@ -608,9 +608,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .tabela-regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(var(--largura-lateral), 50% - var(--e-8) / 2), 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
   .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
 }
-/* Admin: barra de ações fixa no pé da tela (acima do menu de baixo no celular; quando o teclado abre, o menu some e ela desce) */
-.barra-aplicar { position: sticky; z-index: var(--z-topo); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-3)); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); }
-@media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
+/* Admin: barra de ações fixa no pé da tela (acima do menu de baixo no celular). O menu e ela ficam no lugar com um campo focado: se
+   voltassem ao sair do campo, o botão fugiria no meio do toque */
+.barra-aplicar { position: sticky; z-index: var(--z-topo); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-3) + var(--teclado)); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); }
 @media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } }
 @media (--bp-desktop) and (--bp-ate-largo) { html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
 @media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }

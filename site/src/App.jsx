@@ -4,6 +4,7 @@ import { EU, pessoa, post } from './dados.js';
 import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
+import './voltar.js'; // antes de o roteador montar
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
 import Abertura from './Abertura.jsx';

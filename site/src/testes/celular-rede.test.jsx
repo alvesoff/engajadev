@@ -119,7 +119,7 @@ describe('Celular: teclado, barra de baixo e folha', () => {
 
   it('com um campo focado numa tela de toque, a barra de baixo sai; o campo rola livre do topo e da barra', () => {
     const c = ler('estilos', 'componentes.css');
-    expect(c).toMatch(/@media \(--tela-de-toque\) and \(--bp-ate-desktop\) \{\s*body:has\(.*textarea\):focus\) \.barra-baixo \{ display: none; \}/);
+    expect(c).toMatch(/@media \(--tela-de-toque\) and \(--bp-ate-desktop\) \{\s*body:not\(:has\(\.barra-aplicar\)\):has\(.*textarea\):focus\) \.barra-baixo \{ display: none; \}/);
     expect(ler('estilos', 'base.css')).toMatch(/scroll-padding-top: calc\(var\(--topo\) \+ var\(--folga-campo\)\)/);
     expect(ler('estilos', 'base.css')).toMatch(/scroll-padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--folga-campo\)\)/);
   });
