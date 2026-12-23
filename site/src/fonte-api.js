@@ -191,7 +191,8 @@ function aplicarResgates(resgates) {
 }
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
-  const hojePosts = POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
+  // os posts de hoje são os do limite do servidor (o removido conta). A API anterior não manda: vale a conta do feed.
+  const hojePosts = c.hoje.posts ?? POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
   Object.assign(EU, { saldo: c.saldo, semana: c.semana, hoje: c.hoje.engajador + c.hoje.criador, pontos: c.totalGanho, pontosTotais: c.totalGanho });
   Object.assign(EU.limites, { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts });
   return { saldo: EU.saldo, semana: EU.semana, hoje: EU.hoje, limites: { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts } };
@@ -236,11 +237,21 @@ function carregarPlacar() {
     });
   return buscandoPlacar;
 }
+// O Top geral, com os dois papéis já somados pelo servidor. A API anterior recusa tipo=total com 400: enquanto ela não é
+// trocada, o placar abre com a soma das duas listas dela.
+const topGeral = () =>
+  api('/rankings?periodo=geral&tipo=total').catch(async (e) => {
+    if (e.status !== 400) throw e;
+    const listas = await Promise.all(['engajador', 'criador'].map((t) => api(`/rankings?periodo=geral&tipo=${t}`)));
+    const somas = new Map();
+    for (const l of listas.flatMap((r) => r.pessoas)) somas.set(l.usuario, { ...l, pontos: l.pontos + (somas.get(l.usuario)?.pontos || 0) });
+    return { pessoas: [...somas.values()].sort((a, b) => b.pontos - a.pontos).map((l, i) => ({ ...l, posicao: i + 1 })) };
+  });
 async function buscarPlacar() {
   const [se, sc, geral] = await Promise.all([
     api('/rankings?periodo=semana&tipo=engajador'),
     api('/rankings?periodo=semana&tipo=criador'),
-    api('/rankings?periodo=geral&tipo=total'),
+    topGeral(),
   ]);
   if (![se, sc, geral].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
   for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });

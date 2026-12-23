@@ -70,14 +70,19 @@ export async function conferirCooldown(ctx, usuarioId) {
   }
 }
 
+/** Quantos posts a pessoa publicou hoje. O removido também conta: apagar não abre vaga. */
+export async function postsDeHoje(ctx, usuarioId) {
+  const hoje = inicioDoDia(ctx.agora(), ctx.regras().periodo.fusoHorarioMinutos);
+  const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM posts WHERE usuario_id = ? AND criado_em >= ?', [usuarioId, hoje]);
+  return n;
+}
+
 /** Limite de posts por dia. */
 export async function conferirLimitePosts(ctx, usuarioId) {
   const r = ctx.regras();
   const limite = Number(r.limites.postsPorDia) || 0;
   if (!limite) return;
-  const hoje = inicioDoDia(ctx.agora(), r.periodo.fusoHorarioMinutos);
-  const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM posts WHERE usuario_id = ? AND criado_em >= ?', [usuarioId, hoje]);
-  if (n >= limite) {
+  if ((await postsDeHoje(ctx, usuarioId)) >= limite) {
     throw erro(429, `Você já divulgou ${limite} ${limite === 1 ? 'post' : 'posts'} hoje. Volte amanhã!`, { motivo: 'limite_posts' });
   }
 }

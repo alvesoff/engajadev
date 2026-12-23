@@ -356,6 +356,23 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(dados.EU.topGeral).toBe(3);
   });
 
+  it('a API anterior recusa tipo=total: o Placar abre com a soma das duas listas dela', async () => {
+    const pessoa = (posicao, id, usuario, pontos) => ({ posicao, id, nome: usuario, usuario, pontos });
+    rotas['GET /api/rankings?periodo=geral&tipo=total'] = [400, { erro: 'Tipo inválido. Use "engajador" ou "criador".' }];
+    rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([pessoa(1, 1, 'anadev', 16), pessoa(2, 2, 'brunoqa', 12)])];
+    rotas['GET /api/rankings?periodo=geral&tipo=criador'] = [200, ranking([pessoa(1, 2, 'brunoqa', 11)])];
+    const { dados, servidor } = await carregar();
+    expect(servidor.placarPronto).toBe(true);
+    expect(dados.RANKING_GERAL).toEqual(['brunoqa', 'eu']);
+    expect(dados.PESSOAS.brunoqa).toMatchObject({ pontos: 23, topGeral: 1 });
+  });
+
+  it('os posts de hoje são os que o servidor conta, também os que já saíram do feed', async () => {
+    rotas['GET /api/carteira'] = [200, { ...rotas['GET /api/carteira'][1], hoje: { engajador: 2, criador: 1, posts: 3 } }];
+    const { dados } = await carregar();
+    expect(dados.EU.limites.posts).toBe(3);
+  });
+
   it('Placar vazio: os três degraus, sem ninguém de exemplo e sem posição', async () => {
     for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');

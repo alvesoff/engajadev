@@ -1,4 +1,5 @@
 import { inicioDoDia, janela } from './tempo.js';
+import { postsDeHoje } from './pontos.js';
 import { totalResgatado } from './premios.js';
 import { paraId } from './erros.js';
 
@@ -35,7 +36,7 @@ export async function resumoCarteira(ctx, usuarioId) {
     resgatado,
     porPapel: { engajador: l.total_engajador, criador: l.total_criador },
     semana: l.semana,
-    hoje: { engajador: l.hoje_engajador, criador: l.hoje_criador },
+    hoje: { engajador: l.hoje_engajador, criador: l.hoje_criador, posts: await postsDeHoje(ctx, usuarioId) },
   };
 }
 
