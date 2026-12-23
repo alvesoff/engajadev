@@ -5,6 +5,7 @@
  * A tabela `notificacoes` só aponta para o que aconteceu (o post, o comentário, o resgate): não guarda nome, texto nem
  * quem agiu. Isso é lido na hora, das tabelas de sempre. Por isso descurtir ou excluir a conta de quem agiu tira a
  * pessoa da notificação sem nenhum passo a mais, e a notificação que ficou sem ninguém deixa de aparecer.
+ * A de seguidor (alguém começou a seguir você) é a exceção: aponta para quem seguiu (é o que garante um aviso só por pessoa), e excluir a conta a apaga.
  *
  * Gravar uma notificação nunca derruba nem atrasa a ação que a causou: roda depois da resposta e engole a falha (vai
  * para o log).
@@ -39,9 +40,9 @@ export async function limparVencidas(ctx) {
  * @param {object} n
  * @param {number} n.para quem recebe
  * @param {number} n.por quem agiu (agir no que é seu não avisa)
- * @param {'curtida'|'comentario'|'resgate'|'post_removido'} n.tipo
+ * @param {'curtida'|'comentario'|'resgate'|'post_removido'|'denuncia_com_remocao'|'denuncia_sem_remocao'|'seguidor'} n.tipo
  * @param {number} [n.postId]
- * @param {number} [n.refId] id do comentário ou do resgate
+ * @param {number} [n.refId] id do comentário, do resgate ou de quem seguiu
  * @param {number} [n.em] quando aconteceu
  */
 export function notificar(ctx, { para, por, tipo, postId = null, refId = null, em = ctx.agora() }) {
@@ -53,14 +54,18 @@ export function notificar(ctx, { para, por, tipo, postId = null, refId = null, e
 /** Espera as notificações que ainda estão sendo gravadas. */
 export const terminarAvisos = (ctx) => Promise.all(ctx.avisando);
 
+// Curtidas do mesmo post: uma linha só, que volta ao topo. Seguidor: um aviso por pessoa, e o primeiro vale.
+const REPETIDA = `(post_id) WHERE tipo = 'curtida'
+         DO UPDATE SET id = EXCLUDED.id, criado_em = GREATEST(notificacoes.criado_em, EXCLUDED.criado_em)`;
+const REPETIDA_SEGUIDOR = "(ref_id, usuario_id) WHERE tipo = 'seguidor' DO NOTHING";
+
 async function gravar(ctx, linha) {
   try {
     // A trava é a de travarPessoas: se a conta de quem recebe está sendo excluída, espera, e aí não há mais quem avisar.
     await ctx.db.run(
       `INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em)
          SELECT u.id, @tipo::text, @post::int, @ref::int, @em::bigint FROM usuarios u WHERE u.id = @para AND u.excluido_em IS NULL FOR NO KEY UPDATE
-       ON CONFLICT (post_id) WHERE tipo = 'curtida'
-         DO UPDATE SET id = EXCLUDED.id, criado_em = GREATEST(notificacoes.criado_em, EXCLUDED.criado_em)`,
+       ON CONFLICT ${linha.tipo === 'seguidor' ? REPETIDA_SEGUIDOR : REPETIDA}`,
       linha,
     );
   } catch (e) {
@@ -77,6 +82,7 @@ const DE = `
   LEFT JOIN comentarios c ON n.tipo = 'comentario' AND c.id = n.ref_id
   LEFT JOIN resgates r ON n.tipo = 'resgate' AND r.id = n.ref_id
   LEFT JOIN premios pr ON pr.id = r.premio_id
+  LEFT JOIN seguidores s ON n.tipo = 'seguidor' AND s.seguidor_id = n.ref_id AND s.seguido_id = n.usuario_id AND s.ativa = 1
   LEFT JOIN LATERAL (
     SELECT cu.usuario_id, cu.criado_em FROM curtidas cu
     WHERE n.tipo = 'curtida' AND cu.post_id = n.post_id AND cu.ativa = 1 AND cu.usuario_id <> n.usuario_id
@@ -89,6 +95,7 @@ const VALE = `
   n.usuario_id = @eu AND n.criado_em >= @desde AND CASE n.tipo
     WHEN 'curtida' THEN p.removido_em IS NULL AND ultima.criado_em >= @desde
     WHEN 'comentario' THEN p.removido_em IS NULL AND c.id IS NOT NULL
+    WHEN 'seguidor' THEN s.seguidor_id IS NOT NULL
     WHEN 'resgate' THEN r.id IS NOT NULL
     ELSE p.removido_motivo = 'moderacao' AND n.criado_em >= p.removido_em
   END`;
@@ -111,7 +118,8 @@ const publica = (l) => ({
   tipo: l.tipo,
   criadoEm: l.quando,
   lida: !l.nova,
-  quem: l.quem_id ? { id: l.quem_id, nome: l.quem_nome, usuario: l.quem_usuario } : null,
+  // `sigo` só no aviso de seguidor: é o que deixa seguir de volta dali mesmo.
+  quem: l.quem_id ? { id: l.quem_id, nome: l.quem_nome, usuario: l.quem_usuario, ...(l.tipo === 'seguidor' && { sigo: l.sigo }) } : null,
   // Quantas pessoas a linha junta (só a de curtidas junta mais de uma).
   pessoas: l.pessoas,
   post: l.post_id ? { id: l.post_id, titulo: l.titulo } : null,
@@ -129,11 +137,15 @@ export async function listarNotificacoes(ctx, eu, { antes, limite } = {}) {
             CASE n.tipo
               WHEN 'curtida' THEN p.n_curtidas - (SELECT COUNT(*) FROM curtidas m WHERE m.post_id = n.post_id AND m.usuario_id = n.usuario_id AND m.ativa = 1)
               WHEN 'comentario' THEN 1
+              WHEN 'seguidor' THEN 1
               ELSE 0
             END AS pessoas,
+            CASE WHEN n.tipo = 'seguidor' THEN
+              (SELECT 1 FROM seguidores m WHERE m.seguidor_id = @eu AND m.seguido_id = s.seguidor_id AND m.ativa = 1 LIMIT 1) IS NOT NULL
+            END AS sigo,
             r.status AS resgate_status, pr.nome AS premio_nome
      ${DE}
-     LEFT JOIN usuarios q ON q.id = COALESCE(c.usuario_id, ultima.usuario_id)
+     LEFT JOIN usuarios q ON q.id = COALESCE(c.usuario_id, ultima.usuario_id, s.seguidor_id)
      WHERE ${VALE} ${cursor ? 'AND n.id < @cursor' : ''}
      ORDER BY n.id DESC LIMIT @limite`,
     { ...filtro(ctx, eu), limite: porPagina + 1, ...(cursor && { cursor }) },

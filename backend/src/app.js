@@ -20,6 +20,7 @@ import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.j
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { varrerSeguir } from './seguir.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -186,6 +187,7 @@ export async function criarApp({
   const avisosAdmin = await ctx.sincronizarAdmins();
   if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
+  await varrerSeguir(db);
 
   const app = express();
   app.disable('x-powered-by');
