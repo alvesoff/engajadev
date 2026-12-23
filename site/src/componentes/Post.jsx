@@ -11,99 +11,28 @@ import { AcoesPost } from './AcoesPost.jsx';
 import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
 
-// O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
-export const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
-function useEngajou(post) {
-  const { curtidos, comentados } = useEstado();
-  const curtiu = curtidos.has(post.id);
-  const comentou = comentados.has(post.id);
-  return { meu: ehMeu(post), curtiu, comentou, feito: curtiu && comentou };
-}
+const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 
-// Bolinha de estado: vazia (nada feito), meia (falta uma das duas ações) ou cheia com o check (feito). O texto ao lado diz o mesmo.
-function Bolinha({ meia, feita }) {
-  return (
-    <span className={`bolinha ${feita ? 'bolinha--feita' : meia ? 'bolinha--meia' : ''}`.trim()} aria-hidden="true">
-      {feita && <Icone nome="check" />}
-    </span>
-  );
-}
-
-// O que falta fazer num post e quanto rende, em palavras.
-function oQueFalta({ meu, curtiu, comentou, feito }) {
+// A prévia do Cadastro: o post como uma linha, com o resumo e o que as outras pessoas ganham, sem nada clicável.
+function LinhaPrevia({ post, autor }) {
   const { curtir, comentar } = REGRAS.pontos;
-  if (meu) return 'Seu post';
-  if (feito) return 'Curtiu e comentou';
-  if (curtiu) return `Falta comentar · +${comPts(comentar)}`;
-  if (comentou) return `Falta curtir · +${comPts(curtir)}`;
-  return `Curtir e comentar · +${comPts(curtir + comentar)}`;
-}
-
-// Linha do post na fila do feed: bolinha de estado, "Autor · Rede · há 2 h", título e o que falta fazer com os pontos que rende.
-// aberto = é o post que está no painel de leitura. previa = a mesma linha como as outras pessoas vão ver, com o resumo e sem
-// nada clicável (Postar link e Cadastro).
-export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa = false, titulo: Titulo = 'h2' }) {
-  const engajou = useEngajou(post);
-  const { meu, curtiu, comentou, feito } = previa ? {} : engajou;
-  const autor = autorDado || pessoa(post.autor);
-  const idTitulo = `post-${post.id}`;
   return (
-    <article className={`linha-post ${aberto ? 'linha-post--aberto' : ''} ${feito ? 'linha-post--feito' : ''}`.trim()} aria-labelledby={idTitulo}>
-      {meu ? <Icone nome="perfil" classe="linha-post__meu" /> : <Bolinha meia={curtiu || comentou} feita={feito} />}
+    <article className="linha-post" aria-labelledby="post-previa">
+      <span className="bolinha" aria-hidden="true" />
       <div className="linha-post__corpo">
         <p className="linha-post__meta">
           <span className="linha-post__autor nome-pessoa" title={autor.nome}>
             {autor.nome}
           </span>{' '}
           <span className="linha-post__onde">
-            {nomeDaRede(post.plataforma)} · {hora || post.quando}
+            {nomeDaRede(post.plataforma)} · {post.quando}
           </span>
         </p>
-        <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
-          {previa ? (
-            post.titulo
-          ) : (
-            <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
-              {post.titulo}
-            </Link>
-          )}
-        </Titulo>
-        {previa && post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
-        <p className="linha-post__falta">{oQueFalta({ meu, curtiu, comentou, feito })}</p>
-      </div>
-    </article>
-  );
-}
-
-// Post Destaque: o mesmo post da fila num cartão marinho, com o título na letra de placar. É o que se nota primeiro na coluna.
-// O cartão inteiro abre o post. A ação só vira pílula cheia enquanto há o que fazer e o post não está aberto ao lado;
-// a contagem é a do estado e acompanha a curtida e o comentário de quem está na tela.
-export function PostDestaque({ post, motivo, aberto = false }) {
-  const engajou = useEngajou(post);
-  const { totais } = useEstado();
-  const { meu, feito } = engajou;
-  const t = totais[post.id] || post;
-  const idTitulo = `post-${post.id}`;
-  return (
-    <article className={`linha-post post-destaque capa-post ${aberto ? 'linha-post--aberto' : ''}`.trim()} aria-labelledby={idTitulo}>
-      <h2 className="post-destaque__nome" id="destaque-nome">
-        <Icone nome="raio" classe="ic--p" />
-        {motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
-      </h2>
-      <h3 className="post-destaque__titulo" id={idTitulo}>
-        <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
+        <h2 className="subtitulo linha-post__titulo" id="post-previa">
           {post.titulo}
-        </Link>
-      </h3>
-      <Pessoa pessoa={pessoa(post.autor)} meta={`${nomeDaRede(post.plataforma)} · ${post.quando}`} link={false} />
-      <div className="post-destaque__pe">
-        <p className="num">
-          {plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}
-        </p>
-        <p className={`post-destaque__acao ${meu || feito || aberto ? '' : 'post-destaque__acao--cheia'}`.trim()}>
-          {feito && <Icone nome="check" classe="ic--p" />}
-          {oQueFalta(engajou)}
-        </p>
+        </h2>
+        {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
+        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
       </div>
     </article>
   );
@@ -629,7 +558,7 @@ export function Previa({ forma = false, rede, link, titulo, resumo, carregando, 
   }
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
-      <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
+      <LinhaPrevia post={post} autor={autor} />
     </div>
   );
 }

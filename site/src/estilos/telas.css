@@ -188,31 +188,10 @@
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
 /* Feed em dois painéis: a fila à esquerda (presa na altura da tela, com rolagem própria) e o post aberto à direita. Abaixo de 768, só a fila */
-.modelo--paineis { --lado: var(--e-4); display: grid; min-height: calc(100dvh - var(--topo)); background: var(--superficie); } /* --lado: a fila começa na mesma linha do logo */
-.modelo--paineis:not(:first-child) { margin-top: var(--e-4); } /* embaixo do aviso de termos */
-.modelo--sem-leitura { align-content: start; background: none; } /* vazio e erro: sem post para abrir ao lado, a tela toda é da fila */
 .fila { display: flex; flex-direction: column; min-width: 0; }
-.fila__cabeca { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-5) 0 var(--lado); border-bottom: var(--linha) solid var(--borda); }
-.fila__titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-1) var(--e-3); }
-.modelo--paineis .titulo { font-family: var(--fonte); font-size: var(--t-fila); letter-spacing: var(--ls-paineis); }
-.fila__rede { min-height: var(--toque); max-width: 100%; padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); border-radius: var(--r-acao); background: var(--superficie); font-size: var(--t-legenda); font-weight: var(--p-semi); }
-.fila__progresso { display: flex; gap: var(--e-1); margin-top: var(--e-1); }
-.fila__progresso span { flex: 1; height: var(--barra); border-radius: var(--r-total); background: var(--trilho); }
-.fila__progresso .fila__feito { background: var(--azul-700); }
-.fila__abas { display: flex; flex-wrap: wrap; column-gap: var(--e-5); }
-.fila__abas button { min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-bottom: var(--anel) solid transparent; background: none; font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); cursor: pointer; }
-.fila__abas button:hover { color: var(--texto); }
-.fila__abas button[aria-pressed="true"] { border-color: var(--azul-700); color: var(--texto); }
-.fila__lista .estado { box-shadow: none; }
-.modelo--sem-leitura .fila__cabeca { padding: var(--e-6) var(--lado) 0; border: 0; }
-.modelo--sem-leitura .estado { margin: var(--e-6) var(--lado); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-card); }
-.fila :is(.linha-post, .lista-feed__nome-dia, .fila__destaque-vazio) { padding-left: var(--lado); }
-.fila__mais { padding: var(--e-5) var(--e-5) var(--e-5) var(--lado); }
-.fila__lista .carregando-aviso { padding: var(--e-4); }
+.fila :is(.linha-post) { padding-left: var(--lado); }
 .lista-feed { padding: 0; overflow: hidden; }
-.lista-feed__nome-dia { padding: var(--e-3) var(--e-5) var(--e-2); border-bottom: var(--linha) solid var(--borda); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); }
 .linha-post { display: grid; grid-template-columns: var(--bolinha) minmax(0, 1fr); gap: var(--e-3); padding: var(--e-4) var(--e-5); }
-.lista-feed__posts .linha-post { border-bottom: var(--linha) solid var(--borda); }
 /* A linha inteira abre o post: o ::after do link do título cobre a linha */
 .linha-post:has(.card-post__link) { position: relative; cursor: pointer; }
 .linha-post .subtitulo.linha-post__titulo { position: static; }
@@ -220,7 +199,6 @@
 .linha-post .card-post__link:focus-visible { box-shadow: none !important; outline: none; } /* o título corta (line-clamp): o anel vai para a camada que cobre a linha inteira */
 .linha-post .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--azul-700); outline: var(--anel) solid transparent; } /* por dentro: a fila corta o que passa dela */
 .linha-post:has(.card-post__link):hover { background: var(--azul-50); }
-.linha-post.linha-post--aberto { background: var(--realce); box-shadow: inset var(--e-1) 0 0 var(--azul-700); }
 .linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-0); min-width: 0; }
 .linha-post__meta { font-size: var(--t-legenda); line-height: var(--a-legenda); }
 .linha-post .linha-post__autor { display: inline; font-weight: var(--p-semi); color: var(--texto); }
@@ -228,59 +206,18 @@
 .linha-post__onde::before { content: '· '; }
 .linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
 .linha-post .linha-post__titulo { font-size: var(--t-corpo); }
-.linha-post--feito .linha-post__titulo { color: var(--texto-2); }
 .linha-post__falta { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
-.linha-post--feito .linha-post__falta { font-weight: var(--p-medio); color: var(--texto-3); }
-.linha-post--aberto :is(.linha-post__onde, .linha-post__falta) { color: var(--azul-700); }
-.linha-post__meu { color: var(--texto-3); }
 /* Post Destaque no alto da fila: cartão marinho (capa-post, como na página do post) com o título na letra de placar.
    Aberto ao lado, ganha a mesma faixa das linhas, em ciano. Sem destaque, só uma linha de apoio. */
-.fila__destaque { padding: var(--e-4) var(--e-5) var(--e-5) var(--lado, var(--e-5)); border-bottom: var(--linha) solid var(--borda); }
-.fila__destaque-vazio { padding: var(--e-3) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
-.fila__destaque .post-destaque.capa-post { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-5); background: var(--pontilhado), var(--capa); }
-.fila__destaque .linha-post--aberto { box-shadow: inset var(--e-2) 0 0 var(--destaque-chao); }
-.fila__destaque .card-post__link::after { border-radius: var(--r-folha); }
-.fila__destaque .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--branco); }
-.post-destaque__nome { display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--estrela); }
-.post-destaque__titulo { padding-bottom: var(--e-0); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-destaque); line-clamp: var(--linhas-titulo-destaque); overflow: hidden; text-wrap: balance; font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); }
-.post-destaque__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-3); font-size: var(--t-legenda); color: var(--chao-texto); }
-.post-destaque__acao { display: flex; align-items: center; gap: var(--e-1); font-weight: var(--p-forte); color: var(--branco); }
-.post-destaque__acao--cheia { min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--destaque-chao); color: var(--azul-950); }
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
-.bolinha--meia, .bolinha--feita { border-color: var(--azul-700); }
-.bolinha--meia { background: linear-gradient(90deg, var(--azul-700) 50%, transparent 50%); }
-.bolinha--feita { background: var(--azul-700); color: var(--sobre-acao); }
 .bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
-.leitura { min-width: 0; border-left: var(--linha) solid var(--borda); background: var(--fundo); }
-.leitura__post { display: flex; flex-direction: column; gap: var(--e-6); max-width: var(--largura-pagina-estreita); margin: 0 auto; padding: var(--e-6); }
-.leitura .titulo { font-size: var(--t-titulo); }
-.leitura__autor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-3); }
-.leitura .leitura__link { flex-wrap: nowrap; background: var(--superficie); color: inherit; text-decoration: none; }
-.leitura__link:hover { border-color: var(--azul-700); }
-.leitura__link > .ic { color: var(--azul-700); }
-.leitura__url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--p-medio); color: var(--texto-3); }
 .engajar { padding: 0; }
 .engajar__cabeca, .engajar__tarefa { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
 .engajar__cabeca { flex-wrap: wrap; justify-content: space-between; }
 .engajar__tarefa:nth-last-child(2) { padding-bottom: var(--e-3); border: 0; } /* Comentar: o campo vem logo embaixo */
 .engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
-@media (--bp-medio) {
-  .modelo--paineis { grid-template-columns: calc(var(--largura-lateral) + var(--e-6)) minmax(0, 1fr); }
-  .modelo--sem-leitura { grid-template-columns: minmax(0, 1fr); }
-  .modelo--paineis:not(.modelo--sem-leitura) .fila { position: sticky; top: var(--topo); height: calc(100dvh - var(--topo)); }
-  .modelo--paineis { --lado: var(--e-8); }
-  .fila__lista { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .modelo--paineis:not(.modelo--sem-leitura) .fila__lista { overflow-y: auto; } /* sem leitura a tela é que rola: cortaria a sombra do cartão */
-}
-@media (--bp-ate-desktop) { .fila__lista, .leitura { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); scroll-padding-bottom: calc(var(--barra-baixo) + var(--e-8)); } } /* a barra de baixo flutua por cima */
-@media (--bp-desktop) {
-  .modelo--paineis:not(.modelo--sem-leitura) { grid-template-columns: var(--largura-fila) minmax(0, 1fr); }
-  .leitura__post { padding: var(--e-8) var(--e-10) var(--e-16); }
-}
-@media (--bp-largo) { .modelo--paineis { --lado: var(--e-16); } }
-@media (--bp-janela-baixa) { .modelo--paineis:not(.modelo--sem-leitura) .fila { position: static; height: auto; } }
 
 /* --- Detalhe do post --- */
 .cartao-link { display: flex; overflow: hidden; border: var(--linha) solid var(--borda); border-radius: var(--r-botao); background: var(--superficie); color: var(--texto); text-decoration: none; }
@@ -338,7 +275,6 @@
 .icone-quadro { width: var(--ic-g); height: var(--ic-g); display: grid; place-items: center; flex: none; color: var(--texto-3); }
 .icone-quadro--ciano { color: var(--ciano-700); }
 .icone-quadro--curtir { color: var(--curtir); }
-.notif__sistema { width: var(--av); height: var(--av); } /* na lista de notificações o ícone ocupa o lugar do avatar: o texto fica na mesma coluna */
 .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .conquista--bloqueada .icone-quadro { color: var(--texto-dica); }
 .atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
@@ -349,25 +285,19 @@
 
 /* --- Ranking --- */
 .podio-card { display: flex; flex-direction: column; gap: var(--e-6); background: var(--pontilhado), var(--chao); } /* o chão marinho das telas */
-.podio-card__assinatura { color: var(--assinatura-azul); }
-.podio-card__assinatura { margin-left: auto; }
 .podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); align-items: end; text-align: center; }
 .podio__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
 .podio__lugar .subtitulo { overflow-wrap: anywhere; }
 @media (--bp-celular) { .podio__pts--longo { font-size: var(--t-numero-longo); overflow-wrap: normal; } .podio__pts--longo small { display: block; margin: 0; } } /* três colunas estreitas: 1.234.567 numa linha só, com o "pts" embaixo */
-.podio__coroa { color: var(--ciano-400); }
 .podio__avatar { position: relative; margin-bottom: var(--e-1); }
-.podio__degrau { width: 100%; margin-top: var(--e-2); display: grid; place-items: center; border-radius: var(--r-mini) var(--r-mini) 0 0; background: var(--azul-marca); color: var(--branco); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); } /* degrau liso, sem vidro; os pontos usam o .numero (letra de placar) */
+.podio__degrau { order: -1; width: 100%; color: var(--texto-2); font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-titulo); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); } /* a posição, em cima da foto */
 /* O pódio sobe quando aparece: 3º, 2º e por fim o 1º. Com movimento reduzido, base.css zera o tempo e o JS já nasce "visto". */
 .podio-card:not(.visto) .podio__degrau { transform: scaleY(0); }
-.podio__lugar--1 .podio__degrau { height: var(--degrau-1); transition-delay: calc(var(--sobe-atraso) * 2); }
-.podio__lugar--2 .podio__degrau { height: var(--degrau-2); transition-delay: var(--sobe-atraso); }
-.podio__lugar--3 .podio__degrau { height: var(--degrau-3); }
-.podio__lugar--1 .podio__degrau { background: var(--anel-destaque); color: var(--azul-950); } /* o 1º é o destaque da tela: degrau ciano, avatar e pontos maiores */
+.podio__lugar--1 .podio__degrau { color: var(--texto); transition-delay: calc(var(--sobe-atraso) * 2); }
+.podio__lugar--2 .podio__degrau { transition-delay: var(--sobe-atraso); }
 .podio__lugar--1 .numero { color: var(--ciano-400); }
 /* lugar sem ninguém: só o contorno, esperando quem chegar */
 .podio__lugar--livre .subtitulo { color: var(--azul-300); }
-.podio__lugar--livre:not(.podio__lugar--1) .podio__degrau { background: var(--vidro); color: var(--azul-300); } /* sem ninguém ainda: degrau cheio em tom suave; o do 1º continua ciano */
 .podio__lugar--1.podio__lugar--livre .subtitulo { color: var(--branco); }
 .podio-card__texto { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--e-4); }
 .podio-card .apoio { text-wrap: balance; }
@@ -545,7 +475,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
 .lista-admin__mais { align-self: center; }
-.notificacoes-pagina__mais { align-items: center; }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo

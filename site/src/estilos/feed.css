@@ -56,7 +56,7 @@
 .post__curtidas { margin: calc(var(--e-1) * -1) 0 var(--e-1); font-weight: var(--p-semi); line-height: 1; font-variant-numeric: tabular-nums; }
 .post__curtidas span { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); }
 .post--carregando .post__texto { display: grid; gap: var(--e-3); }
-.esqueleto--curta { width: 80%; }
+.post--carregando .esqueleto--curta { width: 80%; }
 .posts__mais { display: grid; justify-items: center; gap: var(--e-3); }
 .posts__mais > [role="status"] { width: 100%; }
 

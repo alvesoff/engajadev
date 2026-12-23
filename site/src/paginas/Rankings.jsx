@@ -223,8 +223,7 @@ function Podio({ podio, tipo, visto }) {
         const p = podio[i] && quem(podio[i]);
         return (
           <li key={podio[i] || i} className={`podio__lugar podio__lugar--${i + 1} ${p ? '' : 'podio__lugar--livre'}`.trim()}>
-            {i === 0 && <Icone nome="coroa" classe="podio__coroa" />}
-            {/* a posição fica só no degrau (e na coroa do 1º): sem selo numerado no avatar */}
+            {/* a posição fica só no número em cima da foto: sem selo no avatar */}
             {p && <span className="podio__avatar"><Avatar pessoa={p} tamanho="g" /></span>}
             <span className="subtitulo nome-pessoa" title={p?.nome}>
               {(p || i === 0) && <span className="sr-only">{i + 1}º lugar: </span>}

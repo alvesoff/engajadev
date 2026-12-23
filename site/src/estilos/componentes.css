@@ -215,7 +215,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 /* Estado vazio e de erro: card normal, igual aos outros; dentro de outro card, sem moldura dentro de moldura */
 .estado { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: var(--e-3); padding: var(--e-10) var(--card-respiro); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
 .card .estado { box-shadow: none; }
-.fila__lista .estado, .card > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
+.card > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
 .card > .estado:not(.estado--ingresso) { padding: var(--e-4) 0; }
 .estado__icone { display: flex; color: var(--texto-3); } /* só o traço, acima do título e alinhado com ele (sem a bolinha azul atrás) */
 /* Assinatura (decisão 8): o batimento da marca, discreto */
@@ -318,7 +318,8 @@ body { background: var(--granulado), var(--fundo); }
 /* --- Ícones do app: traço, ponta redonda; o ligado enche --- */
 .ic--app { width: var(--ic-app); height: var(--ic-app); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .ic--cheio:has(.ic__detalhe), .coracao .ic--cheio, .post__acao .ic--cheio { fill: currentColor; }
-.ic--cheio .ic__detalhe { stroke: var(--azul-950); }
+body:not(:has(.painel-historico)) .barra-baixo .ic--cheio .ic__detalhe { display: none; }
+body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--cheio) { fill: none; color: var(--texto-barra); } /* com o histórico aberto, é ele a tela atual */
 
 /* --- Rodapé (Termos e Privacidade, para quem não entrou) --- */
 .rodape { margin-top: var(--e-12); padding: var(--e-3) 0; border-top: var(--linha) solid var(--borda); font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }
@@ -364,7 +365,6 @@ body { background: var(--granulado), var(--fundo); }
 
 .notif { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: var(--e-3); border-radius: var(--r-botao); color: var(--texto); text-decoration: none; }
 .notif:hover { background: var(--superficie-2); }
-.notif__texto { display: flex; flex-direction: column; font-size: var(--t-legenda); line-height: var(--a-legenda); }
 
 /* --- Visibilidade por largura --- */
 @media (--bp-celular) { .oculto-celular { display: none !important; } }
@@ -410,11 +410,9 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .pilha > *, .linha > *, .modelo__grade > *, .modelo-passos__grade > * { min-width: 0; }
 .linha > .btn--texto { min-width: var(--toque); } /* botão de texto curto (Ver placar) continua com 44 de largura clicável dentro de .linha */
 /* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
-.topo__direita { min-width: 0; flex-shrink: 1; }
 /* Botão de ícone: quadrado e sem encolher, mesmo dentro de .linha (vem depois da regra geral de propósito) */
 .btn--icone { flex: none; width: var(--toque); height: var(--toque); min-width: var(--toque); }
-.btn--icone-g { width: var(--altura-primario); height: var(--altura-primario); min-width: var(--altura-primario); }
-@media (--bp-estreito) { .saldo-chip__palavra { display: none; } } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
+.btn--icone-g { width: var(--altura-primario); height: var(--altura-primario); min-width: var(--altura-primario); } /* até 389 px o chip mostra só o troféu e o número (o nome completo fica no aria-label) */
 /* Menu do topo nunca quebra o nome do item: quem encolhe é o resumo do saldo */
 
 /* Nome de pessoa: no máximo 2 linhas com reticências; o nome completo fica no title (e inteiro para o leitor de tela). */

@@ -10,8 +10,10 @@ import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
+import { AzulDoRetrato, Capa, partesDoPost } from '../componentes/Capa.jsx';
+import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
-import { LinhaPost, PostDestaque, CabecaPost, PontosPost, Comentarios, Previa } from '../componentes/Post.jsx';
+import { CabecaPost, PontosPost, Comentarios, Previa } from '../componentes/Post.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
@@ -159,11 +161,9 @@ const INDICE = [
 // (a /padrao abre dentro da Moldura). O teste de cobertura da /padrao confere que cada um é mesmo da Moldura.
 const NA_MOLDURA = [
   ['Moldura', 'A moldura das telas logadas: topo, conteúdo, barra de baixo e avisos. Esta página abre dentro dela.'],
-  ['Topo', 'Topo do app: marca, menu, saldo, sino e avatar. Faixa no topo até 1279; coluna lateral a partir de 1280.'],
-  ['MenuTopo', 'Menu do topo (a partir de 1080): Feed, Postar, Placar, Prêmios e Carteira. O da tela aberta fica marcado.'],
-  ['Sino', 'Sino do topo com o ponto vermelho das não lidas; abre o painel no desktop e leva a /notificacoes no celular.'],
-  ['PainelNotificacoes', 'Painel que abre do sino no desktop (as 5 mais novas e "Ver todas"). Toque no sino do topo para ver.'],
-  ['BarraBaixo', 'Barra de baixo do celular (abaixo de 1080): Feed, Placar, Postar, Carteira, Perfil. Some com o teclado aberto.'],
+  ['Topo', 'Cabeçalho em faixa arredondada: o nome à esquerda e o coração à direita. Igual em todas as larguras.'],
+  ['Coracao', 'O coração do cabeçalho, com bolinha quando há novidade: abre o histórico em painel no computador e em tela no celular.'],
+  ['BarraBaixo', 'Barra de baixo, em todas as larguras: Feed, Placar, Postar, Carteira e Perfil, só com ícones. Some com o teclado aberto.'],
   ['Avisos', 'Aviso (toast) de baixo: 1 por vez. Os botões "Mostrar aviso" e "Mostrar aviso de falha" da seção 10 abrem os dois estados.'],
 ];
 
@@ -692,16 +692,19 @@ function PadraoCompleto() {
           <Historico />
         </div>
       </Secao>
-<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha da fila com o que falta fazer; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
-        <div className="card lista-feed">
-          <LinhaPost post={POSTS[3]} aberto />
-          <LinhaPost post={POSTS[4]} />
-        </div>
-        <p className="legenda">Linha da fila do feed: o post aberto e outro com uma ação feita.</p>
-        <div className="fila__destaque">
-          <PostDestaque post={POSTS[0]} />
-        </div>
-        <p className="legenda">Post Destaque, no alto da fila: o único cartão marinho da coluna, um por tela.</p>
+<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. A capa do Feed; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
+        <AzulDoRetrato />
+        <ul className="ds-grade">
+          {['build-monorepo', 'filas-sem-misterio', 'notas-cli', 'monolito'].map((id) => {
+            const p = POSTS.find((x) => x.id === id);
+            return (
+              <li key={id} className="post">
+                <Capa post={p} partes={partesDoPost(p, new Set())} onFalha={() => {}} />
+              </li>
+            );
+          })}
+        </ul>
+        <p className="legenda">Capa do Feed: a foto de quem publicou em azul, a imagem do link, os arquivos do repositório e o título longo com um pedaço do texto.</p>
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>

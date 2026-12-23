@@ -24,7 +24,7 @@ function useHistorico() {
   useEffect(() => {
     let vivo = true;
     if (forcada && !tentativa) {
-      setEstado({ fase: forcada === 'vazio' ? 'pronto' : forcada, dados: VAZIO });
+      setEstado({ fase: forcada === 'erro' ? 'erro' : forcada === 'vazio' ? 'pronto' : 'carregando', dados: VAZIO });
       return undefined;
     }
     setEstado({ fase: 'carregando' });

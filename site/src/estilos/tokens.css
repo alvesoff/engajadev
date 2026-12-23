@@ -20,7 +20,6 @@
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
 @custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
-@custom-media --bp-estreito (max-width: 389px); /* celular estreito (320 a 389): topo mais enxuto */
 @custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
 @custom-media --bp-ate-largo (max-width: 1279px); /* abaixo do desktop largo: saldo grande no topo em forma curta */
 @custom-media --bp-passos-compactos (max-width: 479px); /* barra de passos só com o nome do passo atual */
@@ -74,9 +73,7 @@
   --postar-ativo: #4fd1c5;      /* + do Postar sob o dedo */
   --marca-dev: var(--ciano-700); /* "Dev" e a seta do logo fora do marinho */
   --capa: var(--chao);          /* capa de um post, igual para toda rede */
-  --anel-destaque: var(--ciano-300); --estrela: var(--ciano-300); /* 1º lugar e post em destaque */
   --rede: var(--azul-700); --rede-rosa: var(--curtir); --rede-escuro: var(--azul-950); /* selo pequeno da rede */
-  --novidade: var(--curtir);    /* bolinha de aviso */
   --curtido-fundo: var(--erro-fundo); --curtido-borda: var(--erro-borda); /* botão de curtir ligado */
   --desceu: var(--erro);        /* seta de quem caiu no placar */
   --perigo: var(--erro); --perigo-hover: var(--erro-texto); /* botão que apaga ou cancela */
@@ -139,7 +136,7 @@
   --t-marca-menu: 24px; /* marca no menu */
   --t-marca-compacta: 26px; /* marca no topo do Login e do Cadastro, escura sobre o branco */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
-  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em; --ls-paineis: -0.02em;
+  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em;
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
@@ -178,13 +175,11 @@
   --marca-proporcao: 734 / 390; /* largura / altura do desenho do Batimento */
   --logo-rede: 20px;
   --marcador: 24px;          /* caixa de marcar */
-  --ponto: 9px;              /* ponto de notificação */
   --giro: 18px;              /* indicador de carregando */
   --barra: 8px;              /* barra de progresso */
   --esq-linha: 14px; --esq-titulo: 28px; --esq-bloco: 168px;
   --area-texto: 84px;
   --assinatura: 14px;        /* altura do batimento como assinatura (pódio e aviso de carregando) */
-  --degrau-1: 112px; --degrau-2: 84px; --degrau-3: 64px; /* pódio */
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
   --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura do pódio e do formulário ao lado, igual em todos os estados */
@@ -222,13 +217,10 @@
   --largura-aviso: 420px;
   --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do texto na lista do Admin */
-  --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
   --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
   --largura-termos: 45ch;       /* linha de até 65 caracteres mesmo na frase com mais letras estreitas */
   --largura-documento: 1184px; /* Termos e Privacidade: índice e papel, com as margens de 64 */
   --largura-lateral: 360px;
-  --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
-  --largura-fila: 484px;     /* fila do feed ao lado do post aberto: 400 de conteúdo entre a margem de 64 do logo e 20 (384 abaixo de 1080) */
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
@@ -246,10 +238,8 @@
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
-  --linhas-titulo-destaque: 3; /* Post Destaque: título com no máximo 3 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
-  --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */
   --largura-campo-curto: 260px; /* campo de número do Admin, com o − e o + redondos dos lados e a unidade dentro */
   --espiar: 24px;            /* fileira que rola: quanto do item cortado fica sob o esmaecido, para mostrar que continua */
@@ -264,7 +254,7 @@
     --vao-posts: 56px;
   }
 }
-@media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
+@media (--bp-medio) { :root { --card-respiro: 32px; } }
 
 /* ---------- Escuro ----------
    Preto, como o Instagram no modo escuro. Fundo, cartão e folha em preto, separados por uma linha fina; a superfície #0c0e12 só quando precisa.
@@ -281,8 +271,8 @@
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-900: var(--texto-2); --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
-  --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --anel-destaque: var(--texto); --estrela: var(--texto); --assinatura-azul: var(--texto-2);
-  --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda); --novidade: #e5484d;
+  --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
+  --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda);
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent; --desceu: var(--texto-2);
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
   --sobre-avatar: var(--texto-2); --adesivo: var(--borda); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);
@@ -306,6 +296,6 @@
 /* ---------- Pessoas (perfil, seguidores, seguindo e avisos): só as medidas delas; as cores são as do bloco de cima ---------- */
 :root:has(.em-preto) {
   --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
-  --ic: 26px; --traco-ic: 5; --postar-ic: 22px; --foto: 84px; --av: 44px; --ponto-novo: 6px; --linha-aviso: 68px;
-  --t-nome: 22px; --t-tela: 28px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px; --largura-coluna: 560px;
+  --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
+  --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px; --largura-coluna: 560px;
 }

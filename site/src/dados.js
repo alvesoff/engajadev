@@ -524,9 +524,6 @@ export function frasePlacar(lista) {
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
 // No Feed, ?destaque=nenhum mostra o vazio.
 export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
-// Modo api: os posts de hoje de outras pessoas e em quantos você já curtiu e comentou, contados pelo servidor (o feed vem em
-// páginas). posts null = o servidor não disse: a tela conta o que tem.
-export const ENGAJAR_HOJE = { posts: null, engajados: 0 };
 // Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
 function engajamentoDeOutros(p) {
   const quem = (u) => (u === 'eu' ? EU.usuario : u);
@@ -560,33 +557,4 @@ export function idadeMin(quando, hora) {
   const dia = new Date(AGORA.getTime() - minutos * 60000);
   dia.setHours(h, mi, 0, 0);
   return (AGORA - dia) / 60000; // sem arredondar: o horário do post volta exato ("11:40", não "11:39")
-}
-
-const NOMES_DIA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const doisDigitos = (n) => String(n).padStart(2, '0');
-
-// Dia do post para o grupo da lista: "Hoje · domingo, 6 de dezembro", "Ontem · sábado, 5 de dezembro" ou "Quinta-feira, 3 de dezembro".
-export function diaDoPost(quando, horaDoPost) {
-  const momento = new Date(AGORA.getTime() - idadeMin(quando, horaDoPost) * 60000);
-  const dia = new Date(momento.getFullYear(), momento.getMonth(), momento.getDate());
-  const hoje = new Date(AGORA.getFullYear(), AGORA.getMonth(), AGORA.getDate());
-  const atras = Math.round((hoje - dia) / 86400000);
-  const data = `${NOMES_DIA[dia.getDay()]}, ${dia.getDate()} de ${MESES_LONGOS[dia.getMonth()]}`;
-  const nome = atras === 0 ? `Hoje · ${data}` : atras === 1 ? `Ontem · ${data}` : data.charAt(0).toUpperCase() + data.slice(1);
-  // hora na linha do post: hoje fica "há 2 h"; dias anteriores mostram a hora ("21:40"), porque o dia já está no grupo
-  const hora = atras === 0 ? quando : `${doisDigitos(momento.getHours())}:${doisDigitos(momento.getMinutes())}`;
-  return { chave: `${dia.getFullYear()}-${dia.getMonth()}-${dia.getDate()}`, nome, hoje: atras === 0, hora };
-}
-
-// Agrupa posts (já em ordem do mais novo para o mais antigo) por dia, na ordem em que aparecem.
-export function agruparPorDia(posts) {
-  const grupos = [];
-  for (const p of posts) {
-    const d = diaDoPost(p.quando, p.hora);
-    const ultimo = grupos[grupos.length - 1];
-    if (ultimo && ultimo.chave === d.chave) ultimo.posts.push(p);
-    else grupos.push({ ...d, posts: [p] });
-  }
-  return grupos;
 }

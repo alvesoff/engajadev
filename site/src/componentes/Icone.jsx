@@ -1,6 +1,4 @@
 // Ícones de traço (24 × 24), sempre decorativos: o texto ao lado ou o aria-label do botão dá o sentido.
-import { useContext } from 'react';
-import { Preto, PRETOS } from './icones-pretos.js';
 
 const CAMINHOS = {
   feed: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -11,7 +9,6 @@ const CAMINHOS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   mais: 'M12 5v14M5 12h14',
   menos: 'M5 12h14',
-  sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   coracao: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
   comentario: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
   externo: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
@@ -32,7 +29,6 @@ const CAMINHOS = {
   compartilhar: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   coroa: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
   calendario: 'M4 6h16v15H4zM4 10h16M9 3v4M15 3v4',
-  sobe: 'M12 19V5M6 11l6-6 6 6',
   busca: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   caneca: 'M5 8h11v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2M14 3v2',
   camiseta: 'M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z',
@@ -87,22 +83,12 @@ const FORMAS = {
 };
 
 export default function Icone({ nome, classe = '', cheio = false }) {
-  const preto = useContext(Preto) && PRETOS[nome];
   const forma = FORMAS[nome];
   if (forma) {
     return (
       <svg className={`ic ic--app ${cheio ? 'ic--cheio' : ''} ${classe}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path d={forma[0]} />
         {forma[1] && <path className="ic__detalhe" d={forma[1]} />}
-      </svg>
-    );
-  }
-  if (preto) {
-    return (
-      <svg className={`ic ic--preto ${preto[1] ? 'ic--troca' : ''} ${classe}`} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">
-        {preto.map((d) => (
-          <path key={d} d={d} />
-        ))}
       </svg>
     );
   }

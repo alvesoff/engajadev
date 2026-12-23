@@ -48,6 +48,7 @@ for (const [arq, t] of Object.entries(texto)) {
   for (const m of t.matchAll(/import\s+([^'"]*?)\s+from\s+['"](\.[^'"]+)['"]/g)) {
     const alvo = rel(path.resolve(path.dirname(path.join(raiz, arq)), m[2]));
     const chaves = m[1].match(/\{([^}]*)\}/);
+    if (/^\w/.test(m[1])) importacoes.push([arq, alvo, 'default']); // import Historico from ...
     if (chaves) for (const n of chaves[1].split(',')) if (n.trim()) importacoes.push([arq, alvo, n.trim().split(/\s+as\s+/)[0]]);
   }
 }

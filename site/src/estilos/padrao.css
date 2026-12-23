@@ -35,7 +35,6 @@
 .marca__icone-demo .marca__icone { height: var(--av-g); }
 /* Design System: amostra das marcas num tamanho menor */
 .ds-marca .marca-gigante:not(.marca-gigante--compacta) { font-size: var(--t-entrada); }
-.ds-sino { display: inline-flex; } /* na /padrao o exemplo do sino aparece em qualquer largura */
 /* /padrao · estados dos botões: 5 colunas com rótulo (Normal, Hover, Pressionado, Desabilitado, Carregando) */
 .ds-estados-botao { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-6); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); overflow-x: auto; }
 .ds-estados-botao__linha { display: grid; grid-template-columns: repeat(5, minmax(var(--largura-coluna-estado), 1fr)); gap: var(--e-4); align-items: center; }

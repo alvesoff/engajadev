@@ -7,7 +7,7 @@ const CABELOS = {
   longo: 'M190 250c-20-150 60-210 130-210s150 60 130 210c-8 90 20 190 30 290H160c10-100 40-200 30-290Z',
   curto: 'M206 236c-26-130 46-186 114-186s140 56 114 186c-20-60-60-84-114-84s-94 24-114 84Z',
 };
-export const retratoDeTeste = (cabelo, tom = 46) =>
+const retratoDeTeste = (cabelo, tom = 46) =>
   svg(
     '640 640',
     `<defs><radialGradient id="f" cx=".62" cy=".3" r=".9"><stop offset="0" stop-color="hsl(215 8% ${tom + 18}%)"/><stop offset="1" stop-color="hsl(215 10% ${tom - 24}%)"/></radialGradient><linearGradient id="p" x1="0" x2="1"><stop offset="0" stop-color="hsl(24 22% 42%)"/><stop offset=".55" stop-color="hsl(24 26% 72%)"/><stop offset="1" stop-color="hsl(24 24% 58%)"/></linearGradient><linearGradient id="r" x1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(215 8% 30%)"/><stop offset="1" stop-color="hsl(215 8% 74%)"/></linearGradient></defs><rect width="640" height="640" fill="url(#f)"/>${cabelo === 'longo' ? `<path d="${CABELOS.longo}" fill="hsl(20 12% 14%)"/>` : ''}<path d="M80 640c10-120 90-168 176-180h128c86 12 166 60 176 180Z" fill="url(#r)"/><path d="M266 380h108v96c-30 34-78 34-108 0Z" fill="hsl(24 22% 48%)"/><path d="M218 240c0-90 46-134 102-134s102 44 102 134c0 110-52 186-102 186s-102-76-102-186Z" fill="url(#p)"/>${cabelo === 'curto' ? `<path d="${CABELOS.curto}" fill="hsl(20 12% 14%)"/>` : '<path d="M214 240c0-110 60-140 106-140 60 0 110 40 106 140-30-40-60-84-120-88-40 20-70 40-92 88Z" fill="hsl(20 12% 14%)"/>'}`,
@@ -38,7 +38,7 @@ export const FOTOS = {
 // Os mesmos campos da API, com null no que o link não informa.
 const previa = (site, dados) => ({ site, titulo: null, descricao: null, imagem: null, imagemLargura: null, imagemAltura: null, duracao: null, repositorio: null, ...dados });
 const comImagem = (imagem) => ({ imagem, imagemLargura: 1200, imagemAltura: 676 });
-export const PREVIAS = {
+const PREVIAS = {
   'filas-sem-misterio': previa('youtube.com', { titulo: 'Filas sem mistério', ...comImagem(SALA) }),
   'fila-postgres': previa('github.com', { titulo: 'rafanunes/fila-postgres', descricao: 'Fila de tarefas em cima do Postgres, sem Redis.', repositorio: { nome: 'rafanunes/fila-postgres', linguagem: 'Go', estrelas: 312, forks: 18, arquivos: [{ nome: 'fila', pasta: true }, { nome: 'testes', pasta: true }, { nome: 'go.mod', pasta: false }] } }),
   'notas-cli': previa('github.com', { titulo: 'marcosvieira/notas-cli', repositorio: { nome: 'marcosvieira/notas-cli', linguagem: 'Rust', estrelas: 94, forks: 6, arquivos: [{ nome: 'src', pasta: true }, { nome: 'testes', pasta: true }, { nome: 'exemplos', pasta: true }, { nome: 'Cargo.toml', pasta: false }, { nome: 'LICENSE', pasta: false }, { nome: 'README.md', pasta: false }] } }),
