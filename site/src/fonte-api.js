@@ -10,7 +10,7 @@ import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTex
 import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -291,7 +291,7 @@ async function buscarPlacar() {
     topGeral(),
   ]);
   if (![se, sc, geral].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
-  for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });
+  for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null, topGeral: undefined });
   EU.engajador = null;
   EU.criador = null;
   for (const [tipo, r] of [['engajador', se], ['criador', sc]]) {
@@ -309,11 +309,14 @@ async function buscarPlacar() {
   RANKING.pontuaram = undefined;
   // Top geral: os dois papéis somados pelo servidor, já com o mínimo de REGRAS.ranking.limiarTopGeral.
   esvaziarLista(RANKING_GERAL);
+  esvaziarObjeto(PONTOS_GERAL);
   for (const l of geral.pessoas) {
     const p = garantirPessoa(l);
+    const quem = p === EU ? 'eu' : l.usuario;
     p.topGeral = l.posicao;
     if (p !== EU) p.pontos = l.pontos;
-    RANKING_GERAL.push(p === EU ? 'eu' : l.usuario);
+    RANKING_GERAL.push(quem);
+    PONTOS_GERAL[quem] = l.pontos;
   }
   if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
 }
@@ -798,6 +801,7 @@ function limparExemplo() {
   esvaziarLista(PREMIOS);
   esvaziarLista(NOTIFICACOES); // as de verdade são buscadas quando o sino ou a tela abre
   esvaziarLista(RANKING_GERAL);
+  esvaziarObjeto(PONTOS_GERAL);
   esvaziarLista(USUARIOS_EM_USO); // quem diz se o @ está em uso é o servidor
   for (const tipo of ['engajador', 'criador']) {
     esvaziarLista(RANKING.semana[tipo]);
