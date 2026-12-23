@@ -121,6 +121,69 @@ describe('devolver ao ar um post removido por engano', () => {
     assert.equal((await m.caio.post(`/api/posts/${novo}/comentarios`, { texto: TEXTO })).body.pontos.criador, 2);
   }));
 
+  /** A Bia ganha 3 com outro post, no mesmo dia. */
+  const baterOTeto = async (m) => {
+    const outro = await m.amb.postar(m.bia);
+    await m.ana.post(`/api/posts/${outro}/curtida`);
+    await m.caio.post(`/api/posts/${outro}/comentarios`, { texto: TEXTO });
+    return outro;
+  };
+  const TETO_3 = { limites: { pontosDiariosCriador: 3 } };
+
+  test('o que não coube no limite do dia continua guardado e entra quando abre lugar, sem dobrar', com(TETO_3, async (m) => {
+    await m.remover(); // tinha 3
+    const outro = await baterOTeto(m);
+    m.amb.relogio.avancar(DIA);
+    assert.deepEqual((await m.devolver()).body, { devolvido: true, pontos: 0 });
+    assert.equal(await m.criador(), 3);
+
+    await m.remover(m.chefe, outro);
+    assert.equal(await m.criador(), 3); // saem os do outro, entram os do primeiro, que está no ar
+    assert.equal((await m.amb.pontosDe(m.ana.id)).engajador, 5); // quem engajou não muda
+    assert.equal((await m.devolver(m.chefe, outro)).body.pontos, 0);
+    await m.remover();
+    assert.equal(await m.criador(), 3); // agora ao contrário
+    await m.remover(m.chefe, outro);
+    assert.equal(await m.criador(), 0);
+    assert.equal((await m.devolver()).body.pontos, 3);
+    assert.equal((await m.devolver(m.chefe, outro)).body.pontos, 0);
+    assert.equal(await m.criador(), 3);
+    const { total } = await m.amb.db.get("SELECT total FROM placar_geral WHERE usuario_id = ? AND papel = 'criador'", [m.bia.id]);
+    assert.equal(total, 3);
+  }));
+
+  test('volta em partes: o lançamento cortado recebe o resto, e a curtida desfeita não volta', com(TETO_3, async (m) => {
+    await m.remover();
+    const outro = await m.amb.postar(m.bia);
+    await m.caio.post(`/api/posts/${outro}/comentarios`, { texto: TEXTO }); // +2: sobra 1 no dia
+    assert.equal((await m.devolver()).body.pontos, 1); // a curtida; o comentário (2) fica guardado
+    await m.ana.del(`/api/posts/${m.post}/curtida`);
+    assert.equal(await m.criador(), 3); // saiu o ponto da curtida e entrou 1 dos 2 do comentário
+    await m.remover(m.chefe, outro);
+    assert.equal(await m.criador(), 2); // o comentário inteiro, num lançamento só
+    const doPost = await m.amb.db.all("SELECT tipo, pontos FROM lancamentos WHERE post_id = ? AND papel = 'criador'", [m.post]);
+    assert.deepEqual(doPost.map((l) => ({ ...l })), [{ tipo: 'comentario_recebido', pontos: 2 }]);
+    assert.deepEqual((await m.amb.db.all('SELECT post_id FROM posts_removidos')).map((l) => l.post_id), [outro]);
+  }));
+
+  test('curtida desfeita enquanto o ponto dela estava guardado não volta', com(TETO_3, async (m) => {
+    await m.remover();
+    const outro = await baterOTeto(m);
+    assert.equal((await m.devolver()).body.pontos, 0);
+    await m.ana.del(`/api/posts/${m.post}/curtida`);
+    await m.remover(m.chefe, outro);
+    assert.equal(await m.criador(), 2);
+  }));
+
+  test('com o relógio andando entre um passo e outro, os pontos são achados na volta', com({}, async (m) => {
+    let agora = m.amb.relogio.agora;
+    Object.defineProperty(m.amb.relogio, 'agora', { get: () => (agora += 7) });
+    await m.remover();
+    assert.equal((await m.lista()).posts[0].pontos, 3);
+    assert.equal((await m.devolver()).body.pontos, 3);
+    assert.equal(await m.criador(), 3);
+  }));
+
   test('se o limite do dia baixou depois, os pontos daquele dia voltam inteiros', com({ limites: { pontosDiariosCriador: 4 } }, async (m) => {
     await m.remover();
     const r = await m.chefe.put('/api/admin/regras', { 'limites.pontosDiariosCriador': 1 });

@@ -167,7 +167,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 **Denúncia**
 - `motivo` é uma das chaves de `/api/denuncias/motivos`. `detalhe` tem até 300 caracteres e é obrigatório (5 ou mais) quando o motivo é `outro`.
 - `409`: a pessoa já denunciou este post ou comentário. `429`: passou do limite do dia, que soma posts e comentários. `400`: é o próprio.
-- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto` e `autor`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
+- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto`, `autor` e `pontuou`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
 - Manter um post ou comentário sem denúncia aberta dá `404` (outra pessoa já tratou); recarregue a fila.
 - Comentário removido pela moderação: quem comentou perde os pontos ganhos com ele e quem postou mantém os seus. O comentário denunciado de um post fora do ar não aparece na fila.
 
@@ -177,7 +177,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Devolver post** (`src/remocoes.js`)
 - A resposta é `{ devolvido, pontos }`: quantos pontos voltaram para o autor, ou `null` se o post saiu do ar antes da migration 16, que passou a guardá-los.
-- Os lançamentos do autor voltam com o mesmo id e a mesma hora, então contam no dia e na semana em que foram ganhos. Se depois da remoção ele ganhou mais naquele dia, volta só o que cabe no limite do dia.
+- Os lançamentos do autor voltam com o mesmo id e a mesma hora, então contam no dia e na semana em que foram ganhos. Se depois da remoção ele ganhou mais naquele dia, volta só o que cabe no limite do dia; o resto continua guardado e entra sozinho quando abrir lugar naquele dia (outro post dele removido, uma curtida desfeita).
 - Curtidas, comentários e os pontos de quem engajou nunca saíram: nada pontua de novo.
 - O destaque que ainda valia na remoção ganha de volta o tempo fora do ar. As denúncias do post passam a `mantido`.
 - `409`: o post já está no ar, foi apagado por quem postou ou é de uma conta excluída. Quem devolveu fica no histórico (`post_devolvido`).
@@ -207,6 +207,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 - `proximo`: `null` quando não há mais comentários.
 - `total`: todos os comentários do post, não só os da página. É o mesmo número de `comentarios` no post.
 - A ordem é pelo `id`, então é estável: comentário publicado ou apagado entre uma página e outra não repete nem pula nenhum.
+- `pontuou`: só vem no comentário de quem está vendo (e na resposta do `POST`). Diz se ele rendeu pontos, para a tela saber se fala deles ao apagar.
 - Post que não existe ou foi removido dá `404`.
 
 Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página daqui, em paralelo. O comentário devolvido pelo `POST` entra no começo da lista.

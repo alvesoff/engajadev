@@ -1,7 +1,7 @@
 // Admin · Denúncias: um card por post ou comentário denunciado, os mais denunciados primeiro, com os motivos e quem denunciou.
 // Duas saídas, as duas com confirmação: manter (fecha as denúncias) ou remover (fecha junto e tira os pontos de quem escreveu).
 // A segunda aba tem os posts que a moderação já removeu, para devolver um que saiu por engano.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Chips, Confirmar, Erro, Selo, Vazio } from '../componentes/ui.jsx';
@@ -29,7 +29,9 @@ function sobreOsPontos({ pontos, autor }) {
 }
 
 // A aba "Posts removidos": os que a moderação tirou do ar, com quem removeu. O que a própria pessoa apagou não aparece: só ela decide.
-function PostsRemovidos({ onDevolvido }) {
+// aoSair(): a lista foi buscada de novo ou esvaziou, e o foco precisa de um lugar fora dela.
+function PostsRemovidos({ onDevolvido, aoSair }) {
+  const itens = useRef(null);
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.removidos);
   const [escolhido, setEscolhido] = useState(null);
@@ -51,12 +53,17 @@ function PostsRemovidos({ onDevolvido }) {
     avisar(pontos ? `Post de volta ao feed, com ${comPts(pontos)} para ${escolhido.autor.nome}` : 'Post de volta ao feed');
     onDevolvido();
     // acabou a página e ainda há mais: busca os próximos
+    if (dados.posts.length === 1) aoSair();
     if (dados.posts.length === 1 && dados.proximo) return tentar();
+    // o foco vai para o post que ficou no lugar do devolvido (ou o anterior)
+    const i = dados.posts.indexOf(escolhido);
+    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1])?.focus({ preventScroll: true }));
     return mudar((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== escolhido.id) }));
   };
   const jaMudou = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
+    aoSair();
     tentar();
   };
 
@@ -65,9 +72,9 @@ function PostsRemovidos({ onDevolvido }) {
   if (!lista.length) return <Vazio icone="check" titulo="Nenhum post removido" texto="Os posts que a moderação tirar do ar ficam aqui e podem voltar." />;
   return (
     <>
-      <ul className="card lista-div lista-admin" aria-label="Posts removidos">
+      <ul className="card lista-div lista-admin" aria-label="Posts removidos" ref={itens}>
         {lista.map((p) => (
-          <li key={p.id} className="linha entre">
+          <li key={p.id} tabIndex={-1} className="linha entre">
             <div className="pilha pilha--p lista-admin__texto">
               <h2 className="subtitulo">{p.titulo}</h2>
               <p className="legenda">
@@ -106,6 +113,8 @@ export default soAdmin(function AdminDenuncias() {
   const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' }
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
+  const abas = useRef(null);
+  const focarAba = () => requestAnimationFrame(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
     fechar();
@@ -154,16 +163,18 @@ export default soAdmin(function AdminDenuncias() {
             </p>
           </Confirmar>
         ) : doComentario ? (
-          <RemoverComentario {...remocao} postId={doPost.id} id={doComentario.id} texto={doComentario.texto} onFeito={saiuDaFila('Comentário removido')} />
+          <RemoverComentario {...remocao} postId={doPost.id} id={doComentario.id} texto={doComentario.texto} pontuou={doComentario.pontuou} onFeito={saiuDaFila('Comentário removido')} />
         ) : (
           <RemoverPost {...remocao} post={doPost} onFeito={saiuDaFila('Post removido')} />
         ))
       }
     >
-      <Chips rotulo="O que mostrar" opcoes={ABAS} valor={aba} onChange={setAba} />
+      <div ref={abas}>
+        <Chips rotulo="O que mostrar" opcoes={ABAS} valor={aba} onChange={setAba} />
+      </div>
       {/* o post devolvido pode trazer de volta à fila a denúncia de um comentário dele */}
       {aba === 'removidos' ? (
-        <PostsRemovidos onDevolvido={tentar} />
+        <PostsRemovidos onDevolvido={tentar} aoSair={focarAba} />
       ) : (
         <>
           {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}

@@ -41,7 +41,7 @@ async function abrir(rota = '/p/7') {
 beforeEach(() => {
   pedidos = [];
   responder = () => null;
-  banco = [[104, ANA], [103, BRUNO], [102, ANA], [101, BRUNO]].map(([id, autor]) => ({ id, texto: `Comentário número ${id}`, criadoEm: AGORA - 6e4, autor }));
+  banco = [[104, ANA], [103, BRUNO], [102, ANA], [101, BRUNO]].map(([id, autor]) => ({ id, texto: `Comentário número ${id}`, criadoEm: AGORA - 6e4, autor, ...(autor === ANA && { pontuou: id === 102 }) }));
   const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: AGORA - 72e5, editadoEm: null, autor: BRUNO, curtidas: 4, comentarios: banco.length, curtiu: false, comentou: banco.some((c) => c.autor === ANA) });
   const resposta = (chave) => {
     if (chave === 'GET /api/auth/eu') return [200, { ...ANA, email: 'ana@exemplo.com', bio: '', criadoEm: AGORA, admin: false }];
@@ -93,6 +93,27 @@ describe('Apagar o próprio comentário (modo api)', () => {
     expect(screen.getByText('Comentário apagado')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(document.activeElement.dataset.id).toBe('101'), ESPERA);
+  });
+
+  it('o que não rendeu pontos (curto, por exemplo) não fala deles, nem o que acabou de ser publicado', async () => {
+    await abrir();
+    const SEM_PONTOS = 'Ele sai do post para todo mundo e não tem volta.';
+    fireEvent.click(balao(104).getByRole('button', APAGAR));
+    expect(modal().getByText(SEM_PONTOS)).toBeTruthy();
+    fireEvent.click(modal().getByRole('button', { name: 'Voltar' }));
+
+    const publicar = async (id, texto, pontuou) => {
+      responder = (chave) => (chave === 'POST /api/posts/7/comentarios' ? [201, { comentario: { id, texto, criadoEm: AGORA, autor: ANA, pontuou }, pontos: { engajador: 0, criador: pontuou ? 2 : 0 } }] : null);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: texto } });
+      fireEvent.click(screen.getByRole('button', { name: 'Comentar' }));
+      await waitFor(() => expect(baloes()[0]).toBe(String(id)), ESPERA);
+      fireEvent.click(balao(id).getByRole('button', APAGAR));
+    };
+    await publicar(105, 'Um comentário que não coube no limite do dia.', false);
+    expect(modal().getByText(SEM_PONTOS)).toBeTruthy();
+    fireEvent.click(modal().getByRole('button', { name: 'Voltar' }));
+    await publicar(106, 'Um comentário que rendeu só para quem postou.', true);
+    expect(modal().getByText(/Os pontos que ele rendeu ficam/)).toBeTruthy();
   });
 
   it('se já tinha sido apagado em outro aparelho (404), avisa e tira o balão do mesmo jeito', async () => {

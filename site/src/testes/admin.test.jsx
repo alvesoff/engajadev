@@ -226,7 +226,7 @@ describe('Denúncias (modo api)', () => {
 });
 
 describe('Denúncias de comentários (modo api)', () => {
-  const DE_COMENTARIO = { comentario: { id: 7, texto: 'Compre seguidores no meu perfil.', criadoEm: AGORA, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 3, motivos: { spam: 3 }, ultima: AGORA, denuncias: [1, 2, 3].map((id) => ({ id, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: `Pessoa ${id}`, usuario: `pessoa${id}` } })) };
+  const DE_COMENTARIO = { comentario: { id: 7, texto: 'Compre seguidores no meu perfil.', criadoEm: AGORA, pontuou: true, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 3, motivos: { spam: 3 }, ultima: AGORA, denuncias: [1, 2, 3].map((id) => ({ id, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: `Pessoa ${id}`, usuario: `pessoa${id}` } })) };
   beforeEach(() => {
     rotas['GET /api/admin/denuncias'] = [200, { fila: FILA, comentarios: [DE_COMENTARIO], motivos: MOTIVOS }];
   });
@@ -258,6 +258,16 @@ describe('Denúncias de comentários (modo api)', () => {
   });
 });
 
+describe('Remover comentário que não rendeu pontos (modo api)', () => {
+  it('a confirmação não fala de pontos', async () => {
+    const item = { comentario: { id: 9, texto: 'Oi!', criadoEm: AGORA, pontuou: false, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 1, motivos: { spam: 1 }, ultima: AGORA, denuncias: [{ id: 1, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: 'Carla', usuario: 'carla' } }] };
+    rotas['GET /api/admin/denuncias'] = [200, { fila: [], comentarios: [item], motivos: MOTIVOS }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover comentário de Bruno QA' }, ESPERA));
+    expect(modal().getByText('Ele sai do post para todo mundo e não tem volta.')).toBeTruthy();
+  });
+});
+
 describe('Posts removidos (modo api)', () => {
   const removido = (id, titulo, pontos) => ({ id, titulo, url: `https://dev.to/x/${id}`, rede: 'devto', autor: BRUNO, removidoEm: AGORA - id * 1000, removidoPor: { nome: 'Ana Dev', usuario: 'anadev' }, pontos });
   const abrirAba = async () => {
@@ -281,6 +291,7 @@ describe('Posts removidos (modo api)', () => {
     expect(await screen.findByText('Post de volta ao feed, com 4 pts para Bruno QA')).toBeTruthy(); // o número do servidor
     expect(screen.queryByText('Git para quem começa')).toBeNull();
     expect(screen.getByText('Post antigo')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Post antigo/)); // o foco segue na lista
     await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(filas + 1));
   });
 
@@ -302,6 +313,21 @@ describe('Posts removidos (modo api)', () => {
     clicar('Devolver ao feed', modal());
     expect(await screen.findByText('Este post já está no ar.')).toBeTruthy();
     await waitFor(() => expect(pedidos('GET /api/admin/posts-removidos')).toHaveLength(2));
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Posts removidos'));
+  });
+
+  it('devolver o último da lista leva o foco para o de cima; o único, para a aba', async () => {
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [removido(21, 'Primeiro', 5), removido(22, 'Segundo', 5)], proximo: null }];
+    rotas['POST /api/admin/posts/21/devolver'] = [200, { devolvido: true, pontos: 5 }];
+    rotas['POST /api/admin/posts/22/devolver'] = [200, { devolvido: true, pontos: 5 }];
+    await abrirAba();
+    await devolver('Segundo');
+    clicar('Devolver ao feed', modal());
+    await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Primeiro/));
+    await devolver('Primeiro');
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Nenhum post removido')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Posts removidos'));
   });
 });
 

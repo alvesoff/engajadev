@@ -168,7 +168,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       `comentar:${post.id}`,
       (resposta) => {
         const pts = comentar(post.id, final, resposta);
-        onEnviado(final, pts, resposta?.comentario?.id);
+        onEnviado(final, pts, resposta?.comentario);
         setTexto('');
       },
       API ? servidor.comentar(post.id, final) : undefined,
@@ -451,7 +451,7 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
                       <Icone nome="responder" /> Responder<span className="sr-only"> a {c.p.nome}</span>
                     </button>
                   )}
-                  <AcoesComentario post={post} comentario={c} emPostMeu={ehMeu(post)} onSaiu={saiu(c.id)} />
+                  <AcoesComentario post={post} comentario={c} onSaiu={saiu(c.id)} />
                 </div>
               </div>
             </li>

@@ -91,7 +91,11 @@ describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', ()
     assert.deepEqual(textos(segunda), ['c3', 'c2']);
     assert.equal(segunda.total, 5);
     const deNovo = await ler(outro, '?limite=1');
-    assert.deepEqual(deNovo.comentarios[0], novo.body.comentario, 'o comentário novo abre a primeira página');
+    const { pontuou, ...publico } = novo.body.comentario;
+    assert.equal(pontuou, false, 'o autor dos comentários deste teste já tinha comentado no post');
+    assert.deepEqual(deNovo.comentarios[0], publico, 'o comentário novo abre a primeira página, e quem visita não vê se pontuou');
+    const deBia = await bia.get(`/api/posts/${outro}/comentarios?limite=1`);
+    assert.deepEqual(deBia.body.comentarios[0], novo.body.comentario, 'quem escreveu vê o mesmo que recebeu ao comentar');
   });
 
   test('o total é o mesmo do post; ?comentarios=0 traz só o post e sem ele a resposta de antes continua igual', async () => {

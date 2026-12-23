@@ -67,7 +67,7 @@ function deExemplo() {
   const comentario = COMENTARIOS[doPost][1];
   let comentarios = [
     {
-      comentario: { id: comentario.id, texto: comentario.texto, autor: PESSOAS[comentario.autor] },
+      comentario: { id: comentario.id, texto: comentario.texto, pontuou: true, autor: PESSOAS[comentario.autor] },
       post: { id: doPost, titulo: POSTS.find((p) => p.id === doPost).titulo },
       total: 1,
       motivos: { spam: 1 },

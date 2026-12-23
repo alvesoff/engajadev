@@ -77,6 +77,16 @@ describe('apagar o próprio comentário', () => {
     assert.equal((await m.comentar(m.caio)).pontos.engajador, 3);
   }));
 
+  test('só quem comentou vê se o comentário rendeu pontos', com({}, async (m) => {
+    const curto = await m.comentar(m.ana, 'Legal!');
+    assert.equal(curto.comentario.pontuou, false);
+    const ver = async (quem) => (await quem.get(`/api/posts/${m.post}/comentarios`)).body.comentarios.map((c) => c.pontuou);
+    assert.deepEqual(await ver(m.ana), [false, true]);
+    assert.deepEqual(await ver(m.bia), [undefined, undefined]);
+    assert.deepEqual(await ver(m.amb.cliente()), [undefined, undefined]);
+    assert.equal((await m.comentar(m.caio)).comentario.pontuou, true);
+  }));
+
   test('apagar não zera a espera entre ações', com({ limites: { cooldownSegundos: 10 } }, async (m) => {
     await m.ana.del(m.rota(m.primeiro));
     const r = await m.ana.post(`/api/posts/${m.post}/comentarios`, { texto: TEXTO });

@@ -48,6 +48,11 @@ async function gravarDenuncia(ctx, usuario, tipo, alvo, motivo, detalhe) {
   const { tabela, coluna, nome } = ALVOS[tipo];
   const repetida = () => erro(409, `Você já denunciou este ${nome}. A moderação vai analisar.`);
   await travarPessoas(ctx.db, usuario.id);
+  // Segura o comentário até o fim: se ele está saindo agora, espera e não grava; se sai logo depois, quem o apaga já acha
+  // esta denúncia e a fecha.
+  if (tipo === 'comentario' && !(await ctx.db.get('SELECT 1 FROM comentarios WHERE id = ? FOR SHARE', [alvo.id]))) {
+    throw erro(404, 'Este comentário não existe mais.');
+  }
   if (await ctx.db.get(`SELECT 1 FROM ${tabela} WHERE ${coluna} = ? AND usuario_id = ?`, [alvo.id, usuario.id])) throw repetida();
   const r = ctx.regras();
   const maximo = r.limites.denunciasPorDia;
@@ -108,7 +113,8 @@ export async function filaDeDenuncias(ctx) {
 export async function filaDeComentarios(ctx) {
   const linhas = await ctx.db.all(
     `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
-              c.texto, c.criado_em AS comentario_criado_em, p.id AS post_id, p.titulo,
+              c.texto, c.criado_em AS comentario_criado_em,
+              EXISTS (SELECT 1 FROM lancamentos l WHERE l.ref_tipo = 'comentario' AND l.ref_id = c.id) AS pontuou, p.id AS post_id, p.titulo,
               a.id AS autor_id, a.nome AS autor_nome, a.usuario AS autor_usuario
        FROM denuncias_comentarios d
        JOIN comentarios c ON c.id = d.comentario_id
@@ -123,6 +129,7 @@ export async function filaDeComentarios(ctx) {
       id: l.comentario_id,
       texto: l.texto,
       criadoEm: l.comentario_criado_em,
+      pontuou: l.pontuou,
       autor: { id: l.autor_id, nome: l.autor_nome, usuario: l.autor_usuario },
     },
     post: { id: l.post_id, titulo: l.titulo },

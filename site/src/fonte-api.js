@@ -130,7 +130,7 @@ const ordenarPosts = () => POSTS.sort((a, b) => Number(b.id) - Number(a.id));
 // Comentário do backend → comentário das telas ('eu' marca os seus, como nos dados de exemplo).
 function comentarioDe(c) {
   garantirPessoa(c.autor);
-  return { id: String(c.id), autor: ehEu(c.autor.usuario) ? 'eu' : c.autor.usuario, quando: quandoComentario(c.criadoEm), texto: c.texto };
+  return { id: String(c.id), autor: ehEu(c.autor.usuario) ? 'eu' : c.autor.usuario, quando: quandoComentario(c.criadoEm), texto: c.texto, pontuou: c.pontuou };
 }
 
 // Esvazia uma estrutura sem trocar a referência (as telas já importaram ela).

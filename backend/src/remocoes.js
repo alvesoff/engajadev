@@ -4,7 +4,8 @@
  * Quem administra devolve só o que a moderação removeu: o post que a própria pessoa apagou é escolha dela.
  * Ao voltar, nada pontua de novo:
  * - os pontos que o autor perdeu na remoção voltam como eram, com o mesmo id e a mesma hora (contam no dia e na semana em
- *   que foram ganhos). Se depois da remoção ele ganhou mais naquele dia, volta só o que cabe no limite do dia;
+ *   que foram ganhos). Se depois da remoção ele ganhou mais naquele dia, volta só o que cabe no limite do dia, e o resto
+ *   fica guardado até abrir lugar (outro post dele removido, uma curtida desfeita);
  * - quem curtiu ou comentou já tinha mantido os seus, e as curtidas e os comentários nunca saíram do banco;
  * - o destaque que ainda valia na remoção ganha de volta o tempo em que o post ficou fora do ar;
  * - as denúncias que a remoção fechou passam a "mantido": a decisão final foi deixar o post.
@@ -18,47 +19,95 @@ import { auditar } from './auditoria.js';
 /** Tira do livro-razão os pontos que o autor ganhou com o post e os guarda. Devolve quantos lançamentos saíram. */
 export async function tirarPontosDoPost(t, post) {
   const { rows } = await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ? RETURNING *', [post.id, post.usuario_id]);
+  // O que ainda estava guardado de uma volta em que nem tudo coube continua guardado.
+  const antes = await t.db.get('SELECT lancamentos FROM posts_removidos WHERE post_id = ?', [post.id]);
+  const guardar = new Map((antes?.lancamentos ?? []).map((l) => [l.id, l]));
+  for (const [dia, doDia] of porDia(t, rows)) {
+    // Quanto a pessoa tinha no dia: na volta, serve de limite se o de hoje for menor.
+    const noDia = (await somaDoDia(t, post.usuario_id, dia)) + soma(doDia);
+    for (const l of doDia) {
+      const outro = guardar.get(l.id);
+      guardar.set(l.id, { ...l, pontos: l.pontos + (outro?.pontos ?? 0), noDia: Math.max(noDia, outro?.noDia ?? 0) });
+    }
+  }
+  // A hora é a gravada no post: é por ela que a volta reconhece a remoção.
   await t.db.run(
-    `INSERT INTO posts_removidos (post_id, usuario_id, removido_em, lancamentos) VALUES (@post, @autor, @agora, @linhas::jsonb)
+    `INSERT INTO posts_removidos (post_id, usuario_id, removido_em, lancamentos)
+     SELECT id, usuario_id, removido_em, @linhas::jsonb FROM posts WHERE id = @post
      ON CONFLICT (post_id) DO UPDATE SET removido_em = EXCLUDED.removido_em, lancamentos = EXCLUDED.lancamentos`,
-    { post: post.id, autor: post.usuario_id, agora: t.agora(), linhas: JSON.stringify(rows) },
+    { post: post.id, linhas: JSON.stringify([...guardar.values()]) },
   );
+  // Abriu lugar no dia: entram os pontos de outro post que voltou e não tinham cabido.
+  await acertarGuardados(t, post.usuario_id);
   return rows.length;
 }
 
-/** Põe os lançamentos guardados de volta. Devolve quantos pontos voltaram. */
-async function devolverPontos(t, autorId, linhas) {
-  const { limites, periodo } = t.regras();
-  const limite = Number(limites.pontosDiariosCriador) || 0;
+const soma = (linhas) => linhas.reduce((n, l) => n + l.pontos, 0);
+
+/** Lançamentos separados pelo dia em que foram ganhos: Map de início do dia -> linhas. */
+function porDia(t, linhas) {
   const dias = new Map();
   for (const l of linhas) {
-    const dia = inicioDoDia(l.criado_em, periodo.fusoHorarioMinutos);
+    const dia = inicioDoDia(l.criado_em, t.regras().periodo.fusoHorarioMinutos);
     dias.set(dia, [...(dias.get(dia) ?? []), l]);
   }
-  let voltaram = 0;
-  for (const [dia, doDia] of dias) {
-    let cabe = Infinity;
-    if (limite > 0) {
-      const { s } = await t.db.get(
-        `SELECT COALESCE(SUM(pontos), 0) AS s FROM lancamentos WHERE usuario_id = ? AND papel = 'criador' AND criado_em >= ? AND criado_em < ?`,
-        [autorId, dia, dia + 864e5],
-      );
-      // Se o limite baixou desde aquele dia, vale o que a pessoa já tinha ganhado nele.
-      cabe = Math.max(limite, doDia.reduce((n, l) => n + l.pontos, 0)) - s;
-    }
+  return dias;
+}
+
+async function somaDoDia(t, autorId, dia) {
+  const { s } = await t.db.get(
+    `SELECT COALESCE(SUM(pontos), 0) AS s FROM lancamentos WHERE usuario_id = ? AND papel = 'criador' AND criado_em >= ? AND criado_em < ?`,
+    [autorId, dia, dia + 864e5],
+  );
+  return s;
+}
+
+/**
+ * Põe de volta no livro-razão os pontos guardados dos posts do autor que não estão fora do ar pela moderação, até o limite
+ * do dia em que foram ganhos. O que não cabe continua guardado e entra quando abrir lugar naquele dia.
+ * Rode com o autor travado. Devolve um Map de post -> pontos que entraram.
+ */
+export async function acertarGuardados(t, autorId) {
+  const guardados = await t.db.all(
+    `SELECT g.post_id, g.lancamentos FROM posts_removidos g JOIN posts p ON p.id = g.post_id
+      WHERE g.usuario_id = ? AND (p.removido_em IS NULL OR p.removido_motivo = 'autor')`,
+    [autorId],
+  );
+  const entraram = new Map();
+  const limite = Number(t.regras().limites.pontosDiariosCriador) || 0;
+  for (const [dia, doDia] of porDia(t, guardados.flatMap((g) => g.lancamentos))) {
+    let cabe = limite > 0 ? Math.max(limite, ...doDia.map((l) => l.noDia)) - (await somaDoDia(t, autorId, dia)) : Infinity;
     for (const l of doDia.sort((a, b) => a.id - b.id)) {
       const pontos = Math.min(l.pontos, cabe);
-      if (pontos <= 0) break;
+      if (pontos <= 0) continue;
+      // Mesmo id: a parte que já tinha voltado está lá, e esta soma nela.
       await t.db.run(
         `INSERT INTO lancamentos (id, usuario_id, tipo, papel, pontos, post_id, ref_tipo, ref_id, criado_em)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET pontos = lancamentos.pontos + EXCLUDED.pontos`,
         [l.id, l.usuario_id, l.tipo, l.papel, pontos, l.post_id, l.ref_tipo, l.ref_id, l.criado_em],
       );
+      l.pontos -= pontos;
       cabe -= pontos;
-      voltaram += pontos;
+      entraram.set(l.post_id, (entraram.get(l.post_id) ?? 0) + pontos);
     }
   }
-  return voltaram;
+  for (const g of guardados) {
+    const resta = g.lancamentos.filter((l) => l.pontos > 0);
+    if (!resta.length) await t.db.run('DELETE FROM posts_removidos WHERE post_id = ?', [g.post_id]);
+    else if (entraram.has(g.post_id)) await t.db.run('UPDATE posts_removidos SET lancamentos = ?::jsonb WHERE post_id = ?', [JSON.stringify(resta), g.post_id]);
+  }
+  return entraram;
+}
+
+/** Curtida desfeita: o ponto dela que ainda estava guardado não volta mais. */
+export async function esquecerCurtida(t, post, curtidaId) {
+  const g = await t.db.get('SELECT lancamentos FROM posts_removidos WHERE post_id = ?', [post.id]);
+  if (g) {
+    const resta = g.lancamentos.filter((l) => l.ref_tipo !== 'curtida' || l.ref_id !== curtidaId);
+    await t.db.run('UPDATE posts_removidos SET lancamentos = ?::jsonb WHERE post_id = ?', [JSON.stringify(resta), post.id]);
+  }
+  await acertarGuardados(t, post.usuario_id);
 }
 
 /**
@@ -80,10 +129,10 @@ export function devolverPost(ctx, admin, postId) {
 
     const agora = ctx.agora();
     await db.run('UPDATE posts SET removido_em = NULL, removido_por = NULL, removido_motivo = NULL WHERE id = ?', [id]);
-    const { rows } = await db.run('DELETE FROM posts_removidos WHERE post_id = ? RETURNING *', [id]);
-    // A hora confere se o que está guardado é desta remoção.
-    const guardado = rows.find((r) => r.removido_em === post.removido_em);
-    const pontos = guardado ? await devolverPontos(t, post.usuario_id, guardado.lancamentos) : null;
+    // A hora confere se os pontos desta remoção foram guardados.
+    const guardou = await db.get('SELECT 1 FROM posts_removidos WHERE post_id = ? AND removido_em = ?', [id, post.removido_em]);
+    const entraram = await acertarGuardados(t, post.usuario_id);
+    const pontos = guardou ? (entraram.get(id) ?? 0) : null;
     await db.run(
       `UPDATE resgates SET destaque_ate = destaque_ate + @fora
         WHERE post_id = @id AND status <> 'cancelado' AND destaque_ate > @saiu`,

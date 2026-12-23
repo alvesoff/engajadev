@@ -8,7 +8,7 @@ import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
-import { tirarPontosDoPost } from '../remocoes.js';
+import { esquecerCurtida, tirarPontosDoPost } from '../remocoes.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -72,11 +72,13 @@ async function conferirNoAr(t, postId) {
   if (p.removido_em) throw erro(404, 'Este post foi removido.');
 }
 
+// `pontuou` só vem no comentário de quem está vendo: o site diz o que acontece com os pontos ao apagar.
 const comentarioPublico = (c) => ({
   id: c.id,
   texto: c.texto,
   criadoEm: c.criado_em,
   autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario },
+  ...(typeof c.pontuou === 'boolean' && { pontuou: c.pontuou }),
 });
 
 /**
@@ -84,15 +86,17 @@ const comentarioPublico = (c) => ({
  * A ordem e o cursor são o id (nunca a data, que pode empatar): comentário novo ou apagado entre uma página e outra
  * não repete nem pula nenhum. `proximo` é o `antes` da página seguinte, ou null quando acabou.
  */
-async function listarComentarios(ctx, post, { antes, limite }) {
+async function listarComentarios(ctx, post, eu, { antes, limite }) {
   const cursor = antes === undefined || antes === '' ? null : paraId(antes);
   if (cursor === 0) throw erro(400, 'Página de comentários inválida. Recarregue o post.');
   const porPagina = Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
   // Busca um a mais só para saber se existe outra página.
   const linhas = await ctx.db.all(
-    `SELECT c.*, u.nome, u.usuario FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
+    `SELECT c.*, u.nome, u.usuario,
+            CASE WHEN c.usuario_id = @eu THEN EXISTS (SELECT 1 FROM lancamentos l WHERE l.ref_tipo = 'comentario' AND l.ref_id = c.id) END AS pontuou
+       FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
      WHERE c.post_id = @post ${cursor ? 'AND c.id < @cursor' : ''} ORDER BY c.id DESC LIMIT @limite`,
-    { post: post.id, limite: porPagina + 1, ...(cursor && { cursor }) },
+    { post: post.id, eu, limite: porPagina + 1, ...(cursor && { cursor }) },
   );
   const pagina = linhas.slice(0, porPagina);
   return {
@@ -191,7 +195,7 @@ export function rotasPosts(ctx) {
 
   r.get('/:id/comentarios', async (req, res) => {
     const post = await buscarPost(ctx, req.params.id);
-    res.json(await listarComentarios(ctx, post, req.query));
+    res.json(await listarComentarios(ctx, post, req.usuario?.id ?? 0, req.query));
   });
 
   r.post('/:id/curtida', exigirLogin, async (req, res) => {
@@ -229,6 +233,7 @@ export function rotasPosts(ctx) {
       await t.db.run('UPDATE curtidas SET ativa = 0 WHERE id = ?', [curtida.id]);
       // Descurtir devolve os pontos de quem curtiu e do autor.
       await estornar(t, 'curtida', curtida.id);
+      await esquecerCurtida(t, post, curtida.id);
     });
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
   });
@@ -256,7 +261,12 @@ export function rotasPosts(ctx) {
     });
     const c = resultado.comentario;
     res.status(201).json({
-      comentario: comentarioPublico({ ...c, nome: req.usuario.nome, usuario: req.usuario.usuario }),
+      comentario: comentarioPublico({
+        ...c,
+        nome: req.usuario.nome,
+        usuario: req.usuario.usuario,
+        pontuou: resultado.pontos.engajador + resultado.pontos.criador > 0,
+      }),
       pontos: resultado.pontos,
     });
   });

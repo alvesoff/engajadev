@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente, DIA } from './ajuda.js';
+import { denunciar } from '../src/denuncias.js';
 
 const TEXTO = 'Comentário caprichado sobre o post, com detalhes.';
 
@@ -35,7 +36,7 @@ describe('denúncias de comentários', () => {
     assert.deepEqual(fila, []);
     assert.equal(comentarios.length, 1);
     const [g] = comentarios;
-    assert.deepEqual(g.comentario, { id: m.alvo, texto: TEXTO, criadoEm: m.amb.relogio.agora, autor: { id: m.ana.id, nome: 'Ana', usuario: 'ana' } });
+    assert.deepEqual(g.comentario, { id: m.alvo, texto: TEXTO, criadoEm: m.amb.relogio.agora, pontuou: true, autor: { id: m.ana.id, nome: 'Ana', usuario: 'ana' } });
     assert.deepEqual(g.post, { id: m.post, titulo: 'Post da Bia' });
     assert.equal(g.total, 2);
     assert.deepEqual(g.motivos, { ofensivo: 1, spam: 1 });
@@ -121,6 +122,30 @@ describe('denúncias de comentários', () => {
     assert.equal((await m.remover(m.chefe, doChefe)).body.motivo, 'autor');
     assert.equal((await m.amb.pontosDe(m.chefe.id)).engajador, 3);
     assert.deepEqual((await m.chefe.get('/api/admin/auditoria')).body.acoes, []);
+  }));
+
+  // O pedido já tinha achado o comentário quando ele saiu: antes a denúncia ficava aberta no banco para sempre.
+  test('denúncia de um comentário que acabou de sair não é gravada', com({}, async (m) => {
+    const alvo = await m.amb.db.get('SELECT * FROM comentarios WHERE id = ?', [m.alvo]);
+    await m.remover(m.ana);
+    const ctx = { db: m.amb.db, agora: () => m.amb.relogio.agora, regras: () => ({ limites: { denunciasPorDia: 0 } }) };
+    await assert.rejects(denunciar(ctx, { id: m.caio.id }, 'comentario', alvo, { motivo: 'spam' }), { status: 404, message: 'Este comentário não existe mais.' });
+    assert.equal((await m.amb.db.get('SELECT COUNT(*) AS n FROM denuncias_comentarios')).n, 0);
+  }));
+
+  test('denunciar no instante em que o comentário sai (apagado ou com a conta) não deixa denúncia aberta', com({}, async (m) => {
+    const saidas = [
+      (c) => m.remover(m.ana, c),
+      (c) => m.remover(m.chefe, c),
+      () => m.ana.del('/api/conta', { cru: JSON.stringify({ senha: 'senha-forte-123' }) }),
+    ];
+    for (const sair of saidas) {
+      const c = await m.comentar(m.ana);
+      const r = await Promise.all([m.denunciar(m.caio, undefined, c), sair(c), m.denunciar(m.duda, undefined, c), m.denunciar(m.bia, undefined, c)]);
+      for (const i of [0, 2, 3]) assert.ok([201, 404].includes(r[i].status), r[i].texto);
+      const abertas = await m.amb.db.all('SELECT 1 FROM denuncias_comentarios WHERE resolvida_em IS NULL AND comentario_id = ?', [c]);
+      assert.equal(abertas.length, 0);
+    }
   }));
 
   test('com o post fora do ar o comentário não recebe denúncia e sai da fila', com({}, async (m) => {

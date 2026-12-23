@@ -3,7 +3,7 @@
 // proximo é o cursor que a página trouxe: volta em "antes" para pedir a seguinte. undefined = a primeira ainda não chegou; null = acabou.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { COMENTARIOS, EU, pessoa } from './dados.js';
+import { COMENTARIOS, EU, pessoa, REGRAS } from './dados.js';
 import { esperaRede, useEstado } from './estado.jsx';
 import { API, servidor } from './fonte.js';
 
@@ -24,7 +24,9 @@ const pedirPagina = (id, antes) =>
     ? servidor.carregarComentarios(id, antes)
     : (esperaRede(`comentarios:${id}`) || new Promise((ok) => setTimeout(ok, ESPERA_EXEMPLO))).then(() => paginaDeExemplo(id, antes));
 
-const comPessoa = (c) => ({ ...c, p: c.autor === 'eu' ? { ...EU, eu: true } : pessoa(c.autor) });
+// pontuou: no modo exemplo, os comentários que já vêm com o post seguem a regra do tamanho mínimo.
+const rendeu = (c) => c.pontuou ?? (!API && c.autor === 'eu' && c.texto.length >= REGRAS.limites.comentarioMinCaracteres);
+const comPessoa = (c) => ({ ...c, pontuou: rendeu(c), p: c.autor === 'eu' ? { ...EU, eu: true } : pessoa(c.autor) });
 
 // A tela monta de novo (key) a cada post. fase: 'pronto' | 'carregando' | 'erro', da primeira página ou da seguinte.
 // No modo exemplo a primeira página já vem com o post; ?comentarios=carregando|erro mostra os estados dela.
@@ -86,10 +88,11 @@ export function useComentarios(post, vazio) {
     };
   }, [pedir, vazio]);
 
-  const publicar = (texto, pts, id) => {
+  // resposta = o comentário gravado, no modo api
+  const publicar = (texto, pts, resposta) => {
     publicados.current += 1;
     mudancas.current += 1;
-    const novo = comPessoa({ id: id === undefined ? `novo-${publicados.current}` : String(id), autor: 'eu', quando: 'agora', texto, pts });
+    const novo = comPessoa({ id: resposta ? String(resposta.id) : `novo-${publicados.current}`, autor: 'eu', quando: 'agora', texto, pts, pontuou: resposta ? resposta.pontuou : pts > 0 });
     setLista((l) => [novo, ...l.filter((c) => c.id !== novo.id)]);
   };
   // Modo api: a contagem nova já veio com o post, menos quando o comentário tinha sido apagado antes em outro lugar.
