@@ -5,10 +5,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
-import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
+import { Botao, Erro, Vazio, LinhasAcao, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
+import { LinhaPost, PostDestaque, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
 import { AcoesPost } from '../componentes/AcoesPost.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, formatar, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
@@ -38,11 +38,22 @@ const deHoje = (p) => diaDoPost(p.quando, p.hora).hoje;
 const pontosDe = (p) => p.curtidas * REGRAS.pontos.curtir + p.comentarios * REGRAS.pontos.comentar;
 
 // Quantos posts de hoje já têm as duas ações. Os da própria pessoa não contam: neles não há o que engajar.
-function Progresso({ carregando }) {
+function Progresso({ carregando, semPosts }) {
   const { curtidos, comentados } = useEstado();
-  const posts = carregando ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
+  const posts = semPosts ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
   const feitos = posts.filter((p) => curtidos.has(p.id) && comentados.has(p.id)).length;
   const rende = `Curtir e comentar rende ${comPts(REGRAS.pontos.curtir + REGRAS.pontos.comentar)} por post.`;
+  // enquanto carrega, a frase e a barra já ocupam o lugar delas: as abas e a fila não descem quando os posts chegam
+  if (carregando) {
+    return (
+      <>
+        <p className="legenda">Estamos buscando os posts de hoje. {rende}</p>
+        <div className="fila__progresso" aria-hidden="true">
+          <span />
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <p className="legenda">
@@ -62,24 +73,18 @@ function Progresso({ carregando }) {
 
 // Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários de outras pessoas, ou o do prêmio
 // "Post em destaque" (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na
-// lista; sem destaque, uma linha diz o que aparece aqui. A contagem é a do estado: acompanha a curtida e o comentário de
-// quem está na tela.
+// lista. Sem destaque, só uma linha discreta diz o que aparece aqui.
 function Destaque({ destaque: d, abertoId }) {
-  const { totais } = useEstado();
-  const p = d?.post;
-  const t = p && (totais[p.id] || p);
+  if (!d?.post) {
+    return (
+      <section className="fila__destaque-vazio" aria-label="Destaque da semana">
+        <p className="legenda">Ainda sem destaque. O post desta semana com mais curtidas e comentários de outras pessoas aparece aqui.</p>
+      </section>
+    );
+  }
   return (
-    <section className="post-destaque" aria-labelledby="destaque-nome">
-      <h2 className="post-destaque__nome" id="destaque-nome">
-        <Icone nome="raio" classe="ic--p" />
-        {d?.motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
-        {p && <span className="post-destaque__conta">{plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}</span>}
-      </h2>
-      {p ? (
-        <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
-      ) : (
-        <p className="legenda post-destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários de outras pessoas aparece aqui.</p>
-      )}
+    <section className="fila__destaque" aria-labelledby="destaque-nome">
+      <PostDestaque post={d.post} motivo={d.motivo} aberto={abertoId === d.post.id} />
     </section>
   );
 }
@@ -88,8 +93,11 @@ function FilaCarregando() {
   return (
     <div role="status">
       <AvisoCarregando texto="Carregando posts" />
+      <div className="fila__destaque" aria-hidden="true">
+        <div className="esqueleto esqueleto--bloco" />
+      </div>
       <ul className="lista-feed__posts" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
+        {[0, 1, 2].map((i) => (
           <li key={i} className="linha-post">
             <span className="bolinha" />
             <div className="linha-post__corpo">
@@ -103,6 +111,69 @@ function FilaCarregando() {
     </div>
   );
 }
+
+// Fim da fila: com poucos posts, o resto da coluna diz quanto ainda dá para ganhar hoje e por onde seguir. O número e a barra
+// são o limite diário de quem engaja (o mesmo da Carteira); sem teto nas regras, só o que já entrou hoje.
+// hoje = os posts de hoje de todas as redes, só na aba Hoje; naRede = nome e valor da rede do filtro, se houver.
+// "Você viu tudo de hoje" só aparece quando não falta curtir nem comentar em nenhuma rede; se falta só fora do filtro, o
+// título diz que acabou naquela rede.
+function FimDaFila({ hoje, naRede, outros, onVerTodos }) {
+  const { limites, curtidos, comentados } = useEstado();
+  const pendentes = hoje?.filter((p) => !ehMeu(p) && !(curtidos.has(p.id) && comentados.has(p.id)));
+  const faltaNaLista = pendentes?.some((p) => !naRede || p.plataforma === naRede.valor);
+  const titulo = !hoje
+    ? 'Fim da lista'
+    : faltaNaLista
+      ? 'Fim da lista de hoje'
+      : pendentes.length
+        ? `Você viu tudo do ${naRede.nome} hoje`
+        : 'Você viu tudo de hoje';
+  const { engajador: ganhos, engajadorMax: teto } = limites;
+  const falta = Math.max(0, teto - ganhos);
+  return (
+    <section className="fila__fim" aria-labelledby="fim-da-fila">
+      <h2 className="subtitulo" id="fim-da-fila">
+        {titulo}
+      </h2>
+      {teto > 0 && !falta ? (
+        <p className="apoio">Você chegou ao limite de {comPts(teto)} de hoje. Curtir e comentar volta a render à meia-noite.</p>
+      ) : (
+        <p>
+          <strong className="fila__fim-pts">{comPts(teto ? falta : ganhos)}</strong> {teto ? 'ainda dá para ganhar hoje' : 'ganhos hoje, sem teto'}
+        </p>
+      )}
+      {teto > 0 && (
+        <>
+          <div className="fila__progresso" aria-hidden="true">
+            <span className="fila__feito" style={{ flexGrow: Math.min(ganhos, teto) }} />
+            <span style={{ flexGrow: falta }} />
+          </div>
+          <p className="legenda num">
+            {formatar(ganhos)} de {comPts(teto)} curtindo e comentando
+          </p>
+        </>
+      )}
+      <div className="linha linha--p">
+        {outros > 0 && (
+          <Botao tipo="secundario" onClick={onVerTodos}>
+            Ver mais {plural(outros, 'post', 'posts')}
+          </Botao>
+        )}
+        <Botao tipo={outros > 0 ? 'texto' : 'secundario'} icone="mais" para="/postar">
+          Postar link
+        </Botao>
+      </div>
+    </section>
+  );
+}
+
+// O caminho do primeiro post, ao lado do vazio do feed: o que acontece depois de postar e o que quem postou ganha.
+const caminhoDoPost = () => [
+  { nome: 'Você cola o link', icone: 'link', legenda: 'de um post público seu' },
+  { nome: 'Alguém curte', icone: 'coracao', acao: 'curtidaRecebida', legenda: 'você ganha por curtida', pts: REGRAS.pontos.curtidaRecebida },
+  { nome: 'Alguém comenta', icone: 'comentario', acao: 'comentarioRecebido', legenda: 'você ganha por comentário', pts: REGRAS.pontos.comentarioRecebido },
+  { nome: 'O mais engajado vira destaque', icone: 'raio', legenda: 'o post da semana fica no alto do feed' },
+];
 
 // Painel da direita: o post aberto.
 function Leitura({ post }) {
@@ -167,7 +238,7 @@ function GavetaPost({ post, onFechar }) {
       {/* Uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam na página inteira. */}
       <div className="detalhe-gaveta">
         <CabecaPost post={post} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
-        <Comentarios post={post} modo="gaveta" />
+        <Comentarios key={post.id} post={post} modo="gaveta" />
       </div>
     </Gaveta>
   );
@@ -200,7 +271,7 @@ export default function Feed() {
   ];
   const pedido = id && acharPost(id);
   const aberto = doisPaineis && pronto ? pedido || lista[0] || posts[0] : null;
-  const semPosts = fase === 'erro' || (pronto && !posts.length);
+  const semPosts = fase === 'erro' || (pronto && !posts.length); // sem post na tela, também não há o que filtrar
 
   // outro post no painel: a leitura recomeça do alto (a fila fica onde estava)
   useEffect(() => {
@@ -221,25 +292,30 @@ export default function Feed() {
           <div className="fila__cabeca">
             <div className="fila__titulo">
               <h1 className="titulo">Para engajar hoje</h1>
-              <select className="fila__rede" aria-label="Filtrar por rede" value={rede} onChange={(e) => setRede(e.target.value)}>
-                {FILTROS.map((f) => (
-                  <option key={f.valor} value={f.valor}>
-                    {f.nome}
-                  </option>
+              {!semPosts && (
+                <select className="fila__rede" aria-label="Filtrar por rede" value={rede} onChange={(e) => setRede(e.target.value)}>
+                  {FILTROS.map((f) => (
+                    <option key={f.valor} value={f.valor}>
+                      {f.nome}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <Progresso carregando={fase === 'carregando'} semPosts={semPosts} />
+            {!semPosts && (
+              <div className="fila__abas" role="group" aria-label="Quais posts mostrar">
+                {abas.map((a) => (
+                  <button key={a.valor} type="button" aria-pressed={aba === a.valor} onClick={() => setAba(a.valor)}>
+                    {a.nome}{' '}
+                    {pronto && a.n !== undefined && <span className="num">{a.n}</span>}
+                  </button>
                 ))}
-              </select>
-            </div>
-            <Progresso carregando={!posts.length} />
-            <div className="fila__abas" role="group" aria-label="Quais posts mostrar">
-              {abas.map((a) => (
-                <button key={a.valor} type="button" aria-pressed={aba === a.valor} onClick={() => setAba(a.valor)}>
-                  {a.nome}{' '}
-                  {pronto && a.n !== undefined && <span className="num">{a.n}</span>}
-                </button>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
-          <div className="fila__lista">
+          {/* key: o vazio e o erro trocam o esqueleto inteiro, em vez de empurrar o que já estava na tela */}
+          <div className="fila__lista" key={semPosts ? 'sem' : 'com'}>
             {fase === 'carregando' && <FilaCarregando />}
             {pronto && posts.length > 0 && !DESTAQUE.falhou && <Destaque destaque={destaque} abertoId={aberto?.id} />}
             {fase === 'erro' && (
@@ -278,7 +354,9 @@ export default function Feed() {
                       Postar link
                     </Botao>
                   }
-                />
+                >
+                  <LinhasAcao rotulo="O caminho do seu post" itens={caminhoDoPost()} />
+                </Vazio>
               ))}
             {naLista.length > 0 &&
               (aba === 'todos' ? (
@@ -293,6 +371,14 @@ export default function Feed() {
               ) : (
                 <ul className="lista-feed__posts">{naLista.map((p) => linha(p))}</ul>
               ))}
+            {lista.length > 0 && (
+              <FimDaFila
+                hoje={aba === 'hoje' ? posts.filter(deHoje) : null}
+                naRede={rede === 'todas' ? null : { valor: rede, nome: nomeRede }}
+                outros={aba === 'hoje' ? daRede.length - hoje.length : 0}
+                onVerTodos={() => setAba('todos')}
+              />
+            )}
           </div>
         </section>
         {doisPaineis && !semPosts && (

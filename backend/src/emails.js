@@ -6,6 +6,12 @@
  */
 import { mensagemComLink } from './email.js';
 
+// O que fazer se não foi a pessoa: com CONTATO_EMAIL, o endereço certo; sem ele, a frase geral (nunca um e-mail inventado).
+const naoFoiVoce = (contato) =>
+  contato
+    ? `Não foi você? Escreva o quanto antes para ${contato}. Este endereço não recebe respostas.`
+    : 'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.';
+
 const primeiroNome = (nome) => String(nome).trim().split(/\s+/)[0] || String(nome);
 
 export function emailSenhaNova({ para, nome, siteUrl, token }) {
@@ -64,9 +70,7 @@ export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl, 
     saudacao: `Oi, ${primeiroNome(nome)}.`,
     paragrafos: [
       `O e-mail da conta @${usuario} no EngajaDev agora é ${emailNovo}. Daqui em diante, entre com ele.`,
-      contato
-        ? `Não foi você? Escreva o quanto antes para ${contato}. Este endereço não recebe respostas.`
-        : 'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.',
+      naoFoiVoce(contato),
     ],
     rotuloLink: 'Abrir o EngajaDev',
     link: `${siteUrl}/entrar`,
@@ -74,7 +78,7 @@ export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl, 
   });
 }
 
-export function emailContaExcluida({ para, nome, usuario, siteUrl }) {
+export function emailContaExcluida({ para, nome, usuario, siteUrl, contato }) {
   return mensagemComLink({
     para,
     assunto: 'Sua conta no EngajaDev foi excluída',
@@ -82,7 +86,7 @@ export function emailContaExcluida({ para, nome, usuario, siteUrl }) {
     saudacao: `Oi, ${primeiroNome(nome)}.`,
     paragrafos: [
       `A conta @${usuario} no EngajaDev foi excluída a pedido de quem estava conectado nela. Seu nome, @usuário, e-mail, bio, senha, comentários, curtidas e pontos foram apagados, e seus posts saíram do ar.`,
-      'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.',
+      naoFoiVoce(contato),
     ],
     rotuloLink: 'Abrir o EngajaDev',
     link: `${siteUrl}/entrar`,

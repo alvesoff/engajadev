@@ -12,6 +12,7 @@
 /* ---------- Breakpoints ---------- */
 @custom-media --bp-mini (max-width: 359px);    /* celular pequeno (320 a 359) */
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
+@custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-entrada (min-width: 900px); /* Entrar e Criar conta: formulário no meio e desenhos dos lados */
@@ -184,13 +185,14 @@
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
   --largura-aviso: 420px;
+  --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do card de prêmio */
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
-  --largura-fila: 440px;     /* fila do feed ao lado do post aberto (360 abaixo de 1080) */
+  --largura-fila: 484px;     /* fila do feed ao lado do post aberto: 400 de conteúdo entre a margem de 64 do logo e 20 (384 abaixo de 1080) */
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
@@ -202,6 +204,7 @@
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
+  --linhas-titulo-destaque: 3; /* Post Destaque: título com no máximo 3 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */

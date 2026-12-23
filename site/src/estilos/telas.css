@@ -174,11 +174,11 @@
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
 /* Feed em dois painéis: a fila à esquerda (presa na altura da tela, com rolagem própria) e o post aberto à direita. Abaixo de 768, só a fila */
-.modelo--paineis { display: grid; min-height: calc(100dvh - var(--topo)); background: var(--branco); }
+.modelo--paineis { --lado: var(--e-4); display: grid; min-height: calc(100dvh - var(--topo)); background: var(--branco); } /* --lado: a fila começa na mesma linha do logo */
 .modelo--paineis:not(:first-child) { margin-top: var(--e-4); } /* embaixo do aviso de termos */
-.modelo--sem-leitura .fila { width: 100%; max-width: var(--largura-pagina-estreita); margin: 0 auto; } /* vazio e erro: sem post para abrir ao lado */
+.modelo--sem-leitura { align-content: start; background: none; } /* vazio e erro: sem post para abrir ao lado, a tela toda é da fila */
 .fila { display: flex; flex-direction: column; min-width: 0; }
-.fila__cabeca { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-5) 0; border-bottom: var(--linha) solid var(--borda); }
+.fila__cabeca { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4) var(--e-5) 0 var(--lado); border-bottom: var(--linha) solid var(--borda); }
 .fila__titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-1) var(--e-3); }
 .modelo--paineis .titulo { font-family: var(--fonte); font-size: var(--t-fila); letter-spacing: var(--ls-paineis); }
 .fila__rede { min-height: var(--toque); max-width: 100%; padding: 0 var(--e-3); border: var(--linha) solid var(--borda-controle); border-radius: var(--r-acao); background: var(--branco); font-size: var(--t-legenda); font-weight: var(--p-semi); }
@@ -190,6 +190,12 @@
 .fila__abas button:hover { color: var(--texto); }
 .fila__abas button[aria-pressed="true"] { border-color: var(--azul-700); color: var(--texto); }
 .fila__lista .estado { box-shadow: none; }
+.modelo--sem-leitura .fila__cabeca { padding: var(--e-6) var(--lado) 0; border: 0; }
+.modelo--sem-leitura .estado { margin: var(--e-6) var(--lado); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-card); }
+.fila :is(.linha-post, .lista-feed__nome-dia, .fila__destaque-vazio) { padding-left: var(--lado); }
+/* Fim da fila: ocupa o resto da coluna e diz quanto falta para o limite do dia e por onde seguir */
+.fila__fim { display: flex; flex: 1 0 auto; flex-direction: column; gap: var(--e-3); padding: var(--e-6) var(--e-5) var(--e-8) var(--lado); background: var(--pontilhado), var(--azul-50); }
+.fila__fim-pts { display: block; font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); color: var(--azul-700); }
 .fila__lista .carregando-aviso { padding: var(--e-4); }
 .lista-feed { padding: 0; overflow: hidden; }
 .lista-feed__nome-dia { padding: var(--e-3) var(--e-5) var(--e-2); border-bottom: var(--linha) solid var(--borda); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-3); }
@@ -215,12 +221,19 @@
 .linha-post--feito .linha-post__falta { font-weight: var(--p-medio); color: var(--texto-3); }
 .linha-post--aberto :is(.linha-post__onde, .linha-post__falta) { color: var(--azul-700); }
 .linha-post__meu { color: var(--texto-3); }
-/* Post Destaque no alto da fila: o nome em azul com o raio e a contagem à direita, e a mesma linha de post embaixo */
-.post-destaque { border-bottom: var(--linha-forte) solid var(--borda); }
-.post-destaque__nome { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-0) var(--e-1); padding: var(--e-4) var(--e-5) var(--e-2); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
-.post-destaque__conta { margin-left: auto; font-weight: var(--p-legenda); color: var(--texto-3); }
-.post-destaque .linha-post { padding-top: var(--e-3); }
-.post-destaque__vazio { padding: 0 var(--e-5) var(--e-4); }
+/* Post Destaque no alto da fila: cartão marinho (capa-post, como na página do post) com o título na letra de placar.
+   Aberto ao lado, ganha a mesma faixa das linhas, em ciano. Sem destaque, só uma linha de apoio. */
+.fila__destaque { padding: var(--e-4) var(--e-5) var(--e-5) var(--lado, var(--e-5)); border-bottom: var(--linha) solid var(--borda); }
+.fila__destaque-vazio { padding: var(--e-3) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
+.fila__destaque .post-destaque.capa-post { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-5); background: var(--pontilhado), var(--chao); }
+.fila__destaque .linha-post--aberto { box-shadow: inset var(--e-2) 0 0 var(--ciano-300); }
+.fila__destaque .card-post__link::after { border-radius: var(--r-folha); }
+.fila__destaque .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--branco); }
+.post-destaque__nome { display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--ciano-300); }
+.post-destaque__titulo { padding-bottom: var(--e-0); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-destaque); line-clamp: var(--linhas-titulo-destaque); overflow: hidden; text-wrap: balance; font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); }
+.post-destaque__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-3); font-size: var(--t-legenda); color: var(--chao-texto); }
+.post-destaque__acao { display: flex; align-items: center; gap: var(--e-1); font-weight: var(--p-forte); color: var(--branco); }
+.post-destaque__acao--cheia { min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--ciano-300); color: var(--azul-950); }
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
 .bolinha--meia, .bolinha--feita { border-color: var(--azul-700); }
 .bolinha--meia { background: linear-gradient(90deg, var(--azul-700) 50%, transparent 50%); }
@@ -242,10 +255,12 @@
 .engajar__tarefa:nth-last-child(2) { padding-bottom: var(--e-3); border: 0; } /* Comentar: o campo vem logo embaixo */
 .engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 @media (--bp-medio) {
-  .modelo--paineis { grid-template-columns: var(--largura-lateral) minmax(0, 1fr); }
+  .modelo--paineis { grid-template-columns: calc(var(--largura-lateral) + var(--e-6)) minmax(0, 1fr); }
   .modelo--sem-leitura { grid-template-columns: minmax(0, 1fr); }
   .modelo--paineis:not(.modelo--sem-leitura) .fila { position: sticky; top: var(--topo); height: calc(100dvh - var(--topo)); }
-  .fila__lista { flex: 1; min-height: 0; overflow-y: auto; }
+  .modelo--paineis { --lado: var(--e-8); }
+  .fila__lista { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .modelo--paineis:not(.modelo--sem-leitura) .fila__lista { overflow-y: auto; } /* sem leitura a tela é que rola: cortaria a sombra do cartão */
   .modelo--paineis + .rodape { margin-top: 0; }
 }
 @media (--bp-medio) and (--bp-ate-desktop) { .fila__lista { padding-bottom: calc(var(--barra-baixo) + var(--e-8)); scroll-padding-bottom: calc(var(--barra-baixo) + var(--e-8)); } } /* a barra de baixo flutua por cima */
@@ -253,6 +268,7 @@
   .modelo--paineis:not(.modelo--sem-leitura) { grid-template-columns: var(--largura-fila) minmax(0, 1fr); }
   .leitura__post { padding: var(--e-8) var(--e-10) var(--e-16); }
 }
+@media (--bp-largo) { .modelo--paineis { --lado: var(--e-16); } }
 @media (--bp-janela-baixa) { .modelo--paineis:not(.modelo--sem-leitura) .fila { position: static; height: auto; } }
 
 /* --- Detalhe do post --- */
