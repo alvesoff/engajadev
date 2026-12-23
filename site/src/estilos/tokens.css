@@ -192,7 +192,7 @@
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
-  --largura-fila: 440px;     /* fila do feed ao lado do post aberto (360 abaixo de 1080) */
+  --largura-fila: 484px;     /* fila do feed ao lado do post aberto: 400 de conteúdo entre a margem de 64 do logo e 20 (384 abaixo de 1080) */
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */

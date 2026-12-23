@@ -405,20 +405,23 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
     el.focus();
   };
   const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={publicar} />;
+  const semNenhum = lista.length === 0 && (fase === 'pronto' || (fase === 'carregando' && !total)); // o convite fica junto do campo, numa linha
   const conversa = (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
         <h2 className="subtitulo num" id={`coment-${post.id}`}>
           Comentários · {formatar(total)}
         </h2>
+        {semNenhum && (
+          <p className="apoio">
+            {ehMeu(post) ? 'Ninguém comentou ainda.' : `Seja a primeira pessoa a comentar e ganhe ${comPts(REGRAS.pontos.comentar)}.`}
+          </p>
+        )}
         {lista.length > 0 && (
           <span className="rotulo rotulo--neutro">{lista.length < total ? `Os ${lista.length} mais recentes` : 'Mais recentes primeiro'}</span>
         )}
       </div>
       {modo === 'pagina' && form}
-      {lista.length === 0 && (fase === 'pronto' || (fase === 'carregando' && !total)) && (
-        <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto={`Seja a primeira pessoa: um comentário com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres vale +${REGRAS.pontos.comentar} pts para você.`} />
-      )}
       {lista.length > 0 && (
         <ul className="lista-div comentarios" ref={itens}>
           {lista.map((c) => (

@@ -105,10 +105,10 @@ describe('Comentários: contagem e lista nunca se contradizem', () => {
     expect(Math.max(0, ...idades)).toBeLessThanOrEqual(idadeMin(p.quando, p.hora));
   });
 
-  it('Detalhe de um post que não é o do monorepo lista os comentários em vez de "Ninguém comentou ainda"', async () => {
+  it('Detalhe de um post que não é o do monorepo lista os comentários em vez de "Seja a primeira pessoa a comentar"', async () => {
     abrir('/p/filas-sem-dor');
     await screen.findByText('Mais recentes primeiro', {}, ESPERA); // os 4 cabem na primeira página
-    expect(screen.queryByText('Ninguém comentou ainda')).toBeNull();
+    expect(screen.queryByText(/Seja a primeira pessoa a comentar/)).toBeNull();
     expect(document.querySelectorAll('.comentario')).toHaveLength(4);
   });
 });

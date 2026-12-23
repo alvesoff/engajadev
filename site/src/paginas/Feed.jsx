@@ -5,10 +5,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
+import { Botao, Erro, Vazio, LinhasAcao, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
 import { AcoesPost } from '../componentes/AcoesPost.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, formatar, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
@@ -38,11 +38,22 @@ const deHoje = (p) => diaDoPost(p.quando, p.hora).hoje;
 const pontosDe = (p) => p.curtidas * REGRAS.pontos.curtir + p.comentarios * REGRAS.pontos.comentar;
 
 // Quantos posts de hoje já têm as duas ações. Os da própria pessoa não contam: neles não há o que engajar.
-function Progresso({ carregando }) {
+function Progresso({ carregando, semPosts }) {
   const { curtidos, comentados } = useEstado();
-  const posts = carregando ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
+  const posts = semPosts ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
   const feitos = posts.filter((p) => curtidos.has(p.id) && comentados.has(p.id)).length;
   const rende = `Curtir e comentar rende ${comPts(REGRAS.pontos.curtir + REGRAS.pontos.comentar)} por post.`;
+  // enquanto carrega, a frase e a barra já ocupam o lugar delas: as abas e a fila não descem quando os posts chegam
+  if (carregando) {
+    return (
+      <>
+        <p className="legenda">Estamos buscando os posts de hoje. {rende}</p>
+        <div className="fila__progresso" aria-hidden="true">
+          <span />
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <p className="legenda">
@@ -100,6 +111,59 @@ function FilaCarregando() {
     </div>
   );
 }
+
+// Fim da fila: com poucos posts, o resto da coluna diz quanto ainda dá para ganhar hoje e por onde seguir. O número e a barra
+// são o limite diário de quem engaja (o mesmo da Carteira); sem teto nas regras, só o que já entrou hoje.
+// hoje = os posts da aba Hoje: "Você viu tudo" só aparece quando não falta curtir nem comentar em nenhum.
+function FimDaFila({ hoje, outros, onVerTodos }) {
+  const { limites, curtidos, comentados } = useEstado();
+  const pendente = hoje?.some((p) => !ehMeu(p) && !(curtidos.has(p.id) && comentados.has(p.id)));
+  const { engajador: ganhos, engajadorMax: teto } = limites;
+  const falta = Math.max(0, teto - ganhos);
+  return (
+    <section className="fila__fim" aria-labelledby="fim-da-fila">
+      <h2 className="subtitulo" id="fim-da-fila">
+        {!hoje ? 'Fim da lista' : pendente ? 'Fim da lista de hoje' : 'Você viu tudo de hoje'}
+      </h2>
+      {teto > 0 && !falta ? (
+        <p className="apoio">Você chegou ao limite de {comPts(teto)} de hoje. Curtir e comentar volta a render à meia-noite.</p>
+      ) : (
+        <p>
+          <strong className="fila__fim-pts">{comPts(teto ? falta : ganhos)}</strong> {teto ? 'ainda dá para ganhar hoje' : 'ganhos hoje, sem teto'}
+        </p>
+      )}
+      {teto > 0 && (
+        <>
+          <div className="fila__progresso" aria-hidden="true">
+            <span className="fila__feito" style={{ flexGrow: Math.min(ganhos, teto) }} />
+            <span style={{ flexGrow: falta }} />
+          </div>
+          <p className="legenda num">
+            {formatar(ganhos)} de {comPts(teto)} curtindo e comentando
+          </p>
+        </>
+      )}
+      <div className="linha linha--p">
+        {outros > 0 && (
+          <Botao tipo="secundario" onClick={onVerTodos}>
+            Ver mais {plural(outros, 'post', 'posts')}
+          </Botao>
+        )}
+        <Botao tipo={outros > 0 ? 'texto' : 'secundario'} icone="mais" para="/postar">
+          Postar link
+        </Botao>
+      </div>
+    </section>
+  );
+}
+
+// O caminho do primeiro post, ao lado do vazio do feed: o que acontece depois de postar e o que quem postou ganha.
+const caminhoDoPost = () => [
+  { nome: 'Você cola o link', icone: 'link', legenda: 'de um post público seu' },
+  { nome: 'Alguém curte', icone: 'coracao', acao: 'curtidaRecebida', legenda: 'você ganha por curtida', pts: REGRAS.pontos.curtidaRecebida },
+  { nome: 'Alguém comenta', icone: 'comentario', acao: 'comentarioRecebido', legenda: 'você ganha por comentário', pts: REGRAS.pontos.comentarioRecebido },
+  { nome: 'O mais engajado vira destaque', icone: 'raio', legenda: 'o post da semana fica no alto do feed' },
+];
 
 // Painel da direita: o post aberto.
 function Leitura({ post }) {
@@ -197,7 +261,7 @@ export default function Feed() {
   ];
   const pedido = id && acharPost(id);
   const aberto = doisPaineis && pronto ? pedido || lista[0] || posts[0] : null;
-  const semPosts = fase === 'erro' || (pronto && !posts.length);
+  const semPosts = fase === 'erro' || (pronto && !posts.length); // sem post na tela, também não há o que filtrar
 
   // outro post no painel: a leitura recomeça do alto (a fila fica onde estava)
   useEffect(() => {
@@ -218,25 +282,30 @@ export default function Feed() {
           <div className="fila__cabeca">
             <div className="fila__titulo">
               <h1 className="titulo">Para engajar hoje</h1>
-              <select className="fila__rede" aria-label="Filtrar por rede" value={rede} onChange={(e) => setRede(e.target.value)}>
-                {FILTROS.map((f) => (
-                  <option key={f.valor} value={f.valor}>
-                    {f.nome}
-                  </option>
+              {!semPosts && (
+                <select className="fila__rede" aria-label="Filtrar por rede" value={rede} onChange={(e) => setRede(e.target.value)}>
+                  {FILTROS.map((f) => (
+                    <option key={f.valor} value={f.valor}>
+                      {f.nome}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <Progresso carregando={fase === 'carregando'} semPosts={semPosts} />
+            {!semPosts && (
+              <div className="fila__abas" role="group" aria-label="Quais posts mostrar">
+                {abas.map((a) => (
+                  <button key={a.valor} type="button" aria-pressed={aba === a.valor} onClick={() => setAba(a.valor)}>
+                    {a.nome}{' '}
+                    {pronto && a.n !== undefined && <span className="num">{a.n}</span>}
+                  </button>
                 ))}
-              </select>
-            </div>
-            <Progresso carregando={!posts.length} />
-            <div className="fila__abas" role="group" aria-label="Quais posts mostrar">
-              {abas.map((a) => (
-                <button key={a.valor} type="button" aria-pressed={aba === a.valor} onClick={() => setAba(a.valor)}>
-                  {a.nome}{' '}
-                  {pronto && a.n !== undefined && <span className="num">{a.n}</span>}
-                </button>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
-          <div className="fila__lista">
+          {/* key: o vazio e o erro trocam o esqueleto inteiro, em vez de empurrar o que já estava na tela */}
+          <div className="fila__lista" key={semPosts ? 'sem' : 'com'}>
             {fase === 'carregando' && <FilaCarregando />}
             {pronto && posts.length > 0 && !DESTAQUE.falhou && <Destaque destaque={destaque} abertoId={aberto?.id} />}
             {fase === 'erro' && (
@@ -275,7 +344,9 @@ export default function Feed() {
                       Postar link
                     </Botao>
                   }
-                />
+                >
+                  <LinhasAcao rotulo="O caminho do seu post" itens={caminhoDoPost()} />
+                </Vazio>
               ))}
             {naLista.length > 0 &&
               (aba === 'todos' ? (
@@ -290,6 +361,13 @@ export default function Feed() {
               ) : (
                 <ul className="lista-feed__posts">{naLista.map((p) => linha(p))}</ul>
               ))}
+            {lista.length > 0 && (
+              <FimDaFila
+                hoje={aba === 'hoje' ? hoje : null}
+                outros={aba === 'hoje' ? daRede.length - hoje.length : 0}
+                onVerTodos={() => setAba('todos')}
+              />
+            )}
           </div>
         </section>
         {doisPaineis && !semPosts && (

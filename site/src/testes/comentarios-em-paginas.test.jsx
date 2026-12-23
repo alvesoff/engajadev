@@ -119,14 +119,14 @@ describe('Modo api', () => {
     expect(screen.queryByRole('button', VER_MAIS)).toBeNull();
   });
 
-  it('carregando a primeira página: esqueleto com a forma dos balões e nada de "Ninguém comentou"; sem comentários, o vazio aparece direto', async () => {
+  it('carregando a primeira página: esqueleto com a forma dos balões e nada de "Seja a primeira pessoa"; sem comentários, o vazio aparece direto', async () => {
     semear(3);
     let soltar;
     antesDeResponder = (chave) => (chave.includes('/comentarios') ? new Promise((ok) => (soltar = () => ok(null))) : null);
     await abrir('/p/7');
     expect(await screen.findByText('Carregando os comentários…', {}, ESPERA)).toBeTruthy();
     expect(document.querySelectorAll('.comentario .esqueleto.avatar')).toHaveLength(3);
-    expect(screen.queryByText('Ninguém comentou ainda')).toBeNull();
+    expect(screen.queryByText(/Seja a primeira pessoa a comentar/)).toBeNull();
     await act(async () => soltar());
     await waitFor(() => expect(baloes()).toHaveLength(3), ESPERA);
     expect(screen.queryByText('Carregando os comentários…')).toBeNull();
@@ -134,7 +134,7 @@ describe('Modo api', () => {
 
     semear(0);
     await abrir('/p/7');
-    expect(await screen.findByText('Ninguém comentou ainda', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText('Seja a primeira pessoa a comentar e ganhe 3 pts.', {}, ESPERA)).toBeTruthy();
     expect(screen.queryByText('Carregando os comentários…')).toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe('Modo api', () => {
     await abrir('/p/7');
     expect(await screen.findByRole('heading', { name: 'Não deu para carregar os comentários' }, ESPERA)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: 'Testes que não quebram' })).toBeTruthy();
-    expect(screen.queryByText('Ninguém comentou ainda')).toBeNull();
+    expect(screen.queryByText(/Seja a primeira pessoa a comentar/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(baloes()).toHaveLength(2), ESPERA);
     expect(screen.queryByText('Não deu para carregar os comentários')).toBeNull();
