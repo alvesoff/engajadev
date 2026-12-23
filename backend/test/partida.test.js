@@ -12,6 +12,7 @@ import { abrirBanco as abrir, TRABALHO_LONGO } from '../src/db.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 import { criarPartida, limparAoSubir, motivoDaFalha } from '../src/partida.js';
 import { criarPorteiro } from '../src/servidor.js';
+import { criarAmbiente } from './ajuda.js';
 import { abrirBanco, bancoComUrl, POSTGRES_REAL } from './postgres.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
@@ -270,6 +271,47 @@ describe('partida: prazo e registro', () => {
       [erro('valor ana@exemplo.com inválido', { code: '22P02', severity: 'ERROR' }), 'valor [e-mail-removido] inválido (22P02)'],
     ]) assert.equal(motivoDaFalha(e), esperado);
   });
+});
+
+test('denunciar perfil e seguir, com a tabela presa no banco: 503 no prazo, nada gravado, e voltam sozinhos', soReal, async () => {
+  const antes = process.env.DATABASE_CONSULTA_MS;
+  process.env.DATABASE_CONSULTA_MS = '1000';
+  const amb = await criarAmbiente({ admins: ['chefe@exemplo.com'], seguirNoAr: true });
+  try {
+    const [chefe, ana, bia] = [await amb.pessoa('chefe'), await amb.pessoa('ana'), await amb.pessoa('bia')];
+    const denunciar = () => ana.post('/api/usuarios/bia/denuncias', { motivo: 'spam' });
+    const seguir = () => ana.post('/api/usuarios/bia/seguir', {});
+    const pedidos = {
+      denunciar,
+      seguir,
+      'deixar de seguir': () => ana.del('/api/usuarios/bia/seguir'),
+      seguidores: () => ana.get('/api/usuarios/bia/seguidores'),
+      seguindo: () => ana.get('/api/usuarios/bia/seguindo'),
+      'fila da moderação': () => chefe.get('/api/admin/denuncias'),
+      manter: () => chefe.post(`/api/admin/denuncias/perfis/${bia.id}/manter`),
+      limpar: () => chefe.post(`/api/admin/denuncias/perfis/${bia.id}/limpar`),
+    };
+    await amb.db.transacao(async (tx) => {
+      await tx.exec('LOCK TABLE denuncias_perfis, seguidores IN ACCESS EXCLUSIVE MODE');
+      await Promise.all(
+        Object.entries(pedidos).map(async ([nome, pedir]) => {
+          const inicio = Date.now();
+          const r = await pedir();
+          assert.equal(r.status, 503, `${nome}: ${r.texto}`);
+          assert.ok(Date.now() - inicio < 5_000, `${nome} levou ${Date.now() - inicio} ms`);
+        }),
+      );
+    });
+    const n = await amb.db.get('SELECT (SELECT COUNT(*) FROM denuncias_perfis) + (SELECT COUNT(*) FROM seguidores) AS n');
+    assert.equal(Number(n.n), 0);
+    assert.equal((await denunciar()).status, 201);
+    assert.equal((await seguir()).status, 200);
+    assert.equal((await chefe.get('/api/admin/denuncias')).body.perfis.length, 1);
+  } finally {
+    if (antes === undefined) delete process.env.DATABASE_CONSULTA_MS;
+    else process.env.DATABASE_CONSULTA_MS = antes;
+    await amb.fechar();
+  }
 });
 
 describe('partida e saída num Postgres de verdade', soReal, () => {
