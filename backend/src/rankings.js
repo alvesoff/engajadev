@@ -2,6 +2,7 @@ import { janela } from './tempo.js';
 
 export const PERIODOS = ['semana', 'geral'];
 export const TIPOS = ['engajador', 'criador'];
+export const TOTAL = 'total'; // só no Top Geral: os dois papéis juntos, uma linha por pessoa
 
 // Top Geral: lê os totais já somados (tabela placar_geral, mantida pelo banco) em vez de somar o livro-razão inteiro.
 const TOP_GERAL = `
@@ -10,6 +11,16 @@ const TOP_GERAL = `
   WHERE g.papel = @tipo AND g.total >= @minimo
   ORDER BY g.total DESC, g.ultimo ASC, g.usuario_id ASC
   LIMIT @limite`;
+
+// Os dois papéis somados ANTES do mínimo e do limite: quem tem 9 + 9 entra com 18, e ninguém aparece com metade dos pontos.
+const TOP_GERAL_TOTAL = `
+  SELECT u.id, u.nome, u.usuario, t.total, t.ultimo
+  FROM (SELECT usuario_id, SUM(total)::bigint AS total, MAX(ultimo) AS ultimo FROM placar_geral
+        GROUP BY usuario_id HAVING SUM(total) >= @minimo
+        ORDER BY 2 DESC, 3 ASC, 1 ASC
+        LIMIT @limite) t
+  JOIN usuarios u ON u.id = t.usuario_id
+  ORDER BY t.total DESC, t.ultimo ASC, u.id ASC`;
 
 // Semana: lê o resumo da semana corrente (tabela placar_semana, mantida pelo banco), igual ao Top Geral;
 // o LIMIT vem antes de juntar com as pessoas, para a ordem sair do índice e só as linhas finais buscarem o nome.
@@ -53,7 +64,7 @@ async function resumoDaSemana(ctx, { inicio, fim }) {
 }
 
 /**
- * Ranking de um tipo (engajador ou criador) num período (semana ou geral).
+ * Ranking de um tipo (engajador ou criador; no geral, também o total dos dois) num período (semana ou geral).
  * "Zerar a semana" é só a janela de tempo andar: nenhum ponto é apagado.
  * O Top Geral só lista quem tem pelo menos o limiar de pontos (10 por padrão).
  * O resultado fica guardado por alguns segundos (RANKING_CACHE_SEGUNDOS): uma consulta por placar, não uma por visita.
@@ -64,7 +75,7 @@ export async function calcularRanking(ctx, { periodo, tipo, limite }) {
   const quantos = limite ?? tamanho;
   return ctx.cache.obter(`ranking|${periodo}|${tipo}|${inicio}|${minimo}|${quantos}`, async () => {
     if (periodo === 'semana') await resumoDaSemana(ctx, { inicio, fim });
-    const linhas = await ctx.db.all(periodo === 'geral' ? TOP_GERAL : TOP_SEMANA, {
+    const linhas = await ctx.db.all(periodo === 'semana' ? TOP_SEMANA : tipo === TOTAL ? TOP_GERAL_TOTAL : TOP_GERAL, {
       tipo,
       inicio,
       fim,

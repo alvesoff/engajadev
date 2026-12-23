@@ -48,12 +48,12 @@ function Variacao({ v }) {
 }
 
 // Placar sem ninguém: o que falta para o pódio abrir, com os valores das regras. O Top geral não zera e tem um mínimo de
-// pontos para entrar, contado em cada papel: o texto dele não fala da semana. No Criador, o que abre o pódio é postar.
+// pontos para entrar, somando os dois papéis: o texto dele não fala da semana. No Criador, o que abre o pódio é postar.
 function textoLivre(tipo) {
   const { curtir, comentar, curtidaRecebida, comentarioRecebido } = REGRAS.pontos;
   if (tipo === 'geral') {
     const minimo = comPts(Math.max(1, REGRAS.ranking.limiarTopGeral));
-    return `Ninguém entrou no Top geral ainda. Entra quem junta ${minimo} curtindo e comentando, ou ${minimo} com os próprios posts.`;
+    return `Ninguém entrou no Top geral ainda. Entra quem junta ${minimo}, somando o que ganha curtindo e comentando e o que os próprios posts recebem.`;
   }
   if (tipo === 'criador') return `Ninguém pontuou ainda esta semana com os próprios posts. Cada curtida que seu post recebe vale ${comPts(curtidaRecebida)} e cada comentário, ${comPts(comentarioRecebido)}.`;
   return `Ninguém pontuou ainda esta semana. Curtir vale ${comPts(curtir)} e comentar, ${comPts(comentar)}.`;

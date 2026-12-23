@@ -229,13 +229,12 @@ function carregarPlacar() {
   return buscandoPlacar;
 }
 async function buscarPlacar() {
-  const [se, sc, ge, gc] = await Promise.all([
+  const [se, sc, geral] = await Promise.all([
     api('/rankings?periodo=semana&tipo=engajador'),
     api('/rankings?periodo=semana&tipo=criador'),
-    api('/rankings?periodo=geral&tipo=engajador'),
-    api('/rankings?periodo=geral&tipo=criador'),
+    api('/rankings?periodo=geral&tipo=total'),
   ]);
-  if (![se, sc, ge, gc].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
+  if (![se, sc, geral].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
   for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });
   EU.engajador = null;
   EU.criador = null;
@@ -252,17 +251,14 @@ async function buscarPlacar() {
   EU.lugar = EU.engajador?.lugar;
   // O backend não manda quantas pessoas pontuaram na semana: o placar mostra quantas estão na lista.
   RANKING.pontuaram = undefined;
-  // Top geral: o backend separa engajador e criador (cada um com o mínimo de REGRAS.ranking.limiarTopGeral).
-  // O site mostra uma lista só: soma os dois placares de cada pessoa (quem aparece só em um entra com ele).
-  const geral = new Map();
-  for (const l of [...ge.pessoas, ...gc.pessoas]) geral.set(l.usuario, { l, pts: (geral.get(l.usuario)?.pts || 0) + l.pontos });
+  // Top geral: os dois papéis somados pelo servidor, já com o mínimo de REGRAS.ranking.limiarTopGeral.
   esvaziarLista(RANKING_GERAL);
-  [...geral.values()].sort((a, b) => b.pts - a.pts).forEach(({ l, pts }, i) => {
+  for (const l of geral.pessoas) {
     const p = garantirPessoa(l);
-    p.topGeral = i + 1;
-    if (p !== EU) p.pontos = pts;
+    p.topGeral = l.posicao;
+    if (p !== EU) p.pontos = l.pontos;
     RANKING_GERAL.push(p === EU ? 'eu' : l.usuario);
-  });
+  }
   if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
 }
 

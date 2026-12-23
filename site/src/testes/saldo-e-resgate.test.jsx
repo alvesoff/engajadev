@@ -43,7 +43,7 @@ beforeEach(() => {
     'GET /api/premios': () => [200, { premios: [CANECA] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 18 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }],
   };
-  for (const p of ['semana', 'geral']) for (const t of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${p}&tipo=${t}`] = [200, { pessoas: [] }];
+  for (const p of ['semana', 'geral']) for (const t of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${p}&tipo=${t}`] = [200, { pessoas: [] }];
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
     const chave = `${init.method || 'GET'} ${url}`;
     const corpo = init.body ? JSON.parse(init.body) : undefined;
