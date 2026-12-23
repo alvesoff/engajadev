@@ -779,6 +779,8 @@ function aplicarEu(eu) {
     termosPendente: Boolean(eu.termos?.pendente),
     desde: desdeDe(eu.criadoEm),
     admin: !!eu.admin,
+    foto: eu.foto ?? null,
+    fotoGrande: eu.fotoGrande ?? null,
   });
 }
 

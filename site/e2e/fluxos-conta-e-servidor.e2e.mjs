@@ -23,6 +23,70 @@ describe('Minha conta', () => {
     await visivel(page.getByText('Escrevo sobre testes no navegador.'));
   });
 
+  test('foto de perfil: a da câmera entra em pé, sem a localização; trocar e remover valem para todo mundo', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('foto');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/conta`);
+    // Metade de cima vermelha e metade de baixo azul, 900 x 1200, como uma foto tirada com o celular.
+    const [deitada, transparente] = await page.evaluate(() => {
+      const desenhar = (l, a, pintar) => {
+        const tela = Object.assign(document.createElement('canvas'), { width: l, height: a });
+        pintar(tela.getContext('2d'));
+        return tela;
+      };
+      const foto = desenhar(1200, 900, (c) => {
+        c.fillStyle = '#d00';
+        c.fillRect(0, 0, 600, 900);
+        c.fillStyle = '#00d';
+        c.fillRect(600, 0, 600, 900);
+      });
+      return [foto.toDataURL('image/jpeg'), desenhar(200, 200, () => {}).toDataURL('image/png')].map((u) => u.split(',')[1]);
+    });
+    // EXIF como o da câmera: "gire para ficar em pé" (orientação 6) e um texto no lugar do GPS.
+    const jpeg = Buffer.from(deitada, 'base64');
+    const tiff = Buffer.concat([Buffer.from('4d4d002a00000008000101120003000000010006000000000000', 'hex'), Buffer.from('SEGREDO-GPS')]);
+    const exif = Buffer.concat([Buffer.from([0xff, 0xe1, 0, tiff.length + 8]), Buffer.from('Exif\0\0'), tiff]);
+    const camera = Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+
+    const campo = page.getByLabel('Escolher a foto de perfil');
+    await campo.setInputFiles({ name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: camera });
+    await visivel(page.getByRole('button', { name: 'Trocar foto' }));
+    const doPerfil = () => page.evaluate(async (u) => (await (await fetch(`/api/usuarios/${u}`)).json()).usuario, p.usuario);
+    const um = await doPerfil();
+    const lida = await page.evaluate(async (url) => {
+      const bytes = await (await fetch(url)).arrayBuffer();
+      const imagem = await createImageBitmap(new Blob([bytes]));
+      const tela = Object.assign(document.createElement('canvas'), { width: imagem.width, height: imagem.height });
+      const c = tela.getContext('2d');
+      c.drawImage(imagem, 0, 0);
+      const cor = (y) => [...c.getImageData(imagem.width / 2, y, 1, 1).data].map((v) => (v > 128 ? 1 : 0)).slice(0, 3).join('');
+      return { lado: [imagem.width, imagem.height], cima: cor(50), baixo: cor(imagem.height - 50), texto: new TextDecoder('latin1').decode(bytes) };
+    }, um.fotoGrande);
+    assert.deepEqual([lida.lado, lida.cima, lida.baixo], [[720, 720], '100', '001']);
+    assert.doesNotMatch(lida.texto, /SEGREDO|Exif/);
+
+    // Continua depois de recarregar.
+    await page.reload();
+    assert.equal(await page.getByAltText('Sua foto de perfil').getAttribute('src'), um.foto);
+    await page.waitForFunction(() => document.querySelector('.foto-perfil')?.naturalWidth === 192);
+
+    // PNG pequeno: só a do avatar. Um arquivo que não é imagem é recusado, e a foto fica.
+    await campo.setInputFiles({ name: 'eu.png', mimeType: 'image/png', buffer: Buffer.from(transparente, 'base64') });
+    await visivel(page.getByText('não aparece nas capas do Feed'));
+    const dois = await doPerfil();
+    assert.notEqual(dois.foto, um.foto);
+    assert.equal(dois.fotoGrande, null);
+    assert.equal(await page.evaluate(async (u) => (await fetch(u, { cache: 'no-store' })).status, um.foto), 404);
+    await campo.setInputFiles({ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>') });
+    await visivel(page.getByText('Escolha uma foto em JPEG, PNG ou WebP.'));
+    assert.equal((await doPerfil()).foto, dois.foto);
+
+    await page.getByRole('button', { name: 'Remover foto' }).click();
+    await visivel(page.getByRole('button', { name: 'Adicionar foto' }));
+    assert.equal((await doPerfil()).foto, null);
+  });
+
   test('trocar a senha: a antiga para de valer e a nova entra', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('senha');
