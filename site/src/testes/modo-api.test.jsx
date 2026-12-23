@@ -404,12 +404,40 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByText(/Curtiu “Testes que não quebram”/)).toBeTruthy();
   });
 
-  it('Carteira sem nenhum lançamento: o extrato está vazio em qualquer filtro', async () => {
+  it('Carteira sem nenhum lançamento: recibo por preencher com os pontos das regras, sem filtros e sem repetir o "Como ganhar pontos"', async () => {
     rotas['GET /api/carteira'] = carteira();
     await abrirTela('/carteira');
     await screen.findByText('Seu extrato está vazio', {}, ESPERA);
-    fireEvent.click(screen.getByRole('button', { name: 'Comentários' }));
-    expect(screen.getByText('Seu extrato está vazio')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Filtrar extrato' })).toBeNull();
+    const recibo = screen.getByRole('list', { name: 'Ainda não aconteceu' });
+    expect(within(recibo).getAllByRole('listitem').map((li) => li.querySelector('.selo--pts').textContent)).toEqual(['+2', '+5', '+1', '+2']);
+    expect(screen.queryByRole('heading', { name: 'Como ganhar pontos' })).toBeNull();
+  });
+
+  it('Carteira com poucos lançamentos: "Como ganhar pontos" fica embaixo do extrato, e o próximo prêmio vem do catálogo', async () => {
+    await abrirTela('/carteira');
+    const titulo = await screen.findByRole('heading', { name: 'Como ganhar pontos' }, ESPERA);
+    expect(titulo.closest('.modelo__principal')).toBeTruthy();
+    expect(screen.getByText('Próximo prêmio')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Progresso até Adesivo: 9 de 100' })).toBeTruthy();
+  });
+
+  it('Carteira abre mesmo se o catálogo falhar, só sem o próximo prêmio', async () => {
+    rotas['GET /api/premios'] = [502, { erro: 'fora do ar' }];
+    await abrirTela('/carteira');
+    expect(await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Próximo prêmio')).toBeNull();
+  });
+
+  it('Prêmios: se todos cabem no saldo, o destaque é o mais caro, com Resgatar; esgotado nunca é destaque', async () => {
+    const premio = (id, nome, custo, estoque = null) => ({ id, nome, descricao: '', custo, estoque, tipo: 'brinde', diasDestaque: null, ativo: true });
+    rotas['GET /api/carteira'] = carteira({ saldo: 200 });
+    rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100), premio(2, 'Caneca', 150), premio(3, 'Moletom', 300, 0)] }];
+    await abrirTela('/premios');
+    const destaque = await screen.findByRole('region', { name: 'Caneca' }, ESPERA);
+    expect(within(destaque).getByRole('button', { name: 'Resgatar Caneca' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Caneca' })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: /^Também cabem no seu saldo/ })).toBeTruthy();
   });
 
   it('Atividade vazia tem texto: no próprio perfil e no de outra pessoa', async () => {

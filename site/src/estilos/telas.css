@@ -391,15 +391,15 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-saldo::before, .linha-saldo::after { content: ''; flex: 1; height: var(--e-3); background: radial-gradient(circle at 50% 0, transparent calc(var(--e-2) - var(--linha-forte)), var(--azul-700) calc(var(--e-2) - var(--linha-forte)) var(--e-2), transparent var(--e-2)) 0 0 / var(--e-5) var(--e-3) repeat-x; }
 .linha-saldo span { padding: var(--e-2) var(--e-5); border-radius: var(--r-total); background: var(--chao); color: var(--branco); font-weight: var(--p-forte); white-space: nowrap; }
 .linha-saldo b { margin-left: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); color: var(--ciano-400); }
-.saldo-anel { display: flex; justify-content: center; }
 @media (--bp-desktop) { .busca-premio { max-width: var(--largura-lateral); } .busca-premio .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } }
 .grade-premios { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-largo) { .grade-premios { grid-template-columns: repeat(auto-fill, minmax(var(--largura-card-premio), 1fr)); } } /* tela toda: cabem mais colunas em tela larga, sem card estreito que quebra o rodapé */
-.card-premio { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-2) var(--e-2) var(--e-5); }
+@media (--bp-largo) { .grade-premios { grid-template-columns: repeat(auto-fill, minmax(var(--largura-lateral), 1fr)); } } /* tela toda: cabem mais colunas em tela larga, sem card estreito que quebra o rodapé */
+.card-premio { display: grid; grid-template: 1fr / auto minmax(0, 1fr); gap: var(--e-4) 0; align-items: center; padding: var(--e-5) var(--e-2); } /* ingresso baixo: ícone ao lado do nome, pé na largura toda */
+.card-premio > :is(.progresso, .card-premio__pe) { grid-column: 1 / -1; }
 .card-premio > * { margin: 0 var(--e-3); }
 /* ícone do prêmio pequeno, no canto, na cor da categoria: sem a faixa em degradê no alto de todo card */
-.card-premio > .card-premio__imagem { position: relative; display: grid; place-items: center; width: var(--av-g); height: var(--av-g); margin-top: var(--e-3); color: var(--azul-700); }
+.card-premio__imagem { position: relative; display: grid; place-items: center; width: var(--av-g); height: var(--av-g); color: var(--azul-700); }
 /* Ingresso (v3): o prêmio é um ingresso, com uma mancha atrás do ícone e o canhoto do preço separado por um picote com meia-lua dos dois lados */
 .card-premio__imagem::before { content: ''; position: absolute; z-index: 0; inset: 0; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--azul-100); }
 .card-premio__imagem--ciano::before { background: var(--sucesso-fundo); }
@@ -407,15 +407,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio__pe::before, .card-premio__pe::after { content: ''; position: absolute; top: calc(var(--picote) / -2 - var(--linha)); width: var(--picote); height: var(--picote); border-radius: var(--r-total); background: var(--fundo); }
 .card-premio__pe::before { left: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
 .card-premio__pe::after { right: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
-.card-premio > .card-premio__imagem--ciano { color: var(--ciano-700); }
-.card-premio__selo { flex-basis: auto; margin-inline-end: 100%; } /* escassez logo abaixo do preço, numa linha própria (não aperta o preço e a ação) */
-.card-premio__selo--vaga { visibility: hidden; }
+.card-premio__imagem--ciano { color: var(--ciano-700); }
+.card-premio__selo { position: absolute; top: calc(var(--linha-forte) / -2); right: 0; transform: translateY(-50%); } /* escassez colada sobre o picote, acima da ação: não ocupa linha no pé */
 .ic--premio { width: var(--ic-g); height: var(--ic-g); }
-/* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
+/* Pé do prêmio: preço de um lado e ação do outro, na mesma altura em toda a fileira */
 .card-premio__pe { position: relative; padding-top: var(--e-4); border-top: var(--linha-forte) dashed var(--trilho); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
-.card-premio > .progresso { margin-top: auto; } /* barra e pé juntos no fim do card: o preço fica na mesma altura em toda a fileira */
-.card-premio__barra-vaga { visibility: hidden; } /* lugar da barra quando já dá para resgatar */
-@media (--bp-celular) { .card-premio__barra-vaga, .card-premio__selo--vaga { display: none; } } /* uma coluna: sem vizinho para alinhar */
 .card-premio__preco { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--altura-secundario); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
 .card-premio__unidade { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-2); }
 .card-premio__resgatar { padding: 0 var(--e-5); } /* secundário: numa grade de prêmios, cinco primários iguais lado a lado viram ruído */
@@ -428,17 +424,27 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .resumo-resgate div:last-child { padding-top: var(--e-2); border-top: var(--linha) solid var(--borda); font-weight: var(--p-forte); }
 
 /* --- Carteira --- */
-/* saldo e anel lado a lado também no celular; com número grande (1.234.567) o anel desce */
-.saldo-carteira { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-4); }
-.saldo-carteira > .pilha { flex: 1 1 var(--anel-g); }
-.saldo-carteira .numero { flex: none; overflow-wrap: normal; }
+/* Bilhete: o destaque marinho da Carteira (saldo, hoje, próximo prêmio) e dos Prêmios (o mais perto do saldo). As partes depois da
+   primeira usam o picote do vazio (.estado__lado): embaixo no celular, ao lado a partir de 768 */
+.bilhete { display: grid; padding: 0; border-radius: var(--r-folha); background: var(--pontilhado), var(--chao); }
+.bilhete > * { justify-content: center; padding: var(--e-5) var(--card-respiro); }
+.bilhete > .estado__lado:has(> .anel) { flex-flow: row wrap; justify-content: flex-start; align-items: center; gap: var(--e-5); }
+.bilhete .anel + * { flex: 1 1 calc(var(--anel-g) + var(--e-5)); }
+.bilhete .btn { align-self: flex-start; }
+.bilhete .progresso { background: var(--vidro-forte); }
+.bilhete .progresso__valor { background: var(--ciano-300); }
+.bilhete .btn--primario { background: var(--ciano-300); color: var(--azul-950); }
+.bilhete__nome { font-family: var(--fonte-titulo); font-size: var(--t-podio-1); font-weight: var(--p-extra); line-height: 1; color: var(--branco); text-wrap: balance; }
+@media (--bp-celular) { .bilhete .anel--g { width: var(--anel-m); height: var(--anel-m); } .bilhete .anel--g .anel__numero { font-size: var(--t-fila); } } /* o que falta e a ação cabem ao lado do anel */
+@media (--bp-medio) { .bilhete { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
+.extrato__pts { font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; color: var(--sucesso); }
+.recibo .lista-div > li + li { border-top-style: dashed; }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
-.saldo-carteira { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); }
 /* Recibo (v3): o extrato é um papel com a borda serrilhada em cima e embaixo, que se imprime de cima para baixo */
 .recibo { position: relative; border-radius: 0; margin-block: var(--serra); animation: imprimir var(--sobe-duracao) var(--curva) both; }
 .recibo::before, .recibo::after { content: ''; position: absolute; left: 0; right: 0; height: var(--serra); background: radial-gradient(circle at 50% 0, transparent calc(var(--serra) * .7), var(--superficie) calc(var(--serra) * .7 + var(--linha))) 0 0 / calc(var(--serra) * 2) var(--serra) repeat-x; }
-.recibo::before { top: calc(var(--serra) * -1); transform: scaleY(-1); }
-.recibo::after { bottom: calc(var(--serra) * -1); }
+.recibo::before { top: calc(var(--serra) * -1); }
+.recibo::after { bottom: calc(var(--serra) * -1); transform: scaleY(-1); } /* os dentes ficam para fora: o papel termina no recorte */
 @keyframes imprimir { from { clip-path: inset(-20% -20% 100%); } to { clip-path: inset(-20%); } } /* -20%: a serrilha de cima e a sombra não são cortadas */
 
 /* --- Página Padrão (Design System) --- */
@@ -655,8 +661,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .barra-premios .chips { flex: none; flex-wrap: nowrap; min-width: 0; }
   .barra-premios { flex-wrap: wrap; }
   .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: var(--largura-busca-premio); } /* sem espaço ao lado dos chips, a busca desce de linha em vez de virar só a lupa */
-  .card-premio__travado { padding: 0 var(--e-2); }
-  .card-premio__travado-pts { display: none; }
 }
 
 /* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */
