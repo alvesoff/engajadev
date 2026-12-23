@@ -620,34 +620,61 @@ CREATE UNIQUE INDEX IF NOT EXISTS resgates_chave ON resgates (usuario_id, chave)
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.
 const TRAVA = 7_340_021;
+/** Quanto cada tentativa espera por uma trava (a das migrations ou a de uma tabela em uso) antes de desistir. */
+const ESPERA_DA_TRAVA_MS = 5_000;
+/** Parada no meio da transação por mais que isto, a conexão é encerrada pelo banco e solta a trava. */
+const PARADA_MAX_MS = 30_000;
+const TRAVA_OCUPADA = '55P03';
 
-/** Aplica as migrations que faltam. Devolve as versões aplicadas agora. */
-export async function migrar(db, lista = MIGRACOES) {
-  return db.transacao(async (tx) => {
+/** As migrations da lista que o banco ainda não tem. */
+async function pendentes(db, lista) {
+  const { existe } = await db.get("SELECT to_regclass('migracoes') IS NOT NULL AS existe");
+  const feitas = new Map(existe ? (await db.all('SELECT versao, nome FROM migracoes')).map((l) => [l.versao, l.nome]) : []);
+  return lista.filter((m) => {
+    if (!feitas.has(m.versao)) return true;
+    // Mesmo número com outro nome: o banco veio de uma versão antiga do código, com as migrations em outra ordem.
+    if (feitas.get(m.versao) !== m.nome) {
+      throw new Error(
+        `O banco tem a migration ${m.versao} "${feitas.get(m.versao)}", mas o código espera "${m.nome}". ` +
+          'Este banco foi criado por uma versão antiga do código: em desenvolvimento, apague a pasta do banco e suba de novo.',
+      );
+    }
+    return false;
+  });
+}
+
+/** Aplica, com a trava, as que ainda faltam: enquanto esta esperava, outra instância pode ter aplicado todas. */
+const aplicar = (db, lista, esperaTravaMs) =>
+  db.transacao(async (tx) => {
     await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA})`);
     await tx.exec(`CREATE TABLE IF NOT EXISTS migracoes (
       versao INTEGER PRIMARY KEY,
       nome TEXT NOT NULL,
       aplicada_em BIGINT NOT NULL
     )`);
-    const feitas = new Map((await tx.all('SELECT versao, nome FROM migracoes')).map((l) => [l.versao, l.nome]));
     const aplicadas = [];
-    for (const m of lista) {
-      if (feitas.has(m.versao)) {
-        // Mesmo número com outro nome: o banco veio de uma versão antiga do código, com as migrations em outra ordem.
-        if (feitas.get(m.versao) !== m.nome) {
-          throw new Error(
-            `O banco tem a migration ${m.versao} "${feitas.get(m.versao)}", mas o código espera "${m.nome}". ` +
-              'Este banco foi criado por uma versão antiga do código: em desenvolvimento, apague a pasta do banco e suba de novo.',
-          );
-        }
-        continue;
-      }
+    for (const m of await pendentes(tx, lista)) {
       if (m.sql) await tx.exec(m.sql);
       if (m.rodar) await m.rodar(tx);
       await tx.run('INSERT INTO migracoes (versao, nome, aplicada_em) VALUES (?, ?, ?)', [m.versao, m.nome, Date.now()]);
       aplicadas.push(m.versao);
     }
     return aplicadas;
-  });
+  }, { trava: esperaTravaMs, parada: PARADA_MAX_MS });
+
+/**
+ * Aplica as migrations que faltam. Devolve as versões aplicadas agora. Com o banco em dia, nem pede a trava.
+ * Com a trava ocupada, tenta de novo algumas vezes e então falha (55P03): nunca espera sem fim.
+ */
+export async function migrar(db, lista = MIGRACOES, { esperaTravaMs = ESPERA_DA_TRAVA_MS, tentativas = 6, pausaMs = 1_000, avisar = console.warn } = {}) {
+  for (let i = 1; ; i += 1) {
+    if (!(await pendentes(db, lista)).length) return [];
+    try {
+      return await aplicar(db, lista, esperaTravaMs);
+    } catch (e) {
+      if (e?.code !== TRAVA_OCUPADA || i >= tentativas) throw e;
+      avisar(`[banco] outra conexão segura a trava das migrations; nova tentativa ${i}/${tentativas - 1} em ${pausaMs / 1000} s`);
+      await new Promise((ok) => setTimeout(ok, pausaMs));
+    }
+  }
 }
