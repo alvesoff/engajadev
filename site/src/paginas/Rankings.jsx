@@ -47,6 +47,13 @@ function Variacao({ v }) {
   );
 }
 
+// O Top geral não zera e tem um mínimo de pontos para entrar, contado em cada papel: o vazio dele não fala da semana.
+const VAZIO_SEMANA = { titulo: 'Ninguém pontuou ainda esta semana', texto: 'O placar zerou na segunda. Curta e comente para abrir o pódio.' };
+const vazioGeral = () => {
+  const minimo = comPts(Math.max(1, REGRAS.ranking.limiarTopGeral));
+  return { titulo: 'Ninguém entrou no Top geral ainda', texto: `Entra quem junta ${minimo} curtindo e comentando, ou ${minimo} com os próprios posts. Aqui os pontos não zeram.` };
+};
+
 function useContagem() {
   const [seg, setSeg] = useState(segundosAteReset);
   useEffect(() => {
@@ -254,7 +261,7 @@ export default function Rankings() {
 
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} reconectando={reconectando} />}
-          {fase === 'vazio' && <Vazio icone="placar" titulo="Ninguém pontuou ainda esta semana" texto="O placar zerou na segunda. Curta e comente para abrir o pódio." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
+          {fase === 'vazio' && <Vazio icone="placar" {...(geral ? vazioGeral() : VAZIO_SEMANA)} acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />}
           {fase === 'pronto' && (
             <>
               {!geral && <div className="so-ate-desktop placar-tipo">
