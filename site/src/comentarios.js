@@ -12,7 +12,10 @@ const POR_PAGINA = API ? 20 : 5; // na API, o mesmo limite que fonte-api.js pede
 
 function paginaDeExemplo(id, antes) {
   const todos = COMENTARIOS[id] || [];
-  const inicio = antes ? todos.findIndex((c) => c.id === antes) + 1 : 0;
+  // como no servidor, o cursor vale mesmo se aquele comentário já foi apagado
+  const ordem = (c) => Number(c.split('-').at(-1));
+  const depois = antes ? todos.findIndex((c) => ordem(c.id) > ordem(antes)) : 0;
+  const inicio = depois < 0 ? todos.length : depois;
   const comentarios = todos.slice(inicio, inicio + POR_PAGINA);
   return { comentarios, proximo: inicio + POR_PAGINA < todos.length ? comentarios.at(-1).id : null };
 }
@@ -26,7 +29,7 @@ const comPessoa = (c) => ({ ...c, p: c.autor === 'eu' ? { ...EU, eu: true } : pe
 // A tela monta de novo (key) a cada post. fase: 'pronto' | 'carregando' | 'erro', da primeira página ou da seguinte.
 // No modo exemplo a primeira página já vem com o post; ?comentarios=carregando|erro mostra os estados dela.
 export function useComentarios(post, vazio) {
-  const { totais, acertarComentarios } = useEstado();
+  const { totais, acertarComentarios, comentarioSaiu } = useEstado();
   const [params] = useSearchParams();
   const [inicio] = useState(() => {
     if (vazio) return { comentarios: [], proximo: null, fase: 'pronto' };
@@ -41,6 +44,8 @@ export function useComentarios(post, vazio) {
   const vivo = useRef(true);
   const pedindo = useRef(false);
   const publicados = useRef(0);
+  const mudancas = useRef(0); // publicou ou apagou: conta para saber se o total de uma página ainda vale
+  const apagados = useRef(new Set());
 
   // Pede a página depois do cursor. aoChegar(primeiro) recebe o id do primeiro comentário que entrou na lista.
   const pedir = useCallback(
@@ -48,17 +53,17 @@ export function useComentarios(post, vazio) {
       if (pedindo.current) return;
       pedindo.current = true;
       setFase('carregando');
-      const publicadosAntes = publicados.current;
+      const mudancasAntes = mudancas.current;
       pedirPagina(post.id, antes)
         .then(
           (r) => {
             if (!vivo.current) return;
-            // o comentário publicado durante o pedido pode já vir na página: entra uma vez só
-            setLista((l) => [...l, ...r.comentarios.filter((c) => !l.some((x) => x.id === c.id)).map(comPessoa)]);
+            // o comentário publicado durante o pedido pode já vir na página: entra uma vez só; o apagado não volta
+            setLista((l) => [...l, ...r.comentarios.filter((c) => !apagados.current.has(c.id) && !l.some((x) => x.id === c.id)).map(comPessoa)]);
             setProximo(r.proximo);
             setFase('pronto');
-            // publicou no meio do pedido: não dá para saber se o total já conta esse; vale o da tela, que já somou 1
-            if (r.total !== undefined && publicados.current === publicadosAntes) acertarComentarios(post.id, r.total);
+            // publicou ou apagou no meio do pedido: não dá para saber se o total já conta isso; vale o da tela
+            if (r.total !== undefined && mudancas.current === mudancasAntes) acertarComentarios(post.id, r.total);
             aoChegar?.(r.comentarios[0]?.id);
           },
           (e) => {
@@ -83,8 +88,16 @@ export function useComentarios(post, vazio) {
 
   const publicar = (texto, pts, id) => {
     publicados.current += 1;
+    mudancas.current += 1;
     const novo = comPessoa({ id: id === undefined ? `novo-${publicados.current}` : String(id), autor: 'eu', quando: 'agora', texto, pts });
     setLista((l) => [novo, ...l.filter((c) => c.id !== novo.id)]);
+  };
+  // Modo api: a contagem nova já veio com o post, menos quando o comentário tinha sido apagado antes em outro lugar.
+  const retirar = (id, jaTinhaSaido) => {
+    mudancas.current += 1;
+    apagados.current.add(id);
+    setLista((l) => l.filter((c) => c.id !== id));
+    if (!API || jaTinhaSaido) comentarioSaiu(post.id, lista.some((c) => c.p.eu && c.id !== id));
   };
   const total = vazio ? lista.length : totais[post.id]?.comentarios ?? lista.length;
   return {
@@ -97,5 +110,6 @@ export function useComentarios(post, vazio) {
     esperados: Math.min(total, POR_PAGINA), // quantos balões o esqueleto desenha
     carregarMais: (aoChegar) => pedir(proximo, aoChegar),
     publicar,
+    retirar,
   };
 }

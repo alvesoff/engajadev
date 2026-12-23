@@ -27,6 +27,7 @@ const DA_PESSOA = 'usuario_id = ANY(@ids::int[])';
 const DEPENDENTES = [
   ['curtidas', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['comentarios', `${DA_PESSOA} OR ${DOS_POSTS}`],
+  ['comentarios_apagados', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['denuncias', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['resgates', DA_PESSOA],
   ['lancamentos', DA_PESSOA],
@@ -98,6 +99,7 @@ const ROTULOS = {
   posts: 'posts',
   curtidas: 'curtidas (feitas por elas ou nos posts delas)',
   comentarios: 'comentários (feitos por elas ou nos posts delas)',
+  comentarios_apagados: 'registros de comentários apagados (delas ou nos posts delas)',
   denuncias: 'denúncias (feitas por elas ou nos posts delas)',
   resgates: 'resgates de prêmios',
   lancamentos: 'lançamentos de pontos',

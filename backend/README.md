@@ -106,6 +106,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
 | `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos |
+| `DELETE` | `/api/posts/:id/comentarios/:comentarioId` | Apaga o próprio comentário e devolve o `post` com a contagem nova. Os pontos de todos ficam, e comentar de novo no mesmo post não pontua. `404` se ele já não existe |
 | `PUT` | `/api/posts/:id` | O autor edita `titulo` e `descricao`. O link não muda, e editar não mexe em pontos |
 | `POST` | `/api/posts/:id/denuncias` | Denuncia o post (`motivo`, `detalhe`). Uma vez por pessoa, nunca o próprio post |
 | `GET` | `/api/denuncias/motivos` | Os motivos de denúncia, com o texto de cada um |
@@ -218,7 +219,7 @@ Valores padrão (todos mudam no arquivo de regras ou na tela de admin):
 - **Cooldown:** 10 segundos entre duas curtidas ou comentários da mesma pessoa (`429` com o tempo que falta).
 - **Comentar vale mais que curtir:** 3 contra 1 para quem engaja, 2 contra 1 para o autor.
 - **Sem pontos no próprio post.**
-- **Comentário com menos de 20 caracteres** é publicado, mas não pontua. Só o primeiro comentário da pessoa em cada post pontua.
+- **Comentário com menos de 20 caracteres** é publicado, mas não pontua. Só o primeiro comentário da pessoa em cada post pontua, e apagar para comentar de novo não rende outra vez.
 - **Curtida pontua uma vez só:** descurtir devolve os pontos, e curtir de novo não soma de novo.
 - **Até 5 posts por dia.**
 - **Até 10 denúncias por pessoa por dia**, para ninguém encher a fila da moderação.

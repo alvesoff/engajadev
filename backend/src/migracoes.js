@@ -524,6 +524,25 @@ CREATE TABLE IF NOT EXISTS admin_acoes (
 CREATE INDEX IF NOT EXISTS resgates_status ON resgates (status, id DESC);
 `,
   },
+  {
+    versao: 14,
+    nome: 'comentários apagados',
+    sql: `
+-- O comentário apagado sai de comentarios (com o texto) e deixa aqui só ids e horas: quem apaga e comenta de novo no mesmo
+-- post não pontua outra vez (src/pontos.js) nem pula a espera entre ações.
+-- Sem chave estrangeira de propósito: criá-la trava a escrita em usuarios e posts, com a versão antiga da API ainda no ar.
+CREATE TABLE IF NOT EXISTS comentarios_apagados (
+  comentario_id INTEGER PRIMARY KEY,
+  post_id INTEGER NOT NULL,
+  usuario_id INTEGER NOT NULL,
+  -- 1 = o comentário rendeu pontos (a quem comentou ou a quem postou)
+  pontuou INTEGER NOT NULL,
+  criado_em BIGINT NOT NULL,
+  apagado_em BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comentarios_apagados_usuario ON comentarios_apagados (usuario_id, post_id);
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

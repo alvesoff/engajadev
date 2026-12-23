@@ -131,6 +131,12 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 - **Quem administra remove qualquer post** (spam, link quebrado, fora do tema) pelo botão "Remover post (moderação)". O autor perde os pontos que ganhou com aquele post, e o link também continua bloqueado. Quem curtiu ou comentou agiu de boa-fé e mantém os pontos.
 - O post removido não é apagado do banco: fica guardado quem removeu, quando e por quê. Bancos criados antes desta mudança ganham as colunas novas sozinhos, sem perder dados.
 
+### Apagar o próprio comentário
+
+- Quem comentou usa "Apagar" no próprio comentário e confirma antes. O texto sai do banco na hora, e a contagem do post baixa. Ninguém mais apaga o comentário de outra pessoa por aqui.
+- **Os pontos ficam**, os de quem comentou e os de quem postou, como quando alguém apaga o próprio post: foram ganhos de verdade.
+- **Apagar e comentar de novo no mesmo post não pontua**, nem em outro dia nem com o limite de comentários por post desligado, e também não pula a espera entre ações. Para isso fica guardado só que o comentário existiu: ids e horas, sem o texto.
+
 ### Denúncias
 
 - Quem está conectado usa "Denunciar post" na página do post e escolhe o motivo: spam, não é sobre tecnologia, link quebrado, conteúdo ofensivo ou outro (este pede um detalhe).

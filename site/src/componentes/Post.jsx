@@ -7,6 +7,7 @@ import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../da
 import { useEstado, useEnvio } from '../estado.jsx';
 import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
+import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
 
 // O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
@@ -388,7 +389,7 @@ function VerMais({ post, fase, falha, onVerMais }) {
 // quais comentários antigos renderam ponto.
 export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   const campo = useRef(null);
-  const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar } = useComentarios(post, vazio);
+  const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar, retirar } = useComentarios(post, vazio);
   const itens = useRef(null);
   // Quem pediu a página pelo botão continua a leitura no primeiro comentário que chegou (o botão pode ter sumido). Se a pessoa
   // foi para outro lugar enquanto esperava (o campo de comentário), o foco fica onde está.
@@ -398,6 +399,12 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
       if (document.activeElement !== botao) return;
       requestAnimationFrame(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
     });
+  };
+  // O balão sai da lista: o foco vai para o que ficou no lugar dele (ou o anterior; sem nenhum, o campo de comentar).
+  const saiu = (id) => (jaTinhaSaido) => {
+    const i = lista.findIndex((c) => c.id === id);
+    retirar(id, jaTinhaSaido);
+    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1] || campo.current)?.focus({ preventScroll: true }));
   };
   const responder = (c) => {
     const el = campo.current;
@@ -438,11 +445,14 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
                   {c.pts > 0 && <span className="selo selo--pts">+{comPts(c.pts)}</span>}
                 </div>
                 <p>{c.texto}</p>
-                {!c.p.eu && (
-                  <button type="button" className="btn btn--texto btn--texto-sem-linha comentario__responder" onClick={() => responder(c)}>
-                    <Icone nome="responder" /> Responder<span className="sr-only"> a {c.p.nome}</span>
-                  </button>
-                )}
+                <div className="linha linha--p">
+                  {!c.p.eu && (
+                    <button type="button" className="btn btn--texto btn--texto-sem-linha comentario__responder" onClick={() => responder(c)}>
+                      <Icone nome="responder" /> Responder<span className="sr-only"> a {c.p.nome}</span>
+                    </button>
+                  )}
+                  <AcoesComentario post={post} comentario={c} emPostMeu={ehMeu(post)} onSaiu={saiu(c.id)} />
+                </div>
               </div>
             </li>
           ))}

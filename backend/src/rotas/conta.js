@@ -51,6 +51,7 @@ export async function excluirConta(ctx, usuario) {
     await tx.run('DELETE FROM placar_geral WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM comentarios WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM comentarios_apagados WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM denuncias WHERE usuario_id = ?', [id]);
     await tx.run(
       `UPDATE posts SET titulo = 'Post removido', descricao = '', removido_em = COALESCE(removido_em, ?),

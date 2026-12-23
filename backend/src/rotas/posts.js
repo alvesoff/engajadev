@@ -277,6 +277,34 @@ export function rotasPosts(ctx) {
   });
 
   /**
+   * Apagar o próprio comentário. O texto sai do banco; fica só o registro de que ele existiu (comentarios_apagados).
+   * Os pontos seguem a regra de quem apaga o próprio post: os de todos ficam (foram ganhos de verdade), e comentar de
+   * novo no mesmo post não pontua outra vez (pontuarComentario).
+   */
+  r.delete('/:id/comentarios/:comentarioId', exigirLogin, async (req, res) => {
+    const post = await buscarPost(ctx, req.params.id, req.usuario.id);
+    const naoExiste = () => erro(404, 'Este comentário não existe mais.');
+    const id = paraId(req.params.comentarioId);
+    const c = await ctx.db.get('SELECT usuario_id FROM comentarios WHERE id = ? AND post_id = ?', [id, post.id]);
+    if (!c) throw naoExiste();
+    if (c.usuario_id !== req.usuario.id) throw erro(403, 'Só quem comentou pode apagar este comentário.');
+    await emTransacao(async (t) => {
+      await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await conferirNoAr(t, post.id);
+      const { rows } = await t.db.run('DELETE FROM comentarios WHERE id = ? RETURNING *', [id]);
+      // Outro pedido apagou antes (dois cliques, dois aparelhos).
+      if (!rows.length) throw naoExiste();
+      await t.db.run(
+        `INSERT INTO comentarios_apagados (comentario_id, post_id, usuario_id, criado_em, apagado_em, pontuou)
+         VALUES (@id, @post, @quem, @criado, @agora,
+           CASE WHEN EXISTS (SELECT 1 FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = @id) THEN 1 ELSE 0 END)`,
+        { id, post: post.id, quem: c.usuario_id, criado: rows[0].criado_em, agora: ctx.agora() },
+      );
+    });
+    res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
+  });
+
+  /**
    * Remover um post. Ele some do feed, do perfil e dos destaques, mas a linha fica no banco.
    * - O autor apaga o próprio post: os pontos de todos ficam (foram ganhos de verdade).
    * - O admin remove (spam, link quebrado, fora do tema): os pontos que o AUTOR ganhou com o post

@@ -119,6 +119,7 @@ export const CENARIOS = [
     await clicar('.modal .btn--primario')(p);
   }],
   ['denunciar-na-gaveta', '/feed/p/build-monorepo', clicar('button:has-text("Denunciar") >> visible=true')],
+  ['apagar-comentario', '/p/open-source-sem-medo', clicar('button[aria-label="Apagar seu comentário"]')],
   ['remover-post', '/p/build-monorepo?admin', clicar('button:has-text("Remover post")')],
   ['padrao', '/padrao'],
   ['nao-encontrada', '/essa-pagina-nao-existe'],

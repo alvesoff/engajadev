@@ -444,6 +444,12 @@ Object.assign(servidor, {
     avisarPosts([post]);
     return { post, pontos: r.pontos };
   },
+  // O post volta com a contagem e o "você comentou" já sem o comentário.
+  async apagarComentario(postId, id) {
+    const r = await api(`/posts/${encodeURIComponent(postId)}/comentarios/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
+    COMENTARIOS[postId] = (COMENTARIOS[postId] || []).filter((c) => c.id !== id);
+    avisarPosts([guardarPost(r.post)]);
+  },
   // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
   async motivosDenuncia() {
     return (await api('/denuncias/motivos')).motivos;
