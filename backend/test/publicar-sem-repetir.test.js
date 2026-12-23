@@ -22,11 +22,16 @@ describe('publicar de novo o que já entrou', () => {
     const primeiro = await ana.post('/api/posts', envio);
     assert.equal(primeiro.status, 201, primeiro.body.erro);
     assert.equal(primeiro.body.pontos.criador, 7);
+    assert.equal('repetido' in primeiro.body, false);
     const antes = [await contar('posts'), await contar('lancamentos')];
     const segundo = await ana.post('/api/posts', { ...envio, titulo: '  Resposta perdida ' });
     assert.equal(segundo.status, 200, segundo.body.erro);
     assert.deepEqual(segundo.body.post, primeiro.body.post);
     assert.deepEqual(segundo.body.pontos, { engajador: 0, criador: 0 });
+    assert.equal(segundo.body.repetido, true);
+    // com outra descrição, o post não muda: a resposta traz a de antes, e a pessoa edita se quiser
+    const terceiro = await ana.post('/api/posts', { ...envio, descricao: 'Outro texto' });
+    assert.deepEqual([terceiro.status, terceiro.body.repetido, terceiro.body.post.descricao], [200, true, 'Um texto']);
     assert.deepEqual([await contar('posts'), await contar('lancamentos')], antes);
   });
 

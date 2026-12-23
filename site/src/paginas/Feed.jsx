@@ -8,7 +8,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Erro, Vazio, LinhasAcao, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
 import { AcoesPost } from '../componentes/AcoesPost.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, ENGAJAR_HOJE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 
@@ -98,10 +98,17 @@ function VerMaisPosts({ fase, onVerMais }) {
 }
 
 // Quantos posts de hoje já têm as duas ações. Os da própria pessoa não contam: neles não há o que engajar.
+// No modo api quem conta é o servidor: com muitos posts no dia, só uma parte está carregada. O que a pessoa acabou de fazer
+// nos posts carregados já aparece, sem esperar o número novo chegar.
+const TRACOS = 50; // um traço por post até 50; daí em diante, cada traço vale mais de um
 function Progresso({ carregando, semPosts }) {
   const { curtidos, comentados } = useEstado();
   const posts = semPosts ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
-  const feitos = posts.filter((p) => curtidos.has(p.id) && comentados.has(p.id)).length;
+  const doServidor = !semPosts && ENGAJAR_HOJE.posts !== null;
+  const total = doServidor ? ENGAJAR_HOJE.posts : posts.length;
+  const feitos = Math.min(total, Math.max(doServidor ? ENGAJAR_HOJE.engajados : 0, posts.filter((p) => curtidos.has(p.id) && comentados.has(p.id)).length));
+  const tracos = Math.min(total, TRACOS);
+  const cheios = feitos && Math.max(1, Math.floor((feitos / total) * tracos));
   const rende = `Curtir e comentar rende ${comPts(REGRAS.pontos.curtir + REGRAS.pontos.comentar)} por post.`;
   // enquanto carrega, a frase e a barra já ocupam o lugar delas: as abas e a fila não descem quando os posts chegam
   if (carregando) {
@@ -117,13 +124,13 @@ function Progresso({ carregando, semPosts }) {
   return (
     <>
       <p className="legenda">
-        {posts.length > 0 && `Você engajou em ${feitos} de ${plural(posts.length, 'post', 'posts')} de hoje. `}
+        {total > 0 && `Você engajou em ${feitos} de ${plural(total, 'post', 'posts')} de hoje. `}
         {rende}
       </p>
-      {posts.length > 0 && (
+      {total > 0 && (
         <div className="fila__progresso" aria-hidden="true">
-          {posts.map((p, i) => (
-            <span key={p.id} className={i < feitos ? 'fila__feito' : undefined} />
+          {Array.from({ length: tracos }, (_, i) => (
+            <span key={i} className={i < cheios ? 'fila__feito' : undefined} />
           ))}
         </div>
       )}

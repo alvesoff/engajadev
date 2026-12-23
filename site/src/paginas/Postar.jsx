@@ -13,7 +13,7 @@ const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
 
 export default function Postar() {
-  const { limites, postar, avisar } = useEstado();
+  const { limites, postar, avisar, sincronizar } = useEstado();
   const [params] = useSearchParams();
   const forcado = params.get('estado'); // ?estado=limite e ?estado=conferir abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
@@ -31,6 +31,10 @@ export default function Postar() {
   const tentarDeNovo = envio.falhou && (!status || status >= 500 || (status === 429 && dados?.motivo !== 'limite_posts'));
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
   const [feito, setFeito] = useState(false);
+  // modo api: o link já era de um post desta pessoa, com o mesmo título e outra descrição. Nada mudou no post: a tela diz isso
+  // e deixa editar. editando = o formulário está salvando esse post, não publicando.
+  const [jaPublicado, setJaPublicado] = useState(null);
+  const [editando, setEditando] = useState(false);
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
   // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
@@ -86,15 +90,26 @@ export default function Postar() {
     if (titulo.trim().length < 3 || publicando || saiu.current) return;
     // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha (ou link repetido, no modo api), link, título e descrição
     // ficam como estão
-    const espera = API ? servidor.postar({ url: link, titulo: titulo.trim(), descricao: resumo.trim() }) : esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL));
+    const textos = { titulo: titulo.trim(), descricao: resumo.trim() };
+    const espera = editando ? servidor.editarPost(jaPublicado.id, textos) : API ? servidor.postar({ url: link, ...textos }) : esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL));
     saiu.current = true;
     const terminou = () => { saiu.current = false; };
     espera.then(terminou, terminou);
     envio.enviar(
       'postar',
-      () => {
+      (r) => {
         setFeito(true);
         focarTitulo();
+        if (editando) {
+          setJaPublicado(null);
+          avisar('Post atualizado');
+          return;
+        }
+        if (r?.repetido && r.post.resumo !== textos.descricao) {
+          setJaPublicado(r.post);
+          sincronizar();
+          return;
+        }
         postar();
         avisar('Post publicado no feed', ganho || null);
       },
@@ -111,8 +126,16 @@ export default function Postar() {
     }
   };
 
+  const editar = () => {
+    setEditando(true);
+    setFeito(false);
+    focarTitulo();
+  };
+
   const recomecar = () => {
     setFeito(false);
+    setJaPublicado(null);
+    setEditando(false);
     setPasso(0);
     setLink('');
     setTitulo('');
@@ -127,12 +150,33 @@ export default function Postar() {
   // ajuda do campo e os pontos, na faixa "Você ganha".
   const titulos = ['Cole o link do seu post', 'Confira e publique'];
 
+  if (feito && jaPublicado) {
+    return (
+      <PaginaPassos idTitulo="titulo-postar" titulo="Esse post já estava publicado" apoio="Você já tinha postado esse link com esse título. Nada foi publicado de novo." previa={<Previa rede={rede} titulo={jaPublicado.titulo} resumo={jaPublicado.resumo} />} rotuloFormulario="Post já publicado">
+        <div className="pilha pilha--g">
+          <Alerta tipo="aviso" icone="info">
+            {jaPublicado.resumo ? 'O post continua com a descrição de antes.' : 'O post continua sem descrição.'} Para trocar pela que você escreveu agora, edite o post.
+          </Alerta>
+          <div className="linha">
+            <Botao tipo="primario" onClick={editar}>
+              Editar o post
+            </Botao>
+            <Botao tipo="secundario" para={`/feed/p/${jaPublicado.id}`}>
+              Ver no feed
+            </Botao>
+          </div>
+        </div>
+      </PaginaPassos>
+    );
+  }
+
   if (feito) {
     return (
-      <PaginaPassos idTitulo="titulo-postar" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos idTitulo="titulo-postar" titulo={editando ? 'Post atualizado' : 'Seu post está no feed'} apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              {ganho > 0 && (
+              {editando && 'O feed já mostra o título e a descrição novos. '}
+              {ganho > 0 && !editando && (
                 <>
                   <strong>+{comPts(ganho)}</strong> entraram na sua carteira.{' '}
                 </>
@@ -158,9 +202,9 @@ export default function Postar() {
   return (
     <PaginaPassos
       idTitulo="titulo-postar"
-      titulo={titulos[passo]}
+      titulo={editando ? 'Edite o seu post' : titulos[passo]}
       voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}
-      passos={<BarraPassos passos={PASSOS} atual={passo} rotulo="Passos para postar" />}
+      passos={!editando && <BarraPassos passos={PASSOS} atual={passo} rotulo="Passos para postar" />}
       rotuloFormulario="Dados do post"
       previa={
         <PreviaLateral
@@ -229,13 +273,19 @@ export default function Postar() {
             </p>
             <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} readOnly={publicando} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
-            <AvisoEnvio envio={envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
+            <AvisoEnvio envio={envio} falha={editando ? 'Não deu para salvar: a conexão falhou. O título e a descrição continuam aqui; é só tentar de novo.' : 'Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo.'} />
             <div className="acoes-form">
-              <Botao tipo="texto" icone="esquerda" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
-                Passo anterior
-              </Botao>
-              <Botao tipo="primario" icone={tentarDeNovo ? 'recarregar' : 'raio'} onClick={publicar} carregando={publicando}>
-                {publicando ? 'Publicando' : tentarDeNovo ? 'Tentar de novo' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
+              {editando ? (
+                <Botao tipo="texto" onClick={() => { envio.limpar(); setEditando(false); setFeito(true); focarTitulo(); }} disabled={publicando}>
+                  Cancelar
+                </Botao>
+              ) : (
+                <Botao tipo="texto" icone="esquerda" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
+                  Passo anterior
+                </Botao>
+              )}
+              <Botao tipo="primario" icone={tentarDeNovo ? 'recarregar' : editando ? 'check' : 'raio'} onClick={publicar} carregando={publicando}>
+                {publicando ? (editando ? 'Salvando' : 'Publicando') : tentarDeNovo ? 'Tentar de novo' : editando ? 'Salvar alterações' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
               </Botao>
             </div>
           </>

@@ -8,7 +8,7 @@ import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -204,6 +204,7 @@ function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
   for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status });
 }
+const aplicarEngajarHoje = (h) => Object.assign(ENGAJAR_HOJE, { posts: h?.posts ?? null, engajados: h?.engajados ?? 0 });
 // Números da conta para o estado do site (estado.jsx: sincronizar).
 function numerosConta(c) {
   const hojePosts = POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
@@ -216,6 +217,7 @@ async function carregarCarteira() {
   acertarRelogio(); // "Hoje" do extrato e os posts de hoje, depois da meia-noite
   aplicarExtrato(c.extrato);
   aplicarResgates(c.resgates);
+  aplicarEngajarHoje(c.engajarHoje);
   return numerosConta(c);
 }
 
@@ -291,6 +293,7 @@ async function carregarFeed() {
   esvaziarLista(POSTS);
   POSTS.push(...abertos);
   const lista = r.posts.map(guardarPost);
+  aplicarEngajarHoje(r.engajarHoje);
   Object.assign(paginas, { proximo: r.proximo ?? null, redes: {}, vez: paginas.vez + 1 });
   paginas.pedidos.clear();
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
@@ -541,7 +544,13 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     ordenarPosts();
     avisarPosts([post]);
-    return { post, pontos: r.pontos };
+    return { post, pontos: r.pontos, repetido: !!r.repetido };
+  },
+  async editarPost(id, { titulo, descricao }) {
+    const post = guardarPost((await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: { titulo, descricao } })).post);
+    ordenarPosts();
+    avisarPosts([post]);
+    return post;
   },
   // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
   async motivosDenuncia() {

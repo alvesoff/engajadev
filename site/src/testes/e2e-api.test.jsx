@@ -1,7 +1,7 @@
 // Ponta a ponta com o backend de verdade (não roda no npm test comum). As chamadas saem de api.js e fonte-api.js,
 // passam pelo proxy /api do Vite e chegam ao backend. Para rodar:
 //   cd backend && PGLITE_DIR=/tmp/e2e npm run semear
-//   PGLITE_DIR=/tmp/e2e PORT=4499 ADMIN_EMAILS=anadev@exemplo.com node src/index.js
+//   PGLITE_DIR=/tmp/e2e PORT=4499 ADMIN_EMAILS=anadev@exemplo.com=@ana_dev node src/index.js
 //   cd site && ENGAJADEV_API=http://localhost:4499 SITE_PORT=5499 npm run dev:api
 //   ENGAJADEV_E2E=http://localhost:5499 npx vitest run src/testes/e2e-api.test.jsx
 // Usa as contas do semear (senha senha-forte-123). Banco novo a cada rodada: o teste curte, comenta e posta.
@@ -43,7 +43,8 @@ describe.skipIf(!SITE)('Ponta a ponta com o backend (site → proxy do Vite → 
     const { dados } = await carregar('/feed');
     expect(window.location.pathname).toBe('/entrar');
     expect(dados.POSTS).toHaveLength(0);
-    expect(dados.RANKING.semana.engajador.length).toBeGreaterThan(0);
+    // a tela de entrar abre sem esperar o placar (ele chega depois, com o pódio em "carregando"): aqui também se espera ele chegar
+    await vi.waitFor(() => expect(dados.RANKING.semana.engajador.length).toBeGreaterThan(0), { timeout: 5000 });
     expect(dados.PESSOAS.biaramos).toBeUndefined();
   });
 
