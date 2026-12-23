@@ -287,6 +287,41 @@ describe('migration 22', () => {
     }
   });
 
+  // A 18 (denúncia analisada) está em outra branch e troca a mesma lista de tipos do sino.
+  const DEZOITO = (tipos) => ({
+    versao: 18,
+    nome: 'aviso de denúncia analisada',
+    sql: `ALTER TABLE notificacoes DROP CONSTRAINT IF EXISTS notificacoes_tipo_check;
+          ALTER TABLE notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (tipo IN (${tipos.map((t) => `'${t}'`).join(', ')}));`,
+  });
+  const DA_18 = ['curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao'];
+  const TODOS = [...DA_18, 'seguidor'];
+  for (const [ordem, passos] of [
+    ['depois da 18', [[DEZOITO(DA_18), DA_18], [VINTE_E_DOIS, TODOS]]],
+    ['antes da 18, que entra já com o tipo seguidor', [[VINTE_E_DOIS, TODOS], [DEZOITO(TODOS), TODOS]]],
+  ]) {
+    test(`a lista de tipos do sino vale com a 22 ${ordem}: nenhum aviso se perde nem é recusado`, async () => {
+      const db = await abrirBanco({ migrar: false });
+      try {
+        const lista = ate(13);
+        await migrar(db, lista);
+        let ref = 0;
+        const gravar = async (tipos) => {
+          for (const tipo of tipos) await db.run('INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em) VALUES (1, ?, ?, ?, 1)', [tipo, ++ref, ref]);
+        };
+        for (const [m, tipos] of passos) {
+          lista.push(m);
+          assert.deepEqual(await migrar(db, lista), [m.versao]);
+          await gravar(tipos);
+        }
+        assert.equal((await db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, ref);
+        await assert.rejects(gravar(['inventado']), /notificacoes_tipo_check/);
+      } finally {
+        await db.fechar();
+      }
+    });
+  }
+
   test('das tabelas que já existiam, só trava notificacoes', async () => {
     const db = await abrirBanco({ migrar: false });
     try {
@@ -362,6 +397,18 @@ describe('ao mesmo tempo', () => {
       assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM seguidores')).n, 1);
       assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, 1);
       assert.equal((await sino(ana)).naoLidas, 1);
+    }));
+
+  test('seguir quem está excluindo a conta naquele instante espera e dá 404, sem deixar linha', soReal, () =>
+    com(async ({ amb, ana, bia }) => {
+      let pedido;
+      await amb.db.transacao(async (tx) => {
+        await tx.run('UPDATE usuarios SET excluido_em = 1 WHERE id = ?', [ana.id]);
+        pedido = bia.post('/api/usuarios/ana/seguir');
+        await new Promise((ok) => setTimeout(ok, 500)); // o pedido já achou a Ana e chegou na trava
+      });
+      assert.equal((await pedido).status, 404);
+      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM seguidores')).n, 0);
     }));
 
   test('todos se seguindo, deixando de seguir e excluindo a conta juntos: sem erro 500 e com os números certos', soReal, () =>
