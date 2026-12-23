@@ -26,7 +26,7 @@
 @media (--bp-tablet) {
   .gaveta.gaveta--janela { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: var(--largura-modal); height: min(var(--altura-janela), calc(100dvh - var(--e-8))); border-radius: var(--r-card); animation: abrir var(--medio) var(--curva); }
 }
-.gaveta.gaveta--janela:has(.estado--vazio) { height: auto; } /* sem ninguém, a folha tem a altura do convite */
+.gaveta.gaveta--janela:has(.estado) { height: auto; } /* sem lista (vazia ou com erro), a folha tem a altura do aviso */
 .lista-pessoas li { display: flex; align-items: center; gap: var(--e-3); min-height: var(--altura-linha-pessoa); padding-block: var(--e-2); }
 .lista-pessoas .pessoa { flex: 1; min-height: var(--toque); }
 .lista-pessoas .esqueleto--linha { width: 50%; }
