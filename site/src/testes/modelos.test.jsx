@@ -153,13 +153,14 @@ describe('Vistoria do lote', () => {
     return fs.readFileSync(path.resolve(__dirname, arq), 'utf8');
   };
 
-  it('Perfil: os 4 números ficam numa linha embaixo da bio a partir de 768, sem coluna em pé ao lado', async () => {
+  it('Perfil: os números ficam numa linha embaixo da bio a partir de 768 e em três colunas no celular, sem coluna em pé ao lado', async () => {
     const { container } = abrir('/u/biaramos');
     const bloco = container.querySelector('.perfil__bio-numeros');
     expect(bloco.firstElementChild.classList.contains('apoio')).toBe(true);
-    expect(bloco.lastElementChild.querySelectorAll(':scope > div')).toHaveLength(4);
-    const css = await ler('../estilos/telas.css');
-    expect(css).toMatch(/@media \(--bp-medio\) \{ \.numeros \{ grid-template-columns: repeat\(4, var\(--largura-numero\)\); justify-content: start; \} \}/);
+    expect([...bloco.lastElementChild.querySelectorAll(':scope > div dt')].map((d) => d.textContent)).toEqual(['Posts', 'Seguidores', 'Seguindo', 'Pontos', 'Top geral', 'Conquistas']);
+    const css = (await ler('../estilos/telas.css')) + (await ler('../estilos/seguir.css'));
+    expect(css).toMatch(/\.numeros \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+    expect(css).toMatch(/@media \(--bp-medio\) \{ \.numeros \{ display: flex; flex-wrap: wrap;/);
     expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
   });
 

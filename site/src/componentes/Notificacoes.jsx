@@ -13,6 +13,7 @@ import { API } from '../fonte.js';
 export const TIPOS_NOTIFICACAO = {
   comentario: { icone: 'comentario', nome: 'Comentário', classe: '', quadro: '' },
   curtida: { icone: 'coracao', nome: 'Curtida', classe: 'notif__tipo--curtir', quadro: 'icone-quadro--curtir' },
+  seguidor: { icone: 'perfil', nome: 'Novo seguidor', classe: '', quadro: '' },
   pontos: { icone: 'raio', nome: 'Pontos ganhos', classe: 'notif__tipo--ok', quadro: 'icone-quadro--ok' },
   placar: { icone: 'sobe', nome: 'Subiu no Placar', classe: 'notif__tipo--ciano', quadro: 'icone-quadro--ciano' },
   premio: { icone: 'premio', nome: 'Prêmio liberado', classe: '', quadro: '' },
@@ -90,7 +91,7 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, 
   if (fase === 'carregando') return <Carregando texto="Carregando notificações" blocos={1} />;
   if (fase === 'erro') return <Erro titulo="Não deu para carregar as notificações" onTentar={onTentar} />;
   if (fase === 'vazio' || notificacoes.length === 0)
-    return <Vazio icone="sino" titulo="Nenhuma notificação por aqui" texto="Quando alguém curtir ou comentar seus posts, você fica sabendo aqui." />;
+    return <Vazio icone="sino" titulo="Nenhuma notificação por aqui" texto="Quando alguém curtir ou comentar seus posts ou seguir você, aparece aqui." />;
   return (
     <div className="pilha">
       {GRUPOS.map((g) => {

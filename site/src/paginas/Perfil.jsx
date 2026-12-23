@@ -1,9 +1,11 @@
 // Perfil público: a capa no chão marinho junta quem é a pessoa, os números e a posição na semana; embaixo, as abas (Posts, Conquistas, Atividade).
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
-import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, comPts, conquistasDe } from '../dados.js';
+import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
+import BotaoSeguir from '../componentes/Seguir.jsx';
+import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, comPts, conquistasDe } from '../dados.js';
+import { useListaSeguir, useSeguir } from '../seguir.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
@@ -93,8 +95,138 @@ function PosicaoSemana({ engajador, criador, eu, carregando }) {
   );
 }
 
+// Um número do perfil. Sem valor: esqueleto enquanto carrega, depois some. lista = abre Seguidores ou Seguindo por cima do perfil.
+function Numero({ nome, valor, texto = valor, carregando, lista }) {
+  if (valor === undefined && !carregando) return null;
+  return (
+    <div>
+      <dt className="rotulo">{nome}</dt>
+      <dd className="numero">
+        {valor === undefined ? (
+          <span className="esqueleto" aria-hidden="true">&nbsp;</span>
+        ) : lista ? (
+          <Link to={lista} state={{ doPerfil: true }}>
+            {texto} <span className="sr-only">{nome.toLowerCase()}</span>
+          </Link>
+        ) : (
+          texto
+        )}
+      </dd>
+    </div>
+  );
+}
+
+// Lista vazia: o que falta para ela ter alguém.
+function ListaVazia({ dono, lista }) {
+  const nome = dono.nome.split(' ')[0];
+  if (lista === 'seguidores') {
+    return dono.eu ? (
+      <Vazio
+        icone="perfil"
+        titulo="Ninguém segue você ainda"
+        texto="Poste um link e comente nos posts da comunidade: é por ali que as pessoas chegam ao seu perfil."
+        acao={<Botao tipo="primario" icone="link" para="/postar">Postar link</Botao>}
+      />
+    ) : (
+      <Vazio icone="perfil" titulo={`${nome} ainda não tem seguidores`} texto="Que tal ser a primeira pessoa a seguir?" acao={<BotaoSeguir pessoa={dono} grande />} />
+    );
+  }
+  return dono.eu ? (
+    <Vazio
+      icone="perfil"
+      titulo="Você ainda não segue ninguém"
+      texto="Abra o perfil de quem posta o que você gosta de ler e toque em Seguir."
+      acao={<Botao tipo="primario" para="/placar">Ver quem está no placar</Botao>}
+    />
+  ) : (
+    <Vazio icone="perfil" titulo={`${nome} ainda não segue ninguém`} texto="Quando seguir alguém, a pessoa aparece aqui." />
+  );
+}
+
+// Seguidores ou Seguindo: folha que sobe de baixo no celular, janela no meio da tela a partir de 600 px.
+function GavetaSeguir({ dono, lista, onFechar }) {
+  const { pessoas, fase, falha, primeira, temMais, carregarMais } = useListaSeguir(dono, lista);
+  const total = dono[lista];
+  const nome = dono.nome.split(' ')[0];
+  const titulo = lista === 'seguidores' ? (dono.eu ? 'Seus seguidores' : `Seguidores de ${nome}`) : dono.eu ? 'Quem você segue' : `Quem ${nome} segue`;
+  const itens = useRef(null);
+  const pediu = useRef(null); // { botao, antes }: quem pediu a página seguinte e quantas pessoas havia na tela
+  const verMais = (e) => {
+    pediu.current = { botao: e.currentTarget, antes: pessoas.length };
+    carregarMais();
+  };
+  // Igual a "Ver mais notificações": quem pediu continua na primeira pessoa que chegou, a não ser que já tenha ido para outro lugar.
+  useEffect(() => {
+    const { botao, antes } = pediu.current || {};
+    if (!botao || pessoas.length <= antes) return;
+    pediu.current = null;
+    if (document.activeElement === (botao.isConnected ? botao : document.body)) itens.current?.children[antes]?.querySelector('a')?.focus({ preventScroll: true });
+  }, [pessoas.length]);
+  // o perfil já disse que não há ninguém: o convite entra direto, sem esqueleto antes
+  const vazia = pessoas.length === 0 && (primeira ? fase === 'carregando' && total === 0 : !temMais);
+  const motivo = falha?.status ? falha.message : null;
+  return (
+    <Gaveta
+      titulo={titulo}
+      onFechar={onFechar}
+      classe="gaveta--folha gaveta--janela"
+      cabeca={
+        <h2 className="subtitulo cresce">
+          {titulo}
+          {total > 0 && <span className="legenda num"> · {formatar(total)}</span>}
+        </h2>
+      }
+    >
+      {primeira && fase === 'carregando' && !vazia && (
+        <div role="status">
+          <span className="sr-only">Carregando a lista</span>
+          <ul className="lista-div lista-pessoas" aria-hidden="true">
+            {Array.from({ length: Math.min(total || 3, 7) }, (_, i) => (
+              <li key={i}>
+                <span className="esqueleto avatar" />
+                <span className="esqueleto esqueleto--linha" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {primeira && fase === 'erro' && <Erro titulo="Não deu para carregar a lista" texto={motivo || 'A conexão falhou. Tente de novo.'} onTentar={carregarMais} nivel={3} />}
+      {vazia && <ListaVazia dono={dono} lista={lista} />}
+      {!primeira && pessoas.length > 0 && (
+        <ul className="lista-div lista-pessoas" ref={itens}>
+          {pessoas.map((p) => (
+            <li key={p.usuario}>
+              <Pessoa pessoa={p} meta={`@${p.usuario}`} />
+              <BotaoSeguir pessoa={p} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {temMais && (
+        <div className="pilha pilha--p lista-pessoas__mais">
+          <Botao tipo="secundario" icone={fase === 'erro' ? 'recarregar' : 'perfil'} carregando={fase === 'carregando'} aria-describedby={fase === 'erro' ? 'erro-mais-pessoas' : undefined} onClick={verMais}>
+            Ver mais pessoas
+          </Botao>
+          {fase === 'erro' && (
+            <p className="campo__ajuda campo__ajuda--erro" id="erro-mais-pessoas" role="alert">
+              <Icone nome="alerta" classe="ic--p" />
+              <span>{motivo || 'Não deu para carregar mais pessoas. Tente de novo.'}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </Gaveta>
+  );
+}
+
 export default function Perfil() {
   const { usuario } = useParams();
+  const local = useLocation();
+  const navegar = useNavigate();
+  const lista = local.pathname.match(/\/(seguidores|seguindo)\/?$/)?.[1];
+  // aberta pelo número, a lista fecha com o voltar do navegador; aberta pelo endereço, dá lugar ao perfil
+  const fecharLista = () => (local.state?.doPerfil ? navegar(-1) : navegar(`/u/${usuario}`, { replace: true }));
+  useSeguir(); // redesenha os números quando alguém é seguido, aqui ou na lista
   // modo api: o perfil (e os posts da pessoa) vêm do servidor; enquanto carrega, a pessoa pode ainda não estar em PESSOAS
   // no próprio perfil a Atividade sai do extrato: ele vem junto, para não dizer "nenhuma atividade" com o extrato antigo.
   // Se só o extrato falha, o perfil e os posts aparecem, e o erro fica na Atividade.
@@ -104,7 +236,6 @@ export default function Perfil() {
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');
-  const [seguindo, setSeguindo] = useState(false);
 
   if (!p && API && fase === 'carregando') {
     return (
@@ -138,6 +269,7 @@ export default function Perfil() {
   const semPosts = fase === 'vazio';
   const criador = semPosts ? null : p.criador;
   const pontos = p.pontos;
+  const chegando = fase === 'carregando'; // quem veio de uma lista pode ter só nome e @: os números chegam com o perfil
   const feitas = conquistasDe(p, semPosts);
   const atividade = atividadeDe(p, semPosts);
   const nFeitas = feitas.filter((c) => c.feita).length;
@@ -153,6 +285,7 @@ export default function Perfil() {
   };
 
   return (
+    <>
     <PaginaConteudo antes={<section className="cabecalho-pagina perfil perfil__capa" aria-labelledby="nome-perfil">
         <div className="perfil__cabeca">
           <Avatar pessoa={p} tamanho="xg" />
@@ -169,36 +302,21 @@ export default function Perfil() {
                 Editar perfil
               </Botao>
             ) : (
-              // seguir não existe no backend: no modo api o botão não aparece
-              !API && <Botao tipo="primario" icone={seguindo ? 'check' : 'mais'} aria-pressed={seguindo} onClick={() => setSeguindo((s) => !s)}>
-                {seguindo ? 'Seguindo' : 'Seguir'}
-              </Botao>
+              <BotaoSeguir pessoa={p} grande />
             )}
           </div>
           <div className="perfil__bio-numeros">
             {p.bio && <p className="apoio">{p.bio}</p>}
             <dl className="numeros">
-              <div>
-                <dt className="rotulo">Posts</dt>
-                <dd className="numero">{fase === 'vazio' ? 0 : p.posts}</dd> {/* vazio: o número não contradiz "ainda não postou" */}
-              </div>
-              <div>
-                <dt className="rotulo">Pontos</dt>
-                <dd className="numero">{formatar(pontos)}</dd>
-              </div>
-              {p.topGeral && (
-                <div>
-                  <dt className="rotulo">Top geral</dt>
-                  <dd className="numero">{p.topGeral}º</dd>
-                </div>
-              )}
+              {/* vazio: o número não contradiz "ainda não postou" */}
+              <Numero nome="Posts" valor={semPosts ? 0 : p.posts} texto={formatar(semPosts ? 0 : p.posts ?? 0)} carregando={chegando} />
+              {['seguidores', 'seguindo'].map((l) => (
+                <Numero key={l} nome={l === 'seguindo' ? 'Seguindo' : umOuVarios(p[l], 'Seguidor', 'Seguidores')} valor={p[l]} texto={formatarCurto(p[l] ?? 0)} carregando={chegando} lista={`/u/${p.usuario}/${l}`} />
+              ))}
+              <Numero nome="Pontos" valor={pontos} texto={formatar(pontos ?? 0)} carregando={chegando} />
+              {p.topGeral && <Numero nome="Top geral" valor={`${p.topGeral}º`} />}
               {/* conquistas não existem no backend: no modo api o número e a aba não aparecem */}
-              {!API && (
-                <div>
-                  <dt className="rotulo">Conquistas</dt>
-                  <dd className="numero">{nFeitas} de 9</dd>
-                </div>
-              )}
+              {!API && <Numero nome="Conquistas" valor={`${nFeitas} de 9`} />}
             </dl>
           </div>
         </div>
@@ -299,5 +417,7 @@ export default function Perfil() {
           )}
         
 </PaginaConteudo>
+    {lista && <GavetaSeguir key={`${p.usuario}/${lista}`} dono={p} lista={lista} onFechar={fecharLista} />}
+    </>
   );
 }

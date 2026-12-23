@@ -14,6 +14,7 @@ import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentari
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
+import BotaoSeguir from '../componentes/Seguir.jsx';
 import '../estilos/padrao.css';
 
 const REGRA_MARCA = 'Uma marca só, a logo aprovada (Batimento duas cores): no cabeçalho do app, no Login e no Cadastro. No fundo claro, linha azul e seta ciano; no azul, linha clara e seta ciano claro.';
@@ -213,7 +214,7 @@ const AJUSTES = [
   ['Feed', 'Cada post da fila tem a bolinha de estado (vazia, meia ou feita) e diz o que falta e quanto rende. No post aberto, Curtir e Comentar são tarefas do card "Engajar neste post". Posts da própria pessoa não entram na conta do dia.'],
   ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', '"Colar" é ação de campo (como o "Mostrar" da Login). As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
-  ['Perfil público', 'Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
+  ['Perfil público', 'Números no Número 32: Posts, Seguidores e Seguindo na 1ª linha (os dois últimos abrem a lista), Pontos e Top geral na 2ª. "Seguir" = primário, "Seguindo" = secundário, mesma largura; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
   ['Placar', 'Igual ao Penpot "Ranking - final". Engajador/Criador branco com o ativo azul: sempre dentro do pódio, em largura total até 1080. "Zera em 9h 32min" ao lado ("Zera em 4 dias e 13h" quando falta um dia ou mais); no desktop também "Hoje, domingo · zera à meia-noite (Brasília)". No Top geral, "Desde o início · não zera". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Vazio: o próprio pódio na largura toda, com os três degraus sem ninguém, "O 1º lugar pode ser seu", os valores das regras e uma ação (Ir para o feed; no Criador, Postar link). No vazio, no erro e no carregando não há lateral.'],
   ['Notificações', 'Subtítulo só com a contagem ("3 não lidas."). Vazio, erro e carregando sem contagem, sem "Marcar todas" e sem o ponto do sino; vazio e erro sem a segunda moldura dentro do card.'],
   ['Prêmios', '"Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. No bilhete do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
@@ -453,7 +454,7 @@ function PadraoCompleto() {
             <span className="rotulo rotulo--neutro">Só ícone · grande, ao lado do primário</span>
             <div className="linha linha--p">
               <BotaoIcone icone="compartilhar" rotulo="Copiar link (grande)" tamanho="g" />
-              <Botao tipo="primario" icone="mais">Seguir</Botao>
+              <BotaoSeguir pessoa={PESSOAS.biaramos} grande />
             </div>
           </div>
         </div>
@@ -657,11 +658,14 @@ function PadraoCompleto() {
           <Botao tipo="secundario" onClick={() => avisar('Não deu para curtir. Confira a conexão.', null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: () => avisar('Curtida registrada', 1) } })}>
             Mostrar aviso de falha
           </Botao>
+          <Botao tipo="secundario" onClick={() => setGaveta('lista')}>
+            Abrir lista
+          </Botao>
           <Botao tipo="secundario" onClick={() => setGavetaPost(true)}>
             Abrir gaveta do post
           </Botao>
         </div>
-        <p className="legenda">Gaveta do post: leve (640 px) no desktop; no celular vira folha que sobe de baixo, com puxador, e fecha ao arrastar para baixo.</p>
+        <p className="legenda">Gaveta do post: leve (640 px) no desktop; no celular vira folha que sobe de baixo, com puxador, e fecha ao arrastar para baixo. Lista de pessoas: a mesma folha no celular; janela a partir de 600 px.</p>
       </Secao>
 <Secao id="ds-estados" titulo="11 · Estados: carregando, vazio, erro" apoio="Toda tela aceita ?estado=carregando, ?estado=vazio ou ?estado=erro no endereço para mostrar o estado (ex.: /feed?estado=erro).">
         <div className="ds-grade ds-grade--estados">
@@ -824,7 +828,7 @@ function PadraoCompleto() {
         </p>
       </Secao>
 {gaveta && (
-        <Gaveta titulo="Exemplo de gaveta" onFechar={() => setGaveta(false)} cabeca={<span className="rotulo cresce">Exemplo de gaveta</span>} pe={<Botao tipo="primario" bloco onClick={() => setGaveta(false)}>Fechar</Botao>}>
+        <Gaveta titulo="Exemplo de gaveta" classe={gaveta === 'lista' ? 'gaveta--folha gaveta--janela' : ''} onFechar={() => setGaveta(false)} cabeca={<span className="rotulo cresce">Exemplo de gaveta</span>} pe={<Botao tipo="primario" bloco onClick={() => setGaveta(false)}>Fechar</Botao>}>
           <div className="pilha">
             <p className="titulo">Título dentro da gaveta</p>
             <p className="apoio">A gaveta abre por cima da tela, sem perder o lugar. Use para ver um item de uma lista.</p>

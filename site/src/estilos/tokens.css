@@ -187,6 +187,10 @@
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
+  --altura-janela: 560px;       /* janela com lista (Seguidores e Seguindo): altura fixa, para não pular quando a lista cresce */
+  --largura-seguir: 112px;      /* botão de seguir na lista e no perfil: cabe "Seguindo", para a troca do texto não mudar a largura */
+  --largura-seguir-g: 148px;
+  --altura-linha-pessoa: 64px;  /* linha de pessoa numa lista: avatar 44 e o respiro */
   --largura-aviso: 420px;
   --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do texto na lista do Admin */

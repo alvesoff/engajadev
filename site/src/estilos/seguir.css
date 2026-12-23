@@ -1,0 +1,35 @@
+/* Seguir pessoas: o botão, os números do perfil que abrem lista e a lista. Arquivo à parte: só o perfil e a /padrao baixam. */
+
+/* --- Botão --- */
+/* a largura é a de "Seguindo" nos dois estados; no toque, sem o clarão do navegador, sem selecionar o texto e sem esperar o segundo toque */
+.btn--seguir { flex: none; min-width: var(--largura-seguir); padding: 0 var(--e-4); white-space: nowrap; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn--seguir-g { min-width: var(--largura-seguir-g); min-height: var(--altura-primario); padding: 0 var(--e-6); border: var(--linha) solid transparent; }
+.btn--seguindo:not(.btn--seguir-g) { background: var(--superficie-2); border-color: transparent; color: var(--texto-2); }
+
+/* --- Números do perfil: três por linha no celular, na mesma coluna --- */
+.numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-4) var(--e-2); margin: 0; }
+.numeros div { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--e-1); }
+.numeros dd { margin: 0; }
+.numeros > :nth-child(4):nth-last-child(-n + 2) { grid-column: span 2; } /* Pontos leva o número maior: com Top geral ao lado, a linha fecha */
+.numeros .esqueleto { display: block; width: var(--e-12); }
+.numeros a { color: inherit; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.numeros div:has(a) dt { text-decoration: underline var(--vidro-borda); text-underline-offset: var(--e-1); } /* só estes dois abrem lista */
+.numeros a::after { content: ''; position: absolute; inset: calc(var(--e-1) * -1) calc(var(--e-2) * -1); border-radius: var(--r-botao); } /* o número e o nome são um alvo só */
+.numeros a:hover::after { background: var(--vidro); }
+.numeros a:active::after { background: var(--vidro-forte); }
+.numeros a:focus-visible { box-shadow: none !important; outline: none; }
+.numeros a:focus-visible::after { box-shadow: var(--foco); outline: var(--anel) solid transparent; }
+@media (--bp-medio) { .numeros { display: flex; flex-wrap: wrap; gap: var(--e-4) var(--e-8); } }
+
+/* --- Lista: folha no celular, janela a partir de 600 --- */
+.gaveta--janela .gaveta__cabeca { flex-direction: row-reverse; }
+.gaveta--janela .gaveta__corpo { padding-block: var(--e-2) calc(var(--e-6) + var(--borda-segura)); }
+.gaveta--janela .estado { max-width: none; padding: var(--e-4) 0; border: 0; box-shadow: none; } /* a folha já é a moldura */
+@media (--bp-tablet) {
+  .gaveta.gaveta--janela { inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: var(--largura-modal); height: min(var(--altura-janela), calc(100dvh - var(--e-8))); border-radius: var(--r-card); animation: abrir var(--medio) var(--curva); }
+}
+.gaveta.gaveta--janela:has(.estado--vazio) { height: auto; } /* sem ninguém, a folha tem a altura do convite */
+.lista-pessoas li { display: flex; align-items: center; gap: var(--e-3); min-height: var(--altura-linha-pessoa); padding-block: var(--e-2); }
+.lista-pessoas .pessoa { flex: 1; min-height: var(--toque); }
+.lista-pessoas .esqueleto--linha { width: 50%; }
+.lista-pessoas__mais { align-items: center; padding-top: var(--e-4); }
