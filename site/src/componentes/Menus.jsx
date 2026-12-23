@@ -15,11 +15,11 @@ const itensMenu = [
 ];
 
 const itensBaixo = () => [
-  { para: '/feed', nome: 'Feed', icone: 'feed' },
-  { para: '/placar', nome: 'Placar', icone: 'placar' },
-  { para: '/postar', nome: 'Postar', icone: 'mais', classe: 'barra-baixo__postar' },
-  { para: '/carteira', nome: 'Carteira', icone: 'carteira', tambem: ['/premios'] },
-  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'perfil' },
+  { para: '/feed', nome: 'Feed', icone: 'app-feed' },
+  { para: '/placar', nome: 'Placar', icone: 'app-placar' },
+  { para: '/postar', nome: 'Postar', icone: 'app-postar', classe: 'barra-baixo__postar' },
+  { para: '/carteira', nome: 'Carteira', icone: 'app-carteira', tambem: ['/premios'] },
+  { para: `/u/${EU.usuario}`, nome: 'Perfil', icone: 'app-perfil' },
 ];
 
 export function MenuTopo() {
@@ -44,13 +44,17 @@ export function BarraBaixo() {
           <li key={i.para}>
             {i.tambem?.some((r) => pathname.startsWith(r)) ? (
               <Link to={i.para} className={i.classe} aria-current="page">
-                <Icone nome={i.icone} />
-                {i.nome}
+                <Icone nome={i.icone} cheio />
+                <span className="barra-baixo__nome">{i.nome}</span>
               </Link>
             ) : (
               <NavLink to={i.para} className={i.classe}>
-                <Icone nome={i.icone} />
-                {i.nome}
+                {({ isActive }) => (
+                  <>
+                    <Icone nome={i.icone} cheio={isActive} />
+                    <span className="barra-baixo__nome">{i.nome}</span>
+                  </>
+                )}
               </NavLink>
             )}
           </li>

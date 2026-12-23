@@ -1,0 +1,89 @@
+/* =====================================================================
+   A forma do tema escuro: preto, linha fina e pouca caixa, como um app.
+   As cores estão em tokens.css; aqui, só o que muda de forma em relação
+   ao claro. Só tokens; nenhum valor solto. Entrar, Cadastro e senha não
+   têm .modelo, .topo nem .barra-baixo e ficam de fora.
+   ===================================================================== */
+[data-tema="escuro"] {
+  /* --- Pessoa sem foto --- */
+  .silhueta { width: 100%; height: 100%; border-radius: inherit; fill: currentColor; }
+  :is(.topo, .card--azul, .capa-post, .linha-ranking--eu) .avatar { border: 0; }
+
+  /* --- Ícones: traço fino, o mesmo dos ícones da barra e das ações --- */
+  .ic { stroke-width: var(--traco); }
+
+  /* --- Cabeçalho e barra de baixo: as duas faixas azuis da tela --- */
+  .topo { padding-top: env(safe-area-inset-top); background: var(--azul-950); }
+  .topo .saldo-chip { padding: 0 var(--e-2); background: none; border-color: transparent; }
+  .topo .btn--icone { background: none; border-color: transparent; }
+  .topo .btn--icone .ic { width: var(--ic-app); height: var(--ic-app); }
+  .topo .marca__linha { stroke: var(--branco); }
+  .sino__ponto { width: var(--e-3); height: var(--e-3); top: var(--e-2); right: var(--e-1); border-color: var(--azul-950); }
+  .barra-baixo { left: var(--e-4); right: var(--e-4); bottom: max(var(--e-4), var(--borda-segura)); padding: 0 var(--e-2); background: var(--azul-950); box-shadow: inset 0 0 0 var(--linha) var(--linha-barra); }
+  .com-barra::after { content: ''; position: fixed; z-index: calc(var(--z-topo) - 1); inset: auto 0 0; height: calc(var(--barra-baixo) + var(--e-10) + var(--borda-segura)); background: var(--chao-barra); pointer-events: none; } /* o que rola some no preto antes de chegar na barra */
+  .barra-baixo a { color: var(--texto-2); }
+  .barra-baixo a .ic, .barra-baixo a[aria-current="page"] .ic { width: var(--ic-app); height: var(--ic-app); padding: 0; background: none; color: inherit; transition: transform var(--rapido) var(--curva); }
+  .barra-baixo a:active .ic { transform: scale(.92); }
+  .barra-baixo a[aria-current="page"] { color: var(--texto); }
+  .barra-baixo a.barra-baixo__postar .ic { box-sizing: border-box; width: var(--postar); height: var(--postar); padding: var(--e-3); border-radius: var(--r-total); background: var(--ciano-300); color: var(--azul-950); }
+  .barra-baixo__nome { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* só o ícone, como na tela inicial; o nome continua para o leitor de tela */
+  .com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); }
+  @media (--bp-ate-desktop) { .topo .saldo-chip[href="/carteira"] { display: none; } } /* o saldo mora na Carteira, a um toque na barra */
+  @media (--bp-desktop) { .com-barra { padding-bottom: 0; } .com-barra::after { content: none; } }
+
+  /* --- Página: o conteúdo começa logo embaixo do cabeçalho --- */
+  .pagina { gap: var(--e-4); padding-top: var(--e-4); }
+  .pagina:has(> .modelo__voltar) { padding-top: var(--e-1); }
+  .modelo__voltar { margin-bottom: calc(var(--e-2) * -1); }
+  .pessoa__meta { font-weight: var(--p-corpo); line-height: var(--a-subtitulo); }
+  .avatar--voce { color: var(--voce-letra); }
+
+  /* --- Título de tela: sem o fundo azul nem a onda --- */
+  .cabecalho-pagina { padding-bottom: 0; }
+  .cabecalho-pagina::before, .cabecalho-pagina::after { content: none; }
+  .cabecalho-pagina + * { margin-top: 0; }
+
+  /* --- Bloco: em vez de cartão, uma linha fina entre um assunto e o outro --- */
+  .modelo .card { border-radius: 0; }
+  :is(.detalhe-post, .modelo__lateral) > * + .card, .modelo__lateral > .card { padding-top: var(--e-6); border-top-color: var(--borda); }
+
+  /* --- Botões --- */
+  .btn--secundario { background: var(--borda); border-color: transparent; }
+  .btn--secundario:active { background: var(--superficie-2); border-color: var(--borda); }
+  :is(.card--azul, .podio-card, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
+
+  /* --- Aviso que aparece embaixo --- */
+  .aviso, .aviso-servidor { background: var(--superficie-2); }
+  @media (--bp-ate-desktop) { .avisos, .aviso-servidor { bottom: calc(var(--barra-baixo) + max(var(--e-4), var(--borda-segura)) + var(--e-3)); } }
+  .modal { padding: var(--e-5); }
+
+  /* --- Página do Post: o post e a conversa, sem moldura em volta --- */
+  .detalhe-post .capa-post { padding: 0; background: none; }
+  .detalhe-post .titulo { font-size: var(--t-post); }
+  .cabeca-post { gap: var(--e-4); }
+  .link-original, .capa-post .link-original { background: var(--superficie-2); border-color: var(--borda); }
+  .link-original:active { background: var(--borda); }
+  .acao-pts, .capa-post .acao-pts:not([aria-pressed="true"]) { padding: 0 var(--e-2); border-color: transparent; background: none; }
+  .acao-pts .ic { width: var(--ic-app); height: var(--ic-app); }
+  .acao-pts:active { background: none; }
+  .acao-pts:active .ic { transform: scale(.92); }
+  .cabeca-post > .linha:has(> .acao-pts) { gap: var(--e-2); margin: calc(var(--e-2) * -1); margin-right: calc(var(--e-1) * -1); }
+  .cabeca-post > .linha:has(> .acao-pts) > .btn--texto { color: var(--texto-2); font-size: var(--t-legenda); }
+  .cabeca-post > .linha:has(> .acao-pts) > .acao-pts + .btn--texto { margin-left: auto; }
+  /* comentário: pessoa, texto e Responder numa coluna só, todos do mesmo lado */
+  .comentarios .comentario { flex-direction: row; align-items: flex-start; padding: var(--e-3) 0; }
+  .comentario > .pilha { gap: var(--e-0); padding: 0; border-radius: 0; background: none; }
+  .comentario .btn--texto { margin-block: calc(var(--e-2) * -1); color: var(--texto-2); font-weight: var(--p-semi); }
+  .comentar-caixa { padding: var(--e-3); border-color: var(--borda-campo); }
+  .comentar-caixa__campo { min-height: 0; resize: none; field-sizing: content; line-height: var(--a-legenda); }
+  .comentar-caixa .btn--primario { min-height: var(--toque); padding: 0 var(--e-5); }
+  /* pontos do post: o total em número, sem o anel */
+  .detalhe-post > :has(> .pontos-post) { padding-top: var(--e-6); border-top: var(--linha) solid var(--borda); }
+  .pontos-post__topo { align-items: flex-start; }
+  .pontos-post .anel, .anel-duplo { display: block; width: auto; height: auto; }
+  .pontos-post .anel :is(svg), .pontos-post .anel--g { display: none; }
+  .pontos-post .anel__miolo { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: var(--e-2); }
+  .pontos-post .anel__legenda { max-width: none; font-size: var(--t-corpo); }
+  .pontos-post .anel__numero { font-size: var(--t-numero-g); }
+  .pontos-post__dica { padding: 0; border: 0; color: var(--texto-2); font-weight: var(--p-corpo); }
+}

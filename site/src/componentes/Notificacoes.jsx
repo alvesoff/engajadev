@@ -170,10 +170,10 @@ export function Sino() {
   return (
     <span className="sino">
       <button type="button" className="btn btn--icone sino__botao" aria-label={rotulo} title="Notificações" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
-        <Icone nome="sino" />
+        <Icone nome="app-curtir" />
       </button>
       <Link to="/notificacoes" className="btn btn--icone sino__link" aria-label={rotulo} title="Notificações">
-        <Icone nome="sino" />
+        <Icone nome="app-curtir" />
       </Link>
       {naoLidas > 0 && <span className="sino__ponto" aria-hidden="true" />}
       {aberto && <PainelNotificacoes onFechar={fechar} />}

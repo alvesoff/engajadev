@@ -115,21 +115,19 @@ function nomeDaRede(id) {
 export function LinkOriginal({ post }) {
   const p = PLATAFORMAS[post.plataforma];
   return (
-    <div className="link-original">
+    <a className="link-original" href={`https://${post.url}`} target="_blank" rel="noreferrer">
       <span className={`plataforma__logo link-original__logo ${p.classe}`} aria-hidden="true">
         {p.sigla}
       </span>
-      <div className="pilha pilha--p cresce">
-        <span className="rotulo rotulo--neutro">Link original</span>
+      <span className="link-original__texto">
+        <span className="link-original__abrir">Abrir no {p.nome}</span>
         <span className="link-original__url" title={post.url}>
           {post.url}
         </span>
-      </div>
-      <a className="btn btn--secundario" href={`https://${post.url}`} target="_blank" rel="noreferrer">
-        <Icone nome="externo" /> Abrir no {p.nome}
-        <span className="sr-only">(abre em nova aba)</span>
-      </a>
-    </div>
+      </span>
+      <Icone nome="externo" />
+      <span className="sr-only">(abre em nova aba)</span>
+    </a>
   );
 }
 

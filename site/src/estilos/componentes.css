@@ -69,8 +69,8 @@
 /* --- Botões: primário, secundário e texto (os da Login) --- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); border: 0; text-decoration: none; white-space: normal; text-align: center; transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva), box-shadow var(--rapido) var(--curva); }
 /* Botões em pílula (estilo ProLine): primário, secundário, escuro e de ícone com o mesmo canto redondo. */
-.btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--azul-700); color: var(--sobre-acao); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
-.btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--azul-600); }
+.btn--primario { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--acao); color: var(--sobre-botao); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); box-shadow: var(--sombra-botao); }
+.btn--primario:hover, .btn--primario.btn--mostra-hover { background: var(--acao-hover); }
 /* Secundário = contorno: nunca compete com o primário. */
 .btn--secundario { min-height: var(--altura-secundario); padding: 0 var(--e-5); border-radius: var(--r-acao); background: var(--superficie); border: var(--linha) solid var(--borda-campo); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--secundario:hover, .btn--secundario.btn--mostra-hover { background: var(--azul-50); border-color: var(--azul-700); }
@@ -468,7 +468,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 /* --- Estados de toque: hover, pressionado e desativado (revisão do lote 19) ---
    Pressionado (:active) em todo botão: o primário escurece e a sombra baixa; contorno e ícone ganham o fundo azul-claro.
    Desativado não reage ao hover (nem borda nem fundo mudam). */
-.btn--primario:active, .btn--primario.btn--mostra-ativo { background: var(--azul-900); box-shadow: var(--sombra-leve); }
+.btn--primario:active, .btn--primario.btn--mostra-ativo { background: var(--acao-ativa); box-shadow: var(--sombra-leve); }
 .btn--secundario:active, .btn--icone:active, .btn--secundario.btn--mostra-ativo, .btn--icone.btn--mostra-ativo { background: var(--realce); border-color: var(--azul-700); }
 .btn--escuro:active, .btn--escuro.btn--mostra-ativo { background: var(--azul-700); }
 .btn--texto:active, .btn--texto.btn--mostra-ativo { color: var(--texto); }

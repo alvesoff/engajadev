@@ -173,12 +173,22 @@ export function Plataforma({ id }) {
 }
 
 /* ---------- Avatar e pessoa ---------- */
-export function Avatar({ pessoa, tamanho = '' }) {
+// Pessoa sem foto: círculo neutro com a silhueta, igual para todo mundo. iniciais = o pódio da entrada, que fica com as letras.
+export function Avatar({ pessoa, tamanho = '', iniciais = false }) {
   const cor = pessoa.eu || pessoa.cor === 'voce' ? 'avatar--voce' : `avatar--c${pessoa.cor}`;
   return (
     <span className={`avatar ${cor} ${tamanho ? `avatar--${tamanho}` : ''}`} aria-hidden="true">
-      {pessoa.iniciais}
+      {iniciais ? pessoa.iniciais : <Silhueta />}
     </span>
+  );
+}
+
+function Silhueta() {
+  return (
+    <svg className="silhueta" viewBox="0 0 40 40" focusable="false">
+      <circle cx="20" cy="16" r="6.5" />
+      <path d="M7 40c0-8.5 5.8-14 13-14s13 5.5 13 14z" />
+    </svg>
   );
 }
 
@@ -290,7 +300,7 @@ export function Adesivos({ classe = '' }) {
 export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
   return (
     <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
-      <Icone nome="coracao" />
+      <Icone nome="app-curtir" cheio={curtido} />
       <span className="num">{formatar(total)}</span>
     </button>
   );
@@ -299,7 +309,7 @@ export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
 export function AcaoComentar({ total, onClick }) {
   return (
     <button type="button" className="acao-pts" onClick={onClick} aria-label={`Comentar, ${plural(total, 'comentário', 'comentários')}`}>
-      <Icone nome="comentario" />
+      <Icone nome="app-comentar" />
       <span>{formatar(total)}</span>
     </button>
   );

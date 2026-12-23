@@ -47,7 +47,7 @@ export function PlacarMini({ exemplo = false }) {
           return (
             <li key={i} className={`placar-mini__lugar placar-mini__lugar--${i + 1} ${l ? '' : 'placar-mini__lugar--livre'}`.trim()}>
               <span className="placar-mini__avatar">
-                {l ? <Avatar pessoa={l.p} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
+                {l ? <Avatar pessoa={l.p} iniciais /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
               </span>
               <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
               {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está vago */}

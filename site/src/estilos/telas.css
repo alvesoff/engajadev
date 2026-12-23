@@ -286,9 +286,12 @@
 @media (--bp-janela-baixa) { .modelo--paineis:not(.modelo--sem-leitura) .fila { position: static; height: auto; } }
 
 /* --- Detalhe do post --- */
-.link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
-.link-original__logo { width: var(--av-g); height: var(--av-g); border-radius: var(--r-botao); font-size: var(--t-subtitulo); }
-.link-original__url { color: var(--azul-700); font-weight: var(--p-forte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* uma linha com reticências: o endereço inteiro fica no title e no botão "Abrir no ..." */
+.link-original { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: var(--e-2) var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); color: var(--texto); text-decoration: none; }
+.link-original:active { background: var(--superficie-2); }
+.link-original__texto { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: var(--a-subtitulo); }
+.link-original__abrir { font-weight: var(--p-semi); }
+.link-original__logo { width: var(--av-p); height: var(--av-p); }
+.link-original__url { font-size: var(--t-legenda); color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* uma linha com reticências: o endereço inteiro fica no title e no botão "Abrir no ..." */
 .comentar { display: flex; flex-direction: column; gap: var(--e-4); }
 .comentario { display: flex; gap: var(--e-3); padding: var(--e-4) 0; }
 .comentario p { overflow-wrap: anywhere; }
@@ -512,7 +515,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-link-post__url { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--azul-700); font-weight: var(--p-semi); } /* como no Detalhe do post: endereço numa linha com reticências, inteiro no title */
 @media (--bp-celular) { .cabeca-post__resumo--enxuta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-gaveta); line-clamp: var(--linhas-resumo-gaveta); overflow: hidden; } }
 @media (--bp-celular) {
-  .link-original .btn { width: 100%; }
   .detalhe-post > .capa-post { padding: var(--e-6) var(--e-5); } /* no celular a capa continua no marinho, com respiro menor */
 }
 .comentarios-bloco { display: flex; flex-direction: column; gap: var(--e-5); }
@@ -638,11 +640,11 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 /* Capa do post (v3): o post aberto fica no marinho, como a frase da entrada; o link original e as ações viram vidro */
 .capa-post { background: var(--pontilhado), var(--capa); border-radius: var(--r-folha); color: var(--branco); }
-.capa-post .titulo, .capa-post .pessoa__nome, .capa-post .link-original__url { color: var(--branco); }
+.capa-post .titulo, .capa-post .pessoa__nome, .capa-post .link-original { color: var(--branco); }
 .capa-post .apoio, .capa-post .pessoa__meta, .capa-post .rotulo--neutro { color: var(--chao-texto); }
 .capa-post .link-original { background: var(--vidro); border-color: var(--vidro-borda); }
 .capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
-.capa-post .link-original .btn--secundario { background: var(--destaque-chao); border-color: transparent; color: var(--azul-950); }
+.capa-post .link-original__url { color: var(--chao-texto); }
 
 /* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
