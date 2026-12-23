@@ -4,6 +4,7 @@ import { erro, naoConectado } from '../erros.js';
 import { conferirSenha } from '../senha.js';
 import { criarLimitador } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
+import { apagarResgates } from '../premios.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailContaExcluida } from '../emails.js';
 import { esquecerEmailVisto } from '../admins.js';
@@ -40,13 +41,7 @@ export async function excluirConta(ctx, usuario) {
     }
     const id = usuario.id;
     // Prêmios pendentes não vão ser entregues a ninguém: o estoque volta.
-    await tx.run(
-      `UPDATE premios SET estoque = estoque + r.n
-         FROM (SELECT premio_id, COUNT(*) AS n FROM resgates WHERE usuario_id = ? AND status = 'pendente' GROUP BY premio_id) r
-        WHERE premios.id = r.premio_id AND premios.estoque IS NOT NULL`,
-      [id],
-    );
-    await tx.run('DELETE FROM resgates WHERE usuario_id = ?', [id]);
+    await apagarResgates(tx, [id]);
     // Pontos: some do livro-razão (e, pelo gatilho, do Top Geral). Antes de apagar, fecha as denúncias dos posts dela.
     await tx.run(
       `UPDATE denuncias SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'

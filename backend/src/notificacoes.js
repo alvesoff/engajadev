@@ -55,9 +55,10 @@ export const terminarAvisos = (ctx) => Promise.all(ctx.avisando);
 
 async function gravar(ctx, linha) {
   try {
+    // A trava é a de travarPessoas: se a conta de quem recebe está sendo excluída, espera, e aí não há mais quem avisar.
     await ctx.db.run(
       `INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em)
-         SELECT u.id, @tipo::text, @post::int, @ref::int, @em::bigint FROM usuarios u WHERE u.id = @para AND u.excluido_em IS NULL
+         SELECT u.id, @tipo::text, @post::int, @ref::int, @em::bigint FROM usuarios u WHERE u.id = @para AND u.excluido_em IS NULL FOR NO KEY UPDATE
        ON CONFLICT (post_id) WHERE tipo = 'curtida'
          DO UPDATE SET id = EXCLUDED.id, criado_em = GREATEST(notificacoes.criado_em, EXCLUDED.criado_em)`,
       linha,
