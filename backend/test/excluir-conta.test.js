@@ -50,8 +50,8 @@ describe('excluir a própria conta (DELETE /api/conta)', () => {
       assert.equal((await m.notebook.get('/api/auth/eu')).status, 401);
       const u = await m.amb.db.get('SELECT * FROM usuarios WHERE id = ?', [m.ana.id]);
       assert.equal(u.nome, 'Conta excluída');
-      assert.equal(u.usuario, `excluida_${m.ana.id}`);
-      assert.equal(u.email, `excluida-${m.ana.id}@excluida.invalid`);
+      assert.equal(u.usuario, `excluida-${m.ana.id}`);
+      assert.match(u.email, new RegExp(`^excluida-${m.ana.id}-[0-9a-f-]{36}@excluida\\.invalid$`));
       assert.equal(u.bio, '');
       assert.equal(u.senha_hash, '!');
       assert.equal(u.termos_versao, null);

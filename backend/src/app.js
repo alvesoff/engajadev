@@ -16,7 +16,7 @@ import { rotasAuditoria } from './rotas/auditoria.js';
 import { rotasNotificacoes } from './rotas/notificacoes.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
-import { sincronizarAdmins, mascararEmail } from './admins.js';
+import { lerListaDeAdmins, sincronizarAdmins } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
@@ -71,6 +71,12 @@ function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
       (req) => (req.usuario ? 'Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.' : daRede()),
     ),
   };
+}
+
+/** O caractere nulo não cabe num texto do Postgres: recusa o pedido em vez de falhar na hora de gravar ou procurar. */
+const temNulo = (v) => (typeof v === 'string' ? v.includes('\0') : v !== null && typeof v === 'object' && Object.values(v).some(temNulo));
+function recusarNulo(req, _res, next) {
+  next(/%00/.test(req.originalUrl) || temNulo(req.body) ? new ErroHttp(400, 'Há um caractere que não aceitamos. Digite de novo sem ele.') : undefined);
 }
 
 /**
@@ -141,7 +147,8 @@ export async function criarApp({
   versao,
   contato,
 } = {}) {
-  const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  const listaAdmins = lerListaDeAdmins(admins);
+  const emailsAdmin = new Set(listaAdmins.map((l) => l.email));
   const ctx = {
     db,
     agora,
@@ -153,18 +160,16 @@ export async function criarApp({
     avisando: new Set(), // notificações sendo gravadas depois da resposta (src/notificacoes.js)
     limpeza: { proxima: 0 }, // quando as notificações vencidas podem ser apagadas de novo
   };
-  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.
+  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot (veja admins.js).
   let idsAdmin = new Set();
-  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && listaAdmins.includes(String(u.email).toLowerCase()));
+  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && emailsAdmin.has(String(u.email).toLowerCase()));
   ctx.sincronizarAdmins = async () => {
-    const { ids, pendentes } = await sincronizarAdmins(db, listaAdmins, agora());
+    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora());
     idsAdmin = ids;
-    return pendentes;
+    return avisos;
   };
-  const pendentes = await ctx.sincronizarAdmins();
-  if (pendentes.length) {
-    avisar('ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy). Sem conta: ' + pendentes.map(mascararEmail).join(', '));
-  }
+  const avisosAdmin = await ctx.sincronizarAdmins();
+  if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
 
   const app = express();
@@ -195,6 +200,7 @@ export async function criarApp({
   app.use('/api', limitesDaApi.porRede);
 
   app.use(express.json({ limit: '10kb' }));
+  app.use('/api', recusarNulo);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
 

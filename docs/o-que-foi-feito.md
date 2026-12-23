@@ -16,7 +16,7 @@ cd backend
 npm install
 npm test                                  # 159 testes automáticos
 PGLITE_DIR=./data/exemplo npm run semear  # opcional: dados de exemplo
-PGLITE_DIR=./data/exemplo ADMIN_EMAILS=anadev@exemplo.com npm start
+PGLITE_DIR=./data/exemplo ADMIN_EMAILS=anadev@exemplo.com=@ana_dev npm start
 
 # frontend (telas) em http://localhost:5400
 cd frontend
@@ -168,7 +168,7 @@ Entrar/criar conta, feed, divulgar post, post (curtir e comentar), rankings, car
 - **Duas janelas de ranking (Semana e Geral).** A visão fala em "três janelas", mas só nomeia duas. Ficamos com as duas nomeadas, para não inventar regra. Um "Top do Mês" é fácil de acrescentar depois, porque o ranking é só uma soma sobre um período.
 - **Semana virando na segunda 00:00 de Brasília.** É o padrão mais comum. Dia, hora e fuso mudam no arquivo de regras.
 - **Valores iniciais** (1 por curtida, 3 por comentário, 30/60 por dia, 10 segundos, 5 posts por dia, 10 contas novas por IP por hora, 10 denúncias por pessoa por dia, 10 pontos no Top Geral) foram escolhidos para começar. Todos mudam no arquivo ou na tela de admin.
-- **Quem é admin** é definido pela variável `ADMIN_EMAILS` do backend. É o jeito mais simples, sem precisar de uma tela de permissões agora.
+- **Quem é admin** é definido pela variável `ADMIN_EMAILS` do backend, com o e-mail e o @ de cada conta. É o jeito mais simples, sem precisar de uma tela de permissões agora.
 - **Limite diário acabou:** a curtida ou o comentário continua valendo no post, só não pontua. Se quem engajou já bateu o limite, o autor também não ganha. Isso evita usar contas "cheias" só para inflar o post de alguém.
 - **Stack:** Node.js + Express + Postgres no backend, React + Vite nas telas. A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Em produção o banco é um Postgres; no desenvolvimento e nos testes, o PGlite (Postgres dentro do Node), para rodar sem instalar nada além do Node.
 - **Prêmios (2ª fase):**

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { erro, paraId } from '../erros.js';
-import { transacao, travarPessoas } from '../db.js';
+import { transacao, travarQuemAge } from '../db.js';
 import { analisarLink, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
@@ -38,7 +38,7 @@ export function postPublico(p) {
 /** Feed: do mais novo para o mais antigo, paginado pelo id ("antes"). */
 export async function listarPosts(ctx, { eu = 0, rede, autorId, antes, limite = 20 }) {
   const where = ['p.removido_em IS NULL'];
-  const params = { eu, limite: Math.min(Math.max(Number(limite) || 20, 1), 50) };
+  const params = { eu, limite: Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50) };
   if (rede) {
     where.push('p.rede = @rede');
     params.rede = rede;
@@ -169,7 +169,7 @@ export function rotasPosts(ctx) {
     const repetido = await jaDivulgado(ctx.db, link);
     if (repetido) throw linkRepetido(repetido, req.usuario.id);
     const resultado = await emTransacao(async (t) => {
-      await travarPessoas(t.db, req.usuario.id);
+      await travarQuemAge(t.db, req.usuario.id);
       await conferirLimitePosts(t, req.usuario.id);
       // ON CONFLICT: o mesmo link enviado duas vezes ao mesmo tempo entra uma vez só.
       const { rows } = await t.db.run(
@@ -206,7 +206,7 @@ export function rotasPosts(ctx) {
     let nova = null; // só a primeira curtida da pessoa no post avisa o autor: descurtir e curtir de novo não toca o sino
     const pontos = await emTransacao(async (t) => {
       // Trava quem curte e o autor: os limites do dia dos dois são conferidos sem outra ação no meio.
-      await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
       await conferirNoAr(t, post.id);
       const existente = await t.db.get('SELECT * FROM curtidas WHERE post_id = ? AND usuario_id = ?', [post.id, req.usuario.id]);
       if (existente?.ativa) return { engajador: 0, criador: 0, motivo: 'ja_curtiu' };
@@ -231,7 +231,7 @@ export function rotasPosts(ctx) {
   r.delete('/:id/curtida', exigirLogin, async (req, res) => {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
     await emTransacao(async (t) => {
-      await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
       const curtida = await t.db.get('SELECT * FROM curtidas WHERE post_id = ? AND usuario_id = ? AND ativa = 1', [post.id, req.usuario.id]);
       if (!curtida) return;
       await t.db.run('UPDATE curtidas SET ativa = 0 WHERE id = ?', [curtida.id]);
@@ -250,7 +250,7 @@ export function rotasPosts(ctx) {
       throw erro(400, `O comentário pode ter até ${regras.texto.comentarioMax} caracteres.`, { campo: 'texto' });
     }
     const resultado = await emTransacao(async (t) => {
-      await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
       await conferirNoAr(t, post.id);
       await conferirCooldown(t, req.usuario.id);
       const { rows } = await t.db.run('INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?) RETURNING *', [
@@ -283,7 +283,7 @@ export function rotasPosts(ctx) {
     }
     const { titulo, descricao } = validarTextos(req.body);
     if (titulo !== post.titulo || descricao !== post.descricao) {
-      await ctx.db.run('UPDATE posts SET titulo = ?, descricao = ?, editado_em = ? WHERE id = ?', [titulo, descricao, ctx.agora(), post.id]);
+      await ctx.db.run('UPDATE posts SET titulo = ?, descricao = ?, editado_em = ? WHERE id = ? AND removido_em IS NULL', [titulo, descricao, ctx.agora(), post.id]);
     }
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
   });
@@ -305,7 +305,7 @@ export function rotasPosts(ctx) {
     let auditado = false;
     const estornados = await emTransacao(async (t) => {
       // Mesma ordem de quem curte (pessoas, depois o post) e o autor travado: os pontos dele não mudam no meio do estorno.
-      await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
       const { changes } = await t.db.run(
         'UPDATE posts SET removido_em = ?, removido_por = ?, removido_motivo = ? WHERE id = ? AND removido_em IS NULL',
         [ctx.agora(), req.usuario.id, motivo, post.id],
