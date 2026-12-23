@@ -56,6 +56,7 @@ export default function Postar() {
     const comTexto = API && (/\s/.test(colado.trim()) || /^(?!https?:\/\/).+https?:\/\//i.test(colado.trim()));
     const achado = comTexto ? servidor.acharLink(colado) : colado;
     const valor = reconhecerLink(achado) ? achado : colado;
+    if (valor !== link) envio.limpar(); // a recusa era do link anterior
     setLink(valor);
     setTocado(true);
     // modo api: não há busca de título pelo link; a pessoa escreve título e descrição
