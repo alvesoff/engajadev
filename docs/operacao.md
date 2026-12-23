@@ -67,11 +67,6 @@ As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas n
 5. Se a migration falhou **depois de aplicada** (dados errados, não erro): restaure o último backup num banco novo, confira, e só então decida (veja [Restaurar um backup](#restaurar-um-backup)).
 6. Antes de qualquer migration arriscada, [faça um backup](#fazer-um-backup).
 
-### Voltar a migration 22 (seguir pessoas)
-
-- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `seguidores` e `seguir_numeros` no banco: não lê nem mostra nada delas. Se alguém excluir a conta nesse meio-tempo, o que sobrar dela é apagado quando a versão nova subir de novo.
-- **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. [Faça um backup](#fazer-um-backup) antes: quem segue quem é apagado de vez. Rode o SQL de `volta`, na migration 22 de `backend/src/migracoes.js`, numa transação. Na próxima subida, a versão nova cria tudo de novo, vazio.
-
 ## Se o Postgres grátis expirar
 
 O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apagado 14 dias depois disso** (30 + 14). Não tem backup automático.
@@ -83,6 +78,11 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
   2. Se houver backup, restaure ([abaixo](#restaurar-um-backup)).
   3. Confira que `DATABASE_URL` da `engajadev-api` aponta para o banco novo, faça **Manual Deploy** (as migrations recriam o esquema) e rode a fumaça.
   4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail e o @ dela na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
+
+## Voltar a migration 22 (seguir pessoas)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `seguidores` e `seguir_numeros` no banco: não lê nem mostra nada delas. Se alguém excluir a conta nesse meio-tempo, o que sobrar dela é apagado quando a versão nova subir de novo.
+- **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. [Faça um backup](#fazer-um-backup) antes: quem segue quem é apagado de vez. Rode o SQL de `volta`, na migration 22 de `backend/src/migracoes.js`, numa transação. Na próxima subida, a versão nova cria tudo de novo, vazio.
 
 ## Trocar o PROXY_SEGREDO
 
