@@ -27,6 +27,7 @@ describe('Minha conta', () => {
     const p = pessoaNova('senha');
     await criarContaNoFeed(page, amb.site, p);
     await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Trocar senha' }).click(); // abre os campos
     await page.getByLabel('Senha atual').fill('senha-completamente-errada');
     await page.getByLabel('Senha nova', { exact: true }).fill('outra-senha-456');
     await page.getByLabel('Repita a senha nova').fill('outra-senha-456');
@@ -86,6 +87,7 @@ describe('Minha conta', () => {
 describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
   async function pedirTroca(page, p, emailNovo) {
     await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Trocar e-mail' }).click(); // abre os campos
     await page.getByLabel('E-mail novo').fill(emailNovo);
     await page.getByLabel('Sua senha').fill(p.senha);
     await page.getByRole('button', { name: 'Enviar link ao e-mail novo' }).click();

@@ -37,7 +37,14 @@ export const CENARIOS = [
   ['confirmar-email', '/confirmar-email#token=abc', depois(async () => {}, 900)],
   ['confirmar-email-vencido', '/confirmar-email?token=expirado', depois(async () => {}, 900)],
   ['confirmar-email-sem-link', '/confirmar-email'],
-  ['conta-email-erros', '/conta', clicar('button:has-text("Enviar link ao e-mail novo")')],
+  ['conta-email-erros', '/conta', async (p) => {
+    await clicar('button:has-text("Trocar e-mail")')(p);
+    await clicar('button:has-text("Enviar link ao e-mail novo")')(p);
+  }],
+  ['conta-senha-erros', '/conta', async (p) => {
+    await clicar('button:has-text("Trocar senha")')(p);
+    await clicar('form button:has-text("Trocar senha")')(p);
+  }],
   ['feed', '/feed'],
   ['feed-carregando', '/feed?estado=carregando'],
   ['feed-vazio', '/feed?estado=vazio'],

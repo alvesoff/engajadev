@@ -139,3 +139,25 @@ export function PaginaConteudo({ classe = '', voltar, rotulo, titulo, apoio, aco
     </>
   );
 }
+
+// Índice das seções de uma página longa ([id, nome]): só no computador, onde fica preso ao lado do texto (Minha conta, Termos e
+// Privacidade). replace: ir a uma seção não entra no histórico, e o Voltar continua saindo da tela.
+export function IndicePagina({ rotulo, secoes }) {
+  const ir = (e) => {
+    e.preventDefault();
+    window.location.replace(e.currentTarget.href);
+  };
+  return (
+    <nav className="card indice-pagina oculto-ate-desktop" aria-label={rotulo}>
+      <ul>
+        {secoes.map(([id, nome]) => (
+          <li key={id}>
+            <a href={`#${id}`} onClick={ir}>
+              {nome}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

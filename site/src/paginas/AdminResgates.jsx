@@ -66,7 +66,7 @@ export default soAdmin(function AdminResgates() {
       acoes={
         fase !== 'vazio' &&
         total !== undefined && (
-          <p className="equacao__termo equacao__termo--total">
+          <p className="equacao__termo">
             <b>{formatar(total)}</b>
             <span>{umOuVarios(total, 'resgate por atender', 'resgates por atender')}</span>
           </p>

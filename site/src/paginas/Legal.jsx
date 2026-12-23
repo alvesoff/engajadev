@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
-import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { ATUALIZADO, CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
 
 // Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
@@ -40,27 +40,6 @@ const idSecao = (titulo) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-// Só no computador, onde fica preso ao lado do texto. replace: ir a uma seção não entra no histórico, e o Voltar continua saindo da tela.
-function Indice({ secoes }) {
-  const ir = (e) => {
-    e.preventDefault();
-    window.location.replace(e.currentTarget.href);
-  };
-  return (
-    <nav className="card indice-pagina oculto-ate-desktop" aria-label="Seções desta página">
-      <ul>
-        {secoes.map(([subtitulo]) => (
-          <li key={subtitulo}>
-            <a href={`#${idSecao(subtitulo)}`} onClick={ir}>
-              {subtitulo}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
 function Documento({ titulo, apoio, secoes, outro, versao = false }) {
   // link direto para uma seção (/termos#sua-conta): o texto chega depois do endereço, então a tela rola até ela ao abrir
   useEffect(() => {
@@ -80,7 +59,7 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
       <main id="conteudo" tabIndex={-1}>
         <PaginaConteudo estreita classe="modelo--documento" voltar={<Voltar />} titulo={titulo} apoio={apoio}>
           <div className="documento-grade">
-            <Indice secoes={secoes} />
+            <IndicePagina rotulo="Seções desta página" secoes={secoes.map(([subtitulo]) => [idSecao(subtitulo), subtitulo])} />
             <article className="card pilha documento">
               <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
               {versao && <VersaoEmVigor />}

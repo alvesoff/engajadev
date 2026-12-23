@@ -143,6 +143,36 @@ describe('Atender resgates (modo api)', () => {
   });
 });
 
+describe('Número de pendentes na aba Resgates (modo api)', () => {
+  const contagem = 'GET /api/admin/resgates?status=pendente&limite=1';
+  const aba = (nome) => screen.findByRole('link', { name: nome }, ESPERA);
+
+  it.each([
+    ['deu certo', [200, { ok: true }], 'Nenhuma denúncia para conferir'],
+    ['outra pessoa já tratou', [404, { erro: 'Este post não tem denúncias abertas.' }], 'Este post não tem denúncias abertas.'],
+  ])('depois de uma ação em Denúncias (%s), o número é buscado de novo', async (_, resposta, texto) => {
+    rotas['POST /api/admin/denuncias/7/manter'] = resposta;
+    await abrir('/admin/denuncias');
+    expect(await aba('Resgates (3)')).toBeTruthy();
+    rotas[contagem] = [200, { resgates: [], proximo: null, pendentes: 4 }];
+    fireEvent.click(await screen.findByRole('button', { name: /^Manter post/ }, ESPERA));
+    clicar('Manter post', modal());
+    expect(await screen.findByText(texto)).toBeTruthy();
+    expect(await aba('Resgates (4)')).toBeTruthy();
+  });
+
+  it('depois de salvar um prêmio, também; se zerou, o número some', async () => {
+    rotas['PUT /api/admin/premios/3'] = [200, { ...CAMISETA, nome: 'Camiseta preta' }];
+    await abrir('/admin/premios');
+    expect(await aba('Resgates (3)')).toBeTruthy();
+    rotas[contagem] = [200, { resgates: [], proximo: null, pendentes: 0 }];
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Camiseta' }, ESPERA));
+    fireEvent.change(screen.getByLabelText(/^Nome/), { target: { value: 'Camiseta preta' } });
+    fireEvent.submit(document.querySelector('[role="dialog"] form'));
+    expect(await aba('Resgates')).toBeTruthy();
+  });
+});
+
 describe('Prêmios (modo api)', () => {
   const editar = async () => {
     await abrir('/admin/premios');
