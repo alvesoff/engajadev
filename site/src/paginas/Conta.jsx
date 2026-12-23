@@ -8,6 +8,7 @@ import MenuConta from '../componentes/MenuConta.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
+import { useRascunho } from '../sessao.js';
 
 const NOME_MIN = 2;
 const NOME_MAX = 60;
@@ -55,8 +56,6 @@ function useAcao() {
     try {
       return { ok: true, valor: await fazer() };
     } catch (erro) {
-      // sessão vencida ou encerrada em outro aparelho: volta para a entrada, como o resto do site
-      if (erro?.status === 401 && API) servidor.recomecar?.('/entrar');
       return { ok: false, erro };
     } finally {
       emVoo.current = false;
@@ -123,8 +122,8 @@ function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
 }
 
 function CartaoPerfil() {
-  const [nome, setNome] = useState(EU.nome || '');
-  const [bio, setBio] = useState(EU.bio || '');
+  const [nome, setNome] = useRascunho('conta:nome', EU.nome || '');
+  const [bio, setBio] = useRascunho('conta:bio', EU.bio || '');
   const [erros, setErros] = useState({});
   const [resultado, setResultado] = useState(null); // { tipo: 'ok' | 'erro', texto }
   const { enviando, executar } = useAcao();

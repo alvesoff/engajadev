@@ -222,6 +222,13 @@ export function ProvedorEstado({ children }) {
     setAvisos([]);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // Modo api: avisos que nascem fora das telas (o Sair que não deu certo, em fonte-api.js).
+  useEffect(() => {
+    servidor.avisar = avisar;
+    return () => {
+      servidor.avisar = null;
+    };
+  }, [avisar]);
 
   // Notificações do sino.
   const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);

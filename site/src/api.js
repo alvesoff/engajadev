@@ -34,6 +34,15 @@ function terminouEspera() {
 }
 
 // quieto = pedido que a pessoa não fez (a contagem do sino): não mostra o aviso do servidor acordando.
+// Sessão vencida (401), num lugar só para todas as telas: fonte-api.js confere com o servidor, guarda o que a pessoa escrevia
+// e leva ao Entrar. Aí o pedido não responde mais (a página vai ser trocada), e nenhuma tela mostra um erro no caminho.
+// Fora daqui ficam os dois pedidos em que 401 é resposta normal: a senha errada e o "quem está conectado".
+const SEM_SESSAO = ['/auth/entrar', '/auth/eu'];
+let aoPerderSessao = null;
+export const ouvirSessaoVencida = (ouvinte) => {
+  aoPerderSessao = ouvinte;
+};
+
 export async function api(caminho, { metodo = 'GET', corpo, quieto = false } = {}) {
   let res;
   const controle = new AbortController();
@@ -68,6 +77,7 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false } = {
   } catch {
     dados = null;
   }
+  if (res.status === 401 && aoPerderSessao && !SEM_SESSAO.includes(caminho) && (await aoPerderSessao())) return new Promise(() => {});
   if (!res.ok) {
     const mensagem = dados?.erro ?? 'O servidor não respondeu como esperado. Tente de novo em instantes.';
     throw Object.assign(new Error(mensagem), { status: res.status, campo: dados?.campo, dados });

@@ -311,14 +311,15 @@ describe('Minha conta · envio e erros', () => {
     expect(chamadas.filter((c) => c.chave === 'PUT /api/auth/senha')).toHaveLength(1);
   });
 
-  it('401 ao trocar a senha leva a /entrar', async () => {
+  it('sessão vencida ao trocar a senha leva a /entrar, com o motivo', async () => {
     rotas['PUT /api/auth/senha'] = [401, { erro: 'Você não está conectado. Entre para continuar.' }];
     await abrirApi();
     const { servidor } = await import('../fonte.js');
     const recomecar = vi.spyOn(servidor, 'recomecar').mockImplementation(() => {});
+    rotas['GET /api/auth/eu'] = [401, { erro: 'Você não está conectado.' }];
     await preencher();
     fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
-    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar'), ESPERA);
+    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
   });
 
   it('429 mostra até que horas esperar e desliga Trocar senha', async () => {

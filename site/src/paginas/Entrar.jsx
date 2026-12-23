@@ -10,7 +10,9 @@ const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Entrar() {
   const navegar = useNavigate();
-  const excluida = new URLSearchParams(useLocation().search).get('conta') === 'excluida'; // vindo de Minha conta > Excluir minha conta
+  const busca = new URLSearchParams(useLocation().search);
+  const excluida = busca.get('conta') === 'excluida'; // vindo de Minha conta > Excluir minha conta
+  const vencida = busca.get('sessao') === 'vencida'; // a sessão acabou no meio do uso (fonte-api.js)
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [ver, setVer] = useState(false);
@@ -37,7 +39,7 @@ export default function Entrar() {
     }
     // modo api: a sessão nasce no servidor (cookie); o site recarrega para buscar o feed e a carteira de quem entrou
     servidor.entrar(email.trim(), senha).then(
-      () => servidor.recomecar('/feed'),
+      (rota) => servidor.recomecar(rota || '/feed'),
       (erro) => {
         setEnviando(false);
         setRecusa(erro.message);
@@ -73,6 +75,7 @@ export default function Entrar() {
           </h1>
           <p className="apoio">Bom te ver de novo.</p>
         </div>
+        {vencida && <Alerta tipo="aviso">Sua sessão terminou. Entre de novo para continuar de onde parou.</Alerta>}
         <Campo
           id="entrar-email"
           rotulo="E-mail"

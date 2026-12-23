@@ -2,10 +2,11 @@
 // primeira tela: busca a sessão e o que as telas leem de dados.js, troca o conteúdo daquelas estruturas pelo que o
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
-import { api, conferirEnvio, enviarConferindo } from './api.js';
+import { api, conferirEnvio, enviarConferindo, ouvirSessaoVencida } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
+import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
 import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
@@ -483,7 +484,7 @@ async function procurarResgate(premioId, chave) {
 
 Object.assign(servidor, {
   recomecar(rota) {
-    servidor.recomecando = true; // quem recarrega é o site: a tela com rascunho não pergunta de novo
+    servidor.recomecando = true; // é o site que recarrega: ninguém precisa confirmar que quer sair da página
     window.location.assign(rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
@@ -492,8 +493,10 @@ Object.assign(servidor, {
     if (!r?.versao) throw new Error('Resposta sem a versão dos termos.');
     return r.versao;
   },
+  // Devolve a tela para onde ir: a de antes, se a sessão desta conta venceu nesta aba; senão, o feed.
   async entrar(email, senha) {
-    await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
+    const eu = await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
+    return rotaDeVolta(eu?.id) || '/feed';
   },
   // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
   async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
@@ -507,14 +510,26 @@ Object.assign(servidor, {
   },
   async redefinirSenha(token, senhaNova) {
     await api('/auth/redefinir-senha', { metodo: 'POST', corpo: { token, senhaNova } });
+    await conferirSessao();
   },
-  async sair() {
-    try {
-      await api('/auth/sair', { metodo: 'POST' });
-    } finally {
-      limparTentativas();
-      servidor.recomecar('/entrar');
-    }
+  // Só sai da tela depois que o servidor encerrou a sessão. Se ele não respondeu, avisa: a conta continua aberta aqui.
+  // Quem chama não precisa tratar a falha (devolve false). Cliques repetidos esperam o mesmo pedido.
+  sair() {
+    saida ||= api('/auth/sair', { metodo: 'POST' }).then(
+      () => {
+        esquecerConta();
+        limparTentativas();
+        servidor.recomecar('/entrar');
+        return true;
+      },
+      (e) => {
+        saida = null;
+        const texto = e.status ? 'Não deu para sair agora. Sua conta continua aberta neste aparelho.' : 'Não deu para sair: a conexão falhou. Sua conta continua aberta neste aparelho.';
+        servidor.avisar?.(texto, null, { erro: true, acao: { rotulo: 'Tentar de novo', descricao: 'sair', onClick: () => servidor.sair() } });
+        return false;
+      },
+    );
+    return saida;
   },
   conta: carregarCarteira,
   // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
@@ -540,6 +555,7 @@ Object.assign(servidor, {
       EU.email = r.email;
       EU.emailPendente = null;
     }
+    await conferirSessao();
     return { email: r?.email || '' };
   },
   // Termos: a versão em vigor (a data da última mudança) e o aceite dela.
@@ -556,6 +572,7 @@ Object.assign(servidor, {
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
   async excluirConta({ senha }) {
     await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+    esquecerConta();
     limparTentativas();
     servidor.recomecar('/entrar?conta=excluida');
   },
@@ -680,6 +697,7 @@ Object.assign(servidor, {
 // ---------- Início ----------
 
 function aplicarEu(eu) {
+  lembrarConta(eu.id);
   Object.assign(EU, {
     id: eu.id,
     usuario: eu.usuario,
@@ -719,8 +737,6 @@ function limparExemplo() {
   esvaziarObjeto(VARIACAO);
   esvaziarObjeto(ACOES_SEMANA);
   esvaziarLista(PREMIOS);
-  esvaziarLista(RESGATES);
-  esvaziarLista(EXTRATO);
   esvaziarLista(NOTIFICACOES); // as de verdade são buscadas quando o sino ou a tela abre
   esvaziarLista(RANKING_GERAL);
   esvaziarLista(USUARIOS_EM_USO); // quem diz se o @ está em uso é o servidor
@@ -729,7 +745,12 @@ function limparExemplo() {
     esvaziarObjeto(PONTOS_SEMANA[tipo]);
   }
   RANKING.pontuaram = undefined;
-  for (const k of ['cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
+  limparConta();
+}
+function limparConta() {
+  esvaziarLista(RESGATES);
+  esvaziarLista(EXTRATO);
+  for (const k of ['id', 'email', 'emailPendente', 'admin', 'cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
   Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: null, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
   Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });
 }
@@ -744,6 +765,63 @@ async function buscarSessao() {
     servidor.falhaInicial = e;
     return { eu: null, semResposta: true };
   }
+}
+
+// ---------- Fim da sessão ----------
+
+let saida = null; // o pedido de Sair em andamento (ou que já deu certo)
+let indoAoEntrar = false;
+
+// Criar a senha nova e confirmar o e-mail encerram as sessões da conta, mas quem abriu o link pode estar em outra: pergunta ao
+// servidor, para o Entrar não mandar ao feed uma pessoa que já não está conectada.
+async function conferirSessao() {
+  if (!EU.usuario) return;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return;
+  esquecerConta();
+  limparConta();
+}
+
+/**
+ * O servidor respondeu 401 a quem estava na conta. Confere antes de sair da tela: se a sessão ainda vale, ou se ele não
+ * respondeu, devolve false e a tela mostra o erro dela (assim não há como ficar indo e voltando do Entrar).
+ */
+async function sessaoVencida() {
+  if (saida && (await saida)) return true; // foi a própria pessoa que saiu
+  if (indoAoEntrar) return true;
+  if (!EU.usuario) return false;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return false;
+  if (!indoAoEntrar) {
+    indoAoEntrar = true;
+    const saiu = saiuEmOutraAba();
+    if (!saiu) guardarVolta(EU.id, window.location.pathname + window.location.search);
+    servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
+  }
+  return true;
+}
+
+// Voltar do navegador: ele pode mostrar a página de antes do jeito que estava, sem carregar de novo. Por isso ela é guardada
+// escondida, e só reaparece se a conta dela ainda é a conectada neste navegador; depois confere com o servidor.
+const esconderPagina = (sim) => {
+  const raiz = document.getElementById('raiz');
+  if (raiz) raiz.style.visibility = sim ? 'hidden' : '';
+};
+function vigiarVoltar() {
+  window.addEventListener('pagehide', (e) => {
+    if (e.persisted && EU.usuario) esconderPagina(true);
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    const { pathname, search } = window.location;
+    // o Entrar guardado teria a senha digitada e o botão parado em "Entrando"; a tela de quem saía, um botão que não responde
+    if (saida || indoAoEntrar || ehLogin(pathname) || (EU.usuario && contaConectada() !== String(EU.id))) {
+      servidor.recomecar(pathname + search);
+      return;
+    }
+    esconderPagina(false);
+    sessaoVencida();
+  });
 }
 
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
@@ -770,6 +848,9 @@ const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
 export default async function iniciar() {
   AGORA.setTime(Date.now());
   limparExemplo();
+  ouvirSessaoVencida(sessaoVencida);
+  vigiarVoltar();
+  vigiarOutrasAbas();
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();
@@ -777,7 +858,7 @@ export default async function iniciar() {
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {
-      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar('/feed');
+      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
       if (eu) aplicarEu(eu);
       return carregarDados(eu);
     });
@@ -788,9 +869,17 @@ export default async function iniciar() {
   servidor.foraDoAr = semResposta && !publica;
   // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
   const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
-  if (!eu && pedeConta && !semResposta) window.history.replaceState(null, '', '/entrar');
-  if (eu && ehLogin(caminho)) window.history.replaceState(null, '', '/feed');
-  if (eu) aplicarEu(eu);
+  if (!eu && pedeConta && !semResposta) {
+    // quem já esteve conectado neste navegador fica sabendo que a sessão terminou, e volta para a tela que abriu
+    const antes = !ehLogin(caminho) && contaConectada();
+    if (antes) guardarVolta(antes, caminho + window.location.search);
+    window.history.replaceState(null, '', antes ? '/entrar?sessao=vencida' : '/entrar');
+  }
+  if (eu && ehLogin(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
+  if (eu) {
+    aplicarEu(eu);
+    recuperarTextos(eu.id);
+  }
   const dados = carregarDados(eu);
   if (!ehLogin(window.location.pathname)) await dados;
 }

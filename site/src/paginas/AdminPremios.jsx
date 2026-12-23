@@ -7,6 +7,7 @@ import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import { acoesAdmin } from '../admin-acoes.js';
 import { comPts, formatar, plural } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
+import { useRascunho } from '../sessao.js';
 
 // As faixas do backend (validarPremio, em backend/src/premios.js).
 const NOME = [3, 80];
@@ -40,7 +41,7 @@ function FormPremio({ premio, onFechar, onSalvo }) {
   const envio = useEnvio();
   const idForm = useId();
   const [inicial] = useState(() => (premio ? paraRascunho(premio) : NOVO));
-  const [r, setR] = useState(inicial);
+  const [r, setR] = useRascunho(`admin:premio:${premio?.id ?? 'novo'}`, inicial);
   const [erros, setErros] = useState({});
   const mudar = (campo, valor) => {
     setR((x) => ({ ...x, [campo]: valor }));
@@ -129,7 +130,7 @@ const estoqueDe = (p) => (p.estoque === null ? 'sem limite de estoque' : p.estoq
 export default soAdmin(function AdminPremios() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.premios);
-  const [aberto, setAberto] = useState(null); // 'novo' ou o prêmio em edição
+  const [aberto, setAberto] = useRascunho('admin:premio-aberto', null); // 'novo' ou o prêmio em edição, como estava ao abrir
   const lista = fase === 'vazio' ? [] : dados || [];
   const noAr = lista.filter((p) => p.ativo).length;
   const [feitas, setFeitas] = useState(0);

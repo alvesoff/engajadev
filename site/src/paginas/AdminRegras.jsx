@@ -8,6 +8,7 @@ import { Botao, Campo, Modal, Alerta, Chips, Carregando, Erro } from '../compone
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
+import { useRascunho } from '../sessao.js';
 import { PaginaAdmin, soAdmin } from '../componentes/Admin.jsx';
 import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import Icone from '../componentes/Icone.jsx';
@@ -201,14 +202,19 @@ export default soAdmin(function AdminRegras() {
   );
 });
 
+const SEM_MUDANCA = {};
+
 function Formulario({ salvasIniciais, faixas }) {
   const { avisar } = useEstado();
   const envio = useEnvio();
   const [salvas, setSalvas] = useState(salvasIniciais);
-  const [rascunho, setRascunho] = useState(() => paraRascunho(salvasIniciais));
   const [confirmando, setConfirmando] = useState(false);
   const [aplicadas, setAplicadas] = useState(0);
   const base = paraRascunho(salvas);
+  // Só os campos mudados: se a sessão vence, eles voltam por cima das regras que valerem na hora.
+  const [mudados, setMudados] = useRascunho('admin:regras', SEM_MUDANCA);
+  const rascunho = { ...base, ...mudados };
+  const setRascunho = (r) => setMudados(Object.fromEntries(Object.entries(r).filter(([k, v]) => v !== base[k])));
   // A validação roda a cada tecla: valor inválido mostra o erro no campo, não entra no resumo e trava o Aplicar.
   const erros = validar(rascunho, faixas, base);
   const temErro = Object.keys(erros).length > 0;
@@ -239,7 +245,7 @@ function Formulario({ salvasIniciais, faixas }) {
           });
         }
         setSalvas(novas);
-        setRascunho(paraRascunho(novas));
+        setMudados(SEM_MUDANCA);
         setConfirmando(false);
         setAplicadas((n) => n + 1);
         avisar(`Regras aplicadas · ${plural(Object.keys(corpo).length, 'mudança', 'mudanças')}`);
@@ -247,7 +253,7 @@ function Formulario({ salvasIniciais, faixas }) {
       API ? servidor.salvarRegrasAdmin(corpo) : undefined,
     );
   };
-  const desfazer = () => setRascunho(base);
+  const desfazer = () => setMudados(SEM_MUDANCA);
   const nErros = Object.keys(erros).length;
   const estadoBarra = temErro
     ? `${umOuVarios(nErros, 'Um valor tem erro', `${nErros} valores têm erro`)}: corrija para aplicar`
