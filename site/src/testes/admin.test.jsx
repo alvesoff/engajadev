@@ -225,6 +225,39 @@ describe('Denúncias (modo api)', () => {
   });
 });
 
+describe('Denúncias de comentários (modo api)', () => {
+  const DE_COMENTARIO = { comentario: { id: 7, texto: 'Compre seguidores no meu perfil.', criadoEm: AGORA, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 3, motivos: { spam: 3 }, ultima: AGORA, denuncias: [1, 2, 3].map((id) => ({ id, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: `Pessoa ${id}`, usuario: `pessoa${id}` } })) };
+  beforeEach(() => {
+    rotas['GET /api/admin/denuncias'] = [200, { fila: FILA, comentarios: [DE_COMENTARIO], motivos: MOTIVOS }];
+  });
+
+  it('posts e comentários numa fila só; manter o comentário não tira o post de mesmo número', async () => {
+    rotas['POST /api/admin/denuncias/comentarios/7/manter'] = [200, { mantido: true }];
+    const { container } = await abrir('/admin/denuncias');
+    expect(await screen.findByText('“Compre seguidores no meu perfil.”', {}, ESPERA)).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('2itens para conferir');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Comentário de Bruno QA', POST_7.titulo]);
+    clicar('Manter comentário de Bruno QA');
+    clicar('Manter comentário', modal());
+    expect(await screen.findByText('Comentário mantido')).toBeTruthy();
+    expect(pedidos('POST')).toHaveLength(1);
+    expect(screen.queryByText('“Compre seguidores no meu perfil.”')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: POST_7.titulo })).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('1item para conferir');
+  });
+
+  it('remover diz quem perde e quem mantém os pontos, e apaga pelo DELETE do comentário', async () => {
+    rotas['DELETE /api/posts/8/comentarios/7'] = [200, { apagado: true, motivo: 'moderacao', post: POST_8 }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover comentário de Bruno QA' }, ESPERA));
+    expect(modal().getByText(/Bruno QA perde os pontos que ganhou com ele; quem postou mantém os seus/)).toBeTruthy();
+    clicar('Remover comentário', modal());
+    expect(await screen.findByText('Comentário removido')).toBeTruthy();
+    expect(pedidos('DELETE')).toHaveLength(1);
+    expect(screen.queryByText('“Compre seguidores no meu perfil.”')).toBeNull();
+  });
+});
+
 describe('Denunciar e remover no post (modo api)', () => {
   it('denunciar exige o motivo, e o detalhe em "outro"; depois o botão vira Denunciado', async () => {
     preparar({ ...EU_API, admin: false });

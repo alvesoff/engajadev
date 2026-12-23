@@ -26,6 +26,7 @@ const DOS_POSTS = 'post_id IN (SELECT id FROM posts WHERE usuario_id = ANY(@ids:
 const DA_PESSOA = 'usuario_id = ANY(@ids::int[])';
 const DEPENDENTES = [
   ['curtidas', `${DA_PESSOA} OR ${DOS_POSTS}`],
+  ['denuncias_comentarios', `${DA_PESSOA} OR comentario_id IN (SELECT id FROM comentarios WHERE ${DA_PESSOA} OR ${DOS_POSTS})`],
   ['comentarios', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['comentarios_apagados', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['denuncias', `${DA_PESSOA} OR ${DOS_POSTS}`],
@@ -101,6 +102,7 @@ const ROTULOS = {
   comentarios: 'comentários (feitos por elas ou nos posts delas)',
   comentarios_apagados: 'registros de comentários apagados (delas ou nos posts delas)',
   denuncias: 'denúncias (feitas por elas ou nos posts delas)',
+  denuncias_comentarios: 'denúncias de comentários (feitas por elas ou dos comentários que saem)',
   resgates: 'resgates de prêmios',
   lancamentos: 'lançamentos de pontos',
   tokens_conta: 'links de conta por e-mail',

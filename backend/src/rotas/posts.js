@@ -277,9 +277,11 @@ export function rotasPosts(ctx) {
   });
 
   /**
-   * Apagar o próprio comentário. O texto sai do banco; fica só o registro de que ele existiu (comentarios_apagados).
-   * Os pontos seguem a regra de quem apaga o próprio post: os de todos ficam (foram ganhos de verdade), e comentar de
-   * novo no mesmo post não pontua outra vez (pontuarComentario).
+   * Apagar um comentário. O texto sai do banco; fica só o registro de que ele existiu (comentarios_apagados).
+   * Os pontos seguem a regra de remover um post:
+   * - quem comentou apaga o próprio: os pontos de todos ficam (foram ganhos de verdade);
+   * - o admin remove: quem comentou perde os pontos que ganhou com ele, e quem postou mantém os que recebeu.
+   * Nos dois casos, comentar de novo no mesmo post não pontua outra vez (pontuarComentario).
    */
   r.delete('/:id/comentarios/:comentarioId', exigirLogin, async (req, res) => {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
@@ -287,9 +289,10 @@ export function rotasPosts(ctx) {
     const id = paraId(req.params.comentarioId);
     const c = await ctx.db.get('SELECT usuario_id FROM comentarios WHERE id = ? AND post_id = ?', [id, post.id]);
     if (!c) throw naoExiste();
-    if (c.usuario_id !== req.usuario.id) throw erro(403, 'Só quem comentou pode apagar este comentário.');
+    const autor = c.usuario_id === req.usuario.id;
+    if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem comentou ou quem administra pode apagar este comentário.');
     await emTransacao(async (t) => {
-      await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      await travarPessoas(t.db, req.usuario.id, post.usuario_id, c.usuario_id);
       await conferirNoAr(t, post.id);
       const { rows } = await t.db.run('DELETE FROM comentarios WHERE id = ? RETURNING *', [id]);
       // Outro pedido apagou antes (dois cliques, dois aparelhos).
@@ -300,8 +303,13 @@ export function rotasPosts(ctx) {
            CASE WHEN EXISTS (SELECT 1 FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = @id) THEN 1 ELSE 0 END)`,
         { id, post: post.id, quem: c.usuario_id, criado: rows[0].criado_em, agora: ctx.agora() },
       );
+      await resolverDenuncias(t, 'comentario', id, { por: req.usuario.id, resultado: 'removido' });
+      if (autor) return;
+      await t.db.run("DELETE FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = ? AND usuario_id = ?", [id, c.usuario_id]);
+      await auditar(t, req.usuario, 'comentario_removido', { alvoId: id });
     });
-    res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
+    if (!autor) ctx.registrarAcao(req, 'comentario_removido');
+    res.json({ motivo: autor ? 'autor' : 'moderacao', post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
   });
 
   /**
@@ -328,7 +336,7 @@ export function rotasPosts(ctx) {
       );
       // Outro pedido removeu antes (dois cliques): nada a fazer.
       if (!changes) return 0;
-      await resolverDenuncias(t, post.id, { por: req.usuario.id, resultado: 'removido' });
+      await resolverDenuncias(t, 'post', post.id, { por: req.usuario.id, resultado: 'removido' });
       if (motivo === 'autor') return 0;
       await auditar(t, req.usuario, 'post_removido', { alvoId: post.id });
       auditado = true;

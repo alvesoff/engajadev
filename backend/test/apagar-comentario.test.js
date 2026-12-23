@@ -44,7 +44,7 @@ describe('apagar o próprio comentário', () => {
     for (const quem of [m.bia, m.caio]) {
       const r = await quem.del(m.rota(m.primeiro));
       assert.equal(r.status, 403);
-      assert.equal(r.body.erro, 'Só quem comentou pode apagar este comentário.');
+      assert.equal(r.body.erro, 'Só quem comentou ou quem administra pode apagar este comentário.');
     }
     assert.equal((await m.amb.cliente().del(m.rota(m.primeiro))).status, 401);
     const outro = await m.amb.postar(m.bia);

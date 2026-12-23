@@ -3,7 +3,7 @@
 // Modo exemplo: as mesmas respostas, montadas com os dados de exemplo e guardadas só na memória da página.
 import { api } from './api.js';
 import { API } from './fonte.js';
-import { AGORA, EU, PESSOAS, POSTS, PREMIOS } from './dados.js';
+import { AGORA, COMENTARIOS, EU, PESSOAS, POSTS, PREMIOS } from './dados.js';
 import { esperaRede } from './estado.jsx';
 import { MOTIVOS_DENUNCIA } from './post-acoes.js';
 
@@ -17,6 +17,7 @@ const doServidor = {
   editarPremio: (id, corpo) => api(`/admin/premios/${id}`, { metodo: 'PUT', corpo }),
   denuncias: () => api('/admin/denuncias'),
   manter: (postId) => api(`/admin/denuncias/${postId}/manter`, { metodo: 'POST' }),
+  manterComentario: (id) => api(`/admin/denuncias/comentarios/${id}/manter`, { metodo: 'POST' }),
 };
 
 const TIPOS = { destaque: 'Destaques', brinde: 'Brindes' };
@@ -59,6 +60,17 @@ function deExemplo() {
     for (const d of denuncias) motivos[d.motivo] = (motivos[d.motivo] || 0) + 1;
     return { post: { id, titulo: p.titulo, url: `https://${p.url}`, autor: PESSOAS[p.autor] }, total: denuncias.length, motivos, denuncias };
   });
+  const doPost = 'atalhos-vscode';
+  const comentario = COMENTARIOS[doPost][1];
+  let comentarios = [
+    {
+      comentario: { id: comentario.id, texto: comentario.texto, autor: PESSOAS[comentario.autor] },
+      post: { id: doPost, titulo: POSTS.find((p) => p.id === doPost).titulo },
+      total: 1,
+      motivos: { spam: 1 },
+      denuncias: [denuncia(5, 'spam', 'Escreve a mesma frase em vários posts.')],
+    },
+  ];
   // aplica na hora ou depois da rede simulada (?rede=lenta, ?rede=falha)
   const responder = (chave, aplicar) => (esperaRede(chave) || Promise.resolve()).then(aplicar);
   const noCatalogo = (p) => {
@@ -93,11 +105,16 @@ function deExemplo() {
       }),
     async denuncias() {
       fila = fila.filter((d) => POSTS.some((p) => p.id === d.post.id));
-      return { fila, motivos: MOTIVOS_DENUNCIA };
+      comentarios = comentarios.filter((d) => COMENTARIOS[d.post.id]?.some((c) => c.id === d.comentario.id));
+      return { fila, comentarios, motivos: MOTIVOS_DENUNCIA };
     },
     manter: (postId) =>
       responder(`manter:${postId}`, () => {
         fila = fila.filter((d) => d.post.id !== postId);
+      }),
+    manterComentario: (id) =>
+      responder(`manter:${id}`, () => {
+        comentarios = comentarios.filter((d) => d.comentario.id !== id);
       }),
   };
 }

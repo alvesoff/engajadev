@@ -11,7 +11,9 @@ import { denunciados, denunciar, motivosDenuncia, podeRemover, removerPost } fro
 const DETALHE_MAX = 300;
 const DETALHE_MIN = 5; // só no motivo "outro"
 
-function Denunciar({ post, onFechar, onFeito }) {
+// De um post ou, com deComentario, de um comentário. acao(corpo) envia; onJaDenunciou roda quando o servidor diz que a pessoa
+// já tinha denunciado.
+export function Denunciar({ deComentario = false, chave, acao, onJaDenunciou, onFechar, onFeito }) {
   const envio = useEnvio();
   const [motivos, setMotivos] = useState(null);
   const [falhou, setFalhou] = useState(false);
@@ -20,9 +22,9 @@ function Denunciar({ post, onFechar, onFeito }) {
   const [erros, setErros] = useState({});
   const buscar = () => {
     setFalhou(false);
-    motivosDenuncia().then(setMotivos, () => setFalhou(true));
+    motivosDenuncia(deComentario).then(setMotivos, () => setFalhou(true));
   };
-  useEffect(buscar, []);
+  useEffect(buscar, [deComentario]);
   const outro = motivo === 'outro';
   const enviar = (e) => {
     e.preventDefault();
@@ -34,23 +36,23 @@ function Denunciar({ post, onFechar, onFeito }) {
     };
     setErros(novos);
     if (Object.keys(novos).length) return;
-    envio.enviar(`denunciar:${post.id}`, onFeito, denunciar(post.id, { motivo, detalhe: texto }));
+    envio.enviar(`denunciar:${chave}`, onFeito, acao({ motivo, detalhe: texto }));
   };
   const jaDenunciou = envio.recusado?.status === 409;
   const fechar = () => {
     if (envio.enviando) return;
-    if (jaDenunciou) denunciados.add(post.id);
+    if (jaDenunciou) onJaDenunciou();
     onFechar();
   };
   return (
-    <Modal titulo="Denunciar este post" onFechar={fechar}>
+    <Modal titulo={deComentario ? 'Denunciar este comentário' : 'Denunciar este post'} onFechar={fechar}>
       {falhou ? (
         <Erro titulo="Não deu para carregar os motivos" onTentar={buscar} />
       ) : !motivos ? (
         <Carregando texto="Carregando os motivos" blocos={1} solto />
       ) : (
         <form className="pilha" onSubmit={enviar} noValidate>
-          <p className="legenda">Quem administra confere e decide. Quem postou não fica sabendo que foi você.</p>
+          <p className="legenda">Quem administra confere e decide. Quem {deComentario ? 'comentou' : 'postou'} não fica sabendo que foi você.</p>
           <fieldset className="grupo" aria-describedby={erros.motivo ? 'denuncia-erro' : undefined}>
             <legend className="pessoa__nome">Qual é o problema?</legend>
             {Object.entries(motivos).map(([chave, nome]) => (
@@ -159,7 +161,9 @@ export function AcoesPost({ post }) {
           <div className="sobre-tudo">
             {aberto === 'denunciar' ? (
               <Denunciar
-                post={post}
+                chave={post.id}
+                acao={(corpo) => denunciar(post.id, corpo)}
+                onJaDenunciou={() => denunciados.add(post.id)}
                 onFechar={fechar}
                 onFeito={() => {
                   fechar();

@@ -1,4 +1,4 @@
-// Denunciar e remover um post, apagar um comentário. Modo api: vão ao backend (servidor, de fonte-api.js). Modo exemplo: só na memória da página.
+// Denunciar e remover um post ou um comentário. Modo api: vão ao backend (servidor, de fonte-api.js). Modo exemplo: só na memória da página.
 import { API, servidor } from './fonte.js';
 import { COMENTARIOS, EU, POSTS } from './dados.js';
 import { esperaRede } from './estado.jsx';
@@ -11,19 +11,25 @@ const tirarDoExemplo = (postId, id) => {
   if (COMENTARIOS[postId]) COMENTARIOS[postId] = COMENTARIOS[postId].filter((c) => c.id !== id);
 };
 const simulado = {
-  motivosDenuncia: async () => MOTIVOS_DENUNCIA,
-  denunciar: (id) => simular(`denunciar:${id}`),
+  // o comentário não tem link para conferir
+  motivosDenuncia: async (deComentario) => {
+    const { link_quebrado: _soDePost, ...outros } = MOTIVOS_DENUNCIA;
+    return deComentario ? outros : MOTIVOS_DENUNCIA;
+  },
+  denunciar: (id, corpo, comentarioId) => simular(`denunciar:${comentarioId || id}`),
   removerPost: (id) => simular(`remover:${id}`),
   apagarComentario: (postId, id) => simular(`apagar-comentario:${id}`).then(() => tirarDoExemplo(postId, id)),
 };
 const acoes = () => (API ? servidor : simulado);
 
-export const motivosDenuncia = () => acoes().motivosDenuncia();
-// Posts que a pessoa denunciou nesta visita: o botão vira "Denunciado" em todas as telas do post.
+export const motivosDenuncia = (deComentario) => acoes().motivosDenuncia(deComentario);
+// O que a pessoa denunciou nesta visita: o botão vira "Denunciado" em todas as telas do post. Um comentário entra com a
+// chave de chaveComentario, para não se confundir com o post de mesmo número.
 export const denunciados = new Set();
-export async function denunciar(id, corpo) {
-  await acoes().denunciar(id, corpo);
-  denunciados.add(id);
+export const chaveComentario = (id) => `comentario:${id}`;
+export async function denunciar(id, corpo, comentarioId) {
+  await acoes().denunciar(id, corpo, comentarioId);
+  denunciados.add(comentarioId ? chaveComentario(comentarioId) : id);
 }
 export async function removerPost(id) {
   await acoes().removerPost(id);

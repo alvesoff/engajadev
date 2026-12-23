@@ -3,7 +3,7 @@ import { erro, paraId } from '../erros.js';
 import { transacao } from '../db.js';
 import { auditar } from '../auditoria.js';
 import { exigirLogin, exigirAdmin } from './auth.js';
-import { denunciar, filaDeDenuncias, resolverDenuncias, MOTIVOS } from '../denuncias.js';
+import { denunciar, filaDeComentarios, filaDeDenuncias, motivosDe, resolverDenuncias, MOTIVOS } from '../denuncias.js';
 
 export function rotasDenuncias(ctx) {
   const r = Router();
@@ -14,32 +14,51 @@ export function rotasDenuncias(ctx) {
     if (post.removido_em) throw erro(404, 'Este post foi removido.');
     return post;
   };
+  /** O comentário, se ele e o post estão no ar. `postId` (do endereço) confere que ele é daquele post. */
+  const comentarioNoAr = async (id, postId) => {
+    const c = await ctx.db.get('SELECT * FROM comentarios WHERE id = ?', [paraId(id)]);
+    if (!c || (postId !== undefined && c.post_id !== paraId(postId))) throw erro(404, 'Este comentário não existe mais.');
+    await postNoAr(c.post_id);
+    return c;
+  };
 
-  r.get('/denuncias/motivos', (_req, res) => res.json({ motivos: MOTIVOS }));
+  // ?de=comentario: os motivos que valem para um comentário.
+  r.get('/denuncias/motivos', (req, res) => res.json({ motivos: motivosDe(req.query.de === 'comentario' ? 'comentario' : 'post') }));
 
   r.post('/posts/:id/denuncias', exigirLogin, async (req, res) => {
-    await denunciar(ctx, req.usuario, await postNoAr(req.params.id), req.body);
+    await denunciar(ctx, req.usuario, 'post', await postNoAr(req.params.id), req.body);
+    res.status(201).json({ ok: true });
+  });
+
+  r.post('/posts/:id/comentarios/:comentarioId/denuncias', exigirLogin, async (req, res) => {
+    await denunciar(ctx, req.usuario, 'comentario', await comentarioNoAr(req.params.comentarioId, req.params.id), req.body);
     res.status(201).json({ ok: true });
   });
 
   r.get('/admin/denuncias', admin, async (_req, res) => {
-    res.json({ fila: await filaDeDenuncias(ctx), motivos: MOTIVOS });
+    res.json({ fila: await filaDeDenuncias(ctx), comentarios: await filaDeComentarios(ctx), motivos: MOTIVOS });
   });
 
-  // "Manter": a moderação olhou e o post fica. Para remover, use DELETE /api/posts/:id
-  // (as denúncias abertas do post são fechadas como "removido").
-  r.post('/admin/denuncias/:postId/manter', admin, async (req, res) => {
-    const post = await postNoAr(req.params.postId);
+  // "Manter": a moderação olhou e o post ou comentário fica. Para remover, use o DELETE dele, em /api/posts
+  // (as denúncias abertas são fechadas como "removido").
+  const manter = (tipo, nome, acao, buscar) => async (req, res) => {
+    const alvo = await buscar(req);
     const fechadas = await transacao(ctx.db, async (db) => {
       const t = { ...ctx, db };
-      const n = await resolverDenuncias(t, post.id, { por: req.usuario.id, resultado: 'mantido' });
-      if (!n) throw erro(404, 'Este post não tem denúncias abertas.');
-      await auditar(t, req.usuario, 'denuncias_mantidas', { alvoId: post.id });
+      const n = await resolverDenuncias(t, tipo, alvo.id, { por: req.usuario.id, resultado: 'mantido' });
+      if (!n) throw erro(404, `Este ${nome} não tem denúncias abertas.`);
+      await auditar(t, req.usuario, acao, { alvoId: alvo.id });
       return n;
     });
-    ctx.registrarAcao(req, 'denuncias_mantidas');
+    ctx.registrarAcao(req, acao);
     res.json({ fechadas });
-  });
+  };
+  r.post('/admin/denuncias/:postId/manter', admin, manter('post', 'post', 'denuncias_mantidas', (req) => postNoAr(req.params.postId)));
+  r.post(
+    '/admin/denuncias/comentarios/:comentarioId/manter',
+    admin,
+    manter('comentario', 'comentário', 'denuncias_de_comentario_mantidas', (req) => comentarioNoAr(req.params.comentarioId)),
+  );
 
   return r;
 }

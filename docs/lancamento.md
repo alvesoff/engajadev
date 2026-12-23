@@ -131,7 +131,7 @@ Os pontos em aberto e a data ficam num arquivo só, [`site/src/textos-legais.js`
 - [ ] Na Render, preencha `ADMIN_EMAILS` com esses e-mails, separados por vírgula. O ideal são **pelo menos duas pessoas**.
 - [ ] Salve e faça o deploy da API: a lista só é lida quando ela sobe.
 - [ ] Entre com a conta de admin, abra **Admin** > **Regras** e revise as regras de pontos.
-- [ ] Combine quem cuida de **prêmios e moderação**. Pelo botão **Admin** do topo: `/admin/premios` (criar e editar prêmio), `/admin/resgates` (marcar entregue ou cancelar) e `/admin/denuncias` (manter ou remover o post). Qualquer pessoa conectada denuncia pelo próprio post.
+- [ ] Combine quem cuida de **prêmios e moderação**. Pelo botão **Admin** do topo: `/admin/premios` (criar e editar prêmio), `/admin/resgates` (marcar entregue ou cancelar) e `/admin/denuncias` (manter ou remover o post ou comentário). Qualquer pessoa conectada denuncia pelo próprio post ou comentário.
 - [ ] Não rode `npm run semear` em produção: ele cria contas de exemplo com senha pública.
 
 **Confira:** `/admin/regras` abre e salva para essas contas, e o log **não** tem `ADMIN_EMAILS tem e-mail sem conta`. Se tiver, tire o e-mail da lista, faça o deploy, confira a conta, ponha o e-mail de volta e faça outro deploy ([Quem administra](deploy.md#quem-administra-admin_emails)).

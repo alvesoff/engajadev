@@ -451,11 +451,11 @@ Object.assign(servidor, {
     avisarPosts([guardarPost(r.post)]);
   },
   // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
-  async motivosDenuncia() {
-    return (await api('/denuncias/motivos')).motivos;
+  async motivosDenuncia(deComentario) {
+    return (await api(`/denuncias/motivos${deComentario ? '?de=comentario' : ''}`)).motivos;
   },
-  async denunciar(id, corpo) {
-    await api(`/posts/${encodeURIComponent(id)}/denuncias`, { metodo: 'POST', corpo });
+  async denunciar(id, corpo, comentarioId) {
+    await api(`/posts/${encodeURIComponent(id)}${comentarioId ? `/comentarios/${encodeURIComponent(comentarioId)}` : ''}/denuncias`, { metodo: 'POST', corpo });
   },
   async removerPost(id) {
     await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });

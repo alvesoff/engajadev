@@ -53,6 +53,8 @@ beforeEach(() => {
       banco = banco.filter((c) => c.id !== Number(apagar[1]));
       return [200, { post: post() }];
     }
+    if (chave === 'GET /api/denuncias/motivos?de=comentario') return [200, { motivos: { spam: 'Spam ou propaganda', outro: 'Outro motivo' } }];
+    if (/^POST \/api\/posts\/7\/comentarios\/\d+\/denuncias$/.test(chave)) return [201, { ok: true }];
     return [404, { erro: `sem rota simulada: ${chave}` }];
   };
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
@@ -114,6 +116,38 @@ describe('Apagar o próprio comentário (modo api)', () => {
     vi.stubGlobal('fetch', real);
     fireEvent.click(modal().getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(baloes()).toHaveLength(3), ESPERA);
+  });
+});
+
+describe('Denunciar o comentário de outra pessoa (modo api)', () => {
+  const DENUNCIAR = { name: 'Denunciar o comentário de Bruno QA' };
+
+  it('só os dos outros têm Denunciar; envia o motivo e só aquele balão vira Denunciado', async () => {
+    await abrir();
+    expect(screen.getAllByRole('button', DENUNCIAR)).toHaveLength(2);
+    expect(balao(104).queryByRole('button', { name: /^Denunci/ })).toBeNull();
+    fireEvent.click(balao(103).getByRole('button', DENUNCIAR));
+    fireEvent.click(await modal().findByRole('button', { name: 'Enviar denúncia' }));
+    expect(modal().getByText('Escolha o motivo da denúncia.')).toBeTruthy();
+    expect(enviados('POST')).toEqual([]);
+    fireEvent.click(modal().getByLabelText('Spam ou propaganda'));
+    fireEvent.click(modal().getByRole('button', { name: 'Enviar denúncia' }));
+    const feito = await balao(103).findByRole('button', { name: 'Denunciado: o comentário de Bruno QA' }, ESPERA);
+    expect(feito.getAttribute('aria-disabled')).toBe('true');
+    expect(pedidos.filter((p) => p.chave.startsWith('POST'))).toEqual([{ chave: 'POST /api/posts/7/comentarios/103/denuncias', corpo: { motivo: 'spam', detalhe: '' } }]);
+    expect(balao(101).getByRole('button', DENUNCIAR)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Denunciar' })).toBeTruthy(); // o do post continua
+  });
+
+  it('quem já denunciou (409) lê o aviso e, ao fechar, o balão vira Denunciado', async () => {
+    await abrir();
+    responder = (chave) => (chave.startsWith('POST') ? [409, { erro: 'Você já denunciou este comentário. A moderação vai analisar.' }] : null);
+    fireEvent.click(balao(101).getByRole('button', DENUNCIAR));
+    fireEvent.click(await modal().findByLabelText('Spam ou propaganda'));
+    fireEvent.click(modal().getByRole('button', { name: 'Enviar denúncia' }));
+    expect(await modal().findByText(/Você já denunciou este comentário/, {}, ESPERA)).toBeTruthy();
+    fireEvent.click(modal().getByText('Fechar'));
+    expect(balao(101).getByRole('button', { name: /^Denunciado/ })).toBeTruthy();
   });
 });
 

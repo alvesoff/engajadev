@@ -19,7 +19,7 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 | Sessões (todos os aparelhos), links de e-mail pendentes, concessão de admin | Apagados. O cookie é limpo na resposta |
 | Posts | Saem do ar como quando a pessoa remove um post (`removido_motivo = 'autor'`), sem título nem descrição. **O link continua bloqueado**: repostar o mesmo link faria todo mundo pontuar de novo pelo mesmo post. As denúncias abertas desses posts são fechadas |
 | Comentários e curtidas feitos por ela | Apagados, junto com o registro dos comentários que ela já tinha apagado (só ids e horas) |
-| Denúncias que ela fez | Apagadas |
+| Denúncias que ela fez | Apagadas, de posts e de comentários. As abertas contra os comentários dela são fechadas |
 | Pontos dela (livro-razão e Top Geral) | Apagados. Ela sai de todos os placares |
 | Carteira e resgates | Resgates pendentes são cancelados e **o estoque do prêmio volta**; todos os resgates dela são apagados junto com a carteira. Prêmio já entregue não tem como ser devolvido |
 | Pontos que **outras pessoas** ganharam com ela (curtida ou comentário dela em post alheio, curtida ou comentário em post dela) | **Ficam.** Foram ganhos de verdade e o saldo de ninguém muda por causa da saída de outra pessoa |

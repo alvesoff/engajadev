@@ -139,13 +139,13 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 
 ### Denúncias
 
-- Quem está conectado usa "Denunciar post" na página do post e escolhe o motivo: spam, não é sobre tecnologia, link quebrado, conteúdo ofensivo ou outro (este pede um detalhe).
-- Cada pessoa denuncia um post uma vez só e não pode denunciar o próprio post. Para ninguém encher a fila, há um limite de **10 denúncias por pessoa por dia**, que também é uma regra configurável.
-- Quem administra vê a fila em `/admin/denuncias`, com o post mais denunciado primeiro, os motivos e quem denunciou. Só a moderação vê quem denunciou.
+- Quem está conectado usa "Denunciar" no post ou no comentário de outra pessoa e escolhe o motivo: spam, não é sobre tecnologia, link quebrado, conteúdo ofensivo ou outro (este pede um detalhe).
+- Cada pessoa denuncia o mesmo post ou comentário uma vez só e não pode denunciar o que é seu. Para ninguém encher a fila, há um limite de **10 denúncias por pessoa por dia**, somando posts e comentários, que também é uma regra configurável.
+- Quem administra vê a fila em `/admin/denuncias`, com o mais denunciado primeiro, post ou comentário, os motivos e quem denunciou. Só a moderação vê quem denunciou.
 - A moderação decide:
-  - **Manter:** a denúncia não procede e o post fica.
-  - **Remover:** usa a mesma remoção da moderação, e o autor perde os pontos ganhos com o post.
-- **O post não some sozinho** depois de várias denúncias. Um grupo combinado poderia usar isso para derrubar o post de alguém, então quem decide é sempre uma pessoa.
+  - **Manter:** a denúncia não procede e o post ou comentário fica.
+  - **Remover:** usa a mesma remoção da moderação, e o autor perde os pontos ganhos com o post. No comentário, quem comentou perde os pontos que ganhou com ele e quem postou mantém os seus.
+- **Nada some sozinho** depois de várias denúncias. Um grupo combinado poderia usar isso para derrubar o post ou o comentário de alguém, então quem decide é sempre uma pessoa.
 
 ### Telas (celular e computador)
 
