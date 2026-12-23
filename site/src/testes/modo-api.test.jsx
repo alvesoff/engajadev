@@ -182,6 +182,31 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(linha.textContent).toMatch(/Curtiu e comentou/);
   });
 
+  it('comentário com a resposta perdida: tentar de novo avisa o servidor, e na tela fica um só', async () => {
+    const TEXTO = 'Explicação direta, usei hoje no trabalho.';
+    rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
+    rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
+    let gravado = null;
+    rotas['POST /api/posts/7/comentarios'] = (init) => {
+      const { texto, repetindoHa } = JSON.parse(init.body);
+      if (!gravado) {
+        gravado = { id: 90, texto, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };
+        throw new TypeError('Failed to fetch');
+      }
+      return repetindoHa >= 0 ? [200, { comentario: gravado, pontos: { engajador: 5, criador: 2 }, repetido: true }] : [201, { comentario: { ...gravado, id: 91 }, pontos: { engajador: 0, criador: 0 } }];
+    };
+    await abrirTela('/p/7');
+    fireEvent.change(await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA), { target: { value: TEXTO } });
+    fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
+    expect(await screen.findByText(/A conexão falhou antes da resposta\. Seu comentário continua aqui/, {}, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    expect(await screen.findByText('Comentário publicado', {}, ESPERA)).toBeTruthy();
+    expect(screen.getAllByText(TEXTO, { selector: '.comentario p' })).toHaveLength(1);
+    const [primeiro, segundo] = chamadas.filter((c) => c.chave === 'POST /api/posts/7/comentarios').map((c) => c.corpo);
+    expect(primeiro).toEqual({ texto: TEXTO });
+    expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
+  });
+
   it('Post Destaque: vem de GET /api/posts/destaque, não se repete na lista e a contagem acompanha a curtida', async () => {
     rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];

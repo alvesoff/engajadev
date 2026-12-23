@@ -299,6 +299,7 @@ async function carregarFeed() {
   avisarPosts(lista);
 }
 
+const semResposta = new Map(); // comentários enviados sem resposta: post e texto → quando foi a primeira tentativa
 const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
@@ -476,9 +477,22 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     return { curtidas: post.curtidas, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
   },
+  // Se a resposta se perdeu, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando (repetindoHa): se
+  // já foi gravado, volta o que está lá, e não outro igual.
   async comentar(id, texto) {
-    const r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto } });
-    (COMENTARIOS[id] ||= []).unshift(comentarioDe(r.comentario));
+    const envio = `${id} ${texto}`;
+    const desde = semResposta.get(envio);
+    const inicio = desde ?? Date.now();
+    let r;
+    try {
+      r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto, repetindoHa: desde && Date.now() - desde } });
+    } catch (e) {
+      if (!e.status || e.status >= 500) semResposta.set(envio, inicio);
+      throw e;
+    }
+    semResposta.delete(envio);
+    const novo = comentarioDe(r.comentario);
+    COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
     return r;
   },
   async postar({ url, titulo, descricao }) {

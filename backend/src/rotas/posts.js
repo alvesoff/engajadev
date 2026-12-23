@@ -3,7 +3,7 @@ import { erro, paraId } from '../erros.js';
 import { transacao, travarPessoas } from '../db.js';
 import { analisarLink, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
-import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
+import { pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
@@ -77,6 +77,24 @@ const comentarioPublico = (c) => ({
   criadoEm: c.criado_em,
   autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario },
 });
+
+// Folga para o caminho do pedido repetido: a API que estava dormindo pode levar quase um minuto para responder.
+const FOLGA_REPETIDO = 2 * 60_000;
+/**
+ * O comentário que o site está repetindo, se ele já foi gravado. repetindoHa = há quantos ms o site mandou este mesmo
+ * texto e ficou sem resposta: só o que foi gravado de lá para cá é repetição. Sem ele, comentar duas vezes o mesmo texto
+ * continua valendo. Quem chama já travou a pessoa: se o primeiro pedido ainda está gravando, este esperou por ele.
+ */
+async function comentarioRepetido(ctx, { post, usuarioId, conteudo, repetindoHa }) {
+  if (typeof repetindoHa !== 'number' || !(repetindoHa >= 0)) return null;
+  const desde = Math.floor(ctx.agora() - Math.min(repetindoHa, 86_400_000) - FOLGA_REPETIDO);
+  return ctx.db.get('SELECT * FROM comentarios WHERE post_id = ? AND usuario_id = ? AND texto = ? AND criado_em >= ? ORDER BY id DESC LIMIT 1', [
+    post.id,
+    usuarioId,
+    conteudo,
+    desde,
+  ]);
+}
 
 /**
  * Uma página dos comentários de um post, do mais novo para o mais antigo.
@@ -241,6 +259,8 @@ export function rotasPosts(ctx) {
     const resultado = await emTransacao(async (t) => {
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
       await conferirNoAr(t, post.id);
+      const repetido = await comentarioRepetido(t, { post, usuarioId: req.usuario.id, conteudo, repetindoHa: req.body?.repetindoHa });
+      if (repetido) return { comentario: repetido, pontos: await pontosDoComentario(t, repetido.id), repetido: true };
       await conferirCooldown(t, req.usuario.id);
       const { rows } = await t.db.run('INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?) RETURNING *', [
         post.id,
@@ -252,9 +272,10 @@ export function rotasPosts(ctx) {
       return { comentario, pontos: await pontuarComentario(t, { comentario, post }) };
     });
     const c = resultado.comentario;
-    res.status(201).json({
+    res.status(resultado.repetido ? 200 : 201).json({
       comentario: comentarioPublico({ ...c, nome: req.usuario.nome, usuario: req.usuario.usuario }),
       pontos: resultado.pontos,
+      ...(resultado.repetido && { repetido: true }),
     });
   });
 

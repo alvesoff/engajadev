@@ -105,7 +105,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/posts/:id/comentarios` | Comentários do post em páginas, do mais novo para o mais antigo. Filtros: `antes` (cursor), `limite`. Detalhes [abaixo](#comentários-em-páginas) |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
-| `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos |
+| `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos. `repetindoHa` (opcional): há quantos ms o site mandou este mesmo comentário e ficou sem resposta. Se ele já foi gravado desde então, devolve `200` com ele, os pontos que rendeu e `"repetido": true`, sem gravar outro |
 | `PUT` | `/api/posts/:id` | O autor edita `titulo` e `descricao`. O link não muda, e editar não mexe em pontos |
 | `POST` | `/api/posts/:id/denuncias` | Denuncia o post (`motivo`, `detalhe`). Uma vez por pessoa, nunca o próprio post |
 | `GET` | `/api/denuncias/motivos` | Os motivos de denúncia, com o texto de cada um |
