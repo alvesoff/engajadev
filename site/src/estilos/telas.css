@@ -346,10 +346,8 @@
 .podio__lugar--1 .podio__degrau { background: var(--ciano-300); color: var(--azul-950); } /* o 1º é o destaque da tela: degrau ciano, avatar e pontos maiores */
 .podio__lugar--1 .numero { color: var(--ciano-400); }
 /* lugar sem ninguém: só o contorno, esperando quem chegar */
-.podio__lugar--livre :is(.avatar, .podio__degrau) { background: none; border: var(--linha-forte) dashed var(--borda-campo); color: var(--azul-300); }
-.podio__lugar--livre .podio__degrau { border-bottom: 0; }
 .podio__lugar--livre .subtitulo { color: var(--azul-300); }
-.podio__lugar--1.podio__lugar--livre :is(.avatar, .podio__degrau) { background: var(--vidro); border-color: var(--ciano-300); color: var(--ciano-400); }
+.podio__lugar--livre:not(.podio__lugar--1) .podio__degrau { background: var(--vidro); color: var(--azul-300); } /* sem ninguém ainda: degrau cheio em tom suave; o do 1º continua ciano */
 .podio__lugar--1.podio__lugar--livre .subtitulo { color: var(--branco); }
 .podio-card__texto { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--e-4); }
 .podio-card .apoio { text-wrap: balance; }
@@ -360,6 +358,7 @@
   .podio__lugar--1 .numero:not(.podio__pts--longo) { font-size: var(--t-numero-g); }
   .podio-card--livre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .podio-card--livre > .podio-card__topo { grid-column: 1 / -1; }
+  .podio-card--livre > .podio-card__texto { padding-bottom: var(--e-8); }
 }
 .lista-ranking { display: flex; flex-direction: column; gap: var(--e-1); }
 .linha-ranking__miolo { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
@@ -554,7 +553,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   :is(.cabecalho-pagina, .podio-card) .segmentado { display: flex; width: 100%; }
 }
 @media (--bp-celular) {
-  .podio-card--livre .podio__avatar { display: none; } /* sem ninguém no placar, os degraus aparecem na primeira tela */
   .placar-lista.card { padding: 0; border: 0; background: transparent; box-shadow: none; }
 }
 .podio-card { padding-bottom: 0; } /* os degraus encostam no pé do card, como no Penpot */

@@ -200,7 +200,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
   );
 }
 
-// Pódio: 2º, 1º e 3º, nessa ordem. Lugar sem ninguém fica marcado como livre, com 0, 1 ou 2 pessoas no placar.
+// Pódio: 2º, 1º e 3º, nessa ordem. Lugar sem ninguém (0, 1 ou 2 pessoas no placar) mostra só o degrau, com o nome do lugar.
 function Podio({ podio, tipo, visto }) {
   return (
     <ol className="podio">
@@ -210,10 +210,11 @@ function Podio({ podio, tipo, visto }) {
           <li key={podio[i] || i} className={`podio__lugar podio__lugar--${i + 1} ${p ? '' : 'podio__lugar--livre'}`.trim()}>
             {i === 0 && <Icone nome="coroa" classe="podio__coroa" />}
             {/* a posição fica só no degrau (e na coroa do 1º): sem selo numerado no avatar */}
-            <span className="podio__avatar">{p ? <Avatar pessoa={p} tamanho="g" /> : <span className="avatar avatar--g" aria-hidden="true" />}</span>
+            {p && <span className="podio__avatar"><Avatar pessoa={p} tamanho="g" /></span>}
             <span className="subtitulo nome-pessoa" title={p?.nome}>
-              <span className="sr-only">{i + 1}º lugar: </span>
-              {p ? p.nome : i === 0 ? 'Pode ser você' : 'Livre'}
+              {(p || i === 0) && <span className="sr-only">{i + 1}º lugar: </span>}
+              {p ? p.nome : i === 0 ? 'Pode ser você' : `${i + 1}º lugar`}
+              {!p && i > 0 && <span className="sr-only">: ninguém ainda</span>}
             </span>
             {p && (
               <span className={`numero ${formatar(pontosDe(tipo, podio[i])).length > 6 ? 'podio__pts--longo' : ''}`.trim()}>
@@ -302,7 +303,7 @@ export default function Rankings() {
                 </div>
                 {fase === 'vazio' && (
                   <div className="podio-card__texto">
-                    <h2 className="titulo">O 1º lugar está livre</h2>
+                    <h2 className="titulo">O 1º lugar pode ser seu</h2>
                     <p className="apoio">{textoLivre(tipo)}</p>
                     <Botao tipo="primario" para={tipo === 'criador' ? '/postar' : '/feed'}>
                       {tipo === 'criador' ? 'Postar link' : 'Ir para o feed'}
