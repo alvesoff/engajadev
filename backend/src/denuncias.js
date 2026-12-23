@@ -111,6 +111,20 @@ export function avisarDecisao(ctx, denunciaram, { por, resultado }) {
   for (const para of denunciaram) notificar(ctx, { para, por, tipo: resultado === 'removido' ? 'denuncia_com_remocao' : 'denuncia_sem_remocao' });
 }
 
+/**
+ * Ao subir: acerta as denúncias de perfil de contas excluídas por uma versão da API sem esta parte (depois de um Rollback, por
+ * exemplo), como a exclusão faz: saem as que a conta fez e fecham as abertas contra ela. No dia a dia não acha nada.
+ */
+export async function varrerDenunciasDePerfil(db) {
+  await db.run('DELETE FROM denuncias_perfis d WHERE NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = d.usuario_id AND u.excluido_em IS NULL)');
+  // A conta nem está mais no banco (limpeza das contas de teste): não há o que guardar.
+  await db.run('DELETE FROM denuncias_perfis d WHERE NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = d.perfil_id)');
+  await db.run(
+    `UPDATE denuncias_perfis d SET resolvida_em = u.excluido_em, resolvida_por = NULL, resultado = 'removido'
+       FROM usuarios u WHERE u.id = d.perfil_id AND u.excluido_em IS NOT NULL AND d.resolvida_em IS NULL`,
+  );
+}
+
 /** Fila da moderação: posts no ar com denúncias abertas, os mais denunciados primeiro. `eu` = quem está vendo. */
 export async function filaDeDenuncias(ctx, eu) {
   const linhas = await ctx.db.all(

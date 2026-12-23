@@ -69,7 +69,7 @@ As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas n
 
 ### Voltar as migrations 17 e 18 (denunciar perfil e avisar quem denunciou)
 
-- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com a tabela `denuncias_perfis` e os avisos novos no banco: não lê nem mostra nada deles.
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com a tabela `denuncias_perfis` e os avisos novos no banco: não lê nem mostra nada deles. Se alguém excluir a conta nesse meio-tempo, as denúncias de perfil dela são acertadas quando a versão nova subir de novo.
 - **Tirar do banco** só depois de voltar o código, porque a versão nova não funciona sem a tabela. [Faça um backup](#fazer-um-backup) antes: as denúncias de perfil e os avisos de denúncia analisada são apagados de vez. Rode, numa transação, o SQL de `volta` da migration 18 e depois o da 17, em `backend/src/migracoes.js`. Vale com ou sem a migration 22 (seguir pessoas) no banco. Na próxima subida, a versão nova cria tudo de novo, vazio.
 
 ## Se o Postgres grátis expirar
