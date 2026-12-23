@@ -11,7 +11,8 @@ import { idsEmDestaque } from './premios.js';
  *    Curtida e comentário do próprio autor não contam, como nos pontos (src/pontos.js). A contagem mostrada no post
  *    continua a real, com eles.
  * Só entra post no ar (não removido) de conta ativa (não excluída). Sem destaque comprado e sem post da semana com
- * pelo menos uma curtida ou um comentário de outra pessoa, não há destaque (null): a tela esconde o bloco.
+ * pelo menos uma curtida ou um comentário de outra pessoa, não há destaque (lista vazia): a tela esconde o bloco.
+ * Um destaque comprado não tira o da semana: os dois vêm na lista. Se são o mesmo post, ele vem uma vez, como prêmio.
  */
 const DA_SEMANA = `
   SELECT p.id FROM posts p JOIN usuarios u ON u.id = p.usuario_id
@@ -25,21 +26,21 @@ const DA_SEMANA = `
   ORDER BY outros.curtidas + outros.comentarios DESC, outros.comentarios DESC, p.criado_em ASC, p.id ASC
   LIMIT 1`;
 
-/** Qual post é o destaque agora: { id, motivo: 'premio' | 'semana', ate } ou null. */
-export async function escolherDestaque(ctx) {
+/** Os destaques de agora, o principal primeiro: [{ id, motivo: 'premio' | 'semana', ate }]. */
+export async function escolherDestaques(ctx) {
   const agora = ctx.agora();
   const { inicio, fim } = janela('semana', agora, ctx.regras().periodo);
   return ctx.cache.obter(`destaque|${inicio}`, async () => {
-    const comprados = await idsEmDestaque(ctx);
+    const [comprados, semana] = await Promise.all([idsEmDestaque(ctx), ctx.db.get(DA_SEMANA, { inicio, fim })]);
+    let lista = [];
     if (comprados.length) {
       const ids = comprados.map((d) => d.post_id);
       const ativos = new Set(
         (await ctx.db.all('SELECT p.id FROM posts p JOIN usuarios u ON u.id = p.usuario_id WHERE p.id = ANY(@ids::int[]) AND u.excluido_em IS NULL', { ids })).map((l) => l.id),
       );
-      const premio = comprados.find((d) => ativos.has(d.post_id));
-      if (premio) return { id: premio.post_id, motivo: 'premio', ate: Number(premio.ate) };
+      lista = comprados.filter((d) => ativos.has(d.post_id)).map((d) => ({ id: d.post_id, motivo: 'premio', ate: Number(d.ate) }));
     }
-    const semana = await ctx.db.get(DA_SEMANA, { inicio, fim });
-    return semana ? { id: semana.id, motivo: 'semana', ate: fim } : null;
+    if (semana && !lista.some((d) => d.id === semana.id)) lista.push({ id: semana.id, motivo: 'semana', ate: fim });
+    return lista;
   });
 }

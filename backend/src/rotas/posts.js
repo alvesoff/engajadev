@@ -6,7 +6,7 @@ import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
-import { escolherDestaque } from '../destaque.js';
+import { escolherDestaques } from '../destaque.js';
 import { auditar } from '../auditoria.js';
 import { notificar } from '../notificacoes.js';
 
@@ -130,13 +130,19 @@ export function rotasPosts(ctx) {
   });
 
   /**
-   * Post Destaque da tela principal: um post só, com o motivo ("premio" ou "semana") e até quando vale.
-   * O critério está em src/destaque.js. Sem destaque: { destaque: null }.
+   * Destaques da tela principal: `destaques` traz todos os que valem agora (os comprados e o da semana), cada um com o motivo
+   * ("premio" ou "semana") e até quando vale; `destaque` é só o principal, o primeiro da lista, ou null.
+   * O critério está em src/destaque.js.
    */
   r.get('/destaque', async (req, res) => {
-    const escolhido = await escolherDestaque(ctx);
-    const p = escolhido && (await ctx.db.get(`${SELECT_POST} WHERE p.id = @id AND p.removido_em IS NULL`, { id: escolhido.id, eu: req.usuario?.id ?? 0 }));
-    res.json({ destaque: p ? { ...postPublico(p), motivo: escolhido.motivo, destaqueAte: escolhido.ate } : null });
+    const escolhidos = await escolherDestaques(ctx);
+    const achados = new Map(
+      escolhidos.length
+        ? (await ctx.db.all(`${SELECT_POST} WHERE p.id = ANY(@ids::int[]) AND p.removido_em IS NULL`, { ids: escolhidos.map((d) => d.id), eu: req.usuario?.id ?? 0 })).map((p) => [p.id, p])
+        : [],
+    );
+    const destaques = escolhidos.filter((d) => achados.has(d.id)).map((d) => ({ ...postPublico(achados.get(d.id)), motivo: d.motivo, destaqueAte: d.ate }));
+    res.json({ destaque: destaques[0] ?? null, destaques });
   });
 
   /** Confere título e descrição (ao publicar e ao editar). */

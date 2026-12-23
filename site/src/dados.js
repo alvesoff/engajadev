@@ -511,8 +511,11 @@ export function frasePlacar(lista) {
 // pessoas (empate: mais comentários delas, depois o publicado primeiro). Curtida e comentário do próprio autor não
 // contam, como nos pontos; a contagem mostrada continua a real. Sem nada de outra pessoa na semana, não há destaque.
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
+// lista: [{ id, motivo, fora }], o principal primeiro. fora = veio só pelo destaque: não está entre os posts que o Feed trouxe.
 // No Feed, ?destaque=nenhum mostra o vazio.
-export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
+export const DESTAQUE = { lista: [], falhou: false };
+// Os posts da lista do Feed: sem os que só estão em POSTS por serem um destaque a mais (post antigo, que iria para o fim dela).
+export const postsDoFeed = () => POSTS.filter((p) => !DESTAQUE.lista.some((d) => d.fora && d.id === p.id));
 // Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
 function engajamentoDeOutros(p) {
   const quem = (u) => (u === 'eu' ? EU.usuario : u);
@@ -521,15 +524,18 @@ function engajamentoDeOutros(p) {
   const comentou = (COMENTARIOS[p.id] || []).filter((c) => quem(c.autor) === autor).length;
   return { curtidas: p.curtidas - (curtiu ? 1 : 0), comentarios: p.comentarios - comentou };
 }
-export function postDestaque() {
-  if (SEM_EXEMPLO) return DESTAQUE.id ? { post: post(DESTAQUE.id), motivo: DESTAQUE.motivo } : null;
+// Todos os destaques que valem agora, o principal primeiro: [{ post, motivo }]. Um destaque comprado não tira o da semana.
+export function destaquesDoFeed() {
+  if (SEM_EXEMPLO) return DESTAQUE.lista.map(({ id, motivo }) => ({ post: post(id), motivo })).filter((d) => d.post);
   const desde = (7 * 86400 - segundosAteReset()) / 60; // minutos desde o começo da semana
   const total = (l) => l.outros.curtidas + l.outros.comentarios;
   const [melhor] = POSTS.map((p) => ({ p, idade: idadeMin(p.quando, p.hora), outros: engajamentoDeOutros(p) }))
     .filter((l) => l.idade <= desde && total(l) > 0)
     .sort((a, b) => total(b) - total(a) || b.outros.comentarios - a.outros.comentarios || b.idade - a.idade);
-  return melhor ? { post: melhor.p, motivo: 'semana' } : null;
+  return melhor ? [{ post: melhor.p, motivo: 'semana' }] : [];
 }
+// O principal, no alto do Feed.
+export const postDestaque = () => destaquesDoFeed()[0] ?? null;
 
 // Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
 // contada do mesmo AGORA dos exemplos. Texto que não dá para ler vai para o fim da lista.

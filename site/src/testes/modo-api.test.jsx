@@ -248,6 +248,31 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(screen.queryByRole('region', { name: /destaque/i })).toBeNull();
   });
 
+  it('destaques: o comprado e o da semana chegam juntos; no Feed de hoje só o principal aparece, e o outro abre pelo endereço', async () => {
+    const antigo = { ...POST_7, id: 3, titulo: 'Popular da semana', url: 'https://dev.to/brunoqa/popular', curtiu: true };
+    const premio = { ...POST_8, motivo: 'premio', destaqueAte: AGORA + 36e5 };
+    rotas['GET /api/posts/destaque'] = [200, { destaque: premio, destaques: [premio, { ...antigo, motivo: 'semana', destaqueAte: AGORA + 36e5 }] }];
+    const { dados, servidor } = await carregar();
+    await servidor.carregarFeed();
+    expect(dados.destaquesDoFeed().map((d) => [d.post.titulo, d.motivo])).toEqual([[POST_8.titulo, 'premio'], ['Popular da semana', 'semana']]);
+    expect(dados.postDestaque().post.id).toBe('8');
+    expect(dados.postsDoFeed().map((p) => p.id)).toEqual(['8', '7']); // o que veio só pelo destaque não entra na lista
+    expect(dados.EU.curtidos).toContain('3');
+    await abrirTela('/feed/destaque/3');
+    expect(await screen.findByRole('dialog', { name: 'Post: Popular da semana' }, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^todos/i, hidden: true }));
+    expect(screen.getByRole('button', { name: /^todos/i, hidden: true }).textContent).toBe('Todos 2');
+    expect(document.querySelectorAll('.fila .linha-post')).toHaveLength(2);
+    expect(document.querySelector('.fila').textContent).not.toContain('Popular da semana');
+  });
+
+  it('destaques: servidor de antes, que só manda o principal, continua valendo', async () => {
+    rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
+    const { dados, servidor } = await carregar();
+    await servidor.carregarFeed();
+    expect(dados.destaquesDoFeed().map((d) => [d.post.id, d.motivo])).toEqual([['7', 'semana']]);
+  });
+
   it('curtir vai a POST /api/posts/:id/curtida e devolve a contagem e os pontos do servidor', async () => {
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
     rotas['DELETE /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 4, curtiu: false } }];

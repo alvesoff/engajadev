@@ -93,7 +93,7 @@ const TITULOS = {
 
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
 function tituloDaTela(pathname) {
-  const idPost = pathname.match(/^\/(?:feed\/)?p\/([^/]+)/)?.[1];
+  const idPost = pathname.match(/^\/(?:(?:feed\/)?p|feed\/destaque)\/([^/]+)/)?.[1];
   if (idPost) return post(idPost)?.titulo || 'Post';
   const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
   if (usuario) return pessoa(usuario)?.nome || 'Perfil';
@@ -113,7 +113,7 @@ function AoNavegar() {
     aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
-    const gaveta = (p) => p?.startsWith('/feed/p/');
+    const gaveta = (p) => /^\/feed\/(p|destaque)\//.test(p || '');
     if (gaveta(pathname)) return;
     window.scrollTo(0, 0);
     if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
@@ -191,6 +191,7 @@ export default function App() {
         <Route element={<Moldura />}>
           <Route path="/feed" element={<Feed />} />
           <Route path="/feed/p/:id" element={<Feed />} />
+          <Route path="/feed/destaque/:destaque" element={<Feed />} />
           <Route path="/p/:id" element={<PostPagina />} />
           <Route path="/postar" element={<Postar />} />
           <Route path="/u/:usuario" element={<Perfil />} />

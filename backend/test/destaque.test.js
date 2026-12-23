@@ -12,7 +12,7 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       const visita = amb.cliente();
       const r = await visita.get('/api/posts/destaque');
       assert.equal(r.status, 200);
-      assert.deepEqual(r.body, { destaque: null });
+      assert.deepEqual(r.body, { destaque: null, destaques: [] });
       await amb.postar(await amb.pessoa('ana'));
       assert.equal(await destaque(visita), null);
     } finally {
@@ -160,6 +160,50 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       const depois = await destaque(amb.cliente());
       assert.equal(depois.titulo, 'Popular da semana');
       assert.equal(depois.motivo, 'semana');
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('comprado e da semana valem juntos: a lista traz os dois, o comprado primeiro, sem repetir post', async () => {
+    const ADMIN = 'chefe@exemplo.com';
+    const amb = await criarAmbiente({ admins: [ADMIN], regras: { limites: { comentariosPontuadosPorPost: 0 } } });
+    const lista = async (c = amb.cliente()) => {
+      const { destaque: principal, destaques } = (await c.get('/api/posts/destaque')).body;
+      assert.deepEqual(principal, destaques[0] ?? null, 'o principal é o primeiro da lista');
+      return destaques.map((d) => `${d.titulo} · ${d.motivo}`);
+    };
+    try {
+      const chefe = await amb.pessoa('chefe');
+      const ana = await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia');
+      const popular = await amb.postar(bia, { titulo: 'Popular' });
+      for (let i = 0; i < 3; i++) await ana.post(`/api/posts/${popular}/comentarios`, { texto: COMENTARIO });
+      const daAna = await amb.postar(ana, { titulo: 'Da Ana' });
+      const outroDaAna = await amb.postar(ana, { titulo: 'Outro da Ana' });
+      await bia.post(`/api/posts/${daAna}/curtida`);
+      assert.deepEqual(await lista(), ['Popular · semana']);
+
+      const premio = async (dias) => (await chefe.post('/api/admin/premios', { nome: `Destaque ${dias}`, custo: 1, tipo: 'destaque', diasDestaque: dias })).body.id;
+      const comprar = async (pessoa, premioId, postId) => assert.equal((await pessoa.post(`/api/premios/${premioId}/resgatar`, { postId })).status, 201);
+      const [umDia, doisDias] = [await premio(1), await premio(2)];
+      await comprar(ana, umDia, daAna);
+      assert.deepEqual(await lista(), ['Da Ana · premio', 'Popular · semana']);
+      // vários comprados: o que vence por último vem primeiro
+      await comprar(ana, doisDias, outroDaAna);
+      assert.deepEqual(await lista(), ['Outro da Ana · premio', 'Da Ana · premio', 'Popular · semana']);
+      // quem está conectado vê o que já curtiu em cada um
+      assert.deepEqual((await bia.get('/api/posts/destaque')).body.destaques.map((d) => d.curtiu), [false, true, false]);
+
+      // o prazo de um acaba: só ele sai
+      amb.relogio.avancar(DIA);
+      assert.deepEqual(await lista(), ['Outro da Ana · premio', 'Popular · semana']);
+      // o da semana também comprado: uma vez só, como prêmio
+      await comprar(bia, doisDias, popular);
+      assert.deepEqual(await lista(), ['Popular · premio', 'Outro da Ana · premio']);
+      // removido sai da lista, e o da semana passa a ser o seguinte
+      assert.equal((await bia.del(`/api/posts/${popular}`)).status, 200);
+      assert.deepEqual(await lista(), ['Outro da Ana · premio', 'Da Ana · semana']);
     } finally {
       await amb.fechar();
     }

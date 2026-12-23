@@ -8,8 +8,9 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, LinhasAcao, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
 import { AcoesPost } from '../componentes/AcoesPost.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, postsDoFeed, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { useDestaqueAberto } from '../destaque-aberto.js';
 import { servidor } from '../fonte.js';
 
 // Todas as redes de PLATAFORMAS: no modo api, fonte-api.js junta as que o backend reconhece antes de esta tela carregar.
@@ -38,7 +39,7 @@ const pontosDe = (p) => p.curtidas * REGRAS.pontos.curtir + p.comentarios * REGR
 // Quantos posts de hoje já têm as duas ações. Os da própria pessoa não contam: neles não há o que engajar.
 function Progresso({ carregando, semPosts }) {
   const { curtidos, comentados } = useEstado();
-  const posts = semPosts ? [] : POSTS.filter((p) => deHoje(p) && !ehMeu(p));
+  const posts = semPosts ? [] : postsDoFeed().filter((p) => deHoje(p) && !ehMeu(p));
   const feitos = posts.filter((p) => curtidos.has(p.id) && comentados.has(p.id)).length;
   const rende = `Curtir e comentar rende ${comPts(REGRAS.pontos.curtir + REGRAS.pontos.comentar)} por post.`;
   // enquanto carrega, a frase e a barra já ocupam o lugar delas: as abas e a fila não descem quando os posts chegam
@@ -198,7 +199,7 @@ export default function Feed() {
   const fechar = useCallback(() => navegar('/feed'), [navegar]);
 
   const pronto = fase !== 'carregando' && fase !== 'erro';
-  const posts = pronto && fase !== 'vazio' ? [...POSTS].sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora)) : [];
+  const posts = pronto && fase !== 'vazio' ? postsDoFeed().sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora)) : [];
   const daRede = posts.filter((p) => rede === 'todas' || p.plataforma === rede);
   const hoje = daRede.filter(deHoje);
   // sem escolha da pessoa, a fila abre em Hoje; num dia em que ninguém postou, em Todos
@@ -213,6 +214,7 @@ export default function Feed() {
     { valor: 'engajados', nome: 'Mais engajados' },
   ];
   const pedido = id && acharPost(id);
+  const emDestaque = useDestaqueAberto(pronto);
   const aberto = doisPaineis && pronto ? pedido || lista[0] || posts[0] : null;
   const semPosts = fase === 'erro' || (pronto && !posts.length); // sem post na tela, também não há o que filtrar
 
@@ -340,6 +342,7 @@ export default function Feed() {
         )}
       </div>
       {pedido && !doisPaineis && <GavetaPost post={pedido} onFechar={fechar} />}
+      {emDestaque.aberto && <GavetaPost key={emDestaque.aberto.id} post={emDestaque.aberto} onFechar={emDestaque.fechar} />}
     </>
   );
 }

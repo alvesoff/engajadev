@@ -284,14 +284,18 @@ async function buscarPlacar() {
 // ---------- Feed, post e perfil ----------
 
 async function carregarFeed() {
-  // O destaque vem junto, mas falhar nele não derruba o feed: só some o bloco.
+  // Os destaques vêm junto, mas falhar neles não derruba o feed: só some o bloco.
   const [r, d] = await Promise.all([api('/posts?limite=50'), api('/posts/destaque').catch(() => ({ falhou: true }))]);
   esvaziarLista(POSTS);
   const lista = r.posts.map(guardarPost);
-  // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
-  const destaque = d.destaque && guardarPost(d.destaque);
-  if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
-  Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
+  // Os destaques podem ser mais antigos que os 50 do feed: entram em POSTS do mesmo jeito (a gaveta e o painel os acham).
+  const doFeed = new Set(lista.map((p) => p.id));
+  const destaques = (d.destaques ?? [d.destaque]).filter(Boolean); // servidor de antes de `destaques`: só o principal
+  for (const b of destaques) {
+    const p = guardarPost(b);
+    if (!doFeed.has(p.id)) lista.push(p);
+  }
+  Object.assign(DESTAQUE, { lista: destaques.map((b, n) => ({ id: String(b.id), motivo: b.motivo, fora: n > 0 && !doFeed.has(String(b.id)) })), falhou: !!d.falhou });
   ordenarPosts();
   EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);
   EU.comentados = lista.filter((p) => p.comentou).map((p) => p.id);

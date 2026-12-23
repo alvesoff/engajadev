@@ -29,4 +29,4 @@ export const SEM_MOLDURA = ['/cadastro', '/confirmar-email', '/termos', '/privac
 
 // Endereços das telas que pedem conta, como estão nas rotas do App. Sem sessão, um destes leva ao login; o que não é de
 // nenhuma tela mostra a página não encontrada.
-export const COM_CONTA = ['/', '/feed', '/feed/p/:id', '/p/:id', '/postar', '/u/:usuario', '/placar', '/rankings', '/notificacoes', '/premios', '/carteira', '/conta', '/como-pontuar', '/padrao', '/admin', '/admin/resgates', '/admin/denuncias', '/admin/premios', '/admin/regras'];
+export const COM_CONTA = ['/', '/feed', '/feed/p/:id', '/feed/destaque/:destaque', '/p/:id', '/postar', '/u/:usuario', '/placar', '/rankings', '/notificacoes', '/premios', '/carteira', '/conta', '/como-pontuar', '/padrao', '/admin', '/admin/resgates', '/admin/denuncias', '/admin/premios', '/admin/regras'];
