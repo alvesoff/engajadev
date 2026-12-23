@@ -49,7 +49,7 @@ export async function extrato(ctx, usuarioId, { antes, limite = 30 } = {}) {
     {
       id: usuarioId,
       antes: antes ? paraId(antes) : null,
-      limite: Math.min(Math.max(Number(limite) || 30, 1), 100),
+      limite: Math.min(Math.max(Math.trunc(Number(limite)) || 30, 1), 100),
     },
   );
   return linhas.map((l) => ({

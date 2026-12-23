@@ -72,6 +72,12 @@ function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
   };
 }
 
+/** O caractere nulo não cabe num texto do Postgres: recusa o pedido em vez de falhar na hora de gravar ou procurar. */
+const temNulo = (v) => (typeof v === 'string' ? v.includes('\0') : v !== null && typeof v === 'object' && Object.values(v).some(temNulo));
+function recusarNulo(req, _res, next) {
+  next(/%00/.test(req.originalUrl) || temNulo(req.body) ? new ErroHttp(400, 'Há um caractere que não aceitamos. Digite de novo sem ele.') : undefined);
+}
+
 /**
  * Proteções de toda a API:
  * - cabeçalhos de segurança (sem cache de dados pessoais, sem abrir a API dentro de outro site);
@@ -190,6 +196,7 @@ export async function criarApp({
   app.use('/api', limitesDaApi.porRede);
 
   app.use(express.json({ limit: '10kb' }));
+  app.use('/api', recusarNulo);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
 

@@ -4,7 +4,7 @@
  * Resgatar não mexe no livro-razão de pontos, então rankings e limites diários não mudam.
  */
 import { erro, paraId } from './erros.js';
-import { transacao, travarPessoas } from './db.js';
+import { transacao, travarQuemAge } from './db.js';
 import { auditar } from './auditoria.js';
 
 const DIA = 86_400_000;
@@ -40,7 +40,7 @@ async function saldoAtual(ctx, usuarioId) {
 export function resgatar(contexto, usuario, premioId, { postId } = {}) {
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
-    await travarPessoas(db, usuario.id);
+    await travarQuemAge(db, usuario.id);
     const premio = await db.get('SELECT * FROM premios WHERE id = ?', [paraId(premioId)]);
     if (!premio || !premio.ativo) throw erro(404, 'Prêmio não encontrado.');
 

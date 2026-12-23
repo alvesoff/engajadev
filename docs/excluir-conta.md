@@ -15,7 +15,7 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 
 | Dado | O que acontece |
 |---|---|
-| Nome, @usuário, e-mail, bio, senha, aceite dos termos | Trocados por valores neutros: `Conta excluída`, `excluida_<id>`, `excluida-<id>@excluida.invalid`, bio vazia, senha invalidada (`!`), termos vazios. O @usuário e o e-mail antigos ficam livres para outra pessoa |
+| Nome, @usuário, e-mail, bio, senha, aceite dos termos | Trocados por valores neutros: `Conta excluída`, `excluida-<id>`, `excluida-<id>-<parte sorteada>@excluida.invalid`, bio vazia, senha invalidada (`!`), termos vazios. O @usuário e o e-mail antigos ficam livres para outra pessoa |
 | Sessões (todos os aparelhos), links de e-mail pendentes, concessão de admin | Apagados. O cookie é limpo na resposta |
 | Posts | Saem do ar como quando a pessoa remove um post (`removido_motivo = 'autor'`), sem título nem descrição. **O link continua bloqueado**: repostar o mesmo link faria todo mundo pontuar de novo pelo mesmo post. As denúncias abertas desses posts são fechadas |
 | Comentários e curtidas feitos por ela | Apagados |

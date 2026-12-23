@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { erro } from '../erros.js';
+import { randomUUID } from 'node:crypto';
+import { erro, naoConectado } from '../erros.js';
 import { conferirSenha } from '../senha.js';
 import { criarLimitador } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
@@ -24,6 +25,9 @@ export async function excluirConta(ctx, usuario) {
   const agora = ctx.agora();
   return transacao(ctx.db, async (tx) => {
     await travarPessoas(tx, usuario.id);
+    // A senha foi conferida antes da trava: se ela mudou nesse meio tempo (ou a conta já foi excluída), o pedido não vale.
+    const atual = await tx.get('SELECT senha_hash FROM usuarios WHERE id = ? AND excluido_em IS NULL', [usuario.id]);
+    if (atual?.senha_hash !== usuario.senha_hash) throw naoConectado();
     // O último admin não exclui a conta: o sistema ficaria sem admin até o operador recriar a conta e fazer Deploy.
     // Trava as concessões antes de contar, para dois admins excluindo juntos não passarem os dois.
     if (ctx.ehAdmin?.(usuario)) {
@@ -65,7 +69,8 @@ export async function excluirConta(ctx, usuario) {
       `UPDATE usuarios SET nome = 'Conta excluída', usuario = ?, email = ?, bio = '', senha_hash = '!',
               termos_versao = NULL, termos_aceitos_em = NULL, excluido_em = ?
         WHERE id = ?`,
-      [`excluida_${id}`, `excluida-${id}@excluida.invalid`, agora, id],
+      // Nomes que ninguém consegue cadastrar antes: o cadastro recusa hífen no @usuário, e o e-mail tem uma parte sorteada.
+      [`excluida-${id}`, `excluida-${id}-${randomUUID()}@excluida.invalid`, agora, id],
     );
   });
 }
