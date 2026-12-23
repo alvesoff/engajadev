@@ -186,7 +186,7 @@
   --largura-modal: 480px;
   --largura-aviso: 420px;
   --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
-  --largura-card-premio: 264px; /* coluna mínima do card de prêmio */
+  --largura-card-premio: 264px; /* coluna mínima do texto na lista do Admin */
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */
   --largura-barra: 560px;

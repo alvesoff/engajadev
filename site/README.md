@@ -63,7 +63,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
 | `/placar` | Placar: pódio, lista do 4º ao 10º e card Sua posição (`/rankings` leva para cá) | Ranking, versão final |
 | `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
-| `/premios` | Resgate de prêmios: vitrine + carteira na lateral direita (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
+| `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
 | `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
