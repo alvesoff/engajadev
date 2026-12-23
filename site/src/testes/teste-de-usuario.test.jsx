@@ -168,7 +168,7 @@ describe('Item 4 · servidor fora do ar', () => {
     await abrirTela('/feed');
     expect(window.location.pathname).toBe('/feed');
     expect(await screen.findByRole('heading', { level: 1, name: /servidor está fora do ar/i })).toBeTruthy();
-    expect(screen.getByText(/sessão continua aberta/i)).toBeTruthy();
+    expect(screen.getByText(/isso não encerra a sua sessão/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
   });
 

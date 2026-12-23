@@ -129,6 +129,7 @@ function guardarPost(b) {
     comentarios: b.comentarios,
     curtiu: !!b.curtiu,
     comentou: !!b.comentou,
+    pontosGerados: b.pontosGerados, // só a página do post pede; nas listas não vem
     criadoEm: b.criadoEm,
   };
   const i = POSTS.findIndex((p) => p.id === post.id);
@@ -399,9 +400,12 @@ async function procurarResgate(premioId, chave) {
   return r ? { resgate: r, saldo: EU.saldo, conferido: true } : null;
 }
 
+// A tela do link que trouxe alguém sem sessão (o post que mandaram): em vez do feed, quem entra ou cria a conta vai para ela.
+let telaPedida = null;
+
 Object.assign(servidor, {
   recomecar(rota) {
-    window.location.assign(rota);
+    window.location.assign((rota === '/feed' && telaPedida) || rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
   async versaoTermos() {
@@ -507,7 +511,7 @@ Object.assign(servidor, {
   async curtir(id, marcar) {
     const r = await api(`/posts/${encodeURIComponent(id)}/curtida`, { metodo: marcar ? 'POST' : 'DELETE' });
     const post = guardarPost(r.post);
-    return { curtidas: post.curtidas, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
+    return { curtidas: post.curtidas, pontosGerados: post.pontosGerados, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
   },
   async comentar(id, texto) {
     const r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto } });
@@ -694,6 +698,7 @@ export default async function iniciar() {
   const { eu, semResposta = false } = resposta;
   // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
   servidor.foraDoAr = semResposta && !publica;
+  if (servidor.foraDoAr) return; // o aviso não precisa dos dados: esperar por eles dobrava o tempo até ele aparecer
   // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
   const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
   if (!eu && pedeConta && !semResposta) window.history.replaceState(null, '', '/entrar');
@@ -701,4 +706,5 @@ export default async function iniciar() {
   if (eu) aplicarEu(eu);
   const dados = carregarDados(eu);
   if (!ehLogin(window.location.pathname)) await dados;
+  if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;
 }
