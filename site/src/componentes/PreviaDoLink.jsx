@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import Icone from './Icone.jsx';
 import { PLATAFORMAS } from '../dados.js';
+import '../estilos/previa.css';
 
 const falharam = new Set(); // imagens que não abriram nesta visita: a prévia já volta sem elas
 

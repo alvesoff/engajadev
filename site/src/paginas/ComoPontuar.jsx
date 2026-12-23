@@ -6,7 +6,7 @@ import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 import { resetSemanal, formatar, comPts, tabelaRegras } from '../dados.js';
 import { useNumerosConta } from '../estado.jsx';
 
-const CORES = ['--branco', '--av-1', '--av-2', '--av-6']; // as mesmas dos adesivos do Cadastro, na mesma ordem
+const CORES = ['--adesivo', '--av-1', '--av-2', '--av-6']; // as mesmas dos adesivos do Cadastro, na mesma ordem
 const ENGAJANDO = ['curtir', 'comentar']; // o resto rende para quem postou
 
 function Ganhos({ id, titulo, acoes, hoje, max }) {
