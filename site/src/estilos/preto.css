@@ -48,6 +48,7 @@
   /* --- Bloco: em vez de cartão, uma linha fina entre um assunto e o outro --- */
   .modelo .card { border-radius: 0; }
   :is(.detalhe-post, .modelo__lateral) > * + .card, .modelo__lateral > .card { padding-top: var(--e-6); border-top-color: var(--borda); }
+  @media (--bp-desktop) { .modelo__lateral > .card:first-child { padding-top: 0; border-top: 0; } }
 
   /* --- Botões --- */
   .btn--secundario { background: var(--borda); border-color: transparent; }
@@ -93,7 +94,7 @@
   .modelo .estado--ingresso .subtitulo { font-size: var(--t-secao); }
   .modelo .estado__icone--mancha { padding: 0; color: var(--texto-2); }
   .modelo .estado__icone--mancha::before { content: none; }
-  @media (--bp-medio) and (--bp-ate-desktop) { .modelo .estado--ingresso .estado__corpo { padding: 0 var(--e-8) 0 0; } .modelo .estado--ingresso .estado__lado { padding: 0 0 0 var(--e-8); border-top: 0; border-left: var(--linha) solid var(--borda); } }
+  @media (--bp-medio) { .modelo .estado--ingresso .estado__corpo { padding: 0 var(--e-8) 0 0; } .modelo .estado--ingresso .estado__lado { padding: 0 0 0 var(--e-8); border-top: 0; border-left: var(--linha) solid var(--borda); } }
 
   /* --- Página que não existe: a saída no alto e as outras telas em lista, com linha fina --- */
   .atalhos { grid-template-columns: minmax(0, 1fr); gap: 0; margin-inline: 0; }
@@ -112,7 +113,6 @@
 
   /* --- Bilhete (Carteira e Prêmios): os números direto no preto, com linha fina entre as partes --- */
   .bilhete { background: none; }
-  @media (--bp-desktop) { .bilhete { grid-auto-flow: row; } .bilhete > .estado__lado { border-left: 0; } }
   .bilhete > * { padding: var(--e-5) 0; }
   .bilhete > :first-child { padding-top: 0; }
   .estado__lado { border-top: var(--linha) solid var(--borda); }
@@ -128,7 +128,7 @@
   .bilhete__nome { font-size: var(--t-secao); line-height: var(--a-titulo); }
   .bilhete__acoes { gap: var(--e-2); margin-top: var(--e-3); }
   .bilhete__acoes .btn { min-height: var(--altura-primario); }
-  @media (--bp-medio) and (--bp-ate-desktop) {
+  @media (--bp-medio) {
     .bilhete > * { padding: 0 var(--e-8); }
     .bilhete > :first-child { padding-left: 0; }
     .bilhete > .estado__lado { border-top: 0; border-left: var(--linha) solid var(--borda); }
@@ -156,7 +156,7 @@
   .card-premio__selo { position: static; order: 0; margin-right: auto; padding: 0; background: none; color: var(--texto-2); transform: none; }
   .card-premio__resgatar { order: 1; margin-left: auto; }
   @media (--bp-tablet) { .card-premio__pe { flex-wrap: nowrap; } .card-premio__selo { white-space: normal; } }
-  @media (--bp-medio) and (--bp-ate-desktop) { .grade-premios { column-gap: var(--e-8); } .grade-premios > li { border-top: var(--linha) solid var(--borda); } }
+  @media (--bp-medio) { .grade-premios { column-gap: var(--e-8); } .grade-premios > li { border-top: var(--linha) solid var(--borda); } }
   .grupo-premios { font-size: var(--t-secao); }
   .grupo-premios .destaque { color: var(--texto-2); }
   .linha-saldo::before, .linha-saldo::after { height: var(--linha); background: var(--borda); }
@@ -198,30 +198,5 @@
   @media (--bp-celular) {
     .conta + .menu-conta { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: var(--linha) solid var(--borda); }
     .conta + .menu-conta .btn { justify-content: flex-start; min-height: var(--altura-primario); padding: 0; border-radius: 0; background: none; border: 0; border-bottom: var(--linha) solid var(--borda); }
-  }
-
-  /* --- Computador: a mesma barra em pé na margem esquerda e a tela numa coluna no meio, na ordem do celular, como o feed, o perfil e os avisos.
-     O saldo fica na Carteira e o próprio perfil, no fim da barra. O feed em dois painéis e o Admin continuam com o menu do alto --- */
-  @media (--bp-desktop) {
-    &:not(:has(.modelo--paineis, .modelo--admin)) {
-      .topo__barra { padding-inline: var(--e-8); }
-      .topo :is(.menu, .avatar-link, .saldo-chip[href="/carteira"]) { display: none; }
-      .barra-baixo { display: block; inset: 50% auto auto var(--e-8); transform: translateY(-50%); width: var(--largura-barra-em-pe); padding: var(--e-5) 0; }
-      .barra-baixo ul { grid-template-columns: minmax(0, 1fr); }
-      .com-barra { padding-bottom: var(--e-12); }
-      .modelo { max-width: calc(var(--largura-coluna) + var(--e-4) * 2); padding-inline: var(--e-4); padding-top: var(--e-6); }
-      .cabecalho-pagina { flex-direction: column; }
-      .cabecalho-pagina__acoes:has(.segmentado) { width: 100%; }
-      .cabecalho-pagina .segmentado { display: flex; width: 100%; }
-      .cabecalho-pagina .segmentado button { flex: 1; }
-      :is(.modelo__grade, .modelo-passos__grade, .conta, .grade-premios, .estado--ingresso) { grid-template-columns: minmax(0, 1fr); }
-      .modelo__principal { display: flex; }
-      .modelo__lateral { flex-direction: column; grid-area: auto; }
-      .modelo__lateral > * { flex: none; }
-      .modelo__lateral:not(:has(> :not(.oculto-ate-desktop, .oculto-ate-largo))), .modelo :is(.oculto-ate-desktop, .oculto-ate-largo) { display: none !important; }
-      .modelo .btn.so-ate-desktop { display: inline-flex !important; }
-      .modelo .card.so-ate-largo { display: flex !important; }
-      .busca-premio { max-width: none; }
-    }
   }
 }

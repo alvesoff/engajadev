@@ -220,7 +220,6 @@
   --largura-termos: 45ch;       /* linha de até 65 caracteres mesmo na frase com mais letras estreitas */
   --largura-documento: 1184px; /* Termos e Privacidade: índice e papel, com as margens de 64 */
   --largura-barra: 560px;
-  --largura-coluna: 560px; --largura-barra-em-pe: 68px; /* tema escuro no computador: a coluna da tela e a barra em pé */
   --largura-lateral: 360px;
   --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
   --largura-fila: 484px;     /* fila do feed ao lado do post aberto: 400 de conteúdo entre a margem de 64 do logo e 20 (384 abaixo de 1080) */
