@@ -1,10 +1,11 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, useLarguraPresa } from './ui.jsx';
-import { pessoa, COMENTARIOS, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
+import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
+import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
 import { API, servidor } from '../fonte.js';
 
@@ -26,6 +27,16 @@ function Bolinha({ meia, feita }) {
   );
 }
 
+// O que falta fazer num post e quanto rende, em palavras.
+function oQueFalta({ meu, curtiu, comentou, feito }) {
+  const { curtir, comentar } = REGRAS.pontos;
+  if (meu) return 'Seu post';
+  if (feito) return 'Curtiu e comentou';
+  if (curtiu) return `Falta comentar · +${comPts(comentar)}`;
+  if (comentou) return `Falta curtir · +${comPts(curtir)}`;
+  return `Curtir e comentar · +${comPts(curtir + comentar)}`;
+}
+
 // Linha do post na fila do feed: bolinha de estado, "Autor · Rede · há 2 h", título e o que falta fazer com os pontos que rende.
 // aberto = é o post que está no painel de leitura. previa = a mesma linha como as outras pessoas vão ver, com o resumo e sem
 // nada clicável (Postar link e Cadastro).
@@ -34,16 +45,6 @@ export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa
   const { meu, curtiu, comentou, feito } = previa ? {} : engajou;
   const autor = autorDado || pessoa(post.autor);
   const idTitulo = `post-${post.id}`;
-  const { curtir, comentar } = REGRAS.pontos;
-  const falta = meu
-    ? 'Seu post'
-    : feito
-      ? 'Curtiu e comentou'
-      : curtiu
-        ? `Falta comentar · +${comPts(comentar)}`
-        : comentou
-          ? `Falta curtir · +${comPts(curtir)}`
-          : `Curtir e comentar · +${comPts(curtir + comentar)}`;
   return (
     <article className={`linha-post ${aberto ? 'linha-post--aberto' : ''} ${feito ? 'linha-post--feito' : ''}`.trim()} aria-labelledby={idTitulo}>
       {meu ? <Icone nome="perfil" classe="linha-post__meu" /> : <Bolinha meia={curtiu || comentou} feita={feito} />}
@@ -66,7 +67,41 @@ export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa
           )}
         </Titulo>
         {previa && post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
-        <p className="linha-post__falta">{falta}</p>
+        <p className="linha-post__falta">{oQueFalta({ meu, curtiu, comentou, feito })}</p>
+      </div>
+    </article>
+  );
+}
+
+// Post Destaque: o mesmo post da fila num cartão marinho, com o título na letra de placar. É o que se nota primeiro na coluna.
+// O cartão inteiro abre o post. A ação só vira pílula cheia enquanto há o que fazer e o post não está aberto ao lado;
+// a contagem é a do estado e acompanha a curtida e o comentário de quem está na tela.
+export function PostDestaque({ post, motivo, aberto = false }) {
+  const engajou = useEngajou(post);
+  const { totais } = useEstado();
+  const { meu, feito } = engajou;
+  const t = totais[post.id] || post;
+  const idTitulo = `post-${post.id}`;
+  return (
+    <article className={`linha-post post-destaque capa-post ${aberto ? 'linha-post--aberto' : ''}`.trim()} aria-labelledby={idTitulo}>
+      <h2 className="post-destaque__nome" id="destaque-nome">
+        <Icone nome="raio" classe="ic--p" />
+        {motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
+      </h2>
+      <h3 className="post-destaque__titulo" id={idTitulo}>
+        <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
+          {post.titulo}
+        </Link>
+      </h3>
+      <Pessoa pessoa={pessoa(post.autor)} meta={`${nomeDaRede(post.plataforma)} · ${post.quando}`} link={false} />
+      <div className="post-destaque__pe">
+        <p className="num">
+          {plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}
+        </p>
+        <p className={`post-destaque__acao ${meu || feito || aberto ? '' : 'post-destaque__acao--cheia'}`.trim()}>
+          {feito && <Icone nome="check" classe="ic--p" />}
+          {oQueFalta(engajou)}
+        </p>
       </div>
     </article>
   );
@@ -132,7 +167,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       `comentar:${post.id}`,
       (resposta) => {
         const pts = comentar(post.id, final, resposta);
-        onEnviado(final, pts);
+        onEnviado(final, pts, resposta?.comentario?.id);
         setTexto('');
       },
       API ? servidor.comentar(post.id, final) : undefined,
@@ -304,52 +339,93 @@ function Engajar({ post, children }) {
   );
 }
 
+// Lugar dos comentários enquanto a primeira página chega: os mesmos balões, sem texto.
+function EsqueletoComentarios({ quantos }) {
+  return (
+    <div role="status">
+      <span className="sr-only">Carregando os comentários…</span>
+      <ul className="lista-div comentarios" aria-hidden="true">
+        {Array.from({ length: quantos }, (_, i) => (
+          <li key={i} className="comentario">
+            <span className="esqueleto avatar" />
+            <div className="pilha cresce">
+              <div className="esqueleto esqueleto--linha esqueleto--curta" />
+              <div className="esqueleto esqueleto--linha" />
+              <div className="esqueleto esqueleto--linha" />
+              <div className="esqueleto esqueleto--titulo" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// "Ver mais comentários": o texto e a largura não mudam enquanto carrega nem se falhar; a falha é dita logo embaixo.
+function VerMais({ post, fase, falha, onVerMais }) {
+  const idErro = `erro-mais-coment-${post.id}`;
+  const falhou = fase === 'erro';
+  return (
+    <div className="pilha">
+      <div>
+        <Botao tipo="secundario" icone={falhou ? 'recarregar' : 'comentario'} carregando={fase === 'carregando'} aria-describedby={falhou ? idErro : undefined} onClick={onVerMais}>
+          Ver mais comentários
+        </Botao>
+      </div>
+      {falhou && (
+        <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
+          <Icone nome="alerta" classe="ic--p" />
+          <span>{falha?.status ? falha.message : 'Não deu para carregar mais comentários: a conexão falhou. Tente de novo.'}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
 // modo 'pagina' (formulário em caixa acima da lista), 'painel' (formulário no card Engajar, acima da lista) ou 'gaveta' (lista e
 // barra fixa no pé da gaveta).
 // Cada comentário mostra o selo de pontos só quando se sabe que ele pontuou (o seu, recém-publicado): o backend não diz
 // quais comentários antigos renderam ponto.
-const daLista = (id) => (COMENTARIOS[id] || []).map((c) => ({ ...c, p: c.autor === 'eu' ? { ...EU, eu: true } : pessoa(c.autor) }));
 export function Comentarios({ post, modo = 'pagina', vazio = false }) {
-  const { totais } = useEstado();
   const campo = useRef(null);
-  const [lista, setLista] = useState(() => (vazio ? [] : daLista(post.id)));
-  // modo api: os comentários chegam com o post (servidor.carregarPost guarda em COMENTARIOS)
-  useEffect(() => {
-    if (!API || vazio) return undefined;
-    let vivo = true;
-    servidor.carregarPost(post.id).then(
-      () => vivo && setLista((l) => [...l.filter((c) => c.novo), ...daLista(post.id)]),
-      () => {},
-    );
-    return () => {
-      vivo = false;
-    };
-  }, [post.id, vazio]);
-  const total = vazio ? lista.length : totais[post.id]?.comentarios ?? lista.length;
-  const enviado = (texto, pts) => setLista((l) => [{ p: { ...EU, eu: true }, quando: 'agora', texto, pts, novo: true }, ...l]);
+  const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar } = useComentarios(post, vazio);
+  const itens = useRef(null);
+  // Quem pediu a página pelo botão continua a leitura no primeiro comentário que chegou (o botão pode ter sumido). Se a pessoa
+  // foi para outro lugar enquanto esperava (o campo de comentário), o foco fica onde está.
+  const verMais = (e) => {
+    const botao = e.currentTarget;
+    carregarMais((primeiro) => {
+      if (document.activeElement !== botao) return;
+      requestAnimationFrame(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
+    });
+  };
   const responder = (c) => {
     const el = campo.current;
     if (!el) return;
     el.focus();
   };
-  const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={enviado} />;
+  const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={publicar} />;
+  const semNenhum = lista.length === 0 && (fase === 'pronto' || (fase === 'carregando' && !total)); // o convite fica junto do campo, numa linha
   const conversa = (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
         <h2 className="subtitulo num" id={`coment-${post.id}`}>
           Comentários · {formatar(total)}
         </h2>
+        {semNenhum && (
+          <p className="apoio">
+            {ehMeu(post) ? 'Ninguém comentou ainda.' : `Seja a primeira pessoa a comentar e ganhe ${comPts(REGRAS.pontos.comentar)}.`}
+          </p>
+        )}
         {lista.length > 0 && (
           <span className="rotulo rotulo--neutro">{lista.length < total ? `Os ${lista.length} mais recentes` : 'Mais recentes primeiro'}</span>
         )}
       </div>
       {modo === 'pagina' && form}
-      {lista.length === 0 ? (
-        <Vazio icone="comentario" titulo="Ninguém comentou ainda" texto={`Seja a primeira pessoa: um comentário com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres vale +${REGRAS.pontos.comentar} pts para você.`} />
-      ) : (
-        <ul className="lista-div comentarios">
-          {lista.map((c, i) => (
-            <li key={i} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
+      {lista.length > 0 && (
+        <ul className="lista-div comentarios" ref={itens}>
+          {lista.map((c) => (
+            <li key={c.id} data-id={c.id} tabIndex={-1} className={`comentario ${c.p.eu ? 'comentario--seu' : c.p.usuario && c.p.usuario === pessoa(post.autor).usuario ? 'comentario--autor' : ''}`.trim()}>
               <Avatar pessoa={c.p} />
               <div className="pilha pilha--p cresce">
                 <div className="linha entre comentario__cabeca">
@@ -372,6 +448,16 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
           ))}
         </ul>
       )}
+      {primeira && fase === 'carregando' && total > lista.length && <EsqueletoComentarios quantos={esperados} />}
+      {primeira && fase === 'erro' && (
+        <Erro
+          titulo="Não deu para carregar os comentários"
+          texto={falha?.status ? falha.message : 'A conexão falhou. O post continua aqui; tente de novo.'}
+          onTentar={() => carregarMais()}
+          nivel={3}
+        />
+      )}
+      {temMais && <VerMais post={post} fase={fase} falha={falha} onVerMais={verMais} />}
       {modo === 'gaveta' && form}
     </section>
   );
@@ -568,19 +654,40 @@ export function reconhecerLink(texto) {
 }
 
 // Prévia do post no feed (Postar link e Cadastro etapa 3): carregando, vazio ou a própria linha do feed sem nada clicável.
-export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
+// A linha do feed com o que já é certo (quem posta e o que falta fazer) e barras no lugar do título e da descrição: na
+// prévia sem link ficam paradas; buscando, pulsam. O post chega na mesma forma.
+function FormaDoPost({ autor, buscando }) {
+  const { curtir, comentar } = REGRAS.pontos;
+  return (
+    <div className={`linha-post previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
+      <Bolinha />
+      <div className="linha-post__corpo">
+        <p className="linha-post__meta">
+          <span className="linha-post__autor nome-pessoa">{autor.nome}</span>
+        </p>
+        <span className="esqueleto esqueleto--titulo" />
+        <span className="esqueleto esqueleto--linha" />
+        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
+      </div>
+    </div>
+  );
+}
+
+// forma: sem link, mostra a forma do post no lugar do aviso com ícone (Postar link).
+export function Previa({ forma = false, rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
   if (carregando) {
     return (
-      <div className="card previa" role="status">
+      <div className="card lista-feed previa" role="status">
         <span className="sr-only">Carregando a prévia…</span>
-        <div className="pilha" aria-hidden="true">
-          <div className="linha">
-            <span className="esqueleto avatar" />
-            <div className="esqueleto esqueleto--linha cresce" />
-          </div>
-          <div className="esqueleto esqueleto--titulo" />
-          <div className="esqueleto esqueleto--linha" />
-        </div>
+        <FormaDoPost autor={autor} buscando />
+      </div>
+    );
+  }
+  if (!rede && forma) {
+    return (
+      <div className="card lista-feed previa">
+        <FormaDoPost autor={autor} />
+        <p className="legenda previa__dica">{textoVazio}</p>
       </div>
     );
   }

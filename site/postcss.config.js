@@ -30,7 +30,8 @@ const hoverSoComMouse = () => ({
 // O código continua só com tokens. Ficam como estão os que têm mais de um valor (media query, reserva de dvh) e os que o JavaScript lê ou escreve.
 const src = path.join(import.meta.dirname, 'src');
 const codigo = fs.readdirSync(src, { recursive: true }).filter((a) => /\.jsx?$/.test(a) && !a.startsWith('testes')).map((a) => fs.readFileSync(path.join(src, a), 'utf8')).join('\n');
-const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo); // --t-, --p- e --a-: a /padrao monta o nome
+const cssPadrao = fs.readFileSync(path.join(src, 'estilos/padrao.css'), 'utf8'); // arquivo à parte: os tokens que ele usa ficam no :root
+const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo + cssPadrao); // --t-, --p- e --a-: a /padrao monta o nome
 const tokensPoucoUsados = () => ({
   postcssPlugin: 'tokens-pouco-usados',
   OnceExit(raiz) {
@@ -48,5 +49,19 @@ const tokensPoucoUsados = () => ({
   },
 });
 
-// Os breakpoints vivem só em src/estilos/tokens.css (@custom-media); o customMedia os aplica nas @media.
-export default { plugins: [customMedia(), hoverSoComMouse(), tokensPoucoUsados()] };
+// Os breakpoints vivem só em src/estilos/tokens.css (@custom-media); o customMedia os aplica nas @media. O CSS que não passa pelo
+// index.css (o da /padrao) recebe as mesmas definições antes.
+const breakpoints = () => ({
+  postcssPlugin: 'breakpoints-dos-tokens',
+  Once(raiz, { parse }) {
+    let tem = false;
+    let usa = false;
+    raiz.walkAtRules((r) => void (r.name === 'custom-media' ? (tem = true) : r.params.includes('(--') && (usa = true)));
+    if (tem || !usa) return;
+    const definicoes = [];
+    parse(fs.readFileSync(path.join(src, 'estilos/tokens.css'), 'utf8')).walkAtRules('custom-media', (r) => void definicoes.push(r.clone()));
+    raiz.prepend(definicoes);
+  },
+});
+
+export default { plugins: [breakpoints(), customMedia(), hoverSoComMouse(), tokensPoucoUsados()] };

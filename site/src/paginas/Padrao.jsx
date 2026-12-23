@@ -8,11 +8,13 @@ import {
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
+import Atalhos from '../componentes/Atalhos.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
-import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
 import { PlacarMini } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
+import '../estilos/padrao.css';
 
 const REGRA_MARCA = 'Uma marca só, a logo aprovada (Batimento duas cores): no cabeçalho do app, no Login e no Cadastro. No fundo claro, linha azul e seta ciano; no azul, linha clara e seta ciano claro.';
 const REGRA_ASSINATURA = 'O batimento da marca vira assinatura discreta só no pódio, na capa do perfil e no aviso de carregando, sempre ao lado do texto; nunca solto e apagado (saiu dos estados vazios). Nada de arcos, pontinhos ou pílulas com bolinha.';
@@ -82,7 +84,7 @@ const REGRAS = [
   'Vermelho só para erro e queda no placar: barras de progresso (curtidas, comentários, prêmio) usam azul e ciano.',
   'Alvo de toque de no mínimo 44 px e foco visível (anel azul) em tudo que é clicável: link no meio do texto com a classe link-toque, caixa de marcar dentro de um rótulo de 44 x 44 e título do card como área clicável. A auditoria (npm run estouro) acusa o que ficar abaixo.',
   'Bastidor fora da vista do usuário: nada de link para /padrao nem faixa "provisório" nas telas do produto. O botão Admin do topo só aparece para quem administra.',
-  'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link é "Postar link"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta"). A rede do post aparece uma vez (no link original); as redes aceitas, uma vez (na ajuda do campo); pontos por ação e limite do dia, uma vez cada (o limite no card de limites).',
+  'Nada repetido na mesma tela: uma informação aparece num lugar só. Em telas de passos, só a barra de passos diz "Passo N de 3"; o rótulo acima do título não repete o passo (no Postar link não há rótulo, porque o menu já diz "Postar"; no Cadastro o cartão não tem rótulo, porque o painel ao lado já diz "Criar conta"). A rede do post aparece uma vez (no link original); as redes aceitas, uma vez (na ajuda do campo); pontos por ação e limite do dia, uma vez cada (na faixa do Postar link).',
   'Estado vazio, erro ou carregando nunca convive com número que o contradiz: some a lateral que lista o que não existe (Mais comentados, Sua posição, Faltam X pts), a contagem de não lidas, o Marcar todas e o ponto do sino; o subtítulo não repete a mensagem do erro; e o único primário é a ação do vazio.',
   'Palavra nunca quebra no meio: a Marca não quebra (o tamanho acompanha a largura da coluna, e Engaja cabe inteiro em 1080, 1280 e 1440), o número de lista (01, 02) tem coluna fixa e não parte, e título só parte palavra que sozinha não cabe na linha. A auditoria de estouro confere.',
   'Dentro de card, o nome do card (h2) é o Rótulo de card: Barlow 16 bold na cor do texto, um degrau acima do que está dentro. Rótulo comum (Barlow 14 semibold, caixa normal) é cinza: azul fica para o que se clica. O que se lê como título de item é Subtítulo. Nada de rótulo acima do título da tela repetindo o menu.',
@@ -158,6 +160,7 @@ const INDICE = [
 const NA_MOLDURA = [
   ['Moldura', 'A moldura das telas logadas: topo, conteúdo, rodapé, barra de baixo e avisos. Esta página abre dentro dela.'],
   ['Topo', 'Topo do app: marca, menu, saldo, sino e avatar. Faixa no topo até 1279; coluna lateral a partir de 1280.'],
+  ['MenuTopo', 'Menu do topo (a partir de 1080): Feed, Postar, Placar, Prêmios e Carteira. O da tela aberta fica marcado.'],
   ['Sino', 'Sino do topo com o ponto vermelho das não lidas; abre o painel no desktop e leva a /notificacoes no celular.'],
   ['PainelNotificacoes', 'Painel que abre do sino no desktop (as 5 mais novas e "Ver todas"). Toque no sino do topo para ver.'],
   ['BarraBaixo', 'Barra de baixo do celular (abaixo de 1080): Feed, Placar, Postar, Carteira, Perfil. Some com o teclado aberto.'],
@@ -173,7 +176,7 @@ const GRADE = [
   ['Colunas (Lista e Conteúdo)', 'Principal + lateral de 360 px a partir de 1280, com a lateral SEMPRE à direita (sem opção de lado); 24 px entre colunas no celular e 32 px no desktop; 24 px entre cards de uma coluna.'],
   ['Colunas (Passos)', 'Voltar e título em cima, na largura toda; embaixo, o bloco do formulário e a prévia em duas metades iguais a partir de 1080, 32 px entre elas.'],
   ['Barra de passos', 'Sempre o primeiro item do bloco do formulário, o mesmo componente (BarraPassos) no Postar link e no Cadastro. Uma saída só no fluxo: o Voltar do modelo; dentro do formulário, só "Passo anterior". Abaixo de 480 px, só o passo atual mostra o nome, com "Passo N de T" em cima; os outros ficam só com o número (o nome continua para leitor de tela). A partir de 480 px, a barra completa com os nomes; o Cadastro usa sempre a compacta (BarraPassos compacta), porque três nomes não cabem no card de 456 px. Textos de apoio não dizem "ao lado": no celular a prévia vem embaixo.'],
-  ['Coluna estreita', '720 px no centro (Notificações e página não encontrada).'],
+  ['Coluna estreita', '720 px no centro (Minha conta, Termos e Privacidade).'],
   ['Título e ação principal', 'Título sempre no topo à esquerda; a ação principal da tela fica à direita no desktop, alinhada ao TOPO do bloco do título (o rótulo, ou o título quando não há rótulo), e embaixo do subtítulo no celular.'],
   ['"Voltar"', 'Botão de texto sem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
   ['De 768 a 1279 (P7)', 'A lateral desce para depois do principal e os cards dela ficam 2 por linha, na mesma ordem e com o mesmo conteúdo (24 px entre eles); card sozinho na última linha ocupa a largura toda.'],
@@ -190,8 +193,8 @@ const MODELOS = [
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Página branca, formulário à esquerda sem card e, a partir de 1080, a vitrine marinho com a chamada, o placar e o pulso.'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do formulário, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no formulário. A vitrine azul mostra a frase e a trilha das etapas. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
-  ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (440 px; 360 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; à direita, o post aberto. Abaixo de 768, só a fila, e o post abre na gaveta.'],
-  ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; "A semana zera em" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º) e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; a contagem na lateral; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
+  ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (484 px, começando na linha do logo; 384 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; no alto da lista, o Post Destaque num cartão marinho; no fim, quanto ainda dá para ganhar hoje e por onde seguir; à direita, o post aberto. Sem nenhum post, a tela toda é o ingresso com o caminho do primeiro post. Abaixo de 768, só a fila, e o post abre na gaveta.'],
+  ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, com "Como ganhar pontos" embaixo dele quando há poucos lançamentos; 32 px entre colunas.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal; na lateral, que acompanha a rolagem, a conta do teto do dia em linhas e um cartão só com as mudanças, "Desfazer" e "Revisar e aplicar"; em tela mais estreita a ação vira uma barra no pé; confirmação fora da grade; 32 px entre colunas.'],
@@ -211,9 +214,9 @@ const AJUSTES = [
   ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. A mesma marca do Login (Batimento), uma marca só no produto. Barra de passos sempre compacta ("Passo N de 3").'],
   ['Feed', 'Cada post da fila tem a bolinha de estado (vazia, meia ou feita) e diz o que falta e quanto rende. No post aberto, Curtir e Comentar são tarefas do card "Engajar neste post". Posts da própria pessoa não entram na conta do dia.'],
   ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
-  ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Conferir o post/Publicar = primário. As redes aceitas ficam só na ajuda do campo; o que o post rende fica só no card Você ganha; o limite só no card Limite de hoje. No limite, a prévia vazia diz quando dá para colar de novo.'],
+  ['Postar link', 'Título de 36 px para 32 px. "Colar" virou ação de campo (como o "Mostrar" da Login). Cancelar/Voltar = botão de texto; Conferir o post/Publicar = primário. As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
   ['Perfil público', 'Nome de 32 px mantido (Título). Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
-  ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: dentro do pódio no desktop, fora e em largura total no celular. "Zera em 9h 32min" só no celular; no desktop o card "A semana zera em" com "Hoje, domingo · zera à meia-noite (Brasília)" e "Top geral não zera.". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Sem pódio (vazio, erro), a lateral fica só com a contagem, que no celular vem abaixo do principal. Pontos lidos de uma fonte única de dados.'],
+  ['Placar', 'Igual ao Penpot "Ranking - final". Nome único "Placar". Engajador/Criador branco com o ativo azul: sempre dentro do pódio, em largura total até 1080. "Zera em 9h 32min" ao lado ("Zera em 4 dias e 13h" quando falta um dia ou mais); no desktop também "Hoje, domingo · zera à meia-noite (Brasília)". No Top geral, "Desde o início · não zera". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Vazio: o próprio pódio na largura toda, com os três degraus sem ninguém, "O 1º lugar pode ser seu", os valores das regras e uma ação (Ir para o feed; no Criador, Postar link). No vazio, no erro e no carregando não há lateral. Pontos lidos de uma fonte única de dados.'],
   ['Notificações', 'Coluna de 720 px; subtítulo só com a contagem ("3 não lidas."). Vazio, erro e carregando sem contagem, sem "Marcar todas" e sem o ponto do sino; vazio e erro sem a segunda moldura dentro do card.'],
   ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. No bilhete do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
   ['Carteira', 'Título de 32 px mantido. Bilhete marinho em três partes com picote: saldo em 56 px, anel de hoje e barra do próximo prêmio. Limites de hoje em barras. "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
@@ -664,6 +667,7 @@ function PadraoCompleto() {
         <Vazio icone="carteira" titulo="Vazio com conteúdo ao lado" texto="A ação fica no canhoto; depois do picote, o que ajuda a sair do vazio." acao={<Botao tipo="primario">Ir para o feed</Botao>}>
           <LinhasAcao rotulo="Quanto vale cada ação" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
         </Vazio>
+        <Atalhos rotulo="Atalhos: para onde ir quando a tela não tem o que mostrar" />
         <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
@@ -707,6 +711,10 @@ function PadraoCompleto() {
           <LinhaPost post={POSTS[4]} />
         </div>
         <p className="legenda">Linha da fila do feed: o post aberto e outro com uma ação feita.</p>
+        <div className="fila__destaque">
+          <PostDestaque post={POSTS[0]} />
+        </div>
+        <p className="legenda">Post Destaque, no alto da fila: o único cartão marinho da coluna, um por tela.</p>
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>
@@ -717,7 +725,11 @@ function PadraoCompleto() {
             <Previa carregando />
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Prévia no feed · sem link</span>
+            <span className="rotulo rotulo--neutro">Prévia no feed · sem link (Postar)</span>
+            <Previa forma textoVazio="O título e a descrição do seu post entram aqui." />
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Prévia no feed · sem link (Cadastro)</span>
             <Previa />
           </div>
         </div>

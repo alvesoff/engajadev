@@ -119,7 +119,7 @@ describe('Formulário em passos', () => {
       cleanup();
     }
     const { container } = abrir('/postar');
-    expect(container.querySelector('.cabecalho-pagina .rotulo').textContent).toBe('Postar link');
+    expect(container.querySelector('.cabecalho-pagina .rotulo')).toBeNull(); // o menu já diz "Postar"
   });
 
   it('o Postar link não diz "ao lado" (no celular a prévia vem embaixo) e o placeholder do link é curto', () => {
@@ -212,7 +212,7 @@ describe('/padrao no celular', () => {
   it('o índice é uma coluna só no celular, com 44 px por item', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/padrao.css'), 'utf8');
     expect(css).toMatch(/\.ds-indice__lista \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
     expect(css).toMatch(/\.ds-indice__link \{[^}]*min-height: var\(--toque\);/);
   });

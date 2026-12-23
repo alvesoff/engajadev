@@ -19,7 +19,8 @@ export function useEscolhaDePost(premio) {
   const precisa = pedePost(premio);
   const [dados, setDados] = useState(null); // { posts, total }
   const [falhou, setFalhou] = useState(false);
-  const [post, setPost] = useState(null);
+  const [marcado, setPost] = useState(null);
+  const post = precisa ? marcado : null; // a marca de um destaque cancelado ou concluído não acompanha o próximo prêmio
   const [faltou, setFaltou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {

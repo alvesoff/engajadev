@@ -59,15 +59,15 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `ADMIN_EMAILS` | vazio | E-mails de quem administra, separados por vírgula. Só essas pessoas mudam as regras pela tela de admin, e só se a conta já existia quando o e-mail entrou na lista (crie a conta, ponha a lista e reinicie a API; veja [docs/seguranca.md](../docs/seguranca.md)) |
 | `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
 | `PROXY_SEGREDO` | vazia (desligado) | Segredo que o site manda no cabeçalho `x-engajadev-proxy` em todo pedido (`site/middleware.js`, variável `ENGAJADEV_PROXY_SEGREDO` na Vercel). Com ela, a API recusa (403) quem a chama direto, menos `/api/saude`. Pelo menos 32 caracteres. Obrigatória em produção |
-| `SITE_URL` | `http://localhost:5410` | Endereço do site, para os links dos e-mails |
-| `CONTATO_EMAIL` | vazio | E-mail de quem administra, citado no aviso de e-mail trocado (quem não pediu a troca sabe a quem escrever) |
+| `SITE_URL` | `http://localhost:5410` | Endereço do site, para os links dos e-mails. O remetente dos e-mails sai deste domínio |
+| `CONTATO_EMAIL` | vazio | E-mail de contato, citado nos avisos de e-mail trocado e de conta excluída (quem não pediu sabe a quem escrever). Valor que não é e-mail é ignorado, com aviso no log |
 | `EMAIL_TRANSPORTE` | `resend` em produção, `console` fora | Como enviar e-mail. `console` escreve o e-mail no log, sem enviar |
 | `RESEND_API_KEY` | vazio | Chave da API do Resend (segredo) |
-| `EMAIL_REMETENTE` | vazio | Remetente, ex.: `EngajaDev <nao-responda@seu-dominio>` |
+| `EMAIL_REMETENTE` | `EngajaDev <nao-responda@domínio-de-SITE_URL>` | Só para mandar de outro endereço. Sem domínio próprio em `SITE_URL` (`localhost`, `*.vercel.app`) não há remetente padrão |
 | `RANKING_CACHE_SEGUNDOS` | `10` | Por quantos segundos a API guarda o placar e a posição no placar na memória. `0` desliga (o placar atualiza na hora, mas cada visita soma de novo) |
 | `LOG_PEDIDOS` | ligado | Uma linha JSON por pedido (id, método, rota, status e duração; sem query, corpo, cookie nem e-mail). `0` desliga. Toda resposta traz o id em `X-Request-Id` |
 
-Os textos dos e-mails (senha nova, confirmar e-mail novo e os dois avisos de troca de e-mail) ficam em `src/emails.js`. `npm run email:preview` grava cada um (HTML e texto puro) numa pasta temporária e mostra o endereço do `index.html` para abrir no navegador; não envia nada.
+Os textos dos e-mails (senha nova, confirmar e-mail novo, os dois avisos de troca de e-mail e o de conta excluída) ficam em `src/emails.js`. `npm run email:preview` grava cada um (HTML e texto puro) numa pasta temporária e mostra o endereço do `index.html` para abrir no navegador; não envia nada.
 
 Em produção (`NODE_ENV=production`), a API não sobe sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz o que falta.
 
@@ -100,7 +100,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `PUT` | `/api/auth/senha` | Troca a senha (`senhaAtual`, `senhaNova`) e sai dos outros aparelhos. 5 erros da senha atual bloqueiam por 15 minutos |
 | `GET` | `/api/posts` | Feed, do mais novo para o mais antigo. Filtros: `rede`, `antes` (página), `limite` |
 | `POST` | `/api/posts` | Publica um link (`url`, `titulo`, `descricao`). A rede é descoberta pelo endereço |
-| `GET` | `/api/posts/destaque` | Post Destaque da tela principal: `{ destaque }` com o post, `motivo` (`premio` ou `semana`) e `destaqueAte`, ou `null`. Critério: primeiro o prêmio "Post em destaque" ainda no prazo; senão, o post publicado na semana do Placar com mais curtidas + comentários (empate: mais comentários, depois o mais antigo). Só posts no ar de contas ativas; sem nenhuma curtida ou comentário na semana, não há destaque |
+| `GET` | `/api/posts/destaque` | Post Destaque da tela principal: `{ destaque }` com o post, `motivo` (`premio` ou `semana`) e `destaqueAte`, ou `null`. Critério: primeiro o prêmio "Post em destaque" ainda no prazo; senão, o post publicado na semana do Placar com mais curtidas + comentários de outras pessoas (empate: mais comentários de outras pessoas, depois o mais antigo). Curtida e comentário do próprio autor não contam na escolha, como nos pontos, mas continuam na contagem mostrada. Só posts no ar de contas ativas; sem nenhuma curtida ou comentário de outra pessoa na semana, não há destaque |
 | `GET` | `/api/posts/:id` | Um post com todos os comentários, do mais antigo para o mais novo. Com `?comentarios=0` vem só o post |
 | `GET` | `/api/posts/:id/comentarios` | Comentários do post em páginas, do mais novo para o mais antigo. Filtros: `antes` (cursor), `limite`. Detalhes [abaixo](#comentários-em-páginas) |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |

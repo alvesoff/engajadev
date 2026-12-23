@@ -268,7 +268,6 @@ function Formulario({ salvasIniciais, faixas }) {
   return (
     <PaginaAdmin {...CABECA} versao={aplicadas}
         rotuloLateral="Resumo" lateral={<>
-          <TetoDoDia rascunho={rascunho} base={base} />
           {/* lista comprida rola dentro do card: a ação embaixo dela nunca sai da tela */}
           <section className="card pilha resumo-mudancas" aria-labelledby="resumo-mudancas" tabIndex={mudancas.length > 3 ? 0 : undefined}>
             <h2 className="rotulo" id="resumo-mudancas">
@@ -300,6 +299,7 @@ function Formulario({ salvasIniciais, faixas }) {
               </Botao>
             </div>
           </div>
+          <TetoDoDia rascunho={rascunho} base={base} />
         </>} depois={<>{confirmando && (
         <Modal titulo="Aplicar as novas regras?" onFechar={() => setConfirmando(false)}>
           <div className="pilha">

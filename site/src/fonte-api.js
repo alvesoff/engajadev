@@ -3,7 +3,9 @@
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
 import { api } from './api.js';
+import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
+import { COM_CONTA } from './rotas-telas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
@@ -265,13 +267,29 @@ async function carregarFeed() {
 }
 
 const postsCarregando = new Map();
+// Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
+async function pedirComentarios(id, antes) {
+  const r = await api(`/posts/${encodeURIComponent(id)}/comentarios?limite=20${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`);
+  const comentarios = r.comentarios.map(comentarioDe);
+  const ja = (antes && COMENTARIOS[id]) || [];
+  COMENTARIOS[id] = [...ja, ...comentarios.filter((c) => !ja.some((x) => x.id === c.id))]; // o perfil lê daqui
+  return { comentarios, total: r.total, proximo: r.proximo };
+}
+// A página do post pede a primeira página de comentários junto com o post; quem mostra os comentários usa esse pedido uma vez.
+let adiantada = null;
+function carregarComentarios(id, antes) {
+  const pronta = !antes && adiantada?.id === id && adiantada.pedido;
+  if (!antes) adiantada = null;
+  return pronta || pedirComentarios(id, antes);
+}
 function carregarPost(id) {
   if (!postsCarregando.has(id)) {
-    const p = api(`/posts/${encodeURIComponent(id)}`)
+    adiantada = { id, pedido: pedirComentarios(id) };
+    adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
+    const p = api(`/posts/${encodeURIComponent(id)}?comentarios=0`)
       .then((r) => {
         const post = guardarPost(r.post);
         ordenarPosts();
-        COMENTARIOS[post.id] = r.comentarios.map(comentarioDe).reverse(); // mais recentes primeiro, como no exemplo
         avisarPosts([post]);
         return post;
       })
@@ -403,6 +421,7 @@ Object.assign(servidor, {
   carregarPlacar,
   carregarFeed,
   carregarPost,
+  carregarComentarios,
   carregarPerfil,
   async carregarPremios() {
     const [r] = await Promise.all([api('/premios'), carregarCarteira()]);
@@ -581,7 +600,9 @@ export default async function iniciar() {
   const { eu, semResposta = false } = resposta;
   // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
   servidor.foraDoAr = semResposta && !publica;
-  if (!eu && !publica && !semResposta) window.history.replaceState(null, '', '/entrar');
+  // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
+  const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
+  if (!eu && pedeConta && !semResposta) window.history.replaceState(null, '', '/entrar');
   if (eu && ehLogin(caminho)) window.history.replaceState(null, '', '/feed');
   if (eu) aplicarEu(eu);
   const dados = carregarDados(eu);

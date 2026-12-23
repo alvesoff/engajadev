@@ -662,7 +662,7 @@ function Indice() {
   return (
     <nav className="card conta__indice oculto-ate-desktop" aria-label="Seções da conta">
       {SECOES.map(([id, nome]) => (
-        <a key={id} className="ds-indice__link" href={`#${id}`} onClick={ir}>
+        <a key={id} className="conta__link" href={`#${id}`} onClick={ir}>
           {nome}
         </a>
       ))}

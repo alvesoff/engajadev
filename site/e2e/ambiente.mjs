@@ -82,7 +82,9 @@ async function parar(filho) {
   if (!filho || filho.exitCode !== null) return;
   const fim = new Promise((r) => filho.once('exit', r));
   filho.kill();
-  await Promise.race([fim, new Promise((r) => setTimeout(r, 5000))]);
+  let prazo;
+  await Promise.race([fim, new Promise((r) => (prazo = setTimeout(r, 5000)))]);
+  clearTimeout(prazo); // sem isto, o arquivo de teste espera os 5 s mesmo com tudo já encerrado
   if (filho.exitCode === null) filho.kill('SIGKILL');
 }
 

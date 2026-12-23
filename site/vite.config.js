@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
+import { MARCADOR, contatoPublico, enderecoPublico } from './endereco-do-site.js';
 import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
@@ -42,22 +43,20 @@ function pedirTelaAtual() {
   };
 }
 
-// Endereço público do site (og:image, canonical, sitemap.xml e robots.txt). Vem da variável de build VITE_SITE_URL; sem ela,
-// vale o endereço padrão abaixo, que é o que está escrito nos arquivos (index.html, public/robots.txt, public/sitemap.xml).
-const ENDERECO_PADRAO = 'https://engajadev.vercel.app';
-const SITE_URL = (process.env.VITE_SITE_URL || ENDERECO_PADRAO).trim().replace(/\/+$/, '');
-const comEndereco = (texto) => texto.split(ENDERECO_PADRAO).join(SITE_URL);
+// Endereço público do site (endereco-do-site.js): entra no lugar do marcador no index.html, no robots.txt e no sitemap.xml.
 const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' };
 
-function enderecoDoSite() {
+function enderecoDoSite(siteUrl) {
+  const comEndereco = (texto) => texto.split(MARCADOR).join(siteUrl);
   let saida = 'dist';
   return {
     name: 'endereco-do-site',
     configResolved: (config) => (saida = config.build.outDir),
-    transformIndexHtml: { order: 'post', handler: comEndereco },
+    // Antes de o Vite ler o HTML: com o marcador, ele trataria a imagem de compartilhamento como arquivo do projeto.
+    transformIndexHtml: { order: 'pre', handler: comEndereco },
     // Desenvolvimento e preview: robots.txt e sitemap.xml saem com o endereço configurado.
-    configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir)),
-    configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir)),
+    configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir, comEndereco)),
+    configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir, comEndereco)),
     // Build: depois de o Vite copiar public/ para dist/, troca o endereço nos dois arquivos.
     closeBundle() {
       if (this.environment?.mode === 'dev') return;
@@ -69,7 +68,7 @@ function enderecoDoSite() {
   };
 }
 
-function servirComEndereco(pasta) {
+function servirComEndereco(pasta, comEndereco) {
   return (pedido, resposta, proximo) => {
     const nome = (pedido.url || '').split('?')[0];
     const arquivo = path.resolve(pasta, nome.slice(1));
@@ -79,16 +78,20 @@ function servirComEndereco(pasta) {
   };
 }
 
-export default defineConfig({
-  // Só os testes no navegador usam: cada ambiente com o próprio cache (e2e/ambiente.mjs). Sem ela, vale a pasta padrão do Vite.
-  cacheDir: process.env.VITE_CACHE_DIR || undefined,
-  plugins: [react(), pedirTelaAtual(), enderecoDoSite()],
-  define: { __SITE_URL__: JSON.stringify(SITE_URL) },
-  server: { port: porta, strictPort: true, proxy },
-  preview: { port: porta, strictPort: true, proxy },
-  test: {
-    environment: 'jsdom',
-    css: false,
-    setupFiles: ['./src/testes/preparar.jsx'],
-  },
+export default defineConfig(({ command, mode }) => {
+  // Com VITE_SITE_URL ou VITE_CONTATO_EMAIL inválida, o build para aqui, antes de gerar qualquer arquivo.
+  const siteUrl = enderecoPublico(process.env, { command, mode, porta });
+  return {
+    // Só os testes no navegador usam: cada ambiente com o próprio cache (e2e/ambiente.mjs). Sem ela, vale a pasta padrão do Vite.
+    cacheDir: process.env.VITE_CACHE_DIR || undefined,
+    plugins: [react(), pedirTelaAtual(), enderecoDoSite(siteUrl)],
+    define: { [MARCADOR]: JSON.stringify(siteUrl), __CONTATO_EMAIL__: JSON.stringify(contatoPublico(process.env)) },
+    server: { port: porta, strictPort: true, proxy },
+    preview: { port: porta, strictPort: true, proxy },
+    test: {
+      environment: 'jsdom',
+      css: false,
+      setupFiles: ['./src/testes/preparar.jsx'],
+    },
+  };
 });

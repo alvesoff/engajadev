@@ -17,7 +17,7 @@ A API não pode ser usada direto pelo endereço da Render: todo pedido repassado
 1. Na Render: **New > Blueprint**, escolha o repositório `alvesoff/engajadev` e a branch que vai para produção. A Render lê o [`render.yaml`](../render.yaml) e cria:
    - `engajadev-banco`: o Postgres;
    - `engajadev-api`: a API, já com `DATABASE_URL` apontando para o banco.
-2. Deixe `ADMIN_EMAILS` vazio por enquanto: o admin só vale para conta que já existe (veja [Quem administra](#quem-administra-admin_emails)). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
+2. Deixe `ADMIN_EMAILS` vazio por enquanto: o admin só vale para conta que já existe (veja [Quem administra](#quem-administra-admin_emails)). `PROXY_SEGREDO` a Render gera sozinha. `SITE_URL`, `RESEND_API_KEY`, `CONTATO_EMAIL` e `EMAIL_REMETENTE` podem ficar vazias agora (veja o passo 3 da Vercel e [E-mail](#e-mail-resend)).
 3. Espere o primeiro deploy. As migrations rodam sozinhas quando a API sobe. Confira: `https://<endereço-da-api>/api/saude` responde `{"ok":true,"versao":"…"}`, com os 7 primeiros caracteres do commit no ar.
 
    A Render só faz deploy quando o push muda algo dentro de `backend/` (o `rootDir`): um push que só mexe no site não gera deploy da API, e o `versao` continua no commit anterior.
@@ -51,10 +51,10 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
 | `ADMIN_EMAILS` | e-mails de quem administra, depois de criarem a conta | você, no painel da Render |
-| `SITE_URL` | endereço do site na Vercel | você, no painel da Render |
+| `SITE_URL` | endereço principal do site, com `https://` (ex.: `https://seu-dominio.com.br`): links e remetente dos e-mails | você, no painel da Render |
 | `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
-| `EMAIL_REMETENTE` | `EngajaDev <nao-responda@seu-dominio>` (domínio verificado no Resend) | você, no painel da Render |
-| `CONTATO_EMAIL` | e-mail de quem administra, citado no aviso de e-mail trocado | opcional, no painel da Render |
+| `EMAIL_REMETENTE` | vazia: vale `EngajaDev <nao-responda@seu-dominio>`, com o domínio de `SITE_URL` sem o `www`. Preencha só para mandar de outro endereço | opcional, no painel da Render |
+| `CONTATO_EMAIL` | e-mail de contato, citado nos avisos de e-mail trocado e de conta excluída; o mesmo de `VITE_CONTATO_EMAIL` na Vercel | opcional, no painel da Render |
 | `EMAIL_TRANSPORTE` | vazia (`resend`) | opcional (`console` escreve os e-mails no log) |
 | `PORT` | definida pela Render | a Render |
 | `DATABASE_POOL_MAX` | vazia (`10`) | opcional |
@@ -62,7 +62,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `LOG_PEDIDOS` | vazia (ligado) | opcional (`0` desliga) |
 | `REGRAS_PATH` | vazia (`./config/regras.json`) | opcional |
 
-A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta. Sem `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL` ela sobe, avisa no log, e os e-mails (senha nova e confirmação de e-mail novo) não chegam: sem `SITE_URL` nenhum e-mail com link é enviado (a API não manda link para localhost). Quem pede "Esqueci a senha" recebe a resposta de sempre (a tela não revela se o e-mail existe) e o motivo da falha aparece no log da Render (`[e-mail] não deu para enviar...`, com o motivo do Resend, como domínio não verificado, e nunca a chave); em "Mudar e-mail" a pessoa vê "Não deu para enviar o e-mail agora" (502) e o pedido é desfeito. O Resend tem 10 s para responder. Em produção `SITE_URL` precisa ser `https://`.
+A API não sobe em produção sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO`, e diz no log o que falta. Sem `RESEND_API_KEY`, sem `SITE_URL` ou sem remetente ela sobe, avisa no log, e os e-mails (senha nova e confirmação de e-mail novo) não chegam: sem `SITE_URL` nenhum e-mail com link é enviado (a API não manda link para localhost). Quem pede "Esqueci a senha" recebe a resposta de sempre (a tela não revela se o e-mail existe) e o motivo da falha aparece no log da Render (`[e-mail] não deu para enviar...`, com o motivo do Resend, como domínio não verificado, e nunca a chave nem o e-mail da pessoa); em "Mudar e-mail" a pessoa vê "Não deu para enviar o e-mail agora" (502) e o pedido é desfeito. O Resend tem 10 s para responder. Em produção `SITE_URL` precisa ser `https://`.
 
 No primeiro deploy a API pode subir antes de o Postgres aceitar conexão: ela tenta de novo por até 1 minuto (log `[banco] ainda não aceita conexão`) e só então desiste; erro de migration ou de senha para na hora. Cada consulta espera no máximo 10 s por uma conexão do banco; passado isso a tela mostra o erro amigável de servidor (500), nunca fica pendurada.
 
@@ -72,9 +72,29 @@ No primeiro deploy a API pode subir antes de o Postgres aceitar conexão: ela te
 | --- | --- | --- |
 | `ENGAJADEV_API_URL` | `https://engajadev-api.onrender.com` (o endereço que a Render der) | Para onde `/api/*` é repassado |
 | `ENGAJADEV_PROXY_SEGREDO` | o mesmo valor de `PROXY_SEGREDO` da Render (segredo) | Prova para a API que o pedido veio do site |
-| `VITE_SITE_URL` (opcional) | o endereço público do site, sem barra no fim (ex.: `https://meusite.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale `https://engajadev.vercel.app` |
+| `VITE_SITE_URL` (opcional; preencha ao usar domínio próprio) | o endereço principal do site, com `https://` e sem caminho (ex.: `https://seu-dominio.com.br`) | Endereço do `og:image`, do `canonical`, do `og:url`, do `sitemap.xml` e do `robots.txt`. É lida **na hora do build**: depois de mudar, faça um novo deploy. Sem ela vale o domínio de produção que a Vercel informa ao build (`VERCEL_PROJECT_PRODUCTION_URL`). Sem nenhum dos dois, vale o endereço atual do site, que está só no código (`ENDERECO_PADRAO` em [`site/endereco-do-site.js`](../site/endereco-do-site.js)): a falta da variável nunca para o build. Preenchida com valor inválido (`http://`, `localhost`, IP ou caminho no fim), o build para com o motivo no log e o site publicado continua o anterior |
+| `VITE_CONTATO_EMAIL` (opcional) | só o e-mail (ex.: `contato@seu-dominio.com.br`) | O contato nos Termos e na Privacidade. Também é lida **na hora do build**. Vazia, as páginas ficam como estão; se não for um e-mail, o build para com o motivo no log e o site publicado continua o anterior |
 
-Ao trocar para um domínio próprio, preencha `VITE_SITE_URL` com ele (e `SITE_URL` na Render) e refaça o deploy.
+### Domínio e e-mail de contato: onde fica cada valor
+
+| O quê | Site (Vercel) | API (Render) |
+| --- | --- | --- |
+| Endereço do site | `VITE_SITE_URL` | `SITE_URL` |
+| E-mail de contato | `VITE_CONTATO_EMAIL` | `CONTATO_EMAIL` |
+
+São duas variáveis para cada valor porque o site é montado na Vercel e a API roda na Render, sem configuração em comum. As quatro são opcionais: vazias, tudo fica como está. O resto sai delas: links e remetente dos e-mails, `canonical`, `sitemap.xml`, `robots.txt`, imagem de compartilhamento e o contato nos Termos e na Privacidade ([`site/endereco-do-site.js`](../site/endereco-do-site.js), [`site/src/contato.js`](../site/src/contato.js) e `identidadeDoAmbiente` em [`backend/src/ambiente.js`](../backend/src/ambiente.js)).
+
+Não dependem do domínio: o cookie da sessão (`__Host-`, sem `Domain`), o repasse de `/api` e a proteção contra pedidos de outro site. Não há CORS, porque o site e a API respondem no mesmo endereço.
+
+### Trocar de domínio
+
+O site atual funciona sem preencher nada. Para trocar o domínio, preencha `VITE_SITE_URL` (Vercel) e `SITE_URL` (Render), sem commit: o endereço padrão do código só vale quando não há variável.
+
+1. Adicione o domínio na Vercel ([passo 3 do lançamento](lancamento.md#3-domínio-próprio)).
+2. Na Vercel, preencha `VITE_SITE_URL` com o endereço principal e faça um **Redeploy**: mudam o `canonical`, o `og:url`, a imagem de compartilhamento, o `sitemap.xml` e o `robots.txt`.
+3. Na Render, preencha `SITE_URL` com o mesmo endereço e faça o deploy: mudam os links e o remetente dos e-mails. Antes, verifique o domínio novo no Resend ([E-mail](#e-mail-resend)): sem isso ele recusa os envios.
+
+`ENGAJADEV_API_URL` não muda: o repasse de `/api` ([`site/middleware.js`](../site/middleware.js)) funciona em qualquer domínio do site. O valor de `VITE_SITE_URL` é explícito porque, com o domínio e o `www` cadastrados, a Vercel pode informar o que só redireciona.
 
 ### Quem pode aparecer nos buscadores
 
@@ -94,7 +114,7 @@ Se a API subir com e-mail da lista sem conta, ela escreve **uma linha** no log: 
 
 1. Crie a conta em resend.com e verifique o domínio do remetente (registros DNS que o Resend mostra).
 2. Crie uma chave de API (só envio) e cole em `RESEND_API_KEY` no painel da Render. Nunca no git.
-3. Preencha `EMAIL_REMETENTE` com um endereço desse domínio.
+3. O domínio verificado tem de ser o de `SITE_URL`, sem o `www`: o remetente é `nao-responda@` esse domínio. Se verificar outro (um subdomínio, por exemplo), preencha `EMAIL_REMETENTE` com um endereço dele.
 
 ## Planos e custos
 

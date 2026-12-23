@@ -105,7 +105,18 @@ function auditar() {
           .map((r) => DOMRect.fromRect({ x: Math.max(r.left, caixa.left), y: Math.max(r.top, caixa.top), width: Math.min(r.right, caixa.right) - Math.max(r.left, caixa.left), height: Math.min(r.bottom, caixa.bottom) - Math.max(r.top, caixa.top) }))
           .filter((r) => r.width > 0 && r.height > 0)
       : rects;
-    vistos.forEach((r) => textos.push({ el, r, dentroDeRolagem }));
+    // o que um bloco em volta esconde (a fila do feed rolada, um título cortado) também não aparece: conta só a parte à vista
+    const janelas = [];
+    for (let b = el.parentElement; b && b !== document.body; b = b.parentElement) {
+      if (estilo(b).overflowX !== 'visible' || estilo(b).overflowY !== 'visible') janelas.push(b.getBoundingClientRect());
+      if (estilo(b).position === 'fixed') break;
+    }
+    const aVista = (r) =>
+      janelas.reduce((v, j) => {
+        const [x, y] = [Math.max(v.left, j.left), Math.max(v.top, j.top)];
+        return DOMRect.fromRect({ x, y, width: Math.max(0, Math.min(v.right, j.right) - x), height: Math.max(0, Math.min(v.bottom, j.bottom) - y) });
+      }, r);
+    vistos.map(aVista).forEach((r) => textos.push({ el, r, dentroDeRolagem }));
   }
   // 3) texto sobre texto (elementos diferentes, nenhum dentro do outro)
   for (let i = 0; i < textos.length; i += 1) {

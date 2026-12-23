@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { pessoa, post } from './dados.js';
+import { EU, pessoa, post } from './dados.js';
 import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
-import { servidor } from './fonte.js';
+import { API, servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
+import Abertura from './Abertura.jsx';
 // Na entrada fica só o Login (primeira tela). As demais ficam em arquivo próprio: o build pede o arquivo
 // da tela do endereço atual no index.html, junto com o JS de entrada (sem cascata), e as outras telas logadas
 // (Feed e demais) são baixadas em segundo plano (prefetch) quando o navegador está ocioso.
@@ -171,12 +172,13 @@ export default function App() {
   }, []);
   // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
   if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
+  const semConta = API && !EU.usuario; // sem sessão: a página não encontrada abre fora da moldura (sem menu, saldo nem perfil)
   return (
     <>
       <AoNavegar />
       <Teclado />
       <Fronteira geral chave={pathname}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<Abertura />}>
       <Routes>
         <Route path="/" element={<Navigate to="/entrar" replace />} />
         <Route path="/entrar" element={<Entrar />} />
@@ -205,8 +207,9 @@ export default function App() {
           <Route path="/admin/denuncias" element={<AdminDenuncias />} />
           <Route path="/admin/premios" element={<AdminPremios />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
-          <Route path="*" element={<NaoEncontrada />} />
+          {!semConta && <Route path="*" element={<NaoEncontrada />} />}
         </Route>
+        {semConta && <Route path="*" element={<NaoEncontrada semConta />} />}
       </Routes>
       </Suspense>
       </Fronteira>

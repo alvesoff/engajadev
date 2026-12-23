@@ -47,6 +47,16 @@ https://engajadev.exemplo/entrar
 
 --
 Foi você? Não precisa fazer nada: este aviso só confirma a troca.`,
+  'conta-excluida': `Oi, Ana.
+
+A conta @ana no EngajaDev foi excluída a pedido de quem estava conectado nela. Seu nome, @usuário, e-mail, bio, senha, comentários, curtidas e pontos foram apagados, e seus posts saíram do ar.
+Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.
+
+Abrir o EngajaDev:
+https://engajadev.exemplo/entrar
+
+--
+Foi você? Não precisa fazer nada: este aviso só confirma a exclusão. Para voltar, é só criar uma conta nova.`,
 };
 
 const ASSUNTOS = {
@@ -54,6 +64,7 @@ const ASSUNTOS = {
   'confirmar-email-novo': 'Confirme seu e-mail novo no EngajaDev',
   'aviso-troca-pedida': 'Pediram para trocar o e-mail da sua conta no EngajaDev',
   'aviso-email-mudou': 'O e-mail da sua conta no EngajaDev mudou',
+  'conta-excluida': 'Sua conta no EngajaDev foi excluída',
 };
 
 for (const [nome, msg] of Object.entries(emails)) {
