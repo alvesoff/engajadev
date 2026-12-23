@@ -8,7 +8,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, LinhasAcao, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
 import { AcoesPost } from '../componentes/AcoesPost.jsx';
-import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, formatar, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
@@ -107,61 +107,6 @@ function FilaCarregando() {
         ))}
       </ul>
     </div>
-  );
-}
-
-// Fim da fila: com poucos posts, o resto da coluna diz quanto ainda dá para ganhar hoje e por onde seguir. O número e a barra
-// são o limite diário de quem engaja (o mesmo da Carteira); sem teto nas regras, só o que já entrou hoje.
-// hoje = os posts de hoje de todas as redes, só na aba Hoje; naRede = nome e valor da rede do filtro, se houver.
-// "Você viu tudo de hoje" só aparece quando não falta curtir nem comentar em nenhuma rede; se falta só fora do filtro, o
-// título diz que acabou naquela rede.
-function FimDaFila({ hoje, naRede, outros, onVerTodos }) {
-  const { limites, curtidos, comentados } = useEstado();
-  const pendentes = hoje?.filter((p) => !ehMeu(p) && !(curtidos.has(p.id) && comentados.has(p.id)));
-  const faltaNaLista = pendentes?.some((p) => !naRede || p.plataforma === naRede.valor);
-  const titulo = !hoje
-    ? 'Fim da lista'
-    : faltaNaLista
-      ? 'Fim da lista de hoje'
-      : pendentes.length
-        ? `Você viu tudo do ${naRede.nome} hoje`
-        : 'Você viu tudo de hoje';
-  const { engajador: ganhos, engajadorMax: teto } = limites;
-  const falta = Math.max(0, teto - ganhos);
-  return (
-    <section className="fila__fim" aria-labelledby="fim-da-fila">
-      <h2 className="subtitulo" id="fim-da-fila">
-        {titulo}
-      </h2>
-      {teto > 0 && !falta ? (
-        <p className="apoio">Você chegou ao limite de {comPts(teto)} de hoje. Curtir e comentar volta a render à meia-noite.</p>
-      ) : (
-        <p>
-          <strong className="fila__fim-pts">{comPts(teto ? falta : ganhos)}</strong> {teto ? 'ainda dá para ganhar hoje' : 'ganhos hoje, sem teto'}
-        </p>
-      )}
-      {teto > 0 && (
-        <>
-          <div className="fila__progresso" aria-hidden="true">
-            <span className="fila__feito" style={{ flexGrow: Math.min(ganhos, teto) }} />
-            <span style={{ flexGrow: falta }} />
-          </div>
-          <p className="legenda num">
-            {formatar(ganhos)} de {comPts(teto)} curtindo e comentando
-          </p>
-        </>
-      )}
-      <div className="linha linha--p">
-        {outros > 0 && (
-          <Botao tipo="secundario" onClick={onVerTodos}>
-            Ver mais {plural(outros, 'post', 'posts')}
-          </Botao>
-        )}
-        <Botao tipo={outros > 0 ? 'texto' : 'secundario'} icone="mais" para="/postar">
-          Postar link
-        </Botao>
-      </div>
-    </section>
   );
 }
 
@@ -369,13 +314,13 @@ export default function Feed() {
               ) : (
                 <ul className="lista-feed__posts">{naLista.map((p) => linha(p))}</ul>
               ))}
-            {lista.length > 0 && (
-              <FimDaFila
-                hoje={aba === 'hoje' ? posts.filter(deHoje) : null}
-                naRede={rede === 'todas' ? null : { valor: rede, nome: nomeRede }}
-                outros={aba === 'hoje' ? daRede.length - hoje.length : 0}
-                onVerTodos={() => setAba('todos')}
-              />
+            {/* a lista acaba no último post; em Hoje, se há posts de outros dias, o botão abre todos */}
+            {aba === 'hoje' && hoje.length > 0 && daRede.length > hoje.length && (
+              <div className="fila__mais">
+                <Botao tipo="secundario" onClick={() => setAba('todos')}>
+                  Ver mais {plural(daRede.length - hoje.length, 'post', 'posts')}
+                </Botao>
+              </div>
             )}
           </div>
         </section>

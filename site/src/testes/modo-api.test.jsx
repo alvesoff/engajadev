@@ -134,6 +134,22 @@ describe('Modo api · sessão e entrar', () => {
     expect(document.querySelector('.topo')).toBeTruthy();
   });
 
+  it.each(['/u/anadev', '/conta'])('%s: Sair, no menu da conta, encerra a sessão no servidor e recomeça no login', async (rota) => {
+    const { servidor } = await abrirTela(rota);
+    rotas['POST /api/auth/sair'] = [200, {}];
+    const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
+    fireEvent.click(within(menu).getByRole('link', { name: 'Sair' }));
+    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/entrar'));
+    expect(chamadas.filter((x) => x.chave === 'POST /api/auth/sair')).toHaveLength(1);
+  });
+
+  it.each([[true, 0], [false, 1]])('Termos com sessão = %s: %i rodapé (só o visitante vê)', async (logado, quantos) => {
+    rotas = respostasPadrao({ logado });
+    await abrirTela('/termos');
+    await screen.findByRole('heading', { level: 1, name: 'Termos de uso' }, ESPERA);
+    expect(screen.queryAllByRole('contentinfo')).toHaveLength(quantos);
+  });
+
   it('entrar manda e-mail e senha para POST /api/auth/entrar e recarrega no feed', async () => {
     rotas = respostasPadrao({ logado: false });
     rotas['POST /api/auth/entrar'] = [200, EU_API];
