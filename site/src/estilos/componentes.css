@@ -227,6 +227,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .estado--vazio { max-width: var(--largura-vazio); padding-block: var(--e-6); }
 .estado__corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-3); min-width: 0; }
 @media (--bp-tablet) { .estado--vazio { flex-direction: row; gap: var(--e-5); } }
+.form-entrada .estado--vazio { flex-direction: column; gap: var(--e-3); max-width: none; padding-block: var(--e-10); } /* a prévia do Cadastro fica como foi aprovada */
 /* Vazio com conteúdo ao lado: um ingresso por preencher, com o picote dos prêmios. A ação fica no canhoto azul */
 .estado--ingresso { display: grid; align-items: stretch; gap: 0; padding: 0; }
 .estado--ingresso .estado__corpo { gap: var(--e-4); padding: var(--e-8) var(--card-respiro); background: var(--pontilhado), var(--azul-100); border-radius: inherit; }
@@ -263,8 +264,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .menu a { display: inline-flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); transition: background var(--rapido) var(--curva), color var(--rapido) var(--curva); font-size: var(--t-corpo); font-weight: var(--p-semi); text-decoration: none; }
 .menu .ic { display: none; } /* ícone do item: só no menu lateral (1280+) */
 .topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
-.saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--azul-100); border: var(--linha) solid var(--azul-150); color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; flex-wrap: wrap; white-space: normal; }
-.saldo-chip .pts { font-size: inherit; } /* "Saldo" e o número, os dois em Barlow */
+.saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--vidro); border: var(--linha) solid var(--vidro-borda); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; flex-wrap: wrap; white-space: normal; }
 .sino { position: relative; }
 .sino__ponto { position: absolute; top: var(--e-2); right: var(--e-3); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); border: var(--linha-forte) solid var(--branco); }
 .avatar-link { display: none; border-radius: var(--r-total); }
@@ -287,7 +287,6 @@ body { background: var(--granulado), var(--fundo); }
 .menu a { color: var(--azul-100); }
 .menu a:hover { background: var(--vidro-forte); color: var(--branco); }
 .menu a[aria-current="page"] { background: var(--branco); color: var(--azul-950); font-weight: var(--p-forte); }
-.topo .saldo-chip { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .topo .saldo-chip .pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); font-size: var(--t-subtitulo); color: var(--ciano-400); }
 :is(.topo, .perfil) .btn--icone { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .topo .selo { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
@@ -427,7 +426,7 @@ body { background: var(--granulado), var(--fundo); }
 .gaveta__corpo, .modal { overscroll-behavior: contain; } /* rolar até o fim da gaveta não rola a página de trás */
 @keyframes subir { from { transform: translateY(100%); } to { transform: none; } }
 
-.btn--texto:disabled { text-decoration: none; color: var(--texto-2); }
+.btn--texto:disabled { text-decoration: none; }
 
 /* ---------- Regra: texto nunca ultrapassa o bloco ----------
    O bloco cresce (altura mínima, nunca altura fixa) ou o texto quebra; resumo longo usa reticências (line-clamp).

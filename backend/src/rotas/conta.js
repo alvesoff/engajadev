@@ -3,6 +3,7 @@ import { erro } from '../erros.js';
 import { conferirSenha } from '../senha.js';
 import { criarLimitador } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
+import { registrarFalhaDeEmail } from '../email.js';
 import { emailContaExcluida } from '../emails.js';
 import { exigirLogin, cookieDeSaida } from './auth.js';
 
@@ -102,8 +103,8 @@ export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN } = {}) {
     // Avisa o e-mail antigo depois da resposta (quem tomou a conta não apaga o aviso).
     setImmediate(() =>
       ctx.email
-        .enviar(emailContaExcluida({ para: email, nome, usuario, siteUrl: ctx.siteUrl }))
-        .catch((e) => console.error(`[e-mail] não deu para avisar a exclusão da conta: ${e.message}`)),
+        .enviar(emailContaExcluida({ para: email, nome, usuario, siteUrl: ctx.siteUrl, contato: ctx.contato }))
+        .catch((e) => registrarFalhaDeEmail('avisar a exclusão da conta', e)),
     );
   });
 

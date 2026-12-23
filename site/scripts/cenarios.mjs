@@ -36,7 +36,14 @@ export const CENARIOS = [
   ['cadastro-3-previa', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://dev.to/ana/internationalization-accessibility-typescript'], ['#cad-post-titulo', 'Understanding internationalization-ready accessibility patterns for enterprise TypeScript libraries']])],
   ['confirmar-email', '/confirmar-email#token=abc', depois(async () => {}, 900)],
   ['confirmar-email-vencido', '/confirmar-email?token=expirado', depois(async () => {}, 900)],
-  ['conta-email-erros', '/conta', clicar('button:has-text("Enviar link ao e-mail novo")')],
+  ['conta-email-erros', '/conta', async (p) => {
+    await clicar('button:has-text("Trocar e-mail")')(p);
+    await clicar('button:has-text("Enviar link ao e-mail novo")')(p);
+  }],
+  ['conta-senha-erros', '/conta', async (p) => {
+    await clicar('button:has-text("Trocar senha")')(p);
+    await clicar('form button:has-text("Trocar senha")')(p);
+  }],
   ['feed', '/feed'],
   ['feed-carregando', '/feed?estado=carregando'],
   ['feed-vazio', '/feed?estado=vazio'],
@@ -48,6 +55,12 @@ export const CENARIOS = [
   ['detalhe-carregando', '/p/build-monorepo?estado=carregando'],
   ['detalhe-erro', '/p/build-monorepo?estado=erro'],
   ['detalhe-vazio', '/p/build-monorepo?estado=vazio'],
+  ['detalhe-comentarios-carregando', '/p/build-monorepo?comentarios=carregando'],
+  ['detalhe-comentarios-erro', '/p/build-monorepo?comentarios=erro'],
+  ['detalhe-ver-mais', '/p/build-monorepo', depois(clicar('button:has-text("Ver mais comentários")'), 500)],
+  ['detalhe-ver-mais-lenta', '/p/build-monorepo?rede=lenta', clicar('button:has-text("Ver mais comentários")')],
+  ['detalhe-ver-mais-falha', '/p/build-monorepo?rede=falha', depois(clicar('button:has-text("Ver mais comentários")'), 1200)],
+  ['gaveta-ver-mais-falha', '/feed/p/build-monorepo?rede=falha', depois(clicar('button:has-text("Ver mais comentários")'), 1200)],
   ['postar', '/postar'],
   ['postar-conferir', '/postar?estado=conferir'],
   ['postar-limite', '/postar?estado=limite'],
@@ -144,7 +157,7 @@ export const COERENCIA_VAZIO = {
   'detalhe-vazio': [[/Comentar, [1-9]\d* comentários?/, 'balão com comentários e "Ninguém comentou ainda"'], [/[1-9]\d* comentários?\b/, 'comentários contados no vazio'], [/[1-9]\d*\s*×\s*3 pts/, 'pontos de comentário no vazio']],
   'perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
   'meu-perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
-  'placar-vazio': [[/\d+º/, 'posição num placar vazio'], [/Faltam \d+/, '"faltam X pts" num placar vazio']],
+  'placar-vazio': [[/\d+º(?! lugar)/, 'posição num placar vazio'], [/\d+º lugar: \s*(?!\s|ninguém ainda|Pode ser você)/, 'pessoa no pódio de um placar vazio'], [/Faltam \d+/, '"faltam X pts" num placar vazio']],
   'premios-vazio': [[/^Busca: $/m, '"Nenhum prêmio encontrado" com a busca vazia']],
   'carteira-vazio': [[/\b[1-9]\d*\/20\b/, 'curtidas de hoje com extrato vazio'], [/\b[1-9]\d*\/10\b/, 'comentários de hoje com extrato vazio'], [/\+[1-9][\d.]* hoje/, 'ganho de hoje com extrato vazio'], [/\+[1-9][\d.]* de \+/, 'pontos de hoje com extrato vazio'], [/Saldo [1-9]/, 'saldo com extrato vazio'], [/^[1-9][\d.]*\s*pts$/m, 'saldo com extrato vazio']],
   'admin-resgates-vazio': [[/[1-9]\d* ?resgates? por atender/, 'total por atender com a fila vazia']],

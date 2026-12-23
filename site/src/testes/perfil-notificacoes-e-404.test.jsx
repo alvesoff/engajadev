@@ -63,6 +63,8 @@ describe('Não encontrados', () => {
     expect(faixa.textContent).toContain('/plcar');
     expect(within(faixa).getByRole('link', { name: 'Ir para o feed' }).className).toMatch(/btn--primario/);
     expect(within(faixa).getByRole('link', { name: 'Ver placar' }).className).toMatch(/btn--secundario/);
+    const lista = screen.getByRole('navigation', { name: 'Talvez você procurasse' });
+    expect(within(lista).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/postar', `/u/${EU.usuario}`, '/premios', '/carteira']); // sem repetir os dois botões
   });
 
   it('perfil: título da página é h1 e a saída principal é o placar', async () => {

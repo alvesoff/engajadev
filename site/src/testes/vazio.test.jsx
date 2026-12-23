@@ -33,3 +33,12 @@ describe('Vazio', () => {
     expect(premio.textContent).toContain('por e-mail');
   });
 });
+
+describe('Vazio dentro do cartão do Cadastro', () => {
+  it('a prévia vazia da etapa 3 mantém o cartão aprovado: em coluna, na largura toda e com o respiro de antes', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
+    expect(css).toMatch(/\.form-entrada \.estado--vazio \{ flex-direction: column; gap: var\(--e-3\); max-width: none; padding-block: var\(--e-10\); \}/);
+  });
+});

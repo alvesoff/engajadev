@@ -267,13 +267,29 @@ async function carregarFeed() {
 }
 
 const postsCarregando = new Map();
+// Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
+async function pedirComentarios(id, antes) {
+  const r = await api(`/posts/${encodeURIComponent(id)}/comentarios?limite=20${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`);
+  const comentarios = r.comentarios.map(comentarioDe);
+  const ja = (antes && COMENTARIOS[id]) || [];
+  COMENTARIOS[id] = [...ja, ...comentarios.filter((c) => !ja.some((x) => x.id === c.id))]; // o perfil lê daqui
+  return { comentarios, total: r.total, proximo: r.proximo };
+}
+// A página do post pede a primeira página de comentários junto com o post; quem mostra os comentários usa esse pedido uma vez.
+let adiantada = null;
+function carregarComentarios(id, antes) {
+  const pronta = !antes && adiantada?.id === id && adiantada.pedido;
+  if (!antes) adiantada = null;
+  return pronta || pedirComentarios(id, antes);
+}
 function carregarPost(id) {
   if (!postsCarregando.has(id)) {
-    const p = api(`/posts/${encodeURIComponent(id)}`)
+    adiantada = { id, pedido: pedirComentarios(id) };
+    adiantada.pedido.catch(() => {}); // a falha aparece no bloco dos comentários, não no post
+    const p = api(`/posts/${encodeURIComponent(id)}?comentarios=0`)
       .then((r) => {
         const post = guardarPost(r.post);
         ordenarPosts();
-        COMENTARIOS[post.id] = r.comentarios.map(comentarioDe).reverse(); // mais recentes primeiro, como no exemplo
         avisarPosts([post]);
         return post;
       })
@@ -443,6 +459,7 @@ Object.assign(servidor, {
   carregarPlacar,
   carregarFeed,
   carregarPost,
+  carregarComentarios,
   carregarPerfil,
   async carregarPremios() {
     const [r] = await Promise.all([api('/premios'), carregarCarteira()]);
@@ -475,8 +492,16 @@ Object.assign(servidor, {
   async removerPost(id) {
     await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
   },
-  async resgatar(premioId) {
-    const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: {} });
+  // Os posts que a pessoa pode pôr em destaque: os dela que estão no ar (o perfil traz os 50 mais novos). destaqueAte = já
+  // está em destaque até lá, e o backend recusa de novo (resgatar(), em backend/src/premios.js).
+  async meusPosts() {
+    const [perfil, carteira] = await Promise.all([api(`/usuarios/${encodeURIComponent(EU.usuario)}`), api('/carteira')]);
+    const prazos = new Map(carteira.resgates.filter((r) => r.post && r.status !== 'cancelado' && r.destaqueAte > Date.now()).map((r) => [r.post.id, r.destaqueAte]));
+    return { posts: perfil.posts.map((p) => ({ id: String(p.id), titulo: p.titulo, destaqueAte: prazos.get(p.id) || null })), total: perfil.numeros.posts };
+  },
+  // postId só no prêmio de destaque; os outros vão sem corpo
+  async resgatar(premioId, postId) {
+    const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: postId ? { postId: Number(postId) } : {} });
     await carregarCarteira().catch(() => {});
     return r;
   },

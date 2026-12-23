@@ -164,7 +164,7 @@ describe('A /padrao mostra as variantes que as telas usam, e só elas', () => {
     ['Botao', ['carregando', 'bloco', 'disabled', 'icone', 'iconeFim']],
     ['Comentarios', ['vazio', 'modo']],
     ['BarraPassos', ['compacta']],
-    ['Previa', ['carregando', 'rede']],
+    ['Previa', ['carregando', 'rede', 'forma']],
   ])('%s: os estados das telas estão na /padrao e vice-versa', (comp, attrs) => {
     for (const a of attrs) expect(usaAttr(PADRAO, comp, a), `<${comp} ${a}> falta na /padrao`).toBe(usaAttr(TEXTO_TELAS, comp, a));
   });
@@ -179,5 +179,25 @@ describe('A /padrao mostra as variantes que as telas usam, e só elas', () => {
     const ajudante = (c) => c.startsWith('ds-') || /--mostra-|-demo\b|^campo--demo/.test(c);
     const soNaPadrao = [...doExemplo].filter((c) => c && !ajudante(c) && !new RegExp(`[\\s"'\`{]${c.replace(/[-_]/g, '\\$&')}[\\s"'\`}]`).test(TEXTO_TELAS));
     expect(soNaPadrao).toEqual([]);
+  });
+});
+
+// O CSS da /padrao (padrao.css) só baixa na /padrao: classe que só existe nele deixa qualquer outra tela sem estilo.
+describe('CSS só da /padrao', () => {
+  const classes = (css) => new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+  const deTodas = classes([...ler('estilos/index.css').matchAll(/@import '\.\/([\w-]+\.css)'/g)].map((m) => ler(`estilos/${m[1]}`)).join('\n'));
+  const soDaPadrao = [...classes(ler('estilos/padrao.css'))].filter((c) => !deTodas.has(c));
+  const arquivos = fs.readdirSync(SRC, { recursive: true }).map((a) => a.replaceAll('\\', '/'))
+    .filter((a) => /\.jsx?$/.test(a) && !a.startsWith('testes/') && a !== 'paginas/Padrao.jsx');
+
+  it('nenhuma outra tela usa classe que só existe em padrao.css', () => {
+    expect(soDaPadrao).toContain('ds-indice__link');
+    expect(arquivos).toContain('paginas/Conta.jsx');
+    const usos = arquivos.flatMap((arq) => {
+      const palavras = ler(arq).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '').split(/[^\w-]+/);
+      const achadas = new Set(palavras.filter((t) => soDaPadrao.includes(t) || t.startsWith('ds-')));
+      return [...achadas].map((c) => `${arq}: ${c}`);
+    });
+    expect(usos).toEqual([]);
   });
 });

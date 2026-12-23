@@ -85,6 +85,7 @@ const posts = (chave) => chamadas.filter((c) => c.chave === chave);
 describe('Mudar e-mail (Minha conta)', () => {
   const abrirConta = async () => {
     await abrirApi('/conta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar e-mail' }, ESPERA));
     await screen.findByLabelText('E-mail novo', {}, ESPERA);
   };
 
@@ -128,6 +129,7 @@ describe('Mudar e-mail (Minha conta)', () => {
 
   it('modo exemplo: simula o pedido', async () => {
     await abrirExemplo('/conta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar e-mail' }, ESPERA));
     digitar(await campo('E-mail novo'), 'novo@exemplo.com');
     digitar('Sua senha', 'qualquer123');
     fireEvent.click(screen.getByRole('button', { name: 'Enviar link ao e-mail novo' }));

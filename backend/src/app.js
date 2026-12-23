@@ -113,7 +113,7 @@ function protegerApi(req, res, next) {
  * @param {object} [opcoes.email] transporte de e-mail (src/email.js); padrão: escreve no log
  * @param {string} [opcoes.siteUrl] endereço do site, para os links dos e-mails
  * @param {string} [opcoes.versao] commit em produção (RENDER_GIT_COMMIT), mostrado no /api/saude
- * @param {string} [opcoes.contato] e-mail de quem administra, citado no aviso de e-mail trocado
+ * @param {string} [opcoes.contato] e-mail de quem administra, citado nos avisos de e-mail trocado e de conta excluída
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  * @param {number} [opcoes.cacheRankingMs] por quantos ms o placar e a posição no placar ficam guardados (0 = sem cache)
  * @param {object} [opcoes.limitesApi] limite geral por pessoa conectada, ou por IP de quem não está

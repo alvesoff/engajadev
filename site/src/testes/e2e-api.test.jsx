@@ -80,6 +80,7 @@ describe.skipIf(!SITE)('Ponta a ponta com o backend (site → proxy do Vite → 
     let paraComentar = null;
     for (const p of deOutros) {
       await servidor.carregarPost(p.id);
+      await servidor.carregarComentarios(p.id);
       if (!dados.COMENTARIOS[p.id].some((c) => c.autor === 'eu')) {
         paraComentar = p.id;
         break;

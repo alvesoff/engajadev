@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
+import { EU } from '../dados.js';
 import { Botao } from '../componentes/ui.jsx';
 import { PaginaConteudo, PaginaEntrada, Voltar } from '../componentes/Paginas.jsx';
 
@@ -22,6 +23,12 @@ export default function NaoEncontrada({ semConta = false }) {
       </PaginaEntrada>
     );
   }
+  // Feed e Placar já são os botões do alto: a lista traz as outras telas
+  const outras = [
+    { para: '/postar', icone: 'mais', nome: 'Postar', legenda: 'Divulgue o link de um post seu' },
+    { para: `/u/${EU.usuario}`, icone: 'perfil', nome: 'Meu perfil', legenda: 'Seus posts e sua posição na semana' },
+    ...ATALHOS.filter((x) => !['/feed', '/placar'].includes(x.para)),
+  ];
   return (
     <PaginaConteudo
       titulo="Essa página não existe"
@@ -33,7 +40,7 @@ export default function NaoEncontrada({ semConta = false }) {
         </>
       }
     >
-      <Atalhos rotulo="Talvez você procurasse" itens={ATALHOS} />
+      <Atalhos rotulo="Talvez você procurasse" itens={outras} />
     </PaginaConteudo>
   );
 }

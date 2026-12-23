@@ -13,6 +13,7 @@ import { erro } from '../erros.js';
 import { gerarHash } from '../senha.js';
 import { criarContadorJanela } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
+import { registrarFalhaDeEmail } from '../email.js';
 import { emailSenhaNova } from '../emails.js';
 import { validarSenhaNova } from './auth.js';
 
@@ -86,7 +87,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     // Passou do limite do e-mail: a resposta é a mesma, mas nada é enviado (ninguém usa o site para lotar a caixa de alguém).
     const vaga = porEmail.reservar(email, porEmailHora);
     if (!vaga.esperaSegundos) {
-      setImmediate(() => enviarLink(email).catch((e) => console.error(`[e-mail] não deu para enviar o link de senha nova: ${e.message}`)));
+      setImmediate(() => enviarLink(email).catch((e) => registrarFalhaDeEmail('enviar o link de senha nova', e)));
     }
     res.json({ ok: true, mensagem: RESPOSTA_ESQUECI });
   });

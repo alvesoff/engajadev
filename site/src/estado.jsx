@@ -109,16 +109,18 @@ export function ProvedorEstado({ children }) {
     }
   }, []);
   // Modo api: depois de cada ação, os números da conta voltam do servidor (ele é quem sabe quanto pontuou de verdade).
+  // Devolve true quando os números chegaram (os resgates e o extrato vêm junto) e false se a conexão falhou.
   const sincronizar = useCallback(() => {
-    if (!API) return;
-    servidor.conta().then(
+    if (!API) return Promise.resolve(true);
+    return servidor.conta().then(
       (c) => {
         setSaldo(c.saldo);
         setSemana(c.semana);
         setHoje(c.hoje);
         setLimites((l) => ({ ...l, ...c.limites }));
+        return true;
       },
-      () => {},
+      () => false,
     );
   }, []);
   // posts com o coração marcado (modo exemplo: as curtidas do extrato; modo api: o que o servidor diz)
@@ -165,6 +167,8 @@ export function ProvedorEstado({ children }) {
       servidor.aoCarregarPosts = null;
     };
   }, []);
+  // Modo api: cada página de comentários traz o total do post.
+  const acertarComentarios = useCallback((id, comentarios) => setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios } })), []);
   // Posts da conta (todos os dias).
   const [postsConta, setPostsConta] = useState(EU.posts);
   const [avisos, setAvisos] = useState([]);
@@ -401,8 +405,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
-    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
+    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar }),
+    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

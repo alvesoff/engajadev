@@ -65,6 +65,42 @@ describe('denunciar e administrar', () => {
     await visivel(autor.getByRole('heading', { name: 'Esse post não existe mais' }));
   });
 
+  test('prêmio de destaque: sem post leva a Postar; com post, a pessoa escolhe e ele vai para os destaques do feed', async (t) => {
+    const admin = await abrir(t);
+    await entrar(admin, amb.site, 'anadev@exemplo.com');
+    const nome = `Destaque ${HASH}`;
+    const premio = { nome, descricao: 'Seu post no topo.', custo: 1, estoque: null, tipo: 'destaque', diasDestaque: 2, ativo: true };
+    assert.equal((await admin.request.post(`${amb.site}/api/admin/premios`, { data: premio })).status(), 201);
+
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('dest'));
+    assert.ok((await page.request.post(`${amb.site}/api/posts/1/curtida`)).ok()); // 1 ponto: o custo do prêmio
+    const dialogo = page.getByRole('dialog');
+    const abrirResgate = async () => {
+      await page.goto(`${amb.site}/premios`);
+      await page.getByLabel('Buscar prêmio').fill(nome);
+      await page.getByRole('button', { name: /^Resgatar/ }).click();
+    };
+    await abrirResgate();
+    await visivel(dialogo.getByText(/você ainda não postou nenhum/));
+    await dialogo.getByRole('link', { name: 'Postar link' }).click();
+    await page.waitForURL('**/postar');
+
+    const titulos = ['um', 'dois'].map((n) => `Post ${n} do destaque ${HASH}`);
+    for (const [i, titulo] of titulos.entries()) {
+      assert.equal((await page.request.post(`${amb.site}/api/posts`, { data: { url: `https://dev.to/destaque/${HASH}-${i}`, titulo, descricao: '' } })).status(), 201);
+    }
+    await abrirResgate();
+    await dialogo.getByLabel(titulos[0]).waitFor();
+    await dialogo.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(dialogo.getByText('Escolha qual dos seus posts vai ficar em destaque.'));
+    await dialogo.getByLabel(titulos[0]).check();
+    await dialogo.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }).getByText(titulos[0]));
+    const { destaques } = await (await page.request.get(`${amb.site}/api/posts`)).json();
+    assert.ok(destaques.some((p) => p.titulo === titulos[0]));
+  });
+
   test('criar prêmio, resgatar, e editar sem mexer no estoque que alguém resgatou no meio', async (t) => {
     const admin = await abrir(t);
     await entrar(admin, amb.site, 'anadev@exemplo.com');
@@ -98,7 +134,7 @@ describe('denunciar e administrar', () => {
     await visivel(linha(admin, nome).getByText('3 em estoque'));
 
     // atender: um entregue, um cancelado (os pontos e o estoque voltam)
-    await admin.reload(); // a seção lê quantos esperam ao abrir
+    // o número da aba foi buscado de novo ao salvar, sem recarregar a página
     await admin.getByRole('navigation', { name: 'Seções do Admin' }).getByRole('link', { name: 'Resgates (2)' }).click();
     const total = async () => Number(await admin.locator('.equacao__termo b').textContent());
     await visivel(admin.getByText(pessoas[0].email));

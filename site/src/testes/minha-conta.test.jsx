@@ -70,6 +70,12 @@ afterEach(() => {
 
 const digitar = (rotulo, valor) => fireEvent.change(screen.getByLabelText(rotulo), { target: { value: valor } });
 
+// a senha fica recolhida: os campos só aparecem depois de "Trocar senha"
+const abrirTrocaDeSenha = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Trocar senha' }, ESPERA));
+  await screen.findByLabelText('Senha atual', {}, ESPERA);
+};
+
 describe('Minha conta · modo api', () => {
   it('mostra o perfil atual e quantos outros aparelhos estão conectados', async () => {
     await abrirApi();
@@ -112,7 +118,7 @@ describe('Minha conta · modo api', () => {
 
   it('trocar senha: confere as duas senhas novas antes de enviar', async () => {
     await abrirApi();
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     digitar('Senha atual', 'senha-antiga-1');
     digitar('Senha nova', 'senha-nova-123');
     digitar('Repita a senha nova', 'senha-nova-124');
@@ -129,7 +135,7 @@ describe('Minha conta · modo api', () => {
       return [200, { ok: true, outrasSessoesEncerradas: 2 }];
     };
     await abrirApi();
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     digitar('Senha atual', 'senha-antiga-1');
     digitar('Senha nova', 'senha-nova-123');
     digitar('Repita a senha nova', 'senha-nova-123');
@@ -143,7 +149,7 @@ describe('Minha conta · modo api', () => {
   it('senha atual errada aparece no campo da senha atual, com o foco nele', async () => {
     rotas['PUT /api/auth/senha'] = [400, { erro: 'A senha atual está errada.', campo: 'senhaAtual' }];
     await abrirApi();
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     digitar('Senha atual', 'errada-123');
     digitar('Senha nova', 'senha-nova-123');
     digitar('Repita a senha nova', 'senha-nova-123');
@@ -155,7 +161,7 @@ describe('Minha conta · modo api', () => {
   it('bloqueio de 15 minutos mostra a mensagem do servidor e diz que a sessão continua', async () => {
     rotas['PUT /api/auth/senha'] = [429, { erro: 'Muitas tentativas com a senha errada. Espere 15 minutos e tente de novo.', esperarSegundos: 900 }];
     await abrirApi();
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     digitar('Senha atual', 'errada-123');
     digitar('Senha nova', 'senha-nova-123');
     digitar('Repita a senha nova', 'senha-nova-123');
@@ -202,6 +208,52 @@ describe('Minha conta · modo api', () => {
   });
 });
 
+describe('Minha conta · índice e trocas recolhidas', () => {
+  it('e-mail e senha abrem só em "Trocar", com o foco no primeiro campo; Fechar apaga o que foi digitado e não envia nada', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    for (const [trocar, fechar, primeiro] of [
+      ['Trocar e-mail', 'Fechar a troca de e-mail', 'E-mail novo'],
+      ['Trocar senha', 'Fechar a troca de senha', 'Senha atual'],
+    ]) {
+      expect(screen.queryByLabelText(primeiro)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: trocar }));
+      expect(document.activeElement).toBe(screen.getByLabelText(primeiro));
+      digitar(primeiro, 'digitado');
+      const botao = screen.getByRole('button', { name: fechar });
+      fireEvent.click(botao);
+      expect(screen.queryByLabelText(primeiro)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: trocar }));
+      expect(screen.getByLabelText(primeiro).value).toBe('');
+    }
+    expect(chamadas.filter((c) => /^(PUT|POST|DELETE)/.test(c.chave))).toEqual([]);
+  });
+
+  it('com a senha bloqueada (429), fechar e abrir de novo mantém o motivo e o botão desligado', async () => {
+    rotas['PUT /api/auth/senha'] = [429, { erro: 'Muitas tentativas com a senha errada. Espere 15 minutos e tente de novo.', esperarSegundos: 900 }];
+    await abrirApi();
+    await abrirTrocaDeSenha();
+    digitar('Senha atual', 'errada-123');
+    digitar('Senha nova', 'senha-nova-123');
+    digitar('Repita a senha nova', 'senha-nova-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    await screen.findByText(/Espere 15 minutos/, {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar a troca de senha' }));
+    expect(screen.getByText(/Espere 15 minutos/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
+    expect(screen.getByRole('button', { name: 'Trocar senha' }).disabled).toBe(true);
+  });
+
+  it('o índice leva a cada seção, com Excluir por último e fora do cartão das outras', async () => {
+    await abrirApi();
+    const indice = await screen.findByRole('navigation', { name: 'Seções da conta' }, ESPERA);
+    const links = [...indice.querySelectorAll('a')];
+    expect(links.map((a) => a.textContent)).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos', 'Excluir conta']);
+    for (const a of links) expect(document.querySelector(a.getAttribute('href')).tagName).toBe('H2');
+    expect(document.getElementById('conta-excluir').closest('ul')).toBeNull();
+  });
+});
+
 describe('Minha conta · modo exemplo', () => {
   it('abre com os dados de exemplo e salva o perfil sem servidor', async () => {
     const { ProvedorEstado } = await import('../estado.jsx');
@@ -221,7 +273,7 @@ describe('Minha conta · modo exemplo', () => {
 
 describe('Minha conta · envio e erros', () => {
   const preencher = async () => {
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     digitar('Senha atual', 'senha-antiga-1');
     digitar('Senha nova', 'senha-nova-123');
     digitar('Repita a senha nova', 'senha-nova-123');
@@ -281,7 +333,7 @@ describe('Minha conta · envio e erros', () => {
 
   it('frases de validação iguais às do backend', async () => {
     await abrirApi();
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
     expect(await screen.findByText('Informe sua senha atual.')).toBeTruthy();
     expect(screen.getByText('Crie uma senha.')).toBeTruthy();
@@ -293,7 +345,7 @@ describe('Minha conta · envio e erros', () => {
 
   it('Mostrar senhas tem nome que muda, aria-controls nos três campos e regiões vivas sempre presentes', async () => {
     await abrirApi();
-    await screen.findByLabelText('Senha atual', {}, ESPERA);
+    await abrirTrocaDeSenha();
     const alternar = screen.getByRole('button', { name: 'Mostrar senhas' });
     expect(alternar.getAttribute('aria-pressed')).toBeNull();
     expect(alternar.getAttribute('aria-controls').split(' ')).toHaveLength(3);

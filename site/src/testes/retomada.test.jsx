@@ -68,14 +68,16 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(telas).toMatch(/html:has\(\.barra-aplicar\) \{ scroll-padding-bottom:/);
     abrir('/admin/regras');
     await screen.findByRole('heading', { level: 1, name: 'Regras do jogo' }, ESPERA);
-    const barraEl = document.querySelector('.form-regras .barra-aplicar');
+    const barraEl = document.querySelector('.admin-regras .barra-aplicar');
     expect(barraEl).toBeTruthy();
     const status = within(barraEl).getByRole('status');
     expect(status.textContent).toBe('Nenhuma mudança');
+    expect(barraEl.className).toMatch(/barra-aplicar--parada/); // sem mudança, não cobre campo
     const aplicar = within(barraEl).getByRole('button', { name: 'Revisar e aplicar' });
     expect(aplicar.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Curtir um post'), { target: { value: '2' } });
     expect(status.textContent).toBe('1 mudança para revisar');
+    expect(barraEl.className).not.toMatch(/barra-aplicar--parada/);
     expect(aplicar.disabled).toBe(false);
     fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '0' } }); // menos que curtir (2): erro
     expect(status.textContent).toBe('Um valor tem erro: corrija para aplicar');
@@ -172,18 +174,26 @@ describe('Prêmios: card com preço e ação na mesma linha e busca ao lado dos 
     expect(regra(telas, '.card-premio__travado')).not.toMatch(/border(-color)?:/);
   });
 
-  it('preço e ação ficam no mesmo pé; a barra tem lugar em todo card', async () => {
+  it('preço e ação ficam no mesmo pé; a barra só aparece no que ainda falta', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
     for (const c of container.querySelectorAll('.card-premio')) {
       const pe = c.querySelector('.card-premio__pe');
       expect(pe.querySelector('.card-premio__preco')).toBeTruthy();
       expect(pe.querySelector('.card-premio__resgatar, .card-premio__travado')).toBeTruthy();
-      expect(c.querySelectorAll(':scope > .progresso')).toHaveLength(1);
+      expect(c.querySelectorAll(':scope > .progresso')).toHaveLength(pe.querySelector('.card-premio__travado') ? 1 : 0);
     }
-    const vaga = container.querySelector('.card-premio__barra-vaga');
-    expect(vaga.getAttribute('aria-hidden')).toBe('true');
     expect(regra(css('telas.css'), '.card-premio__pe')).toMatch(/display: flex; flex-wrap: wrap/);
+  });
+
+  it('o prêmio mais perto do saldo vem antes de todos, num destaque só dele, com quanto falta', async () => {
+    const { container } = abrir('/premios');
+    const destaque = await screen.findByRole('region', { name: 'Curso de testes automatizados' }, ESPERA);
+    expect(destaque.textContent).toMatch(/Faltam 120 pts/);
+    expect(destaque.textContent).toMatch(/Bastam 40 comentários \(\+3 cada\)/);
+    expect(within(destaque).getByRole('link', { name: 'Ganhar pontos' }).getAttribute('href')).toBe('/feed');
+    expect(destaque.compareDocumentPosition(container.querySelector('.grade-premios')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Curso de testes automatizados' })).toHaveLength(1);
   });
 
   it('o kit de adesivos tem ícone de adesivo, não de documento', () => {
