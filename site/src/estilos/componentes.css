@@ -179,7 +179,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 
 /* --- Avatar e pessoa --- */
 .avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--sobre-avatar); background: var(--av-1); }
-:is(.topo, .card--azul, .capa-post) .avatar { border: var(--linha-forte) solid var(--contorno-avatar); }
+:is(.topo, .card--azul, .capa-post, .linha-ranking--eu) .avatar { border: var(--linha-forte) solid var(--contorno-avatar); }
 .avatar--voce { background: var(--voce); color: var(--branco); }
 .avatar--p { --tam: var(--av-p); font-size: var(--t-sigla); } .avatar--g { --tam: var(--av-g); font-size: var(--t-subtitulo); } /* iniciais sempre num tamanho da escala */
 .avatar--xg { --tam: var(--av-xg); font-size: var(--t-entrada); border: var(--linha-avatar) solid var(--branco); box-shadow: var(--sombra-card); }
