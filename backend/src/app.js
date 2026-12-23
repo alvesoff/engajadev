@@ -13,6 +13,7 @@ import { rotasRegras } from './rotas/regras.js';
 import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
 import { rotasAuditoria } from './rotas/auditoria.js';
+import { rotasNotificacoes } from './rotas/notificacoes.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 import { sincronizarAdmins, mascararEmail } from './admins.js';
@@ -149,6 +150,7 @@ export async function criarApp({
     contato: contato || null,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
+    limpeza: { proxima: 0 }, // quando as notificações vencidas podem ser apagadas de novo
   };
   // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.
   let idsAdmin = new Set();
@@ -174,6 +176,8 @@ export async function criarApp({
   ctx.registrarAcao = (req, acao) => {
     if (registrar) registro.linha('info', { evento: 'admin', id: req.id, acao });
   };
+  // Falha de algo que não pode derrubar o pedido (notificação): vai para o log, sem dado pessoal, e o pedido segue.
+  ctx.registrarFalha = registro.falha;
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -200,6 +204,7 @@ export async function criarApp({
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));
   app.use('/api/usuarios', rotasUsuarios(ctx));
+  app.use('/api/notificacoes', rotasNotificacoes(ctx));
   app.use('/api', rotasRegras(ctx));
   app.use('/api', rotasPremios(ctx));
   app.use('/api', rotasDenuncias(ctx));

@@ -9,6 +9,10 @@ import { MOTIVOS } from './api.js';
 
 const Contexto = createContext(null);
 
+// Modo api: de quanto em quanto tempo, no mínimo, o sino confere as não lidas. Só ao trocar de tela ou voltar para a
+// aba: nada roda em relógio, para uma aba esquecida não manter o servidor acordado.
+const CONFERIR_SINO_MS = 5 * 60_000;
+
 // Rede simulada, para ver os estados de envio no site de demonstração:
 // ?rede=lenta = cada envio demora REDE_LENTA ms (e diz que está demorando depois de DEMORA ms);
 // ?rede=falha = o 1º envio de cada ação falha e o 2º ("Tentar de novo") passa. Sem o parâmetro, tudo é na hora.
@@ -184,9 +188,46 @@ export function ProvedorEstado({ children }) {
 
   // Notificações do sino.
   const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
-  const naoLidas = notificacoes.filter((n) => !n.lida).length;
-  const marcarLida = useCallback((id) => setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n))), []);
-  const marcarTodas = useCallback(() => setNotificacoes((l) => l.map((n) => ({ ...n, lida: true }))), []);
+  // Modo api: a lista vem em páginas quando o sino ou a tela abre, e a contagem (de todas, não só das que já vieram) é do
+  // servidor. maisNotificacoes = onde começa a página seguinte, ou null.
+  const [contagem, setContagem] = useState(0);
+  const [maisNotificacoes, setMaisNotificacoes] = useState(null);
+  const conferidoEm = useRef(-Infinity);
+  const naoLidas = API ? contagem : notificacoes.filter((n) => !n.lida).length;
+  const carregarNotificacoes = useCallback(async (antes) => {
+    const r = await servidor.buscarNotificacoes(antes);
+    conferidoEm.current = Date.now();
+    // Uma linha de curtidas pode ter voltado ao topo com outro id: na página seguinte, nada repete.
+    setNotificacoes((l) => (antes ? [...l, ...r.lista.filter((n) => !l.some((x) => x.id === n.id))] : r.lista));
+    setMaisNotificacoes(r.proximo);
+    setContagem(r.naoLidas);
+  }, []);
+  // Falhou: o sino fica como estava e a pessoa não é avisada, porque não foi ela que pediu.
+  const conferirNaoLidas = useCallback(() => {
+    if (!API || !EU.usuario || document.hidden || Date.now() - conferidoEm.current < CONFERIR_SINO_MS) return;
+    conferidoEm.current = Date.now();
+    servidor.contarNaoLidas().then(setContagem, () => {});
+  }, []);
+  const marcarLida = useCallback(
+    (id) => {
+      if (API && !notificacoes.find((n) => n.id === id)?.lida) servidor.marcarNotificacaoLida(id).then(setContagem, () => {});
+      setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n)));
+    },
+    [notificacoes],
+  );
+  const marcarTodasAtual = useRef(null);
+  const marcarTodas = useCallback(() => {
+    const feito = (sobraram = 0) => {
+      setContagem(sobraram);
+      setNotificacoes((l) => l.map((n) => ({ ...n, lida: true })));
+      avisar('Todas as notificações marcadas como lidas');
+    };
+    if (!API) return feito();
+    servidor.marcarNotificacoesLidas().then(feito, () =>
+      avisar('Não deu para marcar como lidas. Confira a conexão.', null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: () => marcarTodasAtual.current() } }),
+    );
+  }, [avisar]);
+  marcarTodasAtual.current = marcarTodas;
 
   // Modo exemplo: quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, próprio post).
   const pontosEngajando = useCallback(
@@ -324,8 +365,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
+    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar }),
+    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, gastar, postar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

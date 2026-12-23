@@ -20,6 +20,8 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 | Posts | Saem do ar como quando a pessoa remove um post (`removido_motivo = 'autor'`), sem título nem descrição. **O link continua bloqueado**: repostar o mesmo link faria todo mundo pontuar de novo pelo mesmo post. As denúncias abertas desses posts são fechadas |
 | Comentários e curtidas feitos por ela | Apagados |
 | Denúncias que ela fez | Apagadas |
+| Notificações que ela recebeu | Apagadas |
+| Notificações que outras pessoas receberam por curtida ou comentário dela | Somem na hora: a notificação não guarda quem agiu. Se outras pessoas também curtiram, a linha fica só com elas |
 | Pontos dela (livro-razão e Top Geral) | Apagados. Ela sai de todos os placares |
 | Carteira e resgates | Resgates pendentes são cancelados e **o estoque do prêmio volta**; todos os resgates dela são apagados junto com a carteira. Prêmio já entregue não tem como ser devolvido |
 | Pontos que **outras pessoas** ganharam com ela (curtida ou comentário dela em post alheio, curtida ou comentário em post dela) | **Ficam.** Foram ganhos de verdade e o saldo de ninguém muda por causa da saída de outra pessoa |

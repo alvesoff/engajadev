@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { erro, paraId } from '../erros.js';
 import { transacao } from '../db.js';
 import { auditar } from '../auditoria.js';
+import { notificar } from '../notificacoes.js';
 import { exigirLogin, exigirAdmin } from './auth.js';
 import { premioPublico, resgatar, listarResgates, mudarStatus, validarPremio, STATUS } from '../premios.js';
 
@@ -68,6 +69,7 @@ export function rotasPremios(ctx) {
   r.put('/admin/resgates/:id', admin, async (req, res) => {
     const resgate = await mudarStatus(ctx, req.params.id, req.body?.status, req.usuario);
     ctx.registrarAcao(req, `resgate_${resgate.status}`);
+    await notificar(ctx, { para: resgate.usuario.id, por: req.usuario.id, tipo: 'resgate', refId: resgate.id });
     res.json(resgate);
   });
 

@@ -602,7 +602,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
 .cabecalho-pagina__acoes > .equacao__termo { width: auto; }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
-.lista-admin__mais { align-self: center; }
+.lista-admin__mais, .notificacoes-pagina__mais { align-self: center; }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo

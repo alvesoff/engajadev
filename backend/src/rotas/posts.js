@@ -8,6 +8,7 @@ import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
+import { notificar } from '../notificacoes.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -195,6 +196,7 @@ export function rotasPosts(ctx) {
 
   r.post('/:id/curtida', exigirLogin, async (req, res) => {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
+    let nova = null; // só a primeira curtida da pessoa no post avisa o autor: descurtir e curtir de novo não toca o sino
     const pontos = await emTransacao(async (t) => {
       // Trava quem curte e o autor: os limites do dia dos dois são conferidos sem outra ação no meio.
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
@@ -212,8 +214,10 @@ export function rotasPosts(ctx) {
         req.usuario.id,
         ctx.agora(),
       ]);
-      return pontuarCurtida(t, { curtida: rows[0], post });
+      nova = rows[0];
+      return pontuarCurtida(t, { curtida: nova, post });
     });
+    if (nova) await notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'curtida', postId: post.id, em: nova.criado_em });
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)), pontos });
   });
 
@@ -252,6 +256,7 @@ export function rotasPosts(ctx) {
       return { comentario, pontos: await pontuarComentario(t, { comentario, post }) };
     });
     const c = resultado.comentario;
+    await notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
     res.status(201).json({
       comentario: comentarioPublico({ ...c, nome: req.usuario.nome, usuario: req.usuario.usuario }),
       pontos: resultado.pontos,
@@ -306,7 +311,10 @@ export function rotasPosts(ctx) {
       auditado = true;
       return (await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ?', [post.id, post.usuario_id])).changes;
     });
-    if (auditado) ctx.registrarAcao(req, 'post_removido');
+    if (auditado) {
+      ctx.registrarAcao(req, 'post_removido');
+      await notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
+    }
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
   });
 

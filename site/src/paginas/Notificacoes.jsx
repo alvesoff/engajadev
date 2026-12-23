@@ -1,4 +1,5 @@
 // Tela de Notificações: o destino do sino no celular e do "Ver todas" do painel.
+import { useState } from 'react';
 import Atalhos from '../componentes/Atalhos.jsx';
 import { Botao, Vazio } from '../componentes/ui.jsx';
 import { EU, comPts, plural } from '../dados.js';
@@ -7,8 +8,15 @@ import { useEstado, useEstadoTela } from '../estado.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 
 export default function Notificacoes() {
-  const { naoLidas, notificacoes, saldo } = useEstado();
-  const { fase, tentar } = useEstadoTela(300);
+  const { naoLidas, notificacoes, maisNotificacoes, carregarNotificacoes, avisar, saldo } = useEstado();
+  const { fase, tentar } = useEstadoTela(300, carregarNotificacoes);
+  const [buscandoMais, setBuscandoMais] = useState(false);
+  const verMais = () => {
+    setBuscandoMais(true);
+    carregarNotificacoes(maisNotificacoes)
+      .catch(() => avisar('Não deu para carregar mais notificações. Tente de novo.', null, { erro: true }))
+      .finally(() => setBuscandoMais(false));
+  };
   // contagem e "Marcar todas" só com a lista na tela: no vazio, no erro e no carregando não há o que marcar
   const vazia = fase === 'vazio' || (fase === 'pronto' && !notificacoes.length);
   const comLista = fase === 'pronto' && !vazia;
@@ -34,8 +42,13 @@ export default function Notificacoes() {
           />
         </Vazio>
       ) : (
-        <section className="card notificacoes-pagina" aria-label="Lista de notificações">
+        <section className="card pilha notificacoes-pagina" aria-label="Lista de notificações">
           <ListaNotificacoes fase={fase} onTentar={tentar} nivel={2} />
+          {comLista && maisNotificacoes && (
+            <Botao tipo="secundario" classe="notificacoes-pagina__mais" onClick={verMais} carregando={buscandoMais} disabled={buscandoMais}>
+              {buscandoMais ? 'Carregando' : 'Ver mais notificações'}
+            </Botao>
+          )}
         </section>
       )}
     </PaginaConteudo>
