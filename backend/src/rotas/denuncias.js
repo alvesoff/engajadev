@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { erro, paraId } from '../erros.js';
-import { transacao } from '../db.js';
+import { transacao, travarPessoas } from '../db.js';
 import { auditar } from '../auditoria.js';
 import { exigirLogin, exigirAdmin } from './auth.js';
 import { devolverPost, listarRemovidos } from '../remocoes.js';
-import { denunciar, filaDeComentarios, filaDeDenuncias, motivosDe, resolverDenuncias, MOTIVOS } from '../denuncias.js';
+import {
+  avisarDecisao, denunciar, filaDeComentarios, filaDeDenuncias, filaDePerfis, motivosDe, resolverDenuncias, MOTIVOS, MOTIVOS_DE_PERFIL, NOME_NEUTRO,
+} from '../denuncias.js';
 
 export function rotasDenuncias(ctx) {
   const r = Router();
@@ -23,8 +25,20 @@ export function rotasDenuncias(ctx) {
     return c;
   };
 
-  // ?de=comentario: os motivos que valem para um comentário.
-  r.get('/denuncias/motivos', (req, res) => res.json({ motivos: motivosDe(req.query.de === 'comentario' ? 'comentario' : 'post') }));
+  /** O perfil denunciado, no formato que denunciar() espera: o dono dele é a própria pessoa. */
+  const comoAlvo = (u) => {
+    if (!u) throw erro(404, 'Pessoa não encontrada.');
+    return { id: u.id, usuario_id: u.id };
+  };
+  // Quem administra e foi denunciado não decide o próprio caso.
+  const perfilParaDecidir = async (req) => {
+    const alvo = comoAlvo(await ctx.db.get('SELECT id FROM usuarios WHERE id = ? AND excluido_em IS NULL', [paraId(req.params.perfilId)]));
+    if (alvo.id === req.usuario.id) throw erro(403, 'A denúncia é do seu perfil: outra pessoa que administra precisa decidir.');
+    return alvo;
+  };
+
+  // ?de=comentario ou ?de=perfil: os motivos que valem para um comentário ou para um perfil.
+  r.get('/denuncias/motivos', (req, res) => res.json({ motivos: motivosDe(['comentario', 'perfil'].includes(req.query.de) ? req.query.de : 'post') }));
 
   r.post('/posts/:id/denuncias', exigirLogin, async (req, res) => {
     await denunciar(ctx, req.usuario, 'post', await postNoAr(req.params.id), req.body);
@@ -36,29 +50,63 @@ export function rotasDenuncias(ctx) {
     res.status(201).json({ ok: true });
   });
 
-  r.get('/admin/denuncias', admin, async (_req, res) => {
-    res.json({ fila: await filaDeDenuncias(ctx), comentarios: await filaDeComentarios(ctx), motivos: MOTIVOS });
+  r.post('/usuarios/:usuario/denuncias', exigirLogin, async (req, res) => {
+    const u = await ctx.db.get('SELECT id FROM usuarios WHERE lower(usuario) = lower(?) AND excluido_em IS NULL', [req.params.usuario.replace(/^@/, '')]);
+    await denunciar(ctx, req.usuario, 'perfil', comoAlvo(u), req.body);
+    res.status(201).json({ ok: true });
   });
 
-  // "Manter": a moderação olhou e o post ou comentário fica. Para remover, use o DELETE dele, em /api/posts
-  // (as denúncias abertas são fechadas como "removido").
-  const manter = (tipo, nome, acao, buscar) => async (req, res) => {
+  r.get('/admin/denuncias', admin, async (req, res) => {
+    const eu = req.usuario.id;
+    res.json({
+      fila: await filaDeDenuncias(ctx, eu),
+      comentarios: await filaDeComentarios(ctx, eu),
+      perfis: await filaDePerfis(ctx, eu),
+      motivos: { ...MOTIVOS, ...MOTIVOS_DE_PERFIL },
+    });
+  });
+
+  /**
+   * Uma decisão da moderação: fecha as denúncias abertas, faz `mudar` (se houver) e guarda quem decidiu, tudo ou nada.
+   * Só quem fechou alguma denúncia segue: com dois pedidos juntos, um decide e avisa; o outro leva 404.
+   */
+  const decidir = (tipo, nome, acao, resultado, buscar, mudar) => async (req, res) => {
     const alvo = await buscar(req);
-    const fechadas = await transacao(ctx.db, async (db) => {
+    const por = req.usuario.id;
+    const denunciaram = await transacao(ctx.db, async (db) => {
       const t = { ...ctx, db };
-      const n = await resolverDenuncias(t, tipo, alvo.id, { por: req.usuario.id, resultado: 'mantido' });
-      if (!n) throw erro(404, `Este ${nome} não tem denúncias abertas.`);
+      // Na mesma ordem de excluir a conta: a pessoa, depois as denúncias dela.
+      if (tipo === 'perfil') await travarPessoas(db, alvo.id);
+      const quem = await resolverDenuncias(t, tipo, alvo.id, { por, resultado });
+      if (!quem.length) throw erro(404, `Este ${nome} não tem denúncias abertas.`);
+      await mudar?.(t, alvo);
       await auditar(t, req.usuario, acao, { alvoId: alvo.id });
-      return n;
+      return quem;
     });
     ctx.registrarAcao(req, acao);
-    res.json({ fechadas });
+    if (mudar) ctx.cache.limpar(); // o nome aparece no placar
+    res.json({ fechadas: denunciaram.length });
+    avisarDecisao(ctx, denunciaram, { por, resultado });
   };
-  r.post('/admin/denuncias/:postId/manter', admin, manter('post', 'post', 'denuncias_mantidas', (req) => postNoAr(req.params.postId)));
+
+  // "Manter": a moderação olhou e o post, comentário ou perfil fica como está. Para remover um post ou comentário, use o
+  // DELETE dele, em /api/posts (as denúncias abertas são fechadas como "removido").
+  r.post('/admin/denuncias/:postId/manter', admin, decidir('post', 'post', 'denuncias_mantidas', 'mantido', (req) => postNoAr(req.params.postId)));
   r.post(
     '/admin/denuncias/comentarios/:comentarioId/manter',
     admin,
-    manter('comentario', 'comentário', 'denuncias_de_comentario_mantidas', (req) => comentarioNoAr(req.params.comentarioId)),
+    decidir('comentario', 'comentário', 'denuncias_de_comentario_mantidas', 'mantido', (req) => comentarioNoAr(req.params.comentarioId)),
+  );
+  r.post('/admin/denuncias/perfis/:perfilId/manter', admin, decidir('perfil', 'perfil', 'denuncias_de_perfil_mantidas', 'mantido', perfilParaDecidir));
+
+  // "Limpar": o nome vira um texto neutro e a bio fica vazia. A conta, o @usuário, os posts e os pontos continuam, e a
+  // pessoa pode escrever outro nome em Minha conta.
+  r.post(
+    '/admin/denuncias/perfis/:perfilId/limpar',
+    admin,
+    decidir('perfil', 'perfil', 'perfil_limpo', 'removido', perfilParaDecidir, (t, alvo) =>
+      t.db.run("UPDATE usuarios SET nome = ?, bio = '' WHERE id = ?", [NOME_NEUTRO, alvo.id]),
+    ),
   );
 
   // Posts que a moderação tirou do ar, e a volta de um que saiu por engano.

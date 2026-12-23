@@ -15,6 +15,8 @@ export const ACOES = {
   post_devolvido: 'post',
   denuncias_de_comentario_mantidas: 'comentario',
   comentario_removido: 'comentario',
+  denuncias_de_perfil_mantidas: 'perfil',
+  perfil_limpo: 'perfil',
   regras_mudadas: null,
 };
 

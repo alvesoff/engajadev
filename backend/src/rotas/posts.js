@@ -5,7 +5,7 @@ import { analisarLink, chaveDoPost, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { idsEmDestaque } from '../premios.js';
-import { resolverDenuncias } from '../denuncias.js';
+import { avisarDecisao, resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
 import { notificar } from '../notificacoes.js';
@@ -371,6 +371,7 @@ export function rotasPosts(ctx) {
     if (!c) throw naoExiste();
     const autor = c.usuario_id === req.usuario.id;
     if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem comentou ou quem administra pode apagar este comentário.');
+    let denunciaram = [];
     await emTransacao(async (t) => {
       await travarQuemAge(t.db, req.usuario.id, post.usuario_id, c.usuario_id);
       await conferirNoAr(t, post.id);
@@ -383,13 +384,15 @@ export function rotasPosts(ctx) {
            CASE WHEN EXISTS (SELECT 1 FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = @id) THEN 1 ELSE 0 END)`,
         { id, post: post.id, quem: c.usuario_id, criado: rows[0].criado_em, agora: ctx.agora() },
       );
-      await resolverDenuncias(t, 'comentario', id, { por: req.usuario.id, resultado: 'removido' });
+      denunciaram = await resolverDenuncias(t, 'comentario', id, { por: req.usuario.id, resultado: 'removido' });
       if (autor) return;
       await t.db.run("DELETE FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = ? AND usuario_id = ?", [id, c.usuario_id]);
       await auditar(t, req.usuario, 'comentario_removido', { alvoId: id });
     });
     if (!autor) ctx.registrarAcao(req, 'comentario_removido');
     res.json({ motivo: autor ? 'autor' : 'moderacao', post: await comPontos(ctx, await buscarPost(ctx, post.id, req.usuario.id)) });
+    // Como no post: quem apaga por conta própria não analisou denúncia nenhuma.
+    if (ctx.ehAdmin(req.usuario)) avisarDecisao(ctx, denunciaram, { por: req.usuario.id, resultado: 'removido' });
   });
 
   /**
@@ -407,6 +410,7 @@ export function rotasPosts(ctx) {
     if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem publicou ou quem administra pode remover este post.');
     const motivo = autor ? 'autor' : 'moderacao';
     let auditado = false;
+    let denunciaram = [];
     const estornados = await emTransacao(async (t) => {
       // Mesma ordem de quem curte (pessoas, depois o post) e o autor travado: os pontos dele não mudam no meio do estorno.
       await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
@@ -416,7 +420,7 @@ export function rotasPosts(ctx) {
       );
       // Outro pedido removeu antes (dois cliques): nada a fazer.
       if (!changes) return 0;
-      await resolverDenuncias(t, 'post', post.id, { por: req.usuario.id, resultado: 'removido' });
+      denunciaram = await resolverDenuncias(t, 'post', post.id, { por: req.usuario.id, resultado: 'removido' });
       if (motivo === 'autor') return 0;
       await auditar(t, req.usuario, 'post_removido', { alvoId: post.id });
       auditado = true;
@@ -425,6 +429,8 @@ export function rotasPosts(ctx) {
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
     if (auditado) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
+    // Quem postou e apagou por conta própria não analisou denúncia nenhuma: só a remoção de quem administra avisa.
+    if (ctx.ehAdmin(req.usuario)) avisarDecisao(ctx, denunciaram, { por: req.usuario.id, resultado: 'removido' });
   });
 
   return r;

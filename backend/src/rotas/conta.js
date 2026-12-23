@@ -18,6 +18,7 @@ const MIN = 60_000;
  * - sessões, links de e-mail, concessão de admin, notificações recebidas, curtidas, comentários, denúncias feitas e o extrato de pontos são apagados;
  * - os posts saem do ar (como quando a própria pessoa remove), sem título nem descrição; o link continua bloqueado
  *   para ninguém ganhar pontos repostando o mesmo post;
+ * - as denúncias abertas contra os posts e o perfil dela são fechadas, sem avisar quem denunciou;
  * - resgates pendentes são cancelados (o estoque volta) e todos os resgates somem junto com a carteira;
  * - os pontos que OUTRAS pessoas ganharam com curtidas, comentários ou posts dela continuam: foram ganhos de verdade.
  */
@@ -65,6 +66,12 @@ export async function excluirConta(ctx, usuario) {
     await tx.run('DELETE FROM comentarios_apagados WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM denuncias WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM denuncias_comentarios WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM denuncias_perfis WHERE usuario_id = ?', [id]);
+    await tx.run(
+      `UPDATE denuncias_perfis SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
+        WHERE resolvida_em IS NULL AND perfil_id = ?`,
+      [agora, id],
+    );
     // As que ela recebeu. Nas dos outros ela some sozinha: a notificação não guarda quem agiu (src/notificacoes.js).
     await tx.run('DELETE FROM notificacoes WHERE usuario_id = ?', [id]);
     await tx.run(

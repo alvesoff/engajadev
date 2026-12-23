@@ -1,10 +1,13 @@
 /**
  * Notificações do sino: outra pessoa curtiu ou comentou no seu post, seu pedido de prêmio foi entregue ou cancelado,
- * a equipe removeu seu post.
+ * a equipe removeu seu post, uma denúncia sua foi analisada.
  *
  * A tabela `notificacoes` só aponta para o que aconteceu (o post, o comentário, o resgate): não guarda nome, texto nem
  * quem agiu. Isso é lido na hora, das tabelas de sempre. Por isso descurtir ou excluir a conta de quem agiu tira a
  * pessoa da notificação sem nenhum passo a mais, e a notificação que ficou sem ninguém deixa de aparecer.
+ *
+ * A de denúncia analisada nem aponta: diz só se algo saiu do ar. Quem denunciou não fica sabendo de quem era, quem decidiu
+ * nem se outras pessoas denunciaram também.
  *
  * Gravar uma notificação nunca derruba nem atrasa a ação que a causou: roda depois da resposta e engole a falha (vai
  * para o log).
@@ -39,7 +42,7 @@ export async function limparVencidas(ctx) {
  * @param {object} n
  * @param {number} n.para quem recebe
  * @param {number} n.por quem agiu (agir no que é seu não avisa)
- * @param {'curtida'|'comentario'|'resgate'|'post_removido'} n.tipo
+ * @param {'curtida'|'comentario'|'resgate'|'post_removido'|'denuncia_com_remocao'|'denuncia_sem_remocao'|'seguidor'} n.tipo
  * @param {number} [n.postId]
  * @param {number} [n.refId] id do comentário ou do resgate
  * @param {number} [n.em] quando aconteceu
@@ -89,6 +92,8 @@ const VALE = `
     WHEN 'curtida' THEN p.removido_em IS NULL AND ultima.criado_em >= @desde
     WHEN 'comentario' THEN p.removido_em IS NULL AND c.id IS NOT NULL
     WHEN 'resgate' THEN r.id IS NOT NULL
+    WHEN 'denuncia_com_remocao' THEN true
+    WHEN 'denuncia_sem_remocao' THEN true
     ELSE p.removido_motivo = 'moderacao' AND n.criado_em >= p.removido_em
   END`;
 // Curtida: já leu até `lida_ate`, então só volta a ser nova se há curtida valendo depois disso (a que foi desfeita não conta).

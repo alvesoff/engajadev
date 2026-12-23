@@ -245,6 +245,24 @@ describe('devolver ao ar um post removido por engano', () => {
     assert.deepEqual({ ...d }, { resultado: 'mantido', resolvida_por: m.chefe.id });
   }));
 
+  test('a volta avisa só quem ainda não tinha recebido resposta da denúncia', com({}, async (m) => {
+    const avisos = async (c) => {
+      await m.amb.avisos();
+      return (await c.get('/api/notificacoes')).body.notificacoes.map((n) => n.tipo).filter((t) => t.startsWith('denuncia_'));
+    };
+    await m.caio.post(`/api/posts/${m.post}/denuncias`, { motivo: 'spam' });
+    await m.remover();
+    assert.deepEqual(await avisos(m.caio), ['denuncia_com_remocao']);
+    // a da Ana entrou no mesmo instante em que o post saiu
+    await m.amb.db.run("INSERT INTO denuncias (post_id, usuario_id, motivo, criado_em) VALUES (?, ?, 'spam', ?)", [m.post, m.ana.id, m.amb.relogio.agora]);
+    assert.equal((await m.devolver()).status, 200);
+    assert.deepEqual(await avisos(m.caio), ['denuncia_com_remocao']);
+    assert.deepEqual(await avisos(m.ana), ['denuncia_sem_remocao']);
+    // devolvido, denunciar de novo diz que a decisão foi manter
+    const r = await m.caio.post(`/api/posts/${m.post}/denuncias`, { motivo: 'spam' });
+    assert.deepEqual([r.status, r.body.erro], [409, 'Você já denunciou este post. A moderação já conferiu e decidiu manter o post.']);
+  }));
+
   test('o destaque que ainda valia ganha de volta o tempo fora do ar; o que já tinha vencido, não', com({}, async (m) => {
     await m.caio.post(`/api/posts/${m.post}/comentarios`, { texto: TEXTO });
     const premio = (await m.chefe.post('/api/admin/premios', { nome: 'Destaque', custo: 1, tipo: 'destaque', diasDestaque: 2 })).body.id;

@@ -110,10 +110,12 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `PUT` | `/api/posts/:id` | O autor edita `titulo` e `descricao`. O link não muda, e editar não mexe em pontos |
 | `POST` | `/api/posts/:id/denuncias` | Denuncia o post (`motivo`, `detalhe`). Uma vez por pessoa, nunca o próprio post |
 | `POST` | `/api/posts/:id/comentarios/:comentarioId/denuncias` | Denuncia o comentário, com as mesmas regras e o mesmo limite por dia. Nunca o próprio comentário |
-| `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado) |
-| `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`) e comentários (`comentarios`) com denúncias abertas, os mais denunciados primeiro (só admin) |
+| `POST` | `/api/usuarios/:usuario/denuncias` | Denuncia o perfil (nome e bio), com o mesmo limite por dia. Nunca o próprio. Depois de decidida, a mesma pessoa pode denunciar outra vez |
+| `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado); com `?de=perfil`, os de um perfil |
+| `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`), comentários (`comentarios`) e perfis (`perfis`) com denúncias abertas, os mais denunciados primeiro (só admin) |
 | `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). Para remover, use `DELETE /api/posts/:id` |
 | `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
+| `POST` | `/api/admin/denuncias/perfis/:perfilId/manter` e `/limpar` | Encerra as denúncias do perfil (só admin). `limpar` troca o nome por "Participante" e esvazia a bio; a conta, o @, os posts e os pontos ficam. `403` se o perfil é de quem decide |
 | `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
 | `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin) |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
@@ -148,6 +150,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 | Atender resgate | Admin | `GET /api/admin/resgates?status=pendente` | Entregue: `PUT /api/admin/resgates/:id` com `{ "status": "entregue" }`. Cancelar: `{ "status": "cancelado" }` |
 | Denunciar post (no post e no feed) | Qualquer pessoa conectada, menos o autor | `GET /api/denuncias/motivos` | `POST /api/posts/:id/denuncias` com `{ "motivo", "detalhe" }` |
 | Denunciar comentário (no pé do balão) | Qualquer pessoa conectada, menos quem comentou | `GET /api/denuncias/motivos?de=comentario` | `POST /api/posts/:id/comentarios/:comentarioId/denuncias` com `{ "motivo", "detalhe" }` |
+| Denunciar perfil (no perfil da pessoa) | Qualquer pessoa conectada, menos a própria | `GET /api/denuncias/motivos?de=perfil` | `POST /api/usuarios/:usuario/denuncias` com `{ "motivo", "detalhe" }` |
 | Tratar denúncias | Admin | `GET /api/admin/denuncias` | Post: manter com `POST /api/admin/denuncias/:postId/manter`, remover com `DELETE /api/posts/:id`. Comentário: manter com `POST /api/admin/denuncias/comentarios/:comentarioId/manter`, remover com `DELETE /api/posts/:id/comentarios/:comentarioId`. Remover fecha as denúncias junto |
 | Devolver post removido | Admin | `GET /api/admin/posts-removidos` | `POST /api/admin/posts/:postId/devolver` |
 | Remover post (no post e na fila) | Admin ou o autor | Nada além do post | `DELETE /api/posts/:id` |
@@ -170,8 +173,8 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Denúncia**
 - `motivo` é uma das chaves de `/api/denuncias/motivos`. `detalhe` tem até 300 caracteres e é obrigatório (5 ou mais) quando o motivo é `outro`.
-- `409`: a pessoa já denunciou este post ou comentário. `429`: passou do limite do dia, que soma posts e comentários. `400`: é o próprio.
-- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto`, `autor` e `pontuou`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
+- `409`: a pessoa já denunciou este post, comentário ou perfil (o perfil, só enquanto a denúncia está aberta). `429`: passou do limite do dia, que soma posts, comentários e perfis. `400`: é o próprio.
+- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto`, `autor` e `pontuou`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Os de `perfis` trazem `perfil` (`nome`, `usuario`, `bio`, `criadoEm`, `posts`). Quem denunciou só aparece para admin: não mostre ao autor. No que é da própria pessoa que administra, `quem` vem `null` e `detalhe` vazio.
 - Manter um post ou comentário sem denúncia aberta dá `404` (outra pessoa já tratou); recarregue a fila.
 - Comentário removido pela moderação: quem comentou perde os pontos ganhos com ele e quem postou mantém os seus. O comentário denunciado de um post fora do ar não aparece na fila.
 
@@ -189,7 +192,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Histórico**
 - `{ acoes, proximo }`, e cada ação tem `acao`, `alvo` (`{ tipo, id }` ou `null`), `campos`, `adminId` e `criadoEm`. Página seguinte com `antes=<proximo>`.
-- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `post_removido`, `post_devolvido`, `comentario_removido`, `regras_mudadas`.
+- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `denuncias_de_perfil_mantidas`, `perfil_limpo`, `post_removido`, `post_devolvido`, `comentario_removido`, `regras_mudadas`.
 - Guarda só ids e nomes de campo, sem nome, e-mail, título nem detalhe de denúncia. O histórico começa na migration 12: o que foi feito antes não aparece.
 
 ### Comentários em páginas
@@ -224,6 +227,8 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 | `comentario` | Outra pessoa comentou no post. Uma linha por comentário | O autor | `quem`, `post` |
 | `resgate` | Quem administra marcou o pedido como entregue ou cancelado | Quem pediu | `resgate` (`status`, `premio`) |
 | `post_removido` | A moderação removeu o post | O autor | `post`. Não diz quem removeu |
+| `denuncia_com_remocao` | A moderação analisou uma denúncia e algo saiu do ar | Quem denunciou, menos quem decidiu | Nada: não diz o que era, de quem nem quem decidiu |
+| `denuncia_sem_remocao` | A moderação analisou uma denúncia e manteve como estava | Quem denunciou, menos quem decidiu | Nada |
 
 - Agir no que é seu não avisa. Descurtir e curtir de novo também não.
 - A tabela `notificacoes` guarda só ids e horas. Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.

@@ -115,6 +115,7 @@ export const CENARIOS = [
     await clicar('.chips button:nth-child(2)')(p);
     await clicar('button[aria-label^="Devolver ao feed"]')(p);
   }],
+  ['admin-denuncias-limpar-perfil', '/admin/denuncias', clicar('button[aria-label^="Limpar nome e bio"]')],
   ['admin-premios', '/admin/premios'],
   ['admin-premios-vazio', '/admin/premios?estado=vazio'],
   ['admin-premios-erro', '/admin/premios?estado=erro'],
@@ -132,6 +133,7 @@ export const CENARIOS = [
     await clicar('button:has-text("Denunciar")')(p);
     await clicar('.modal .btn--primario')(p);
   }],
+  ['denunciar-perfil', '/u/biaramos', clicar('button:has-text("Denunciar")')],
   ['denunciar-na-gaveta', '/feed/p/build-monorepo', clicar('button:has-text("Denunciar") >> visible=true')],
   ['apagar-comentario', '/p/open-source-sem-medo', clicar('button[aria-label="Apagar seu comentário"]')],
   ['denunciar-comentario', '/p/open-source-sem-medo', clicar('button[aria-label^="Denunciar o comentário"]')],

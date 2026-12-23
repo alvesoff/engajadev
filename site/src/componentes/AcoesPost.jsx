@@ -11,9 +11,14 @@ import { denunciados, denunciar, motivosDenuncia, podeRemover, removerPost } fro
 const DETALHE_MAX = 300;
 const DETALHE_MIN = 5; // só no motivo "outro"
 
-// De um post ou, com deComentario, de um comentário. acao(corpo) envia; onJaDenunciou roda quando o servidor diz que a pessoa
-// já tinha denunciado.
-export function Denunciar({ deComentario = false, chave, acao, onJaDenunciou, onFechar, onFeito }) {
+const TEXTOS = {
+  post: { titulo: 'Denunciar este post', sigilo: 'Quem postou não fica sabendo que foi você.' },
+  comentario: { titulo: 'Denunciar este comentário', sigilo: 'Quem comentou não fica sabendo que foi você.' },
+  perfil: { titulo: 'Denunciar este perfil', sigilo: 'A pessoa não fica sabendo que foi você.' },
+};
+
+// de: 'post', 'comentario' ou 'perfil'. acao(corpo) envia; onJaDenunciou roda quando o servidor diz que a pessoa já tinha denunciado.
+export function Denunciar({ de = 'post', chave, acao, onJaDenunciou, onFechar, onFeito }) {
   const envio = useEnvio();
   const [motivos, setMotivos] = useState(null);
   const [falhou, setFalhou] = useState(false);
@@ -22,9 +27,9 @@ export function Denunciar({ deComentario = false, chave, acao, onJaDenunciou, on
   const [erros, setErros] = useState({});
   const buscar = () => {
     setFalhou(false);
-    motivosDenuncia(deComentario).then(setMotivos, () => setFalhou(true));
+    motivosDenuncia(de === 'post' ? undefined : de).then(setMotivos, () => setFalhou(true));
   };
-  useEffect(buscar, [deComentario]);
+  useEffect(buscar, [de]);
   const outro = motivo === 'outro';
   const enviar = (e) => {
     e.preventDefault();
@@ -45,14 +50,14 @@ export function Denunciar({ deComentario = false, chave, acao, onJaDenunciou, on
     onFechar();
   };
   return (
-    <Modal titulo={deComentario ? 'Denunciar este comentário' : 'Denunciar este post'} onFechar={fechar}>
+    <Modal titulo={TEXTOS[de].titulo} onFechar={fechar}>
       {falhou ? (
         <Erro titulo="Não deu para carregar os motivos" onTentar={buscar} />
       ) : !motivos ? (
         <Carregando texto="Carregando os motivos" blocos={1} solto />
       ) : (
         <form className="pilha" onSubmit={enviar} noValidate>
-          <p className="legenda">Quem administra confere e decide. Quem {deComentario ? 'comentou' : 'postou'} não fica sabendo que foi você.</p>
+          <p className="legenda">Quem administra confere e decide, e o resultado chega no seu sino. {TEXTOS[de].sigilo}</p>
           <fieldset className="grupo" aria-describedby={erros.motivo ? 'denuncia-erro' : undefined}>
             <legend className="pessoa__nome">Qual é o problema?</legend>
             {Object.entries(motivos).map(([chave, nome]) => (

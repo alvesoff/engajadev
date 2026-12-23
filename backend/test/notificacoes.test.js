@@ -430,7 +430,8 @@ describe('junto com a chave da tentativa de resgate (migration 21)', () => {
   test('a 13 entra num banco que já tem a 21, com dados, sem mexer em nada', async () => {
     const db = await abrirBanco({ migrar: false });
     try {
-      const sem13 = MIGRACOES.filter((m) => m.versao !== 13);
+      const daTabela = (m) => [13, 18, 22].includes(m.versao); // a 18 (denúncia analisada, de outra branch) e a 22 mexem na tabela que a 13 cria
+      const sem13 = MIGRACOES.filter((m) => !daTabela(m));
       assert.ok(sem13.some((m) => m.versao === 21));
       await migrar(db, sem13);
       await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana', 'ana', 'ana@ex.com', 'x', 1), ('Bia', 'bia', 'bia@ex.com', 'x', 1)");
@@ -440,11 +441,11 @@ describe('junto com a chave da tentativa de resgate (migration 21)', () => {
       await db.run("INSERT INTO resgates (usuario_id, premio_id, custo, status, criado_em, atualizado_em, chave) VALUES (1, 1, 4, 'pendente', 3, 3, 'tentativa-1'), (1, 1, 4, 'pendente', 4, 4, NULL)");
       const tudo = async () => Promise.all(['usuarios', 'posts', 'curtidas', 'premios', 'resgates'].map((t) => db.all(`SELECT * FROM ${t} ORDER BY id`)));
       const antes = await tudo();
-      assert.deepEqual(await migrar(db), [13]);
+      assert.deepEqual(await migrar(db), MIGRACOES.filter(daTabela).map((m) => m.versao));
       assert.deepEqual(await migrar(db), [], 'na próxima subida não roda nada');
       assert.deepEqual(await tudo(), antes);
       assert.equal((await db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, 0);
-      assert.deepEqual((await db.all('SELECT versao FROM migracoes ORDER BY versao')).map((l) => l.versao), MIGRACOES.map((m) => m.versao));
+      assert.deepEqual((await db.all('SELECT versao FROM migracoes ORDER BY versao')).map((l) => l.versao), MIGRACOES.map((m) => m.versao).sort((x, y) => x - y));
       await assert.rejects(() => db.run("INSERT INTO resgates (usuario_id, premio_id, custo, status, criado_em, atualizado_em, chave) VALUES (1, 1, 4, 'pendente', 5, 5, 'tentativa-1')"), 'a chave continua única');
     } finally {
       await db.fechar();

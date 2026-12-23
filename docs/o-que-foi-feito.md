@@ -140,8 +140,10 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 ### Denúncias
 
 - Quem está conectado usa "Denunciar" no post ou no comentário de outra pessoa e escolhe o motivo: spam, não é sobre tecnologia, link quebrado, conteúdo ofensivo ou outro (este pede um detalhe).
-- Cada pessoa denuncia o mesmo post ou comentário uma vez só e não pode denunciar o que é seu. Para ninguém encher a fila, há um limite de **10 denúncias por pessoa por dia**, somando posts e comentários, que também é uma regra configurável.
-- Quem administra vê a fila em `/admin/denuncias`, com o mais denunciado primeiro, post ou comentário, os motivos e quem denunciou. Só a moderação vê quem denunciou.
+- Também dá para denunciar o **perfil** de outra pessoa (nome e bio). Quem administra mantém como está ou limpa: o nome vira "Participante" e a bio fica vazia; a conta, os posts e os pontos continuam.
+- Quem denunciou recebe no sino um aviso quando a denúncia é analisada, dizendo só se algo saiu do ar.
+- Cada pessoa denuncia o mesmo post ou comentário uma vez só e não pode denunciar o que é seu. Para ninguém encher a fila, há um limite de **10 denúncias por pessoa por dia**, somando posts, comentários e perfis, que também é uma regra configurável.
+- Quem administra vê a fila em `/admin/denuncias`, com o mais denunciado primeiro, post, comentário ou perfil, os motivos e quem denunciou. Só a moderação vê quem denunciou.
 - A moderação decide:
   - **Manter:** a denúncia não procede e o post ou comentário fica.
   - **Remover:** usa a mesma remoção da moderação, e o autor perde os pontos ganhos com o post. No comentário, quem comentou perde os pontos que ganhou com ele e quem postou mantém os seus.
