@@ -1011,7 +1011,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
   const lerCss = async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    return ['componentes.css', 'telas.css', 'tokens.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
+    return ['componentes.css', 'telas.css', 'tokens.css', 'padrao.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
   };
 
   it('sem arco no card azul e sem tokens desses enfeites', async () => {

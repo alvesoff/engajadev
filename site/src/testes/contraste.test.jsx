@@ -156,7 +156,7 @@ describe('Título de destaque equilibrado', () => {
 });
 
 describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
-  const todo = ['componentes.css', 'telas.css', 'base.css']
+  const todo = ['componentes.css', 'telas.css', 'base.css', 'padrao.css']
     .map((f) => path.resolve(__dirname, '../estilos', f)).filter((f) => fs.existsSync(f))
     .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const regra = (sel) => (todo.match(new RegExp(`^${sel.replace(/[.]/g, '\.')} \{[^}]*\}`, 'm')) || [''])[0];
