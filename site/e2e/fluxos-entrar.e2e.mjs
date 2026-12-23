@@ -121,6 +121,26 @@ describe('Cadastro: selos de pontos e altura do passo 2', () => {
     });
   }
 
+  for (const width of [360, 390, 900, 1440]) {
+    test(`em ${width}, tocar em cada link do aceite abre o documento dele`, async (t) => {
+      const page = await abrirAba(amb, t, { viewport: { width, height: 1000 } });
+      await page.goto(`${amb.site}/cadastro`);
+      await visivel(page.locator('#cad-termos-texto'));
+      await page.evaluate(() => document.fonts.ready);
+      // de cima a baixo do texto de cada link (a primeira e a última linha de pixels são da divisa)
+      const errados = await page.locator('#cad-termos-texto a').evaluateAll((links) => links.flatMap((a) => {
+        const texto = document.createRange();
+        texto.selectNodeContents(a);
+        const r = texto.getBoundingClientRect();
+        const alturas = Array.from({ length: Math.floor(r.height) - 2 }, (_, i) => r.top + 1.5 + i);
+        return alturas.filter((y) => document.elementFromPoint(r.left + r.width / 2, y)?.closest('a') !== a).map(() => a.textContent);
+      }));
+      assert.deepEqual(errados, []);
+      const alvos = await page.locator('#cad-termos-texto a').evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height));
+      assert.ok(alvos.every((h) => h >= 43.5), `alvos de ${alvos.join(' e ')} px`);
+    });
+  }
+
   test('passo 2 curto fica no meio da tela, como o passo 1', async (t) => {
     const page = await abrirAba(amb, t, { viewport: { width: 1920, height: 1080 } });
     await page.goto(`${amb.site}/cadastro?etapa=2`);

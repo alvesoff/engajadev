@@ -903,6 +903,7 @@ async function carregarDados(eu) {
 // aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed.
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
+const ehEntrada = (caminho) => ehLogin(caminho) || caminho === '/cadastro'; // telas de quem não tem sessão
 
 export default async function iniciar() {
   AGORA.setTime(Date.now());
@@ -935,7 +936,7 @@ export default async function iniciar() {
     if (antes) guardarVolta(antes, caminho + window.location.search);
     window.history.replaceState(null, '', antes ? '/entrar?sessao=vencida' : '/entrar');
   }
-  if (eu && ehLogin(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
+  if (eu && ehEntrada(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
   if (eu) {
     aplicarEu(eu);
     recuperarTextos(eu.id);
