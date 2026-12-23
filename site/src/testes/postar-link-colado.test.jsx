@@ -1,0 +1,138 @@
+// Postar no modo api: o link como o aplicativo do celular compartilha (com texto junto), o filtro com todas as redes e dois
+// cliques no Publicar. O fetch é simulado; o reconhecimento do link é comparado com o do backend de verdade.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { analisarLink } from '../../../backend/src/redes.js';
+
+const ESPERA = { timeout: 3000 };
+const EU = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5, admin: false };
+const post = (id, rede, url) => ({ id, url, titulo: `Post ${rede}`, descricao: '', rede, criadoEm: Date.now() - id * 6e4, autor: { id: 2, nome: 'Bruno QA', usuario: 'brunoqa' }, curtidas: 0, comentarios: 0, curtiu: false });
+const POSTS = [post(1, 'youtube', 'https://youtu.be/abc'), post(2, 'github', 'https://github.com/a/b'), post(3, 'outra', 'https://blog.ana.dev/x')];
+let enviados;
+let responderPostar;
+
+async function abrir(rota) {
+  window.history.replaceState(null, '', rota);
+  vi.resetModules();
+  vi.stubEnv('VITE_FONTE', 'api');
+  const { servidor } = await import('../fonte.js');
+  const { default: iniciar } = await import('../fonte-api.js');
+  await iniciar();
+  const { ProvedorEstado } = await import('../estado.jsx');
+  const { default: App } = await import('../App.jsx');
+  render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+  return servidor;
+}
+
+beforeEach(() => {
+  enviados = [];
+  responderPostar = () => [201, { post: { ...POSTS[0], id: 9 }, pontos: { criador: 0 } }];
+  const json = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+  vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
+    if (init.method === 'POST' && url === '/api/posts') {
+      enviados.push(JSON.parse(init.body));
+      return json(...responderPostar());
+    }
+    if (url === '/api/auth/eu') return json(200, EU);
+    if (url.startsWith('/api/posts?')) return json(200, { posts: POSTS, proximo: null, destaques: [] });
+    return json(404, { erro: 'sem rota simulada' });
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+const LINK = 'https://lnkd.in/dAbC123';
+const COLADOS = {
+  'texto antes': `Confira este post de Ana Souza: ${LINK}`,
+  'texto depois': `${LINK} Vale a leitura!`,
+  'quebra de linha': `Filas no Node sem dor\n${LINK}\n\nEnviado do meu celular`,
+  'ponto final': `Leia em ${LINK}.`,
+};
+const campo = () => screen.findByLabelText('Link do post', {}, ESPERA);
+const conferir = () => screen.getByRole('button', { name: /^conferir o post$/i });
+
+describe('Postar: link colado com texto junto', () => {
+  for (const [nome, colado] of Object.entries(COLADOS)) {
+    it(`${nome}: colar no campo deixa só o link e reconhece a rede`, async () => {
+      await abrir('/postar');
+      fireEvent.paste(await campo(), { clipboardData: { getData: () => colado } });
+      expect((await campo()).value).toBe(LINK);
+      expect(screen.getByText(/LinkedIn reconhecido/)).toBeTruthy();
+      expect(conferir().disabled).toBe(false);
+    });
+
+    it(`${nome}: o botão Colar faz o mesmo`, async () => {
+      await abrir('/postar');
+      await campo();
+      vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { readText: async () => colado } }));
+      fireEvent.click(screen.getByRole('button', { name: 'Colar' }));
+      expect(await screen.findByText(/LinkedIn reconhecido/, {}, ESPERA)).toBeTruthy();
+      expect((await campo()).value).toBe(LINK);
+    });
+
+    it(`${nome}: o site acha o mesmo link que o backend`, async () => {
+      const servidor = await abrir('/postar');
+      expect(servidor.acharLink(colado)).toBe(analisarLink(colado).url);
+      expect(servidor.redeDoLink(colado).id).toBe(analisarLink(colado).rede);
+    });
+  }
+
+  it('o teclado do celular cola sem o evento de colar: o texto junto também sai, e vai só o link para o servidor', async () => {
+    await abrir('/postar');
+    fireEvent.change(await campo(), { target: { value: `Veja ${LINK} agora` } });
+    expect((await campo()).value).toBe(LINK);
+    fireEvent.click(conferir());
+    fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Filas no Node' } });
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    await screen.findByRole('heading', { name: 'Seu post está no feed' }, ESPERA);
+    expect(enviados).toEqual([{ url: LINK, titulo: 'Filas no Node', descricao: '' }]);
+  });
+
+  it('link sem https no meio do texto também vale', async () => {
+    const servidor = await abrir('/postar');
+    expect(servidor.redeDoLink('veja linkedin.com/posts/ana_1 agora').id).toBe('linkedin');
+    expect(servidor.redeDoLink('isso não é um link')).toBeNull();
+  });
+
+  it('quem digita o endereço não perde o ponto que acabou de escrever', async () => {
+    await abrir('/postar');
+    for (const parte of ['https://blog.ana.', 'https://blog.ana.dev/a.']) {
+      fireEvent.change(await campo(), { target: { value: parte } });
+      expect((await campo()).value).toBe(parte);
+    }
+  });
+
+  it('dois cliques no mesmo instante mandam um pedido só; se falhar, dá para tentar de novo', async () => {
+    responderPostar = () => [500, { erro: 'Algo deu errado do nosso lado.' }];
+    await abrir('/postar');
+    fireEvent.change(await campo(), { target: { value: LINK } });
+    fireEvent.click(conferir());
+    fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Filas no Node' } });
+    const { act } = await import('react');
+    const publicar = screen.getByRole('button', { name: /^publicar$/i });
+    await act(async () => {
+      publicar.click();
+      publicar.click();
+    });
+    expect(enviados).toHaveLength(1);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }, ESPERA));
+    await vi.waitFor(() => expect(enviados).toHaveLength(2));
+  });
+});
+
+describe('Feed: filtro por rede no modo api', () => {
+  it('tem todas as redes que o backend reconhece, e filtra por elas', async () => {
+    await abrir('/feed');
+    const filtro = await screen.findByLabelText('Filtrar por rede', {}, ESPERA);
+    expect([...filtro.options].map((o) => o.textContent)).toEqual(['Todas as redes', 'LinkedIn', 'Dev.to', 'Instagram', 'X', 'YouTube', 'Medium', 'GitHub', 'TabNews', 'Blog ou site']);
+    for (const rede of ['youtube', 'github', 'outra']) {
+      fireEvent.change(filtro, { target: { value: rede } });
+      expect([...document.querySelectorAll('.fila .linha-post__titulo')].map((t) => t.textContent)).toEqual([`Post ${rede}`]);
+    }
+  });
+});
