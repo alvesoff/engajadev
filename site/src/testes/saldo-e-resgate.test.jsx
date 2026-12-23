@@ -80,6 +80,27 @@ async function abrirCaneca() {
   fireEvent.click(await screen.findByRole('button', { name: 'Resgatar Caneca' }, ESPERA));
 }
 
+describe('Do aviso de brinde aos Prêmios', () => {
+  it('o aviso abre Prêmios com o saldo devolvido, e um resgate com a resposta perdida se confere sem mexer no sino', async () => {
+    const aviso = (id, status) => ({ id, tipo: 'resgate', criadoEm: Date.now() - 6e4, lida: false, quem: null, pessoas: 0, post: null, resgate: { status, premio: 'Caneca' } });
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: [aviso(9, 'cancelado'), aviso(8, 'entregue')], proximo: null, naoLidas: 2 }];
+    rotas['POST /api/notificacoes/9/lida'] = [200, { naoLidas: 1 }];
+    rotas[RESGATAR] = (corpo) => (cobrar(corpo), semRede());
+    banco.saldo = 14;
+    await abrir('/notificacoes');
+    const linha = await screen.findByRole('link', { name: /Seu pedido “Caneca” foi cancelado e os pontos voltaram/ }, ESPERA);
+    banco.saldo = 18; // o cancelamento devolveu os pontos com o site aberto
+    fireEvent.click(linha);
+    fireEvent.click(await screen.findByRole('button', { name: 'Resgatar Caneca' }, ESPERA));
+    expect(await topo(/^Saldo 18 pontos/)).toBeTruthy();
+    tocar('Confirmar resgate');
+    expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
+    expect(pedidos(RESGATAR)).toHaveLength(1);
+    expect(await topo(/^Saldo 14 pontos/)).toBeTruthy();
+    expect(document.querySelector('.sino__botao').getAttribute('aria-label')).toBe('Notificações: 1 nova');
+  });
+});
+
 describe('Resgate com a resposta perdida', () => {
   it('o servidor cobrou e a resposta se perdeu: a tela confere sozinha e mostra o resgate, sem cobrar de novo', async () => {
     rotas[RESGATAR] = (corpo) => (cobrar(corpo), semRede());
