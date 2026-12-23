@@ -119,7 +119,7 @@ describe('Formulário em passos', () => {
       cleanup();
     }
     const { container } = abrir('/postar');
-    expect(container.querySelector('.cabecalho-pagina .rotulo').textContent).toBe('Postar link');
+    expect(container.querySelector('.cabecalho-pagina .rotulo')).toBeNull(); // o menu já diz "Postar"
   });
 
   it('o Postar link não diz "ao lado" (no celular a prévia vem embaixo) e o placeholder do link é curto', () => {

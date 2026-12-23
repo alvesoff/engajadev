@@ -591,6 +591,24 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     expect(previa.querySelector('.linha-post')).toBeTruthy();
     expect(previa.querySelectorAll('a, button').length).toBe(0);
   });
+
+  it('sem link, a prévia do Postar é a forma do post, parada e sem título inventado; buscando, a mesma forma pulsa', async () => {
+    const { container } = abrir('/postar');
+    const previa = () => container.querySelector('.previa');
+    expect(previa().querySelector('.previa__forma--parada')).toBeTruthy();
+    expect(previa().querySelectorAll('.esqueleto')).toHaveLength(2);
+    expect(previa().textContent).toMatch(/O título e a descrição do seu post entram aqui\./);
+    expect(container.querySelector('.modelo-passos__previa .estado')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    expect(previa().querySelector('.previa__forma')).toBeTruthy();
+    expect(previa().querySelector('.previa__forma--parada')).toBeNull();
+  });
+
+  it('o Cadastro segue com o aviso de sempre na prévia vazia', () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    expect(container.querySelector('.previa__forma')).toBeNull();
+    expect(screen.getByText('O card aparece aqui')).toBeTruthy();
+  });
 });
 
 describe('Só o saldo no topo; posição só no Placar', () => {
@@ -699,10 +717,10 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
   });
 
-  it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (no card do limite)', async () => {
+  it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (na faixa)', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/por comentário que o post receber/);
+    expect(container.textContent.match(/por comentário/g)).toHaveLength(1);
     expect(container.textContent).not.toMatch(/até 5 por dia/);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus|por post publicado/i);
@@ -884,7 +902,7 @@ describe('Barra de passos com uma coluna por passo', () => {
 });
 
 describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)', () => {
-  it('no limite do dia, o aviso e o card "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
+  it('no limite do dia, o aviso e a faixa "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
     const { container } = abrir('/postar?estado=limite');
     expect(screen.getByText(/você já postou os 5 links de hoje/i)).toBeTruthy();
     expect(screen.getByText('Você postou 5 de 5')).toBeTruthy();
@@ -1377,11 +1395,11 @@ describe('Decisões de layout e texto (lote 16)', () => {
     expect(screen.queryByRole('link', { name: /Ver perfil/ })).toBeNull();
   });
 
-  it('Postar: o card "Você ganha" diz o que o post rende ao receber comentários e curtidas, sem bônus nem espera', async () => {
+  it('Postar: a faixa "Você ganha" diz o que o post rende ao receber comentários e curtidas, sem bônus nem espera', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(container.textContent).toMatch(/\+2pts/);
-    expect(container.textContent).toMatch(/por comentário que o post receber; \+1 pt por curtida, até 60 pts por dia/);
+    expect(container.textContent).toMatch(/\+2pts por comentário\+1pt por curtida.*Conta o que seu post recebe, até 60 pts por dia\./);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/Espera de|bônus/i);
   });
@@ -1409,7 +1427,7 @@ describe('Decisões de layout e texto (lote 16)', () => {
 });
 
 describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
-  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
+  it.each(['/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);

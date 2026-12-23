@@ -52,8 +52,6 @@
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
   .modelo-passos__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
-.grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-tablet) { .grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* --- Entrada (Login e Cadastro), no estilo das telas de entrada do ProLineVoice ---
    Página branca; topo enxuto com a marca escura à esquerda e a troca de tela à direita (a partir de 1280);
@@ -288,6 +286,14 @@
   .passos__contagem { display: block; }
 }
 .previa { display: flex; flex-direction: column; gap: var(--e-3); }
+.previa__forma .esqueleto { margin-block: var(--e-1); }
+.previa__forma--parada .esqueleto { animation: none; }
+.previa__dica { padding: 0 var(--e-5) var(--e-4) calc(var(--e-5) + var(--bolinha) + var(--e-3)); } /* na coluna do texto do post */
+.modelo--passos > .cabecalho-pagina { padding-bottom: var(--e-6); }
+.faixa-postar { display: grid; gap: var(--e-6); background: var(--pontilhado), var(--azul-100); --superficie-2: var(--branco); }
+.faixa-postar__ganhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }
+.faixa-postar .numero { display: block; }
+@media (--bp-tablet) { .faixa-postar { grid-template-columns: 3fr 2fr; } }
 .segmentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--e-1); }
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
 .segmentos .segmentos__cheio { background: var(--azul-700); }
