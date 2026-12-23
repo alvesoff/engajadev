@@ -43,12 +43,50 @@ class Falha extends Error {
   }
 }
 
-/** Busca um endereço fixo e devolve o JSON. Não segue redirecionamento, não manda cookie e não lê além do limite. */
+/** Lê o corpo até `maxBytes`. Quando o prazo acaba, cancela a leitura e fecha a conexão. */
+async function lerCorpo(corpo, prazo, maxBytes) {
+  const leitor = corpo.getReader();
+  const cancelar = () => void leitor.cancel().catch(() => {});
+  prazo.addEventListener('abort', cancelar);
+  try {
+    const pedacos = [];
+    let bytes = 0;
+    for (;;) {
+      if (prazo.aborted) throw new Falha('tempo');
+      const { done, value } = await leitor.read();
+      // A leitura cancelada termina como se o corpo tivesse acabado: confere o prazo antes de acreditar nela.
+      if (prazo.aborted) throw new Falha('tempo');
+      if (done) return Buffer.concat(pedacos).toString('utf8');
+      bytes += value.length; // o fetch já entrega descompactado
+      if (bytes > maxBytes) throw new Falha('grande');
+      pedacos.push(value);
+    }
+  } finally {
+    prazo.removeEventListener('abort', cancelar);
+    cancelar();
+  }
+}
+
+/**
+ * Busca um endereço fixo e devolve o JSON. Não segue redirecionamento, não manda cookie e não lê além do limite.
+ *
+ * O prazo não depende do fetch: o relógio (setTimeout) segura o controlador enquanto a busca vive, a leitura do corpo é
+ * cancelada aqui, e a função termina no prazo mesmo que o pedido não termine. Quem chama sempre recebe a vaga de volta.
+ */
 async function pedirJson(endereco, { buscar, prazoMs, maxBytes }) {
   const { protocol, host } = new URL(endereco);
   if (protocol !== 'https:' || !HOSTS.has(host)) throw new Falha('host');
-  const prazo = AbortSignal.timeout(prazoMs);
-  try {
+  const controlador = new AbortController();
+  const prazo = controlador.signal;
+  let relogio;
+  const acabou = new Promise((_ok, falha) => {
+    relogio = setTimeout(() => {
+      falha(new Falha('tempo'));
+      controlador.abort();
+    }, prazoMs);
+  });
+
+  async function pedir() {
     const r = await buscar(endereco, {
       redirect: 'error',
       credentials: 'omit',
@@ -56,25 +94,24 @@ async function pedirJson(endereco, { buscar, prazoMs, maxBytes }) {
       headers: { accept: 'application/json', 'user-agent': AGENTE },
     });
     const tipo = r.headers.get('content-type') ?? '';
-    if (r.status !== 200 || !/^application\/([\w.+-]+\+)?json\s*(;|$)/i.test(tipo)) {
-      await r.body?.cancel().catch(() => {});
+    const serve = r.status === 200 && /^application\/([\w.+-]+\+)?json\s*(;|$)/i.test(tipo) && r.body;
+    if (!serve || prazo.aborted) {
+      r.body?.cancel().catch(() => {});
+      if (prazo.aborted) throw new Falha('tempo');
       throw new Falha(r.status === 200 ? 'formato' : `status_${r.status}`);
     }
-    const pedacos = [];
-    let bytes = 0;
-    // O fetch já entrega descompactado. Sair do laço com erro cancela o resto do download.
-    for await (const pedaco of r.body) {
-      bytes += pedaco.length;
-      if (bytes > maxBytes) throw new Falha('grande');
-      pedacos.push(pedaco);
-    }
-    const dados = JSON.parse(Buffer.concat(pedacos).toString('utf8'));
+    const dados = JSON.parse(await lerCorpo(r.body, prazo, maxBytes));
     if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw new Falha('formato');
     return dados;
+  }
+
+  try {
+    return await Promise.race([pedir(), acabou]);
   } catch (e) {
     if (e instanceof Falha) throw e;
-    if (prazo.aborted) throw new Falha('tempo');
     throw new Falha(e instanceof SyntaxError ? 'formato' : 'conexao');
+  } finally {
+    clearTimeout(relogio);
   }
 }
 
@@ -145,9 +182,17 @@ export function criarPrevias({ db, agora, buscar, anotar = () => {}, ...ajustes 
       minuto.desfazer();
       return 'limite_pessoa';
     }
-    if (porRede[rede].reservar('todos', FONTES[rede].limite.maximo).esperaSegundos) {
+    const { maximo, porPessoa = 0 } = FONTES[rede].limite;
+    const naRede = porRede[rede].reservar(`pessoa:${pessoaId}`, porPessoa);
+    if (naRede.esperaSegundos) {
       minuto.desfazer();
       hora.desfazer();
+      return 'limite_pessoa';
+    }
+    if (porRede[rede].reservar('todos', maximo).esperaSegundos) {
+      minuto.desfazer();
+      hora.desfazer();
+      naRede.desfazer();
       return 'limite_rede';
     }
     return null;
@@ -157,7 +202,7 @@ export function criarPrevias({ db, agora, buscar, anotar = () => {}, ...ajustes 
     try {
       const lido = FONTES[link.rede].ler(await pedirJson(endereco, { ...c, buscar }));
       const previa = { ...soComSite(link), titulo: textoPuro(lido.titulo, TITULO_MAX), descricao: textoPuro(lido.descricao, DESCRICAO_MAX) };
-      if (!previa.titulo && !previa.descricao) throw new Falha('vazia');
+      if (!previa.titulo) throw new Falha('vazia');
       guardar(link.url, previa);
       anotar(link.rede, 'ok');
       return previa;

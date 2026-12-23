@@ -21,16 +21,20 @@ export function siteDoLink(url, rede) {
   }
 }
 
-// Fora dos emojis (que usam o U+200D), nenhum destes tem o que fazer num título: caracteres de controle, marcas que
-// invertem a direção do texto e espaços invisíveis.
-const INVISIVEIS = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g;
+// Nenhum destes tem o que fazer num título: caracteres de controle, marcas que invertem a direção do texto, etiquetas
+// escondidas (U+E00xx) e letras que aparecem em branco. O U+200D fica, porque os emojis usam.
+const INVISIVEIS =
+  /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200c\u200e\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e0fff}]/gu;
+// Acentos empilhados numa letra só, que invadem as linhas de cima e de baixo. Duas marcas bastam para as línguas comuns.
+const ACENTOS_DEMAIS = /(\p{M}{2})\p{M}+/gu;
+const VISIVEL = /[\p{L}\p{N}\p{P}\p{S}]/u;
 
-/** Texto vindo de fora como texto puro: uma linha só, sem caractere de controle, com tamanho limitado. Vazio vira null. */
+/** Texto vindo de fora como texto puro: uma linha só, sem caractere de controle, com tamanho limitado. Sem nada visível vira null. */
 export function textoPuro(valor, max) {
   if (typeof valor !== 'string') return null;
   // Corta antes de limpar (um texto enorme não gasta tempo à toa) e depois no tamanho certo, sem partir um emoji.
-  const limpo = valor.slice(0, max * 8).toWellFormed().replace(INVISIVEIS, ' ').replace(/\s+/g, ' ').trim();
-  if (!limpo) return null;
+  const limpo = valor.slice(0, max * 8).toWellFormed().replace(INVISIVEIS, ' ').normalize('NFC').replace(ACENTOS_DEMAIS, '$1').replace(/\s+/g, ' ').trim();
+  if (!VISIVEL.test(limpo)) return null;
   const letras = [...limpo];
   return letras.length <= max ? limpo : `${letras.slice(0, max - 1).join('').trimEnd()}…`;
 }
@@ -55,7 +59,7 @@ const comUrl = (base, alvo) => `${base}${encodeURIComponent(alvo)}`;
 /**
  * Por rede: `endereco(u)` monta o endereço fixo a partir do link (ou null, se o link não é de um post que dá para
  * buscar), `ler(json)` tira título e descrição da resposta e `limite` diz quantos pedidos fazemos por janela, abaixo do
- * que a rede aceita. `recusaCom403`: ali o 403 quer dizer que a rede recusou o servidor. Nas outras é só um post
+ * que a rede aceita (`porPessoa`: quantos deles uma pessoa só pode gastar). `recusaCom403`: ali o 403 quer dizer que a rede recusou o servidor. Nas outras é só um post
  * fechado (vídeo privado, por exemplo), e não pode parar a busca de todo mundo.
  */
 export const FONTES = {
@@ -80,7 +84,7 @@ export const FONTES = {
   },
   github: {
     // A API sem chave aceita 60 por hora por IP, e o IP de saída da hospedagem é dividido com outros sites.
-    limite: { maximo: 40, janelaMs: HORA },
+    limite: { maximo: 40, porPessoa: 8, janelaMs: HORA },
     recusaCom403: true,
     endereco(u) {
       const [dono, repo, tipo, numero, ...resto] = partes(u);

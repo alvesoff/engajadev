@@ -2,6 +2,9 @@ import { test, describe, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { criarAmbiente } from './ajuda.js';
 import { abrirBanco } from './postgres.js';
 import { analisarLink } from '../src/redes.js';
@@ -110,6 +113,11 @@ describe('de onde sai a prévia', () => {
     assert.equal(textoPuro('😀😀😀😀', 3), '😀😀…');
     assert.equal(textoPuro('x\ud800y', 9), 'x\ufffdy');
     assert.equal([...textoPuro('a'.repeat(1e6), 200)].length, 200);
+    assert.equal(textoPuro('a\u200cb\u3164c\u{e0041}\u{e007f}d', 50), 'a b c d');
+    assert.equal(textoPuro('Ação à toa, 1️⃣ e Việt', 50), 'Ação à toa, 1️⃣ e Việt'.normalize('NFC'));
+    assert.equal(textoPuro('açaí'.normalize('NFD'), 50), 'açaí');
+    assert.equal(textoPuro(`e${'\u0336'.repeat(80)}fim`, 200), 'e\u0336\u0336fim');
+    for (const v of ['\u3164\u200c', '\u{e0020}\u{e0041}', '\u200d', '\u0301\u0301\u0301', '\u2800 \u115f']) assert.equal(textoPuro(v, 10), null, escape(v));
     for (const v of [null, undefined, 5, {}, ['a'], '', ' \n ']) assert.equal(textoPuro(v, 10), null);
   });
 });
@@ -220,12 +228,56 @@ describe('busca da prévia', () => {
     clearInterval(pingo);
   });
 
+  test('o prazo não depende do fetch: vale mesmo que ele ignore o sinal, no corpo ou antes da resposta', async () => {
+    let fechou = false;
+    redes.responder((_q, res) => {
+      res.on('close', () => (fechou = true));
+      res.writeHead(200, { 'content-type': 'application/json' }).flushHeaders();
+    });
+    const presa = new Promise((ok) => setTimeout(ok, 2000, 'presa').unref());
+    for (const buscar of [(u, { signal: _fora, ...o }) => redes.buscar(u, o), () => new Promise(() => {})]) {
+      const { obter, anotado } = montar({ buscar, prazoMs: 200, simultaneos: 1 });
+      assert.equal(await Promise.race([obter(VIDEO), presa]), null);
+      assert.equal(await Promise.race([obter('https://youtu.be/aaaaaaaaaaa'), presa]), null);
+      assert.deepEqual(anotado, ['youtube tempo', 'youtube tempo'], 'a segunda busca achou a vaga livre');
+    }
+    await ate(() => fechou);
+  });
+
+  test('o prazo vale mesmo com o coletor de lixo rodando no meio da resposta, e as vagas voltam', async () => {
+    const { stdout } = await promisify(execFile)(process.execPath, ['--expose-gc', fileURLToPath(new URL('./previas-coletor.mjs', import.meta.url))], { timeout: 20_000 });
+    const r = JSON.parse(stdout);
+    assert.deepEqual(r.resultados, Array(8).fill(null));
+    assert.ok(r.demora <= 5000, `demorou ${r.demora} ms`);
+    assert.equal(r.cheio, true);
+    assert.equal(r.depois, 'Voltou');
+    assert.deepEqual(r.motivos, [...Array(8).fill('tempo'), 'ok']);
+    assert.equal(r.abertas, 0, 'a conexão de quem passou do prazo é fechada');
+  });
+
+  test('uma pessoa só não gasta os pedidos de todos no GitHub', async () => {
+    redes.json({ full_name: 'a/b' });
+    const { p, obter, anotado, relogio } = montar({ porPessoaMin: 1000 });
+    const { porPessoa, maximo } = FONTES.github.limite;
+    assert.ok(porPessoa * 4 <= maximo);
+    for (let i = 0; i < porPessoa; i++) assert.equal((await obter(`https://github.com/a/r${i}`)).titulo, 'a/b');
+    assert.equal(await obter('https://github.com/a/outro'), null);
+    assert.equal(anotado.at(-1), 'github limite_pessoa');
+    assert.equal((await obter('https://github.com/a/outro', 2)).titulo, 'a/b');
+    redes.json({ title: 'x', full_name: 'a/b' });
+    assert.equal((await obter(VIDEO)).titulo, 'x');
+    relogio.agora += 61 * 60_000;
+    p.limpar();
+    assert.equal((await obter('https://github.com/a/outro')).titulo, 'a/b');
+  });
+
   test('resposta que não é JSON, lista, vazia ou erro: null, e tenta de novo depois de um minuto', async () => {
     const casos = [
       [(_q, r) => r.writeHead(200, { 'content-type': 'text/html' }).end('{"title":"x"}'), 'formato'],
       [(_q, r) => r.writeHead(200, { 'content-type': 'application/json' }).end('{"title"'), 'formato'],
       [(_q, r) => r.writeHead(200, { 'content-type': 'application/json' }).end('["a"]'), 'formato'],
       [(_q, r) => r.writeHead(200, { 'content-type': 'application/json' }).end('{"title":{"a":1}}'), 'vazia'],
+      [(_q, r) => r.writeHead(200, { 'content-type': 'application/json' }).end('{"title":"\\u3164\\u200c"}'), 'vazia'],
       [(_q, r) => r.writeHead(404, { 'content-type': 'application/json' }).end('{"title":"x"}'), 'status_404'],
       [(_q, r) => r.destroy(), 'conexao'],
     ];
