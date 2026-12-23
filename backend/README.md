@@ -54,6 +54,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `DATABASE_URL` | vazio | Postgres (`postgres://...`). Vazio = PGlite local. Obrigatória em produção |
 | `DATABASE_POOL_MAX` | `10` | Conexões abertas com o Postgres |
 | `DATABASE_ESPERA_MS` | `10000` | Quanto um pedido espera por uma conexão com o Postgres antes de responder `503` |
+| `DATABASE_CONSULTA_MS` | `15000` | Quanto cada consulta pode demorar antes de a API responder `503`. Migrations (10 min), excluir conta e refazer o placar (5 min) têm prazo próprio |
 | `PGLITE_DIR` | `./data/pglite` | Pasta do PGlite local (só sem `DATABASE_URL`) |
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
@@ -66,6 +67,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `RESEND_API_KEY` | vazio | Chave da API do Resend (segredo) |
 | `EMAIL_REMETENTE` | `EngajaDev <nao-responda@domínio-de-SITE_URL>` | Só para mandar de outro endereço. Sem domínio próprio em `SITE_URL` (`localhost`, `*.vercel.app`) não há remetente padrão |
 | `RANKING_CACHE_SEGUNDOS` | `10` | Por quantos segundos a API guarda o placar e a posição no placar na memória. `0` desliga (o placar atualiza na hora, mas cada visita soma de novo) |
+| `PARTIDA_PRAZO_SEGUNDOS` | `50` | Prazo para a API subir (banco, migrations e porta). Passou disso, ela diz em que passo parou e sai com erro, para a hospedagem subir de novo |
 | `LOG_PEDIDOS` | ligado | Uma linha JSON por pedido (id, método, rota, status e duração; sem query, corpo, cookie nem e-mail). `0` desliga. Toda resposta traz o id em `X-Request-Id` |
 | `PREVIA_BUSCA` | ligada em produção, desligada fora | Só vale com `PREVIA_NO_AR` ligada em [src/previas.js](src/previas.js), hoje **desligada**. O servidor busca o título do link colado nas APIs públicas de YouTube, Dev.to, GitHub e TabNews. `0` desliga (os posts saem só com o nome do site), `1` liga |
 
@@ -83,7 +85,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 
 | Método | Rota | O que faz |
 | --- | --- | --- |
-| `GET` | `/api/saude` | A API e o banco estão no ar (`200`) ou não (`503`). Usada pela hospedagem |
+| `GET` | `/api/saude` | A API e o banco estão no ar (`200`) ou não (`503`). Responde em até 3 s, também enquanto a API sobe. Usada pela hospedagem |
 | `POST` | `/api/auth/cadastro` | Cria a conta (`nome`, `usuario`, `email`, `senha`, `aceitouTermos: true`) e já entra. Guarda a versão dos termos aceita e quando. `201` |
 | `GET` | `/api/termos` | Versão em vigor dos Termos de uso e da Política de privacidade |
 | `POST` | `/api/auth/termos` | Aceita a versão em vigor (`versao`). `409` se o texto mudou enquanto a pessoa lia |

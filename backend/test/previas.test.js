@@ -985,7 +985,7 @@ describe('migrations 19 e 20: entram depois da 22, voltam e entram de novo', () 
       });
       await ate(() => soltar);
       let tentou = 0;
-      const subindo = migrar(db, MIGRACOES, { esperaMs: 300, dormir: (ms) => ((tentou += 1), new Promise((ok) => setTimeout(ok, ms))) });
+      const subindo = migrar(db, MIGRACOES, { pausaMs: 300, dormir: (ms) => ((tentou += 1), new Promise((ok) => setTimeout(ok, ms))) });
       let pior = 0;
       while (tentou < 2) {
         const inicio = performance.now();

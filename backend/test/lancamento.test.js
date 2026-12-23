@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { transporteResend, transporteDoAmbiente } from '../src/email.js';
 import { problemasDoAmbiente, avisosDoAmbiente } from '../src/ambiente.js';
-import { abrirBancoComEspera } from '../src/db.js';
+import { esperarBanco } from '../src/db.js';
 
 const msg = { para: 'a@exemplo.com', assunto: 'oi', texto: 'oi', html: '<p>oi</p>' };
 
@@ -67,7 +67,7 @@ describe('banco na primeira subida', () => {
       if (++n < 3) throw Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
       return 'banco';
     };
-    assert.equal(await abrirBancoComEspera({}, { ...opts, abrir }), 'banco');
+    assert.equal(await esperarBanco(abrir, opts), 'banco');
     assert.equal(n, 3);
   });
 
@@ -77,7 +77,7 @@ describe('banco na primeira subida', () => {
       n++;
       throw new Error('password authentication failed');
     };
-    await assert.rejects(abrirBancoComEspera({}, { ...opts, abrir }), /password/);
+    await assert.rejects(esperarBanco(abrir, opts), /password/);
     assert.equal(n, 1);
   });
 
@@ -87,7 +87,7 @@ describe('banco na primeira subida', () => {
       n++;
       throw Object.assign(new Error('x'), { code: 'ECONNREFUSED' });
     };
-    await assert.rejects(abrirBancoComEspera({}, { ...opts, abrir, tentativas: 4 }), /x/);
+    await assert.rejects(esperarBanco(abrir, { ...opts, tentativas: 4 }), /x/);
     assert.equal(n, 4);
   });
 });

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { erro, naoConectado } from '../erros.js';
 import { conferirSenha } from '../senha.js';
 import { criarContadorJanela, criarLimitador } from '../limite.js';
-import { transacao, travarPessoas } from '../db.js';
+import { transacao, travarPessoas, TRABALHO_LONGO } from '../db.js';
 import { apagarResgates } from '../premios.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailContaExcluida } from '../emails.js';
@@ -94,7 +94,7 @@ export async function excluirConta(ctx, usuario) {
       // Nomes que ninguém consegue cadastrar antes: o cadastro recusa hífen no @usuário, e o e-mail tem uma parte sorteada.
       [`excluida-${id}`, `excluida-${id}-${randomUUID()}@excluida.invalid`, agora, id],
     );
-  });
+  }, TRABALHO_LONGO);
 }
 
 const minutosDe = (segundos) => {
