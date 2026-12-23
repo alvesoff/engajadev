@@ -204,7 +204,8 @@ describe('páginas e servidor', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
     // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
     await page.route('**/paginas/Conta*', (rota) => rota.abort());
-    await page.getByRole('link', { name: 'Minha conta' }).first().click();
+    await page.getByRole('link', { name: /^Meu perfil/ }).click();
+    await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Minha conta', exact: true }).click();
     await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
     await visivel(page.getByRole('link', { name: 'Voltar' }));
     await page.unroute('**/paginas/Conta*');
