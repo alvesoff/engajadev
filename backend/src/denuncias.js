@@ -7,6 +7,7 @@ import { erro } from './erros.js';
 import { transacao, travarQuemAge } from './db.js';
 import { notificar } from './notificacoes.js';
 import { inicioDoDia } from './tempo.js';
+import { previaDoPost } from './previas.js';
 
 export const MOTIVOS = {
   spam: 'Spam ou propaganda',
@@ -130,11 +131,13 @@ export async function filaDeDenuncias(ctx, eu) {
   const linhas = await ctx.db.all(
     `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
               p.titulo, p.url, p.rede, p.criado_em AS post_criado_em,
+              pr.titulo AS previa_titulo, pr.descricao AS previa_descricao,
               a.id AS autor_id, a.nome AS autor_nome, a.usuario AS autor_usuario
        FROM denuncias d
        JOIN posts p ON p.id = d.post_id
        JOIN usuarios u ON u.id = d.usuario_id
        JOIN usuarios a ON a.id = p.usuario_id
+       LEFT JOIN previas pr ON pr.post_id = p.id
        WHERE d.resolvida_em IS NULL AND p.removido_em IS NULL
        ORDER BY d.id`,
   );
@@ -146,6 +149,7 @@ export async function filaDeDenuncias(ctx, eu) {
       rede: l.rede,
       criadoEm: l.post_criado_em,
       autor: { id: l.autor_id, nome: l.autor_nome, usuario: l.autor_usuario },
+      ...(ctx.previaNoAr && { previa: previaDoPost(l) }),
     },
   }));
 }

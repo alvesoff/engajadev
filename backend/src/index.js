@@ -36,6 +36,8 @@ const app = await criarApp({
   // A Render põe o commit do deploy nesta variável: o /api/saude mostra os 7 primeiros (dá para conferir de fora qual código está no ar).
   versao: env.RENDER_GIT_COMMIT?.slice(0, 7) || undefined,
   contato: contato || undefined,
+  // Só vale com PREVIA_NO_AR ligada (src/previas.js). Só em produção o servidor busca a prévia dos links na internet. PREVIA_BUSCA=0 desliga na hora; =1 liga fora de produção.
+  previa: (env.PREVIA_BUSCA || (env.NODE_ENV === 'production' ? '1' : '0')) === '1' ? { buscar: fetch } : undefined,
   // Só para os testes no navegador, que fazem centenas de pedidos de um IP só; sem as variáveis valem os limites padrão.
   limitesApi: env.LIMITE_API_LEITURAS_POR_MIN || env.LIMITE_API_ESCRITAS_POR_MIN
     ? { leiturasPorMin: Number(env.LIMITE_API_LEITURAS_POR_MIN) || undefined, escritasPorMin: Number(env.LIMITE_API_ESCRITAS_POR_MIN) || undefined }

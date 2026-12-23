@@ -27,6 +27,7 @@ A API escreve **uma linha JSON por pedido** na saída padrão, que a Render guar
 - Se a hospedagem já mandou um `X-Request-Id` simples (letras, números, `.`, `_`, `-`, de 8 a 64 caracteres), a API o aproveita; senão cria um novo.
 - Cada ação de admin que muda algo ganha uma linha `"evento":"admin"` com o `id` do pedido e a `acao` (ex.: `resgate_entregue`). Quem fez e em que registro ficam só no banco, na tabela `admin_acoes`, e aparecem em `GET /api/admin/auditoria`.
 - Notificação do sino que não deu para gravar ou limpar ganha uma linha `"evento":"notificacao"`, com o erro e a pilha. A ação da pessoa (curtir, comentar...) valeu; só o aviso se perdeu.
+- Com a prévia do link ligada (`PREVIA_NO_AR`), cada busca ganha uma linha `"evento":"previa"` com a `rede` e o `resultado` (`ok`, `tempo`, `status_404`, `limite_rede`, `pausa`...), nunca o link. Muitos `status_403` ou `status_429` seguidos: a rede está recusando o servidor; os posts continuam saindo, só sem o título da rede.
 - `LOG_PEDIDOS=0` desliga as linhas de pedido e de admin (as de erro continuam).
 
 ### Ver os logs na Render
@@ -88,6 +89,11 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
 
 - **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `seguidores` e `seguir_numeros` no banco: não lê nem mostra nada delas. Se alguém excluir a conta nesse meio-tempo, o que sobrar dela é apagado quando a versão nova subir de novo.
 - **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. [Faça um backup](#fazer-um-backup) antes: quem segue quem é apagado de vez. Rode o SQL de `volta`, na migration 22 de `backend/src/migracoes.js`, numa transação. Na próxima subida, a versão nova cria tudo de novo, vazio.
+
+## Voltar a migration 19 (prévia do link)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `previas` e `previa_imagens` no banco: não lê nem mostra nada delas, e um post removido nesse meio-tempo perde a prévia do mesmo jeito.
+- **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. Rode o SQL de `volta`, na migration 19 de `backend/src/migracoes.js`, numa transação. Só as prévias se perdem; os posts não mudam. Vale com ou sem a migration 22 (seguir pessoas) no banco. Na próxima subida, a versão nova cria tudo de novo, vazio.
 
 ## Trocar o PROXY_SEGREDO
 
