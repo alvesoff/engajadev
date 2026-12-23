@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, formatarCurto, tabelaRegras, umOuVarios } from '../dados.js';
+import { EU, EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, faltaPara, formatar, formatarCurto, tabelaRegras, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -116,7 +116,7 @@ export default function Carteira() {
               {semSaldo ? <span aria-hidden="true">—</span> : formatar(saldo)}
               {!semSaldo && <small>pts</small>}
             </p>
-            <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
+            <p className="apoio">{!semSaldo ? (saldo === 0 && EU.aCobrir > 0 ? `${umOuVarios(EU.aCobrir, 'O próximo ponto cobre', `Os próximos ${comPts(EU.aCobrir)} cobrem`)} o que você já trocou: a moderação removeu um post ou comentário seu, e os pontos dele saíram.` : 'para trocar por prêmios') : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
           </div>
           {!semSaldo && <div className="estado__lado">
             <Anel valor={ptsHoje} max={ptsMax || ptsHoje} rotulo={ptsMax ? `Hoje: +${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `Hoje: +${comPts(ptsHoje)}`}>
@@ -130,7 +130,7 @@ export default function Carteira() {
               <p className="subtitulo">{proximo.nome}</p>
               <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}: ${formatar(saldo)} de ${formatar(proximo.pts)}`} />
               <p className="apoio">
-                {umOuVarios(proximo.pts - saldo, 'Falta', 'Faltam')} {comPts(proximo.pts - saldo)}
+                {umOuVarios(faltaPara(proximo.pts, saldo), 'Falta', 'Faltam')} {comPts(faltaPara(proximo.pts, saldo))}
               </p>
             </div>
           )}

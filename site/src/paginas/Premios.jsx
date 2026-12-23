@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/EscolherPost.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo, LinhasAcao } from '../componentes/ui.jsx';
-import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, formatarCurto, plural, umOuVarios } from '../dados.js';
+import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, faltaPara, formatar, formatarCurto, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 import { API, servidor } from '../fonte.js';
@@ -17,7 +17,7 @@ const semEstoque = (p) => p.selo === 'Esgotado'; // modo api: estoque 0
 
 function CardPremio({ premio, saldo, onResgatar }) {
   const acabou = semEstoque(premio);
-  const falta = acabou ? 0 : premio.pts - saldo;
+  const falta = acabou ? 0 : faltaPara(premio.pts, saldo);
   return (
     <li className="card card-premio">
       <div className={`card-premio__imagem card-premio__imagem--${premio.tipo === 'Brindes' ? 'azul' : 'ciano'}`} aria-hidden="true">
@@ -66,7 +66,7 @@ function maisPerto(lista, saldo) {
 }
 
 function PremioPerto({ premio, saldo, onResgatar }) {
-  const falta = premio.pts - saldo;
+  const falta = faltaPara(premio.pts, saldo);
   return (
     <section className="card card--azul bilhete bilhete--premio" aria-labelledby="premio-perto">
       <div className="pilha">
@@ -287,8 +287,8 @@ export default function Premios() {
                 <dd className="pts">−{formatar(escolhido.pts)} pts</dd>
               </div>
               <div>
-                <dt>{cobre ? 'Depois do resgate' : umOuVarios(escolhido.pts - saldo, 'Falta', 'Faltam')}</dt>
-                <dd className="pts destaque">{formatar(Math.abs(saldo - escolhido.pts))} pts</dd>
+                <dt>{cobre ? 'Depois do resgate' : umOuVarios(faltaPara(escolhido.pts, saldo), 'Falta', 'Faltam')}</dt>
+                <dd className="pts destaque">{formatar(cobre ? Math.abs(saldo - escolhido.pts) : faltaPara(escolhido.pts, saldo))} pts</dd>
               </div>
             </dl>}
             {escolha.semOpcao ? null : envio.falhou || envio.demorou ? (

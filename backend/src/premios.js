@@ -52,7 +52,7 @@ export function resgatar(contexto, usuario, premioId, { postId, chave = null, cu
     const feito = chave && (await db.get('SELECT id, premio_id FROM resgates WHERE usuario_id = ? AND chave = ?', [usuario.id, chave]));
     if (feito) {
       if (feito.premio_id !== paraId(premioId)) throw erro(409, 'Este pedido já foi usado em outro prêmio. Recarregue a página e tente de novo.');
-      return { resgate: await buscarResgate(ctx, feito.id), saldo: await saldoAtual(ctx, usuario.id), repetido: true };
+      return { resgate: await buscarResgate(ctx, feito.id), saldo: Math.max(0, await saldoAtual(ctx, usuario.id)), repetido: true };
     }
     const premio = await db.get('SELECT * FROM premios WHERE id = ?', [paraId(premioId)]);
     if (!premio || !premio.ativo) throw erro(404, 'Prêmio não encontrado.');
