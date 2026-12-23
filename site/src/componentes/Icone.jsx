@@ -1,10 +1,14 @@
 // Ícones de traço (24 × 24), sempre decorativos: o texto ao lado ou o aria-label do botão dá o sentido.
+import { useContext } from 'react';
+import { Preto, PRETOS } from './icones-pretos.js';
+
 const CAMINHOS = {
   feed: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   placar: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3',
   perfil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0',
   premio: 'M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-1.5-3-5-3.5-5-1.2C7 7 9 7 12 7zm0 0c1.5-3 5-3.5 5-1.2C17 7 15 7 12 7z',
   carteira: 'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm0 0 2-3h11v3M17 14h.01',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   mais: 'M12 5v14M5 12h14',
   menos: 'M5 12h14',
   sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
@@ -48,6 +52,16 @@ const CAMINHOS = {
 };
 
 export default function Icone({ nome, classe = '', cheio = false }) {
+  const preto = useContext(Preto) && PRETOS[nome];
+  if (preto) {
+    return (
+      <svg className={`ic ${preto[1] ? 'ic--troca' : ''} ${classe}`} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" focusable="false">
+        {preto.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </svg>
+    );
+  }
   return (
     <svg
       className={`ic ${classe}`}

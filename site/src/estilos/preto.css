@@ -1,0 +1,120 @@
+/* Perfil, seguidores, seguindo e avisos em preto. Os valores ficam em tokens.css, no bloco :root:has(.em-preto). */
+
+/* --- Moldura: topo e barra no azul escuro, sem caixa em volta dos botões --- */
+:root:has(.em-preto) .topo :is(.btn--icone, .saldo-chip) { border-color: transparent; }
+:root:has(.em-preto) .topo .marca__linha { stroke: var(--texto); }
+:root:has(.em-preto) :is(.topo__direita, .gaveta__cabeca .btn--icone) { margin-right: calc((var(--toque) - var(--ic)) / -2); } /* o desenho do ícone termina na margem da tela */
+:root:has(.em-preto) .sino__ponto { top: var(--ponto-sino); right: var(--ponto-sino); box-sizing: content-box; width: var(--ponto-sino); height: var(--ponto-sino); background: var(--novidade); border-color: var(--chao); }
+:root:has(.em-preto) :is(.topo, .barra-baixo) .ic:not(.ic--p) { stroke: currentColor; stroke-width: var(--traco-ic); }
+/* o ícone cheio aparece no item aberto e no coração curtido */
+.ic--troca path + path, :is([aria-current="page"], [aria-pressed="true"]) > .ic--troca path:first-child { display: none; }
+:is([aria-current="page"], [aria-pressed="true"]) > .ic--troca path + path { display: inline; }
+@media (--bp-ate-desktop) {
+  :root:has(.em-preto) .topo .saldo-chip { display: none; } /* o saldo está na Carteira, na barra de baixo */
+  /* barra que flutua, só com os ícones; o nome de cada um continua para leitor de tela */
+  :root:has(.em-preto) .barra-baixo { right: var(--e-4); left: var(--e-4); box-shadow: inset 0 0 0 var(--linha) var(--contorno-barra); }
+  :root:has(.em-preto) .barra-baixo a { gap: 0; font-size: 0; color: var(--texto-2); }
+  :root:has(.em-preto) .barra-baixo a .ic { padding: 0; border-radius: 0; background: none; transition: transform var(--rapido) var(--curva); }
+  :root:has(.em-preto) .barra-baixo a[aria-current="page"] .ic { color: var(--texto); }
+  :root:has(.em-preto) .barra-baixo a.barra-baixo__postar .ic { width: var(--postar-ic); height: var(--postar-ic); padding: calc((var(--postar) - var(--postar-ic)) / 2); border-radius: var(--r-total); background: var(--ciano-300); color: var(--postar-texto); }
+  :root:has(.em-preto) .barra-baixo a:active .ic { transform: scale(.92); }
+  /* o conteúdo some no preto antes de chegar na barra */
+  :root:has(.em-preto) #conteudo::after { content: ''; position: fixed; inset: auto 0 0; z-index: 1; height: calc(var(--barra-baixo) + var(--e-3) + var(--borda-segura) + var(--chao-fim)); background: linear-gradient(transparent, var(--fundo) var(--chao-fim)); pointer-events: none; }
+}
+
+/* --- Pessoa sem foto: silhueta, nunca iniciais coloridas --- */
+:root:has(.em-preto) .avatar { position: relative; overflow: hidden; font-size: 0; background: var(--foto-fundo); border: 0; }
+:root:has(.em-preto) .avatar::before { content: ''; position: absolute; inset: 0; background: var(--silhueta-cor); -webkit-mask: var(--silhueta) center / 100% 100%; mask: var(--silhueta) center / 100% 100%; }
+:root:has(.em-preto) .esqueleto.avatar::before { content: none; }
+
+/* --- Botões: azul escuro para agir, cinza para o que já está feito --- */
+:root:has(.em-preto) .btn--primario { background: var(--botao); color: var(--texto); }
+:root:has(.em-preto) .btn--primario:is(:hover, :active) { background: var(--botao-hover); }
+:root:has(.em-preto) :is(.btn--primario, .btn--secundario) { min-height: var(--toque); border-radius: var(--r-preto); font-weight: var(--p-semi); }
+:root:has(.em-preto) .btn--secundario { background: var(--botao-quieto); border-color: transparent; color: var(--texto); }
+:root:has(.em-preto) .btn--secundario:is(:hover, :active) { background: var(--botao-quieto); border-color: var(--borda-campo); }
+:root:has(.em-preto) .btn--icone { background: none; border-color: transparent; color: var(--texto); }
+:root:has(.em-preto) .btn--icone:active { background: var(--borda); }
+.em-preto .btn--seguir-g { width: 100%; }
+/* na lista o botão aparece com 34 e responde em 44 */
+:root:has(.em-preto) .lista-pessoas .btn--seguir { position: relative; isolation: isolate; padding-inline: var(--e-3); border: 0; background: none; color: var(--texto); font-size: var(--t-legenda); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
+:root:has(.em-preto) .lista-pessoas .btn--seguindo::before { background: var(--botao-quieto); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir:active::before { background: var(--botao-hover); }
+
+/* --- Perfil: foto, nome e @; números numa linha; bio; botão na largura toda; posts --- */
+.perfil-preto, .perfil-preto .modelo__principal { gap: 0; }
+.perfil-preto { padding-top: var(--e-4); }
+.perfil-topo { display: flex; flex-direction: column; padding-bottom: var(--e-4); }
+.perfil-topo__pessoa { display: flex; align-items: center; gap: var(--e-4); }
+.perfil-topo__pessoa .avatar { --tam: var(--foto); }
+.perfil-topo__pessoa .btn--icone { margin-right: calc((var(--toque) - var(--ic)) / -2); align-self: flex-start; }
+.perfil-topo__nome { font-family: var(--fonte); font-size: var(--t-nome); font-weight: var(--p-forte); line-height: var(--a-subtitulo); letter-spacing: 0; color: var(--texto); }
+.perfil-topo__arroba { color: var(--texto-2); overflow-wrap: anywhere; }
+.perfil-topo__numeros { display: flex; flex-wrap: wrap; column-gap: var(--e-5); margin-top: var(--e-2); color: var(--texto-2); }
+.perfil-topo__numeros :is(a, span) { color: inherit; text-decoration: none; }
+.perfil-topo__numeros li > * { display: flex; align-items: center; gap: var(--e-1); min-height: var(--toque); white-space: nowrap; border-radius: var(--r-mini); }
+.perfil-topo__numeros strong { font-weight: var(--p-forte); color: var(--texto); font-variant-numeric: tabular-nums; }
+.perfil-topo__numeros .esqueleto { display: block; width: var(--e-6); height: var(--e-4); }
+.perfil-topo__bio { display: flex; flex-direction: column; padding-bottom: var(--e-3); line-height: var(--a-aviso); }
+.perfil-topo__placar { display: flex; align-items: center; gap: var(--e-2); min-height: var(--toque); color: var(--texto-2); font-size: var(--t-legenda); text-decoration: none; }
+.perfil-topo__placar:hover { color: var(--texto); }
+
+/* Abas: linha fina na largura da tela e um traço branco na aberta */
+.perfil-preto .abas { display: flex; max-width: none; margin-inline: calc(var(--e-4) * -1); padding: 0; gap: 0; border-radius: 0; background: none; border-bottom: var(--linha) solid var(--borda); }
+.perfil-preto .abas [role="tab"] { border-radius: 0; font-size: var(--t-legenda); color: var(--texto-2); }
+.perfil-preto .abas [role="tab"][aria-selected="true"] { background: none; color: var(--texto); font-weight: var(--p-semi); box-shadow: inset 0 calc(var(--linha-forte) * -1) 0 var(--texto); }
+
+/* Posts: um embaixo do outro, separados pela linha */
+.post-linha { margin-inline: calc(var(--e-4) * -1); padding: var(--e-4) var(--e-4) var(--e-1); border-bottom: var(--linha) solid var(--borda); }
+.post-linha__origem, .perfil-preto__fim { font-size: var(--t-legenda); color: var(--texto-2); }
+.post-linha__titulo { position: relative; margin-top: var(--e-1); font-family: var(--fonte-titulo); font-size: var(--t-post); font-weight: var(--p-semi); line-height: var(--a-post); letter-spacing: 0; color: var(--texto); text-wrap: pretty; }
+.post-linha__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: var(--e-1); font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
+.post-linha__acoes { display: flex; gap: var(--e-4); }
+.em-preto .acao-pts { gap: var(--e-1); min-width: var(--toque); padding: 0 var(--e-1) 0 0; border: 0; background: none; font-size: var(--t-corpo); font-weight: var(--p-medio); color: var(--texto); }
+.perfil-preto__fim { padding: var(--e-6) 0; text-align: center; }
+.em-preto .estado { max-width: none; padding: var(--e-10) 0; border: 0; background: none; }
+.em-preto .atividade { display: flex; flex-direction: column; }
+
+/* --- Listas e menu: folha preta com a linha em cima --- */
+:root:has(.em-preto) .gaveta { background: var(--fundo); border-top: var(--linha) solid var(--borda); }
+:root:has(.em-preto) .gaveta--janela .gaveta__corpo { padding-top: 0; }
+:root:has(.em-preto) .lista-pessoas .pessoa__nome { font-weight: var(--p-semi); line-height: var(--a-subtitulo); }
+.gaveta .lista-pessoas > li + li { position: relative; border: 0; }
+.gaveta .lista-pessoas > li + li::before { content: ''; position: absolute; top: 0; right: 0; left: calc(var(--av) + var(--e-3)); height: var(--linha); background: var(--borda); } /* a linha começa no nome, não na foto */
+.menu-perfil :is(a, button) { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: calc(var(--toque) + var(--e-2)); padding: 0; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; text-decoration: none; }
+.menu-perfil li + li { border-top: var(--linha) solid var(--borda); }
+
+/* --- Avisos: uma frase por pessoa, com a hora no fim dela --- */
+.avisos-preto { gap: 0; }
+/* no celular o cabeçalho da tela é a seta com o título; embaixo, quantas faltam ler e o marcar todas */
+.avisos-preto .cabecalho-pagina { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-3); padding-bottom: 0; }
+.avisos-preto .cabecalho-pagina::before, .avisos-preto .cabecalho-pagina::after { content: none; }
+.avisos-preto .cabecalho-pagina .titulo { font-size: var(--t-tela); font-weight: var(--p-forte); line-height: 1; letter-spacing: 0; }
+.avisos-preto .cabecalho-pagina .btn--texto { padding-inline: 0; color: var(--texto); font-size: var(--t-legenda); font-weight: var(--p-semi); text-decoration: none; }
+.avisos-preto .cabecalho-pagina .btn--texto[disabled] { color: var(--texto-2); }
+.avisos-preto .cabecalho-pagina .btn--texto .ic { display: none; }
+@media (--bp-ate-desktop) {
+  :root:has(.avisos-preto) .topo { display: none; }
+  .avisos-preto { padding-top: 0; }
+  .avisos-preto.avisos-preto > .modelo__voltar { position: sticky; z-index: calc(var(--z-topo) + 1); top: calc((var(--topo) - var(--toque)) / 2); width: var(--toque); margin: calc((var(--topo) - var(--toque)) / 2) 0 calc((var(--topo) + var(--toque)) / -2) calc(var(--e-3) * -1); padding: 0; gap: 0; font-size: 0; color: var(--texto); }
+  .avisos-preto :is(.cabecalho-pagina, .cabecalho-pagina > .pilha) { display: contents; }
+  .avisos-preto .cabecalho-pagina .titulo { position: sticky; z-index: var(--z-topo); top: 0; display: flex; align-items: center; min-height: var(--topo); margin-inline: calc(var(--e-4) * -1); padding-left: calc(var(--e-1) + var(--toque) + var(--e-0)); background: var(--chao); }
+  .avisos-preto .cabecalho-pagina .apoio { display: flex; align-items: center; min-height: var(--toque); margin-top: var(--e-1); }
+  .avisos-preto .cabecalho-pagina__acoes { align-self: flex-end; margin-top: calc(var(--toque) * -1); }
+}
+.avisos-preto .notificacoes-pagina { margin-top: 0; }
+.avisos-preto .notif__figura { margin: 0; }
+.avisos-preto section > .numero { padding: 0 0 var(--e-1); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); letter-spacing: 0; }
+.avisos-preto section + section { margin-top: var(--e-2); padding-top: 0; border: 0; }
+.avisos-preto .notif { position: relative; min-height: var(--linha-aviso); margin-inline: calc(var(--e-4) * -1); padding: var(--e-3) var(--e-4); border-radius: 0; background: none; }
+.avisos-preto .lista-notif { gap: 0; }
+.avisos-preto .notif:is(:hover, :active) { background: var(--superficie-2); }
+.avisos-preto .notif__tipo { display: none; } /* a frase já diz o que foi */
+.avisos-preto .notif > .pilha { display: block; line-height: var(--a-aviso); }
+.avisos-preto :is(.notif__texto, .notif__nome, .notif__post, .legenda) { display: inline; font-size: inherit; line-height: inherit; font-weight: var(--p-corpo); overflow-wrap: anywhere; }
+.avisos-preto .notif__nome { font-weight: var(--p-semi); }
+.avisos-preto .notif__nome::after { content: ' '; }
+.avisos-preto .notif .legenda { white-space: nowrap; color: var(--texto-2); }
+.avisos-preto .notif .legenda::before { content: ' '; }
+.avisos-preto .notif__ponto { position: absolute; top: calc(50% - var(--ponto-novo) / 2); left: var(--ponto-novo); width: var(--ponto-novo); height: var(--ponto-novo); background: var(--novidade); }

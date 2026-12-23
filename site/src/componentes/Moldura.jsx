@@ -3,6 +3,7 @@ import { Suspense, lazy } from 'react';
 import Fronteira from './Fronteira.jsx';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import { Preto, telaPreta } from './icones-pretos.js';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { BarraBaixo, MenuTopo } from './Menus.jsx';
@@ -86,7 +87,7 @@ export function Avisos() {
 export default function Moldura() {
   const { pathname } = useLocation();
   return (
-    <>
+    <Preto.Provider value={telaPreta(pathname)}>
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -105,6 +106,6 @@ export default function Moldura() {
       </main>
       <BarraBaixo />
       <Avisos />
-    </>
+    </Preto.Provider>
   );
 }

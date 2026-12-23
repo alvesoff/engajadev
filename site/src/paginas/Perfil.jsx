@@ -2,34 +2,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, Plataforma, AcaoCurtir, AcaoComentar, Assinatura } from '../componentes/ui.jsx';
+import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
-import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, comPts, conquistasDe } from '../dados.js';
+import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts, conquistasDe } from '../dados.js';
 import { useListaSeguir, useSeguir } from '../seguir.js';
+import '../estilos/preto.css';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
-import MenuConta from '../componentes/MenuConta.jsx';
+import { MenuPerfil } from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 
 function ItemPost({ post }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
   return (
-    <li className="item-post">
-      <div className="linha linha--p">
-        <Plataforma id={post.plataforma} />
-        <span className="rotulo rotulo--neutro">{post.quando}</span>
-      </div>
-      <div className="pilha pilha--p">
-        <h2 className="subtitulo">
-          <Link className="card-post__link" to={`/feed/p/${post.id}`}>
-            {post.titulo}
-          </Link>
-        </h2>
-        {post.resumo && <p className="legenda">{post.resumo}</p>}
-      </div>
-      <div className="linha linha--p">
+    <li className="post-linha">
+      <p className="post-linha__origem">
+        {PLATAFORMAS[post.plataforma]?.nome}, {post.quando}
+      </p>
+      <h2 className="post-linha__titulo">
+        <Link className="card-post__link" to={`/feed/p/${post.id}`}>
+          {post.titulo}
+        </Link>
+      </h2>
+      {post.resumo && <p className="post-linha__resumo">{post.resumo}</p>}
+      <div className="post-linha__acoes">
         <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
         <AcaoComentar total={t.comentarios} onClick={() => document.querySelector(`[href="/feed/p/${post.id}"]`)?.click()} />
       </div>
@@ -57,63 +55,37 @@ function atividadeDe(p, semPosts) {
   return itens;
 }
 
-// Posição na semana, em letra de placar. Sem posição, diz o que falta (no próprio perfil) ou que a pessoa está fora.
-function PosicaoSemana({ engajador, criador, eu, carregando }) {
-  const papeis = [['Engajador', engajador, 'Engaje para entrar'], ['Criador', criador, 'Poste para entrar']];
+// Pontos e posição na semana, numa linha discreta embaixo da bio que leva ao Placar. Sem posição, só os pontos.
+function LinhaPlacar({ p, criador }) {
+  const lugares = [p.engajador && `${p.engajador.lugar}º em Engajador`, criador && `${criador.lugar}º em Criador`].filter(Boolean).join(' e ');
+  const texto = [p.pontos !== undefined && plural(p.pontos, 'ponto', 'pontos'), lugares || (p.topGeral && `${p.topGeral}º no geral`)].filter(Boolean).join(' · ');
+  if (!texto) return null;
   return (
-    <section className="perfil__semana" aria-labelledby="posicao" aria-busy={carregando || undefined}>
-      <div className="linha entre">
-        <span className="linha linha--p">
-          <h2 className="subtitulo" id="posicao">
-            Posição na semana
-          </h2>
-          <Assinatura classe="podio-card__assinatura" />
-        </span>
-        <Link to="/placar" className="btn btn--texto">
-          Ver placar
-        </Link>
-      </div>
-      <ul className="perfil__posicoes">
-        {papeis.map(([papel, posicao, falta]) => (
-          <li key={papel}>
-            <span className="rotulo">{papel}</span>{' '}
-            {carregando ? (
-              // mesma altura do número e dos pontos: nada pula quando a posição chega
-              <span className="esqueleto numero numero--g" aria-hidden="true">
-                {' '}
-              </span>
-            ) : posicao ? (
-              <>
-                <span className="numero numero--g">{posicao.lugar}º</span> <span className="pts">{comPts(posicao.pts)}</span>
-              </>
-            ) : (
-              <span className="legenda">{eu ? falta : 'Fora do placar'}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Link to="/placar" className="perfil-topo__placar">
+      <Icone nome="placar" classe="ic--p" />
+      <span>{texto}</span>
+    </Link>
   );
 }
 
-// Um número do perfil. Sem valor: esqueleto enquanto carrega, depois some. lista = abre Seguidores ou Seguindo por cima do perfil.
-function Numero({ nome, valor, texto = valor, carregando, lista }) {
+// Um número da linha do perfil. Sem valor: esqueleto enquanto carrega, depois some. para = abre Seguidores ou Seguindo por cima do perfil.
+function Numero({ nome, valor, texto, carregando, para }) {
   if (valor === undefined && !carregando) return null;
+  const conteudo = (
+    <>
+      <strong>{valor === undefined ? <span className="esqueleto" aria-hidden="true" /> : texto}</strong> {nome}
+    </>
+  );
   return (
-    <div>
-      <dt className="rotulo">{nome}</dt>
-      <dd className="numero">
-        {valor === undefined ? (
-          <span className="esqueleto" aria-hidden="true">&nbsp;</span>
-        ) : lista ? (
-          <Link to={lista} state={{ doPerfil: true }}>
-            {texto} <span className="sr-only">{nome.toLowerCase()}</span>
-          </Link>
-        ) : (
-          texto
-        )}
-      </dd>
-    </div>
+    <li>
+      {para ? (
+        <Link to={para} state={{ doPerfil: true }}>
+          {conteudo}
+        </Link>
+      ) : (
+        <span>{conteudo}</span>
+      )}
+    </li>
   );
 }
 
@@ -237,13 +209,14 @@ export default function Perfil() {
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');
+  const [menu, setMenu] = useState(false);
 
   if (!p && API && fase === 'carregando') {
     return (
-      <PaginaConteudo>
+      <PaginaConteudo classe="em-preto perfil-preto">
         <h1 className="sr-only">Perfil</h1>
-        <div className="cabecalho-pagina perfil" aria-hidden="true">
-          <div className="perfil__cabeca">
+        <div className="perfil-topo" aria-hidden="true">
+          <div className="perfil-topo__pessoa">
             <span className="esqueleto avatar avatar--xg" />
             <Esqueleto linhas={2} />
           </div>
@@ -255,6 +228,7 @@ export default function Perfil() {
   if (!p) {
     return (
       <PaginaConteudo
+        classe="em-preto"
         titulo="Perfil não encontrado"
         apoio="Ninguém usa esse @ por aqui. Confira o endereço ou procure a pessoa no placar."
         acoes={<Botao tipo="primario" para="/placar">Ver placar</Botao>}
@@ -265,15 +239,12 @@ export default function Perfil() {
   }
   const eu = !!p.eu;
   const posts = fase === 'vazio' ? [] : POSTS.filter((x) => x.autor === p.usuario);
-  const engajador = p.engajador;
   // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
   const semPosts = fase === 'vazio';
   const criador = semPosts ? null : p.criador;
-  const pontos = p.pontos;
   const chegando = fase === 'carregando'; // quem veio de uma lista pode ter só nome e @: os números chegam com o perfil
   const feitas = conquistasDe(p, semPosts);
   const atividade = atividadeDe(p, semPosts);
-  const nFeitas = feitas.filter((c) => c.feita).length;
 
   const compartilhar = async () => {
     const url = window.location.href;
@@ -287,45 +258,40 @@ export default function Perfil() {
 
   return (
     <>
-    <PaginaConteudo antes={<section className="cabecalho-pagina perfil perfil__capa" aria-labelledby="nome-perfil">
-        <div className="perfil__cabeca">
+    <PaginaConteudo classe="em-preto perfil-preto" antes={<section className="perfil-topo" aria-labelledby="nome-perfil">
+        <div className="perfil-topo__pessoa">
           <Avatar pessoa={p} tamanho="xg" />
-          <div className="pilha pilha--p">
-            <h1 className="titulo nome-pessoa" id="nome-perfil" title={p.nome}>
+          <div className="cresce">
+            <h1 className="perfil-topo__nome nome-pessoa" id="nome-perfil" title={p.nome}>
               {p.nome}
             </h1>
-            <p className="legenda">{[`@${p.usuario}`, p.cidade, p.desde && `Membro desde ${p.desde}`].filter(Boolean).join(' · ')}</p>
+            <p className="perfil-topo__arroba">@{p.usuario}</p>
           </div>
-          <div className="linha linha--p perfil__acoes">
-            <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} tamanho={eu ? undefined : 'g'} />
-            {eu ? (
-              <Botao tipo="secundario" icone="perfil" para="/conta">
-                Editar perfil
-              </Botao>
-            ) : (
-              <BotaoSeguir pessoa={p} grande />
-            )}
-          </div>
-          <div className="perfil__bio-numeros">
-            {p.bio && <p className="apoio">{p.bio}</p>}
-            <dl className="numeros">
-              {/* vazio: o número não contradiz "ainda não postou" */}
-              <Numero nome="Posts" valor={semPosts ? 0 : p.posts} texto={formatar(semPosts ? 0 : p.posts ?? 0)} carregando={chegando} />
-              {['seguidores', 'seguindo'].map((l) => (
-                <Numero key={l} nome={l === 'seguindo' ? 'Seguindo' : umOuVarios(p[l], 'Seguidor', 'Seguidores')} valor={p[l]} texto={formatarCurto(p[l] ?? 0)} carregando={chegando} lista={`/u/${p.usuario}/${l}`} />
-              ))}
-              <Numero nome="Pontos" valor={pontos} texto={formatar(pontos ?? 0)} carregando={chegando} />
-              {p.topGeral && <Numero nome="Top geral" valor={`${p.topGeral}º`} />}
-              {/* conquistas não existem no backend: no modo api o número e a aba não aparecem */}
-              {!API && <Numero nome="Conquistas" valor={`${nFeitas} de 9`} />}
-            </dl>
-          </div>
+          {eu ? (
+            <BotaoIcone icone="menu" rotulo="Menu da conta" aria-haspopup="dialog" onClick={() => setMenu(true)} />
+          ) : (
+            <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} />
+          )}
         </div>
-        {/* no erro a posição pode ser antiga: some em vez de mentir */}
-        {fase !== 'erro' && <PosicaoSemana engajador={engajador} criador={criador} eu={eu} carregando={fase === 'carregando'} />}
+        <ul className="perfil-topo__numeros" aria-label="Números do perfil">
+          {/* vazio: o número não contradiz "ainda não postou" */}
+          <Numero nome={umOuVarios(semPosts ? 0 : p.posts, 'post', 'posts')} valor={semPosts ? 0 : p.posts} texto={formatar(semPosts ? 0 : p.posts ?? 0)} carregando={chegando} />
+          <Numero nome={umOuVarios(p.seguidores, 'seguidor', 'seguidores')} valor={p.seguidores} texto={formatarCurto(p.seguidores ?? 0)} carregando={chegando} para={`/u/${p.usuario}/seguidores`} />
+          <Numero nome="seguindo" valor={p.seguindo} texto={formatarCurto(p.seguindo ?? 0)} carregando={chegando} para={`/u/${p.usuario}/seguindo`} />
+        </ul>
+        <div className="perfil-topo__bio">
+          {p.bio && <p>{p.bio}</p>}
+          {/* no erro a posição pode ser antiga: some em vez de mentir */}
+          {fase !== 'erro' && !chegando && <LinhaPlacar p={p} criador={criador} />}
+        </div>
+        {eu ? (
+          <Botao tipo="primario" classe="btn--bloco" para="/conta">
+            Editar perfil
+          </Botao>
+        ) : (
+          <BotaoSeguir pessoa={p} grande />
+        )}
       </section>}>
-          {eu && <MenuConta />}
-          <div className="linha entre">
             <Abas
               idBase="perfil"
               rotulo="Conteúdo do perfil"
@@ -337,20 +303,12 @@ export default function Perfil() {
                 { valor: 'atividade', nome: 'Atividade' },
               ]}
             />
-            {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts acima */}
-            {aba === 'posts' && fase === 'pronto' && posts.length > 0 && (
-              <span className="linha">
-                <span className="rotulo rotulo--neutro">{posts.length < p.posts ? (posts.length === 1 ? 'O mais recente' : `Os ${posts.length} mais recentes`) : 'Mais recentes primeiro'}</span>
-                {eu && <Botao tipo="primario" icone="link" para="/postar" classe="oculto-celular">Postar link</Botao>}
-              </span>
-            )}
-          </div>
           <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
             {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}
             {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
               (posts.length ? (
-                <ul className="card lista-div lista-posts-perfil">
+                <ul className="posts-perfil">
                   {posts.map((x) => (
                     <ItemPost key={x.id} post={x} />
                   ))}
@@ -401,7 +359,7 @@ export default function Perfil() {
               />
             ))}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && atividade.length > 0 && (
-              <ul className="card lista-div atividade">
+              <ul className="lista-div atividade">
                 {atividade.map((i) => (
                   <li key={i.texto}>
                     <Icone nome={i.icone} /> <span className="cresce">{i.texto}</span>{' '}
@@ -411,13 +369,14 @@ export default function Perfil() {
               </ul>
             )}
           </div>
-          {eu && (
-            <p className="legenda">
-              Este é o seu perfil como a comunidade vê. Seu saldo e extrato ficam na <Link to="/carteira" className="link-toque">Carteira</Link>.
+          {/* a lista mostra só os mais recentes: diz quantos, para não contradizer o número de posts lá em cima */}
+          {aba === 'posts' && fase === 'pronto' && posts.length > 0 && (
+            <p className="perfil-preto__fim">
+              {[posts.length < p.posts && (posts.length === 1 ? 'O post mais recente' : `Os ${posts.length} posts mais recentes`), p.desde && `no EngajaDev desde ${p.desde}`].filter(Boolean).join(' · ')}
             </p>
           )}
-        
 </PaginaConteudo>
+    {menu && <MenuPerfil onFechar={() => setMenu(false)} onCopiar={() => { setMenu(false); compartilhar(); }} />}
     {lista && <GavetaSeguir key={`${p.usuario}/${lista}`} dono={p} lista={lista} onFechar={fecharLista} />}
     </>
   );

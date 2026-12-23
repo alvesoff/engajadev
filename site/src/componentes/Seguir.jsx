@@ -12,7 +12,6 @@ export default function BotaoSeguir({ pessoa, grande = false }) {
     <Botao
       tipo={grande && !sigo ? 'primario' : 'secundario'}
       classe={`btn--seguir ${grande ? 'btn--seguir-g' : ''} ${sigo ? 'btn--seguindo' : ''}`}
-      icone={grande ? (sigo ? 'check' : 'mais') : undefined}
       aria-pressed={sigo}
       aria-busy={enviando.has(pessoa.usuario) || undefined}
       onClick={() => seguir(pessoa.usuario)}
