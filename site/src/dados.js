@@ -455,6 +455,9 @@ RANKING_GERAL.forEach((u, i) => {
   if (u === 'eu') EU.topGeral = i + 1;
   else PESSOAS[u].topGeral = i + 1;
 });
+// Os pontos com que essa ordem foi feita, como PONTOS_SEMANA. No modo api vêm na mesma resposta que a ordem: EU.pontos (Carteira)
+// e o total do Perfil chegam em outra hora e podem já ser outros.
+export const PONTOS_GERAL = Object.fromEntries(RANKING_GERAL.map((u) => [u, (u === 'eu' ? EU : PESSOAS[u]).pontos]));
 
 // Conquistas de cada pessoa saem dos próprios números (nada marcado à mão):
 // pódio = 1º a 3º no Engajador ou no Criador; sem post não há conquista de post nem lugar de criador.
@@ -481,7 +484,9 @@ export function conquistasDe(p, semPosts = false) {
 export function placarDaSemana(meus) {
   // modo api: só quem está no placar da semana (quem ainda não pontuou não tem lugar)
   const todos = [...Object.values(PESSOAS).filter((p) => p.engajador).map((p) => ({ p, pts: p.engajador.pts })), { p: { ...EU, eu: true, nome: 'Você' }, pts: meus }];
-  return todos.sort((a, b) => b.pts - a.pts);
+  // empate: a ordem do Placar (quem chegou primeiro aos pontos)
+  const lugar = (l) => l.p.engajador?.lugar ?? 1e9;
+  return todos.sort((a, b) => b.pts - a.pts || lugar(a) - lugar(b));
 }
 
 // "Sua posição" no Placar: o que falta para passar quem está logo acima (nunca "faltam 0"): empate pede 1 pt;
