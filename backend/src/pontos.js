@@ -8,6 +8,7 @@
  * - comentar vale mais que curtir (nos valores padrão);
  * - curtir ou comentar o próprio post não pontua;
  * - comentário curto demais não pontua, e só os primeiros N comentários por post pontuam;
+ * - quem apagou um comentário que pontuou não pontua mais comentando no mesmo post;
  * - limite de posts por dia.
  */
 import { erro } from './erros.js';
@@ -57,7 +58,8 @@ export async function conferirCooldown(ctx, usuarioId) {
   const { ultima } = await ctx.db.get(
     `SELECT MAX(t) AS ultima FROM (
        SELECT MAX(criado_em) AS t FROM curtidas WHERE usuario_id = @id
-       UNION ALL SELECT MAX(criado_em) FROM comentarios WHERE usuario_id = @id) AS ultimas`,
+       UNION ALL SELECT MAX(criado_em) FROM comentarios WHERE usuario_id = @id
+       UNION ALL SELECT MAX(criado_em) FROM comentarios_apagados WHERE usuario_id = @id) AS ultimas`,
     { id: usuarioId },
   );
   const passou = ctx.agora() - (ultima ?? -Infinity);
@@ -111,6 +113,10 @@ export async function pontuarComentario(ctx, { comentario, post }) {
   if (comentario.usuario_id === post.usuario_id) return { engajador: 0, criador: 0, motivo: 'proprio_post' };
   const minimo = Number(r.limites.comentarioMinCaracteres) || 0;
   if (comentario.texto.length < minimo) return { engajador: 0, criador: 0, motivo: 'comentario_curto' };
+  // Apagar e comentar de novo não rende outra vez, seja qual for o limite por post.
+  if (await ctx.db.get('SELECT 1 FROM comentarios_apagados WHERE usuario_id = ? AND post_id = ? AND pontuou = 1', [comentario.usuario_id, post.id])) {
+    return { engajador: 0, criador: 0, motivo: 'limite_comentarios_post' };
+  }
   const maxPorPost = Number(r.limites.comentariosPontuadosPorPost) || 0;
   if (maxPorPost) {
     const { n } = await ctx.db.get(

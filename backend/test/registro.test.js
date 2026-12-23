@@ -162,6 +162,17 @@ describe('rota de pedido barrado antes de casar não vaza handle nem id', () => 
     assert.deepEqual(r, ['/api/usuarios/:x/:x', '/api/:x/:x/:x']);
   });
 
+  test('404 nas rotas de comentário e de post removido: os trechos fixos aparecem, os ids não', async () => {
+    const r = await rotas({}, async (amb) => {
+      await amb.cliente().get('/api/posts/123/comentarios/456/denuncias');
+      await amb.cliente().get('/api/admin/denuncias/comentarios/456/manter');
+      await amb.cliente().get('/api/admin/posts/123/devolver');
+      await amb.cliente().get('/api/admin/posts-removidos/123');
+      await amb.cliente().get('/api/posts/123/curtida');
+    });
+    assert.deepEqual(r, ['/api/posts/:x/comentarios/:x/denuncias', '/api/admin/denuncias/comentarios/:x/manter', '/api/admin/posts/:x/devolver', '/api/admin/posts-removidos/:x', '/api/posts/:x/curtida']);
+  });
+
   test('403 do proxy com handle e id de post', async () => {
     const r = await rotas({ segredoProxy: 'segredo-do-proxy-de-teste' }, async (amb) => {
       assert.equal((await amb.cliente().get('/api/usuarios/ana_silva')).status, 403);

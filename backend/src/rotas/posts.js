@@ -9,6 +9,7 @@ import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
 import { notificar } from '../notificacoes.js';
+import { esquecerCurtida, tirarPontosDoPost } from '../remocoes.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -72,11 +73,13 @@ async function conferirNoAr(t, postId) {
   if (p.removido_em) throw erro(404, 'Este post foi removido.');
 }
 
+// `pontuou` só vem no comentário de quem está vendo: o site diz o que acontece com os pontos ao apagar.
 const comentarioPublico = (c) => ({
   id: c.id,
   texto: c.texto,
   criadoEm: c.criado_em,
   autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario },
+  ...(typeof c.pontuou === 'boolean' && { pontuou: c.pontuou }),
 });
 
 /**
@@ -84,15 +87,17 @@ const comentarioPublico = (c) => ({
  * A ordem e o cursor são o id (nunca a data, que pode empatar): comentário novo ou apagado entre uma página e outra
  * não repete nem pula nenhum. `proximo` é o `antes` da página seguinte, ou null quando acabou.
  */
-async function listarComentarios(ctx, post, { antes, limite }) {
+async function listarComentarios(ctx, post, eu, { antes, limite }) {
   const cursor = antes === undefined || antes === '' ? null : paraId(antes);
   if (cursor === 0) throw erro(400, 'Página de comentários inválida. Recarregue o post.');
   const porPagina = Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
   // Busca um a mais só para saber se existe outra página.
   const linhas = await ctx.db.all(
-    `SELECT c.*, u.nome, u.usuario FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
+    `SELECT c.*, u.nome, u.usuario,
+            CASE WHEN c.usuario_id = @eu THEN EXISTS (SELECT 1 FROM lancamentos l WHERE l.ref_tipo = 'comentario' AND l.ref_id = c.id) END AS pontuou
+       FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
      WHERE c.post_id = @post ${cursor ? 'AND c.id < @cursor' : ''} ORDER BY c.id DESC LIMIT @limite`,
-    { post: post.id, limite: porPagina + 1, ...(cursor && { cursor }) },
+    { post: post.id, eu, limite: porPagina + 1, ...(cursor && { cursor }) },
   );
   const pagina = linhas.slice(0, porPagina);
   return {
@@ -198,7 +203,7 @@ export function rotasPosts(ctx) {
 
   r.get('/:id/comentarios', async (req, res) => {
     const post = await buscarPost(ctx, req.params.id);
-    res.json(await listarComentarios(ctx, post, req.query));
+    res.json(await listarComentarios(ctx, post, req.usuario?.id ?? 0, req.query));
   });
 
   r.post('/:id/curtida', exigirLogin, async (req, res) => {
@@ -232,11 +237,14 @@ export function rotasPosts(ctx) {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
     await emTransacao(async (t) => {
       await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
+      // Descurtir um post que acabou de sair do ar não acharia os pontos do autor, e eles voltariam com o post.
+      await conferirNoAr(t, post.id);
       const curtida = await t.db.get('SELECT * FROM curtidas WHERE post_id = ? AND usuario_id = ? AND ativa = 1', [post.id, req.usuario.id]);
       if (!curtida) return;
       await t.db.run('UPDATE curtidas SET ativa = 0 WHERE id = ?', [curtida.id]);
       // Descurtir devolve os pontos de quem curtiu e do autor.
       await estornar(t, 'curtida', curtida.id);
+      await esquecerCurtida(t, post, curtida.id);
     });
     res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
   });
@@ -264,7 +272,12 @@ export function rotasPosts(ctx) {
     });
     const c = resultado.comentario;
     res.status(201).json({
-      comentario: comentarioPublico({ ...c, nome: req.usuario.nome, usuario: req.usuario.usuario }),
+      comentario: comentarioPublico({
+        ...c,
+        nome: req.usuario.nome,
+        usuario: req.usuario.usuario,
+        pontuou: resultado.pontos.engajador + resultado.pontos.criador > 0,
+      }),
       pontos: resultado.pontos,
     });
     notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
@@ -289,10 +302,46 @@ export function rotasPosts(ctx) {
   });
 
   /**
+   * Apagar um comentário. O texto sai do banco; fica só o registro de que ele existiu (comentarios_apagados).
+   * Os pontos seguem a regra de remover um post:
+   * - quem comentou apaga o próprio: os pontos de todos ficam (foram ganhos de verdade);
+   * - o admin remove: quem comentou perde os pontos que ganhou com ele, e quem postou mantém os que recebeu.
+   * Nos dois casos, comentar de novo no mesmo post não pontua outra vez (pontuarComentario).
+   */
+  r.delete('/:id/comentarios/:comentarioId', exigirLogin, async (req, res) => {
+    const post = await buscarPost(ctx, req.params.id, req.usuario.id);
+    const naoExiste = () => erro(404, 'Este comentário não existe mais.');
+    const id = paraId(req.params.comentarioId);
+    const c = await ctx.db.get('SELECT usuario_id FROM comentarios WHERE id = ? AND post_id = ?', [id, post.id]);
+    if (!c) throw naoExiste();
+    const autor = c.usuario_id === req.usuario.id;
+    if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem comentou ou quem administra pode apagar este comentário.');
+    await emTransacao(async (t) => {
+      await travarQuemAge(t.db, req.usuario.id, post.usuario_id, c.usuario_id);
+      await conferirNoAr(t, post.id);
+      const { rows } = await t.db.run('DELETE FROM comentarios WHERE id = ? RETURNING *', [id]);
+      // Outro pedido apagou antes (dois cliques, dois aparelhos).
+      if (!rows.length) throw naoExiste();
+      await t.db.run(
+        `INSERT INTO comentarios_apagados (comentario_id, post_id, usuario_id, criado_em, apagado_em, pontuou)
+         VALUES (@id, @post, @quem, @criado, @agora,
+           CASE WHEN EXISTS (SELECT 1 FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = @id) THEN 1 ELSE 0 END)`,
+        { id, post: post.id, quem: c.usuario_id, criado: rows[0].criado_em, agora: ctx.agora() },
+      );
+      await resolverDenuncias(t, 'comentario', id, { por: req.usuario.id, resultado: 'removido' });
+      if (autor) return;
+      await t.db.run("DELETE FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = ? AND usuario_id = ?", [id, c.usuario_id]);
+      await auditar(t, req.usuario, 'comentario_removido', { alvoId: id });
+    });
+    if (!autor) ctx.registrarAcao(req, 'comentario_removido');
+    res.json({ motivo: autor ? 'autor' : 'moderacao', post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
+  });
+
+  /**
    * Remover um post. Ele some do feed, do perfil e dos destaques, mas a linha fica no banco.
    * - O autor apaga o próprio post: os pontos de todos ficam (foram ganhos de verdade).
    * - O admin remove (spam, link quebrado, fora do tema): os pontos que o AUTOR ganhou com o post
-   *   saem do livro-razão e o link continua bloqueado. Quem curtiu ou comentou agiu de boa-fé e
+   *   saem do livro-razão e o link continua bloqueado. Ficam guardados: o admin pode devolver o post (src/remocoes.js). Quem curtiu ou comentou agiu de boa-fé e
    *   mantém os pontos (e o saldo de ninguém fica negativo por culpa de outra pessoa).
    * Nos dois casos o link continua bloqueado: apagar e divulgar de novo faria todos pontuarem
    * outra vez pelo mesmo post.
@@ -312,11 +361,11 @@ export function rotasPosts(ctx) {
       );
       // Outro pedido removeu antes (dois cliques): nada a fazer.
       if (!changes) return 0;
-      await resolverDenuncias(t, post.id, { por: req.usuario.id, resultado: 'removido' });
+      await resolverDenuncias(t, 'post', post.id, { por: req.usuario.id, resultado: 'removido' });
       if (motivo === 'autor') return 0;
       await auditar(t, req.usuario, 'post_removido', { alvoId: post.id });
       auditado = true;
-      return (await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ?', [post.id, post.usuario_id])).changes;
+      return tirarPontosDoPost(t, post);
     });
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });

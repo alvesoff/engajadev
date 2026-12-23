@@ -18,11 +18,11 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 | Nome, @usuário, e-mail, bio, senha, aceite dos termos | Trocados por valores neutros: `Conta excluída`, `excluida-<id>`, `excluida-<id>-<parte sorteada>@excluida.invalid`, bio vazia, senha invalidada (`!`), termos vazios. O @usuário e o e-mail antigos ficam livres para outra pessoa |
 | Sessões (todos os aparelhos), links de e-mail pendentes, concessão de admin | Apagados. O cookie é limpo na resposta |
 | Posts | Saem do ar como quando a pessoa remove um post (`removido_motivo = 'autor'`), sem título nem descrição. **O link continua bloqueado**: repostar o mesmo link faria todo mundo pontuar de novo pelo mesmo post. As denúncias abertas desses posts são fechadas |
-| Comentários e curtidas feitos por ela | Apagados |
-| Denúncias que ela fez | Apagadas |
+| Comentários e curtidas feitos por ela | Apagados, junto com o registro dos comentários que ela já tinha apagado (só ids e horas) |
+| Denúncias que ela fez | Apagadas, de posts e de comentários. As abertas contra os comentários dela são fechadas |
 | Notificações que ela recebeu | Apagadas |
 | Notificações que outras pessoas receberam por curtida ou comentário dela | Somem na hora: a notificação não guarda quem agiu. Se outras pessoas também curtiram, a linha fica só com elas |
-| Pontos dela (livro-razão e Top Geral) | Apagados. Ela sai de todos os placares |
+| Pontos dela (livro-razão e Top Geral) | Apagados, junto com os guardados de um post que a moderação removeu. Ela sai de todos os placares |
 | Carteira e resgates | Resgates pendentes são cancelados e **o estoque do prêmio volta**; todos os resgates dela são apagados junto com a carteira. Prêmio já entregue não tem como ser devolvido |
 | Pontos que **outras pessoas** ganharam com ela (curtida ou comentário dela em post alheio, curtida ou comentário em post dela) | **Ficam.** Foram ganhos de verdade e o saldo de ninguém muda por causa da saída de outra pessoa |
 | Perfil público `/api/usuarios/<@usuário>` | 404 |

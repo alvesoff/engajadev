@@ -106,11 +106,16 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
 | `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos |
+| `DELETE` | `/api/posts/:id/comentarios/:comentarioId` | Apaga o próprio comentário e devolve o `post` com a contagem nova. Os pontos de todos ficam, e comentar de novo no mesmo post não pontua. `404` se ele já não existe |
 | `PUT` | `/api/posts/:id` | O autor edita `titulo` e `descricao`. O link não muda, e editar não mexe em pontos |
 | `POST` | `/api/posts/:id/denuncias` | Denuncia o post (`motivo`, `detalhe`). Uma vez por pessoa, nunca o próprio post |
-| `GET` | `/api/denuncias/motivos` | Os motivos de denúncia, com o texto de cada um |
-| `GET` | `/api/admin/denuncias` | Fila da moderação: posts com denúncias abertas, os mais denunciados primeiro (só admin) |
+| `POST` | `/api/posts/:id/comentarios/:comentarioId/denuncias` | Denuncia o comentário, com as mesmas regras e o mesmo limite por dia. Nunca o próprio comentário |
+| `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado) |
+| `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`) e comentários (`comentarios`) com denúncias abertas, os mais denunciados primeiro (só admin) |
 | `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). Para remover, use `DELETE /api/posts/:id` |
+| `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
+| `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
+| `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin) |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais) |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, e extrato |
@@ -135,14 +140,16 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 
 Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/premios`, `/admin/resgates`, `/admin/denuncias` e `/admin/regras`; Denunciar e Remover ficam no próprio post. Só o histórico de ações ainda não tem tela.
 
-**Quem pode:** `GET /api/auth/eu` devolve `admin: true` ou `false`. Use só para mostrar ou esconder o menu. Quem decide é a API, em todo pedido: sem sessão, `401`; com sessão de quem não é admin, `403`. Vale para toda rota `/api/admin/...` e para remover post de outra pessoa.
+**Quem pode:** `GET /api/auth/eu` devolve `admin: true` ou `false`. Use só para mostrar ou esconder o menu. Quem decide é a API, em todo pedido: sem sessão, `401`; com sessão de quem não é admin, `403`. Vale para toda rota `/api/admin/...` e para remover post ou comentário de outra pessoa.
 
 | Tela | Quem usa | Ao abrir | Ações |
 | --- | --- | --- | --- |
 | Criar e editar prêmio | Admin | `GET /api/admin/premios` | Criar: `POST /api/admin/premios`. Editar: `PUT /api/admin/premios/:id`, só com os campos que mudaram. Tirar do catálogo: `PUT` com `{ "ativo": false }` (`true` põe de volta) |
 | Atender resgate | Admin | `GET /api/admin/resgates?status=pendente` | Entregue: `PUT /api/admin/resgates/:id` com `{ "status": "entregue" }`. Cancelar: `{ "status": "cancelado" }` |
 | Denunciar post (no post e no feed) | Qualquer pessoa conectada, menos o autor | `GET /api/denuncias/motivos` | `POST /api/posts/:id/denuncias` com `{ "motivo", "detalhe" }` |
-| Tratar denúncias | Admin | `GET /api/admin/denuncias` | Manter o post: `POST /api/admin/denuncias/:postId/manter`. Remover: `DELETE /api/posts/:id` (fecha as denúncias junto) |
+| Denunciar comentário (no pé do balão) | Qualquer pessoa conectada, menos quem comentou | `GET /api/denuncias/motivos?de=comentario` | `POST /api/posts/:id/comentarios/:comentarioId/denuncias` com `{ "motivo", "detalhe" }` |
+| Tratar denúncias | Admin | `GET /api/admin/denuncias` | Post: manter com `POST /api/admin/denuncias/:postId/manter`, remover com `DELETE /api/posts/:id`. Comentário: manter com `POST /api/admin/denuncias/comentarios/:comentarioId/manter`, remover com `DELETE /api/posts/:id/comentarios/:comentarioId`. Remover fecha as denúncias junto |
+| Devolver post removido | Admin | `GET /api/admin/posts-removidos` | `POST /api/admin/posts/:postId/devolver` |
 | Remover post (no post e na fila) | Admin ou o autor | Nada além do post | `DELETE /api/posts/:id` |
 | Histórico de ações | Admin | `GET /api/admin/auditoria` | Nenhuma |
 
@@ -163,17 +170,26 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Denúncia**
 - `motivo` é uma das chaves de `/api/denuncias/motivos`. `detalhe` tem até 300 caracteres e é obrigatório (5 ou mais) quando o motivo é `outro`.
-- `409`: a pessoa já denunciou este post. `429`: passou do limite do dia. `400`: é o próprio post.
-- Na fila, cada item traz `post`, `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
-- Manter um post sem denúncia aberta dá `404` (outra pessoa já tratou); recarregue a fila.
+- `409`: a pessoa já denunciou este post ou comentário. `429`: passou do limite do dia, que soma posts e comentários. `400`: é o próprio.
+- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto`, `autor` e `pontuou`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
+- Manter um post ou comentário sem denúncia aberta dá `404` (outra pessoa já tratou); recarregue a fila.
+- Comentário removido pela moderação: quem comentou perde os pontos ganhos com ele e quem postou mantém os seus. O comentário denunciado de um post fora do ar não aparece na fila.
 
 **Remover post**
 - A resposta traz `motivo`: `autor` (a pessoa apagou o próprio, e os pontos ficam) ou `moderacao` (o autor perde os pontos ganhos com o post).
-- Não tem volta, e o link não pode ser divulgado de novo: peça confirmação.
+- O link não pode ser divulgado de novo: peça confirmação. O post que a própria pessoa apagou não volta; o que a moderação removeu pode ser devolvido.
+
+**Devolver post** (`src/remocoes.js`)
+- A resposta é `{ devolvido, pontos }`: quantos pontos voltaram para o autor, ou `null` se o post saiu do ar antes da migration 16, que passou a guardá-los.
+- Os lançamentos do autor voltam com o mesmo id e a mesma hora, então contam no dia e na semana em que foram ganhos. Se depois da remoção ele ganhou mais naquele dia, volta só o que cabe no limite do dia; o resto continua guardado e entra sozinho quando abrir lugar naquele dia (outro post dele removido, uma curtida desfeita).
+- Curtidas, comentários e os pontos de quem engajou nunca saíram: nada pontua de novo.
+- O destaque que ainda valia na remoção ganha de volta o tempo fora do ar. As denúncias do post passam a `mantido`.
+- `409`: o post já está no ar, foi apagado por quem postou ou é de uma conta excluída. Quem devolveu fica no histórico (`post_devolvido`).
+- Em `posts-removidos`, a página seguinte vem com `antes=<proximo>`, um texto como `1766500000000-12`.
 
 **Histórico**
 - `{ acoes, proximo }`, e cada ação tem `acao`, `alvo` (`{ tipo, id }` ou `null`), `campos`, `adminId` e `criadoEm`. Página seguinte com `antes=<proximo>`.
-- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `post_removido`, `regras_mudadas`.
+- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `post_removido`, `post_devolvido`, `comentario_removido`, `regras_mudadas`.
 - Guarda só ids e nomes de campo, sem nome, e-mail, título nem detalhe de denúncia. O histórico começa na migration 12: o que foi feito antes não aparece.
 
 ### Comentários em páginas
@@ -195,6 +211,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 - `proximo`: `null` quando não há mais comentários.
 - `total`: todos os comentários do post, não só os da página. É o mesmo número de `comentarios` no post.
 - A ordem é pelo `id`, então é estável: comentário publicado ou apagado entre uma página e outra não repete nem pula nenhum.
+- `pontuou`: só vem no comentário de quem está vendo (e na resposta do `POST`). Diz se ele rendeu pontos, para a tela saber se fala deles ao apagar.
 - Post que não existe ou foi removido dá `404`.
 
 Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página daqui, em paralelo. O comentário devolvido pelo `POST` entra no começo da lista.
@@ -239,10 +256,10 @@ Valores padrão (todos mudam no arquivo de regras ou na tela de admin):
 - **Cooldown:** 10 segundos entre duas curtidas ou comentários da mesma pessoa (`429` com o tempo que falta).
 - **Comentar vale mais que curtir:** 3 contra 1 para quem engaja, 2 contra 1 para o autor.
 - **Sem pontos no próprio post.**
-- **Comentário com menos de 20 caracteres** é publicado, mas não pontua. Só o primeiro comentário da pessoa em cada post pontua.
+- **Comentário com menos de 20 caracteres** é publicado, mas não pontua. Só o primeiro comentário da pessoa em cada post pontua, e apagar para comentar de novo não rende outra vez.
 - **Curtida pontua uma vez só:** descurtir devolve os pontos, e curtir de novo não soma de novo.
 - **Até 5 posts por dia.**
-- **Até 10 denúncias por pessoa por dia**, para ninguém encher a fila da moderação.
+- **Até 10 denúncias por pessoa por dia**, somando posts e comentários, para ninguém encher a fila da moderação.
 - **Limite geral**: 300 leituras e 90 escritas por minuto em toda a API, por pessoa conectada; quem não entrou divide a conta do IP. O IP inteiro tem um teto de 5 vezes isso (`429` com `Retry-After`). Veja também [`docs/seguranca.md`](../docs/seguranca.md).
 - **Até 10 contas novas por IP por hora**, para ninguém criar contas falsas em série e usá-las para pontuar os próprios posts. Passou disso, o cadastro responde `429` com o tempo de espera.
 

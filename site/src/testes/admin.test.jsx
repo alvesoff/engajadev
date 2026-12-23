@@ -256,6 +256,114 @@ describe('Denúncias (modo api)', () => {
   });
 });
 
+describe('Denúncias de comentários (modo api)', () => {
+  const DE_COMENTARIO = { comentario: { id: 7, texto: 'Compre seguidores no meu perfil.', criadoEm: AGORA, pontuou: true, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 3, motivos: { spam: 3 }, ultima: AGORA, denuncias: [1, 2, 3].map((id) => ({ id, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: `Pessoa ${id}`, usuario: `pessoa${id}` } })) };
+  beforeEach(() => {
+    rotas['GET /api/admin/denuncias'] = [200, { fila: FILA, comentarios: [DE_COMENTARIO], motivos: MOTIVOS }];
+  });
+
+  it('posts e comentários numa fila só; manter o comentário não tira o post de mesmo número', async () => {
+    rotas['POST /api/admin/denuncias/comentarios/7/manter'] = [200, { mantido: true }];
+    const { container } = await abrir('/admin/denuncias');
+    expect(await screen.findByText('“Compre seguidores no meu perfil.”', {}, ESPERA)).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('2itens para conferir');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Comentário de Bruno QA', POST_7.titulo]);
+    clicar('Manter comentário de Bruno QA');
+    clicar('Manter comentário', modal());
+    expect(await screen.findByText('Comentário mantido')).toBeTruthy();
+    expect(pedidos('POST')).toHaveLength(1);
+    expect(screen.queryByText('“Compre seguidores no meu perfil.”')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: POST_7.titulo })).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('1item para conferir');
+  });
+
+  it('remover diz quem perde e quem mantém os pontos, e apaga pelo DELETE do comentário', async () => {
+    rotas['DELETE /api/posts/8/comentarios/7'] = [200, { apagado: true, motivo: 'moderacao', post: POST_8 }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover comentário de Bruno QA' }, ESPERA));
+    expect(modal().getByText(/Bruno QA perde os pontos que ganhou com ele; quem postou mantém os seus/)).toBeTruthy();
+    clicar('Remover comentário', modal());
+    expect(await screen.findByText('Comentário removido')).toBeTruthy();
+    expect(pedidos('DELETE')).toHaveLength(1);
+    expect(screen.queryByText('“Compre seguidores no meu perfil.”')).toBeNull();
+  });
+});
+
+describe('Remover comentário que não rendeu pontos (modo api)', () => {
+  it('a confirmação não fala de pontos', async () => {
+    const item = { comentario: { id: 9, texto: 'Oi!', criadoEm: AGORA, pontuou: false, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 1, motivos: { spam: 1 }, ultima: AGORA, denuncias: [{ id: 1, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: 'Carla', usuario: 'carla' } }] };
+    rotas['GET /api/admin/denuncias'] = [200, { fila: [], comentarios: [item], motivos: MOTIVOS }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover comentário de Bruno QA' }, ESPERA));
+    expect(modal().getByText('Ele sai do post para todo mundo e não tem volta.')).toBeTruthy();
+  });
+});
+
+describe('Posts removidos (modo api)', () => {
+  const removido = (id, titulo, pontos) => ({ id, titulo, url: `https://dev.to/x/${id}`, rede: 'devto', autor: BRUNO, removidoEm: AGORA - id * 1000, removidoPor: { nome: 'Ana Dev', usuario: 'anadev' }, pontos });
+  const abrirAba = async () => {
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Posts removidos' }, ESPERA));
+  };
+  const devolver = async (titulo) => fireEvent.click(await screen.findByRole('button', { name: `Devolver ao feed: ${titulo}` }, ESPERA));
+  beforeEach(() => {
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [removido(21, 'Git para quem começa', 5), removido(22, 'Post antigo', null)], proximo: '900-22' }];
+    rotas['GET /api/admin/posts-removidos?limite=20&antes=900-22'] = [200, { posts: [removido(23, 'Post sem curtida', 0)], proximo: null }];
+  });
+
+  it('confirma antes, diz o que acontece com os pontos, tira da lista e busca a fila de novo', async () => {
+    rotas['POST /api/admin/posts/21/devolver'] = [200, { devolvido: true, pontos: 4 }];
+    await abrirAba();
+    await devolver('Git para quem começa');
+    expect(modal().getByText(/Os 5 pontos que Bruno QA perdeu voltam, até o limite do dia/)).toBeTruthy();
+    expect(pedidos('POST')).toEqual([]);
+    const filas = pedidos('GET /api/admin/denuncias').length;
+    rotas['GET /api/admin/resgates?status=pendente&limite=1'] = [200, { resgates: [], proximo: null, pendentes: 4 }];
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Post de volta ao feed, com 4 pts para Bruno QA')).toBeTruthy(); // o número do servidor
+    expect(await screen.findByRole('link', { name: 'Resgates (4)' })).toBeTruthy(); // como nas outras ações do Admin
+    expect(screen.queryByText('Git para quem começa')).toBeNull();
+    expect(screen.getByText('Post antigo')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Post antigo/)); // o foco segue na lista
+    await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(filas + 1));
+  });
+
+  it('avisa quando os pontos não voltam ou não existiam, e traz a página seguinte', async () => {
+    await abrirAba();
+    await devolver('Post antigo');
+    expect(modal().getByText(/os que Bruno QA perdeu não voltam/)).toBeTruthy();
+    clicar('Voltar', modal());
+    clicar('Ver mais posts');
+    await devolver('Post sem curtida');
+    expect(modal().getByText(/Ele não tinha rendido pontos para Bruno QA/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ver mais posts' })).toBeNull();
+  });
+
+  it('se o post já voltou (409), avisa e recarrega a lista', async () => {
+    rotas['POST /api/admin/posts/21/devolver'] = [409, { erro: 'Este post já está no ar.' }];
+    await abrirAba();
+    await devolver('Git para quem começa');
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Este post já está no ar.')).toBeTruthy();
+    await waitFor(() => expect(pedidos('GET /api/admin/posts-removidos')).toHaveLength(2));
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Posts removidos'));
+  });
+
+  it('devolver o último da lista leva o foco para o de cima; o único, para a aba', async () => {
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [removido(21, 'Primeiro', 5), removido(22, 'Segundo', 5)], proximo: null }];
+    rotas['POST /api/admin/posts/21/devolver'] = [200, { devolvido: true, pontos: 5 }];
+    rotas['POST /api/admin/posts/22/devolver'] = [200, { devolvido: true, pontos: 5 }];
+    await abrirAba();
+    await devolver('Segundo');
+    clicar('Devolver ao feed', modal());
+    await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Primeiro/));
+    await devolver('Primeiro');
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Nenhum post removido')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Posts removidos'));
+  });
+});
+
 describe('Denunciar e remover no post (modo api)', () => {
   it('denunciar exige o motivo, e o detalhe em "outro"; depois o botão vira Denunciado', async () => {
     preparar({ ...EU_API, admin: false });
@@ -326,6 +434,20 @@ describe('Modo exemplo', () => {
     clicar('Marcar como entregue', modal());
     await waitFor(() => expect(container.querySelector('.equacao__termo b').textContent).toBe('6'));
     expect(chamadas).toEqual([]);
+  });
+
+  it('post removido pela fila aparece em Posts removidos e volta ao feed', async () => {
+    await exemplo('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover post: SQL que não mente: dashboards honestos' }, ESPERA));
+    clicar('Remover post', modal());
+    expect(await screen.findByText('Post removido')).toBeTruthy();
+    const { POSTS } = await import('../dados.js');
+    expect(POSTS.some((p) => p.id === 'sql-dashboards')).toBe(false);
+    clicar('Posts removidos');
+    fireEvent.click(await screen.findByRole('button', { name: 'Devolver ao feed: SQL que não mente: dashboards honestos' }, ESPERA));
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText(/^Post de volta ao feed/)).toBeTruthy();
+    expect(POSTS.filter((p) => p.id === 'sql-dashboards')).toHaveLength(1);
   });
 
   it('prêmio criado aparece na lista do admin e no catálogo', async () => {

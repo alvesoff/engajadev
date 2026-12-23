@@ -52,10 +52,19 @@ export async function excluirConta(ctx, usuario) {
       [agora, id],
     );
     await tx.run('DELETE FROM lancamentos WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM posts_removidos WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM placar_geral WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
-    await tx.run('DELETE FROM comentarios WHERE usuario_id = ?', [id]);
+    // Primeiro saem os comentários, depois fecham as denúncias deles: a que entrou no meio também é achada.
+    const { rows: apagados } = await tx.run('DELETE FROM comentarios WHERE usuario_id = ? RETURNING id', [id]);
+    await tx.run(
+      `UPDATE denuncias_comentarios SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
+        WHERE resolvida_em IS NULL AND comentario_id = ANY(?::int[])`,
+      [agora, apagados.map((c) => c.id)],
+    );
+    await tx.run('DELETE FROM comentarios_apagados WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM denuncias WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM denuncias_comentarios WHERE usuario_id = ?', [id]);
     // As que ela recebeu. Nas dos outros ela some sozinha: a notificação não guarda quem agiu (src/notificacoes.js).
     await tx.run('DELETE FROM notificacoes WHERE usuario_id = ?', [id]);
     await tx.run(

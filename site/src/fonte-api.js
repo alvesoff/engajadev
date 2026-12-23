@@ -145,7 +145,7 @@ const ordenarPosts = () => POSTS.sort((a, b) => Number(b.id) - Number(a.id));
 // Comentário do backend → comentário das telas ('eu' marca os seus, como nos dados de exemplo).
 function comentarioDe(c) {
   garantirPessoa(c.autor);
-  return { id: String(c.id), autor: ehEu(c.autor.usuario) ? 'eu' : c.autor.usuario, quando: quandoComentario(c.criadoEm), texto: c.texto };
+  return { id: String(c.id), autor: ehEu(c.autor.usuario) ? 'eu' : c.autor.usuario, quando: quandoComentario(c.criadoEm), texto: c.texto, pontuou: c.pontuou };
 }
 
 // Esvazia uma estrutura sem trocar a referência (as telas já importaram ela).
@@ -521,12 +521,18 @@ Object.assign(servidor, {
     avisarPosts([post]);
     return { post, pontos: r.pontos };
   },
-  // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
-  async motivosDenuncia() {
-    return (await api('/denuncias/motivos')).motivos;
+  // O post volta com a contagem e o "você comentou" já sem o comentário.
+  async apagarComentario(postId, id) {
+    const r = await api(`/posts/${encodeURIComponent(postId)}/comentarios/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
+    COMENTARIOS[postId] = (COMENTARIOS[postId] || []).filter((c) => c.id !== id);
+    avisarPosts([guardarPost(r.post)]);
   },
-  async denunciar(id, corpo) {
-    await api(`/posts/${encodeURIComponent(id)}/denuncias`, { metodo: 'POST', corpo });
+  // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
+  async motivosDenuncia(deComentario) {
+    return (await api(`/denuncias/motivos${deComentario ? '?de=comentario' : ''}`)).motivos;
+  },
+  async denunciar(id, corpo, comentarioId) {
+    await api(`/posts/${encodeURIComponent(id)}${comentarioId ? `/comentarios/${encodeURIComponent(comentarioId)}` : ''}/denuncias`, { metodo: 'POST', corpo });
   },
   async removerPost(id) {
     await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });

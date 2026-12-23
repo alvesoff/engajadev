@@ -520,6 +520,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentarios-bloco__cabeca { display: flex; align-items: baseline; gap: var(--e-4); flex-wrap: wrap; }
 .comentario__cabeca { align-items: flex-start; }
 .comentario__responder { align-self: flex-start; min-height: var(--toque); font-size: var(--t-legenda); }
+.comentario__denunciar { margin-inline-start: auto; font-weight: var(--p-legenda); color: var(--texto-2); }
 /* Balões (v3): cada comentário é um balão com o avatar embaixo; o seu e o de quem postou ficam no marinho, do outro lado */
 .comentarios > li + li { border-top: 0; }
 .comentarios .comentario { align-items: flex-end; padding: var(--e-2) 0; }
@@ -527,7 +528,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentario--seu, .comentario--autor { flex-direction: row-reverse; }
 .comentario--seu > .pilha, .comentario--autor > .pilha { border-radius: var(--r-balao) var(--r-balao) var(--r-mini) var(--r-balao); background: var(--chao); color: var(--branco); }
 :is(.comentario--seu, .comentario--autor) :is(.pessoa__nome, .btn--texto) { color: var(--branco); }
-:is(.comentario--seu, .comentario--autor) .pessoa__meta { color: var(--azul-300); }
+:is(.comentario--seu, .comentario--autor) :is(.pessoa__meta, .comentario__denunciar) { color: var(--azul-300); }
 .comentar-caixa { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--branco); }
 .comentar-caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; }
 .comentar-caixa--erro { border-color: var(--erro); }

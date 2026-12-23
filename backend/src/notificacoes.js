@@ -83,12 +83,13 @@ const DE = `
   ) ultima ON true`;
 // Só as da própria pessoa, dentro do prazo e que ainda apontam para algo que existe. O prazo vale também para a curtida:
 // se a linha venceu e foi apagada, alguém curtir e desfazer não traz de volta uma curtida antiga, já lida ou não.
+// Post removido: some quando a equipe devolve o post, e se ele sair de novo só vale o aviso novo.
 const VALE = `
   n.usuario_id = @eu AND n.criado_em >= @desde AND CASE n.tipo
     WHEN 'curtida' THEN p.removido_em IS NULL AND ultima.criado_em >= @desde
     WHEN 'comentario' THEN p.removido_em IS NULL AND c.id IS NOT NULL
     WHEN 'resgate' THEN r.id IS NOT NULL
-    ELSE p.id IS NOT NULL
+    ELSE p.removido_motivo = 'moderacao' AND n.criado_em >= p.removido_em
   END`;
 // Curtida: já leu até `lida_ate`, então só volta a ser nova se há curtida valendo depois disso (a que foi desfeita não conta).
 const NOVA = `(n.lida_ate IS NULL OR (n.tipo = 'curtida' AND n.lida_ate < n.criado_em AND ultima.criado_em > n.lida_ate))`;

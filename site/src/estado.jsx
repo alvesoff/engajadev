@@ -191,6 +191,17 @@ export function ProvedorEstado({ children }) {
   }, []);
   // Modo api: cada página de comentários traz o total do post.
   const acertarComentarios = useCallback((id, comentarios) => setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios } })), []);
+  // Um comentário da pessoa saiu do post. outro = ela ainda tem outro comentário nele.
+  const comentarioSaiu = useCallback((id, outro) => {
+    setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: Math.max(0, totaisDe(t, id).comentarios - 1) } }));
+    if (!outro) {
+      setComentados((s) => {
+        const n = new Set(s);
+        n.delete(id);
+        return n;
+      });
+    }
+  }, []);
   // Posts da conta (todos os dias).
   const [postsConta, setPostsConta] = useState(EU.posts);
   const [avisos, setAvisos] = useState([]);
@@ -424,8 +435,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar }),
-    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar],
+    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
+    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
