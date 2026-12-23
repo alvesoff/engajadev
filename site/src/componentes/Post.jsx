@@ -568,19 +568,40 @@ export function reconhecerLink(texto) {
 }
 
 // Prévia do post no feed (Postar link e Cadastro etapa 3): carregando, vazio ou a própria linha do feed sem nada clicável.
-export function Previa({ rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
+// A linha do feed com o que já é certo (quem posta e o que falta fazer) e barras no lugar do título e da descrição: na
+// prévia sem link ficam paradas; buscando, pulsam. O post chega na mesma forma.
+function FormaDoPost({ autor, buscando }) {
+  const { curtir, comentar } = REGRAS.pontos;
+  return (
+    <div className={`linha-post previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
+      <Bolinha />
+      <div className="linha-post__corpo">
+        <p className="linha-post__meta">
+          <span className="linha-post__autor nome-pessoa">{autor.nome}</span>
+        </p>
+        <span className="esqueleto esqueleto--titulo" />
+        <span className="esqueleto esqueleto--linha" />
+        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
+      </div>
+    </div>
+  );
+}
+
+// forma: sem link, mostra a forma do post no lugar do aviso com ícone (Postar link).
+export function Previa({ forma = false, rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
   if (carregando) {
     return (
-      <div className="card previa" role="status">
+      <div className="card lista-feed previa" role="status">
         <span className="sr-only">Carregando a prévia…</span>
-        <div className="pilha" aria-hidden="true">
-          <div className="linha">
-            <span className="esqueleto avatar" />
-            <div className="esqueleto esqueleto--linha cresce" />
-          </div>
-          <div className="esqueleto esqueleto--titulo" />
-          <div className="esqueleto esqueleto--linha" />
-        </div>
+        <FormaDoPost autor={autor} buscando />
+      </div>
+    );
+  }
+  if (!rede && forma) {
+    return (
+      <div className="card lista-feed previa">
+        <FormaDoPost autor={autor} />
+        <p className="legenda previa__dica">{textoVazio}</p>
       </div>
     );
   }

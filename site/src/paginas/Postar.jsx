@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
-import { REGRAS, comPts } from '../dados.js';
+import { REGRAS, comPts, umOuVarios } from '../dados.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
@@ -37,7 +37,7 @@ export default function Postar() {
   const erroLink = tocado && link && !rede ? (API ? 'Esse link não parece válido. Cole o endereço completo do post.' : 'Esse link não é de um post público do LinkedIn, Instagram, Dev.to ou X.') : '';
   // Publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend): os pontos de quem posta vêm do que o post recebe.
   const ganho = REGRAS.pontos.publicarPost;
-  // Um dado só para o aviso de limite, o card "Limite de hoje" e o aviso de publicado.
+  // Um dado só para o aviso de limite, a faixa com o "Limite de hoje" e o aviso de publicado.
   const postados = forcado === 'limite' ? limites.postsMax : limites.posts;
   const hoje = { ...limites, posts: postados };
   const restam = limites.postsMax - postados;
@@ -107,15 +107,13 @@ export default function Postar() {
 
   // Fluxo em 2 passos. Colar = só o link (e a prévia carregando ao lado);
   // Conferir e publicar = título, descrição, prévia do card e o Publicar.
-  const cabecalhos = [
-    // as redes aceitas ficam só na ajuda do campo; os pontos ficam só no card "Você ganha"
-    { titulo: 'Cole o link do seu post', apoio: 'A prévia carrega assim que o link é reconhecido.' },
-    { titulo: 'Confira e publique', apoio: 'Ajuste o título e a descrição como vão aparecer no feed.' },
-  ];
+  // O cabeçalho é só o título, para o formulário e a prévia subirem: o menu já diz "Postar", as redes aceitas ficam na
+  // ajuda do campo e os pontos, na faixa "Você ganha".
+  const titulos = ['Cole o link do seu post', 'Confira e publique'];
 
   if (feito) {
     return (
-      <PaginaPassos idTitulo="titulo-postar" rotulo="Post publicado" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos idTitulo="titulo-postar" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               {ganho > 0 && (
@@ -144,9 +142,7 @@ export default function Postar() {
   return (
     <PaginaPassos
       idTitulo="titulo-postar"
-      rotulo="Postar link"
-      titulo={cabecalhos[passo].titulo}
-      apoio={cabecalhos[passo].apoio}
+      titulo={titulos[passo]}
       voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}
       passos={<BarraPassos passos={PASSOS} atual={passo} rotulo="Passos para postar" />}
       rotuloFormulario="Dados do post"
@@ -157,7 +153,7 @@ export default function Postar() {
           resumo={resumo}
           carregando={carregandoPrevia}
           limites={hoje}
-          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : undefined}
+          textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : 'O título e a descrição do seu post entram aqui.'}
         />
       }
     >
@@ -232,20 +228,25 @@ function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }
   return (
         <>
           <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
-          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} />
-          <div className="grade-2">
-            <div className="card pilha pilha--p">
+          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} forma />
+          {/* uma faixa só: o que o post rende e quantos ainda cabem hoje */}
+          <div className="card faixa-postar">
+            <div className="pilha pilha--p">
               <h3 className="rotulo">Você ganha</h3>
-              <p className="numero ok">
-                +{p.comentarioRecebido}<small>pts</small>
-              </p>
+              <div className="faixa-postar__ganhos">
+                <p className="legenda">
+                  <span className="numero ok">+{p.comentarioRecebido}<small>{umOuVarios(p.comentarioRecebido, 'pt', 'pts')}</small></span> por comentário
+                </p>
+                <p className="legenda">
+                  <span className="numero ok">+{p.curtidaRecebida}<small>{umOuVarios(p.curtidaRecebida, 'pt', 'pts')}</small></span> por curtida
+                </p>
+              </div>
               <p className="legenda">
-                por comentário que o post receber; +{comPts(p.curtidaRecebida)} por curtida
-                {l.pontosDiariosCriador > 0 && `, até ${comPts(l.pontosDiariosCriador)} por dia`}
-                {p.publicarPost > 0 && `; postar vale +${comPts(p.publicarPost)}`}
+                {p.publicarPost > 0 && `Postar vale +${comPts(p.publicarPost)}. `}
+                Conta o que seu post recebe{l.pontosDiariosCriador > 0 && `, até ${comPts(l.pontosDiariosCriador)} por dia`}.
               </p>
             </div>
-            <div className="card pilha pilha--p">
+            <div className="pilha pilha--p">
               <h3 className="rotulo">Limite de hoje</h3>
               <p className="subtitulo">
                 Você postou {limites.posts} de {limites.postsMax}
