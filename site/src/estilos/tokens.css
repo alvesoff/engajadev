@@ -210,10 +210,9 @@
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
   --proporcao-previa: 1200 / 630; /* imagem da prévia do link: a proporção do cartão das redes */
-  --t-sigla-capa: 168px;     /* sigla da rede ao fundo da capa do link */
   --largura-destaque: 440px; --altura-destaque: 780px; /* destaque aberto no tablet e no computador: em pé, como no celular */
   --largura-feed: 560px;     /* Feed simples: a coluna única no tablet e no computador */
-  --t-capa: clamp(26px, 7.6vw, 40px); /* título do post na capa do link, no Feed simples */
+  --t-capa: clamp(26px, 7.6vw, 40px); /* título do post dentro da prévia, no Feed simples */
   --linhas-resumo-feed: 2;   /* Feed simples: descrição em até 2 linhas; inteira na página do post */
   --linhas-titulo-destaque: 3; /* Post Destaque: título com no máximo 3 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
@@ -233,26 +232,25 @@
    cores nas versões A e B. Contraste sobre o cartão: texto 15,5:1, texto-2 10:1, texto-3 7,2:1. */
 body:has(.feed-simples) {
   color-scheme: dark;
-  --fundo: #06090f;
-  --superficie: #111b2b;
-  --superficie-2: #1b2840;
+  --fundo: #071226;
+  --superficie: #10233f;
+  --superficie-2: #1b3054;
   --texto: #eef3fb;
   --texto-2: #bcc8dc;
-  --texto-3: #9aa9c2;
-  --texto-dica: #9aa9c2;
-  --borda: #2a3a55;
-  --borda-campo: #6b7d9b;
-  --trilho: #2a3a55;
-  --esqueleto: #223252;
-  --curtir: #ff6b72;
+  --texto-3: #a3b3cd;
+  --texto-dica: #a3b3cd;
+  --borda: #2f4a75;
+  --borda-campo: #7f93b5;
+  --trilho: #2f4a75;
+  --esqueleto: #223a61;
+  --curtir: #ff7a80;
   --erro-borda: #8a3b45;
   --acao: #4fc4cd;             /* ação e link: a turquesa da marca; em cima dela, azul-950 */
   --link: var(--acao);
   --realce: #1d4378;           /* item marcado, seu comentário e a mancha do vazio */
   --estrela: var(--av-6);      /* Post Destaque: anel e estrela */
-  --capa-azul: #174580;        /* capa do LinkedIn */
-  --capa-rosa: #6b2036;        /* capa do Instagram e do YouTube */
-  --capa-escura: #213c61;      /* capa do Dev.to, do GitHub e dos outros sites */
+  --rede-azul: #2a66b8;        /* sigla do LinkedIn e dos outros sites */
+  --rede-rosa: #c8323a;        /* sigla do Instagram e do YouTube */
   --granulado: none;
   --foco: 0 0 0 var(--anel) var(--azul-950), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--ciano-300);
 }

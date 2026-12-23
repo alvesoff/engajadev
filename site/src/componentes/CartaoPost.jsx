@@ -1,7 +1,7 @@
 // Cartão do Feed simples, na ordem que as pessoas já conhecem: quem postou e a rede; a prévia do link; curtir, comentar e abrir o
 // link, só com ícones e a contagem; título e descrição; quando. Todos os posts têm a mesma forma; os destaques ficam na fileira do alto (Destaques.jsx).
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Avatar, Botao, BotaoIcone } from './ui.jsx';
 import { AcoesPost } from './AcoesPost.jsx';
@@ -9,7 +9,7 @@ import PreviaDoLink, { dominioDe, temImagem } from './PreviaDoLink.jsx';
 import { PLATAFORMAS, formatar, pessoa, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 
-const DOIS_TOQUES = 300; // ms entre os dois toques que curtem
+const DOIS_TOQUES = 260; // ms entre os dois toques que curtem; é também o que um toque só espera para abrir o post
 const PERTO = 32; // px entre eles: dois toques longe um do outro não são um toque duplo
 
 // Três pontos: ver só os posts desta rede, denunciar e, no próprio post ou para quem administra, remover. As ações ficam montadas com o menu fechado, porque
@@ -72,25 +72,56 @@ export function AutorPost({ post, detalhe }) {
   );
 }
 
-// A prévia do link. Dois toques curtem e nunca descurtem; o primeiro toque não faz nada, então não há espera nem link aberto sem querer.
-// O título aparece uma vez só: sem imagem, é ele que faz a capa; com imagem, vem depois dela (titulo volta para quem chamou).
-export function PreviaQueCurte({ post, titulo, aoFalhar }) {
+// O endereço do post aberto por cima do Feed, sem perder a rede escolhida.
+const enderecoDo = (post) => ({ pathname: `/feed/p/${post.id}`, search: window.location.search });
+
+// O título abre o post aqui; a setinha no fim, presa à última palavra, diz isso. Quem leva para a rede é o ícone da linha de ações.
+function TituloPost({ post, id }) {
+  const palavras = post.titulo.trim().split(/\s+/);
+  const ultima = palavras.pop();
+  return (
+    <h2 className="cartao-post__titulo" id={id}>
+      <Link to={enderecoDo(post)}>
+        {palavras.join(' ')}{' '}
+        <span className="cartao-post__fim">
+          {ultima}
+          <Icone nome="abre" />
+        </span>
+      </Link>
+    </h2>
+  );
+}
+
+// A prévia do link. Um toque abre o post aqui (com abrePost); dois toques curtem e nunca descurtem.
+// O título aparece uma vez só: sem imagem, fica dentro da prévia; com imagem, vem depois dela (titulo volta para quem chamou).
+export function PreviaQueCurte({ post, titulo, aoFalhar, abrePost = false }) {
   const { curtidos, pendentes, curtir } = useEstado();
+  const navegar = useNavigate();
   const [pulso, setPulso] = useState(0);
   const ultimo = useRef(null);
+  const espera = useRef(0);
+  useEffect(() => () => clearTimeout(espera.current), []);
   const tocar = (e) => {
+    if (e.detail === 0 || e.ctrlKey || e.metaKey || e.shiftKey) return; // teclado e abrir em outra aba: o link do título cuida
+    e.preventDefault();
+    clearTimeout(espera.current);
     const antes = ultimo.current;
     const agora = { t: e.timeStamp, x: e.clientX, y: e.clientY };
-    if (!antes || agora.t - antes.t > DOIS_TOQUES || Math.hypot(agora.x - antes.x, agora.y - antes.y) > PERTO) {
-      ultimo.current = agora;
-      return;
+    const duplo = antes && agora.t - antes.t <= DOIS_TOQUES && Math.hypot(agora.x - antes.x, agora.y - antes.y) <= PERTO;
+    ultimo.current = agora;
+    if (duplo) {
+      setPulso((n) => n + 1);
+      if (!curtidos.has(post.id) && !pendentes.has(post.id)) curtir(post.id);
+    } else if (abrePost) {
+      const link = e.currentTarget.closest('.cartao-post').querySelector('.cartao-post__titulo a');
+      espera.current = setTimeout(() => {
+        link?.focus({ preventScroll: true }); // ao fechar, o foco volta para este post
+        navegar(enderecoDo(post));
+      }, DOIS_TOQUES);
     }
-    ultimo.current = null;
-    setPulso((n) => n + 1);
-    if (!curtidos.has(post.id) && !pendentes.has(post.id)) curtir(post.id);
   };
   return (
-    <div className="cartao-post__previa" onClick={tocar}>
+    <div className={`cartao-post__previa ${abrePost ? 'cartao-post__previa--abre' : ''}`.trim()} onClickCapture={tocar}>
       <PreviaDoLink post={post} noFeed aoFalhar={aoFalhar}>
         {titulo}
       </PreviaDoLink>
@@ -114,7 +145,7 @@ export function AcoesCartao({ post, idTitulo, troca = false }) {
         <Icone nome="coracao" />
         {curtidas > 0 && formatar(curtidas)}
       </button>
-      <Link className="acao-feed num" to={{ pathname: `/feed/p/${post.id}`, search: window.location.search }} replace={troca} title="Comentar" aria-label={`Comentar, ${plural(comentarios, 'comentário', 'comentários')}`} aria-describedby={idTitulo}>
+      <Link className="acao-feed num" to={enderecoDo(post)} replace={troca} title="Comentar" aria-label={`Comentar, ${plural(comentarios, 'comentário', 'comentários')}`} aria-describedby={idTitulo}>
         <Icone nome="comentario" />
         {comentarios > 0 && formatar(comentarios)}
       </Link>
@@ -129,18 +160,14 @@ export default function CartaoPost({ post, verSo }) {
   const [, refazer] = useState(0);
   const idTitulo = `post-${post.id}`;
   const naCapa = !temImagem(post);
-  const titulo = (
-    <h2 className="cartao-post__titulo" id={idTitulo}>
-      {post.titulo}
-    </h2>
-  );
+  const titulo = <TituloPost post={post} id={idTitulo} />;
   return (
     <article className="cartao-post" aria-labelledby={idTitulo}>
       <header className="cartao-post__topo">
         <AutorPost post={post} />
         <MenuPost post={post} nome={pessoa(post.autor).nome} verSo={verSo} />
       </header>
-      <PreviaQueCurte post={post} titulo={naCapa && titulo} aoFalhar={() => refazer((n) => n + 1)} />
+      <PreviaQueCurte abrePost post={post} titulo={naCapa && titulo} aoFalhar={() => refazer((n) => n + 1)} />
       <AcoesCartao post={post} idTitulo={idTitulo} />
       <div className="cartao-post__texto">
         {!naCapa && titulo}

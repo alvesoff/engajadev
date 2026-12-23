@@ -288,24 +288,31 @@
 /* --- Detalhe do post --- */
 .link-original { display: flex; align-items: center; gap: var(--e-4); padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); border: var(--linha) solid var(--borda); flex-wrap: wrap; }
 .link-original__logo { width: var(--av-g); height: var(--av-g); border-radius: var(--r-botao); font-size: var(--t-subtitulo); }
-/* Prévia do link (PreviaDoLink): capa na cor da rede, com a sigla grande ao fundo, o título na letra de placar e o domínio no pé. O link
-   do pé cobre a capa inteira (o clique abre o original). Com um link no título (o que abre o post), o texto dele fica por cima.
-   Nada aqui tem position: a camada do link do título (card-post__link::after) pode cobrir a linha toda, por fora da capa. */
-.previa-link { --cor: var(--azul-700); display: grid; grid-template-rows: auto 1fr var(--altura-campo); overflow: hidden; border-radius: var(--r-card); background: var(--pontilhado), var(--cor); color: var(--branco); font-size: var(--t-legenda); line-height: var(--a-legenda); overflow-wrap: anywhere; }
-.previa-link:has(.plataforma__logo--escuro) { --cor: var(--azul-950); }
-.previa-link:has(.plataforma__logo--rosa) { --cor: var(--curtir); }
-.previa-link__sigla { grid-area: 1 / 1 / -1 / 1; place-self: end; margin: 0 var(--e-3) calc(var(--e-6) * -1) 0; font-family: var(--fonte-titulo); font-size: var(--t-sigla-capa); font-weight: var(--p-extra); line-height: 1; color: var(--vidro-forte); }
-.previa-link__texto { grid-area: 2 / 1; display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; padding: var(--e-4) var(--e-4) var(--e-1); }
-.previa-link__texto .subtitulo { font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-titulo); line-height: var(--a-titulo); color: inherit; }
-.previa-link__texto a > span { position: relative; z-index: 2; }
-.previa-link__texto p, .previa-link__dominio { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
-.previa-link__titulo { font-weight: var(--p-forte); }
-.previa-link__original { grid-area: 1 / 1 / -1 / 1; z-index: 1; display: flex; align-items: end; gap: var(--e-2); padding: var(--e-3) var(--e-4); color: inherit; font-weight: var(--p-semi); line-height: var(--a-subtitulo); text-decoration: none; }
-.previa-link__original:focus-visible { box-shadow: inset 0 0 0 var(--anel) var(--ciano-300) !important; border-radius: var(--r-card); }
-.previa-link__dominio { flex: 1; min-width: 0; }
-.previa-link:not(.previa-link--imagem) .plataforma__logo { background: var(--branco); color: var(--cor); }
-.previa-link--imagem { border: var(--linha) solid var(--borda); background: var(--branco); color: var(--texto); }
+/* Prévia do link (PreviaDoLink): cartão claro, com a cor da rede só na sigla. Grande: sigla ou imagem no alto, texto e domínio no pé.
+   Menor: sigla ou imagem ao lado. O link cobre o cartão inteiro (o clique abre o original); se o título for um link (o que abre o
+   post), o texto dele fica por cima. Nada aqui tem position: a camada do card-post__link pode cobrir a linha toda, por fora do cartão. */
+.previa-link { --pe: var(--altura-campo); display: grid; grid-template-rows: auto 1fr var(--pe); overflow: hidden; border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie-2); font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); overflow-wrap: anywhere; }
+.previa-link__sigla { justify-self: start; min-width: var(--av-g); height: var(--av-g); margin: var(--e-4) var(--e-4) 0; padding: 0 var(--e-2); border-radius: var(--r-campo); font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-extra); }
 .previa-link__imagem { display: block; grid-area: 1 / 1; width: 100%; height: auto; aspect-ratio: var(--proporcao-previa); object-fit: cover; background: var(--esqueleto); }
+.previa-link__texto { grid-area: 2 / 1; display: flex; flex-direction: column; gap: var(--e-1); min-width: 0; padding: var(--e-3) var(--e-4) 0; }
+.previa-link__texto > :is(p, .subtitulo), .previa-link__dominio { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
+.previa-link__texto :is(.subtitulo, .previa-link__titulo) { font-size: var(--t-subtitulo); font-weight: var(--p-forte); line-height: var(--a-subtitulo); color: var(--texto); }
+.previa-link__texto a > span { position: relative; z-index: 2; }
+.previa-link__original { grid-area: 1 / 1 / -1 / -1; z-index: 1; display: flex; align-items: end; gap: var(--e-2); padding: var(--e-3) var(--e-4); font-weight: var(--p-semi); line-height: var(--a-subtitulo); text-decoration: none; }
+.previa-link__original:focus-visible { box-shadow: inset 0 0 0 var(--anel) var(--azul-700) !important; border-radius: var(--r-card); }
+.previa-link__dominio { flex: 1; min-width: 0; color: var(--texto-2); }
+.previa-link__acao { display: flex; align-items: center; gap: var(--e-2); }
+.previa-link--menor { grid-template: 1fr var(--pe) / calc(var(--av-g) + var(--e-5)) minmax(0, 1fr); min-height: calc(var(--av-g) + var(--e-5)); }
+.previa-link--menor :is(.previa-link__sigla, .previa-link__imagem) { grid-area: 1 / 1 / -1 / 2; width: 100%; height: 100%; margin: 0; border-radius: 0; aspect-ratio: auto; }
+.previa-link--menor .previa-link__texto { grid-area: 1 / 2; }
+.previa-link--menor .previa-link__original { padding-left: calc(var(--av-g) + var(--e-5) + var(--e-4)); }
+.previa-link--menor > :nth-child(2):last-child { align-items: center; align-content: center; }
+@media (--bp-celular) { /* aberto: o domínio numa linha e "Abrir no LinkedIn" na de baixo */
+  .previa-link--aberto { --pe: calc(var(--av-g) + var(--e-4)); }
+  .previa-link--aberto .previa-link__original { flex-wrap: wrap; align-content: end; row-gap: var(--e-1); }
+  .previa-link--aberto .previa-link__dominio { flex-basis: 70%; }
+}
+@media (hover: hover) { .previa-link:hover { border-color: var(--azul-700); } }
 .comentar { display: flex; flex-direction: column; gap: var(--e-4); }
 .comentario { display: flex; gap: var(--e-3); padding: var(--e-4) 0; }
 .comentario p { overflow-wrap: anywhere; }
@@ -336,6 +343,8 @@
 }
 .previa { display: flex; flex-direction: column; gap: var(--e-3); }
 .previa__forma .esqueleto { margin-block: var(--e-1); }
+.previa__link { height: calc(var(--av-g) + var(--e-5)); border-radius: var(--r-card); } /* a altura do cartão do link: nada pula quando ele chega */
+.linha-post__corpo .previa-link { margin-block: var(--e-1); }
 .previa__forma--parada .esqueleto { animation: none; }
 .previa__dica { padding: 0 var(--e-5) var(--e-4) calc(var(--e-5) + var(--bolinha) + var(--e-3)); } /* na coluna do texto do post */
 .modelo--passos > .cabecalho-pagina { padding-bottom: var(--e-6); }
@@ -528,9 +537,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-link-post__rede { display: inline-flex; align-items: center; gap: var(--e-1); white-space: nowrap; }
 .linha-link-post__url { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--azul-700); font-weight: var(--p-semi); } /* como no Detalhe do post: endereço numa linha com reticências, inteiro no title */
 @media (--bp-celular) { .cabeca-post__resumo--enxuta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-gaveta); line-clamp: var(--linhas-resumo-gaveta); overflow: hidden; } }
-@media (--bp-celular) {
-  .detalhe-post > .capa-post { padding: var(--e-6) var(--e-5); } /* no celular a capa continua no marinho, com respiro menor */
-}
 .comentarios-bloco { display: flex; flex-direction: column; gap: var(--e-5); }
 .comentarios-bloco__cabeca { display: flex; align-items: baseline; gap: var(--e-4); flex-wrap: wrap; }
 .comentario__cabeca { align-items: flex-start; }
@@ -699,11 +705,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .modelo__lateral > * { flex: 1 1 calc((100% - var(--e-6)) / 2); }
 }
 
-/* Capa do post (v3): o post aberto fica no marinho, como a frase da entrada; o link original e as ações viram vidro */
+/* Capa marinho do Post Destaque (o post aberto fica no cartão comum desde a prévia do link) */
 .capa-post { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); color: var(--branco); }
-.capa-post .titulo, .capa-post .pessoa__nome { color: var(--branco); }
-.capa-post .apoio, .capa-post .pessoa__meta, .capa-post .rotulo--neutro { color: var(--chao-texto); }
-.capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
+.capa-post .pessoa__nome { color: var(--branco); }
+.capa-post .pessoa__meta { color: var(--chao-texto); }
 
 /* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
@@ -772,17 +777,17 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .cartao-post__opcoes[hidden] { display: none; }
 .cartao-post__opcoes .btn { justify-content: flex-start; padding-inline: var(--e-4); white-space: nowrap; }
 
-/* A prévia: fundo na cor da rede, com o título na letra de placar. Cresce se o título for longo; não corta. */
-.cartao-post__previa { position: relative; cursor: default; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.previa-link--feed { --capa: var(--capa-azul); grid-template-rows: 1fr auto; aspect-ratio: var(--proporcao-previa); overflow: clip; border: 0; border-radius: 0; background: var(--capa); color: var(--texto); }
-.previa-link--feed:has(.plataforma__logo--escuro) { --capa: var(--capa-escura); }
-.previa-link--feed:has(.plataforma__logo--rosa) { --capa: var(--capa-rosa); }
-.previa-link--feed .previa-link__sigla { margin: 0 var(--e-4) calc(var(--e-5) * -1) 0; color: var(--vidro); }
-.previa-link--feed .previa-link__texto { grid-area: 1 / 1; align-self: center; padding: var(--e-5) var(--e-4) var(--e-2); }
-.previa-link--feed .cartao-post__titulo { font-family: var(--fonte-titulo); font-size: var(--t-capa); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); text-wrap: balance; }
-.previa-link__origem { grid-area: 2 / 1; display: flex; align-items: center; gap: var(--e-2); padding: 0 var(--e-4) var(--e-4); font-weight: var(--p-semi); color: var(--texto); }
-.previa-link--feed .previa-link__origem .plataforma__logo { background: var(--branco); color: var(--azul-950); }
-.previa-link--feed .previa-link__imagem { height: 100%; }
+/* A prévia: o cartão do link no tamanho grande, de ponta a ponta, com o título na letra de placar. Cresce se o título for longo; não corta. */
+.cartao-post__titulo a { color: inherit; text-decoration: none; touch-action: manipulation; }
+.cartao-post__fim { white-space: nowrap; }
+.cartao-post__fim .ic { display: inline-block; width: .7em; height: .7em; margin-left: .15em; color: var(--acao); stroke-width: var(--anel); }
+.cartao-post__previa--abre { cursor: pointer; }
+.cartao-post__previa--abre:active .previa-link { background: var(--realce); }
+.cartao-post__previa { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.previa-link--feed { color: var(--texto); grid-template-rows: auto 1fr; aspect-ratio: var(--proporcao-previa); overflow: clip; border: 0; border-radius: 0; }
+.previa-link--feed .previa-link__texto { justify-content: flex-end; padding: var(--e-5) var(--e-4) var(--e-4); }
+.previa-link--feed .cartao-post__titulo { font-family: var(--fonte-titulo); font-size: var(--t-capa); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); text-wrap: balance; -webkit-line-clamp: none; line-clamp: none; }
+.previa-link--feed .previa-link__imagem { grid-row: 1 / -1; height: 100%; }
 .cartao-post__vaga { aspect-ratio: var(--proporcao-previa); border-radius: 0; background: var(--superficie-2); }
 .cartao-post__texto > .esqueleto + .esqueleto { margin-top: var(--e-2); }
 .cartao-post__pulso { position: absolute; inset: 0; display: grid; place-items: center; color: var(--curtir); opacity: 0; pointer-events: none; animation: curtiu var(--sobe-duracao) var(--curva); }
@@ -802,7 +807,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .cartao-post__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-feed); line-clamp: var(--linhas-resumo-feed); overflow: hidden; color: var(--texto-2); line-height: var(--a-legenda); }
 .cartao-post__quando { margin-top: var(--e-2); font-size: var(--t-legenda); color: var(--texto-3); }
 @media (hover: hover) and (pointer: fine) {
-  .cartao-post__autor:hover .cartao-post__nome { text-decoration: underline; }
+  .cartao-post__autor:hover .cartao-post__nome, .cartao-post:has(.cartao-post__previa:hover, .cartao-post__titulo a:hover) .cartao-post__titulo a { text-decoration: underline; }
   .acao-feed:hover { background: var(--superficie-2); }
 }
 @media (--bp-tablet) {
@@ -821,17 +826,17 @@ body:has(.feed-simples) :is(.gaveta, .modal, .feed-simples) .btn--texto { color:
 body:has(.feed-simples) :is(.gaveta, .modal, .feed-simples) .btn--primario { background: var(--acao); color: var(--azul-950); }
 body:has(.feed-simples) .acao-pts[aria-pressed="true"] { border-color: var(--curtir); }
 body:has(.feed-simples) .estado__icone--mancha { --mancha: var(--realce); color: var(--texto); }
-body:has(.feed-simples) .previa-link { --cor: var(--capa-azul); }
-body:has(.feed-simples) .previa-link:has(.plataforma__logo--escuro) { --cor: var(--capa-escura); }
-body:has(.feed-simples) .previa-link:has(.plataforma__logo--rosa) { --cor: var(--capa-rosa); }
-body:has(.feed-simples) .previa-link--imagem:not(.previa-link--feed) { background: var(--superficie-2); }
+body:has(.feed-simples) .previa-link__acao { color: var(--link); }
+body:has(.feed-simples) .plataforma__logo { background: var(--rede-azul); }
+body:has(.feed-simples) .plataforma__logo--rosa { background: var(--rede-rosa); }
+body:has(.feed-simples) .plataforma__logo--escuro { background: var(--texto); color: var(--azul-950); }
 body:has(.feed-simples) :is(.comentario--seu, .comentario--autor) > .pilha { background: var(--realce); }
 
 
 /* Cabeçalho e barra do Feed: só a marca, o coração do histórico e os cinco ícones. Onde se está: ícone cheio; nos outros, contorno. */
 .topo__coracao { position: relative; display: grid; place-items: center; width: var(--toque); height: var(--toque); border-radius: var(--r-total); color: var(--branco); }
 .topo__coracao .ic, .so-icones a .ic { width: var(--ic-g); height: var(--ic-g); }
-.topo__coracao .ponto-novo { position: absolute; top: var(--e-1); right: var(--e-2); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); box-shadow: 0 0 0 var(--linha-forte) var(--chao); }
+.topo__coracao .ponto-novo { position: absolute; top: var(--e-2); right: var(--e-2); width: var(--ponto); height: var(--ponto); border-radius: var(--r-total); background: var(--curtir); }
 .barra-baixo.so-icones { left: 0; right: 0; bottom: 0; width: 100%; max-width: none; margin: 0; padding: var(--e-1) var(--e-2) calc(var(--e-1) + var(--borda-segura)); border: 0; border-top: var(--linha) solid var(--borda); border-radius: 0; background: var(--chao); box-shadow: none; }
 .barra-baixo.so-icones a .ic { padding: 0; border-radius: 0; background: none; color: inherit; }
 .barra-baixo.so-icones a { justify-content: center; min-height: var(--toque); color: var(--branco); }
@@ -865,13 +870,12 @@ body:has(.feed-simples) .estado__pulso .estado__raio { stroke: var(--curtir); }
 .destaque-aberto .cartao-post__topo { padding-right: var(--e-3); }
 .destaque-aberto .cartao-post__topo .btn--icone { border-color: transparent; background: none; }
 .destaque-aberto .cartao-post__previa { display: grid; flex: 1 0 auto; }
-.destaque-aberto .previa-link--feed:not(.previa-link--imagem) { aspect-ratio: auto; }
-.destaque-aberto:has(.previa-link--imagem) .cartao-post__previa { flex: none; margin-top: auto; }
-.destaque-aberto:has(.previa-link--imagem) .cartao-post__texto { margin-bottom: auto; }
+.destaque-aberto .previa-link--feed:not(:has(.previa-link__imagem)) { aspect-ratio: auto; }
+.destaque-aberto:has(.previa-link__imagem) .cartao-post__previa { flex: none; margin-top: auto; }
+.destaque-aberto:has(.previa-link__imagem) .cartao-post__texto { margin-bottom: auto; }
 .destaque-aberto .cartao-post__texto .cartao-post__titulo { margin-bottom: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-capa); font-weight: var(--p-titulo); line-height: var(--a-titulo); text-wrap: balance; }
 .destaque-aberto .previa-link--feed .cartao-post__titulo { font-size: var(--t-entrada-coluna); }
 .destaque-aberto .previa-link--feed .cartao-post__titulo--longo { font-size: var(--t-capa); }
-.destaque-aberto .previa-link__sigla { font-size: calc(var(--t-sigla-capa) * 1.5); white-space: nowrap; }
 .destaque-aberto .cartao-post__texto { padding: var(--e-4) var(--e-4) 0; }
 .destaque-aberto .cartao-post__resumo { display: block; }
 .destaque-aberto .cartao-post__acoes { position: sticky; bottom: 0; flex: none; background: var(--superficie); min-height: calc(var(--altura-campo) + var(--e-4)); }

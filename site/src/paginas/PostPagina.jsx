@@ -7,6 +7,7 @@ import { post as acharPost } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import '../estilos/escuro/tokens.css';
 
 export default function PostPagina() {
   const { id } = useParams();
@@ -54,7 +55,7 @@ export default function PostPagina() {
           {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />}
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
-              <article className="card capa-post">
+              <article className="card">
                 <CabecaPost post={p} comoTitulo="h1" comAutor semComentarios={fase === 'vazio'} />
               </article>
               <div className="card">

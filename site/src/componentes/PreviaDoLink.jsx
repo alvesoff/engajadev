@@ -1,7 +1,7 @@
-// Prévia do link de um post: uma capa com a cor e a sigla da rede, o título (children) e, no pé, o domínio com o caminho para o
-// original. LinkedIn, Instagram e X não entregam título nem imagem a quem busca: esta capa é o caso comum, e não a falta de algo.
-// Quando a página do link tem imagem, ela entra no alto; se não abrir, volta a capa.
-// O clique na prévia abre o original em outra aba. O título, quando está aqui dentro, continua sendo o link que abre o post.
+// Prévia do link de um post: cartão claro com a sigla da rede na cor dela, o domínio e, se vier, o título (children). LinkedIn,
+// Instagram e X não entregam título nem imagem a quem busca: o cartão com a sigla é o caso comum, e não a falta de algo.
+// Quando a página do link tem imagem, ela entra no lugar da sigla; se não abrir, volta a sigla.
+// O clique abre o original em outra aba. Um título que é link (o que abre o post) continua levando ao post.
 import { useState } from 'react';
 import Icone from './Icone.jsx';
 import { PLATAFORMAS } from '../dados.js';
@@ -24,14 +24,15 @@ export function mesmoTexto(a, b) {
   return curto === longo || (curto.length >= 20 && longo.startsWith(curto));
 }
 
-// A prévia deste post tem imagem para mostrar? (sem imagem, ou com uma que não abriu, vale a capa)
+// A prévia deste post tem imagem para mostrar? (sem imagem, ou com uma que não abriu, vale a sigla)
 export const temImagem = (post) => !!post.previa?.imagem?.url && !falharam.has(post.previa.imagem.url);
 
-// noFeed: a prévia grande do Feed simples. Não é link (tocar duas vezes curte; quem abre o original é o botão da linha de ações),
-// não repete o texto da página e avisa quando a imagem não abre (aoFalhar), para o título voltar para a capa.
-// post: { url, titulo, resumo, plataforma, previa }. aberto = o post está aberto, com o título e a descrição logo acima: a prévia
-// não repete nenhum dos dois e diz "Abrir no LinkedIn" (na fila, só o ícone aparece; o texto fica para o leitor de tela).
-export default function PreviaDoLink({ post, aberto = false, noFeed = false, aoFalhar, children }) {
+// post: { url, titulo, resumo, plataforma, previa }. children = o título, quando ele não está na tela fora do cartão.
+// menor = a sigla ou a imagem ao lado do texto. aberto = o post está aberto, com o título e a descrição logo acima: o cartão não
+// repete nenhum dos dois, diz "Abrir no LinkedIn" e, sem imagem, é sempre o menor.
+// noFeed = a prévia grande do Feed simples. Não leva ao original (isso é do botão da linha de ações): tocar abre o post e dois toques
+// curtem. Mostra a rede só na sigla, não repete o texto da página e avisa quando a imagem não abre (aoFalhar), para o título voltar para dentro dela.
+export default function PreviaDoLink({ post, menor = false, aberto = false, noFeed = false, aoFalhar, children }) {
   const [, refazer] = useState(0);
   const { titulo, descricao, imagem } = post.previa || {};
   const rede = PLATAFORMAS[post.plataforma];
@@ -42,7 +43,7 @@ export default function PreviaDoLink({ post, aberto = false, noFeed = false, aoF
   const outroTitulo = !noFeed && titulo && !mesmoTexto(titulo, post.titulo);
   const outraDescricao = !noFeed && descricao && !(aberto && mesmoTexto(descricao, post.resumo));
   return (
-    <div className={`previa-link ${comImagem ? 'previa-link--imagem' : ''} ${noFeed ? 'previa-link--feed' : ''}`.trim()}>
+    <div className={['previa-link', (menor || (aberto && !comImagem)) && 'previa-link--menor', aberto && 'previa-link--aberto', noFeed && 'previa-link--feed'].filter(Boolean).join(' ')}>
       {comImagem ? (
         <img
           className="previa-link__imagem"
@@ -59,7 +60,7 @@ export default function PreviaDoLink({ post, aberto = false, noFeed = false, aoF
           }}
         />
       ) : (
-        <span className="previa-link__sigla" aria-hidden="true">
+        <span className={`plataforma__logo previa-link__sigla ${rede.classe}`.trim()} aria-hidden="true">
           {sigla}
         </span>
       )}
@@ -70,27 +71,24 @@ export default function PreviaDoLink({ post, aberto = false, noFeed = false, aoF
           {outraDescricao && <p className="previa-link__descricao">{descricao}</p>}
         </div>
       )}
-      {noFeed ? (
-        !comImagem && (
-          <div className="previa-link__origem">
-            <span className={`plataforma__logo ${rede.classe}`} aria-hidden="true">
+      {!noFeed && (
+        <a className="previa-link__original" href={`https://${post.url}`} target="_blank" rel="noreferrer" title={post.url}>
+          {comImagem && (
+            <span className={`plataforma__logo ${rede.classe}`.trim()} aria-hidden="true">
               {sigla}
             </span>
-            <span className="previa-link__dominio">{dominio}</span>
-          </div>
-        )
-      ) : (
-      <a className="previa-link__original" href={`https://${post.url}`} target="_blank" rel="noreferrer" title={post.url}>
-        <span className={`plataforma__logo ${rede.classe}`} aria-hidden="true">
-          {sigla}
-        </span>
-        <span className="previa-link__dominio">{dominio}</span>
-        <span className={aberto ? 'previa-link__acao' : 'sr-only'}>{outra ? 'Abrir o link' : `Abrir no ${rede.nome}`}</span>
-        <span className="sr-only">
-          : {post.titulo} (abre em nova aba)
-        </span>
-        <Icone nome="externo" />
-      </a>
+          )}
+          <span className="previa-link__dominio">{dominio}</span>
+          <span className="previa-link__acao">
+            <span className={aberto ? undefined : 'sr-only'}>
+              {outra ? 'Abrir o link' : `Abrir no ${rede.nome}`}
+              <span className="sr-only">
+                : {post.titulo} (abre em nova aba)
+              </span>
+            </span>
+            <Icone nome="externo" />
+          </span>
+        </a>
       )}
     </div>
   );

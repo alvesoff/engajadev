@@ -40,23 +40,12 @@ function oQueFalta({ meu, curtiu, comentou, feito }) {
 
 // Linha do post na fila do feed: bolinha de estado, "Autor · Rede · há 2 h", título e o que falta fazer com os pontos que rende.
 // aberto = é o post que está no painel de leitura. previa = a mesma linha como as outras pessoas vão ver, com o resumo e sem
-// nada clicável (Postar link e Cadastro).
+// abrir o post (Postar link e Cadastro); com o endereço do post (Postar), leva também a prévia do link.
 export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa = false, titulo: Titulo = 'h2' }) {
   const engajou = useEngajou(post);
   const { meu, curtiu, comentou, feito } = previa ? {} : engajou;
   const autor = autorDado || pessoa(post.autor);
   const idTitulo = `post-${post.id}`;
-  const tituloDoPost = (
-    <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
-      {previa ? (
-        post.titulo
-      ) : (
-        <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
-          {post.titulo}
-        </Link>
-      )}
-    </Titulo>
-  );
   return (
     <article className={`linha-post ${aberto ? 'linha-post--aberto' : ''} ${feito ? 'linha-post--feito' : ''}`.trim()} aria-labelledby={idTitulo}>
       {meu ? <Icone nome="perfil" classe="linha-post__meu" /> : <Bolinha meia={curtiu || comentou} feita={feito} />}
@@ -69,8 +58,17 @@ export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa
             {nomeDaRede(post.plataforma)} · {hora || post.quando}
           </span>
         </p>
-        {previa && post.url ? <PreviaDoLink post={post}>{tituloDoPost}</PreviaDoLink> : tituloDoPost}
+        <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
+          {previa ? (
+            post.titulo
+          ) : (
+            <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
+              {post.titulo}
+            </Link>
+          )}
+        </Titulo>
         {previa && post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
+        {previa && post.url && <PreviaDoLink post={post} menor />}
         <p className="linha-post__falta">{oQueFalta({ meu, curtiu, comentou, feito })}</p>
       </div>
     </article>
@@ -622,7 +620,7 @@ export function reconhecerLink(texto) {
   const t = (texto || '').trim().toLowerCase();
   if (!/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}\/\S+/.test(t)) return null;
   const host = t.replace(/^https?:\/\//, '').replace(/^www\./, '');
-  if (host.startsWith('linkedin.com/')) return { id: 'linkedin', ...PLATAFORMAS.linkedin };
+  if (host.startsWith('linkedin.com/') || host.startsWith('lnkd.in/')) return { id: 'linkedin', ...PLATAFORMAS.linkedin };
   if (host.startsWith('instagram.com/')) return { id: 'instagram', ...PLATAFORMAS.instagram };
   if (host.startsWith('dev.to/')) return { id: 'devto', ...PLATAFORMAS.devto };
   if (host.startsWith('x.com/') || host.startsWith('twitter.com/')) return { id: 'x', ...PLATAFORMAS.x };
@@ -643,6 +641,7 @@ function FormaDoPost({ autor, buscando }) {
         </p>
         <span className="esqueleto esqueleto--titulo" />
         <span className="esqueleto esqueleto--linha" />
+        <span className="esqueleto previa__link" />
         <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
       </div>
     </div>
@@ -650,7 +649,7 @@ function FormaDoPost({ autor, buscando }) {
 }
 
 // forma: sem link, mostra a forma do post no lugar do aviso com ícone (Postar link).
-export function Previa({ forma = false, rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
+export function Previa({ forma = false, rede, url, previa, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
   if (carregando) {
     return (
       <div className="card lista-feed previa" role="status">
@@ -670,8 +669,8 @@ export function Previa({ forma = false, rede, titulo, resumo, carregando, autor 
   if (!rede) {
     return <Vazio icone="olho" titulo="O card aparece aqui" texto={textoVazio} />;
   }
-  // A prévia é a própria linha da fila do feed, sem nada clicável.
-  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '' };
+  // Com url (Postar), a linha traz a prévia do link, que abre o original para conferir; sem (Cadastro), só o texto.
+  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '', url, previa };
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
       <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
