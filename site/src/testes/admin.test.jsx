@@ -133,13 +133,14 @@ describe('Atender resgates (modo api)', () => {
     await waitFor(() => expect(pedidos('GET /api/admin/resgates?status=pendente&limite=20')).toHaveLength(2));
   });
 
-  it('sem conexão, a confirmação continua aberta e dá para tentar de novo', async () => {
+  it('o servidor falhou: confere que nada mudou, a confirmação continua aberta e dá para tentar de novo', async () => {
     rotas['PUT /api/admin/resgates/9'] = [500, { erro: 'Algo deu errado.' }];
+    rotas['GET /api/admin/resgates?status=entregue&limite=1&antes=10'] = [200, { resgates: [], proximo: null, pendentes: 3 }];
     await abrir('/admin/resgates');
     fireEvent.click(await screen.findByRole('button', { name: 'Marcar como entregue: Camiseta, de Bruno QA' }, ESPERA));
     clicar('Marcar como entregue', modal());
     expect(await modal().findByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
-    expect(modal().getByText('Algo deu errado.')).toBeTruthy();
+    expect(modal().getByText(/conferimos: o pedido ainda não mudou/)).toBeTruthy();
   });
 });
 

@@ -2,7 +2,7 @@
 // primeira tela: busca a sessão e o que as telas leem de dados.js, troca o conteúdo daquelas estruturas pelo que o
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
-import { api } from './api.js';
+import { api, conferirEnvio, enviarConferindo } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
@@ -180,20 +180,37 @@ function aplicarExtrato(lancamentos) {
 const STATUS_RESGATE = { pendente: 'Pedido feito', entregue: 'Entregue', cancelado: 'Cancelado' };
 function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
-  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status });
+  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte });
 }
-// Números da conta para o estado do site (estado.jsx: sincronizar).
+// Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
   const hojePosts = POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
   Object.assign(EU, { saldo: c.saldo, semana: c.semana, hoje: c.hoje.engajador + c.hoje.criador, pontos: c.totalGanho, pontosTotais: c.totalGanho });
   Object.assign(EU.limites, { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts });
   return { saldo: EU.saldo, semana: EU.semana, hoje: EU.hoje, limites: { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts } };
 }
+// servidor.contaPedidaEm = quando a conta foi buscada pela última vez (0 = falhou): quem volta para a aba não busca à toa.
+let pedidosConta = 0;
+let contaNaTela = 0;
+let numeros;
 async function carregarCarteira() {
-  const c = await api('/carteira');
+  pedidosConta += 1;
+  const vez = pedidosConta;
+  servidor.contaPedidaEm = Date.now();
+  let c;
+  try {
+    c = await api('/carteira');
+  } catch (e) {
+    servidor.contaPedidaEm = 0;
+    throw e;
+  }
+  if (vez < contaNaTela) return numeros; // resposta atrasada: a tela já tem uma mais nova
+  contaNaTela = vez;
   aplicarExtrato(c.extrato);
   aplicarResgates(c.resgates);
-  return numerosConta(c);
+  numeros = numerosConta(c);
+  servidor.aoCarregarConta?.(numeros);
+  return numeros;
 }
 
 // ---------- Placar ----------
@@ -332,6 +349,15 @@ async function carregarPerfil(usuario) {
 
 // ---------- Ações ----------
 
+// O resgate de uma tentativa, na carteira recém-buscada (null = não foi feito). API anterior à migração 21 não devolve a
+// chave: vale o pedido do mesmo prêmio que não existia antes da tentativa.
+const resgatesAntes = new Map();
+async function procurarResgate(premioId, chave) {
+  await carregarCarteira();
+  const r = RESGATES.find((x) => (x.chave === undefined ? x.premio === String(premioId) && !resgatesAntes.get(chave)?.has(x.id) : x.chave === chave));
+  return r ? { resgate: r, saldo: EU.saldo, conferido: true } : null;
+}
+
 Object.assign(servidor, {
   recomecar(rota) {
     window.location.assign(rota);
@@ -365,9 +391,7 @@ Object.assign(servidor, {
       servidor.recomecar('/entrar');
     }
   },
-  async conta() {
-    return carregarCarteira();
-  },
+  conta: carregarCarteira,
   // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
   async salvarPerfil({ nome, bio }) {
     const eu = await api('/auth/perfil', { metodo: 'PUT', corpo: { nome, bio } });
@@ -461,12 +485,22 @@ Object.assign(servidor, {
     const prazos = new Map(carteira.resgates.filter((r) => r.post && r.status !== 'cancelado' && r.destaqueAte > Date.now()).map((r) => [r.post.id, r.destaqueAte]));
     return { posts: perfil.posts.map((p) => ({ id: String(p.id), titulo: p.titulo, destaqueAte: prazos.get(p.id) || null })), total: perfil.numeros.posts };
   },
-  // postId só no prêmio de destaque; os outros vão sem corpo
-  async resgatar(premioId, postId) {
-    const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: postId ? { postId: Number(postId) } : {} });
-    await carregarCarteira().catch(() => {});
+  // postId só no prêmio de destaque. custo = o preço que a pessoa viu: se mudou, o servidor recusa. chave = o nome desta
+  // tentativa: repetir com a mesma chave devolve o resgate já feito, sem cobrar de novo.
+  async resgatar(premioId, { postId, custo, chave }) {
+    if (!resgatesAntes.has(chave)) resgatesAntes.set(chave, new Set(RESGATES.map((x) => x.id)));
+    const corpo = { custo, chave, ...(postId ? { postId: Number(postId) } : {}) };
+    const enviar = () => api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo }).then((r) => r?.resgate && r);
+    const r = await enviarConferindo(enviar, () => procurarResgate(premioId, chave));
+    if (!r.conferido) {
+      await carregarCarteira().catch(() => {
+        EU.saldo = r.saldo;
+        servidor.aoCarregarConta?.({ saldo: r.saldo });
+      });
+    }
     return r;
   },
+  conferirResgate: (premioId, chave) => conferirEnvio(() => procurarResgate(premioId, chave)),
   redeDoLink(texto) {
     const t = String(texto || '').trim();
     if (!t) return null;
@@ -525,7 +559,7 @@ function aplicarPremios(premios) {
   }
 }
 
-// Tira os dados de exemplo: no modo api nada do que aparece é inventado.
+// Tira os dados de exemplo: no modo api nada do que aparece é inventado. saldo null = ainda não chegou (não é 0).
 function limparExemplo() {
   esvaziarLista(POSTS);
   esvaziarObjeto(PESSOAS);
@@ -544,7 +578,7 @@ function limparExemplo() {
   }
   RANKING.pontuaram = undefined;
   for (const k of ['cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
-  Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
+  Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: null, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
   Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });
 }
 

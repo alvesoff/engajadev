@@ -524,6 +524,16 @@ CREATE TABLE IF NOT EXISTS admin_acoes (
 CREATE INDEX IF NOT EXISTS resgates_status ON resgates (status, id DESC);
 `,
   },
+  {
+    versao: 21, // de 13 a 20 estão reservadas para outras tarefas; a ordem é a da lista e cada uma roda uma vez
+    nome: 'chave da tentativa de resgate',
+    sql: `
+-- Cada tentativa de resgate do site traz uma chave única. Se a resposta se perde e o pedido volta com a mesma chave,
+-- a API devolve o resgate já feito em vez de cobrar de novo. NULL = pedido sem chave (site antigo): continua valendo.
+ALTER TABLE resgates ADD COLUMN IF NOT EXISTS chave TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS resgates_chave ON resgates (usuario_id, chave) WHERE chave IS NOT NULL;
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

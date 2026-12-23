@@ -29,7 +29,7 @@ export default function Notificacoes() {
             itens={[
               { para: '/carteira', icone: 'coracao', nome: 'O que seus posts receberam', legenda: 'Curtidas e comentários, no extrato da Carteira' },
               { para: '/placar', icone: 'placar', nome: 'Sua posição na semana', legenda: EU.lugar ? `${EU.lugar}º entre os engajadores` : 'Curta e comente para entrar no placar' },
-              { para: '/premios', icone: 'premio', nome: 'Prêmios para o seu saldo', legenda: `Você tem ${comPts(saldo)} para trocar` },
+              { para: '/premios', icone: 'premio', nome: 'Prêmios para o seu saldo', legenda: saldo === null ? 'Veja o que dá para trocar' : `Você tem ${comPts(saldo)} para trocar` },
             ]}
           />
         </Vazio>
