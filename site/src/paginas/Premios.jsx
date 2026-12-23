@@ -43,12 +43,8 @@ function CardPremio({ premio, saldo, onResgatar }) {
             Resgatar
           </Botao>
         )}
-        {/* a linha do selo existe em todos os cards (vazia quando não há selo): o rodapé tem a mesma altura em toda a fileira */}
-        {premio.selo ? (
-          <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>
-        ) : (
-          <span className="selo card-premio__selo card-premio__selo--vaga" aria-hidden="true">&nbsp;</span>
-        )}
+        {/* o selo fica colado sobre o picote: não ocupa linha, e o pé tem a mesma altura em toda a fileira */}
+        {premio.selo && <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>}
       </div>
     </li>
   );
@@ -151,7 +147,7 @@ function SaldoGuardado({ saldo }) {
 const COMO_RESGATAR = [
   { nome: 'Escolha um prêmio que cabe no saldo', icone: 'premio', legenda: 'o catálogo mostra quanto falta para os outros' },
   { nome: 'Confirme o resgate', icone: 'carteira', legenda: 'o custo sai do saldo; sua posição no placar não muda' },
-  { nome: 'Acompanhe o pedido aqui', icone: 'email', legenda: 'a entrega é combinada pelo e-mail da sua conta' },
+  { nome: 'Acompanhe o pedido aqui', icone: 'email', legenda: 'a equipe combina a entrega pelo e-mail da sua conta' },
 ];
 
 export default function Premios() {
@@ -260,7 +256,7 @@ export default function Premios() {
         <Modal titulo="Resgate confirmado" onFechar={() => setConcluido(null)}>
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              <strong>{concluido.nome}</strong> está a caminho. Você recebe um e-mail com os próximos passos.
+              Pedido de <strong>{concluido.nome}</strong> feito. A equipe combina a entrega pelo e-mail da sua conta.
             </Alerta>
             <p className="apoio">
               Saldo agora: <strong>{formatar(saldo)} pts</strong>.

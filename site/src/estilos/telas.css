@@ -386,13 +386,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .card-premio__pe::before { left: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
 .card-premio__pe::after { right: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
 .card-premio__imagem--ciano { color: var(--ciano-700); }
-.card-premio__selo { flex-basis: auto; margin-inline-end: 100%; } /* escassez logo abaixo do preço, numa linha própria (não aperta o preço e a ação) */
-.card-premio__selo--vaga { visibility: hidden; }
-.grade-premios:not(:has(.selo--aviso)) .card-premio__selo--vaga { display: none; }
+.card-premio__selo { position: absolute; top: calc(var(--linha-forte) / -2); right: 0; transform: translateY(-50%); } /* escassez colada sobre o picote, acima da ação: não ocupa linha no pé */
 .ic--premio { width: var(--ic-g); height: var(--ic-g); }
-/* Rodapé do prêmio sempre empilhado (preço e selo, depois o botão na largura toda): mesma altura em todos os cards e larguras */
+/* Pé do prêmio: preço de um lado e ação do outro, na mesma altura em toda a fileira */
 .card-premio__pe { position: relative; padding-top: var(--e-4); border-top: var(--linha-forte) dashed var(--trilho); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
-@media (--bp-celular) { .card-premio__selo--vaga { display: none; } } /* uma coluna: sem vizinho para alinhar */
 .card-premio__preco { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--altura-secundario); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
 .card-premio__unidade { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-2); }
 .card-premio__resgatar { padding: 0 var(--e-5); } /* secundário: numa grade de prêmios, cinco primários iguais lado a lado viram ruído */
@@ -644,10 +641,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .barra-premios .chips { flex: none; flex-wrap: nowrap; min-width: 0; }
   .barra-premios { flex-wrap: wrap; }
   .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: var(--largura-busca-premio); } /* sem espaço ao lado dos chips, a busca desce de linha em vez de virar só a lupa */
-  /* cartão largo: o selo cabe entre o preço e a ação, sem linha só para ele */
-  .card-premio__pe > :nth-child(2) { order: 1; }
-  .card-premio__selo { margin-inline-end: auto; align-self: center; }
-  .card-premio__selo--vaga { display: none; }
 }
 
 /* /padrao: índice das seções. Celular: lista vertical, um item por linha com 44 px. A partir de 600: 2 colunas; a partir de 1080: 4 colunas. */

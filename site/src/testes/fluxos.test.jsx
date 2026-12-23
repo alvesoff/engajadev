@@ -1031,12 +1031,12 @@ describe('Cards de prêmio mais limpos (revisão de design)', () => {
 });
 
 describe('Rodapé do card de prêmio com a mesma altura (vistoria do lote 2)', () => {
-  it('todo card tem a linha do selo; sem selo ela fica vazia e invisível', async () => {
+  it('o selo fica sobre o picote, fora da linha do preço: não muda a altura do pé, e card sem selo não guarda lugar para ele', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const c of container.querySelectorAll('.card-premio')) expect(c.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
-    const vaga = container.querySelector('.card-premio__selo--vaga');
-    expect(vaga.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.card-premio__selo \{ position: absolute;/);
   });
 });
 
