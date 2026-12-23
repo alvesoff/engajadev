@@ -207,6 +207,31 @@ describe('Prêmios (modo api)', () => {
     expect(pedidos('PUT')).toEqual([]);
   });
 
+  const formNovo = async (campos) => {
+    await abrir('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar prêmio' }, ESPERA));
+    for (const [rotulo, value] of Object.entries(campos)) fireEvent.change(screen.getByLabelText(rotulo === 'Nome' ? /^Nome/ : rotulo), { target: { value } });
+  };
+
+  it('"1.000" é mil, no custo e no estoque; o que não é número inteiro pede correção em vez de virar outro valor', async () => {
+    rotas['POST /api/admin/premios'] = [201, { ...CAMISETA, id: 4, nome: 'Mochila', custo: 1000, estoque: 2000 }];
+    await formNovo({ Nome: 'Mochila' });
+    const erroDe = (rotulo) => screen.getByLabelText(rotulo).closest('.campo').textContent;
+    for (const errado of ['1.5', '1.00', '10.00', '1,000', '1.0000', '1e3', '-5']) {
+      fireEvent.change(screen.getByLabelText('Custo'), { target: { value: errado } });
+      fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: errado } });
+      clicar('Criar prêmio', modal());
+      expect(erroDe('Custo'), errado).toContain('Use um número inteiro de 1 a 1.000.000.');
+      expect(erroDe('Estoque'), errado).toContain('Use um número inteiro de 0 a 1.000.000');
+    }
+    expect(pedidos('POST')).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '1.000' } });
+    fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: '2.000' } });
+    clicar('Criar prêmio', modal());
+    expect(await screen.findByText('Mochila criado')).toBeTruthy();
+    expect(pedidos('POST')[0].corpo).toMatchObject({ custo: 1000, estoque: 2000 });
+  });
+
   it('criar confere os campos antes de enviar e mostra o erro do servidor no campo certo', async () => {
     rotas['POST /api/admin/premios'] = [400, { erro: 'O nome já existe.', campo: 'nome' }];
     await abrir('/admin/premios');

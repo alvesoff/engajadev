@@ -15,7 +15,13 @@ const DIAS_MAX = 30;
 const NOVO = { nome: '', descricao: '', custo: '', estoque: '', tipo: 'brinde', diasDestaque: '', ativo: true };
 
 const paraRascunho = (p) => ({ ...p, custo: String(p.custo), estoque: p.estoque === null ? '' : String(p.estoque), diasDestaque: p.diasDestaque === null ? '' : String(p.diasDestaque) });
-const numero = (v) => (v.trim() === '' ? null : Number(v));
+// Aceita o ponto de milhar que a própria tela escreve ("1.000" = mil). O resto ("1.5", "1,000", "10.00") não vira número: a
+// tela pede para corrigir em vez de gravar outro valor.
+const numero = (v) => {
+  const t = v.trim();
+  if (t === '') return null;
+  return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replaceAll('.', '')) : NaN;
+};
 const paraCorpo = (r) => ({
   nome: r.nome.trim(),
   descricao: r.descricao.trim(),
