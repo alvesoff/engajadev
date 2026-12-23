@@ -92,7 +92,7 @@ O site atual funciona sem preencher nada. Para trocar o domínio, preencha `VITE
 
 1. Adicione o domínio na Vercel ([passo 3 do lançamento](lancamento.md#3-domínio-próprio)).
 2. Na Vercel, preencha `VITE_SITE_URL` com o endereço principal e faça um **Redeploy**: mudam o `canonical`, o `og:url`, a imagem de compartilhamento, o `sitemap.xml` e o `robots.txt`.
-3. Na Render, preencha `SITE_URL` com o mesmo endereço e faça o deploy: mudam os links dos e-mails.
+3. Na Render, preencha `SITE_URL` com o mesmo endereço e faça o deploy: mudam os links e o remetente dos e-mails. Antes, verifique o domínio novo no Resend ([E-mail](#e-mail-resend)): sem isso ele recusa os envios.
 
 `ENGAJADEV_API_URL` não muda: o repasse de `/api` ([`site/middleware.js`](../site/middleware.js)) funciona em qualquer domínio do site. O valor de `VITE_SITE_URL` é explícito porque, com o domínio e o `www` cadastrados, a Vercel pode informar o que só redireciona.
 
