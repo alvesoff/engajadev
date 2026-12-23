@@ -31,7 +31,9 @@ describe('comentários em páginas', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('pag'));
     const id = await postComentado(page, 45);
     const pedidos = [];
-    page.on('request', (r) => r.method() === 'GET' && r.url().includes(`/api/posts/${id}`) && pedidos.push(new URL(r.url())));
+    // só os pedidos da página do post: o Feed, ainda aberto, pode abrir o post novo no painel e pedir os comentários dele
+    const daPagina = (r) => r.headers().referer?.endsWith(`/p/${id}`);
+    page.on('request', (r) => r.method() === 'GET' && r.url().includes(`/api/posts/${id}`) && daPagina(r) && pedidos.push(new URL(r.url())));
     await page.goto(`${amb.site}/p/${id}`);
     await visivel(contador(page, 45));
     await esperarBaloes(page, 20);
