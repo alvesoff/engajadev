@@ -40,9 +40,12 @@ describe.skipIf(!SITE)('Ponta a ponta com o backend (site → proxy do Vite → 
   });
 
   it('sem sessão: vai para /entrar, sem dados de exemplo; o placar público carrega', async () => {
-    const { dados } = await carregar('/feed');
+    const { servidor, dados } = await carregar('/feed');
     expect(window.location.pathname).toBe('/entrar');
     expect(dados.POSTS).toHaveLength(0);
+    // a tela Entrar abre sem esperar o placar; o teste espera como o pódio dela (Entrada.jsx): pela mesma busca da abertura
+    if (!servidor.placarPronto) await servidor.carregarPlacar();
+    expect(servidor.placarPronto).toBe(true);
     expect(dados.RANKING.semana.engajador.length).toBeGreaterThan(0);
     expect(dados.PESSOAS.biaramos).toBeUndefined();
   });
