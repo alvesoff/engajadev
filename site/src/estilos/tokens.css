@@ -24,6 +24,10 @@
 @custom-media --bp-ate-desktop (max-width: 1079px); /* abaixo do desktop: versões compactas */
 @custom-media --bp-ate-largo (max-width: 1279px); /* abaixo do desktop largo: saldo grande no topo em forma curta */
 @custom-media --bp-passos-compactos (max-width: 479px); /* barra de passos só com o nome do passo atual */
+/* o desenho de computador (capa larga, painel do histórico): de 768 em diante e, com mouse, já a partir de 480. Uma janela menor
+   de computador só encolhe; o de celular fica para tela de celular */
+@custom-media --bp-computador (min-width: 768px), (min-width: 480px) and (pointer: fine);
+@custom-media --bp-computador-estreito (min-width: 480px) and (max-width: 1420px);
 @custom-media --bp-janela-baixa (max-height: 499px); /* janela baixa: zoom de 200% em 720 × 450 e de 400% em 320 × 256 */
 @custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
 
@@ -222,7 +226,6 @@
   --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
   --largura-termos: 45ch;       /* linha de até 65 caracteres mesmo na frase com mais letras estreitas */
   --largura-documento: 1184px; /* Termos e Privacidade: índice e papel, com as margens de 64 */
-  --largura-barra: 560px;
   --largura-lateral: 360px;
   --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
   --largura-fila: 484px;     /* fila do feed ao lado do post aberto: 400 de conteúdo entre a margem de 64 do logo e 20 (384 abaixo de 1080) */
@@ -232,8 +235,14 @@
   --largura-form: 380px;
   --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
   --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
-  --topo: 72px;
-  --barra-baixo: 68px;
+  /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
+  --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --r-topo: 20px; --t-marca-topo: 27px;
+  --topo: calc(var(--vao-topo) + var(--altura-topo) + env(safe-area-inset-top, 0px));
+  --barra-baixo: 64px; --largura-barra: 318px; --r-barra: 24px; --largura-item-barra: 52px; --postar: 46px;
+  --vao-barra: max(14px, var(--borda-segura)); --folga-barra: 34px;
+  --ic-app: 26px;
+  /* Feed: a coluna de capas e o texto embaixo delas */
+  --largura-posts: 760px; --largura-historico: 460px; --vao-posts: 34px;
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
@@ -248,6 +257,13 @@
   --rapido: .15s; --medio: .25s; --lento: 1.2s; /* --lento: o pulso do carregando */
   --curva: cubic-bezier(.2, .8, .2, 1); /* curva das transições (botões, menu) */
 }
+@media (--bp-computador) {
+  :root {
+    --vao-topo: 16px; --lado-topo: 24px; --altura-topo: 68px; --r-topo: 24px; --t-marca-topo: 34px;
+    --barra-baixo: 68px; --largura-barra: 420px; --r-barra: 26px; --vao-barra: max(22px, var(--borda-segura)); --folga-barra: 56px;
+    --vao-posts: 56px;
+  }
+}
 @media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
 
 /* ---------- Escuro ----------
@@ -259,13 +275,13 @@
    contorno de campo 3,7 (3,5); letra no botão 10,3. */
 :root[data-tema="escuro"]:not(:has(.entrada)) {
   color-scheme: dark; -webkit-tap-highlight-color: transparent; /* cada controle tem o seu :active */
-  --branco: #f2f5fa; --texto: #f2f5fa; --texto-2: #a3adbd; --texto-3: var(--texto-2); --texto-dica: var(--texto-2);
+  --branco: #f2f5fa; --texto: #f2f5fa; --texto-2: #9dadc8; --texto-3: var(--texto-2); --texto-dica: var(--texto-2);
   --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--superficie-2); --azul-50: var(--superficie-2);
   --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--borda); --borda-campo: #5f6878;
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-900: var(--texto-2); --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
-  --marca-dev: var(--ciano-300); --anel-destaque: var(--texto); --estrela: var(--texto); --assinatura-azul: var(--texto-2);
+  --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --anel-destaque: var(--texto); --estrela: var(--texto); --assinatura-azul: var(--texto-2);
   --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda); --novidade: #e5484d;
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent; --desceu: var(--texto-2);
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
@@ -276,10 +292,14 @@
   --perigo: var(--texto); --perigo-hover: var(--azul-600);
   --veu: rgba(0, 0, 0, .72); --anel-foco: rgba(242, 245, 250, .24); --anel-erro: rgba(255, 107, 107, .25);
   --pontilhado: none; --granulado: none;
+  /* capas do Feed e barra: marinho, com o texto claro que passa no AA em cima dele */
+  --marinho-2: #152a4c; --marinho-3: #1e3761; --capa-folha: #132747; --capa-folha-texto: #8fa8d3; --capa-texto: #d3ddee; --capa-rosto: #8fb4ee; --quadros: #6f93cf;
+  --texto-barra: #b9c6dd; --sobre-postar: #03131a; --postar-ativo: #5cc9d3; --borda-seguir: #34435e;
+  --capa-sombra: linear-gradient(rgba(0, 0, 0, .78), rgba(0, 0, 0, .66) 50%, transparent);
   --sombra-card: none; --sombra-botao: none; --sombra-leve: none; --sombra-flutuante: 0 0 0 1px var(--borda);
   --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--texto);
   /* forma de app: canto único, topo e barra de baixo mais baixos, título de tela no tamanho do conteúdo */
-  --r-card: 16px; --r-folha: var(--r-card); --topo: 52px; --barra-baixo: 62px; --t-titulo-pagina: clamp(28px, calc(2vw + 20px), 44px); --t-secao: 22px; --p-subtitulo: 600; --p-forte: 600; --a-corpo: 1.45; --card-respiro: 0px; --traco: 1.5; --ic-app: 26px; --postar: 46px; --vao-barra: 26px; --chao-barra: linear-gradient(transparent, var(--fundo) 40px); --linha-barra: rgba(163, 173, 189, .16);
+  --r-card: 16px; --r-folha: var(--r-card); --t-titulo-pagina: clamp(28px, calc(2vw + 20px), 44px); --t-secao: 22px; --p-subtitulo: 600; --p-forte: 600; --a-corpo: 1.45; --card-respiro: 0px; --traco: 1.5;
 }
 
 /* ---------- Pessoas (perfil, seguidores, seguindo e avisos): só as medidas delas; as cores são as do bloco de cima ---------- */

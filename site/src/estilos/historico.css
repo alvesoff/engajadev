@@ -1,0 +1,50 @@
+/* Histórico: a tela do celular e o painel à direita do computador (componentes/Historico.jsx e Coracao.jsx). */
+.historico-tela { width: min(var(--largura-modal), 100% - var(--e-4) * 2); margin: 0 auto; padding-top: var(--e-5); }
+.historico__titulo { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1.1; letter-spacing: 0; }
+.historico section > :is(h2, h3) { margin: var(--e-5) 0 var(--e-3); font-size: var(--t-corpo); font-weight: var(--p-semi); }
+.historico .estado { max-width: none; padding: var(--e-6) 0; border: 0; background: none; }
+.historico__quando { color: var(--texto-2); font-weight: var(--p-corpo); }
+.historico a { color: inherit; text-decoration: none; }
+
+/* --- Quem começou a seguir: fotos grandes, duas por linha --- */
+.historico__gente { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-5) var(--e-3); }
+.historico__gente li { position: relative; }
+.historico__pessoa { display: grid; gap: var(--e-2); border-radius: var(--e-5); }
+.historico__foto { display: grid; place-items: center; overflow: hidden; aspect-ratio: 1.15; border-radius: var(--e-5); background: var(--azul-950); color: var(--quadros); }
+.historico__foto > img { width: 100%; height: 100%; object-fit: cover; }
+.historico__foto .avatar { width: 50%; height: auto; aspect-ratio: 1; }
+.historico__foto > .ic { width: 42%; height: auto; stroke-width: 1.3; }
+.historico__nome { display: grid; align-content: center; min-height: var(--toque); padding-right: calc(var(--toque) + var(--e-2)); line-height: 1.3; overflow-wrap: anywhere; }
+.historico__seguir { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: var(--toque); height: var(--toque); padding: 0; border: var(--linha) solid var(--borda-seguir); border-radius: var(--r-total); background: none; color: var(--texto); }
+.historico__seguir[aria-pressed="true"] { border-color: transparent; color: var(--texto-2); }
+.historico__seguir:hover { background: var(--marinho-2); }
+
+/* --- Nos seus posts --- */
+.meu-post { padding: var(--e-4) 0; border-top: var(--linha) solid var(--borda); }
+.meu-post__titulo { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); overflow-wrap: anywhere; }
+.meu-post__titulo > :last-child { min-width: 0; }
+.meu-post h3, .meu-post h4 { font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-extra); line-height: 1.1; }
+.meu-post__origem { flex: none; display: grid; place-items: center; width: var(--toque); height: var(--toque); border-radius: var(--r-campo); background: var(--azul-950); color: var(--texto-2); font-size: var(--t-secao); }
+.meu-post__curtidas { display: flex; align-items: center; gap: var(--e-3); margin-top: var(--e-3); line-height: 1.35; }
+.meu-post__fotos { flex: none; display: flex; }
+.meu-post__fotos .avatar { box-shadow: 0 0 0 var(--linha-forte) var(--fundo); }
+.meu-post__fotos .avatar + .avatar { margin-left: calc(var(--e-2) * -1); }
+.meu-post__comentario { display: flex; gap: var(--e-3); margin-top: var(--e-4); line-height: 1.35; }
+.meu-post__comentario p { min-width: 0; overflow-wrap: anywhere; }
+.meu-post__fala { display: block; color: var(--capa-texto); }
+.historico__avisos a { display: block; padding: var(--e-3) 0; border-top: var(--linha) solid var(--borda); line-height: 1.35; }
+
+/* --- Painel do computador: embaixo do coração, com o Feed escurecido atrás --- */
+.veu--historico { z-index: -1; }
+.painel-historico { position: fixed; top: calc(var(--topo) + var(--e-4)); right: var(--e-6); bottom: var(--e-6); overflow: hidden; width: min(var(--largura-historico), 100% - var(--e-6) * 2); border: var(--linha) solid var(--borda); border-radius: var(--r-barra); background: var(--fundo); animation: surgir var(--rapido) ease-out; }
+@media (--bp-computador-estreito) { .painel-historico { bottom: calc(var(--barra-baixo) + var(--vao-barra) + var(--e-4)); } } /* termina acima da barra, para não encostar nela */
+.painel-historico__corpo { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--e-6); }
+.painel-historico__corpo:focus-visible { box-shadow: none !important; }
+@media (--bp-computador) {
+  .historico__gente { grid-template-columns: minmax(0, 1fr); gap: var(--e-3); }
+  .historico__pessoa { grid-template-columns: var(--altura-linha-pessoa) minmax(0, 1fr); gap: var(--e-4); }
+  .historico__foto { width: var(--altura-linha-pessoa); height: var(--altura-linha-pessoa); border-radius: var(--e-5); }
+  .historico__foto .avatar { width: 68%; }
+  .historico__foto > .ic { width: 53%; stroke-width: 1.7; }
+  .historico__seguir { top: 0; margin: auto 0; }
+}

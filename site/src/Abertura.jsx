@@ -3,7 +3,7 @@
 // acordando" é de api.js e flutua por cima, sem empurrar nada. Os menus ficam inertes: ainda não há tela para abrir.
 import { matchPath, useLocation } from 'react-router-dom';
 import Icone from './componentes/Icone.jsx';
-import { BarraBaixo, MenuTopo } from './componentes/Menus.jsx';
+import { BarraBaixo } from './componentes/Menus.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
 import { Botao, Esqueleto, Marca } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
@@ -45,30 +45,12 @@ function AberturaEntrada({ pathname }) {
   );
 }
 
-function AberturaFeed() {
-  return (
-    <div className="modelo modelo--paineis" aria-hidden="true">
-      <div className="fila">
-        <div className="fila__cabeca" style={{ paddingBottom: 'var(--e-5)' }}>
-          <Esqueleto linhas={2} />
-        </div>
-        <ul className="lista-feed__posts">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <li key={i} className="linha-post">
-              <span className="bolinha" />
-              <Esqueleto linhas={1} />
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="leitura oculto-celular">
-        <div className="leitura__post">
-          <Esqueleto linhas={4} bloco />
-        </div>
-      </div>
-    </div>
-  );
-}
+const AberturaFeed = () => (
+  <div className="posts" aria-hidden="true">
+    <div className="capa esqueleto" />
+    <Esqueleto linhas={2} />
+  </div>
+);
 
 export default function Abertura() {
   const { pathname } = useLocation();
@@ -78,24 +60,12 @@ export default function Abertura() {
   return (
     <>
       <header className="topo" inert>
-        <div className="conteiner topo__barra">
-          <Marca />
+        <div className="topo__barra">
+          <Marca icone={!comConta} />
           {comConta && (
-            <>
-              <MenuTopo />
-              <div className="topo__direita">
-                <span className="saldo-chip">
-                  <Icone nome="placar" classe="ic--p" />
-                  <span className="saldo-chip__palavra">Saldo</span>
-                </span>
-                <span className="btn btn--icone">
-                  <Icone nome="sino" />
-                </span>
-                <span className="avatar-link">
-                  <span className="esqueleto avatar" />
-                </span>
-              </div>
-            </>
+            <span className="btn btn--icone">
+              <Icone nome="app-curtir" />
+            </span>
           )}
         </div>
       </header>

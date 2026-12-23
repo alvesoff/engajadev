@@ -23,10 +23,11 @@ export function IconeMarca() {
   );
 }
 
-export function Marca({ clara = false, para = '/' }) {
+// icone={false}: só o nome (cabeçalho das telas de dentro).
+export function Marca({ clara = false, para = '/', icone = true }) {
   return (
     <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label="EngajaDev, ir para o feed">
-      <IconeMarca />
+      {icone && <IconeMarca />}
       <span className="marca__texto" aria-hidden="true">
         <span className="marca__engaja">Engaja</span>
         <span className="marca__dev">Dev</span>
@@ -175,10 +176,11 @@ export function Plataforma({ id }) {
 /* ---------- Avatar e pessoa ---------- */
 // Pessoa sem foto: círculo neutro com a silhueta, igual para todo mundo. iniciais = o pódio da entrada, que fica com as letras.
 export function Avatar({ pessoa, tamanho = '', iniciais = false }) {
+  const [falhou, setFalhou] = useState(null); // a foto que não abriu: volta a silhueta
   const cor = pessoa.eu || pessoa.cor === 'voce' ? 'avatar--voce' : `avatar--c${pessoa.cor}`;
   return (
     <span className={`avatar ${cor} ${tamanho ? `avatar--${tamanho}` : ''}`} aria-hidden="true">
-      {iniciais ? pessoa.iniciais : <Silhueta />}
+      {iniciais ? pessoa.iniciais : pessoa.foto && falhou !== pessoa.foto ? <img src={pessoa.foto} alt="" onError={() => setFalhou(pessoa.foto)} /> : <Silhueta />}
     </span>
   );
 }

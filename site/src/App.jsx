@@ -80,7 +80,7 @@ const TITULOS = {
   '/feed': 'Feed',
   '/postar': 'Postar link',
   '/placar': 'Placar',
-  '/notificacoes': 'Notificações',
+  '/notificacoes': 'Histórico',
   '/premios': 'Prêmios',
   '/carteira': 'Carteira de pontos',
   '/conta': 'Minha conta',

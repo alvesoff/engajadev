@@ -17,6 +17,7 @@ const sair = (e) => {
 export function MenuPerfil({ onFechar, onCopiar }) {
   const linhas = [
     ['/conta', 'perfil', 'Minha conta'],
+    ...(EU.admin ? [['/admin/resgates', 'grade', 'Admin']] : []),
     ['/termos', 'livro', 'Termos de uso'],
     ['/privacidade', 'cadeado', 'Privacidade'],
     ['/entrar', 'sair', 'Sair', sair],
@@ -48,6 +49,11 @@ export default function MenuConta({ naConta = false }) {
       <Botao tipo="secundario" icone="perfil" para={naConta ? `/u/${EU.usuario}` : '/conta'}>
         {naConta ? 'Meu perfil' : 'Minha conta'}
       </Botao>
+      {EU.admin && (
+        <Botao tipo="secundario" icone="grade" para="/admin/resgates">
+          Admin
+        </Botao>
+      )}
       <Botao tipo="secundario" icone="livro" para="/termos">
         Termos
       </Botao>

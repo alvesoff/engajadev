@@ -245,84 +245,46 @@ export function ProvedorEstado({ children }) {
     };
   }, [avisar]);
 
-  // Notificações do sino.
-  const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
-  // Modo api: a lista vem em páginas quando o sino ou a tela abre, e a contagem (de todas, não só das que já vieram) é do
-  // servidor. maisNotificacoes = onde começa a página seguinte, ou null.
-  const [contagem, setContagem] = useState(0);
-  const [maisNotificacoes, setMaisNotificacoes] = useState(null);
+  // Novidades do coração (histórico). No modo api a contagem é do servidor; no exemplo, a dos avisos de exemplo não lidos.
+  const [naoLidas, setNaoLidas] = useState(() => NOTIFICACOES.filter((n) => !n.lida).length);
   const conferidoEm = useRef(-Infinity);
-  const naoLidas = API ? contagem : notificacoes.filter((n) => !n.lida).length;
-  // Os pedidos do sino são numerados na saída: a resposta que chega depois de uma mais nova é descartada. `marcado` = o
-  // último pedido que já tinha saído quando uma marcação terminou: o que ele leu pode ser de antes dela.
-  const carregarNotificacoesAtual = useRef(null);
+  // Os pedidos são numerados na saída: a resposta que chega depois de uma mais nova é descartada. `marcado` = o último
+  // pedido que já tinha saído quando uma marcação terminou: o que ele leu pode ser de antes dela.
   const pedidos = useRef({ saiu: 0, valeu: 0, marcado: 0 });
   const usarContagem = useCallback((pedido, total) => {
-    if (pedido < pedidos.current.valeu) return;
+    if (pedido < pedidos.current.valeu || pedido <= pedidos.current.marcado) return;
     pedidos.current.valeu = pedido;
-    setContagem(total);
+    setNaoLidas(total);
   }, []);
-  const marcou = useCallback(
-    (pedido, total) => {
-      pedidos.current.marcado = pedidos.current.saiu;
-      usarContagem(pedido, total);
-    },
-    [usarContagem],
-  );
-  const carregarNotificacoes = useCallback(async (antes) => {
+  // Abrir o histórico é ver as novidades: a bolinha apaga até a mais nova que veio; o que chegar depois acende de novo.
+  const carregarHistorico = useCallback(async () => {
+    if (!API) {
+      setNaoLidas(0);
+      return null;
+    }
     const pedido = ++pedidos.current.saiu;
-    const r = await servidor.buscarNotificacoes(antes);
-    if (pedido <= pedidos.current.marcado) return carregarNotificacoesAtual.current(antes); // marcou no meio: lê de novo
+    const historico = await servidor.carregarHistorico();
     conferidoEm.current = Date.now();
-    // Uma linha de curtidas pode ter voltado ao topo com outro id: na página seguinte, nada repete.
-    setNotificacoes((l) => (antes ? [...l, ...r.lista.filter((n) => !l.some((x) => x.id === n.id))] : r.lista));
-    setMaisNotificacoes(r.proximo);
-    usarContagem(pedido, r.naoLidas);
-    return undefined;
+    usarContagem(pedido, historico.naoLidas);
+    if (historico.ate && historico.naoLidas) {
+      const marcando = ++pedidos.current.saiu;
+      servidor.marcarNotificacoesLidas(historico.ate).then(
+        (sobraram) => {
+          usarContagem(marcando, sobraram);
+          pedidos.current.marcado = pedidos.current.saiu;
+        },
+        () => {}, // a bolinha continua acesa e a próxima abertura tenta de novo
+      );
+    }
+    return historico;
   }, [usarContagem]);
-  carregarNotificacoesAtual.current = carregarNotificacoes;
-  // Falhou: o sino fica como estava e a pessoa não é avisada, porque não foi ela que pediu.
+  // Falhou: a bolinha fica como estava e a pessoa não é avisada, porque não foi ela que pediu.
   const conferirNaoLidas = useCallback(() => {
     if (!API || !EU.usuario || document.hidden || Date.now() - conferidoEm.current < CONFERIR_SINO_MS) return;
     conferidoEm.current = Date.now();
     const pedido = ++pedidos.current.saiu;
-    servidor.contarNaoLidas().then(
-      (total) => pedido > pedidos.current.marcado && usarContagem(pedido, total),
-      () => {},
-    );
+    servidor.contarNaoLidas().then((total) => usarContagem(pedido, total), () => {});
   }, [usarContagem]);
-  const marcarLida = useCallback(
-    (id) => {
-      if (API && !notificacoes.find((n) => n.id === id)?.lida) {
-        const pedido = ++pedidos.current.saiu;
-        servidor.marcarNotificacaoLida(id).then((total) => marcou(pedido, total), () => {});
-      }
-      setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n)));
-    },
-    [notificacoes, marcou],
-  );
-  const marcarTodasAtual = useRef(null);
-  const marcarTodas = useCallback(() => {
-    if (!API) {
-      setNotificacoes((l) => l.map((n) => ({ ...n, lida: true })));
-      avisar('Todas as notificações marcadas como lidas');
-      return;
-    }
-    const ate = notificacoes[0]?.id; // a lista vem da mais nova para a mais antiga
-    if (!ate) return; // a lista ainda não chegou: nada foi visto
-    const pedido = ++pedidos.current.saiu;
-    const feito = (sobraram) => {
-      marcou(pedido, sobraram);
-      setNotificacoes((l) => l.map((n) => (n.id <= ate ? { ...n, lida: true } : n)));
-      if (!sobraram) return avisar('Todas as notificações marcadas como lidas');
-      avisar(`Marcadas como lidas. ${plural(sobraram, 'chegou', 'chegaram')} depois.`);
-      carregarNotificacoes().catch(() => {});
-    };
-    servidor.marcarNotificacoesLidas(ate).then(feito, () =>
-      avisar('Não deu para marcar como lidas. Confira a conexão.', null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: () => marcarTodasAtual.current() } }),
-    );
-  }, [avisar, notificacoes, marcou, carregarNotificacoes]);
-  marcarTodasAtual.current = marcarTodas;
 
   // Modo exemplo: quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, próprio post).
   const pontosEngajando = useCallback(
@@ -458,8 +420,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
-    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
+    () => ({ naoLidas, carregarHistorico, conferirNaoLidas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
+    [naoLidas, carregarHistorico, conferirNaoLidas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

@@ -7,31 +7,10 @@
 [data-tema="escuro"]:where(:not(:has(.entrada))) {
   /* --- Pessoa sem foto --- */
   .silhueta { width: 100%; height: 100%; border-radius: inherit; fill: currentColor; }
-  :is(.topo, .card--azul, .capa-post, .linha-ranking--eu) .avatar { border: 0; }
+  :is(.card--azul, .capa-post, .linha-ranking--eu) .avatar { border: 0; }
 
   /* --- Ícones: traço fino, o mesmo dos ícones da barra e das ações --- */
-  .ic { stroke-width: var(--traco); }
-
-  /* --- Cabeçalho e barra de baixo: as duas faixas azuis da tela --- */
-  .topo { padding-top: env(safe-area-inset-top); background: var(--azul-950); }
-  .topo .saldo-chip { padding: 0 var(--e-2); background: none; border-color: transparent; }
-  .topo .btn--icone { background: none; border-color: transparent; }
-  .topo .btn--icone .ic { width: var(--ic-app); height: var(--ic-app); }
-  .menu { background: none; box-shadow: none; }
-  .menu a[aria-current="page"] { background: var(--linha-barra); color: var(--texto); }
-  .topo .marca__linha { stroke: var(--branco); }
-  .sino__ponto { width: var(--e-3); height: var(--e-3); top: var(--e-2); right: var(--e-1); border-color: var(--azul-950); }
-  .barra-baixo { left: var(--e-4); right: var(--e-4); bottom: max(var(--vao-barra), var(--borda-segura)); padding: 0 var(--e-2); background: var(--azul-950); box-shadow: inset 0 0 0 var(--linha) var(--linha-barra); }
-  .com-barra::after { content: ''; position: fixed; z-index: calc(var(--z-topo) - 1); inset: auto 0 0; height: calc(var(--barra-baixo) + var(--e-10) + max(var(--vao-barra), var(--borda-segura))); background: var(--chao-barra); pointer-events: none; } /* o que rola some no preto antes da barra; embaixo dela, só preto */
-  .barra-baixo a { color: var(--texto-2); }
-  .barra-baixo a .ic, .barra-baixo a[aria-current="page"] .ic { width: var(--ic-app); height: var(--ic-app); padding: 0; background: none; color: inherit; transition: transform var(--rapido) var(--curva); }
-  .barra-baixo a:active .ic { transform: scale(.92); }
-  .barra-baixo a[aria-current="page"] { color: var(--texto); }
-  .barra-baixo a.barra-baixo__postar .ic { box-sizing: border-box; width: var(--postar); height: var(--postar); padding: var(--e-3); border-radius: var(--r-total); background: var(--ciano-300); color: var(--azul-950); }
-  .barra-baixo__nome { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* só o ícone, como na tela inicial; o nome continua para o leitor de tela */
-  .com-barra { padding-bottom: calc(var(--barra-baixo) + max(var(--vao-barra), var(--borda-segura)) + var(--e-10)); }
-  @media (--bp-ate-desktop) { .topo .saldo-chip[href="/carteira"] { display: none; } } /* o saldo mora na Carteira, a um toque na barra */
-  @media (--bp-desktop) { .com-barra { padding-bottom: 0; } .com-barra::after { content: none; } }
+  .ic:not(.ic--app) { stroke-width: var(--traco); }
 
   /* --- Página: o conteúdo começa logo embaixo do cabeçalho --- */
   .pagina { gap: var(--e-4); padding-top: var(--e-4); }
@@ -57,7 +36,6 @@
 
   /* --- Aviso que aparece embaixo --- */
   .aviso, .aviso-servidor { background: var(--superficie-2); }
-  @media (--bp-ate-desktop) { .avisos, .aviso-servidor { bottom: calc(var(--barra-baixo) + max(var(--vao-barra), var(--borda-segura)) + var(--e-3)); } }
   .modal { padding: var(--e-5); }
   .modal .btn--icone { background: none; border-color: transparent; }
   .modal__cabeca { align-items: center; margin-bottom: var(--e-2); }

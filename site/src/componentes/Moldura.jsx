@@ -1,54 +1,26 @@
-// Moldura das telas logadas: menu do topo (1080 a 1279) ou lateral (1280+), barra inferior (celular) e avisos. Sem rodapé: o que era dele fica no MenuConta.
+// Moldura das telas logadas, igual em todas as larguras: cabeçalho, barra de baixo e avisos. Sem rodapé: o que era dele fica no MenuConta.
 import { Suspense, lazy } from 'react';
 import Fronteira from './Fronteira.jsx';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Preto, telaPreta } from './icones-pretos.js';
-import { Marca, Avatar } from './ui.jsx';
-import { Sino } from './Notificacoes.jsx';
-import { BarraBaixo, MenuTopo } from './Menus.jsx';
-import { useEstado, useNumerosConta } from '../estado.jsx';
-import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
+import { Marca } from './ui.jsx';
+import { Coracao } from './Coracao.jsx';
+import { BarraBaixo } from './Menus.jsx';
+import { useEstado } from '../estado.jsx';
+import { EU, comPts } from '../dados.js';
 import { API } from '../fonte.js';
 
 // Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
 const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
 
+// O cabeçalho de todas as telas de dentro: o nome à esquerda e o coração (histórico) à direita.
 export function Topo() {
-  const { saldo } = useNumerosConta();
-  // No Admin o topo não mostra os pontos de quem administra: mostra que é o Admin.
-  const admin = useLocation().pathname.startsWith('/admin') && (!API || EU.admin);
   return (
     <header className="topo">
-      <div className="conteiner topo__barra">
-        <Marca para="/feed" />
-        <MenuTopo />
-        <div className="topo__direita">
-          {/* a entrada do Admin: só para quem administra (no celular fica no lugar do saldo, que está na Carteira, na barra de baixo) */}
-          {EU.admin && !admin && (
-            <Link to="/admin/resgates" className="saldo-chip" aria-label="Admin: resgates, denúncias, prêmios e regras">
-              <Icone nome="grade" classe="ic--p" />
-              Admin
-            </Link>
-          )}
-          {admin ? (
-            <span className="selo selo--info">Admin</span>
-          ) : (
-          <Link to="/carteira" className={`saldo-chip ${EU.admin ? 'oculto-ate-desktop' : ''}`.trim()} aria-label={saldo === null ? 'Saldo ainda não carregado. Abrir carteira' : `Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
-            <Icone nome="placar" classe="ic--p" />
-            <span>
-              {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
-              <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
-              <span className={`pts ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{saldo === null ? '—' : formatar(saldo)}</span>
-              <span className={`pts ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{saldo === null ? '—' : formatarCurto(saldo)}</span>
-            </span>
-          </Link>
-          )}
-          <Sino />
-          <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label={`Meu perfil, ${EU.iniciais}`}>
-            <Avatar pessoa={{ ...EU, eu: true }} />
-          </Link>
-        </div>
+      <div className="topo__barra">
+        <Marca para="/feed" icone={false} />
+        <Coracao />
       </div>
     </header>
   );

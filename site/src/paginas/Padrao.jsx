@@ -10,7 +10,7 @@ import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
-import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
+import Historico from '../componentes/Historico.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, PontosPost, Comentarios, Previa } from '../componentes/Post.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
@@ -687,32 +687,9 @@ function PadraoCompleto() {
         <AvisoEnvio envio={{ falhou: true }} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
         <p className="legenda">Enquanto envia, o botão do formulário mostra o giro e "Publicando" (coluna Carregando da seção 5); na falha, vira "Tentar de novo" com o ícone de recarregar, o mesmo do erro de carregar.</p>
       </Secao>
-<Secao id="ds-notificacoes" titulo="12 · Notificações" apoio="Sino com ponto vermelho enquanto houver não lidas. Desktop: painel que abre do sino (Esc ou clique fora fecha). Celular: tela /notificacoes com Voltar. Lista agrupada por Hoje, Ontem e Antes (grupo sem item não mostra título; o painel mostra as 5 mais novas e Ver todas abre o resto). Notificação de pessoa: avatar + selinho do tipo. Notificação do sistema (Placar, pontos, prêmio): o ícone grande é o do tipo, na cor do tipo, sem selinho. Curtidas do mesmo post dividem uma linha (“e mais 2 pessoas”). Sino aberto: fundo azul-100, borda azul e aria-expanded=true enquanto o painel está aberto.">
-        <ul className="linha linha--p">
-          {Object.values(TIPOS_NOTIFICACAO).map((t) => (
-            <li key={t.nome} className="selo selo--neutro">
-              <Icone nome={t.icone} classe="ic--p" /> {t.nome}
-            </li>
-          ))}
-        </ul>
-        <div className="linha">
-          <span className="rotulo rotulo--neutro">Sino fechado e aberto</span>
-          <button type="button" className="btn btn--icone sino__botao ds-sino" aria-label="Exemplo: sino fechado" aria-expanded="false"><Icone nome="sino" /></button>
-          <button type="button" className="btn btn--icone sino__botao ds-sino" aria-label="Exemplo: sino aberto" aria-expanded="true"><Icone nome="sino" /></button>
-        </div>
-        <div className="ds-grade">
-          <div className="card pilha">
-            <div className="linha entre">
-              <span className="rotulo">Lista</span>
-              <MarcarTodas />
-            </div>
-            <ListaNotificacoes />
-          </div>
-          <div className="pilha">
-            <span className="rotulo rotulo--neutro">Estados</span>
-            <ListaNotificacoes fase="vazio" />
-            <ListaNotificacoes fase="erro" onTentar={() => {}} />
-          </div>
+<Secao id="ds-notificacoes" titulo="12 · Histórico" apoio="O coração do cabeçalho, com bolinha enquanto houver novidade. Computador: painel à direita (Esc, clique fora ou o coração de novo fecham). Celular: tela /notificacoes. Primeiro quem começou a seguir você, depois o que aconteceu nos seus posts e, no fim, os avisos do site.">
+        <div className="card">
+          <Historico />
         </div>
       </Secao>
 <Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha da fila com o que falta fazer; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">

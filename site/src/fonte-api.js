@@ -107,10 +107,12 @@ const corDe = (usuario) => ([...String(usuario)].reduce((s, c) => s + c.charCode
 const ehEu = (usuario) => !!EU.usuario && usuario === EU.usuario;
 
 // Garante a pessoa em PESSOAS (sem apagar o que já se sabe dela). Para você, os dados ficam em EU.
-function garantirPessoa({ usuario, nome }) {
-  if (ehEu(usuario)) return EU;
+// foto e fotoGrande: undefined = esta resposta não fala da foto (API anterior); null = sem foto.
+function garantirPessoa({ usuario, nome, foto, fotoGrande }) {
+  const fotos = foto === undefined ? {} : { foto, fotoGrande: fotoGrande ?? null };
+  if (ehEu(usuario)) return Object.assign(EU, fotos);
   const p = PESSOAS[usuario] || (PESSOAS[usuario] = { usuario, engajador: null, criador: null });
-  Object.assign(p, { nome, iniciais: iniciais(nome), cor: corDe(usuario) });
+  Object.assign(p, { nome, iniciais: iniciais(nome), cor: corDe(usuario), ...fotos });
   return p;
 }
 
@@ -133,6 +135,7 @@ function guardarPost(b) {
     ...quandoPost(b.criadoEm),
     titulo: b.titulo,
     resumo: b.descricao || '',
+    previa: b.previa ?? null, // o que o servidor leu do link (backend/README.md)
     url: semEsquema(b.url),
     curtidas: b.curtidas,
     comentarios: b.comentarios,
@@ -496,33 +499,66 @@ async function carregarPerfil(usuario) {
 
 // ---------- Notificações ----------
 
-// Tipo do backend (backend/src/notificacoes.js) → o que a linha diz e para onde leva. Curtidas do mesmo post vêm numa linha só.
-const NOTIFICACAO = {
-  curtida: (n) => ({ tipo: 'curtida', texto: `${n.pessoas > 1 ? `e mais ${plural(n.pessoas - 1, 'pessoa', 'pessoas')} curtiram` : 'curtiu'} seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
-  comentario: (n) => ({ tipo: 'comentario', texto: `comentou no seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
-  seguidor: (n) => ({ tipo: 'seguidor', texto: 'começou a seguir você', para: `/u/${n.quem.usuario}` }),
-  resgate: (n) => ({ tipo: 'resgate', texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
+// Os avisos que não são de gente, no fim do histórico: tipo do backend (backend/src/notificacoes.js) → a frase e para onde leva.
+const AVISOS = {
+  resgate: (n) => ({ texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
   // Leva aos Termos: é lá que está o que não pode.
-  post_removido: (n) => ({ tipo: 'removido', texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
+  post_removido: (n) => ({ texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
 };
-function notificacaoDe(n, desde) {
-  if (n.quem) {
-    const p = garantirPessoa(n.quem);
-    if (typeof n.quem.sigo === 'boolean') acertarSeguir(p, { sigo: n.quem.sigo }, desde); // para seguir de volta dali mesmo
-  }
-  return { id: n.id, ...NOTIFICACAO[n.tipo](n), quem: n.quem?.usuario ?? null, quando: quandoComentario(n.criadoEm), grupo: ['Hoje', 'Ontem'][Math.max(0, diasAtras(n.criadoEm))] ?? 'Antes', lida: n.lida };
+
+// ---------- Histórico (o coração) ----------
+
+// "40 min", "3 h", "2 dias": nos seus posts a hora vem depois do verbo ("comentou 12 min"). Os seguidores levam o "há".
+const haQuanto = (ms) => quandoPost(ms).quando;
+const quantoTempo = (ms) => haQuanto(ms).replace(/^há /, '');
+const usuarioDe = (p) => garantirPessoa(p).usuario;
+
+// GET /api/historico → como a tela espera. Quem segue volta com `sigo`, para seguir de volta dali mesmo.
+function historicoDe(r, desde) {
+  return {
+    seguidores: r.seguidores.map((s) => {
+      const p = garantirPessoa(s.quem);
+      if (typeof s.sigo === 'boolean') acertarSeguir(p, { sigo: s.sigo }, desde);
+      return { quem: p.usuario, quando: haQuanto(s.criadoEm) };
+    }),
+    posts: r.posts.map((i) => ({
+      post: { id: String(i.post.id), titulo: i.post.titulo, plataforma: PLATAFORMAS[i.post.rede] ? i.post.rede : 'outra', url: semEsquema(i.post.url || '') },
+      curtidas: i.curtidas && { total: i.curtidas.total, quem: i.curtidas.quem.map(usuarioDe), quando: quantoTempo(i.curtidas.ultimaEm) },
+      comentarios: i.comentarios.map((c) => ({ id: c.id, quem: usuarioDe(c.quem), texto: c.texto, quando: quantoTempo(c.criadoEm) })),
+    })),
+    avisos: r.avisos.filter((n) => AVISOS[n.tipo]).map((n) => ({ id: n.id, ...AVISOS[n.tipo](n), quando: haQuanto(n.criadoEm) })),
+    naoLidas: r.naoLidas,
+    ate: r.ate,
+  };
 }
-// Uma página (20, da mais nova para a mais antiga). antes = o `proximo` da página anterior.
-async function buscarNotificacoes(antes) {
+// A API anterior ainda não tem /historico: o mesmo desenho sai da lista do sino (sem o texto dos comentários).
+function historicoDoSino({ notificacoes, naoLidas }) {
+  const posts = new Map();
+  const doPost = (n) => {
+    if (!posts.has(n.post.id)) posts.set(n.post.id, { post: n.post, curtidas: null, comentarios: [] });
+    return posts.get(n.post.id);
+  };
+  for (const n of notificacoes) {
+    if (n.tipo === 'curtida') doPost(n).curtidas ??= { total: n.pessoas || 1, quem: [n.quem], ultimaEm: n.criadoEm };
+    if (n.tipo === 'comentario') doPost(n).comentarios.push({ id: n.id, quem: n.quem, texto: null, criadoEm: n.criadoEm });
+  }
+  return {
+    seguidores: notificacoes.filter((n) => n.tipo === 'seguidor').map((n) => ({ quem: n.quem, criadoEm: n.criadoEm, sigo: n.quem.sigo })),
+    posts: [...posts.values()],
+    avisos: notificacoes.filter((n) => AVISOS[n.tipo]),
+    naoLidas,
+    ate: notificacoes[0]?.id ?? null,
+  };
+}
+async function carregarHistorico() {
   const desde = mexeuEmSeguir;
-  const r = await api(`/notificacoes${antes ? `?antes=${antes}` : ''}`).catch((e) => {
-    // Site e API são publicados em tempos diferentes: enquanto a API ainda não tem a rota, é como não ter notificação.
-    if (e.status === 404) return { notificacoes: [], proximo: null, naoLidas: 0 };
-    throw e;
-  });
+  const semRota = (valor) => (e) => {
+    if (e.status !== 404) throw e;
+    return valor;
+  };
+  const r = (await api('/historico').catch(semRota(null))) ?? historicoDoSino(await api('/notificacoes').catch(semRota({ notificacoes: [], naoLidas: 0 })));
   acertarRelogio(); // a aba pode estar aberta há horas: "há 5 min" conta de agora
-  // Tipo que este site ainda não conhece (a API nova entrou antes) fica de fora em vez de quebrar a lista.
-  return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map((n) => notificacaoDe(n, desde)), proximo: r.proximo, naoLidas: r.naoLidas };
+  return historicoDe(r, desde);
 }
 
 // ---------- Ações ----------
@@ -642,15 +678,11 @@ Object.assign(servidor, {
     return { encerradas: r?.encerradas || 0 };
   },
   acertarRelogio,
-  buscarNotificacoes,
+  carregarHistorico,
   async contarNaoLidas() {
     return (await api('/notificacoes/nao-lidas', { quieto: true })).naoLidas;
   },
-  // As duas devolvem quantas não lidas sobraram.
-  async marcarNotificacaoLida(id) {
-    return (await api(`/notificacoes/${encodeURIComponent(id)}/lida`, { metodo: 'POST', quieto: true })).naoLidas;
-  },
-  // ate = a mais nova que a lista mostrou: o que chegou depois continua sem ler.
+  // Devolve quantas sobraram. ate = a mais nova que o histórico mostrou: o que chegou depois continua sem ler.
   async marcarNotificacoesLidas(ate) {
     return (await api('/notificacoes/lidas', { metodo: 'POST', corpo: { ate } })).naoLidas;
   },

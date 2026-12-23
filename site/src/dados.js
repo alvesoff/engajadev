@@ -3,6 +3,7 @@
 // No build do modo api os dados de exemplo nem entram no pacote (SEM_EXEMPLO é uma constante do build): as estruturas
 // nascem vazias e o fonte-api.js as preenche. Cada estrutura de exemplo fica na ponta do ternário, que o build descarta.
 const SEM_EXEMPLO = import.meta.env.VITE_FONTE === 'api';
+import { FOTOS, comPrevia } from './exemplo-retrato.js';
 
 export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voce', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, limites: { engajador: 0, criador: 0, posts: 0 } } : {
   usuario: 'anasouza',
@@ -43,7 +44,9 @@ export const PLATAFORMAS = {
   instagram: { nome: 'Instagram', sigla: 'IG', classe: 'plataforma__logo--rosa' },
   devto: { nome: 'Dev.to', sigla: 'DEV', classe: 'plataforma__logo--escuro' },
   x: { nome: 'X', sigla: 'X', classe: 'plataforma__logo--escuro' },
+  ...(SEM_EXEMPLO ? {} : { youtube: { nome: 'YouTube', sigla: 'YT', classe: '' }, github: { nome: 'GitHub', sigla: 'GH', classe: 'plataforma__logo--escuro' }, tabnews: { nome: 'TabNews', sigla: 'TN', classe: 'plataforma__logo--escuro' } }),
 };
+if (!SEM_EXEMPLO) for (const [usuario, fotos] of Object.entries(FOTOS)) Object.assign(PESSOAS[usuario], fotos);
 
 export const POSTS = SEM_EXEMPLO ? [] : [
   { id: 'build-monorepo', autor: 'biaramos', plataforma: 'linkedin', quando: 'há 2 h', titulo: 'Como cortei 40% do tempo de build do monorepo', resumo: 'Cache remoto, builds incrementais e um pipeline enxuto, com os erros do caminho. Em três semanas o build caiu de 14 para 8 minutos.', url: 'linkedin.com/posts/biaramos/build-monorepo', curtidas: 48, comentarios: 12 },
@@ -57,7 +60,11 @@ export const POSTS = SEM_EXEMPLO ? [] : [
   { id: 'testes-afetados-ci', autor: 'biaramos', plataforma: 'devto', quando: 'há 1 semana', hora: '08:30', titulo: 'Rode só os testes afetados no CI', resumo: 'Um passo a passo para cortar a fila de testes sem perder a confiança no merge.', url: 'dev.to/biaramos/testes-afetados', curtidas: 37, comentarios: 9 },
   { id: 'revisar-pr', autor: 'anasouza', plataforma: 'linkedin', quando: 'há 2 dias', hora: '09:05', titulo: 'Como revisar PR sem travar o time', resumo: 'Revisão em blocos pequenos, combinados claros e o que deixar para o linter.', url: 'linkedin.com/posts/anasouza/revisar-pr', curtidas: 24, comentarios: 5 },
   { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', hora: '16:20', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
-];
+  { id: 'filas-sem-misterio', autor: 'caiomendes', plataforma: 'youtube', quando: 'há 9 h', titulo: 'Filas sem mistério', resumo: 'Minha palestra no meetup do Recife.', url: 'youtube.com/watch?v=filas', curtidas: 32, comentarios: 8 },
+  { id: 'fila-postgres', autor: 'rafanunes', plataforma: 'github', quando: 'há 10 h', titulo: 'Uma fila de tarefas sem Redis', resumo: 'Nasceu num projeto pequeno.', url: 'github.com/rafanunes/fila-postgres', curtidas: 26, comentarios: 6 },
+  { id: 'notas-cli', autor: 'marcosvieira', plataforma: 'github', quando: 'há 11 h', titulo: 'Notas direto no terminal', resumo: 'Tudo em arquivos de texto.', url: 'github.com/marcosvieira/notas-cli', curtidas: 17, comentarios: 3 },
+  { id: 'monolito', autor: 'theolima', plataforma: 'tabnews', quando: 'há 12 h', titulo: 'Voltamos para o monolito', resumo: 'Com as contas de antes e depois.', url: 'tabnews.com.br/theolima/monolito', curtidas: 38, comentarios: 10 },
+].map(comPrevia);
 
 export const COMENTARIOS = SEM_EXEMPLO ? {} : {
   'build-monorepo': [
