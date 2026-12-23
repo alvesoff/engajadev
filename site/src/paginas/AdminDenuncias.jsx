@@ -15,15 +15,18 @@ export default soAdmin(function AdminDenuncias() {
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
   const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' }
   const fila = fase === 'vazio' ? [] : dados?.fila || [];
+  const [feitas, setFeitas] = useState(0);
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
     fechar();
     avisar(texto);
+    setFeitas((n) => n + 1);
     mudar((d) => ({ ...d, fila: d.fila.filter((x) => x.post.id !== escolha.item.post.id) }));
   };
   const jaTratada = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
+    setFeitas((n) => n + 1);
     tentar();
   };
   const autor = escolha?.item.post.autor;
@@ -31,11 +34,12 @@ export default soAdmin(function AdminDenuncias() {
   return (
     <PaginaAdmin
       secao="denuncias"
+      versao={feitas}
       titulo="Denúncias"
       apoio="O post continua no ar até você decidir. Só quem administra vê quem denunciou."
       acoes={
         dados && fase === 'pronto' && (
-          <p className="equacao__termo equacao__termo--total">
+          <p className="equacao__termo">
             <b>{formatar(fila.length)}</b>
             <span>{umOuVarios(fila.length, 'post para conferir', 'posts para conferir')}</span>
           </p>

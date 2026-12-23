@@ -68,14 +68,16 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(telas).toMatch(/html:has\(\.barra-aplicar\) \{ scroll-padding-bottom:/);
     abrir('/admin/regras');
     await screen.findByRole('heading', { level: 1, name: 'Regras do jogo' }, ESPERA);
-    const barraEl = document.querySelector('.form-regras .barra-aplicar');
+    const barraEl = document.querySelector('.admin-regras .barra-aplicar');
     expect(barraEl).toBeTruthy();
     const status = within(barraEl).getByRole('status');
     expect(status.textContent).toBe('Nenhuma mudança');
+    expect(barraEl.className).toMatch(/barra-aplicar--parada/); // sem mudança, não cobre campo
     const aplicar = within(barraEl).getByRole('button', { name: 'Revisar e aplicar' });
     expect(aplicar.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Curtir um post'), { target: { value: '2' } });
     expect(status.textContent).toBe('1 mudança para revisar');
+    expect(barraEl.className).not.toMatch(/barra-aplicar--parada/);
     expect(aplicar.disabled).toBe(false);
     fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '0' } }); // menos que curtir (2): erro
     expect(status.textContent).toBe('Um valor tem erro: corrija para aplicar');

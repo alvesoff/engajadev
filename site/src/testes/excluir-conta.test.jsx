@@ -86,7 +86,7 @@ const clicar = (nome) => fireEvent.click(screen.getByRole('button', { name: nome
 describe('Excluir minha conta (Minha conta)', () => {
   const abrirConta = async () => {
     await abrirApi('/conta');
-    await screen.findByLabelText('E-mail novo', {}, ESPERA);
+    await screen.findByRole('button', { name: 'Trocar e-mail' }, ESPERA);
     const { servidor } = await import('../fonte.js');
     servidor.recomecar = vi.fn();
     return servidor;
@@ -156,7 +156,7 @@ describe('Excluir minha conta (Minha conta)', () => {
 
   it('modo exemplo: não mostra o cartão de excluir (não há servidor)', async () => {
     await abrirExemplo('/conta');
-    await screen.findByLabelText('E-mail novo', {}, ESPERA);
+    await screen.findByRole('button', { name: 'Trocar e-mail' }, ESPERA);
     expect(screen.queryByRole('heading', { name: 'Excluir conta' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Excluir minha conta' })).toBeNull();
   });

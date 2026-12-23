@@ -36,7 +36,14 @@ export const CENARIOS = [
   ['cadastro-3-previa', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://dev.to/ana/internationalization-accessibility-typescript'], ['#cad-post-titulo', 'Understanding internationalization-ready accessibility patterns for enterprise TypeScript libraries']])],
   ['confirmar-email', '/confirmar-email#token=abc', depois(async () => {}, 900)],
   ['confirmar-email-vencido', '/confirmar-email?token=expirado', depois(async () => {}, 900)],
-  ['conta-email-erros', '/conta', clicar('button:has-text("Enviar link ao e-mail novo")')],
+  ['conta-email-erros', '/conta', async (p) => {
+    await clicar('button:has-text("Trocar e-mail")')(p);
+    await clicar('button:has-text("Enviar link ao e-mail novo")')(p);
+  }],
+  ['conta-senha-erros', '/conta', async (p) => {
+    await clicar('button:has-text("Trocar senha")')(p);
+    await clicar('form button:has-text("Trocar senha")')(p);
+  }],
   ['feed', '/feed'],
   ['feed-carregando', '/feed?estado=carregando'],
   ['feed-vazio', '/feed?estado=vazio'],

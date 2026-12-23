@@ -575,40 +575,57 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Admin: uma tabela compacta por grupo, uma regra por linha, com divisória */
 .tabela-regras { display: flex; flex-direction: column; }
 .tabela-regras > * + * { border-top: var(--linha) solid var(--borda); padding-top: var(--e-3); margin-top: var(--e-3); }
-/* desktop largo: duas colunas de linhas (abaixo de 1280 o rótulo ficaria espremido) */
-/* Admin em uma coluna (abaixo de 1280): o resumo das mudanças vem logo antes de Desfazer e Revisar e aplicar.
-   Coluna principal e formulário viram "contents" para o resumo (lateral) entrar entre os grupos e a barra de ações. */
+/* Admin de regras: teto, mudanças e ação ficam na lateral, presas à vista (a lista de mudanças encolhe e rola; a ação não). A ação vem antes do teto, para aparecer inteira já no topo da página em 800 de altura.
+   Abaixo de 1280 a lateral vira "contents": o teto sobe para antes dos grupos, e as mudanças e a barra ficam no fim da página. */
+.teto-dia { flex: none; background: var(--pontilhado), var(--chao); }
+.teto-dia .resumo-resgate { padding: 0; background: none; }
+.teto-dia .resumo-resgate div { border-color: var(--vidro-borda); }
+.teto-dia dd { font-family: var(--fonte-titulo); color: var(--branco); }
+.teto-dia .teto-dia__acesa { color: var(--ciano-400); }
+.teto-dia .resumo-resgate div:last-child .pts { font-size: var(--t-titulo); line-height: 1; }
 @media (--bp-ate-largo) {
-  .admin-regras .modelo__principal, .admin-regras .form-regras { display: contents; }
-  .admin-regras .modelo__lateral { order: 1; }
-  .admin-regras .acoes-form { order: 2; }
+  .admin-regras .modelo__lateral { display: contents; }
+  .teto-dia { order: -1; }
 }
+/* desktop largo: duas colunas quando cada uma cabe o rótulo ao lado do campo (perto de 1280 fica uma só) */
 @media (--bp-largo) {
-  .tabela-regras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
+  .tabela-regras { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(var(--largura-lateral), 50% - var(--e-8) / 2), 1fr)); column-gap: var(--e-8); row-gap: var(--e-3); }
   .tabela-regras > * + * { border-top: 0; padding-top: 0; margin-top: 0; }
 }
 /* Admin: barra de ações fixa no pé da tela (acima do menu de baixo no celular; quando o teclado abre, o menu some e ela desce) */
 .barra-aplicar { position: sticky; z-index: var(--z-topo); bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-3)); padding: var(--e-3) var(--e-3) var(--e-3) var(--e-5); background: var(--superficie); border: var(--linha) solid var(--borda); border-radius: var(--r-card); box-shadow: var(--sombra-flutuante); }
 @media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
-@media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
+@media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } }
+@media (--bp-desktop) and (--bp-ate-largo) { html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
 @media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
+@media (--bp-largo) {
+  .admin-regras .modelo__lateral { position: sticky; top: calc(var(--topo) + var(--e-6)); max-height: calc(100dvh - var(--topo) - var(--e-6) * 2); }
+  /* resumo e ação formam um cartão só: em cima o que mudou, embaixo os botões. A contagem já está na lista: aqui, só para leitor de tela */
+  .resumo-mudancas { overflow: auto; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .barra-aplicar { flex: none; margin-top: calc(var(--e-6) * -1); padding: var(--e-4) var(--card-respiro); border-color: transparent; border-top-color: var(--borda); border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: var(--sombra-card); }
+  .barra-aplicar__estado { position: absolute; clip-path: inset(50%); }
+}
+.barra-aplicar--parada { position: static; } /* sem mudança, não há o que aplicar: a barra espera no fim da página e não cobre campo */
+@media (--bp-janela-baixa) { .admin-regras .modelo__lateral { position: static; max-height: none; } }
 @media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
 .barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
 .barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
-@media (--bp-celular) {
-  .barra-aplicar { padding-inline-start: var(--e-4); }
+@media (--bp-celular) { .barra-aplicar { padding-inline-start: var(--e-4); } }
+@media (--bp-celular), (--bp-largo) {
   .barra-aplicar__estado { flex-basis: 100%; }
   .barra-aplicar__botoes { flex: 1; justify-content: space-between; }
 }
+@media (--bp-largo) { .barra-aplicar__botoes { gap: var(--e-1); } } /* os dois botões cabem numa linha da lateral */
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
 .lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
 /* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
 .lista-admin li:not(:first-child) { padding-top: var(--e-4); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
-.cabecalho-pagina__acoes > .equacao__termo { width: auto; }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
 .lista-admin__mais { align-self: center; }
+.escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
+.escolher-post .opcao { padding-block: var(--e-2); }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
@@ -660,16 +677,20 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .capa-post .link-original .btn--secundario { background: var(--ciano-300); border-color: transparent; color: var(--azul-950); }
 
-/* Conta ao vivo do Admin (v3): números em letra de placar no chão marinho; o termo que você mudou acende em ciano */
-.equacao, .equacao__resultado { display: flex; align-items: flex-start; gap: var(--e-2) var(--e-4); }
-.equacao { flex-wrap: wrap; } /* o "=" e o total andam juntos: se não couber numa linha, descem os dois */
+/* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
 .equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
-.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--branco); transition: color var(--medio) var(--curva); }
-.equacao__termo--mudou b, .equacao__termo--total b { color: var(--ciano-400); }
-.equacao__op { line-height: var(--t-numero-g); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); color: var(--ciano-300); }
-@media (--bp-celular) {
-  .equacao, .equacao__resultado { column-gap: var(--e-2); }
-  .equacao__termo { width: min-content; overflow-wrap: break-word; } /* a legenda quebra embaixo do número e a conta cabe numa linha */
+.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--ciano-400); }
+
+/* Minha conta: no computador, índice preso à esquerda e as seções à direita; o Perfil repete as duas colunas por dentro */
+.conta { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.conta .alerta > div { flex: 1; } /* a ação do aviso fica na ponta dele */
+.conta__excluir { margin-top: var(--e-8); }
+.conta__link { display: flex; align-items: center; min-height: var(--toque); border-bottom: var(--linha) solid var(--borda); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
+.conta__link:hover { color: var(--azul-700); }
+.conta__link:last-child { border: 0; }
+@media (--bp-desktop) {
+  .conta { grid-template-columns: var(--largura-card-premio) minmax(0, 1fr); column-gap: var(--e-8); }
+  .conta__indice { position: sticky; top: calc(var(--topo) + var(--e-6)); }
 }
 
 /* --- Como pontuar (v3): adesivos grandes e a trilha pontilhada do que zera e do que fica --- */

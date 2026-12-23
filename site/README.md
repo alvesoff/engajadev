@@ -69,7 +69,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
 | `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
-| `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
+| `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados; e-mail e senha abrem em "Trocar", e no computador há um índice à esquerda | — |
 | `/admin/resgates` | Atender resgates: total por atender, entregue ou cancelado com confirmação, lista em páginas (`/admin` leva para cá) | Admin do item 252 |
 | `/admin/denuncias` | Denúncias: um card por post denunciado, com os motivos; manter ou remover | Admin do item 252 |
 | `/admin/premios` | Criar e editar prêmio, numa gaveta; ao editar vai só o que mudou | Admin do item 252 |

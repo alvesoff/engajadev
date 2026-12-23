@@ -42,7 +42,8 @@ export function testarLogadas(tela) {
       await page.waitForTimeout(400);
       await verificar(page, `postar passo 2 @${tela.nome}`);
       await page.goto(`${amb.site}/conta`, { waitUntil: 'networkidle' });
-      for (const b of await page.getByRole('button', { name: /^(Salvar|Trocar|Enviar)/ }).all()) await b.click().catch(() => {});
+      for (const nome of ['Trocar e-mail', 'Trocar senha']) await page.getByRole('button', { name: nome }).click(); // abre os campos
+      for (const nome of ['Salvar perfil', 'Enviar link ao e-mail novo', 'Trocar senha']) await page.getByRole('button', { name: nome }).click();
       await page.waitForTimeout(400);
       await verificar(page, `Minha conta com erros @${tela.nome}`);
       // conta de exemplo com pontos: o resgate abre o modal de confirmação

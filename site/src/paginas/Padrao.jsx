@@ -6,6 +6,7 @@ import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, MarcaGigante, Assinatura, AvisoCarregando, ComoGanhar, LinhasAcao, useVisto, NumeroSobe, Anel, Adesivos } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
+import EscolherPost from '../componentes/EscolherPost.jsx';
 import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
@@ -126,6 +127,13 @@ const REGRAS = [
   'Só tema claro, por enquanto. Marca e pulso como assinatura: regra na seção 0.',
 ];
 
+// Prêmio de destaque, na confirmação do resgate: um post marcado, um livre e um que já está em destaque.
+const ESCOLHA = {
+  dados: { posts: [{ id: 'a', titulo: 'Filas no Node' }, { id: 'b', titulo: 'Revisão de PR' }, { id: 'c', titulo: 'Logs', destaqueAte: new Date(2026, 11, 8, 12).getTime() }] },
+  post: { id: 'a' },
+  escolher: () => {},
+};
+
 // Índice da /padrao: lista vertical no celular (um item por linha, 44 px) e grade de colunas a partir de 600 px.
 const INDICE = [
   ['marca', '0', 'Marca'],
@@ -189,7 +197,8 @@ const TELAS_MODELO = [
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, com "Como ganhar pontos" embaixo dele quando há poucos lançamentos; 32 px entre colunas.'],
-  ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal, resumo das mudanças na lateral; confirmação fora da grade; 32 px entre colunas.'],
+  ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal; mudanças, ação e teto do dia na lateral.'],
+  ['Minha conta', 'Conteúdo único com índice', 'Índice à esquerda só no computador; e-mail e senha abrem em "Trocar"; Excluir conta no fim.'],
   ['Postar link', 'Formulário em passos', 'Barra de passos saiu de cima da prévia e foi para o topo do formulário; uma saída só ("Voltar ao feed" no lugar do Voltar; saíram o Cancelar e o link embaixo da prévia); voltar um passo = "Passo anterior"; formulário e prévia em duas colunas iguais com 32 px; concluído no mesmo modelo. Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado e o botão diz "Buscando a prévia"); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite de posts do dia (aviso e campo travado; ?estado=limite mostra), link já divulgado (aviso no campo, vindo do servidor), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
   ['Detalhe do post (página)', 'Conteúdo único com lateral', '"Voltar ao feed" passou a ser o Voltar padrão (link de texto acima de tudo); pontos, autor e limites na lateral; 32 px entre colunas.'],
   ['Detalhe do post (gaveta)', 'Gaveta leve sobre o Feed', 'Gaveta de 640 px com uma coluna só (conteúdo, ações, comentários); saiu a coluna de pontos. Pontos deste post, quem postou e limites ficam só na lateral da página inteira ("Abrir em página inteira").'],
@@ -212,7 +221,7 @@ const AJUSTES = [
   ['Prêmios', 'Título de 32 px mantido. "Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. No bilhete do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
   ['Carteira', 'Título de 32 px mantido. Bilhete marinho em três partes com picote: saldo em 56 px, anel de hoje e barra do próximo prêmio. Limites de hoje em barras. "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
   ['Cadastro · etapas 2 e 3 (provisórias)', 'Marcadas "Provisório" até o Penpot final. Etapa 2 "Seu perfil dev": avatar de iniciais, @usuario (avisa "já está em uso"), cargo ou área em chips, stack em chips (até 5), links do LinkedIn, Instagram, Dev.to e X (avisa link inválido), Voltar/Continuar e "Pular por agora". Etapa 3 "Primeiro post": link, título, título e descrição curta com o mesmo contador do Postar (0/120 e 0/500), prévia do cartão do feed, o que o post rende (por curtida e comentário recebidos), Publicar e "Pular, ir para o feed". "Passo N de 3" no topo. Abre direto em /cadastro?etapa=2 ou 3.'],
-  ['Admin de regras', 'Tela em /admin/regras, sem a faixa de "provisório" (o aviso de dados fictícios fica no README). Cards de pontos por ação, limites diários, espera entre ações, campos do post, mínimo do Top geral e prazos de reset, com as mesmas chaves e faixas do backend, editáveis com validação por campo (inteiro, faixa aceita, comentar ≥ curtir). Resumo das mudanças ao lado; barra fixa no pé da tela com "N mudanças para revisar", "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois. Os valores vêm de REGRAS em dados.js (no modo api, de /api/admin/regras), a mesma fonte do bloco "Como ganhar pontos" e dos limites do dia.'],
+  ['Admin de regras', 'Tela em /admin/regras. Um card por grupo de regras, com as mesmas chaves e faixas do backend e validação por campo. Resumo das mudanças ao lado, no mesmo cartão de "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois; abaixo de 1280, barra no pé da tela com "N mudanças para revisar". Os valores vêm de REGRAS em dados.js (no modo api, de /api/admin/regras).'],
 ];
 
 function Valor({ token }) {
@@ -663,6 +672,7 @@ function PadraoCompleto() {
         <Alerta tipo="aviso">Aviso de atenção: você postou 5 de 5 hoje.</Alerta>
         <Alerta tipo="erro">Aviso de erro: não deu para publicar.</Alerta>
         <span className="rotulo rotulo--neutro">Envio pela rede (useEnvio): conexão lenta e falha</span>
+        <EscolherPost escolha={ESCOLHA} />
         <AvisoEnvio envio={{ enviando: true, demorou: true }} falha="" />
         <AvisoEnvio envio={{ falhou: true }} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
         <p className="legenda">Enquanto envia, o botão do formulário mostra o giro e "Publicando" (coluna Carregando da seção 5); na falha, vira "Tentar de novo" com o ícone de recarregar, o mesmo do erro de carregar.</p>

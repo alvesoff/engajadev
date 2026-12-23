@@ -1,4 +1,5 @@
-// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados e excluir a conta (só no modo api). Modo api: PUT /auth/perfil, PUT /auth/senha,
+// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados e excluir a conta (só no modo api). No computador, índice à esquerda.
+// E-mail e senha ficam em uma linha cada; os campos só abrem em "Trocar". Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Avatar, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
@@ -75,6 +76,51 @@ function Resultado({ resultado }) {
   );
 }
 
+// Cabeça de uma seção: título, legenda e situação de agora, com a ação dela à direita (no celular, embaixo).
+function Cabeca({ id, titulo, legenda, situacao, acao }) {
+  return (
+    <div className="linha entre">
+      <div className="pilha pilha--p lista-admin__texto">
+        <h2 className="rotulo" id={id}>
+          {titulo}
+        </h2>
+        <p className="legenda">{legenda}</p>
+        {situacao && (
+          <p className="legenda">
+            <strong>{situacao}</strong>
+          </p>
+        )}
+      </div>
+      {acao}
+    </div>
+  );
+}
+
+// Abre e fecha os campos de uma troca (e-mail ou senha). Ao abrir, o foco vai para o primeiro campo; ao fechar, `limpar` apaga o que foi digitado.
+function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
+  const [aberta, setAberta] = useState(false);
+  useEffect(() => {
+    if (aberta) document.getElementById(primeiroCampo)?.focus();
+  }, [aberta, primeiroCampo]);
+  const alternar = () => {
+    if (enviando) return;
+    if (aberta) limpar();
+    setAberta(!aberta);
+  };
+  const botao = (
+    <Botao tipo={aberta ? 'texto' : 'secundario'} onClick={alternar} aria-disabled={enviando || undefined}>
+      {aberta ? (
+        <>
+          Fechar <span className="sr-only">{fechar}</span>
+        </>
+      ) : (
+        rotulo
+      )}
+    </Botao>
+  );
+  return { aberta, botao };
+}
+
 function CartaoPerfil() {
   const [nome, setNome] = useState(EU.nome || '');
   const [bio, setBio] = useState(EU.bio || '');
@@ -113,48 +159,47 @@ function CartaoPerfil() {
 
   return (
     <section className="card" aria-labelledby="conta-perfil">
-      <form className="pilha pilha--g" onSubmit={salvar} noValidate>
-        <div className="pilha pilha--p">
-          <h2 className="rotulo" id="conta-perfil">
-            Perfil
-          </h2>
-          <p className="legenda">O @usuário não muda. O e-mail tem o próprio cartão, logo abaixo.</p>
+      <form className="conta" onSubmit={salvar} noValidate>
+        <div className="pilha pilha--g">
+          <Cabeca id="conta-perfil" titulo="Perfil" legenda="Como a comunidade vê você. O @usuário não muda." />
+          <div className="linha">
+            <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />
+            <span className="pilha pilha--junta cresce">
+              <span className="pessoa__nome nome-pessoa">{EU.nome}</span>
+              <span className="legenda">@{EU.usuario}</span>
+            </span>
+          </div>
         </div>
-        <div className="linha">
-          <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />
-          <span className="pilha pilha--junta cresce">
-            <span className="pessoa__nome nome-pessoa">{EU.nome}</span>
-            <span className="legenda">@{EU.usuario}</span>
-          </span>
-        </div>
-        <Campo
-          id="conta-nome"
-          rotulo="Nome"
-          icone="perfil"
-          autoComplete="name"
-          maxLength={NOME_MAX}
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          erro={erros.nome}
-          required
-        />
-        <Campo
-          id="conta-bio"
-          rotulo="Bio"
-          multilinha
-          rows={3}
-          maxLength={BIO_MAX}
-          contador={`${bio.length}/${BIO_MAX}`}
-          ajuda="Uma frase sobre você. Aparece no seu perfil."
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          erro={erros.bio}
-        />
-        <Resultado resultado={resultado} />
-        <div className="linha">
-          <Botao tipo="primario" type="submit" carregando={enviando} disabled={enviando}>
-            {enviando ? 'Salvando' : 'Salvar perfil'}
-          </Botao>
+        <div className="pilha pilha--g">
+          <Campo
+            id="conta-nome"
+            rotulo="Nome"
+            icone="perfil"
+            autoComplete="name"
+            maxLength={NOME_MAX}
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            erro={erros.nome}
+            required
+          />
+          <Campo
+            id="conta-bio"
+            rotulo="Bio"
+            multilinha
+            rows={3}
+            maxLength={BIO_MAX}
+            contador={`${bio.length}/${BIO_MAX}`}
+            ajuda="Uma frase sobre você. Aparece no seu perfil."
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            erro={erros.bio}
+          />
+          <Resultado resultado={resultado} />
+          <div className="linha">
+            <Botao tipo="primario" type="submit" carregando={enviando} disabled={enviando}>
+              {enviando ? 'Salvando' : 'Salvar perfil'}
+            </Botao>
+          </div>
         </div>
       </form>
     </section>
@@ -175,6 +220,19 @@ function CartaoEmail() {
   const trava = useRef(false);
   const ids = { emailNovo: 'conta-email-novo', senhaAtual: 'conta-email-senha' };
   const cancelando = useAcao();
+  const { aberta, botao } = useTroca({
+    primeiroCampo: ids.emailNovo,
+    rotulo: 'Trocar e-mail',
+    fechar: 'a troca de e-mail',
+    enviando,
+    limpar: () => {
+      setEmailNovo('');
+      setSenha('');
+      setVer(false);
+      setErros({});
+      setResultado(null);
+    },
+  });
 
   // Cancelar a troca pendente: o link mandado ao e-mail novo deixa de valer (se não foi você que pediu).
   const cancelar = async () => {
@@ -221,62 +279,71 @@ function CartaoEmail() {
   };
 
   return (
-    <section className="card" aria-labelledby="conta-email">
-      <form className="pilha pilha--g" onSubmit={trocar} noValidate>
-        <div className="pilha pilha--p">
-          <h2 className="rotulo" id="conta-email">
-            E-mail
-          </h2>
-          <p className="legenda">
-            Você entra com <strong>{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao <span className="inteiro">e-mail novo</span>.
-          </p>
-        </div>
-        {pendente && !resultado && (
+    <section className="pilha pilha--g" aria-labelledby="conta-email">
+      <Cabeca
+        id="conta-email"
+        titulo="E-mail"
+        legenda={
           <>
-            <Alerta tipo="info">Falta confirmar {pendente}. Abra o link que enviamos para esse e-mail; até lá, vale o atual.</Alerta>
-            <div className="linha">
-              <Botao tipo="secundario" onClick={cancelar} carregando={cancelando.enviando} aria-disabled={cancelando.enviando || undefined}>
-                {cancelando.enviando ? 'Cancelando' : 'Cancelar troca'}
-              </Botao>
-            </div>
+            Você entra com <strong>{EU.email || 'o e-mail da conta'}</strong>. Para trocar, enviamos um link ao <span className="inteiro">e-mail novo</span>.
           </>
-        )}
-        <Campo
-          id={ids.emailNovo}
-          rotulo="E-mail novo"
-          icone="email"
-          type="email"
-          autoComplete="email"
-          placeholder="voce@exemplo.com"
-          value={emailNovo}
-          onChange={(e) => setEmailNovo(e.target.value)}
-          erro={erros.emailNovo}
-          required
-        />
-        <Campo
-          id={ids.senhaAtual}
-          rotulo="Sua senha"
-          icone="cadeado"
-          type={ver ? 'text' : 'password'}
-          autoComplete="current-password"
-          ajuda={<>Pedimos a senha para ninguém trocar o seu <span className="inteiro">e-mail</span> por você.</>}
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          erro={erros.senhaAtual}
-          required
-          acao={
-            <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
-              {ver ? 'Ocultar' : 'Mostrar'}
-            </button>
-          }
-        />
-        {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
-        <div className="linha">
-          <Botao tipo="secundario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
-            {enviando ? 'Enviando' : 'Enviar link ao e-mail novo'}
-          </Botao>
-        </div>
-      </form>
+        }
+        acao={botao}
+      />
+      {pendente && !resultado && (
+        <Alerta tipo="info">
+          <div className="linha entre">
+            <p className="lista-admin__texto">
+              Falta confirmar {pendente}. Abra o link que enviamos para esse <span className="inteiro">e-mail</span>; até lá, vale o atual.
+            </p>
+            <Botao tipo="secundario" onClick={cancelar} carregando={cancelando.enviando} aria-disabled={cancelando.enviando || undefined}>
+              {cancelando.enviando ? 'Cancelando' : 'Cancelar troca'}
+            </Botao>
+          </div>
+        </Alerta>
+      )}
+      {!aberta && resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+      {aberta && (
+        <form className="pilha pilha--g" onSubmit={trocar} noValidate>
+          <div className="grade-2">
+            <Campo
+              id={ids.emailNovo}
+              rotulo="E-mail novo"
+              icone="email"
+              type="email"
+              autoComplete="email"
+              placeholder="voce@exemplo.com"
+              value={emailNovo}
+              onChange={(e) => setEmailNovo(e.target.value)}
+              erro={erros.emailNovo}
+              required
+            />
+            <Campo
+              id={ids.senhaAtual}
+              rotulo="Sua senha"
+              icone="cadeado"
+              type={ver ? 'text' : 'password'}
+              autoComplete="current-password"
+              ajuda={<>Pedimos a senha para ninguém trocar o seu <span className="inteiro">e-mail</span> por você.</>}
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              erro={erros.senhaAtual}
+              required
+              acao={
+                <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+                  {ver ? 'Ocultar' : 'Mostrar'}
+                </button>
+              }
+            />
+          </div>
+          {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+          <div className="linha">
+            <Botao tipo="secundario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
+              {enviando ? 'Enviando' : 'Enviar link ao e-mail novo'}
+            </Botao>
+          </div>
+        </form>
+      )}
     </section>
   );
 }
@@ -293,6 +360,20 @@ function CartaoSenha({ aoTrocar }) {
   const esperaRef = useRef(null);
   useEffect(() => () => clearTimeout(esperaRef.current), []);
   const ids = { senhaAtual: 'conta-senha-atual', senhaNova: 'conta-senha-nova', repetir: 'conta-senha-repetir' };
+  const { aberta, botao } = useTroca({
+    primeiroCampo: ids.senhaAtual,
+    rotulo: 'Trocar senha',
+    fechar: 'a troca de senha',
+    enviando,
+    limpar: () => {
+      setAtual('');
+      setNova('');
+      setRepetir('');
+      setVer(false);
+      setErros({});
+      if (!bloqueado) setResultado(null); // durante a espera do 429, o motivo continua à vista
+    },
+  });
 
   const trocar = async (e) => {
     e.preventDefault();
@@ -352,56 +433,57 @@ function CartaoSenha({ aoTrocar }) {
   const tipo = ver ? 'text' : 'password';
 
   return (
-    <section className="card" aria-labelledby="conta-senha">
-      <form className="pilha pilha--g" onSubmit={trocar} noValidate>
-        <div className="pilha pilha--p">
-          <h2 className="rotulo" id="conta-senha">
-            Senha
-          </h2>
-          <p className="legenda">Ao trocar, os outros aparelhos saem da conta. Este continua conectado.</p>
-        </div>
-        <Campo
-          id={ids.senhaAtual}
-          rotulo="Senha atual"
-          icone="cadeado"
-          type={tipo}
-          autoComplete="current-password"
-          value={atual}
-          onChange={(e) => setAtual(e.target.value)}
-          erro={erros.senhaAtual}
-          required
-          acao={alternar}
-        />
-        <Campo
-          id={ids.senhaNova}
-          rotulo="Senha nova"
-          icone="cadeado"
-          type={tipo}
-          autoComplete="new-password"
-          ajuda={`Pelo menos ${SENHA_MIN} caracteres.`}
-          value={nova}
-          onChange={(e) => setNova(e.target.value)}
-          erro={erros.senhaNova}
-          required
-        />
-        <Campo
-          id={ids.repetir}
-          rotulo="Repita a senha nova"
-          icone="cadeado"
-          type={tipo}
-          autoComplete="new-password"
-          value={repetir}
-          onChange={(e) => setRepetir(e.target.value)}
-          erro={erros.repetir}
-          required
-        />
-        <Resultado resultado={resultado} />
-        <div className="linha">
-          <Botao tipo="secundario" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
-            {enviando ? 'Trocando' : 'Trocar senha'}
-          </Botao>
-        </div>
-      </form>
+    <section className="pilha pilha--g" aria-labelledby="conta-senha">
+      <Cabeca id="conta-senha" titulo="Senha" legenda="Ao trocar, os outros aparelhos saem da conta. Este continua conectado." acao={botao} />
+      {aberta && (
+        <form className="pilha pilha--g" onSubmit={trocar} noValidate>
+          <div className="grade-2">
+            <Campo
+              id={ids.senhaAtual}
+              rotulo="Senha atual"
+              icone="cadeado"
+              type={tipo}
+              autoComplete="current-password"
+              value={atual}
+              onChange={(e) => setAtual(e.target.value)}
+              erro={erros.senhaAtual}
+              required
+              acao={alternar}
+            />
+          </div>
+          <div className="grade-2">
+            <Campo
+              id={ids.senhaNova}
+              rotulo="Senha nova"
+              icone="cadeado"
+              type={tipo}
+              autoComplete="new-password"
+              ajuda={`Pelo menos ${SENHA_MIN} caracteres.`}
+              value={nova}
+              onChange={(e) => setNova(e.target.value)}
+              erro={erros.senhaNova}
+              required
+            />
+            <Campo
+              id={ids.repetir}
+              rotulo="Repita a senha nova"
+              icone="cadeado"
+              type={tipo}
+              autoComplete="new-password"
+              value={repetir}
+              onChange={(e) => setRepetir(e.target.value)}
+              erro={erros.repetir}
+              required
+            />
+          </div>
+          <div className="linha">
+            <Botao tipo="secundario" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
+              {enviando ? 'Trocando' : 'Trocar senha'}
+            </Botao>
+          </div>
+        </form>
+      )}
+      <Resultado resultado={resultado} />
     </section>
   );
 }
@@ -443,27 +525,24 @@ function CartaoAparelhos({ versao }) {
   };
 
   return (
-    <section className="card pilha pilha--g" aria-labelledby="conta-aparelhos">
-      <div className="pilha pilha--p">
-        <h2 className="rotulo" id="conta-aparelhos">
-          Aparelhos conectados
-        </h2>
-        <p className="legenda">Se você entrou em um computador ou celular que não é seu, saia dele por aqui.</p>
-      </div>
-      {fase === 'carregando' && <Carregando texto="Buscando os aparelhos" blocos={1} solto />}
-      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
-      {fase === 'pronto' && (
-        <>
-          <p className="subtitulo">
-            {outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste.` : 'Só este aparelho está conectado.'}
-          </p>
-          <Resultado resultado={resultado} />
-          <div className="linha">
+    <section className="pilha pilha--g" aria-labelledby="conta-aparelhos">
+      <Cabeca
+        id="conta-aparelhos"
+        titulo="Aparelhos conectados"
+        legenda="Se você entrou em um computador ou celular que não é seu, saia dele por aqui."
+        situacao={fase === 'pronto' && (outras > 0 ? `${aparelhos(outras)} ${outras === 1 ? 'conectado' : 'conectados'} além deste.` : 'Só este aparelho está conectado.')}
+        acao={
+          fase === 'pronto' && (
             <Botao tipo="secundario" onClick={sair} disabled={outras === 0 || enviando} carregando={enviando}>
               {enviando ? 'Saindo' : 'Sair dos outros aparelhos'}
             </Botao>
-          </div>
-        </>
+          )
+        }
+      />
+      {fase === 'carregando' && <Carregando texto="Buscando os aparelhos" blocos={1} solto />}
+      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
+      {fase === 'pronto' && (
+        <Resultado resultado={resultado} />
       )}
     </section>
   );
@@ -511,20 +590,17 @@ function CartaoExcluir() {
   };
 
   return (
-    <section className="card pilha pilha--g" aria-labelledby="conta-excluir">
-      <div className="pilha pilha--p">
-        <h2 className="rotulo" id="conta-excluir">
-          Excluir conta
-        </h2>
-        <p className="legenda">
-          Apaga seu nome, @usuário, e-mail, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer.
-        </p>
-      </div>
-      <div className="linha">
-        <Botao tipo="secundario" onClick={() => setAberto(true)} aria-haspopup="dialog">
-          Excluir minha conta
-        </Botao>
-      </div>
+    <section className="card conta__excluir" aria-labelledby="conta-excluir">
+      <Cabeca
+        id="conta-excluir"
+        titulo="Excluir conta"
+        legenda="Apaga seu nome, @usuário, e-mail, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer."
+        acao={
+          <Botao tipo="secundario" onClick={() => setAberto(true)} aria-haspopup="dialog">
+            Excluir minha conta
+          </Botao>
+        }
+      />
       {aberto && (
         <Modal titulo="Excluir sua conta?" onFechar={fechar}>
           <form className="pilha pilha--g" onSubmit={excluir} noValidate>
@@ -569,17 +645,53 @@ function CartaoExcluir() {
   );
 }
 
+const SECOES = [
+  ['conta-perfil', 'Perfil'],
+  ['conta-email', 'E-mail'],
+  ['conta-senha', 'Senha'],
+  ['conta-aparelhos', 'Aparelhos'],
+  ...(API ? [['conta-excluir', 'Excluir conta']] : []),
+];
+
+// Índice da página (só no computador, onde fica preso ao lado). replace: ir a uma seção não entra no histórico, e o Voltar continua saindo da tela.
+function Indice() {
+  const ir = (e) => {
+    e.preventDefault();
+    window.location.replace(e.currentTarget.href);
+  };
+  return (
+    <nav className="card conta__indice oculto-ate-desktop" aria-label="Seções da conta">
+      {SECOES.map(([id, nome]) => (
+        <a key={id} className="conta__link" href={`#${id}`} onClick={ir}>
+          {nome}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export default function Conta() {
   // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
   const [versao, setVersao] = useState(0);
   return (
-    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />} estreita>
-      <div className="pilha pilha--g">
-        <CartaoPerfil />
-        <CartaoEmail />
-        <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
-        <CartaoAparelhos versao={versao} />
-        {API && <CartaoExcluir />}
+    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />}>
+      <div className="conta">
+        <Indice />
+        <div className="pilha pilha--g">
+          <CartaoPerfil />
+          <ul className="card lista-div lista-admin" aria-label="Entrada e segurança">
+            <li>
+              <CartaoEmail />
+            </li>
+            <li>
+              <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
+            </li>
+            <li>
+              <CartaoAparelhos versao={versao} />
+            </li>
+          </ul>
+          {API && <CartaoExcluir />}
+        </div>
       </div>
     </PaginaConteudo>
   );
