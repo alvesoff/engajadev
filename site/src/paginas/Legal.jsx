@@ -55,7 +55,7 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
       </a>
       <header className="topo">
         <div className="conteiner topo__barra">
-          <Marca para="/entrar" />
+          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} />
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>

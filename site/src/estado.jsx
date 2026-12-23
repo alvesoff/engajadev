@@ -92,6 +92,9 @@ export function useEnvio() {
 // aqui basta saber em quais posts a curtida e o comentário já renderam ponto.
 const itensExtrato = () => EXTRATO.flatMap((d, n) => d.itens.map((i) => ({ ...i, hoje: n === 0 })));
 
+// pontosGerados (modo api) = quanto o post rendeu de verdade a quem engajou; undefined = o servidor ainda não disse.
+const totaisDoPost = (p) => ({ curtidas: p.curtidas, comentarios: p.comentarios, pontosGerados: p.pontosGerados });
+
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo); // null (modo api) = o servidor ainda não disse: a tela mostra "—", nunca 0
   // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
@@ -176,14 +179,14 @@ export function ProvedorEstado({ children }) {
   }
   // Posts em que a pessoa já comentou, com ou sem ponto (a bolinha de cada post na fila do feed).
   const [comentados, setComentados] = useState(() => new Set(EU.comentados || comentouPontuando.current));
-  const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
+  const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, totaisDoPost(p)])));
   const totaisDe = (t, id) => t[id] || { curtidas: 0, comentarios: 0 };
   // Modo api: quando uma tela recarrega posts do servidor (feed, detalhe, perfil), os números e o coração de cada um
   // passam a ser os dele.
   useEffect(() => {
     if (!API) return undefined;
     servidor.aoCarregarPosts = (lista) => {
-      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])) }));
+      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, totaisDoPost(p)])) }));
       setCurtidos((s) => {
         const n = new Set(s);
         for (const p of lista) if (p.curtiu) n.add(p.id);
@@ -378,7 +381,7 @@ export function ProvedorEstado({ children }) {
         .then(
           (r) => {
             if (!API) return aplicar();
-            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas } }));
+            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas, pontosGerados: r.pontosGerados } }));
             if (!ja) avisarPontos('Curtida registrada', r.pontos);
             sincronizar();
           },
@@ -410,10 +413,11 @@ export function ProvedorEstado({ children }) {
   const comentar = useCallback(
     (id, texto, resposta) => {
       setComentados((s) => new Set(s).add(id));
-      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + 1 } }));
+      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + (resposta?.jaContado ? 0 : 1) } }));
       let r;
       if (resposta) {
         r = { pts: resposta.pontos?.engajador || 0, motivo: resposta.pontos?.motivo };
+        setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), pontosGerados: resposta.pontosGerados } }));
         sincronizar();
       } else {
         r = pontosEngajando(id, REGRAS.pontos.comentar);

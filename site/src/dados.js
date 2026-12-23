@@ -220,7 +220,11 @@ export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python',
 
 export function pessoa(usuario) {
   if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
-  return PESSOAS[usuario];
+  if (PESSOAS[usuario] || !usuario) return PESSOAS[usuario];
+  // endereço digitado com outras maiúsculas (/u/AnaDev): o @ é o mesmo, como no servidor
+  const igual = (u) => u.toLowerCase() === usuario.toLowerCase();
+  if (igual(EU.usuario)) return { ...EU, eu: true };
+  return PESSOAS[Object.keys(PESSOAS).find(igual)];
 }
 
 export function post(id) {

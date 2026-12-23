@@ -195,7 +195,7 @@ export default function Feed() {
   const [rede, setRede] = useState('todas');
   const [escolhida, setAba] = useState(null);
   const [params] = useSearchParams();
-  const fechar = useCallback(() => navegar('/feed'), [navegar]);
+  const fechar = useCallback(() => navegar('/feed', { replace: true }), [navegar]); // replace: o Voltar do navegador não reabre a gaveta
 
   const pronto = fase !== 'carregando' && fase !== 'erro';
   const posts = pronto && fase !== 'vazio' ? [...POSTS].sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora)) : [];

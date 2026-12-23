@@ -93,7 +93,8 @@ describe('denúncias de comentários', () => {
     assert.equal((await m.manter(m.chefe)).body.erro, 'Este comentário não tem denúncias abertas.');
     assert.deepEqual((await m.fila()).comentarios, []);
     assert.equal((await m.ana.get(`/api/posts/${m.post}/comentarios`)).body.total, 1);
-    assert.equal((await m.denunciar(m.caio)).status, 409);
+    const deNovo = await m.denunciar(m.caio);
+    assert.deepEqual([deNovo.status, deNovo.body.erro], [409, 'Você já denunciou este comentário. A moderação já conferiu e decidiu manter o comentário.']);
     const { acoes } = (await m.chefe.get('/api/admin/auditoria')).body;
     assert.deepEqual([acoes[0].acao, acoes[0].alvo], ['denuncias_de_comentario_mantidas', { tipo: 'comentario', id: m.alvo }]);
   }));

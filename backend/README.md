@@ -101,7 +101,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/posts` | Feed, do mais novo para o mais antigo. Filtros: `rede`, `antes` (página), `limite` |
 | `POST` | `/api/posts` | Publica um link (`url`, `titulo`, `descricao`). A rede é descoberta pelo endereço |
 | `GET` | `/api/posts/destaque` | Post Destaque da tela principal: `{ destaque }` com o post, `motivo` (`premio` ou `semana`) e `destaqueAte`, ou `null`. Critério: primeiro o prêmio "Post em destaque" ainda no prazo; senão, o post publicado na semana do Placar com mais curtidas + comentários de outras pessoas (empate: mais comentários de outras pessoas, depois o mais antigo). Curtida e comentário do próprio autor não contam na escolha, como nos pontos, mas continuam na contagem mostrada. Só posts no ar de contas ativas; sem nenhuma curtida ou comentário de outra pessoa na semana, não há destaque |
-| `GET` | `/api/posts/:id` | Um post com todos os comentários, do mais antigo para o mais novo. Com `?comentarios=0` vem só o post |
+| `GET` | `/api/posts/:id` | Um post com todos os comentários, do mais antigo para o mais novo. Com `?comentarios=0` vem só o post. `pontosGerados` (`curtidas` e `comentarios`) é quanto ele rendeu de verdade a quem engajou, somado do livro-razão; as listas não trazem |
 | `GET` | `/api/posts/:id/comentarios` | Comentários do post em páginas, do mais novo para o mais antigo. Filtros: `antes` (cursor), `limite`. Detalhes [abaixo](#comentários-em-páginas) |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
@@ -238,7 +238,7 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 - Brinde fica `pendente` até o admin marcar `entregue`. Cancelar devolve os pontos e o estoque uma vez só.
 - Saldo, estoque e resgate são conferidos e gravados juntos, então não dá para gastar os mesmos pontos duas vezes.
 - `chave` é o nome único de cada tentativa (8 a 100 letras, números, `-` ou `_`). O mesmo pedido com a mesma chave devolve `200`, o resgate já feito e `"repetido": true`, sem cobrar de novo. `GET /api/carteira` traz a `chave` de cada resgate, para o site conferir se uma tentativa sem resposta foi feita.
-- `GET /api/carteira` traz também `removidos`: os posts da pessoa que a moderação tirou do ar e que tinham curtida ou comentário de outra pessoa (os pontos deles saíram do saldo).
+- `GET /api/carteira` traz também `removidos`: os posts da pessoa que a moderação tirou do ar e que tinham dado pontos a ela (eles saíram do saldo e voltam se o post for devolvido).
 - `custo` é o preço que a pessoa viu. Se o prêmio mudou de preço, vem `409` com o `custo` de agora e nada é cobrado.
 - O feed traz os posts em destaque à parte (`destaques`), só na primeira página.
 

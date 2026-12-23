@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { EU, pessoa, post } from './dados.js';
+import { EU, pessoa, plural, post } from './dados.js';
 import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
@@ -151,13 +151,21 @@ function Teclado() {
 const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
+// Não dá para saber se há sessão: o texto serve também a quem nunca entrou. 429 = ele respondeu, mas pediu para esperar.
 function ForaDoAr() {
+  const { status, dados } = servidor.falhaInicial || {};
+  const muitos = status === 429;
+  const espera = dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto';
   return (
     <main id="conteudo" className="conteiner pagina modelo modelo--conteudo modelo--estreita" tabIndex={-1}>
       <Erro
         nivel={1}
-        titulo="O servidor está fora do ar"
-        texto="Não deu para falar com o EngajaDev agora. Sua sessão continua aberta; tente de novo em instantes."
+        titulo={muitos ? 'Muitos pedidos em pouco tempo' : 'O servidor está fora do ar'}
+        texto={
+          muitos
+            ? `Eles podem ser seus ou de quem usa a mesma rede. Espere ${espera} e tente de novo.`
+            : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
+        }
         onTentar={() => window.location.reload()}
       />
     </main>

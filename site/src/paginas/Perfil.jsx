@@ -45,10 +45,11 @@ function atividadeDe(p, semPosts) {
       .forEach((i) => itens.push({ icone: i.icone || ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
   } else {
     const post = semPosts ? null : POSTS.find((x) => x.autor === p.usuario);
-    // publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend): sem selo de pontos
-    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: REGRAS.pontos.publicarPost });
+    // No modo api o servidor não diz se a ação de outra pessoa rendeu pontos (comentário curto ou no próprio post não rende):
+    // sem selo. No exemplo, publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend, também sem selo).
+    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: API ? null : REGRAS.pontos.publicarPost });
     const comentou = POSTS.find((x) => (COMENTARIOS[x.id] || []).some((c) => c.autor === p.usuario));
-    if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: REGRAS.pontos.comentar });
+    if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: API ? null : REGRAS.pontos.comentar });
   }
   const podio = [p.engajador?.lugar, semPosts ? null : p.criador?.lugar].some((l) => l && l <= 3);
   if (podio) itens.push({ icone: 'coroa', texto: 'Entrou no pódio da semana', conquista: true });

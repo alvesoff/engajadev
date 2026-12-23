@@ -226,6 +226,27 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
   });
 
+  it('comentário com a resposta perdida, já na lista ao voltar ao post: repetir não conta duas vezes', async () => {
+    const TEXTO = 'Explicação direta, usei hoje no trabalho.';
+    const gravado = { id: 90, texto: TEXTO, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };
+    let foi = false;
+    rotas['GET /api/posts/7?comentarios=0'] = () => [200, { post: { ...POST_7, comentarios: foi ? 2 : 1 } }];
+    rotas['GET /api/posts/7/comentarios?limite=20'] = () => [200, { comentarios: foi ? [gravado] : [], total: foi ? 2 : 1, proximo: null }];
+    rotas['POST /api/posts/7/comentarios'] = () => {
+      if (foi) return [200, { comentario: gravado, pontos: { engajador: 3, criador: 2 }, pontosGerados: { curtidas: 4, comentarios: 6 }, repetido: true }];
+      foi = true;
+      throw new TypeError('Failed to fetch');
+    };
+    await abrirTela('/p/7');
+    const { servidor } = await import('../fonte.js');
+    await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA);
+    await expect(servidor.comentar('7', TEXTO)).rejects.toThrow();
+    await servidor.carregarComentarios('7'); // a pessoa voltou ao post: o comentário já está lá
+    expect((await servidor.comentar('7', TEXTO)).jaContado).toBe(true);
+    const { COMENTARIOS } = await import('../dados.js');
+    expect(COMENTARIOS['7'].filter((c) => c.id === '90')).toHaveLength(1);
+  });
+
   it('Post Destaque: vem de GET /api/posts/destaque, não se repete na lista e a contagem acompanha a curtida', async () => {
     rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
