@@ -232,6 +232,47 @@ describe('Prêmios (modo api)', () => {
     expect(pedidos('POST')[0].corpo).toMatchObject({ custo: 1000, estoque: 2000 });
   });
 
+  // A resposta se perde: o pedido chega (ou não) ao servidor e a tela só vê a conexão cair.
+  const perder = (inicio, aoChegar = () => {}) => {
+    const normal = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url, init = {}) => {
+      const chave = `${init.method || 'GET'} ${url}`;
+      if (!chave.startsWith(inicio)) return normal(url, init);
+      chamadas.push({ chave, corpo: init.body && JSON.parse(init.body) });
+      aoChegar(JSON.parse(init.body));
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }));
+  };
+
+  it('criar com a resposta perdida: se o servidor criou, a tela acha o prêmio e não cria outro', async () => {
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    perder('POST /api/admin/premios', (corpo) => (rotas['GET /api/admin/premios'] = [200, { premios: [CAMISETA, { ...corpo, id: 4 }] }]));
+    clicar('Criar prêmio', modal());
+    expect(await screen.findByText('Mochila criado')).toBeTruthy();
+    expect(pedidos('POST')).toHaveLength(1);
+  });
+
+  it('criar com a conexão caída: a tela só diz que não salvou depois de conferir', async () => {
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    perder('POST /api/admin/premios');
+    clicar('Criar prêmio', modal());
+    expect(await modal().findByText(/conferimos: o prêmio ainda não foi salvo/)).toBeTruthy();
+    cleanup();
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    perder('', () => {});
+    clicar('Criar prêmio', modal());
+    expect(await modal().findByText(/não sabemos se o prêmio foi salvo.*se ele já foi criado, não se repete/)).toBeTruthy();
+  });
+
+  it('editar com a resposta perdida: a tela confere e mostra o que ficou salvo', async () => {
+    await editar();
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '150' } });
+    perder('PUT /api/admin/premios/3', (corpo) => (rotas['GET /api/admin/premios'] = [200, { premios: [{ ...CAMISETA, ...corpo }] }]));
+    clicar('Salvar mudanças');
+    expect(await screen.findByText('Camiseta atualizado')).toBeTruthy();
+    expect(screen.getByText(/150/)).toBeTruthy();
+  });
+
   it('criar confere os campos antes de enviar e mostra o erro do servidor no campo certo', async () => {
     rotas['POST /api/admin/premios'] = [400, { erro: 'O nome já existe.', campo: 'nome' }];
     await abrir('/admin/premios');

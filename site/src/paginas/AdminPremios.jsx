@@ -41,7 +41,7 @@ function validar(c) {
   return erros;
 }
 
-function FormPremio({ premio, onFechar, onSalvo }) {
+function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
   const envio = useEnvio();
   const idForm = useId();
   const [inicial] = useState(() => (premio ? paraRascunho(premio) : NOVO));
@@ -69,7 +69,7 @@ function FormPremio({ premio, onFechar, onSalvo }) {
       onFechar();
       return;
     }
-    const pedido = premio ? acoesAdmin.editarPremio(premio.id, Object.fromEntries(mudou.map((k) => [k, corpo[k]]))) : acoesAdmin.criarPremio(corpo);
+    const pedido = premio ? acoesAdmin.editarPremio(premio.id, Object.fromEntries(mudou.map((k) => [k, corpo[k]]))) : acoesAdmin.criarPremio(corpo, jaTinha);
     pedido.catch((x) => x.campo && setErros({ [x.campo]: x.message }));
     envio.enviar('premio', onSalvo, pedido);
   };
@@ -93,7 +93,16 @@ function FormPremio({ premio, onFechar, onSalvo }) {
       }
     >
       <form id={idForm} className="pilha detalhe-gaveta" onSubmit={salvar} noValidate>
-        {!(envio.recusado && Object.values(erros).some(Boolean)) && <AvisoEnvio envio={envio} falha="Não deu para salvar: a conexão falhou. O que você escreveu continua aqui." />}
+        {!(envio.recusado && Object.values(erros).some(Boolean)) && (
+          <AvisoEnvio
+            envio={envio}
+            falha={
+              envio.incerto
+                ? `A conexão falhou antes da resposta e não sabemos se o prêmio foi salvo. Tente de novo: ${premio ? 'salvar outra vez não repete nada' : 'se ele já foi criado, não se repete'}.`
+                : 'A conexão falhou, mas conferimos: o prêmio ainda não foi salvo. O que você escreveu continua aqui; pode tentar de novo.'
+            }
+          />
+        )}
         <Campo rotulo="Nome" maxLength={NOME[1]} contador={`${r.nome.length}/${NOME[1]}`} {...campo('nome')} />
         <Campo rotulo="Descrição" multilinha rows={3} maxLength={DESCRICAO_MAX} contador={`${r.descricao.length}/${DESCRICAO_MAX}`} {...campo('descricao')} />
         <div className="grupo">
@@ -149,7 +158,7 @@ export default soAdmin(function AdminPremios() {
       titulo="Cuidar dos prêmios"
       apoio={fase === 'pronto' && lista.length ? `${plural(noAr, 'prêmio', 'prêmios')} no catálogo${noAr < lista.length ? ` · ${lista.length - noAr} fora` : ''}` : 'O que a comunidade pode trocar por pontos.'}
       acoes={lista.length > 0 && criar}
-      depois={aberto && <FormPremio premio={aberto === 'novo' ? null : aberto} onFechar={() => setAberto(null)} onSalvo={salvo} />}
+      depois={aberto && <FormPremio premio={aberto === 'novo' ? null : aberto} jaTinha={lista.map((p) => p.id)} onFechar={() => setAberto(null)} onSalvo={salvo} />}
     >
       {fase === 'carregando' && <Carregando texto="Carregando os prêmios" blocos={2} />}
       {fase === 'erro' && <Erro titulo="Não deu para carregar os prêmios" texto="A conexão falhou. O catálogo não mudou; tente de novo." onTentar={tentar} />}

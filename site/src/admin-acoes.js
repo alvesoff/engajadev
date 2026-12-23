@@ -12,15 +12,18 @@ const atendido = async (id, status) => {
   const { resgates } = await api(`/admin/resgates?status=${status}&limite=1&antes=${id + 1}`);
   return resgates.find((r) => r.id === id) || null;
 };
+// O prêmio, se o servidor já tem um com esses valores: serve(p) diz quais prêmios olhar.
+const premioSalvo = async (corpo, serve) => (await doServidor.premios()).find((p) => serve(p) && Object.keys(corpo).every((k) => p[k] === corpo[k])) || null;
 const doServidor = {
   // status: pendente, entregue ou cancelado. antes = o "proximo" da página anterior.
   resgates: ({ status, antes, limite = 20 }) => api(`/admin/resgates?status=${status}&limite=${limite}${antes ? `&antes=${antes}` : ''}`),
   atender: (id, status) => enviarConferindo(() => api(`/admin/resgates/${id}`, { metodo: 'PUT', corpo: { status } }), () => atendido(id, status)),
   conferirAtendido: (id, status) => conferirEnvio(() => atendido(id, status)),
   premios: async () => (await api('/admin/premios')).premios,
-  criarPremio: (corpo) => api('/admin/premios', { metodo: 'POST', corpo }),
+  // sem resposta, procura um prêmio igual que não estava na lista (jaTinha = os ids dela) antes de deixar repetir
+  criarPremio: (corpo, jaTinha) => enviarConferindo(() => api('/admin/premios', { metodo: 'POST', corpo }), () => premioSalvo(corpo, (p) => !jaTinha.includes(p.id))),
   // corpo = só o que mudou (o estoque da tela pode estar velho: alguém pode ter resgatado no meio)
-  editarPremio: (id, corpo) => api(`/admin/premios/${id}`, { metodo: 'PUT', corpo }),
+  editarPremio: (id, corpo) => enviarConferindo(() => api(`/admin/premios/${id}`, { metodo: 'PUT', corpo }), () => premioSalvo(corpo, (p) => p.id === id)),
   denuncias: () => api('/admin/denuncias'),
   manter: (postId) => api(`/admin/denuncias/${postId}/manter`, { metodo: 'POST' }),
 };
