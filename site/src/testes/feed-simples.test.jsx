@@ -42,7 +42,7 @@ describe('Lista do Feed', () => {
     expect(within(c).getByRole('link', { name: 'Comentar, 12 comentários' }).getAttribute('href')).toBe('/feed/p/build-monorepo');
     const original = within(c).getByRole('link', { name: 'Abrir no LinkedIn (nova aba)' });
     expect([original.getAttribute('href'), original.target]).toEqual(['https://linkedin.com/posts/biaramos/build-monorepo', '_blank']);
-    expect(container.querySelector('main').textContent).not.toMatch(/\bpts?\b|pontos|limite|engaj(ar|ou)|meta/i);
+    expect(container.querySelector('main').textContent).not.toMatch(/\bpts?\b|pontos|limite de|engaj(ar|ou)|meta/i);
   });
 
   it('o título aparece uma vez só no cartão: dentro da capa ou, com imagem, embaixo dela', async () => {

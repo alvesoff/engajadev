@@ -27,22 +27,6 @@ function abrir(rota) {
 
 afterEach(cleanup);
 
-describe('Linha do post inteira clicável (F1)', () => {
-  it('o link do título cobre a linha inteira', () => {
-    const telas = css('telas.css');
-    expect(regra(telas, '.linha-post:has(.card-post__link)')).toMatch(/position: relative/);
-    expect(regra(telas, '.linha-post .subtitulo.linha-post__titulo')).toMatch(/position: static/);
-    expect(regra(telas, '.linha-post .card-post__link::after')).toMatch(/inset: 0/);
-  });
-
-  it('o anel de foco fica na camada que cobre a linha, não no título que corta (line-clamp)', () => {
-    const telas = css('telas.css');
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible')).toMatch(/box-shadow: none !important/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/box-shadow: inset 0 0 0 var\(--anel\) var\(--azul-700\)/);
-  });
-
-});
-
 describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A2)', () => {
   it('a tela não mostra "provisório" nem fala de Penpot; o aviso de dados fictícios fica no README', async () => {
     const { container } = abrir('/admin/regras');

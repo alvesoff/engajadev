@@ -35,7 +35,7 @@ describe('telas de quem está logado: sem rodapé, com o menu da conta no Perfil
 
   it('a barra de baixo, em qualquer tela, leva ao próprio Perfil, que tem Minha conta, Termos, Privacidade e Sair antes dos posts', async () => {
     const { container } = abrir('/feed');
-    const barra = [...container.querySelectorAll('.barra-baixo a')].find((a) => a.textContent === 'Perfil');
+    const barra = [...container.querySelectorAll('.barra-baixo a')].find((a) => a.getAttribute('aria-label') === 'Perfil');
     fireEvent.click(barra);
     const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
     expect(within(menu).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Minha conta', '/conta'], ['Termos', '/termos'], ['Privacidade', '/privacidade'], ['Sair', '/entrar']]);

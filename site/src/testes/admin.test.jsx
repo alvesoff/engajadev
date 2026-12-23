@@ -297,7 +297,7 @@ describe('Denunciar e remover no post (modo api)', () => {
     rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_7], proximo: null }];
     clicar('Remover post', modal());
     expect(await screen.findByText('Post removido')).toBeTruthy();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feed' }, ESPERA)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Filas no Node')).toBeNull());
   });
 });

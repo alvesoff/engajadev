@@ -11,11 +11,15 @@ import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componente
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
-import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import { CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import CartaoPost from '../componentes/CartaoPost.jsx';
+import { DestaqueAberto, FileiraDestaques } from '../componentes/Destaques.jsx';
+import FeedCarregando from '../componentes/FeedCarregando.jsx';
 import PreviaDoLink from '../componentes/PreviaDoLink.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
+import '../estilos/feed-simples.css';
 import '../estilos/padrao.css';
 
 const REGRA_MARCA = 'Uma marca só, a logo aprovada (Batimento duas cores): no cabeçalho do app, no Login e no Cadastro. No fundo claro, linha azul e seta ciano; no azul, linha clara e seta ciano claro.';
@@ -187,7 +191,7 @@ const MODELOS = [
   { id: 'lista', nome: 'b2) Lista do Admin', comp: '<PaginaAdmin>', uso: 'Resgates, Denúncias, Prêmios e Regras: a Lista com as quatro seções no topo; fechada para quem não administra', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
-  { id: 'conteudo', nome: 'e) Coluna do Feed', comp: '<FeedSimples>', uso: 'Feed: destaques em fileira e um post por cartão, numa coluna só em qualquer largura', esquema: ['cabeca', 'objeto'] },
+  { id: 'conteudo', nome: 'e) Coluna do Feed', comp: 'FeedSimples.jsx', uso: 'Feed: destaques em fileira e um post por cartão, numa coluna só em qualquer largura', esquema: ['cabeca', 'objeto'] },
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Chamada, formulário e pódio lado a lado a partir de 900, com o pódio da altura do formulário e o pulso embaixo. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
@@ -282,6 +286,7 @@ function PadraoCompleto() {
   const [modal, setModal] = useState(false);
   const [curtido, setCurtido] = useState(false);
   const [gavetaPost, setGavetaPost] = useState(false);
+  const [destaque, setDestaque] = useState(false);
 
   return (
     <PaginaConteudo rotulo="Design System · EngajaDev"
@@ -712,12 +717,19 @@ function PadraoCompleto() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha do post com o que falta fazer; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
-        <div className="card lista-feed">
-          <LinhaPost post={POSTS[3]} aberto />
-          <LinhaPost post={POSTS[4]} />
+<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post, os mesmos do Feed, do Detalhe e do Postar link. Destaques e cartão do Feed; prévia de quem posta; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
+        <FileiraDestaques posts={POSTS.slice(1, 5)} />
+        <div className="linha">
+          <Botao tipo="secundario" onClick={() => setDestaque(true)}>
+            Abrir um destaque
+          </Botao>
         </div>
-        <p className="legenda">Linha do post, a mesma da prévia do Postar e do Cadastro: um post aberto e outro com uma ação feita.</p>
+        {destaque && <DestaqueAberto post={POSTS[1]} onFechar={() => setDestaque(false)} />}
+        <div className="ds-grade ds-grade--duas">
+          <CartaoPost post={POSTS[3]} />
+          <FeedCarregando />
+        </div>
+        <p className="legenda">Feed: a fileira de destaques, o cartão de um post e a mesma forma enquanto carrega. Dois toques na prévia curtem; um toque abre o post.</p>
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>

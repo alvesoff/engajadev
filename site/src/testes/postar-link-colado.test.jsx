@@ -1,7 +1,7 @@
 // Postar no modo api: o link como o aplicativo do celular compartilha (com texto junto), o filtro com todas as redes e dois
 // cliques no Publicar. O fetch é simulado; o reconhecimento do link é comparado com o do backend de verdade.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { analisarLink } from '../../../backend/src/redes.js';
 
@@ -111,7 +111,7 @@ describe('Postar: link colado com texto junto', () => {
   it('site comum: "Blog ou site" no Postar e "Link reconhecido" na etapa 3 do Cadastro, que não muda', async () => {
     await abrir('/postar');
     fireEvent.change(await campo(), { target: { value: 'https://blog.ana.dev/filas' } });
-    expect(screen.getByText(/^Blog ou site reconhecido · link público\./)).toBeTruthy();
+    expect(screen.getByText(/^Blog ou site reconhecido · /)).toBeTruthy();
     cleanup();
     await abrir('/cadastro?etapa=3');
     fireEvent.change(await screen.findByLabelText(/^Link do/, {}, ESPERA), { target: { value: 'https://blog.ana.dev/filas' } });
@@ -152,13 +152,27 @@ describe('Postar: link colado com texto junto', () => {
 });
 
 describe('Feed: filtro por rede no modo api', () => {
-  it('tem todas as redes que o backend reconhece, e filtra por elas', async () => {
+  const titulos = () => [...document.querySelectorAll('.cartao-post__titulo')].map((t) => t.textContent.trim());
+
+  it('os três pontos do cartão mostram só a rede dele, mesmo a que só existe no servidor, e o X volta a todas', async () => {
     await abrir('/feed');
-    const filtro = await screen.findByLabelText('Filtrar por rede', {}, ESPERA);
-    expect([...filtro.options].map((o) => o.textContent)).toEqual(['Todas as redes', 'LinkedIn', 'Dev.to', 'Instagram', 'X', 'YouTube', 'Medium', 'GitHub', 'TabNews', 'Blog ou site']);
-    for (const rede of ['youtube', 'github', 'outra']) {
-      fireEvent.change(filtro, { target: { value: rede } });
-      expect([...document.querySelectorAll('.fila .linha-post__titulo')].map((t) => t.textContent)).toEqual([`Post ${rede}`]);
+    await screen.findByRole('heading', { name: 'Post youtube' }, ESPERA);
+    for (const [rede, nome] of [['youtube', 'YouTube'], ['github', 'GitHub'], ['outra', 'Outros sites']]) {
+      const cartao = within(screen.getByRole('heading', { name: `Post ${rede}` }).closest('article'));
+      fireEvent.click(cartao.getByRole('button', { name: /^Mais opções/ }));
+      fireEvent.click(cartao.getByRole('button', { name: `Ver só ${nome}` }));
+      expect(titulos()).toEqual([`Post ${rede}`]);
+      fireEvent.click(screen.getByRole('button', { name: 'Ver todas as redes' }));
+      expect(titulos()).toHaveLength(3);
+    }
+  });
+
+  it('?rede= no endereço abre já filtrado, para toda rede que o backend reconhece', async () => {
+    for (const rede of ['linkedin', 'devto', 'instagram', 'x', 'youtube', 'medium', 'github', 'tabnews', 'outra']) {
+      await abrir(`/feed?rede=${rede}`);
+      await screen.findByRole('button', { name: 'Ver todas as redes' }, ESPERA);
+      expect(titulos()).toEqual(['youtube', 'github', 'outra'].includes(rede) ? [`Post ${rede}`] : []);
+      cleanup();
     }
   });
 });

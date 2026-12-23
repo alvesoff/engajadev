@@ -1,7 +1,6 @@
-/* Só a tela do Feed baixa este arquivo (importado por FeedSimples.jsx). A forma do cartão, o cabeçalho e a barra ficam em telas.css. */
+/* Só o Feed e a /padrao baixam este arquivo. A forma do cartão, o cabeçalho e a barra ficam em telas.css. */
 /* --- Feed simples (versão A): uma coluna, prévia de ponta a ponta --- */
 .feed-simples__rede { display: flex; align-items: center; justify-content: space-between; padding: var(--e-1) var(--e-2) var(--e-1) var(--e-4); font-weight: var(--p-forte); }
-.feed-simples__rede .btn--icone { border-color: transparent; background: none; }
 .feed-simples > .estado { margin: var(--e-4); }
 /* atrás e embaixo da barra redonda, o fundo da tela: a lista some antes de chegar nela */
 @media (--bp-ate-desktop) { .feed-simples::after { content: ""; position: fixed; inset: auto 0 0; z-index: calc(var(--z-topo) - 1); height: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-6)); background: linear-gradient(transparent, var(--fundo) var(--e-3)); pointer-events: none; } }
@@ -11,7 +10,7 @@
 .cartao-post__nome { flex: none; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cartao-post__rede { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cartao-post__menu { position: relative; flex: none; }
-.cartao-post__menu .btn--icone { border-color: transparent; background: none; }
+:is(.cartao-post__menu, .feed-simples__rede) .btn--icone { border-color: transparent; background: none; color: var(--texto-2); }
 .cartao-post__menu .btn--icone .ic { stroke-width: var(--anel); }
 .cartao-post__opcoes { position: absolute; z-index: 2; top: 100%; right: var(--e-2); display: flex; flex-direction: column; align-items: stretch; padding: var(--e-1); border: var(--linha) solid var(--borda); border-radius: var(--r-botao); background: var(--superficie); box-shadow: var(--sombra-flutuante); }
 .cartao-post__opcoes[hidden] { display: none; }
@@ -49,10 +48,6 @@
   .cartao-post__autor:hover .cartao-post__nome, .cartao-post:has(.cartao-post__previa:hover, .cartao-post__titulo a:hover) .cartao-post__titulo a { text-decoration: underline; }
   .acao-feed:hover { background: var(--superficie-2); }
 }
-
-.feed-simples :is(.cartao-post__menu, .feed-simples__rede) .btn--icone { background: none; color: var(--texto-2); }
-
-
 
 /* O destaque aberto: tela cheia no celular; em pé e no meio no tablet e no computador */
 .destaque-aberto { position: fixed; inset: 0; z-index: var(--z-gaveta); display: flex; flex-direction: column; padding: var(--topo-seguro) 0 var(--borda-segura); overflow-y: auto; overscroll-behavior: contain; background: var(--superficie); color: var(--texto); animation: abrir-destaque var(--medio) var(--curva); }

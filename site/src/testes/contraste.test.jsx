@@ -100,7 +100,7 @@ describe('Escala de tokens', () => {
 
   it('em só para espaçamento de letras e medidas presas à letra, nunca em tamanho de letra', () => {
     const comEm = [...tokens.matchAll(/(--[a-z0-9-]+):\s*[-.0-9]+em\b/g)].map((m) => m[1]);
-    for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante)/);
+    for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante|ic-fim)/);
   });
 });
 
@@ -190,6 +190,6 @@ describe('Estado vazio e de erro como card normal', () => {
     // o picote do vazio com conteúdo (.estado__lado) divide o cartão por dentro: não é a moldura dele
     expect(todo.replace(/\.estado__lado \{[^}]*\}/g, '')).not.toMatch(/\.estado[^{]*\{[^}]*dashed/);
     expect(regra(".card .estado")).toMatch(/box-shadow: none;/);
-    expect(regra(".fila__lista .estado, .card > .estado")).toMatch(/border: 0;/);
+    expect(regra(".card > .estado")).toMatch(/border: 0;/);
   });
 });

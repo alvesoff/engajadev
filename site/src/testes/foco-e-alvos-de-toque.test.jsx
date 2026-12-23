@@ -191,10 +191,8 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     const telas = css('telas.css');
     expect(regra(telas, '.comentar-caixa:focus-within')).toMatch(/outline: var\(--anel\) solid transparent;/);
     expect(regra(telas, '.comentar-barra__campo:focus')).toMatch(/outline: var\(--anel\) solid transparent;/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/outline: var\(--anel\) solid transparent;/);
-    // o campo dentro da caixa e o link do feed não ganham um segundo contorno
+    // o campo dentro da caixa não ganha um segundo contorno
     expect(regra(css('componentes.css'), '.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible')).toMatch(/outline: none;/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible')).toMatch(/outline: none;/);
   });
 
   it('botões quebram linha (letra grande) e a barra do Admin desce os botões em vez de rolar para o lado', () => {

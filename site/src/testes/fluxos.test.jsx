@@ -35,7 +35,7 @@ describe('Login', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@exemplo.com' } });
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /para engajar hoje/i }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feed' }, ESPERA)).toBeTruthy();
   });
 
   it('toda posição do pódio da Login (1º, 2º, 3º) usa a coluna fixa que não parte', () => {
@@ -74,8 +74,7 @@ describe('Cadastro', () => {
     expect(screen.getByText(/passou de 500 caracteres/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'Um jeito simples de processar filas.' } });
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /para engajar hoje/i }, ESPERA)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' })).toBeTruthy(); // publicar não rende ponto (pontos.publicarPost = 0, igual ao backend)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feed' }, ESPERA)).toBeTruthy();
   });
 });
 

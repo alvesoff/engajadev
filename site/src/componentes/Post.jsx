@@ -1,6 +1,5 @@
-// Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
+// Blocos do post: prévia de quem posta, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
 import { useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
@@ -10,66 +9,35 @@ import { AcoesPost } from './AcoesPost.jsx';
 import PreviaDoLink from './PreviaDoLink.jsx';
 import { API, servidor } from '../fonte.js';
 
-// O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
-function useEngajou(post) {
-  const { curtidos, comentados } = useEstado();
-  const curtiu = curtidos.has(post.id);
-  const comentou = comentados.has(post.id);
-  return { meu: ehMeu(post), curtiu, comentou, feito: curtiu && comentou };
-}
 
-// Bolinha de estado: vazia (nada feito), meia (falta uma das duas ações) ou cheia com o check (feito). O texto ao lado diz o mesmo.
-function Bolinha({ meia, feita }) {
-  return (
-    <span className={`bolinha ${feita ? 'bolinha--feita' : meia ? 'bolinha--meia' : ''}`.trim()} aria-hidden="true">
-      {feita && <Icone nome="check" />}
-    </span>
-  );
-}
-
-// O que falta fazer num post e quanto rende, em palavras.
-function oQueFalta({ meu, curtiu, comentou, feito }) {
+// O que cada post pede e quanto rende, na prévia do Postar e do Cadastro.
+function OQueRende() {
   const { curtir, comentar } = REGRAS.pontos;
-  if (meu) return 'Seu post';
-  if (feito) return 'Curtiu e comentou';
-  if (curtiu) return `Falta comentar · +${comPts(comentar)}`;
-  if (comentou) return `Falta curtir · +${comPts(curtir)}`;
-  return `Curtir e comentar · +${comPts(curtir + comentar)}`;
+  return <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>;
 }
 
-// Linha do post na fila do feed: bolinha de estado, "Autor · Rede · há 2 h", título e o que falta fazer com os pontos que rende.
-// aberto = é o post que está no painel de leitura. previa = a mesma linha como as outras pessoas vão ver, com o resumo e sem
-// abrir o post (Postar link e Cadastro); com o endereço do post (Postar), leva também a prévia do link.
-export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa = false, titulo: Titulo = 'h2' }) {
-  const engajou = useEngajou(post);
-  const { meu, curtiu, comentou, feito } = previa ? {} : engajou;
-  const autor = autorDado || pessoa(post.autor);
+// Prévia do post já lido (Postar link e Cadastro): "Autor · Rede · agora", título, resumo e, com o endereço (Postar), a prévia do link.
+function LinhaPost({ post, autor }) {
   const idTitulo = `post-${post.id}`;
   return (
-    <article className={`linha-post ${aberto ? 'linha-post--aberto' : ''} ${feito ? 'linha-post--feito' : ''}`.trim()} aria-labelledby={idTitulo}>
-      {meu ? <Icone nome="perfil" classe="linha-post__meu" /> : <Bolinha meia={curtiu || comentou} feita={feito} />}
+    <article className="linha-post" aria-labelledby={idTitulo}>
+      <span className="bolinha" aria-hidden="true" />
       <div className="linha-post__corpo">
         <p className="linha-post__meta">
           <span className="linha-post__autor nome-pessoa" title={autor.nome}>
             {autor.nome}
           </span>{' '}
           <span className="linha-post__onde">
-            {nomeDaRede(post.plataforma)} · {hora || post.quando}
+            {nomeDaRede(post.plataforma)} · {post.quando}
           </span>
         </p>
-        <Titulo className="subtitulo linha-post__titulo" id={idTitulo}>
-          {previa ? (
-            post.titulo
-          ) : (
-            <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
-              {post.titulo}
-            </Link>
-          )}
-        </Titulo>
-        {previa && post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
-        {previa && post.url && <PreviaDoLink post={post} menor />}
-        <p className="linha-post__falta">{oQueFalta({ meu, curtiu, comentou, feito })}</p>
+        <h2 className="subtitulo linha-post__titulo" id={idTitulo}>
+          {post.titulo}
+        </h2>
+        {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
+        {post.url && <PreviaDoLink post={post} menor />}
+        <OQueRende />
       </div>
     </article>
   );
@@ -522,10 +490,9 @@ export function reconhecerLink(texto) {
 // A linha do feed com o que já é certo (quem posta e o que falta fazer) e barras no lugar do título e da descrição: na
 // prévia sem link ficam paradas; buscando, pulsam. O post chega na mesma forma.
 function FormaDoPost({ autor, buscando, children }) {
-  const { curtir, comentar } = REGRAS.pontos;
   return (
     <div className={`linha-post previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden={buscando || undefined}>
-      <Bolinha />
+      <span className="bolinha" aria-hidden="true" />
       <div className="linha-post__corpo">
         <p className="linha-post__meta">
           <span className="linha-post__autor nome-pessoa">{autor.nome}</span>
@@ -533,7 +500,7 @@ function FormaDoPost({ autor, buscando, children }) {
         <span className="esqueleto esqueleto--titulo" />
         <span className="esqueleto esqueleto--linha" />
         <p className="esqueleto legenda previa__link">{children}</p>
-        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
+        <OQueRende />
       </div>
     </div>
   );
@@ -563,7 +530,7 @@ export function Previa({ forma = false, rede, url, previa, titulo, resumo, carre
   const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '', url, previa };
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
-      <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
+      <LinhaPost post={post} autor={autor} />
     </div>
   );
 }

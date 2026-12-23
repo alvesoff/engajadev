@@ -101,7 +101,7 @@ describe('Modo api · menu', () => {
     const { default: App } = await import('../App.jsx');
     Object.assign(m.dados.EU, { usuario: 'outra_pessoa' });
     render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
-    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    await screen.findByRole('heading', { name: 'Filas no Node' }, ESPERA);
     const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
     expect(hrefs.every((h) => h === '/u/outra_pessoa')).toBe(true);
   });
@@ -188,8 +188,8 @@ describe('Modo api · feed, curtir e postar', () => {
 
   it('a tela do feed lista os posts do servidor', async () => {
     await abrirTela('/feed');
-    expect((await screen.findAllByText('Testes que não quebram', {}, ESPERA)).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Como cortei 40% do tempo de build/)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Testes que não quebram' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Como cortei 40% do tempo de build/ })).toBeNull();
   });
 
   it('o que a pessoa já curtiu vem do servidor e aparece no coração do cartão', async () => {

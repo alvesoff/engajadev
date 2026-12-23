@@ -59,8 +59,9 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
 | `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
-| `/feed` | Feed em dois painéis, "Para engajar hoje": a fila de posts com o que falta fazer e, ao lado, o post aberto | redesign-v3 · 01-feed |
-| `/feed/p/:id` | O post aberto ao lado da fila; abaixo de 768 px, gaveta que sobe de baixo | Detalhe do post - final |
+| `/feed` | Feed: a fileira de destaques e, embaixo, um post por cartão com a prévia grande do link (`?rede=linkedin` mostra uma rede só) | — |
+| `/feed/p/:id` | O post aberto numa gaveta por cima da lista; no celular, ela sobe de baixo | Detalhe do post - final |
+| `/feed/destaque/:id` | Um destaque aberto: tela cheia no celular, em pé e no meio no computador | — |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
 | `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
