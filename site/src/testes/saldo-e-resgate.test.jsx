@@ -58,6 +58,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
+  window.sessionStorage.clear();
 });
 
 async function abrir(rota) {
@@ -139,6 +140,190 @@ describe('Resgate com a resposta perdida', () => {
     tocar('Confirmar resgate');
     expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
     expect(pedidos(RESGATAR)).toHaveLength(1);
+  });
+});
+
+// A conexão cai, a tela confere (nada ainda) e o pedido chega ao servidor segundos depois, com a pessoa já em outro lugar.
+describe('O pedido que chega atrasado não cobra duas vezes', () => {
+  const chaves = () => pedidos(RESGATAR).map((p) => p.corpo.chave);
+  const abrirDeNovo = async () => fireEvent.click(await screen.findByRole('button', { name: 'Resgatar Caneca' }, ESPERA));
+  async function perderPedido() {
+    let atrasado;
+    rotas[RESGATAR] = (corpo) => ((atrasado = corpo), semRede());
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    await modal().findByText(/conferimos: nenhum ponto saiu do seu saldo/, {}, ESPERA);
+    rotas[RESGATAR] = cobrar;
+    return () => cobrar(atrasado);
+  }
+  const irPara = (rota) => fireEvent.click([...document.querySelectorAll('a')].find((a) => a.getAttribute('href') === rota));
+  const sairEVoltar = async () => {
+    tocar('Cancelar');
+    irPara('/carteira');
+    await screen.findByRole('heading', { name: 'Extrato' }, ESPERA);
+    irPara('/premios');
+  };
+  const recarregar = async () => {
+    cleanup();
+    await abrir('/premios');
+  };
+  const semArmazenamento = async () => {
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('bloqueado', 'SecurityError');
+    });
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([['sair da tela e voltar', sairEVoltar], ['recarregar', recarregar]])('%s: ao abrir o prêmio, a tela acha o resgate feito em vez de cobrar outro', async (_, voltar) => {
+    const chegar = await perderPedido();
+    chegar();
+    await voltar();
+    await abrirDeNovo();
+    expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
+    expect(pedidos(RESGATAR)).toHaveLength(1);
+    expect(banco).toMatchObject({ saldo: 14, resgates: [{ id: 1 }] });
+  });
+
+  it.each([['sair da tela e voltar', sairEVoltar], ['recarregar', recarregar]])('%s antes de o pedido chegar: confirmar de novo leva a mesma chave', async (_, voltar) => {
+    const chegar = await perderPedido();
+    await voltar();
+    await abrirDeNovo();
+    await modal().findByText(/conferimos: nenhum ponto saiu do seu saldo/, {}, ESPERA);
+    chegar(); // entre conferir e confirmar
+    tocar('Tentar de novo');
+    expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
+    expect(new Set(chaves()).size).toBe(1);
+    expect(banco.saldo).toBe(14);
+    expect(banco.resgates).toHaveLength(1);
+  });
+
+  it('a chave está guardada antes de o pedido sair', async () => {
+    let guardado;
+    rotas[RESGATAR] = (corpo) => ((guardado = Object.values({ ...window.sessionStorage })), cobrar(corpo));
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA);
+    expect(guardado.map((v) => JSON.parse(v))).toEqual([{ chave: chaves()[0], incerta: true }]);
+    expect(window.sessionStorage).toHaveLength(0); // deu certo: acabou a tentativa
+  });
+
+  it('sem armazenamento no navegador, a chave fica na memória e vale ao sair da tela e voltar', async () => {
+    await semArmazenamento();
+    const chegar = await perderPedido();
+    chegar();
+    await sairEVoltar();
+    await abrirDeNovo();
+    expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
+    expect(banco.saldo).toBe(14);
+  });
+
+  it('20 toques em Confirmar: um pedido e uma cobrança', async () => {
+    rotas[RESGATAR] = cobrar;
+    await abrirCaneca();
+    const botao = modal().getByRole('button', { name: 'Confirmar resgate' });
+    for (let i = 0; i < 20; i += 1) fireEvent.click(botao);
+    await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA);
+    expect(pedidos(RESGATAR)).toHaveLength(1);
+    expect(banco.saldo).toBe(14);
+  });
+
+  it('20 tentativas sem resposta, todas gravadas atrasadas: a mesma chave e uma cobrança', async () => {
+    const atrasados = [];
+    rotas[RESGATAR] = (corpo) => (atrasados.push(corpo), semRede());
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    for (let i = 1; i < 20; i += 1) fireEvent.click(await modal().findByRole('button', { name: 'Tentar de novo' }, ESPERA));
+    await modal().findByRole('button', { name: 'Tentar de novo' }, ESPERA);
+    atrasados.forEach(cobrar);
+    expect(new Set(atrasados.map((c) => c.chave)).size).toBe(1);
+    expect(atrasados).toHaveLength(20);
+    expect(banco.saldo).toBe(14);
+  });
+
+  it('querer mesmo dois do mesmo prêmio: depois do primeiro confirmado, o segundo é outro pedido', async () => {
+    const chegar = await perderPedido();
+    chegar();
+    await recarregar();
+    await abrirDeNovo();
+    await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA);
+    tocar('Continuar');
+    await abrirDeNovo();
+    tocar('Confirmar resgate');
+    await waitFor(() => expect(banco.resgates).toHaveLength(2), ESPERA);
+    expect(new Set(chaves()).size).toBe(2);
+    expect(await topo(/^Saldo 10 pontos/)).toBeTruthy();
+  });
+
+  it.each([['conferindo', true], ['repetindo o pedido', false]])('a equipe cancelou antes (%s): diz que foi cancelado e que os pontos voltaram, não que está confirmado', async (_, aoAbrir) => {
+    const chegar = await perderPedido();
+    const cancelar = () => {
+      chegar();
+      banco.resgates[0].status = 'cancelado';
+      banco.saldo = 18;
+    };
+    if (aoAbrir) {
+      cancelar();
+      await recarregar();
+      await abrirDeNovo();
+    } else {
+      cancelar();
+      tocar('Tentar de novo');
+    }
+    const aviso = within(await screen.findByRole('dialog', { name: 'Resgate cancelado' }, ESPERA));
+    expect(aviso.getByText(/a equipe cancelou\. Os pontos voltaram para o seu saldo/)).toBeTruthy();
+    expect(aviso.getByText('18 pts')).toBeTruthy();
+    expect(screen.queryByText(/confirmado/)).toBeNull();
+    // pedir outra vez é outro pedido
+    tocar('Continuar');
+    await abrirDeNovo();
+    tocar('Confirmar resgate');
+    expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
+    expect(chaves().at(-1)).not.toBe(chaves()[0]);
+  });
+
+  it('dois aparelhos: o outro gastou o saldo; a recusa traz o saldo de verdade para a tela e encerra a tentativa', async () => {
+    rotas[RESGATAR] = () => [400, { erro: 'Faltam 2 pontos para este prêmio.', faltam: 2 }];
+    await abrirCaneca();
+    banco.saldo = 2; // resgatado no celular, com esta tela aberta
+    tocar('Confirmar resgate');
+    expect(await modal().findByText('Faltam 2 pontos para este prêmio.', {}, ESPERA)).toBeTruthy();
+    expect(await topo(/^Saldo 2 pontos/)).toBeTruthy();
+    expect(modal().getByText('Seu saldo').nextSibling.textContent).toBe('2 pts');
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it('sessão vencida ou excesso de pedidos na repetição não apagam a tentativa sem resposta', async () => {
+    const chegar = await perderPedido();
+    rotas[RESGATAR] = [429, { erro: 'Muitos pedidos. Espere um pouco.' }];
+    tocar('Tentar de novo');
+    await modal().findByText('Muitos pedidos. Espere um pouco.', {}, ESPERA);
+    chegar();
+    rotas[RESGATAR] = cobrar;
+    await recarregar();
+    await abrirDeNovo();
+    expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
+    expect(banco.saldo).toBe(14);
+  });
+
+  it('outra pessoa na mesma aba não herda a chave, e sair da conta não deixa nada guardado', async () => {
+    await perderPedido();
+    const [chave] = chaves();
+    cleanup();
+    rotas['GET /api/auth/eu'] = [200, { ...EU_API, id: 2, usuario: 'biadev' }];
+    rotas['GET /api/usuarios/biadev'] = rotas['GET /api/usuarios/anadev'];
+    await abrir('/premios');
+    await abrirDeNovo();
+    expect(modal().queryByText(/conferimos/)).toBeNull();
+    tocar('Confirmar resgate');
+    await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA);
+    expect(chaves()[1]).not.toBe(chave);
+    expect(window.sessionStorage).toHaveLength(1); // a da primeira pessoa
+    rotas['POST /api/auth/sair'] = [200, {}];
+    const { servidor } = await import('../fonte.js');
+    servidor.recomecar = vi.fn();
+    await servidor.sair();
+    expect(servidor.recomecar).toHaveBeenCalledWith('/entrar');
+    expect(window.sessionStorage).toHaveLength(0);
   });
 });
 

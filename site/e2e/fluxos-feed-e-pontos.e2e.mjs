@@ -244,6 +244,48 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     assert.equal(await page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
   });
 
+  test('resgate que chega ao servidor depois de a tela desistir: sair, recarregar e confirmar de novo não cobra outra vez', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('atrasada'));
+    for (const [post, saldo] of [[3, 20], [2, 40]]) {
+      await page.goto(`${amb.site}/p/${post}`);
+      await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
+      await visivel(page.getByText(`Saldo ${saldo}`));
+    }
+    await page.goto(`${amb.site}/premios`);
+    const abrirPremio = () => page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
+    const modal = page.getByRole('dialog');
+    // a conexão cai: o pedido fica preso no caminho e só chega à API mais tarde
+    let atrasado;
+    const enviados = [];
+    page.on('request', (r) => r.url().endsWith('/resgatar') && enviados.push(r.postDataJSON().chave));
+    await page.route('**/api/premios/*/resgatar', async (rota) => {
+      atrasado = rota.request();
+      await rota.abort();
+    });
+    await abrirPremio();
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(modal.getByText(/conferimos: nenhum ponto saiu do seu saldo/));
+    await page.unroute('**/api/premios/*/resgatar');
+    // recarrega e abre de novo: ainda não chegou. Chega agora, e a pessoa confirma outra vez
+    await page.reload();
+    await abrirPremio();
+    await visivel(modal.getByText(/conferimos: nenhum ponto saiu do seu saldo/));
+    const chegou = await page.request.post(atrasado.url(), { data: atrasado.postDataJSON(), headers: { origin: amb.site } });
+    assert.equal(chegou.status(), 201);
+    await modal.getByRole('button', { name: 'Tentar de novo' }).click();
+    await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
+    await visivel(page.getByRole('link', { name: /^Saldo 25 pontos/ }));
+    assert.equal(enviados.length, 2);
+    assert.equal(enviados[0], enviados[1], 'a mesma chave');
+    // querer outro de verdade é outro pedido
+    await modal.getByRole('button', { name: 'Continuar' }).click();
+    await abrirPremio();
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(page.getByRole('link', { name: /^Saldo 10 pontos/ }));
+    assert.notEqual(enviados[2], enviados[0]);
+  });
+
   test('resgate de prêmio desconta os pontos uma vez só', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('premio'));
