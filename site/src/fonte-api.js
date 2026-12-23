@@ -2,7 +2,7 @@
 // primeira tela: busca a sessão e o que as telas leem de dados.js, troca o conteúdo daquelas estruturas pelo que o
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
-import { api, conferirEnvio, enviarConferindo, ouvirSessaoVencida } from './api.js';
+import { api, conferirEnvio, enviarConferindo, ouvirContaTrocada, ouvirSessaoVencida } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
@@ -866,6 +866,13 @@ async function sessaoVencida() {
   return true;
 }
 
+// Outra aba entrou com outra conta: esta recomeça já na conta nova, sem levar o que a anterior escrevia.
+function contaTrocada() {
+  if (indoAoEntrar || saida) return;
+  indoAoEntrar = true;
+  servidor.recomecar('/feed');
+}
+
 // Voltar do navegador: ele pode mostrar a página de antes do jeito que estava, sem carregar de novo. Por isso ela é guardada
 // escondida, e só reaparece se a conta dela ainda é a conectada neste navegador; depois confere com o servidor.
 const esconderPagina = (sim) => {
@@ -916,7 +923,8 @@ export default async function iniciar() {
   limparExemplo();
   ouvirSessaoVencida(sessaoVencida);
   vigiarVoltar();
-  vigiarOutrasAbas();
+  vigiarOutrasAbas(contaTrocada);
+  ouvirContaTrocada(() => EU.id, contaTrocada);
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();

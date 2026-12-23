@@ -192,6 +192,48 @@ describe('trocar a senha expulsa quem entrou com a antiga', () => {
   });
 });
 
+test('pedido de uma tela de outra conta (X-Conta) é recusado e não grava nada; da própria conta, ou sem o cabeçalho, vale', async () => {
+  await comAmbiente({ admins: ['bia@exemplo.com'] }, async (amb) => {
+    const { db } = amb;
+    const [ana, bia, caio] = [await amb.pessoa('ana'), await amb.pessoa('bia'), await amb.pessoa('caio')];
+    const post = await amb.postar(caio);
+    const { body: { comentario } } = await caio.post(`/api/posts/${post}/comentarios`, { texto: COMENTARIO });
+    const { body: premio } = await bia.post('/api/admin/premios', { nome: 'Caneca', descricao: '', custo: 1, estoque: 5, tipo: 'brinde' });
+    const premioId = premio.id ?? premio.premio.id;
+    const tabelas = ['posts', 'comentarios', 'curtidas', 'denuncias', 'denuncias_comentarios', 'resgates', 'premios', 'lancamentos', 'sessoes', 'usuarios'];
+    const foto = async () => Object.fromEntries(await Promise.all(tabelas.map(async (t) => [t, JSON.stringify(await db.all(`SELECT * FROM ${t} ORDER BY 1`))])));
+    const antes = await foto();
+    // a sessão já é da Bia; a tela ainda é da Ana
+    const daAna = { cabecalhos: { 'x-conta': String(ana.id) } };
+    const pedidos = [
+      ['post', `/api/posts/${post}/comentarios`, { texto: COMENTARIO }],
+      ['post', `/api/posts/${post}/curtida`, {}],
+      ['post', '/api/posts', { url: 'https://dev.to/t/outra-conta', titulo: 'Outra conta' }],
+      ['post', `/api/posts/${post}/denuncias`, { motivo: 'spam' }],
+      ['post', `/api/posts/${post}/comentarios/${comentario.id}/denuncias`, { motivo: 'spam' }],
+      ['post', `/api/premios/${premioId}/resgatar`, { custo: 1, chave: 'chave-da-tela-da-ana' }],
+      ['put', '/api/auth/perfil', { nome: 'Ana', bio: 'bio da Ana' }],
+      ['put', '/api/auth/senha', { senhaAtual: SENHA, senhaNova: NOVA }],
+      ['post', '/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'ana2@exemplo.com' }],
+      ['post', '/api/auth/sair-dos-outros', {}],
+      ['post', '/api/admin/premios', { nome: 'Adesivo', descricao: '', custo: 1, estoque: 5, tipo: 'brinde' }],
+      ['put', `/api/admin/premios/${premioId}`, { custo: 9 }],
+      ['put', '/api/admin/regras', { 'pontos.curtir': 7 }],
+    ];
+    for (const [metodo, caminho, corpo] of pedidos) {
+      const r = await bia[metodo](caminho, corpo, daAna);
+      assert.equal(r.status, 409, `${metodo} ${caminho}: ${r.texto}`);
+      assert.equal(r.body.outraConta, true, caminho);
+    }
+    for (const caminho of [`/api/posts/${post}`, '/api/conta']) assert.equal((await bia.del(caminho, { ...daAna, cru: JSON.stringify({ senha: SENHA }) })).status, 409, caminho);
+    assert.deepEqual(await foto(), antes);
+
+    assert.equal((await bia.post(`/api/posts/${post}/comentarios`, { texto: COMENTARIO }, { cabecalhos: { 'x-conta': String(bia.id) } })).status, 201);
+    assert.equal((await ana.post(`/api/posts/${post}/comentarios`, { texto: COMENTARIO })).status, 201);
+    assert.equal((await amb.cliente().post(`/api/posts/${post}/comentarios`, { texto: COMENTARIO }, daAna)).status, 401);
+  });
+});
+
 test('entrada malformada é recusada com 400 (ou lida como o valor mais próximo), nunca 500', async () => {
   await comAmbiente({}, async (amb) => {
     const ana = await amb.pessoa('ana');
