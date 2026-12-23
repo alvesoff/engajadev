@@ -1,9 +1,10 @@
 // Sair e sessão vencida, no modo api com o fetch simulado: Sair só diz que saiu quando o servidor encerrou a sessão; a
 // sessão que acaba no meio do uso leva ao Entrar com o motivo, uma vez só, e devolve a tela e o que a pessoa escrevia; e o
-// Voltar do navegador não mostra a conta de quem já saiu.
+// Voltar do navegador não mostra a conta de quem já saiu. E as telas da conta sem becos: dois toques, link novo na mesma aba,
+// cancelar a troca de e-mail, Entrar e Cadastro com a sessão aberta e o @ com maiúsculas.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 
 const ESPERA = { timeout: 3000 };
 const AGORA = Date.now();
@@ -52,6 +53,11 @@ function memoria() {
 }
 const pedidos = (chave) => chamadas.filter((c) => c.chave === chave);
 
+let navegar;
+function Navegar() {
+  navegar = useNavigate();
+  return null;
+}
 /** Abre um endereço como uma página nova do navegador (o que ele guarda continua). Devolve o servidor da página. */
 async function abrir(rota) {
   cleanup();
@@ -65,9 +71,10 @@ async function abrir(rota) {
   await iniciar();
   const [{ ProvedorEstado }, { default: App }] = [await import('../estado.jsx'), await import('../App.jsx')];
   render(
-    <MemoryRouter initialEntries={[window.location.pathname + window.location.search]}>
+    <MemoryRouter initialEntries={[window.location.pathname + window.location.search + window.location.hash]}>
       <ProvedorEstado>
         <App />
+        <Navegar />
       </ProvedorEstado>
     </MemoryRouter>,
     { container: document.getElementById('raiz') },
@@ -345,5 +352,171 @@ describe('Sessão vencida', () => {
       await expect(servidor.salvarPerfil({ nome: 'Ana', bio: '' })).rejects.toMatchObject({ status: 401 });
     }
     expect(servidor.recomecar).not.toHaveBeenCalled();
+  });
+});
+
+describe('Dois toques e link novo na mesma aba', () => {
+  const semSessao = () => {
+    rotas['GET /api/auth/eu'] = VENCIDA;
+  };
+  const enviarDuasVezes = () => act(async () => {
+    const form = document.querySelector('form');
+    // os dois no mesmo instante, antes de o botão travar
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  const preencherSenha = async (senha) => {
+    escrever(await screen.findByLabelText('Senha nova', {}, ESPERA), senha);
+    escrever(screen.getByLabelText('Repita a senha nova'), senha);
+  };
+
+  it('Mandar o link: um pedido só, e depois dá para pedir outro', async () => {
+    semSessao();
+    rotas['POST /api/auth/esqueci-senha'] = [200, { mensagem: 'Enviamos um link.' }];
+    await abrir('/esqueci-senha');
+    escrever(await screen.findByLabelText('E-mail da conta', {}, ESPERA), 'ana@exemplo.com');
+    await enviarDuasVezes();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pedir outro link' }, ESPERA));
+    expect(pedidos('POST /api/auth/esqueci-senha')).toHaveLength(1);
+    await enviarDuasVezes();
+    await screen.findByRole('heading', { name: 'Confira seu e-mail' }, ESPERA);
+    expect(pedidos('POST /api/auth/esqueci-senha')).toHaveLength(2);
+  });
+
+  it('Criar senha nova: um pedido só, e quem criou não lê que o link venceu; se falhar, dá para repetir', async () => {
+    semSessao();
+    let n = 0;
+    rotas['POST /api/auth/redefinir-senha'] = () => ['cair', [200, { ok: true }], [400, { erro: 'Este link não vale mais.', campo: 'token' }]][n++];
+    await abrir('/redefinir-senha#token=bom');
+    await preencherSenha('senha-nova-123');
+    await enviarDuasVezes();
+    expect(await screen.findByText(/Sem conexão com o servidor/, {}, ESPERA)).toBeTruthy();
+    expect(pedidos('POST /api/auth/redefinir-senha')).toHaveLength(1);
+    await enviarDuasVezes();
+    expect(await screen.findByRole('heading', { name: 'Senha nova criada' }, ESPERA)).toBeTruthy();
+    expect(pedidos('POST /api/auth/redefinir-senha')).toHaveLength(2);
+  });
+
+  it('senha: o link novo aberto na aba do link vencido mostra o formulário e vai com o token novo', async () => {
+    semSessao();
+    rotas['POST /api/auth/redefinir-senha'] = [400, { erro: 'Este link não vale mais.', campo: 'token' }];
+    await abrir('/redefinir-senha#token=velho');
+    await preencherSenha('senha-nova-123');
+    await enviarDuasVezes();
+    await screen.findByRole('heading', { name: 'Link vencido' }, ESPERA);
+    rotas['POST /api/auth/redefinir-senha'] = [200, { ok: true }];
+    act(() => navegar('/redefinir-senha#token=novo'));
+    await preencherSenha('senha-nova-456');
+    await enviarDuasVezes();
+    await screen.findByRole('heading', { name: 'Senha nova criada' }, ESPERA);
+    expect(pedidos('POST /api/auth/redefinir-senha').map((c) => c.corpo.token)).toEqual(['velho', 'novo']);
+  });
+
+  it('e-mail: o link novo aberto na aba do link vencido confirma, e a resposta atrasada do antigo não conta', async () => {
+    semSessao();
+    let responderVelho;
+    const velho = new Promise((ok) => {
+      responderVelho = ok;
+    });
+    vi.stubGlobal('fetch', vi.fn((url, init) => (init?.body?.includes('velho') ? velho.then(() => responder(url, init)) : responder(url, init))));
+    rotas['POST /api/auth/confirmar-email'] = () => (chamadas.at(-1).corpo.token === 'novo' ? [200, { ok: true, email: 'novo@exemplo.com' }] : [400, { erro: 'Este link não vale mais.', campo: 'token' }]);
+    await abrir('/confirmar-email#token=velho');
+    await screen.findByRole('heading', { name: 'Confirmando seu e-mail' }, ESPERA);
+    act(() => navegar('/confirmar-email#token=novo'));
+    expect(await screen.findByRole('heading', { name: 'E-mail confirmado' }, ESPERA)).toBeTruthy();
+    responderVelho();
+    await act(() => new Promise((ok) => setTimeout(ok, 30)));
+    expect(screen.getByRole('heading', { name: 'E-mail confirmado' })).toBeTruthy();
+  });
+});
+
+describe('Cancelar a troca de e-mail', () => {
+  beforeEach(() => {
+    rotas = comSessao({ ...EU_API, emailPendente: 'outro@exemplo.com' });
+  });
+
+  it('se falhar, diz o motivo e o botão continua lá para tentar de novo', async () => {
+    rotas['POST /api/auth/cancelar-email'] = 'cair';
+    await abrir('/conta');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar troca' }, ESPERA));
+    expect(await screen.findByText(/Sem conexão com o servidor/, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/Falta confirmar outro@exemplo.com/)).toBeTruthy();
+    rotas['POST /api/auth/cancelar-email'] = [200, {}];
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar troca' }, ESPERA));
+    expect(await screen.findByText(/^Troca cancelada/, {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/Sem conexão com o servidor/)).toBeNull();
+  });
+
+  it('dois cliques no mesmo instante: um pedido só e nenhum erro', async () => {
+    rotas['POST /api/auth/cancelar-email'] = [200, {}];
+    const falhas = [];
+    const ouvir = (e) => falhas.push(e);
+    process.on('unhandledRejection', ouvir);
+    await abrir('/conta');
+    const botao = await screen.findByRole('button', { name: 'Cancelar troca' }, ESPERA);
+    await act(async () => {
+      botao.click();
+      botao.click();
+    });
+    expect(await screen.findByText(/^Troca cancelada/, {}, ESPERA)).toBeTruthy();
+    await new Promise((ok) => setTimeout(ok, 20));
+    process.off('unhandledRejection', ouvir);
+    expect(falhas).toEqual([]);
+    expect(pedidos('POST /api/auth/cancelar-email')).toHaveLength(1);
+  });
+});
+
+describe('Entrar e Cadastro com a sessão aberta', () => {
+  it.each(['/entrar', '/cadastro', '/cadastro?etapa=2'])('%s vai ao Feed', async (rota) => {
+    await abrir(rota);
+    expect(window.location.pathname + window.location.search).toBe('/feed');
+    expect(await screen.findByRole('heading', { name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+  });
+
+  it.each(['/entrar', '/cadastro'])('%s, por um link dentro do site, também', async (rota) => {
+    await abrir('/termos');
+    await screen.findByRole('heading', { level: 1, name: 'Termos de uso' }, ESPERA);
+    act(() => navegar(rota));
+    expect(await screen.findByRole('heading', { name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+  });
+
+  it('quem acabou de criar a conta segue nas etapas 2 e 3 do Cadastro', async () => {
+    rotas['GET /api/auth/eu'] = VENCIDA;
+    rotas['POST /api/auth/cadastro'] = [201, EU_API];
+    const servidor = await abrir('/cadastro');
+    escrever(await screen.findByLabelText('Nome', {}, ESPERA), 'Ana Dev');
+    escrever(screen.getByLabelText('E-mail'), 'anadev@exemplo.com');
+    escrever(screen.getByLabelText('Senha'), 'senha-forte-123');
+    escrever(screen.getByLabelText('Confirmar senha'), 'senha-forte-123');
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    escrever(await screen.findByLabelText('Seu @usuario', {}, ESPERA), 'anadev');
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByRole('heading', { name: 'Seu primeiro post' }, ESPERA)).toBeTruthy();
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Pular e ir para o feed' }));
+    expect(servidor.recomecar).toHaveBeenCalledWith('/feed');
+  });
+});
+
+describe('Perfil com o @ em outras maiúsculas', () => {
+  const perfil = (u) => [200, { usuario: { ...u, bio: '', criadoEm: AGORA }, pontos: { total: 3 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }];
+
+  it('abre o perfil da pessoa, mesmo quando o @ gravado também tem maiúsculas', async () => {
+    rotas['GET /api/usuarios/carlaux'] = perfil({ id: 3, nome: 'Carla Souza', usuario: 'CarlaUX' });
+    await abrir('/u/carlaux');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Carla Souza' }, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/@CarlaUX/)).toBeTruthy();
+  });
+
+  it('o próprio @ em maiúsculas abre o próprio perfil', async () => {
+    rotas['GET /api/usuarios/ANADEV'] = rotas['GET /api/usuarios/anadev'];
+    await abrir('/u/ANADEV');
+    expect(await screen.findByRole('link', { name: 'Editar perfil' }, ESPERA)).toBeTruthy();
+  });
+
+  it('quem não existe continua "Perfil não encontrado"', async () => {
+    await abrir('/u/Ninguem');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Perfil não encontrado' }, ESPERA)).toBeTruthy();
   });
 });

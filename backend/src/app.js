@@ -73,10 +73,24 @@ function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
   };
 }
 
-/** O caractere nulo não cabe num texto do Postgres: recusa o pedido em vez de falhar na hora de gravar ou procurar. */
-const temNulo = (v) => (typeof v === 'string' ? v.includes('\0') : v !== null && typeof v === 'object' && Object.values(v).some(temNulo));
-function recusarNulo(req, _res, next) {
-  next(/%00/.test(req.originalUrl) || temNulo(req.body) ? new ErroHttp(400, 'Há um caractere que não aceitamos. Digite de novo sem ele.') : undefined);
+/**
+ * Recusa o que nenhuma tela manda e só faria o pedido falhar mais adiante: o caractere nulo, que não cabe num texto do
+ * Postgres, e um corpo com listas dentro de listas além de NIVEIS_MAX. Devolve o motivo, ou nada se o corpo serve.
+ */
+const NIVEIS_MAX = 10;
+function problemaNoCorpo(v, nivel = 0) {
+  if (typeof v === 'string') return v.includes('\0') ? 'Há um caractere que não aceitamos. Digite de novo sem ele.' : undefined;
+  if (v === null || typeof v !== 'object') return undefined;
+  if (nivel >= NIVEIS_MAX) return 'O pedido não está no formato esperado.';
+  for (const x of Object.values(v)) {
+    const problema = problemaNoCorpo(x, nivel + 1);
+    if (problema) return problema;
+  }
+  return undefined;
+}
+function recusarMalformado(req, _res, next) {
+  const problema = /%00/.test(req.originalUrl) ? problemaNoCorpo('\0') : problemaNoCorpo(req.body);
+  next(problema && new ErroHttp(400, problema));
 }
 
 /**
@@ -201,7 +215,7 @@ export async function criarApp({
   app.use('/api', limitesDaApi.porRede);
 
   app.use(express.json({ limit: '10kb' }));
-  app.use('/api', recusarNulo);
+  app.use('/api', recusarMalformado);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
 
