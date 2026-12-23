@@ -89,34 +89,6 @@ describe('moderação: remover posts', () => {
     }
   });
 
-  test('a carteira do autor diz quais posts a moderação removeu; o saldo pode ficar abaixo de zero e o livro de pontos continua certo', async () => {
-    const m = await montar();
-    try {
-      // a Bia gasta tudo o que ganhou e depois perde os pontos do post
-      const { saldo } = (await m.bia.get('/api/carteira')).body;
-      assert.ok(saldo > 0);
-      const premio = (await m.chefe.post('/api/admin/premios', { nome: 'Caneca', custo: saldo })).body;
-      assert.equal((await m.bia.post(`/api/premios/${premio.id}/resgatar`)).status, 201);
-      assert.deepEqual((await m.bia.get('/api/carteira')).body.removidos, []);
-      assert.equal((await m.chefe.del(`/api/posts/${m.post}`)).status, 200);
-
-      const depois = (await m.bia.get('/api/carteira')).body;
-      assert.deepEqual(depois.removidos.map((p) => p.id), [m.post]);
-      assert.ok(depois.removidos[0].titulo && depois.removidos[0].removidoEm);
-      assert.equal(depois.saldo, depois.totalGanho - saldo);
-      assert.ok(depois.saldo < 0);
-      assert.equal(depois.extrato.reduce((s, l) => s + l.pontos, 0) - depois.resgates[0].custo, depois.saldo);
-      // quem curtiu e comentou não perdeu nada, e não vê o aviso
-      assert.deepEqual((await m.ana.get('/api/carteira')).body.removidos, []);
-
-      // o post que ninguém curtiu nem comentou não tinha ponto para sair, e o que a própria pessoa apaga não é da moderação
-      assert.equal((await m.chefe.del(`/api/posts/${m.outro}`)).status, 200);
-      assert.equal((await m.bia.get('/api/carteira')).body.removidos.length, 1);
-    } finally {
-      await m.amb.fechar();
-    }
-  });
-
   test('outra pessoa não remove; sem login não remove', async () => {
     const m = await montar();
     try {

@@ -7,7 +7,7 @@ import { MESMO_POST, POSTS_DIFERENTES, SALVOS } from './casos-de-link.js';
 describe('o mesmo post por outro endereço', () => {
   let amb;
   before(async () => {
-    amb = await criarAmbiente({ limitesApi: { escritasPorMin: 1000 } }); // cada caso cria as próprias contas
+    amb = await criarAmbiente();
   });
   after(() => amb.fechar());
   let n = 0;
@@ -49,13 +49,6 @@ describe('o mesmo post por outro endereço', () => {
       assert.equal(r.body.post.url, salvo);
     });
   }
-
-  test('post do dev.to salvo antes, ainda com ref, barra o mesmo post sem ele', async () => {
-    const [ana, bia] = [await pessoa(), await pessoa()];
-    const r = await ana.post('/api/posts', { url: 'https://dev.to/ana/antigo-8h9i', titulo: 'Antigo' });
-    await amb.db.run("UPDATE posts SET url = 'https://dev.to/Ana/antigo-8h9i?ref=x' WHERE id = ?", [r.body.post.id]);
-    assert.equal((await bia.post('/api/posts', { url: 'https://dev.to/ana/antigo-8h9i', titulo: 'Repetido' })).status, 409);
-  });
 
   test('post antigo, salvo sem www, continua barrando o mesmo link com www, e não muda', async () => {
     const [ana, bia] = [await pessoa(), await pessoa()];

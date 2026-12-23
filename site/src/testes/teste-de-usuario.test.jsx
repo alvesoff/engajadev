@@ -30,7 +30,8 @@ function respostasPadrao() {
     'GET /api/posts/7/comentarios?limite=20': [200, { comentarios: [], total: POST_7.comentarios, proximo: null }],
     'GET /api/rankings?periodo=semana&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 1 }])],
     'GET /api/rankings?periodo=semana&tipo=criador': [200, ranking([])],
-    'GET /api/rankings?periodo=geral&tipo=total': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
+    'GET /api/rankings?periodo=geral&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
+    'GET /api/rankings?periodo=geral&tipo=criador': [200, ranking([])],
     'GET /api/carteira': [200, carteira(100)],
     'GET /api/premios': [200, { premios: [PREMIO] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 100, semana: 0, porPapel: { engajador: 100, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }],
@@ -88,7 +89,7 @@ describe('Item 1 · página do post', () => {
     const POST_8 = { ...POST_7, id: 8, url: 'https://dev.to/anadev/filas', titulo: 'Filas no Node', autor: autor(1, 'Ana Dev', 'anadev') };
     rotas['GET /api/posts/8?comentarios=0'] = [200, { post: POST_8 }];
     rotas['GET /api/posts/8/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
-    rotas['GET /api/rankings?periodo=geral&tipo=total'] = [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 30 }])];
+    rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 30 }])];
     for (const rota of ['/p/7', '/p/8']) {
       await abrirTela(rota);
       await screen.findByRole('heading', { level: 1 }, ESPERA);
@@ -167,7 +168,7 @@ describe('Item 4 · servidor fora do ar', () => {
     await abrirTela('/feed');
     expect(window.location.pathname).toBe('/feed');
     expect(await screen.findByRole('heading', { level: 1, name: /servidor está fora do ar/i })).toBeTruthy();
-    expect(screen.getByText(/isso não encerra a sua sessão/i)).toBeTruthy();
+    expect(screen.getByText(/sessão continua aberta/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
   });
 

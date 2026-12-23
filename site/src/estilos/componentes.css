@@ -156,10 +156,6 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .campo--ok .campo__ajuda { color: var(--sucesso); font-weight: var(--p-semi); }
 .caixa-marcar { display: flex; gap: var(--e-3); align-items: flex-start; font-size: var(--t-legenda); color: var(--texto-2); }
 .link-toque { display: inline-block; padding-block: calc((var(--toque) - 1lh) / 2); margin-block: calc((var(--toque) - 1lh) / -2); } /* link no meio do texto: 44 px de altura clicável sem mudar o visual */
-@media not (--bp-desktop) { /* com a coluna estreita os dois links do aceite ficam um em cima do outro: o alvo do primeiro cresce só para cima e o do segundo só para baixo */
-  .caixa-marcar .link-toque { padding-block: calc(var(--toque) - 1lh) 0; margin-block: calc(1lh - var(--toque)) 0; }
-  .caixa-marcar .link-toque + .link-toque { padding-block: 0 calc(var(--toque) - 1lh); margin-block: 0 calc(1lh - var(--toque)); }
-}
 .caixa-marcar__alvo { display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); margin: calc((var(--toque) - var(--marcador)) / -2); cursor: pointer; } /* caixa de marcar: 44 x 44 clicável, o quadradinho continua com 24 */
 .caixa-marcar input { width: var(--marcador); height: var(--marcador); margin: 0; flex: none; accent-color: var(--azul-700); }
 .requisitos { display: flex; gap: var(--e-3); flex-wrap: wrap; font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }
@@ -312,10 +308,9 @@ body { background: var(--granulado), var(--fundo); }
 
 /* --- Barra inferior (celular) --- */
 .barra-baixo { position: fixed; left: var(--e-3); right: var(--e-3); bottom: calc(var(--e-3) + var(--borda-segura)); z-index: var(--z-topo); background: var(--pontilhado), var(--chao); border-radius: var(--r-total); box-shadow: var(--sombra-flutuante); padding: 0 var(--e-2); } /* barra que flutua, redonda, no marinho (v3) */
-/* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário.
-   Nas Regras do Admin ela fica: quando voltasse, empurraria o "Revisar e aplicar" no meio do toque */
+/* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário */
 @media (--tela-de-toque) and (--bp-ate-desktop) {
-  body:not(:has(.barra-aplicar)):has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
+  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
   body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) :is(.avisos, .aviso-servidor) { bottom: calc(var(--e-4) + var(--teclado)); }
 }
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }

@@ -27,7 +27,7 @@ describe('carteira de pontos', () => {
     assert.equal(r.body.saldo, 4);
     assert.deepEqual(r.body.porPapel, { engajador: 4, criador: 0 });
     assert.equal(r.body.semana, 4);
-    assert.deepEqual(r.body.hoje, { engajador: 4, criador: 0, posts: 0 });
+    assert.deepEqual(r.body.hoje, { engajador: 4, criador: 0 });
     const a = await ana.get('/api/carteira');
     assert.equal(a.body.saldo, 3);
     assert.deepEqual(a.body.porPapel, { engajador: 0, criador: 3 });
@@ -45,20 +45,10 @@ describe('carteira de pontos', () => {
     assert.deepEqual(pag.body.extrato.map((l) => l.tipo), ['curtir']);
   });
 
-  test('os posts de hoje são os que o limite do dia conta, com os removidos', async () => {
-    const posts = async () => (await ana.get('/api/carteira')).body.hoje.posts;
-    assert.equal(await posts(), 1);
-    const outro = await amb.postar(ana);
-    assert.equal(await posts(), 2);
-    assert.equal((await ana.del(`/api/posts/${outro}`)).status, 200);
-    assert.equal(await posts(), 2);
-    assert.equal((await bia.get('/api/carteira')).body.hoje.posts, 0);
-  });
-
   test('o dia vira e o "hoje" zera, mas o saldo fica', async () => {
     amb.relogio.avancar(DIA);
     const r = await bia.get('/api/carteira');
-    assert.deepEqual(r.body.hoje, { engajador: 0, criador: 0, posts: 0 });
+    assert.deepEqual(r.body.hoje, { engajador: 0, criador: 0 });
     assert.equal(r.body.saldo, 4);
   });
 

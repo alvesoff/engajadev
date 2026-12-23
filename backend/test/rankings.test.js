@@ -119,37 +119,6 @@ describe('limiar do Top Geral', () => {
     }
   });
 
-  test('tipo=total soma os dois papéis antes do mínimo e do limite', async () => {
-    const amb = await criarAmbiente({ regras: { ranking: { tamanho: 3 } } });
-    try {
-      const pessoas = {};
-      for (const nome of ['ana', 'bia', 'caio', 'davi', 'eva']) pessoas[nome] = await amb.pessoa(nome);
-      const t0 = amb.relogio.agora;
-      const lancar = (nome, papel, pontos, em) =>
-        amb.db.run('INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, criado_em) VALUES (?, ?, ?, ?, ?)', [pessoas[nome].id, papel === 'criador' ? 'curtida_recebida' : 'curtir', papel, pontos, t0 + em]);
-      await lancar('ana', 'engajador', 12, 1);
-      await lancar('ana', 'criador', 9, 2); // 21, com um papel só acima do mínimo
-      await lancar('bia', 'engajador', 9, 3);
-      await lancar('bia', 'criador', 9, 4); // 18, sem nenhum papel acima do mínimo
-      await lancar('caio', 'engajador', 16, 5);
-      await lancar('davi', 'engajador', 5, 6);
-      await lancar('davi', 'criador', 4, 7); // 9: abaixo do mínimo
-      const total = () => amb.cliente().get('/api/rankings?periodo=geral&tipo=total');
-      const r = await total();
-      assert.equal(r.status, 200);
-      assert.deepEqual(nomes(r), ['ana:21', 'bia:18', 'caio:16']);
-      assert.deepEqual(r.body.pessoas.map((p) => p.posicao), [1, 2, 3]);
-      assert.equal(typeof r.body.pessoas[0].pontos, 'number');
-      // empate no total: na frente quem chegou primeiro; o limite (3) corta depois da soma
-      await lancar('eva', 'engajador', 21, 0);
-      assert.deepEqual(nomes(await total()), ['eva:21', 'ana:21', 'bia:18']);
-      // o total só existe no Top Geral
-      assert.equal((await amb.cliente().get('/api/rankings?periodo=semana&tipo=total')).status, 400);
-    } finally {
-      await amb.fechar();
-    }
-  });
-
   test('empate: fica na frente quem chegou primeiro', async () => {
     const amb = await criarAmbiente();
     try {

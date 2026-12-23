@@ -1,8 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente, MIN } from './ajuda.js';
-import { createHash } from 'node:crypto';
-import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from '../src/admins.js';
 
 const SENHA = 'senha-forte-123';
 const COMENTARIO = 'Comentário caprichado sobre o post, com detalhes.';
@@ -127,42 +125,6 @@ describe('excluir a própria conta (DELETE /api/conta)', () => {
       assert.equal((await excluir(m.chefe)).status, 204);
       assert.equal((await m.amb.db.get('SELECT COUNT(*) AS n FROM admins_concedidos WHERE usuario_id = ?', [m.chefe.id])).n, 0);
       assert.equal((await m.chefe.get('/api/admin/premios')).status, 401);
-    } finally {
-      await m.amb.fechar();
-    }
-  });
-
-  test('o e-mail de quem excluiu a conta sai de admin_emails_vistos, e uma conta nova com ele não conta como a antiga', async () => {
-    const admins = ['chefe@exemplo.com', 'ana@exemplo.com'];
-    const m = await montar({ admins });
-    try {
-      const { ctx } = m.amb.app.locals;
-      const vistos = () => m.amb.db.all('SELECT email, visto_em FROM admin_emails_vistos');
-      assert.equal((await m.ana.get('/api/auth/eu')).body.admin, true);
-      assert.equal((await excluir(m.ana)).status, 204);
-      const semAna = async () => {
-        const guardados = (await vistos()).map((v) => v.email);
-        assert.ok(!guardados.some((e) => e.includes('ana')), 'o e-mail não fica no banco');
-        // Nem um resumo que qualquer um consiga refazer testando endereços.
-        assert.ok(!guardados.some((e) => e.includes(createHash('sha256').update('ana@exemplo.com').digest('hex'))));
-        assert.equal(guardados.length, 2);
-      };
-      await semAna();
-      // Outra pessoa cadastra o e-mail (o cadastro não confirma o endereço) com a lista ainda igual: nenhum Deploy a torna admin.
-      m.amb.relogio.avancar(MIN);
-      const outra = m.amb.cliente();
-      assert.equal((await outra.post('/api/auth/cadastro', { nome: 'Outra', usuario: 'ana', email: 'ana@exemplo.com', senha: SENHA, aceitouTermos: true })).status, 201);
-      for (let i = 0; i < 2; i++) {
-        m.amb.relogio.avancar(MIN);
-        assert.deepEqual(await ctx.sincronizarAdmins(), ['item 2 (a conta foi criada depois de o e-mail entrar na lista)']);
-        assert.equal((await outra.get('/api/auth/eu')).body.admin, false);
-        await semAna();
-      }
-      // O resumo depende do segredo do servidor.
-      assert.notDeepEqual(chaveDosResumos('um segredo'), chaveDosResumos('outro segredo'));
-      // Saiu da lista: nada dela fica guardado.
-      await sincronizarAdmins(m.amb.db, lerListaDeAdmins(['chefe@exemplo.com=@chefe']), m.amb.relogio.agora, ctx.chaveDosResumos);
-      assert.deepEqual((await vistos()).map((v) => v.email), ['chefe@exemplo.com']);
     } finally {
       await m.amb.fechar();
     }

@@ -27,12 +27,11 @@ function preparar(eu = EU_API) {
     'GET /api/regras': [200, {}],
     'GET /api/posts?limite=50': [200, { posts: [POST_8, POST_7], proximo: null }],
     'GET /api/posts/7': [200, { post: POST_7, comentarios: [] }],
-    'GET /api/posts/7?comentarios=0': [200, { post: POST_7 }],
     'GET /api/posts/8': [200, { post: POST_8, comentarios: [] }],
-    'GET /api/posts/8?comentarios=0': [200, { post: POST_8 }],
     'GET /api/rankings?periodo=semana&tipo=engajador': vazio,
     'GET /api/rankings?periodo=semana&tipo=criador': vazio,
-    'GET /api/rankings?periodo=geral&tipo=total': vazio,
+    'GET /api/rankings?periodo=geral&tipo=engajador': vazio,
+    'GET /api/rankings?periodo=geral&tipo=criador': vazio,
     'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, semana: 9, hoje: { engajador: 0, criador: 0 }, extrato: [], resgates: [] }],
     'GET /api/premios': [200, { premios: [] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 9 }, posicoes: { semana: {} }, numeros: { posts: 1 }, posts: [] }],
@@ -206,72 +205,6 @@ describe('Prêmios (modo api)', () => {
     clicar('Salvar mudanças');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(pedidos('PUT')).toEqual([]);
-  });
-
-  const formNovo = async (campos) => {
-    await abrir('/admin/premios');
-    fireEvent.click(await screen.findByRole('button', { name: 'Criar prêmio' }, ESPERA));
-    for (const [rotulo, value] of Object.entries(campos)) fireEvent.change(screen.getByLabelText(rotulo === 'Nome' ? /^Nome/ : rotulo), { target: { value } });
-  };
-
-  it('"1.000" é mil, no custo e no estoque; o que não é número inteiro pede correção em vez de virar outro valor', async () => {
-    rotas['POST /api/admin/premios'] = [201, { ...CAMISETA, id: 4, nome: 'Mochila', custo: 1000, estoque: 2000 }];
-    await formNovo({ Nome: 'Mochila' });
-    const erroDe = (rotulo) => screen.getByLabelText(rotulo).closest('.campo').textContent;
-    for (const errado of ['1.5', '1.00', '10.00', '1,000', '1.0000', '1e3', '-5']) {
-      fireEvent.change(screen.getByLabelText('Custo'), { target: { value: errado } });
-      fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: errado } });
-      clicar('Criar prêmio', modal());
-      expect(erroDe('Custo'), errado).toContain('Use um número inteiro de 1 a 1.000.000.');
-      expect(erroDe('Estoque'), errado).toContain('Use um número inteiro de 0 a 1.000.000');
-    }
-    expect(pedidos('POST')).toEqual([]);
-    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '1.000' } });
-    fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: '2.000' } });
-    clicar('Criar prêmio', modal());
-    expect(await screen.findByText('Mochila criado')).toBeTruthy();
-    expect(pedidos('POST')[0].corpo).toMatchObject({ custo: 1000, estoque: 2000 });
-  });
-
-  // A resposta se perde: o pedido chega (ou não) ao servidor e a tela só vê a conexão cair.
-  const perder = (inicio, aoChegar = () => {}) => {
-    const normal = globalThis.fetch;
-    vi.stubGlobal('fetch', vi.fn((url, init = {}) => {
-      const chave = `${init.method || 'GET'} ${url}`;
-      if (!chave.startsWith(inicio)) return normal(url, init);
-      chamadas.push({ chave, corpo: init.body && JSON.parse(init.body) });
-      aoChegar(JSON.parse(init.body));
-      return Promise.reject(new TypeError('Failed to fetch'));
-    }));
-  };
-
-  it('criar com a resposta perdida: se o servidor criou, a tela acha o prêmio e não cria outro', async () => {
-    await formNovo({ Nome: 'Mochila', Custo: '300' });
-    perder('POST /api/admin/premios', (corpo) => (rotas['GET /api/admin/premios'] = [200, { premios: [CAMISETA, { ...corpo, id: 4 }] }]));
-    clicar('Criar prêmio', modal());
-    expect(await screen.findByText('Mochila criado')).toBeTruthy();
-    expect(pedidos('POST')).toHaveLength(1);
-  });
-
-  it('criar com a conexão caída: a tela só diz que não salvou depois de conferir', async () => {
-    await formNovo({ Nome: 'Mochila', Custo: '300' });
-    perder('POST /api/admin/premios');
-    clicar('Criar prêmio', modal());
-    expect(await modal().findByText(/conferimos: o prêmio ainda não foi salvo/)).toBeTruthy();
-    cleanup();
-    await formNovo({ Nome: 'Mochila', Custo: '300' });
-    perder('', () => {});
-    clicar('Criar prêmio', modal());
-    expect(await modal().findByText(/não sabemos se o prêmio foi salvo.*se ele já foi criado, não se repete/)).toBeTruthy();
-  });
-
-  it('editar com a resposta perdida: a tela confere e mostra o que ficou salvo', async () => {
-    await editar();
-    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '150' } });
-    perder('PUT /api/admin/premios/3', (corpo) => (rotas['GET /api/admin/premios'] = [200, { premios: [{ ...CAMISETA, ...corpo }] }]));
-    clicar('Salvar mudanças');
-    expect(await screen.findByText('Camiseta atualizado')).toBeTruthy();
-    expect(screen.getByText(/150/)).toBeTruthy();
   });
 
   it('criar confere os campos antes de enviar e mostra o erro do servidor no campo certo', async () => {
@@ -475,27 +408,6 @@ describe('Denunciar e remover no post (modo api)', () => {
     expect(await screen.findByText('Post removido')).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 1, name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Filas no Node')).toBeNull());
-  });
-});
-
-describe('Aplicar as regras com a resposta perdida (modo api)', () => {
-  it('não afirma que nada mudou: diz que repetir é seguro, e tentar de novo aplica', async () => {
-    const regra = (chave, valor, min, max) => ({ chave, valor, min, max });
-    const { REGRAS, FAIXAS_REGRAS } = await import('../dados.js');
-    const detalhe = (curtir) => [200, { regras: Object.entries(FAIXAS_REGRAS).map(([k, f]) => regra(k, k === 'pontos.curtir' ? curtir : REGRAS[k.split('.')[0]][k.split('.')[1]], ...f)) }];
-    rotas['GET /api/admin/regras'] = detalhe(1);
-    await abrir('/admin/regras');
-    fireEvent.change(await screen.findByLabelText('Curtir um post', {}, ESPERA), { target: { value: '2' } });
-    clicar('Revisar e aplicar');
-    const responder = fetch.getMockImplementation();
-    fetch.mockImplementation((url, init) => (init?.method === 'PUT' ? Promise.reject(new TypeError('Failed to fetch')) : responder(url, init)));
-    clicar('Aplicar regras', modal());
-    expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toBe('A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.');
-    fetch.mockImplementation(responder);
-    rotas['PUT /api/admin/regras'] = detalhe(2);
-    clicar('Aplicar regras', modal());
-    expect(await screen.findByText('Regras aplicadas · 1 mudança', {}, ESPERA)).toBeTruthy();
-    expect(pedidos('PUT')).toEqual([{ chave: 'PUT /api/admin/regras', corpo: { 'pontos.curtir': 2 } }]);
   });
 });
 

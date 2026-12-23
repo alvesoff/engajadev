@@ -67,14 +67,6 @@ describe('denúncias de comentários', () => {
     assert.equal((await m.denunciar(m.bia)).status, 201);
   }));
 
-  test('denunciar de novo um comentário já mantido diz a decisão da moderação', com({}, async (m) => {
-    await m.denunciar(m.caio);
-    assert.equal((await m.chefe.post(`/api/admin/denuncias/comentarios/${m.alvo}/manter`)).status, 200);
-    const r = await m.denunciar(m.caio);
-    assert.equal(r.status, 409);
-    assert.equal(r.body.erro, 'Você já denunciou este comentário. A moderação já conferiu e decidiu manter o comentário.');
-  }));
-
   test('o limite do dia soma posts e comentários, também com pedidos ao mesmo tempo', com({ limites: { denunciasPorDia: 2 } }, async (m) => {
     const c2 = await m.comentar(m.ana);
     const juntos = await Promise.all([m.caio.post(`/api/posts/${m.post}/denuncias`, { motivo: 'spam' }), m.denunciar(m.caio), m.denunciar(m.caio, undefined, c2)]);
@@ -101,8 +93,7 @@ describe('denúncias de comentários', () => {
     assert.equal((await m.manter(m.chefe)).body.erro, 'Este comentário não tem denúncias abertas.');
     assert.deepEqual((await m.fila()).comentarios, []);
     assert.equal((await m.ana.get(`/api/posts/${m.post}/comentarios`)).body.total, 1);
-    const deNovo = await m.denunciar(m.caio);
-    assert.deepEqual([deNovo.status, deNovo.body.erro], [409, 'Você já denunciou este comentário. A moderação já conferiu e decidiu manter o comentário.']);
+    assert.equal((await m.denunciar(m.caio)).status, 409);
     const { acoes } = (await m.chefe.get('/api/admin/auditoria')).body;
     assert.deepEqual([acoes[0].acao, acoes[0].alvo], ['denuncias_de_comentario_mantidas', { tipo: 'comentario', id: m.alvo }]);
   }));

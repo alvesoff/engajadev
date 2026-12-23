@@ -23,38 +23,6 @@ export const premioPublico = (p) => ({
   ativo: Boolean(p.ativo),
 });
 
-// Quanto tempo um pedido de criar igual ao anterior conta como o mesmo pedido, e o número fixo da trava de quem cria.
-const MESMO_PEDIDO = 10 * 60_000;
-const TRAVA_CRIAR = 7_340_023;
-
-/**
- * Cria o prêmio. O mesmo pedido de novo (a resposta se perdeu e a pessoa tentou outra vez, dois toques) devolve o que já
- * foi criado, com `repetido: true`: igual em tudo e criado há menos de 10 minutos. A trava faz o segundo esperar o primeiro.
- * No estoque conta o que já saiu em resgates, para um resgate no meio não esconder a repetição.
- */
-export async function criarPremio(ctx, p, admin) {
-  return transacao(ctx.db, async (db) => {
-    await db.get(`SELECT pg_advisory_xact_lock(${TRAVA_CRIAR})`);
-    const agora = ctx.agora();
-    const igual = await db.get(
-      `SELECT * FROM premios p
-       WHERE nome = ? AND descricao = ? AND custo = ? AND tipo = ? AND ativo = ? AND criado_em > ?
-         AND dias_destaque IS NOT DISTINCT FROM ?::bigint
-         AND estoque + (SELECT COUNT(*) FROM resgates r WHERE r.premio_id = p.id AND r.status <> 'cancelado') IS NOT DISTINCT FROM ?::bigint
-       ORDER BY id DESC LIMIT 1`,
-      [p.nome, p.descricao, p.custo, p.tipo, p.ativo ? 1 : 0, agora - MESMO_PEDIDO, p.diasDestaque, p.estoque],
-    );
-    if (igual) return { premio: igual, repetido: true };
-    const criado = await db.get(
-      `INSERT INTO premios (nome, descricao, custo, estoque, tipo, dias_destaque, ativo, criado_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-      [p.nome, p.descricao, p.custo, p.estoque, p.tipo, p.diasDestaque, p.ativo ? 1 : 0, agora],
-    );
-    await auditar({ ...ctx, db }, admin, 'premio_criado', { alvoId: criado.id });
-    return { premio: criado, repetido: false };
-  });
-}
-
 /** Total já gasto em resgates (pendentes e entregues; cancelados voltam para o saldo). */
 export async function totalResgatado(ctx, usuarioId) {
   const { s } = await ctx.db.get(`SELECT COALESCE(SUM(custo), 0) AS s FROM resgates WHERE usuario_id = ? AND status <> 'cancelado'`, [usuarioId]);
@@ -198,29 +166,12 @@ export async function listarResgates(ctx, { status, antes, limite } = {}) {
   return { resgates, proximo: status && linhas.length > max ? resgates.at(-1).id : null, pendentes: n };
 }
 
-/**
- * Apaga os resgates destas pessoas (a conta vai sair) e devolve ao estoque os que estavam pendentes: ninguém vai entregá-los.
- * Apagar vem primeiro: a linha que o admin está atendendo espera por ele e volta com a situação final, então o que ele acabou de
- * cancelar ou entregar não conta outra vez. Resgate antes de prêmio, e os prêmios pelo id, é a mesma ordem de mudarStatus: não
- * há impasse. Rode com as pessoas travadas. Devolve quantos resgates saíram.
- */
-export async function apagarResgates(tx, pessoas) {
-  const { rows, changes } = await tx.run('DELETE FROM resgates WHERE usuario_id = ANY(?::int[]) RETURNING premio_id, status', [pessoas]);
-  const voltam = new Map();
-  for (const r of rows) if (r.status === 'pendente') voltam.set(r.premio_id, (voltam.get(r.premio_id) ?? 0) + 1);
-  for (const [premio, quantos] of [...voltam].sort(([a], [b]) => a - b)) {
-    await tx.run('UPDATE premios SET estoque = estoque + ? WHERE id = ? AND estoque IS NOT NULL', [quantos, premio]);
-  }
-  return changes;
-}
-
 /** Admin marca como entregue ou cancela. Só sai de "pendente"; cancelar devolve os pontos e o estoque uma vez só. */
 export async function mudarStatus(contexto, id, novo, admin) {
   if (!['entregue', 'cancelado'].includes(novo)) throw erro(400, 'Status inválido. Use "entregue" ou "cancelado".');
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
-    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes, nem quando a pessoa
-    // exclui a conta no mesmo instante (apagarResgates). Primeiro o resgate, depois o prêmio.
+    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes.
     const r = await db.get('SELECT * FROM resgates WHERE id = ? FOR UPDATE', [paraId(id)]);
     if (!r) throw erro(404, 'Resgate não encontrado.');
     if (r.status !== 'pendente') throw erro(409, `Este resgate já está ${r.status === 'entregue' ? 'entregue' : 'cancelado'}.`);

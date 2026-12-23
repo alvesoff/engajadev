@@ -64,7 +64,7 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     const telas = css('telas.css');
     const barra = regra(telas, '.barra-aplicar');
     expect(barra).toMatch(/position: sticky/);
-    expect(barra).toMatch(/bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-3\) \+ var\(--teclado\)\)/);
+    expect(barra).toMatch(/bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-3\)\)/);
     expect(telas).toMatch(/html:has\(\.barra-aplicar\) \{ scroll-padding-bottom:/);
     abrir('/admin/regras');
     await screen.findByRole('heading', { level: 1, name: 'Regras do jogo' }, ESPERA);
@@ -84,42 +84,6 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(aplicar.disabled).toBe(true);
     fireEvent.click(within(barraEl).getByRole('button', { name: 'Desfazer' }));
     expect(status.textContent).toBe('Nenhuma mudança');
-  });
-
-  it('focar um campo não move a barra nem some com o menu de baixo: sair do campo não empurra o botão no meio do toque', () => {
-    const focado = /body[^{]*textarea\):focus\)[^{]*\{/g;
-    expect(css('telas.css').match(focado) || []).toEqual([]);
-    const doMenu = css('componentes.css').match(focado).filter((r) => /barra-baixo/.test(r));
-    expect(doMenu).toHaveLength(1);
-    expect(doMenu[0]).toMatch(/^body:not\(:has\(\.barra-aplicar\)\):has\(/);
-  });
-
-  it('mínimo para pontuar maior que o tamanho máximo do comentário: erro no campo que a pessoa mudou', async () => {
-    abrir('/admin/regras');
-    const min = await screen.findByLabelText('Comentário que pontua', {}, ESPERA);
-    const max = screen.getByLabelText('Comentário');
-    const aplicar = screen.getByRole('button', { name: 'Revisar e aplicar' });
-    fireEvent.change(max, { target: { value: '500' } });
-    expect(aplicar.disabled).toBe(false);
-    fireEvent.change(min, { target: { value: '501' } });
-    expect(min.closest('.campo').textContent).toContain('Não pode passar do tamanho máximo do comentário (500).');
-    expect(aplicar.disabled).toBe(true);
-    fireEvent.change(min, { target: { value: '20' } });
-    expect(aplicar.disabled).toBe(false);
-    fireEvent.change(min, { target: { value: '400' } });
-    fireEvent.change(min, { target: { value: '20' } });
-    const { REGRAS } = await import('../dados.js');
-    const antes = REGRAS.limites.comentarioMinCaracteres;
-    REGRAS.limites.comentarioMinCaracteres = 100;
-    try {
-      cleanup();
-      abrir('/admin/regras');
-      const outro = await screen.findByLabelText('Comentário', {}, ESPERA);
-      fireEvent.change(outro, { target: { value: '50' } });
-      expect(outro.closest('.campo').textContent).toContain('Não pode ser menor que o mínimo para pontuar (100).');
-    } finally {
-      REGRAS.limites.comentarioMinCaracteres = antes;
-    }
   });
 });
 

@@ -42,34 +42,6 @@ describe('recuperar a senha por e-mail', () => {
     });
   });
 
-  test('errou a senha até bloquear: criar a senha nova pelo link libera a entrada daquele e-mail, e só dele', async () => {
-    await comAmbiente({ limites: { porEmail: 3 } }, async (amb) => {
-      await amb.pessoa('ana');
-      await amb.pessoa('bia');
-      const c = amb.cliente();
-      const entrar = (email, senha) => c.post('/api/auth/entrar', { email, senha });
-      for (const email of ['ana@exemplo.com', 'bia@exemplo.com']) {
-        for (let i = 0; i < 3; i++) assert.equal((await entrar(email, 'senha-errada-1')).status, 401);
-        assert.equal((await entrar(email, 'senha-forte-123')).status, 429);
-      }
-      await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
-      const token = tokenDo((await amb.emails())[0]);
-      // Pedir o link, inventar um link ou mandar uma senha que não serve não libera nada.
-      assert.equal((await entrar('ana@exemplo.com', 'senha-forte-123')).status, 429);
-      assert.equal((await c.post('/api/auth/redefinir-senha', { token: 'inventado', senhaNova: 'senha-nova-789' })).status, 400);
-      assert.equal((await c.post('/api/auth/redefinir-senha', { token, senhaNova: 'curta' })).status, 400);
-      assert.equal((await entrar('ana@exemplo.com', 'senha-forte-123')).status, 429);
-
-      assert.equal((await c.post('/api/auth/redefinir-senha', { token, senhaNova: 'senha-nova-789' })).status, 200);
-      assert.equal((await entrar('ana@exemplo.com', 'senha-nova-789')).status, 200);
-      assert.equal((await entrar('bia@exemplo.com', 'senha-forte-123')).status, 429, 'o bloqueio dos outros continua');
-      // Usar o mesmo link de novo não libera um bloqueio novo.
-      for (let i = 0; i < 3; i++) assert.equal((await entrar('ana@exemplo.com', 'senha-errada-1')).status, 401);
-      assert.equal((await c.post('/api/auth/redefinir-senha', { token, senhaNova: 'senha-nova-000' })).status, 400);
-      assert.equal((await entrar('ana@exemplo.com', 'senha-nova-789')).status, 429);
-    });
-  });
-
   test('e-mail sem conta: mesma resposta e nenhum e-mail', async () => {
     await comAmbiente({}, async (amb) => {
       const r = await amb.cliente().post('/api/auth/esqueci-senha', { email: 'ninguem@exemplo.com' });

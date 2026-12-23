@@ -4,10 +4,8 @@ import { erro, naoConectado } from '../erros.js';
 import { conferirSenha } from '../senha.js';
 import { criarLimitador } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
-import { apagarResgates } from '../premios.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailContaExcluida } from '../emails.js';
-import { esquecerEmailVisto } from '../admins.js';
 import { exigirLogin, cookieDeSaida } from './auth.js';
 
 const MIN = 60_000;
@@ -17,7 +15,6 @@ const MIN = 60_000;
  *
  * Regras (docs/excluir-conta.md):
  * - a linha em `usuarios` fica, mas sem nada pessoal (nome, @usuário, e-mail, bio, senha, termos) e com `excluido_em`;
- * - o e-mail sai também de `admin_emails_vistos` (fica só um resumo, veja esquecerEmailVisto em admins.js);
  * - sessões, links de e-mail, concessão de admin, notificações recebidas, curtidas, comentários, denúncias feitas e o extrato de pontos são apagados;
  * - os posts saem do ar (como quando a própria pessoa remove), sem título nem descrição; o link continua bloqueado
  *   para ninguém ganhar pontos repostando o mesmo post;
@@ -29,7 +26,7 @@ export async function excluirConta(ctx, usuario) {
   return transacao(ctx.db, async (tx) => {
     await travarPessoas(tx, usuario.id);
     // A senha foi conferida antes da trava: se ela mudou nesse meio tempo (ou a conta já foi excluída), o pedido não vale.
-    const atual = await tx.get('SELECT senha_hash, email FROM usuarios WHERE id = ? AND excluido_em IS NULL', [usuario.id]);
+    const atual = await tx.get('SELECT senha_hash FROM usuarios WHERE id = ? AND excluido_em IS NULL', [usuario.id]);
     if (atual?.senha_hash !== usuario.senha_hash) throw naoConectado();
     // O último admin não exclui a conta: o sistema ficaria sem admin até o operador recriar a conta e fazer Deploy.
     // Trava as concessões antes de contar, para dois admins excluindo juntos não passarem os dois.
@@ -41,7 +38,13 @@ export async function excluirConta(ctx, usuario) {
     }
     const id = usuario.id;
     // Prêmios pendentes não vão ser entregues a ninguém: o estoque volta.
-    await apagarResgates(tx, [id]);
+    await tx.run(
+      `UPDATE premios SET estoque = estoque + r.n
+         FROM (SELECT premio_id, COUNT(*) AS n FROM resgates WHERE usuario_id = ? AND status = 'pendente' GROUP BY premio_id) r
+        WHERE premios.id = r.premio_id AND premios.estoque IS NOT NULL`,
+      [id],
+    );
+    await tx.run('DELETE FROM resgates WHERE usuario_id = ?', [id]);
     // Pontos: some do livro-razão (e, pelo gatilho, do Top Geral). Antes de apagar, fecha as denúncias dos posts dela.
     await tx.run(
       `UPDATE denuncias SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
@@ -72,7 +75,6 @@ export async function excluirConta(ctx, usuario) {
     );
     await tx.run('DELETE FROM tokens_conta WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM admins_concedidos WHERE usuario_id = ?', [id]);
-    await esquecerEmailVisto(tx, atual.email, ctx.chaveDosResumos);
     await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [id]);
     await tx.run(
       `UPDATE usuarios SET nome = 'Conta excluída', usuario = ?, email = ?, bio = '', senha_hash = '!',

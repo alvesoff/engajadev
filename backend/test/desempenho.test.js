@@ -185,7 +185,7 @@ describe('placar e posição no placar', () => {
       await lancar(db, 1, 'engajador', 5, AGORA - 60_000); // hoje
       await lancar(db, 1, 'criador', 6, AGORA - 60_000);
       const c = await resumoCarteira(ctx, 1);
-      assert.deepEqual(c, { saldo: 18, totalGanho: 18, resgatado: 0, porPapel: { engajador: 8, criador: 10 }, semana: 15, hoje: { engajador: 5, criador: 6, posts: 0 } });
+      assert.deepEqual(c, { saldo: 18, totalGanho: 18, resgatado: 0, porPapel: { engajador: 8, criador: 10 }, semana: 15, hoje: { engajador: 5, criador: 6 } });
     } finally {
       await db.fechar();
     }

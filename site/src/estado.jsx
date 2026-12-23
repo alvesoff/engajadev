@@ -20,8 +20,6 @@ const REDE_LENTA = 4000;
 export const REDE_NORMAL = 900;
 const DEMORA = 1500;
 const ESPERA_CONTA = 5000;
-const MINUTO = 60000;
-const diaDasRegras = (ms) => Math.floor((ms + REGRAS.periodo.fusoHorarioMinutos * MINUTO) / 864e5); // o dia vira na meia-noite do servidor
 const jaFalhou = new Set();
 const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
 // null = sem espera (aplica na hora); senão uma promessa que resolve (enviou) ou rejeita (falhou)
@@ -92,9 +90,6 @@ export function useEnvio() {
 // aqui basta saber em quais posts a curtida e o comentário já renderam ponto.
 const itensExtrato = () => EXTRATO.flatMap((d, n) => d.itens.map((i) => ({ ...i, hoje: n === 0 })));
 
-// pontosGerados (modo api) = quanto o post rendeu de verdade a quem engajou; undefined = o servidor ainda não disse.
-const totaisDoPost = (p) => ({ curtidas: p.curtidas, comentarios: p.comentarios, pontosGerados: p.pontosGerados });
-
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo); // null (modo api) = o servidor ainda não disse: a tela mostra "—", nunca 0
   // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
@@ -143,17 +138,7 @@ export function ProvedorEstado({ children }) {
     document.addEventListener('visibilitychange', voltou);
     window.addEventListener('focus', voltou);
     window.addEventListener('online', voltou);
-    // Site aberto na virada do dia: os limites de hoje zeram. O relógio só olha a hora; o pedido sai uma vez, na virada
-    // (e de novo de 5 em 5 minutos enquanto falhar).
-    let pedido = 0;
-    const relogio = setInterval(() => {
-      const agora = Date.now();
-      if (!EU.usuario || !servidor.contaDe || diaDasRegras(agora) === diaDasRegras(servidor.contaDe) || agora - pedido < 5 * MINUTO) return;
-      pedido = agora;
-      sincronizar();
-    }, MINUTO);
     return () => {
-      clearInterval(relogio);
       servidor.aoCarregarConta = null;
       document.removeEventListener('visibilitychange', voltou);
       window.removeEventListener('focus', voltou);
@@ -179,14 +164,14 @@ export function ProvedorEstado({ children }) {
   }
   // Posts em que a pessoa já comentou, com ou sem ponto (a bolinha de cada post na fila do feed).
   const [comentados, setComentados] = useState(() => new Set(EU.comentados || comentouPontuando.current));
-  const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, totaisDoPost(p)])));
+  const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
   const totaisDe = (t, id) => t[id] || { curtidas: 0, comentarios: 0 };
   // Modo api: quando uma tela recarrega posts do servidor (feed, detalhe, perfil), os números e o coração de cada um
   // passam a ser os dele.
   useEffect(() => {
     if (!API) return undefined;
     servidor.aoCarregarPosts = (lista) => {
-      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, totaisDoPost(p)])) }));
+      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])) }));
       setCurtidos((s) => {
         const n = new Set(s);
         for (const p of lista) if (p.curtiu) n.add(p.id);
@@ -237,13 +222,6 @@ export function ProvedorEstado({ children }) {
     setAvisos([]);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
-  // Modo api: avisos que nascem fora das telas (o Sair que não deu certo, em fonte-api.js).
-  useEffect(() => {
-    servidor.avisar = avisar;
-    return () => {
-      servidor.avisar = null;
-    };
-  }, [avisar]);
 
   // Notificações do sino.
   const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
@@ -388,7 +366,7 @@ export function ProvedorEstado({ children }) {
         .then(
           (r) => {
             if (!API) return aplicar();
-            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas, pontosGerados: r.pontosGerados } }));
+            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas } }));
             if (!ja) avisarPontos('Curtida registrada', r.pontos);
             sincronizar();
           },
@@ -420,11 +398,10 @@ export function ProvedorEstado({ children }) {
   const comentar = useCallback(
     (id, texto, resposta) => {
       setComentados((s) => new Set(s).add(id));
-      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + (resposta?.jaContado ? 0 : 1) } }));
+      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + 1 } }));
       let r;
       if (resposta) {
         r = { pts: resposta.pontos?.engajador || 0, motivo: resposta.pontos?.motivo };
-        setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), pontosGerados: resposta.pontosGerados } }));
         sincronizar();
       } else {
         r = pontosEngajando(id, REGRAS.pontos.comentar);

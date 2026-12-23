@@ -143,9 +143,7 @@ describe('ações ao mesmo tempo', () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
       const juntos = await Promise.all([1, 2].map(() => ana.post('/api/posts', { url: 'https://dev.to/ana/igual', titulo: 'Mesmo link' })));
-      assert.deepEqual(juntos.map((r) => r.status).sort(), [200, 201]);
-      assert.equal(juntos[0].body.post.id, juntos[1].body.post.id);
-      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM posts')).n, 1);
+      assert.deepEqual(juntos.map((r) => r.status).sort(), [201, 409]);
     });
   });
 });

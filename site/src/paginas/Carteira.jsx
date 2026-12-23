@@ -13,10 +13,7 @@ const FILTROS = [
   { valor: 'curtida', nome: 'Curtidas' },
   { valor: 'comentario', nome: 'Comentários' },
   { valor: 'recebido', nome: 'Nos seus posts' },
-  { valor: 'resgate', nome: 'Resgates' },
 ];
-const sinal = (n) => (n < 0 ? '−' : '+');
-const classePts = (n) => `extrato__pts ${n < 0 ? 'extrato__pts--saida' : ''}`.trim();
 // o que a pessoa fez (curtida, comentário) ou o que um post dela recebeu (recebido: o ícone vem no item)
 const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
 const QUADRO = { curtida: 'icone-quadro--curtir', recebido: 'icone-quadro--ciano' };
@@ -153,7 +150,7 @@ export default function Carteira() {
             <h2 className="rotulo" id="extrato">
               Extrato
             </h2>
-            <Chips opcoes={FILTROS.filter((f) => f.valor !== 'resgate' || f.valor === filtro || EXTRATO.some((d) => d.itens.some((i) => i.tipo === f.valor)))} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />
+            <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />
           </div>
           {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} solto />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} reconectando={reconectando} />}
@@ -166,14 +163,11 @@ export default function Carteira() {
                 <div key={d.dia} className="pilha pilha--p">
                   <div className="linha entre extrato__dia">
                     <h3 className="rotulo">{d.dia}</h3>
-                    <span className={classePts(d.total)}>
-                      {sinal(d.total)}
-                      {comPts(Math.abs(d.total))}
-                    </span>
+                    <span className="extrato__pts">+{comPts(d.total)}</span>
                   </div>
                   <ul className="lista-div">
                     {d.itens.map((i) => (
-                      <li key={i.id || i.texto + i.meta} className="extrato__item">
+                      <li key={i.texto + i.meta} className="extrato__item">
                         <span className={`icone-quadro ${QUADRO[i.tipo] || ''}`.trim()}>
                           <Icone nome={i.icone || ICONE[i.tipo]} />
                         </span>
@@ -181,19 +175,13 @@ export default function Carteira() {
                           <span className="pessoa__nome">{i.texto}</span>
                           <span className="legenda">{i.meta.replaceAll(' · ', ' · ')}</span>
                         </span>
-                        {i.pts !== null && (
-                          <span className={classePts(i.pts)}>
-                            {sinal(i.pts)}
-                            {formatar(Math.abs(i.pts))}
-                          </span>
-                        )}
+                        <span className="extrato__pts">+{formatar(i.pts)}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               ))
             ))}
-          {fase === 'pronto' && servidor.extratoCortado && <p className="legenda">Aqui estão os lançamentos mais recentes. Os mais antigos também contam no seu saldo.</p>}
         </section>
         )}
         {fase === 'pronto' && !vazio && curto && comoGanhar}

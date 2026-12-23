@@ -5,13 +5,13 @@
 // conexão (tentar de novo com o mesmo link).
 // Modo api: POST /auth/confirmar-email. Modo exemplo: simulado em conta-acoes.js (token "expirado" ou "usado" é link vencido).
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao } from '../componentes/ui.jsx';
 import { acoesConta } from '../conta-acoes.js';
 import { EU } from '../dados.js';
 import { API } from '../fonte.js';
-import { useTokenDoLink } from '../token-do-link.js';
 
 // Canto de cima das telas de entrada: quem já confirmou segue para o Entrar.
 const topoEntrar = () => (
@@ -31,14 +31,20 @@ const pedirOutro = () => (
 );
 
 export default function ConfirmarEmail() {
-  const token = useTokenDoLink();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get('token') || new URLSearchParams(search).get('token') || '');
+  useEffect(() => {
+    if (search || hash) navigate(pathname, { replace: true });
+    // só ao abrir a tela
+  }, []);
   const [fase, setFase] = useState(token ? 'confirmando' : 'incompleto'); // confirmando | ok | vencido | incompleto | falha
   const [texto, setTexto] = useState('');
   const [email, setEmail] = useState('');
   const [tentativa, setTentativa] = useState(0);
   const pedido = useRef(null);
 
-  // Confirma assim que a tela abre, ou quando um link novo é aberto na mesma aba (a resposta do anterior não conta mais). Um pedido por link, mesmo com o React rodando o efeito duas vezes em desenvolvimento.
+  // Confirma assim que a tela abre. Um pedido por link, mesmo com o React rodando o efeito duas vezes em desenvolvimento.
   useEffect(() => {
     if (!token) return;
     const chave = `${token}:${tentativa}`;
@@ -49,12 +55,10 @@ export default function ConfirmarEmail() {
       .confirmarEmail({ token })
       .then(
         (r) => {
-          if (pedido.current !== chave) return;
           setEmail(r.email || '');
           setFase('ok');
         },
         (erro) => {
-          if (pedido.current !== chave) return;
           setTexto(erro.message);
           setFase(erro.campo === 'token' ? 'vencido' : 'falha'); // só o link recusado precisa de outro link
         },

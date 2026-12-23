@@ -24,7 +24,6 @@ const RASTREIO_DA_REDE = {
   x: new Set(['s', 't', 'ref_src', 'ref_url']),
   instagram: new Set(['img_index']),
   medium: new Set(['source', 'sk']),
-  devto: new Set(['ref', 'comments_sort']), // de onde veio e a ordem dos comentários
 };
 
 const ehRastreio = (nome, rede) => {
@@ -93,8 +92,8 @@ export function analisarLink(bruto) {
 /**
  * Como reconhecer o mesmo post em mais de um endereço: { chave, trecho } ou null (só o link igual é repetido).
  * Ex.: youtu.be/ID, /shorts/ID e /watch?v=ID; /posts/...-activity-ID-abcd e /feed/update/urn:li:activity:ID; x.com e
- * twitter.com; dev.to/Ana/titulo e dev.to/ana/titulo; blog com e sem www. `chave` é igual em todos os endereços do post;
- * `trecho` é o pedaço que aparece em qualquer um deles (é por ele que a busca no banco acha os candidatos).
+ * twitter.com; blog com e sem www. `chave` é igual em todos os endereços do post; `trecho` é o pedaço que aparece em
+ * qualquer um deles (é por ele que a busca no banco acha os candidatos).
  * Só vale o endereço inteiro no formato que a rede usa para um post. Na dúvida é null: barrar o post de alguém por engano
  * é pior do que deixar passar um repetido. Link curto (lnkd.in) não diz qual é o post, e o servidor não o abre.
  */
@@ -112,35 +111,27 @@ export function chaveDoPost(url, rede) {
 
   if (rede === 'linkedin' && /^(?:[a-z]{2}\.|m\.)?linkedin\.com$/.test(host)) {
     // O número do post tem 19 dígitos e vem no fim, antes do código de 4 letras. No meio, "share-2024" é texto do título.
-    const post = caminho.match(/^\/posts\/[^/]+-(activity|share|ugcPost)-(\d{19})-[\w-]{4}$/i) ?? caminho.match(/^(?:\/embed)?\/feed\/update\/urn:li:(activity|share|ugcPost):(\d{19})$/i);
+    const post = caminho.match(/^\/posts\/[^/]+-(activity|share|ugcPost)-(\d{19})-[\w-]{4}$/i) ?? caminho.match(/^\/feed\/update\/urn:li:(activity|share|ugcPost):(\d{19})$/i);
     if (post) return com(post[1].toLowerCase(), post[2]);
     // br.linkedin.com e linkedin.com mostram o mesmo artigo
     return com('artigo', u.pathname.match(/^\/pulse\/([^/]+)\/*$/)?.[1]);
   }
   if (rede === 'x' && /^(?:mobile\.|m\.)?(?:x|twitter)\.com$/.test(host)) {
-    // /ana/article/ID é o artigo publicado no post ID. Em /i/article/ID o número é outro, só do artigo.
-    const post = caminho.match(/^\/(?:i\/web|\w+)\/status(?:es)?\/(\d+)(?:\/(?:photo|video)\/\d+)?$/) ?? caminho.match(/^\/(?!i\/)\w+\/article\/(\d+)$/i);
-    return com('post', post?.[1]);
+    return com('post', caminho.match(/^\/(?:i\/web|\w+)\/status(?:es)?\/(\d+)(?:\/(?:photo|video)\/\d+)?$/)?.[1]);
   }
   if (rede === 'instagram' && /^(?:m\.)?instagram\.com$/.test(host)) {
     // /reels/audio/123 é uma música, e /share/p/abc tem outro código, que não é o do post
-    const post = caminho.match(/^(?:\/([\w.]+))?\/(?:p|reel|reels|tv)\/([\w-]{8,})(?:\/embed(?:\/captioned)?)?$/);
+    const post = caminho.match(/^(?:\/([\w.]+))?\/(?:p|reel|reels|tv)\/([\w-]{8,})$/);
     return post && post[1] !== 'share' ? com('post', post[2]) : null;
   }
   if (rede === 'youtube') {
-    // Com list= e um vídeo no endereço, o que abre é o vídeo. Playlist sozinha não tem código de vídeo: fica fora daqui.
+    // Com list= o link pode ser da playlist, e não do vídeo.
+    if (u.searchParams.has('list')) return null;
     const curto = host === 'youtu.be';
     if (!curto && !/^(?:m\.|music\.)?youtube\.com$/.test(host)) return null;
     const id = curto ? caminho.slice(1) : caminho === '/watch' ? u.searchParams.get('v') : caminho.match(/^\/(?:shorts|live|embed)\/([^/]+)$/)?.[1];
     // Código de vídeo tem 11 letras; estas duas palavras também têm, mas são a transmissão de um canal e uma playlist.
     return /^[\w-]{11}$/.test(id ?? '') && id !== 'live_stream' && id !== 'videoseries' ? com('video', id) : null;
-  }
-  if (rede === 'devto' && host === 'dev.to') {
-    // dev.to/usuario/titulo-1a2b: maiúscula no usuário não muda o post. /t/node é uma página de assunto, e um parâmetro que não
-    // se conhece pode mudar o que abre.
-    const post = caminho.match(/^\/(\w+)\/([\w-]+)$/);
-    if (!post || post[1].toLowerCase() === 't' || [...u.searchParams.keys()].some((nome) => !ehRastreio(nome, rede))) return null;
-    return { chave: `devto:post:${post[1].toLowerCase()}/${post[2]}`, trecho: post[2] };
   }
   // medium.com/@ana/titulo-1a2b3c4d5e6f, ana.medium.com/titulo-1a2b3c4d5e6f e medium.com/p/1a2b3c4d5e6f
   if (rede === 'medium') return caminho.includes('/list/') ? null : com('texto', caminho.match(/(?:-|^\/p\/)([0-9a-f]{12})$/)?.[1]);

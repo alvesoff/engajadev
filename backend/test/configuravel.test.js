@@ -200,19 +200,4 @@ describe('tela de admin (rotas)', () => {
       amb.relogio.avancar(DIA);
       assert.equal((await amb.cliente().get('/api/regras')).body.pontos.comentar, 7);
     }));
-
-  test('recusa o mínimo para pontuar maior que o tamanho máximo do comentário, venha de qual dos dois lados vier', () =>
-    comAmbiente({ admins: [ADMIN] }, async (amb) => {
-      const chefe = await amb.pessoa('chefe');
-      const mudar = (corpo) => chefe.put('/api/admin/regras', corpo);
-      const juntos = await mudar({ 'limites.comentarioMinCaracteres': 1000, 'texto.comentarioMax': 20 });
-      assert.equal(juntos.status, 400);
-      assert.match(juntos.body.erro, /nenhum comentário pontuaria/i);
-      assert.equal((await mudar({ 'texto.comentarioMax': 500, 'limites.comentarioMinCaracteres': 500 })).status, 200); // iguais: ainda dá
-      assert.equal((await mudar({ 'limites.comentarioMinCaracteres': 501 })).status, 400);
-      assert.equal((await mudar({ 'texto.comentarioMax': 499 })).status, 400);
-      assert.equal((await mudar({ 'limites.comentarioMinCaracteres': 900, 'texto.comentarioMax': null })).status, 200); // null volta ao padrão (1000)
-      const { limites, texto } = (await amb.cliente().get('/api/regras')).body;
-      assert.deepEqual([limites.comentarioMinCaracteres, texto.comentarioMax], [900, 1000]);
-    }));
 });

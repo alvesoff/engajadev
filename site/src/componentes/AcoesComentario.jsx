@@ -1,10 +1,10 @@
 // Ações de um comentário, no pé do balão: "Apagar" no seu e, mais discreto e à direita, "Denunciar" no dos outros.
 // A confirmação de remover também é a da fila de denúncias do admin.
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Botao, Confirmar } from './ui.jsx';
 import { Denunciar } from './AcoesPost.jsx';
 import { useEstado } from '../estado.jsx';
-import { useRascunho } from '../sessao.js';
 import { apagarComentario, chaveComentario, denunciados, denunciar } from '../post-acoes.js';
 
 const TRECHO_MAX = 200;
@@ -36,9 +36,9 @@ export function RemoverComentario({ postId, id, texto, meu = false, pontuou = fa
 // onSaiu(jaTinhaSaido): tira o balão da lista; jaTinhaSaido = apagado antes em outro lugar (o servidor respondeu 404).
 export function AcoesComentario({ post, comentario, onSaiu }) {
   const { avisar } = useEstado();
+  const [aberto, setAberto] = useState(null); // 'apagar' | 'denunciar'
   const { p: autor, id } = comentario;
   const chave = chaveComentario(id);
-  const [aberto, setAberto] = useRascunho(`${chave}:janela`, null); // 'apagar' | 'denunciar'
   const denunciado = denunciados.has(chave);
   const fechar = () => setAberto(null);
   const saiu = (jaTinhaSaido, texto, extra) => {

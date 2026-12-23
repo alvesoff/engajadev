@@ -88,7 +88,6 @@ Troque quando o segredo vazar (apareceu em log, chat, print) ou quando alguém q
 3. Vercel > projeto > **Settings** > **Environment Variables** > `ENGAJADEV_PROXY_SEGREDO` = o mesmo valor > **Redeploy** do site (a variável só vale num deploy novo).
 4. Entre os passos 2 e 3 o site responde 403 nas chamadas à API. Faça os dois em sequência rápida, de preferência num horário calmo.
 5. Confira: `https://<site>/api/regras` responde as regras, e a [fumaça](#rodar-a-fumaça) passa. Se a fumaça falhar já no cadastro (e `/api/saude` estiver ok), os dois lados ainda estão diferentes.
-6. Trocar o segredo também invalida os resumos dos e-mails de admin que excluíram a conta ([excluir conta](excluir-conta.md)). Ninguém ganha acesso com isso, porque um acesso novo pede também o @. Mesmo assim, tire do `ADMIN_EMAILS` o e-mail de quem já excluiu a conta.
 
 ## Rodar a fumaça
 

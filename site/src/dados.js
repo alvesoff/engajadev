@@ -158,16 +158,17 @@ export const diaCurto = (n = 0) => {
   const d = diasAtras(n);
   return `${DIAS_CURTOS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]}`;
 };
-// A hora no fuso das regras (o do servidor), para ler com getUTC*: o placar vira na mesma hora para todo mundo, esteja o
-// aparelho no fuso que for. Os dados de exemplo são escritos no horário de quem vê, e ficam nele.
-const noFusoDasRegras = (ms) => new Date(ms + (SEM_EXEMPLO ? REGRAS.periodo.fusoHorarioMinutos : -AGORA.getTimezoneOffset()) * 60000);
-const hojeNasRegras = () => noFusoDasRegras(AGORA.getTime()).getUTCDay();
-// Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), contados de "agora" (ms).
-export function segundosAteReset(agora = AGORA.getTime()) {
-  const l = noFusoDasRegras(agora);
-  const dias = (REGRAS.periodo.inicioSemanaDia - l.getUTCDay() + 7) % 7;
-  const falta = Math.round((Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + dias, REGRAS.periodo.inicioSemanaHora) - l) / 1000);
-  return falta > 0 ? falta : falta + 7 * 86400;
+// "domingo" (n dias atrás)
+export const diaDaSemana = (n = 0) => DIAS_LONGOS[diasAtras(n).getDay()];
+// Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), no relógio de quem vê a tela.
+export function segundosAteReset() {
+  const alvo = REGRAS.periodo.inicioSemanaDia;
+  const fim = new Date(AGORA);
+  fim.setHours(REGRAS.periodo.inicioSemanaHora, 0, 0, 0);
+  let dias = (alvo - AGORA.getDay() + 7) % 7;
+  if (dias === 0 && fim <= AGORA) dias = 7;
+  fim.setDate(fim.getDate() + dias);
+  return Math.round((fim - AGORA) / 1000);
 }
 // "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
 // Quanto falta, a partir dos minutos: "9h 32min"; de 24 h em diante, dias e horas: "4 dias e 13h".
@@ -178,9 +179,9 @@ export function tempoQueFalta(minutos) {
 }
 export function fraseReset() {
   const { dia, hora, fuso } = resetSemanal();
-  const amanha = DIAS_LONGOS[(hojeNasRegras() + 1) % 7];
+  const amanha = DIAS_LONGOS[(AGORA.getDay() + 1) % 7];
   const quando = amanha === dia && hora === '00:00' ? 'zera à meia-noite' : `zera ${dia} às ${hora}`;
-  return `Hoje, ${DIAS_LONGOS[hojeNasRegras()]} · ${quando} (${fuso})`;
+  return `Hoje, ${diaDaSemana()} · ${quando} (${fuso})`;
 }
 
 export const EXTRATO = SEM_EXEMPLO ? [] : [
@@ -220,11 +221,7 @@ export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python',
 
 export function pessoa(usuario) {
   if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
-  if (PESSOAS[usuario] || !usuario) return PESSOAS[usuario];
-  // endereço digitado com outras maiúsculas (/u/AnaDev): o @ é o mesmo, como no servidor
-  const igual = (u) => u.toLowerCase() === usuario.toLowerCase();
-  if (igual(EU.usuario)) return { ...EU, eu: true };
-  return PESSOAS[Object.keys(PESSOAS).find(igual)];
+  return PESSOAS[usuario];
 }
 
 export function post(id) {
@@ -311,7 +308,7 @@ export function tabelaRegras() {
     { acao: 'curtidaRecebida', icone: 'coracao', nome: 'Receber uma curtida', pts: p.curtidaRecebida, limite: 'num post seu' },
     { acao: 'comentarioRecebido', icone: 'comentario', nome: 'Receber um comentário', pts: p.comentarioRecebido, limite: 'num post seu' },
   ];
-  if (p.publicarPost > 0) linhas.push({ acao: 'publicar', icone: 'link', nome: 'Postar um link', pts: p.publicarPost, limite: l.postsPorDia ? `até ${l.postsPorDia} por dia` : 'sem limite por dia' });
+  if (p.publicarPost > 0) linhas.push({ acao: 'publicar', icone: 'link', nome: 'Postar um link', pts: p.publicarPost, limite: `até ${l.postsPorDia} por dia` });
   return linhas;
 }
 // "Até 30 pts por dia engajando e 60 pts recebendo." (os tetos diários do backend; 0 = sem teto)
@@ -516,9 +513,6 @@ export function frasePlacar(lista) {
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
 // No Feed, ?destaque=nenhum mostra o vazio.
 export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
-// Modo api: os posts de hoje de outras pessoas e em quantos você já curtiu e comentou, contados pelo servidor (o feed vem em
-// páginas). posts null = o servidor não disse: a tela conta o que tem.
-export const ENGAJAR_HOJE = { posts: null, engajados: 0 };
 // Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
 function engajamentoDeOutros(p) {
   const quem = (u) => (u === 'eu' ? EU.usuario : u);

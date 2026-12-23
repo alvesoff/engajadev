@@ -14,7 +14,6 @@ const premioDo = (r) => PREMIOS.find((x) => x.id === r.premio) || { nome: r.nome
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
 const novaChave = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const RECENTE_MS = 24 * 60 * 60 * 1000; // pedido do mesmo prêmio neste prazo: a tela avisa antes de cobrar outro
 const semEstoque = (p) => p.selo === 'Esgotado'; // modo api: estoque 0
 
 function CardPremio({ premio, saldo, onResgatar }) {
@@ -102,9 +101,6 @@ function PremioPerto({ premio, saldo, onResgatar }) {
   );
 }
 
-// O que o resgate custou. O cancelado não custou nada: os pontos voltaram.
-const CustoResgate = ({ r }) => (r.status === 'Cancelado' ? <span className="legenda">{comPts(r.pts)} de volta</span> : <span className="pts">−{comPts(r.pts)}</span>);
-
 function UltimosResgates({ resgates, onVerTodos }) {
   return (
     <section className="card pilha" aria-labelledby="ultimos">
@@ -128,7 +124,7 @@ function UltimosResgates({ resgates, onVerTodos }) {
                 <span className="pessoa__nome">{p.nome}</span>
                 <span className="selo selo--info">{r.status}</span>
               </span>
-              <CustoResgate r={r} />
+              <span className="pts">−{formatar(r.pts)}</span>
             </li>
           );
         })}
@@ -210,8 +206,6 @@ export default function Premios() {
     setEscolhido(p);
     // uma tentativa ficou sem resposta (a pessoa fechou, saiu da tela ou recarregou): confere antes de oferecer de novo
     if (API && lerTentativa(p.id)?.incerta) enviarResgate(p, true);
-    // um pedido que chegou atrasado, ou feito em outro aparelho, pode não estar na lista que esta tela já tinha
-    else sincronizar();
   };
   const grupoDe = (p) => (semEstoque(p) ? 2 : p.pts > saldo ? 1 : 0); // cabe no saldo, ainda falta, esgotado
   const podem = PREMIOS.filter((p) => p.pts <= saldo && !semEstoque(p)).length;
@@ -236,8 +230,6 @@ export default function Premios() {
             PREMIOS.filter((x) => x.id === premio.id).forEach((x) => (x.pts = custo));
             setEscolhido((x) => x && { ...x, pts: custo });
           }
-          // acabou ou saiu do catálogo: a lista atrás do aviso passa a dizer isso também
-          if (!custo && (e.status === 404 || e.status === 409)) return servidor.carregarCatalogo().then(() => Promise.reject(e), () => Promise.reject(e));
           throw e;
         });
     const status = post ? 'Entregue' : 'Pedido feito'; // o destaque vale na hora
@@ -267,8 +259,6 @@ export default function Premios() {
     if (envio.incerto) enviarResgate(escolhido, true);
     else if (escolha.conferir()) enviarResgate(escolhido);
   };
-  const saiuDoCatalogo = API && envio.falhou && !envio.incerto && !!escolhido && !PREMIOS.some((x) => x.id === escolhido.id && !semEstoque(x));
-  const recente = escolhido && resgates.find((r) => r.premio === escolhido.id && r.status !== 'Cancelado' && Date.now() - r.criadoEm < RECENTE_MS);
   const precoMudou = !!envio.recusado?.dados?.custo;
   // com o resgate já cobrado e a resposta perdida, o saldo de agora pode não cobrir outro: conferir continua valendo
   const cobre = !escolhido || saldo >= escolhido.pts || envio.enviando || envio.incerto;
@@ -310,18 +300,14 @@ export default function Premios() {
             </dl>}
             {escolha.semOpcao ? null : envio.falhou || envio.demorou ? (
               <AvisoEnvio envio={envio} falha={envio.incerto ? 'A conexão falhou antes da resposta e não sabemos se o resgate foi feito. Confira antes de pedir de novo.' : 'A conexão falhou, mas conferimos: nenhum ponto saiu do seu saldo. Pode tentar de novo, você não paga duas vezes.'} demora="A conexão está lenta. Ainda confirmando; não precisa tocar de novo." />
-            ) : recente ? (
-              <Alerta tipo="aviso">
-                Você já pediu este prêmio ({recente.quando}). Confirmar faz outro pedido e tira mais {comPts(escolhido.pts)} do seu saldo.
-              </Alerta>
             ) : (
               <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
             )}
             <div className="acoes-form">
               <Botao tipo="texto" onClick={fecharEscolha} disabled={envio.enviando}>
-                {saiuDoCatalogo ? 'Voltar ao catálogo' : 'Cancelar'}
+                Cancelar
               </Botao>
-              {saiuDoCatalogo ? null : escolha.semOpcao ? (
+              {escolha.semOpcao ? (
                 <Botao tipo="primario" icone="mais" para="/postar">
                   Postar link
                 </Botao>
@@ -446,10 +432,10 @@ export default function Premios() {
                       </span>
                       <span className="pilha pilha--junta cresce">
                         <span className="subtitulo">{p.nome}</span>
-                        <span className="legenda">{r.criadoEm ? `Pedido em ${ateQuando(r.criadoEm)}` : p.descricao}</span>
+                        <span className="legenda">{p.descricao}</span>
                       </span>
                       <span className="selo selo--info">{r.status}</span>
-                      <CustoResgate r={r} />
+                      <span className="pts">−{formatar(r.pts)} pts</span>
                     </li>
                   );
                 })}

@@ -41,15 +41,6 @@ export function rotasRegras(ctx) {
         else erros.push(v.erro);
       }
     }
-    // As duas regras se cruzam: cada valor cabe na sua faixa, mas juntos podem impedir qualquer comentário de pontuar.
-    const [MIN, MAX] = ['limites.comentarioMinCaracteres', 'texto.comentarioMax'];
-    if (!erros.length && (MIN in plano || MAX in plano)) {
-      const depois = Object.fromEntries(ctx.regras.detalhe().map((d) => [d.chave, plano[d.chave] === null ? (d.arquivo ?? d.padrao) : d.valor]));
-      Object.assign(depois, Object.fromEntries(gravar));
-      if (depois[MIN] > depois[MAX]) {
-        erros.push(`Com o mínimo para pontuar (${depois[MIN]}) maior que o tamanho máximo do comentário (${depois[MAX]}), nenhum comentário pontuaria.`);
-      }
-    }
     if (erros.length) throw erro(400, erros.join(' '), { erros });
     const mudadas = [...gravar.map(([chave]) => chave), ...remover];
     await transacao(ctx.db, async (db) => {

@@ -11,13 +11,11 @@ import { useNavigate } from 'react-router-dom';
 import Entrada from './Entrada.jsx';
 import Icone from './Icone.jsx';
 import { Botao, CabecalhoPagina } from './ui.jsx';
-import { EU } from '../dados.js';
-import { API } from '../fonte.js';
 
 export const PaginaEntrada = Entrada;
 
 // "Voltar": sempre botão de texto sem sublinhado, sempre no canto de cima à esquerda, acima do título.
-// Com "para", é um link para aquela tela; sem, volta à tela anterior (se abriu direto, ao feed; sem conta, ao Entrar).
+// Com "para", é um link para aquela tela; sem, volta à tela anterior (ou ao feed, se abriu direto).
 export function Voltar({ para, classe = '', children = 'Voltar' }) {
   const navegar = useNavigate();
   if (para) {
@@ -27,7 +25,7 @@ export function Voltar({ para, classe = '', children = 'Voltar' }) {
       </Botao>
     );
   }
-  const ir = () => (window.history.length > 1 ? navegar(-1) : navegar(API && !EU.usuario ? '/entrar' : '/feed'));
+  const ir = () => (window.history.length > 1 ? navegar(-1) : navegar('/feed'));
   return (
     <Botao tipo="texto" icone="esquerda" classe={`btn--texto-sem-linha modelo__voltar ${classe}`.trim()} onClick={ir}>
       {children}

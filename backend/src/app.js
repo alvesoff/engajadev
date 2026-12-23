@@ -16,7 +16,7 @@ import { rotasAuditoria } from './rotas/auditoria.js';
 import { rotasNotificacoes } from './rotas/notificacoes.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
-import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.js';
+import { lerListaDeAdmins, sincronizarAdmins } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
@@ -73,24 +73,10 @@ function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
   };
 }
 
-/**
- * Recusa o que nenhuma tela manda e só faria o pedido falhar mais adiante: o caractere nulo, que não cabe num texto do
- * Postgres, e um corpo com listas dentro de listas além de NIVEIS_MAX. Devolve o motivo, ou nada se o corpo serve.
- */
-const NIVEIS_MAX = 10;
-function problemaNoCorpo(v, nivel = 0) {
-  if (typeof v === 'string') return v.includes('\0') ? 'Há um caractere que não aceitamos. Digite de novo sem ele.' : undefined;
-  if (v === null || typeof v !== 'object') return undefined;
-  if (nivel >= NIVEIS_MAX) return 'O pedido não está no formato esperado.';
-  for (const x of Object.values(v)) {
-    const problema = problemaNoCorpo(x, nivel + 1);
-    if (problema) return problema;
-  }
-  return undefined;
-}
-function recusarMalformado(req, _res, next) {
-  const problema = /%00/.test(req.originalUrl) ? problemaNoCorpo('\0') : problemaNoCorpo(req.body);
-  next(problema && new ErroHttp(400, problema));
+/** O caractere nulo não cabe num texto do Postgres: recusa o pedido em vez de falhar na hora de gravar ou procurar. */
+const temNulo = (v) => (typeof v === 'string' ? v.includes('\0') : v !== null && typeof v === 'object' && Object.values(v).some(temNulo));
+function recusarNulo(req, _res, next) {
+  next(/%00/.test(req.originalUrl) || temNulo(req.body) ? new ErroHttp(400, 'Há um caractere que não aceitamos. Digite de novo sem ele.') : undefined);
 }
 
 /**
@@ -171,7 +157,6 @@ export async function criarApp({
     contato: contato || null,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
-    chaveDosResumos: chaveDosResumos(segredoProxy),
     avisando: new Set(), // notificações sendo gravadas depois da resposta (src/notificacoes.js)
     limpeza: { proxima: 0 }, // quando as notificações vencidas podem ser apagadas de novo
   };
@@ -179,7 +164,7 @@ export async function criarApp({
   let idsAdmin = new Set();
   ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && emailsAdmin.has(String(u.email).toLowerCase()));
   ctx.sincronizarAdmins = async () => {
-    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora(), ctx.chaveDosResumos);
+    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora());
     idsAdmin = ids;
     return avisos;
   };
@@ -215,7 +200,7 @@ export async function criarApp({
   app.use('/api', limitesDaApi.porRede);
 
   app.use(express.json({ limit: '10kb' }));
-  app.use('/api', recusarMalformado);
+  app.use('/api', recusarNulo);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
 

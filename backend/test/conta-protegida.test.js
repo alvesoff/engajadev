@@ -200,13 +200,6 @@ test('entrada malformada é recusada com 400 (ou lida como o valor mais próximo
     assert.equal((await amb.cliente().post('/api/auth/entrar', { email: `${nulo}@exemplo.com`, senha: SENHA })).status, 400);
     assert.equal((await ana.put('/api/auth/perfil', { nome: nulo, bio: '' })).status, 400);
     assert.equal((await ana.post('/api/posts', { url: 'https://dev.to/t/nulo', titulo: `Título ${nulo}` })).status, 400);
-    // Corpo com listas dentro de listas: nada do site passa de poucos níveis.
-    for (const n of [50, 5000]) {
-      const fundo = await amb.cliente().post('/api/auth/entrar', undefined, { cru: '['.repeat(n) + ']'.repeat(n) });
-      assert.equal(fundo.status, 400, `${n} níveis`);
-      const objeto = await ana.post('/api/posts', undefined, { cru: '{"a":'.repeat(n / 5) + '1' + '}'.repeat(n / 5) });
-      assert.equal(objeto.status, 400, `${n / 5} níveis de objeto`);
-    }
     // Falar do caractere nulo num texto continua podendo.
     assert.equal((await ana.put('/api/auth/perfil', { nome: 'Ana', bio: 'Escrevo sobre \\u0000 e %00' })).status, 200);
   });

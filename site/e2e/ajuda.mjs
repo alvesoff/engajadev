@@ -75,8 +75,7 @@ export async function entrar(page, site, email, senha = SENHA_EXEMPLO) {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  // vai ao feed, ou à tela em que a sessão desta conta venceu
-  await page.waitForURL((u) => u.pathname !== '/entrar');
+  await page.waitForURL('**/feed');
   await telaPronta(page);
 }
 

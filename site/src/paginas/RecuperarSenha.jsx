@@ -1,16 +1,30 @@
 // Recuperar a senha: /esqueci-senha (pede o link por e-mail) e /redefinir-senha#token=... (cria a senha nova).
 // Mesmo arranjo do Entrar: a chamada, o formulário e o pódio. Cada resultado (link mandado, senha criada, link vencido, link
 // incompleto) troca o formulário por um título, uma frase e uma ação só.
-import { useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
-import { useTokenDoLink } from '../token-do-link.js';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ESPERA_EXEMPLO = 600;
+
+/**
+ * Token do link do e-mail. Ele vem no #fragmento (que o navegador não manda ao servidor) ou, em links antigos, em
+ * ?token. A tela guarda o token e tira ele do endereço logo ao abrir: não fica no histórico nem em quem vê a tela.
+ */
+function useTokenDoLink() {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get('token') || new URLSearchParams(search).get('token') || '');
+  useEffect(() => {
+    if (search || hash) navigate(pathname, { replace: true });
+    // só ao abrir a tela
+  }, []);
+  return token;
+}
 
 function Cartao({ id, titulo, apoio, onSubmit, children }) {
   return (
@@ -42,11 +56,9 @@ function EsqueciSenha() {
   const [enviando, setEnviando] = useState(false);
   const [recusa, setRecusa] = useState(null);
   const [enviado, setEnviado] = useState(null);
-  const emVoo = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
 
   const enviar = (e) => {
     e.preventDefault();
-    if (emVoo.current) return;
     if (!EMAIL_OK.test(email.trim())) {
       setErro('Digite um e-mail válido, como voce@exemplo.com.');
       document.getElementById('esqueci-email')?.focus();
@@ -54,19 +66,16 @@ function EsqueciSenha() {
     }
     setErro('');
     setRecusa(null);
-    emVoo.current = true;
     setEnviando(true);
     const pedido = API
       ? servidor.esqueciSenha(email.trim())
       : new Promise((ok) => setTimeout(() => ok('Se houver uma conta com este e-mail, enviamos um link para criar uma senha nova. Confira também o spam.'), ESPERA_EXEMPLO));
     pedido.then(
       (mensagem) => {
-        emVoo.current = false;
         setEnviando(false);
         setEnviado(mensagem);
       },
       (falha) => {
-        emVoo.current = false;
         setEnviando(false);
         setRecusa(falha.message);
       },
@@ -112,13 +121,8 @@ function EsqueciSenha() {
   );
 }
 
-// key: um link novo aberto na mesma aba começa do zero, sem o "Link vencido" nem o que foi digitado para o anterior.
 function RedefinirSenha() {
   const token = useTokenDoLink();
-  return <CriarSenha key={token} token={token} />;
-}
-
-function CriarSenha({ token }) {
   const [senha, setSenha] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [ver, setVer] = useState(false);
@@ -126,11 +130,9 @@ function CriarSenha({ token }) {
   const [enviando, setEnviando] = useState(false);
   const [recusa, setRecusa] = useState(null);
   const [fim, setFim] = useState(null); // 'pronto' | texto do link recusado
-  const emVoo = useRef(false);
 
   const enviar = (e) => {
     e.preventDefault();
-    if (emVoo.current) return;
     const novos = {};
     if (senha.length < 8) novos.senha = 'A senha precisa ter pelo menos 8 caracteres.';
     else if (senha.length > 128) novos.senha = 'A senha pode ter no máximo 128 caracteres.';
@@ -141,7 +143,6 @@ function CriarSenha({ token }) {
       return;
     }
     setRecusa(null);
-    emVoo.current = true;
     setEnviando(true);
     const pedido = API
       ? servidor.redefinirSenha(token, senha)
@@ -152,7 +153,6 @@ function CriarSenha({ token }) {
         setFim('pronto');
       },
       (falha) => {
-        emVoo.current = false;
         setEnviando(false);
         if (falha.campo === 'token') setFim(falha.message); // link recusado: só outro link resolve
         else setRecusa(falha.message);
