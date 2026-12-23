@@ -100,7 +100,7 @@ export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN } = {}) {
     // Avisa o e-mail antigo depois da resposta (quem tomou a conta não apaga o aviso).
     setImmediate(() =>
       ctx.email
-        .enviar(emailContaExcluida({ para: email, nome, usuario, siteUrl: ctx.siteUrl }))
+        .enviar(emailContaExcluida({ para: email, nome, usuario, siteUrl: ctx.siteUrl, contato: ctx.contato }))
         .catch((e) => console.error(`[e-mail] não deu para avisar a exclusão da conta: ${e.message}`)),
     );
   });
