@@ -12,6 +12,8 @@ export const ACOES = {
   resgate_cancelado: 'resgate',
   denuncias_mantidas: 'post',
   post_removido: 'post',
+  denuncias_de_perfil_mantidas: 'perfil',
+  perfil_limpo: 'perfil',
   regras_mudadas: null,
 };
 

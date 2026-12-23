@@ -18,6 +18,7 @@ export const TIPOS_NOTIFICACAO = {
   premio: { icone: 'premio', nome: 'Prêmio liberado', classe: '', quadro: '' },
   resgate: { icone: 'premio', nome: 'Pedido de prêmio', classe: '', quadro: '' },
   removido: { icone: 'alerta', nome: 'Post removido', classe: '', quadro: '' },
+  denuncia: { icone: 'bandeira', nome: 'Denúncia analisada', classe: '', quadro: '' },
 };
 const GRUPOS = ['Hoje', 'Ontem', 'Antes'];
 const LIMITE_PAINEL = 5; // o painel mostra as 5 mais novas; "Ver todas" abre a tela com o resto

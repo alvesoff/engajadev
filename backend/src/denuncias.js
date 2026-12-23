@@ -1,10 +1,11 @@
 /**
- * Denúncias: a comunidade avisa a moderação sobre posts com problema.
- * O post NÃO some sozinho depois de X denúncias: um grupo poderia derrubar o post de alguém.
- * Quem decide é uma pessoa da moderação (manter ou remover).
+ * Denúncias: a comunidade avisa a moderação sobre posts e perfis com problema.
+ * Nada some sozinho depois de X denúncias: um grupo poderia derrubar o post ou o nome de alguém.
+ * Quem decide é uma pessoa da moderação (manter ou remover; no perfil, manter ou limpar o nome e a bio).
  */
 import { erro } from './erros.js';
 import { transacao, travarPessoas } from './db.js';
+import { notificar } from './notificacoes.js';
 import { inicioDoDia } from './tempo.js';
 
 export const MOTIVOS = {
@@ -14,14 +15,35 @@ export const MOTIVOS = {
   ofensivo: 'Conteúdo ofensivo',
   outro: 'Outro motivo',
 };
+// O perfil não tem foto (o avatar são as iniciais): o que pode ofender é o nome e a bio.
+export const MOTIVOS_DE_PERFIL = {
+  nome_ofensivo: 'Nome ou bio com ofensa',
+  outra_pessoa: 'Se passa por outra pessoa',
+  spam: 'Spam ou propaganda',
+  outro: 'Outro motivo',
+};
+/** O nome que fica no perfil limpo pela moderação (a bio fica vazia). */
+export const NOME_NEUTRO = 'Participante';
+
+// O que muda entre denunciar um post e um perfil. Tabela e coluna vão direto no SQL: só estes valores fixos.
+const ALVOS = {
+  post: { tabela: 'denuncias', coluna: 'post_id', nome: 'post', motivos: MOTIVOS },
+  // deNovo: depois de decidida, a mesma pessoa pode denunciar outra vez (o nome e a bio podem ter mudado)
+  perfil: { tabela: 'denuncias_perfis', coluna: 'perfil_id', nome: 'perfil', motivos: MOTIVOS_DE_PERFIL, deNovo: true },
+};
+
+export const motivosDe = (tipo) => ALVOS[tipo].motivos;
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
-/** Registra a denúncia de `usuario` contra `post` (já conferido: existe e não foi removido). */
-export async function denunciar(ctx, usuario, post, corpo) {
-  if (post.usuario_id === usuario.id) throw erro(400, 'Você não pode denunciar o seu próprio post.');
+/**
+ * Registra a denúncia de `usuario` contra um post ou perfil (`alvo` já conferido: existe e está no ar).
+ * `alvo` = { id, usuario_id }; no perfil os dois são a própria pessoa.
+ */
+export async function denunciar(ctx, usuario, tipo, alvo, corpo) {
+  if (alvo.usuario_id === usuario.id) throw erro(400, `Você não pode denunciar o seu próprio ${ALVOS[tipo].nome}.`);
   const motivo = corpo?.motivo;
-  if (typeof motivo !== 'string' || !Object.hasOwn(MOTIVOS, motivo)) {
+  if (typeof motivo !== 'string' || !Object.hasOwn(motivosDe(tipo), motivo)) {
     throw erro(400, 'Escolha o motivo da denúncia.', { campo: 'motivo' });
   }
   const detalhe = texto(corpo?.detalhe);
@@ -30,42 +52,58 @@ export async function denunciar(ctx, usuario, post, corpo) {
     throw erro(400, 'Conte em poucas palavras qual é o problema.', { campo: 'detalhe' });
   }
 
-  // Numa transação com a pessoa travada: denúncias ao mesmo tempo (em posts diferentes) não passam do limite do dia.
-  await transacao(ctx.db, (tx) => gravarDenuncia({ ...ctx, db: tx }, usuario, post, motivo, detalhe));
+  // Numa transação com a pessoa travada: denúncias ao mesmo tempo (em posts ou perfis diferentes) não passam do limite do dia.
+  await transacao(ctx.db, (tx) => gravarDenuncia({ ...ctx, db: tx }, usuario, tipo, alvo, motivo, detalhe));
 }
 
-async function gravarDenuncia(ctx, usuario, post, motivo, detalhe) {
-  await travarPessoas(ctx.db, usuario.id);
-  if (await ctx.db.get('SELECT 1 FROM denuncias WHERE post_id = ? AND usuario_id = ?', [post.id, usuario.id])) {
-    throw erro(409, 'Você já denunciou este post. A moderação vai analisar.');
+async function gravarDenuncia(ctx, usuario, tipo, alvo, motivo, detalhe) {
+  const { tabela, coluna, nome, deNovo } = ALVOS[tipo];
+  const repetida = () => erro(409, `Você já denunciou este ${nome}. A moderação vai analisar.`);
+  // O dono do perfil também: se a conta dele está sendo excluída agora, espera e não grava.
+  await travarPessoas(ctx.db, usuario.id, tipo === 'perfil' ? alvo.id : null);
+  if (tipo === 'perfil' && !(await ctx.db.get('SELECT 1 FROM usuarios WHERE id = ? AND excluido_em IS NULL', [alvo.id]))) {
+    throw erro(404, 'Pessoa não encontrada.');
+  }
+  if (await ctx.db.get(`SELECT 1 FROM ${tabela} WHERE ${coluna} = ? AND usuario_id = ? ${deNovo ? 'AND resolvida_em IS NULL' : ''}`, [alvo.id, usuario.id])) {
+    throw repetida();
   }
   const r = ctx.regras();
   const maximo = r.limites.denunciasPorDia;
   if (maximo > 0) {
     const hoje = inicioDoDia(ctx.agora(), r.periodo.fusoHorarioMinutos);
-    const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM denuncias WHERE usuario_id = ? AND criado_em >= ?', [usuario.id, hoje]);
+    // Um limite só, somando tudo o que dá para denunciar.
+    const contas = Object.values(ALVOS).map((a) => `(SELECT COUNT(*) FROM ${a.tabela} WHERE usuario_id = @eu AND criado_em >= @hoje)`);
+    const { n } = await ctx.db.get(`SELECT ${contas.join(' + ')} AS n`, { eu: usuario.id, hoje });
     if (n >= maximo) throw erro(429, `Você já fez ${maximo} denúncias hoje. Tente de novo amanhã.`);
   }
   // ON CONFLICT: dois toques ao mesmo tempo gravam uma denúncia só (a 2ª cai no aviso de "já denunciou").
   const { changes } = await ctx.db.run(
-    `INSERT INTO denuncias (post_id, usuario_id, motivo, detalhe, criado_em) VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (post_id, usuario_id) DO NOTHING`,
-    [post.id, usuario.id, motivo, detalhe, ctx.agora()],
+    `INSERT INTO ${tabela} (${coluna}, usuario_id, motivo, detalhe, criado_em) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+    [alvo.id, usuario.id, motivo, detalhe, ctx.agora()],
   );
-  if (!changes) throw erro(409, 'Você já denunciou este post. A moderação vai analisar.');
+  if (!changes) throw repetida();
 }
 
-/** Fecha as denúncias abertas de um post. Devolve quantas foram fechadas. */
-export async function resolverDenuncias(ctx, postId, { por, resultado }) {
-  const { changes } = await ctx.db.run(
-    'UPDATE denuncias SET resolvida_em = ?, resolvida_por = ?, resultado = ? WHERE post_id = ? AND resolvida_em IS NULL',
-    [ctx.agora(), por, resultado, postId],
+/** Fecha as denúncias abertas de um post ou perfil. Devolve os ids de quem denunciou (vazio = não havia denúncia aberta). */
+export async function resolverDenuncias(ctx, tipo, id, { por, resultado }) {
+  const { rows } = await ctx.db.run(
+    `UPDATE ${ALVOS[tipo].tabela} SET resolvida_em = ?, resolvida_por = ?, resultado = ? WHERE ${ALVOS[tipo].coluna} = ? AND resolvida_em IS NULL RETURNING usuario_id`,
+    [ctx.agora(), por, resultado, id],
   );
-  return changes;
+  return rows.map((l) => l.usuario_id);
 }
 
-/** Fila da moderação: posts no ar com denúncias abertas, os mais denunciados primeiro. */
-export async function filaDeDenuncias(ctx) {
+/**
+ * Avisa no sino quem denunciou que a denúncia foi analisada e se algo saiu do ar, e mais nada. Chame depois de responder,
+ * com o que resolverDenuncias devolveu. Só quando quem administra decidiu: conta excluída e post apagado por quem postou
+ * também fecham denúncias, mas ninguém as analisou.
+ */
+export function avisarDecisao(ctx, denunciaram, { por, resultado }) {
+  for (const para of denunciaram) notificar(ctx, { para, por, tipo: resultado === 'removido' ? 'denuncia_com_remocao' : 'denuncia_sem_remocao' });
+}
+
+/** Fila da moderação: posts no ar com denúncias abertas, os mais denunciados primeiro. `eu` = quem está vendo. */
+export async function filaDeDenuncias(ctx, eu) {
   const linhas = await ctx.db.all(
     `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
               p.titulo, p.url, p.rede, p.criado_em AS post_criado_em,
@@ -77,35 +115,55 @@ export async function filaDeDenuncias(ctx) {
        WHERE d.resolvida_em IS NULL AND p.removido_em IS NULL
        ORDER BY d.id`,
   );
-  const porPost = new Map();
+  return agrupar(linhas, 'post_id', eu, (l) => ({
+    post: {
+      id: l.post_id,
+      titulo: l.titulo,
+      url: l.url,
+      rede: l.rede,
+      criadoEm: l.post_criado_em,
+      autor: { id: l.autor_id, nome: l.autor_nome, usuario: l.autor_usuario },
+    },
+  }));
+}
+
+/** A mesma fila, dos perfis: o que o perfil mostra hoje, há quanto tempo a conta existe e quantos posts tem no ar. */
+export async function filaDePerfis(ctx, eu) {
+  const linhas = await ctx.db.all(
+    `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
+              a.id AS autor_id, a.nome, a.usuario, a.bio, a.criado_em AS conta_criada_em,
+              (SELECT COUNT(*) FROM posts p WHERE p.usuario_id = a.id AND p.removido_em IS NULL) AS posts
+       FROM denuncias_perfis d
+       JOIN usuarios u ON u.id = d.usuario_id
+       JOIN usuarios a ON a.id = d.perfil_id
+       WHERE d.resolvida_em IS NULL AND a.excluido_em IS NULL
+       ORDER BY d.id`,
+  );
+  return agrupar(linhas, 'perfil_id', eu, (l) => ({
+    perfil: { id: l.perfil_id, nome: l.nome, usuario: l.usuario, bio: l.bio ?? '', criadoEm: l.conta_criada_em, posts: l.posts },
+  }));
+}
+
+/**
+ * Uma linha por denúncia -> um item por post ou perfil, os mais denunciados primeiro.
+ * Quem administra também pode ser denunciado: no que é dele (`eu` = autor_id), quem denunciou e o que escreveu não vão.
+ */
+function agrupar(linhas, chave, eu, alvo) {
+  const itens = new Map();
   for (const l of linhas) {
-    if (!porPost.has(l.post_id)) {
-      porPost.set(l.post_id, {
-        post: {
-          id: l.post_id,
-          titulo: l.titulo,
-          url: l.url,
-          rede: l.rede,
-          criadoEm: l.post_criado_em,
-          autor: { id: l.autor_id, nome: l.autor_nome, usuario: l.autor_usuario },
-        },
-        total: 0,
-        motivos: {},
-        ultima: 0,
-        denuncias: [],
-      });
-    }
-    const g = porPost.get(l.post_id);
+    if (!itens.has(l[chave])) itens.set(l[chave], { ...alvo(l), total: 0, motivos: {}, ultima: 0, denuncias: [] });
+    const g = itens.get(l[chave]);
+    const meu = l.autor_id === eu;
     g.total += 1;
     g.motivos[l.motivo] = (g.motivos[l.motivo] ?? 0) + 1;
     g.ultima = Math.max(g.ultima, l.criado_em);
     g.denuncias.push({
       id: l.id,
       motivo: l.motivo,
-      detalhe: l.detalhe,
+      detalhe: meu ? '' : l.detalhe,
       criadoEm: l.criado_em,
-      quem: { nome: l.quem_nome, usuario: l.quem_usuario },
+      quem: meu ? null : { nome: l.quem_nome, usuario: l.quem_usuario },
     });
   }
-  return [...porPost.values()].sort((a, b) => b.total - a.total || b.ultima - a.ultima);
+  return [...itens.values()].sort((a, b) => b.total - a.total || b.ultima - a.ultima);
 }

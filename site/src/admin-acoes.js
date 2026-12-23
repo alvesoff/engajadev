@@ -3,9 +3,12 @@
 // Modo exemplo: as mesmas respostas, montadas com os dados de exemplo e guardadas só na memória da página.
 import { api } from './api.js';
 import { API } from './fonte.js';
-import { AGORA, EU, PESSOAS, POSTS, PREMIOS } from './dados.js';
+import { AGORA, EU, PESSOAS, POSTS, PREMIOS, iniciaisDe } from './dados.js';
 import { esperaRede } from './estado.jsx';
-import { MOTIVOS_DENUNCIA } from './post-acoes.js';
+import { MOTIVOS_DENUNCIA, MOTIVOS_PERFIL } from './post-acoes.js';
+
+// O nome que o backend põe no perfil limpo (NOME_NEUTRO, em backend/src/denuncias.js).
+export const NOME_NEUTRO = 'Participante';
 
 const doServidor = {
   // status: pendente, entregue ou cancelado. antes = o "proximo" da página anterior.
@@ -17,6 +20,8 @@ const doServidor = {
   editarPremio: (id, corpo) => api(`/admin/premios/${id}`, { metodo: 'PUT', corpo }),
   denuncias: () => api('/admin/denuncias'),
   manter: (postId) => api(`/admin/denuncias/${postId}/manter`, { metodo: 'POST' }),
+  manterPerfil: (id) => api(`/admin/denuncias/perfis/${id}/manter`, { metodo: 'POST' }),
+  limparPerfil: (id) => api(`/admin/denuncias/perfis/${id}/limpar`, { metodo: 'POST' }),
 };
 
 const TIPOS = { destaque: 'Destaques', brinde: 'Brindes' };
@@ -59,6 +64,18 @@ function deExemplo() {
     for (const d of denuncias) motivos[d.motivo] = (motivos[d.motivo] || 0) + 1;
     return { post: { id, titulo: p.titulo, url: `https://${p.url}`, autor: PESSOAS[p.autor] }, total: denuncias.length, motivos, denuncias };
   });
+  const DO_PERFIL = [denuncia(5, 'nome_ofensivo', 'A bio xinga quem usa outra linguagem.'), denuncia(6, 'outra_pessoa', '')];
+  let perfis = [
+    {
+      perfil: { id: 'marcosvieira', nome: PESSOAS.marcosvieira.nome, usuario: 'marcosvieira', bio: PESSOAS.marcosvieira.bio, criadoEm: AGORA.getTime() - 120 * 24 * HORA, posts: PESSOAS.marcosvieira.posts },
+      total: DO_PERFIL.length,
+      motivos: { nome_ofensivo: 1, outra_pessoa: 1 },
+      denuncias: DO_PERFIL,
+    },
+  ];
+  const tirarPerfil = (id) => {
+    perfis = perfis.filter((d) => d.perfil.id !== id);
+  };
   // aplica na hora ou depois da rede simulada (?rede=lenta, ?rede=falha)
   const responder = (chave, aplicar) => (esperaRede(chave) || Promise.resolve()).then(aplicar);
   const noCatalogo = (p) => {
@@ -93,11 +110,17 @@ function deExemplo() {
       }),
     async denuncias() {
       fila = fila.filter((d) => POSTS.some((p) => p.id === d.post.id));
-      return { fila, motivos: MOTIVOS_DENUNCIA };
+      return { fila, perfis, motivos: { ...MOTIVOS_DENUNCIA, ...MOTIVOS_PERFIL } };
     },
     manter: (postId) =>
       responder(`manter:${postId}`, () => {
         fila = fila.filter((d) => d.post.id !== postId);
+      }),
+    manterPerfil: (id) => responder(`manter:${id}`, () => tirarPerfil(id)),
+    limparPerfil: (id) =>
+      responder(`limpar:${id}`, () => {
+        tirarPerfil(id);
+        Object.assign(PESSOAS[id], { nome: NOME_NEUTRO, iniciais: iniciaisDe(NOME_NEUTRO), bio: '' });
       }),
   };
 }

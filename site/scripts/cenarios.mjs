@@ -109,6 +109,7 @@ export const CENARIOS = [
   ['admin-denuncias-vazio', '/admin/denuncias?estado=vazio'],
   ['admin-denuncias-erro', '/admin/denuncias?estado=erro'],
   ['admin-denuncias-remover', '/admin/denuncias', clicar('button[aria-label^="Remover post"]')],
+  ['admin-denuncias-limpar-perfil', '/admin/denuncias', clicar('button[aria-label^="Limpar nome e bio"]')],
   ['admin-premios', '/admin/premios'],
   ['admin-premios-vazio', '/admin/premios?estado=vazio'],
   ['admin-premios-erro', '/admin/premios?estado=erro'],
@@ -126,6 +127,7 @@ export const CENARIOS = [
     await clicar('button:has-text("Denunciar")')(p);
     await clicar('.modal .btn--primario')(p);
   }],
+  ['denunciar-perfil', '/u/biaramos', clicar('button:has-text("Denunciar")')],
   ['denunciar-na-gaveta', '/feed/p/build-monorepo', clicar('button:has-text("Denunciar") >> visible=true')],
   ['remover-post', '/p/build-monorepo?admin', clicar('button:has-text("Remover post")')],
   ['padrao', '/padrao'],
@@ -165,7 +167,7 @@ export const COERENCIA_VAZIO = {
   'premios-vazio': [[/^Busca: $/m, '"Nenhum prêmio encontrado" com a busca vazia']],
   'carteira-vazio': [[/\b[1-9]\d*\/20\b/, 'curtidas de hoje com extrato vazio'], [/\b[1-9]\d*\/10\b/, 'comentários de hoje com extrato vazio'], [/\+[1-9][\d.]* hoje/, 'ganho de hoje com extrato vazio'], [/\+[1-9][\d.]* de \+/, 'pontos de hoje com extrato vazio'], [/Saldo [1-9]/, 'saldo com extrato vazio'], [/^[1-9][\d.]*\s*pts$/m, 'saldo com extrato vazio']],
   'admin-resgates-vazio': [[/[1-9]\d* ?resgates? por atender/, 'total por atender com a fila vazia']],
-  'admin-denuncias-vazio': [[/[1-9]\d* ?posts? para conferir/, 'total para conferir com a fila vazia']],
+  'admin-denuncias-vazio': [[/[1-9]\d* ?ite(m|ns) para conferir/, 'total para conferir com a fila vazia']],
   'admin-premios-vazio': [[/[1-9]\d* prêmios? no catálogo/, 'prêmios contados no vazio']],
   'notificacoes-vazio': [[/[1-9]\d* não lidas?/, 'contagem de não lidas sem notificação'], [/Marcar todas/, '"Marcar todas" sem notificação']],
 };

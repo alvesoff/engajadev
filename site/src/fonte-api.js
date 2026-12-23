@@ -339,6 +339,9 @@ const NOTIFICACAO = {
   resgate: (n) => ({ tipo: 'resgate', texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
   // Leva aos Termos: é lá que está o que não pode.
   post_removido: (n) => ({ tipo: 'removido', texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
+  // Só o resultado: a API não diz de que post ou pessoa era a denúncia.
+  denuncia_com_remocao: () => ({ tipo: 'denuncia', texto: 'Sua denúncia foi analisada. O que você apontou saiu do ar.', para: '/termos' }),
+  denuncia_sem_remocao: () => ({ tipo: 'denuncia', texto: 'Sua denúncia foi analisada. Nada saiu do ar.', para: '/termos' }),
 };
 function notificacaoDe(n) {
   if (n.quem) garantirPessoa(n.quem);
@@ -482,12 +485,15 @@ Object.assign(servidor, {
     avisarPosts([post]);
     return { post, pontos: r.pontos };
   },
-  // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
-  async motivosDenuncia() {
-    return (await api('/denuncias/motivos')).motivos;
+  // Moderação no post e no perfil (backend/src/rotas/denuncias.js e posts.js)
+  async motivosDenuncia(de) {
+    return (await api(`/denuncias/motivos${de ? `?de=${de}` : ''}`)).motivos;
   },
   async denunciar(id, corpo) {
     await api(`/posts/${encodeURIComponent(id)}/denuncias`, { metodo: 'POST', corpo });
+  },
+  async denunciarPerfil(usuario, corpo) {
+    await api(`/usuarios/${encodeURIComponent(usuario)}/denuncias`, { metodo: 'POST', corpo });
   },
   async removerPost(id) {
     await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });

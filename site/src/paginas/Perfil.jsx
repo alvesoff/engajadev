@@ -8,6 +8,7 @@ import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
+import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 
 function ItemPost({ post }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
@@ -164,6 +165,7 @@ export default function Perfil() {
           </div>
           <div className="linha linha--p perfil__acoes">
             <BotaoIcone icone="compartilhar" rotulo="Copiar link do perfil" onClick={compartilhar} tamanho={eu ? undefined : 'g'} />
+            {!eu && <DenunciarPerfil key={p.usuario} usuario={p.usuario} />}
             {eu ? (
               <Botao tipo="secundario" icone="perfil" para="/conta">
                 Editar perfil
