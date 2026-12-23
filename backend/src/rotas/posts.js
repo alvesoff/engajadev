@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { erro, paraId } from '../erros.js';
 import { transacao, travarPessoas } from '../db.js';
-import { analisarLink, NOMES_REDES } from '../redes.js';
+import { analisarLink, chaveDoPost, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { idsEmDestaque } from '../premios.js';
@@ -152,7 +152,13 @@ export function rotasPosts(ctx) {
     return { titulo, descricao };
   }
 
-  const jaDivulgado = (db, link) => db.get('SELECT * FROM posts WHERE url = ?', [link.url]);
+  /** O post que já divulgou este link, mesmo por outro endereço (youtu.be e youtube.com, x.com e twitter.com, com e sem www). */
+  async function jaDivulgado(db, link, chave) {
+    const mesmo = await db.get('SELECT * FROM posts WHERE url = ?', [link.url]);
+    if (mesmo || !chave) return mesmo;
+    const candidatos = await db.all('SELECT * FROM posts WHERE rede = ? AND position(? in url) > 0 ORDER BY id', [link.rede, chave.trecho]);
+    return candidatos.find((p) => chaveDoPost(p.url, p.rede)?.chave === chave.chave);
+  }
 
   // Quem publicou pode cair aqui sem ter errado: o post foi salvo e a resposta se perdeu no caminho.
   const linkRepetido = (post, eu) => {
@@ -165,10 +171,17 @@ export function rotasPosts(ctx) {
     if (!texto(req.body?.url)) throw erro(400, 'Cole o link do seu post.', { campo: 'url' });
     if (!link) throw erro(400, 'Este link não parece válido. Ele precisa começar com http:// ou https://.', { campo: 'url' });
     const { titulo, descricao } = validarTextos(req.body);
-    const repetido = await jaDivulgado(ctx.db, link);
+    const chave = chaveDoPost(link.url, link.rede);
+    const repetido = await jaDivulgado(ctx.db, link, chave);
     if (repetido) throw linkRepetido(repetido, req.usuario.id);
     const resultado = await emTransacao(async (t) => {
       await travarPessoas(t.db, req.usuario.id);
+      if (chave) {
+        // Dois endereços do mesmo post enviados ao mesmo tempo: um espera o outro e confere de novo.
+        await t.db.get('SELECT pg_advisory_xact_lock(hashtext(?))', [chave.chave]);
+        const outro = await jaDivulgado(t.db, link, chave);
+        if (outro) throw linkRepetido(outro, req.usuario.id);
+      }
       await conferirLimitePosts(t, req.usuario.id);
       // ON CONFLICT: o mesmo link enviado duas vezes ao mesmo tempo entra uma vez só.
       const { rows } = await t.db.run(
@@ -176,7 +189,7 @@ export function rotasPosts(ctx) {
          ON CONFLICT (url) DO NOTHING RETURNING *`,
         [req.usuario.id, link.url, titulo, descricao, link.rede, ctx.agora()],
       );
-      if (!rows.length) throw linkRepetido(await jaDivulgado(t.db, link), req.usuario.id);
+      if (!rows.length) throw linkRepetido(await jaDivulgado(t.db, link, chave), req.usuario.id);
       const post = rows[0];
       return { id: post.id, pontos: await pontuarPublicacao(t, { post }) };
     });
@@ -273,7 +286,10 @@ export function rotasPosts(ctx) {
   r.put('/:id', exigirLogin, async (req, res) => {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
     if (post.usuario_id !== req.usuario.id) throw erro(403, 'Só quem publicou pode editar este post.');
-    if (req.body?.url !== undefined && texto(req.body.url) !== post.url && analisarLink(req.body.url)?.url !== post.url) {
+    const enviado = analisarLink(req.body?.url);
+    const chave = enviado && chaveDoPost(enviado.url, enviado.rede)?.chave;
+    const mesmoLink = enviado?.url === post.url || (chave && chave === chaveDoPost(post.url, post.rede)?.chave);
+    if (req.body?.url !== undefined && texto(req.body.url) !== post.url && !mesmoLink) {
       throw erro(400, 'O link do post não pode ser trocado. Para divulgar outro link, publique um post novo.', { campo: 'url' });
     }
     const { titulo, descricao } = validarTextos(req.body);

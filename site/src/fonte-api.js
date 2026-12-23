@@ -39,7 +39,7 @@ function acharLink(bruto) {
   const texto = String(bruto ?? '').trim();
   if (/^https?:\/\/\w\S*$/i.test(texto)) return texto; // só o link: nada a tirar (o ! de /wiki/Yahoo! faz parte dele)
   let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
-  if (!link && /\s/.test(texto)) link = texto.match(/(?:^|[\s(])((?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"“”«»]+)/i)?.[1];
+  if (!link && /\s/.test(texto)) link = texto.match(/(?:^|[\s(])((?:[\w-]+\.)+[a-z]{2,}(?::\d+)?\/[^\s<>"“”«»]+)/i)?.[1];
   if (!link) return texto;
   for (;;) {
     const fim = link.at(-1);
