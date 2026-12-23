@@ -751,3 +751,86 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .documento__secao { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-termos); gap: var(--e-8); }
   .documento__pe > p { grid-column: 2; } /* a data fica na coluna do texto */
 }
+
+/* --- Feed simples: uma coluna, um cartão por post, na ordem de rede social --- */
+.feed-simples { width: 100%; max-width: var(--largura-feed); margin: 0 auto; padding: var(--e-3) var(--e-3) var(--e-6); }
+.feed-simples__rede { margin-bottom: var(--e-3); }
+.feed-simples__lista { display: flex; flex-direction: column; gap: var(--e-4); }
+
+.cartao-post { padding: var(--e-3); touch-action: manipulation; }
+.cartao-post__topo { display: flex; align-items: center; gap: var(--e-2); padding-bottom: var(--e-2); }
+.cartao-post__autor { display: flex; flex: 1; align-items: center; gap: var(--e-3); min-width: 0; min-height: var(--toque); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
+.cartao-post__quem { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-0); min-width: 0; }
+.cartao-post__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; line-height: var(--a-subtitulo); }
+.cartao-post__rede { font-size: var(--t-legenda); color: var(--texto-3); }
+.cartao-post__rede::before { content: '· '; }
+.menu-post { position: relative; flex: none; margin-right: calc(var(--e-2) * -1); }
+.menu-post > .btn { border-color: transparent; background: none; box-shadow: none; color: var(--texto-2); }
+.menu-post > .btn .ic { stroke-width: var(--anel); }
+.menu-post__painel { position: absolute; z-index: 2; top: 100%; right: 0; display: flex; flex-direction: column; padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda); border-radius: var(--r-botao); background: var(--superficie); box-shadow: var(--sombra-flutuante); transform-origin: top right; animation: abrir var(--rapido) var(--curva); }
+.menu-post__painel .btn { justify-content: flex-start; white-space: nowrap; }
+
+/* a prévia menor: clara, baixa e na cor da rede quando o link não tem imagem */
+.cartao-post__previa { position: relative; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.previa-faixa { --cor: var(--azul-300); display: flex; align-items: end; justify-content: space-between; gap: var(--e-3); min-height: var(--altura-faixa); padding: var(--e-3) var(--e-4); overflow: hidden; border-radius: var(--r-campo); background: var(--granulado), var(--azul-100); }
+.previa-faixa:has(.plataforma__logo--escuro) { --cor: var(--texto); background: var(--granulado), var(--superficie-2); }
+.previa-faixa:has(.plataforma__logo--rosa) { --cor: var(--curtir); background: var(--granulado), var(--erro-fundo); }
+.previa-faixa__sigla { flex: none; width: auto; height: auto; padding: 0; background: none; color: var(--cor); font-family: var(--fonte-titulo); font-size: var(--t-sigla-faixa); font-weight: var(--p-extra); line-height: var(--a-marca); }
+.previa-faixa__dominio { min-width: 0; font-size: var(--t-legenda); font-weight: var(--p-medio); color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.previa-faixa--imagem { flex-direction: column; align-items: stretch; gap: 0; padding: 0; border: var(--linha) solid var(--borda); }
+.previa-faixa--imagem .previa-faixa__dominio { padding: var(--e-2) var(--e-3); }
+.cartao-post__coracao { position: absolute; inset: 0; width: var(--av-g); height: var(--av-g); margin: auto; color: var(--curtir); pointer-events: none; animation: bater var(--coracao) var(--curva) both; }
+@keyframes bater { 0% { opacity: 0; transform: scale(.9); } 20% { opacity: 1; transform: scale(1.15); } 40%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+.cartao-post__acoes { display: flex; align-items: center; min-height: var(--toque); margin: var(--e-1) 0 0 calc((var(--toque) - var(--e-6)) / -2); } /* o desenho do coração começa na margem do texto */
+.cartao-post__acao { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-radius: var(--r-total); background: none; color: var(--texto); text-decoration: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform var(--rapido) var(--curva); }
+.cartao-post__acao:active { transform: scale(.95); }
+.cartao-post__acao .ic { width: var(--e-6); height: var(--e-6); }
+.cartao-post__acao--curtir[aria-pressed="true"] { color: var(--curtir); }
+.cartao-post__acao[aria-busy="true"] .ic { animation: pulsar var(--lento) ease-in-out infinite alternate; }
+.cartao-post__abrir { margin: 0 calc((var(--toque) - var(--e-6)) / -2) 0 auto; }
+.cartao-post__texto { display: flex; flex-direction: column; gap: var(--e-1); }
+.cartao-post__curtidas { font-size: var(--t-legenda); font-weight: var(--p-forte); }
+.cartao-post__titulo .card-post__link { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-destaque); line-clamp: var(--linhas-titulo-destaque); overflow: hidden; }
+.cartao-post__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; line-height: var(--a-legenda); color: var(--texto-2); }
+.cartao-post__comentarios { position: relative; align-self: flex-start; font-size: var(--t-legenda); font-weight: var(--p-medio); color: var(--texto-3); text-decoration: none; }
+.cartao-post__comentarios::after { content: ""; position: absolute; inset: 0 0 auto; height: var(--toque); } /* 44 de alvo: cresce para baixo, sobre o tempo, que não é clicável */
+.cartao-post__tempo { font-size: var(--t-sigla); color: var(--texto-3); }
+@media (hover: hover) and (pointer: fine) {
+  .cartao-post__acao:hover { background: var(--superficie-2); }
+  .cartao-post__comentarios:hover, .cartao-post__autor:hover .pessoa__nome { text-decoration: underline; }
+}
+
+/* modo escuro do Feed (cores em tokens.css): o que era branco fixo passa a ser a superfície do cartão */
+:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) { color: var(--texto); }
+:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) :is(.gaveta, .modal, .btn--icone, .btn--secundario, .acao-pts:not([aria-pressed="true"]), .comentar-barra, .comentar-barra__campo, .campo__caixa) { background-color: var(--superficie); }
+:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) .btn--primario { color: var(--azul-950); }
+:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) .avatar--voce { color: var(--azul-950); }
+body:has(.feed-simples) .aviso { border: var(--linha) solid var(--vidro-borda); }
+.feed-simples .cartao-post { background: var(--superficie); }
+#conteudo:has(.feed-simples) .previa-link:not(.previa-link--imagem) { --cor: var(--azul-100); }
+#conteudo:has(.feed-simples) .previa-link:not(.previa-link--imagem):has(.plataforma__logo--rosa) { --cor: var(--erro-fundo); }
+#conteudo:has(.feed-simples) .previa-link:not(.previa-link--imagem):has(.plataforma__logo--escuro) { --cor: var(--superficie-2); }
+#conteudo:has(.feed-simples) .previa-link--imagem { background: var(--superficie-2); }
+body:has(.feed-simples) .barra-baixo { border: var(--linha) solid var(--vidro-forte); } /* separa a barra marinha dos cartões que passam embaixo */
+
+/* Destaques no alto do Feed, no lugar dos stories. O dourado da estrela só aparece aqui. */
+.destaques { display: flex; gap: var(--e-2); margin: 0 calc(var(--e-3) * -1) var(--e-3); padding: var(--e-1) var(--e-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding: 0 var(--e-3); }
+.destaques li { flex: none; }
+.destaques__item { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); width: var(--largura-destaque); border-radius: var(--r-campo); color: var(--texto); text-decoration: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.destaques__foto { position: relative; display: block; padding: var(--linha-forte); border: var(--linha-forte) solid var(--aviso); border-radius: var(--r-total); transition: transform var(--rapido) var(--curva); }
+.destaques__foto .avatar { display: grid; }
+.destaques__item:active .destaques__foto { transform: scale(.95); }
+.destaques__estrela { position: absolute; right: calc(var(--linha-forte) * -1); bottom: calc(var(--linha-forte) * -1); display: grid; place-items: center; width: var(--estrela); height: var(--estrela); border: var(--linha-forte) solid var(--fundo); border-radius: var(--r-total); background: var(--aviso); color: var(--azul-950); }
+.destaques__estrela .ic { width: var(--e-3); height: var(--e-3); }
+.destaques__nome { max-width: 100%; overflow: hidden; font-size: var(--t-legenda); line-height: var(--a-legenda); text-overflow: ellipsis; white-space: nowrap; }
+
+/* O destaque aberto, em tela cheia: a prévia ocupa o que sobra entre quem publicou e as ações. */
+.destaque-aberto { position: fixed; inset: 0; z-index: var(--z-gaveta); overflow-y: auto; overscroll-behavior: contain; background: var(--fundo); color: var(--texto); animation: abrir var(--medio) var(--curva); }
+.destaque-aberto__coluna { display: flex; flex-direction: column; min-height: 100%; max-width: var(--largura-feed); margin: 0 auto; padding: calc(var(--topo-seguro) + var(--e-3)) var(--e-3) calc(var(--borda-segura) + var(--e-3)); }
+.destaque-aberto__selo { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-legenda); color: var(--aviso); }
+.destaque-aberto .cartao-post__previa { display: flex; flex: 1; }
+.destaque-aberto .previa-faixa { flex: 1; min-width: 0; --t-sigla-faixa: var(--t-sigla-capa); }
+.destaque-aberto .previa-faixa--imagem { justify-content: center; background: var(--superficie-2); }
+.destaque-aberto__titulo { margin-top: var(--e-4); overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) { .destaques__item:hover .destaques__nome { text-decoration: underline; } }

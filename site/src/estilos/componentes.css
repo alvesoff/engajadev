@@ -260,9 +260,9 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 /* --- Menu do topo --- */
 .topo { position: sticky; top: 0; z-index: var(--z-topo); }
 .topo__barra { display: flex; align-items: center; gap: var(--e-3); min-height: var(--topo); }
-.menu { display: none; gap: var(--e-1); margin-left: var(--e-6); }
+.menu { display: none; gap: var(--e-2); position: absolute; left: 50%; transform: translateX(-50%); }
 .menu a { display: inline-flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); transition: background var(--rapido) var(--curva), color var(--rapido) var(--curva); font-size: var(--t-corpo); font-weight: var(--p-semi); text-decoration: none; }
-.menu .ic { display: none; } /* ícone do item: só no menu lateral (1280+) */
+.menu .ic { width: var(--e-6); height: var(--e-6); }
 .topo__direita { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); }
 .saldo-chip { display: inline-flex; align-items: center; gap: var(--e-2); min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--vidro); border: var(--linha) solid var(--vidro-borda); color: var(--branco); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); text-decoration: none; flex-wrap: wrap; white-space: normal; }
 .sino { position: relative; }
@@ -272,7 +272,6 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
   .menu { display: flex; }
   .avatar-link { display: inline-flex; align-items: center; justify-content: center; min-width: var(--toque); min-height: var(--toque); } /* avatar de 40 com alvo de 44 */
 }
-@media (--bp-mini) { .topo .marca__texto { display: none; } }
 
 /* --- Chão marinho (v3): o topo e o cabeçalho de cada tela ficam no mesmo marinho pontilhado da entrada;
    o cabeçalho termina numa onda com o pulso da marca e a tela segue em folhas brancas sobre o fundo granulado. --- */
@@ -283,10 +282,9 @@ body { background: var(--granulado), var(--fundo); }
 .topo .marca__linha { stroke: var(--azul-300); } /* o pulso da logo com as cores da entrada: o azul escuro sumia no marinho */
 .topo .marca__seta { stroke: var(--ciano-300); }
 .topo .avatar--voce { background: var(--branco); color: var(--azul-700); } /* azul sobre o marinho sumia (1,95:1): branco, como no pódio */
-.menu { padding: var(--e-1); border-radius: var(--r-total); background: var(--vidro); box-shadow: inset 0 0 0 var(--linha) var(--vidro-borda); }
 .menu a { color: var(--azul-100); }
 .menu a:hover { background: var(--vidro-forte); color: var(--branco); }
-.menu a[aria-current="page"] { background: var(--branco); color: var(--azul-950); font-weight: var(--p-forte); }
+.menu a[aria-current="page"] { color: var(--branco); }
 .topo .saldo-chip .pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); font-size: var(--t-subtitulo); color: var(--ciano-400); }
 :is(.topo, .perfil) .btn--icone { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 .topo .selo { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
@@ -315,10 +313,11 @@ body { background: var(--granulado), var(--fundo); }
 }
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }
 .barra-baixo a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); min-height: var(--barra-baixo); color: var(--azul-300); text-decoration: none; font-size: var(--t-rotulo); font-weight: var(--p-semi); }
-.barra-baixo a .ic { box-sizing: content-box; padding: var(--e-1) var(--e-3); border-radius: var(--r-total); }
-.barra-baixo a[aria-current="page"] { color: var(--branco); font-weight: var(--p-forte); }
-.barra-baixo a[aria-current="page"] .ic { background: var(--branco); color: var(--azul-950); }
-.barra-baixo a.barra-baixo__postar .ic { background: var(--ciano-300); color: var(--azul-950); border-radius: var(--r-acao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
+.barra-baixo a .ic { box-sizing: content-box; width: var(--e-6); height: var(--e-6); padding: var(--e-2) var(--e-3); border-radius: var(--r-total); }
+.barra-baixo a:active .ic { transform: scale(.95); }
+.barra-baixo a[aria-current="page"] { color: var(--branco); } /* tela atual: ícone cheio e branco; as outras, só o contorno */
+.barra-baixo a.barra-baixo__postar .ic { background: var(--ciano-300); color: var(--azul-950); }
+.barra-baixo a.barra-baixo__postar[aria-current="page"] .ic { background: var(--branco); }
 @media (--bp-desktop) { .barra-baixo { display: none; } }
 .com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); }
 /* tela curta (404, vazios, erro): o rodapé fica no pé da janela, não no meio dela. O ::before é um espaço que cresce entre
@@ -516,3 +515,20 @@ nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="t
 .linha-limite .linha--p { flex: 1 1 0; min-width: min-content; flex-wrap: nowrap; overflow-wrap: break-word; } /* nome longo quebra ao lado do ícone, com "10/30" à direita; o número só desce se a maior palavra não couber ao lado dele */
 .linha-limite .pts { flex: none; line-height: calc(var(--t-corpo) * var(--a-corpo)); } /* na mesma linha do nome */
 .linha-limite .ic { margin-top: var(--e-0); }
+
+/* Dica de botão só com ícone: aparece com o mouse parado em cima ou com o foco do teclado. O nome para o leitor de tela está no aria-label. */
+@media (hover: hover) and (pointer: fine) {
+  [data-dica] { position: relative; }
+  [data-dica]::after { content: attr(data-dica); position: absolute; z-index: var(--z-topo); top: calc(100% + var(--e-1)); left: 50%; padding: var(--e-1) var(--e-3); border-radius: var(--r-total); background: var(--azul-100); color: var(--azul-950); font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-semi); line-height: var(--a-legenda); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateX(-50%); transition: opacity var(--rapido) var(--curva); }
+  [data-dica]:is(:hover, :focus-visible)::after { opacity: 1; transition-delay: var(--dica); }
+  .topo__direita [data-dica]::after { left: auto; right: 0; transform: none; }
+  .cartao-post [data-dica]::after { background: var(--texto); }
+}
+
+/* Cabeçalho só com ícones: sem contorno em volta, desenho de 24 e o ponto de novidade ao lado do coração, não em cima */
+.topo__direita .btn--icone { border-color: transparent; background: none; }
+.topo__direita .btn--icone .ic { width: var(--e-6); height: var(--e-6); }
+.topo__direita .sino__ponto { right: var(--e-2); }
+.topo__direita { margin-right: calc((var(--toque) - var(--e-6)) / -2); }
+.avatar-link { text-decoration: none; }
+@media (--bp-desktop) { .topo__direita { margin-right: 0; } }

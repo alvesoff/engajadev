@@ -6,6 +6,7 @@ const SEM_EXEMPLO = import.meta.env.VITE_FONTE === 'api';
 import capaBuild from './exemplos/build.svg';
 import capaAtalhos from './exemplos/atalhos.svg';
 import capaContrato from './exemplos/contrato.svg';
+import { FEED_SIMPLES, REDES_SIMPLES } from './exemplos/feed-simples.js';
 
 export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voce', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, limites: { engajador: 0, criador: 0, posts: 0 } } : {
   usuario: 'anasouza',
@@ -61,6 +62,17 @@ export const POSTS = SEM_EXEMPLO ? [] : [
   { id: 'revisar-pr', autor: 'anasouza', plataforma: 'linkedin', quando: 'há 2 dias', hora: '09:05', titulo: 'Como revisar PR sem travar o time', resumo: 'Revisão em blocos pequenos, combinados claros e o que deixar para o linter.', url: 'linkedin.com/posts/anasouza/revisar-pr', curtidas: 24, comentarios: 5, previa: { titulo: 'Como revisar PR sem travar o time', descricao: 'Revisão em blocos pequenos e o que deixar para o linter.', imagem: null, site: 'LinkedIn' } },
   { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', hora: '16:20', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
 ];
+
+// Feed simples, modo exemplo: os seis posts da comparação entram em POSTS (as outras telas também os acham) e o Feed mostra só eles.
+export const FEED_EXEMPLO = SEM_EXEMPLO ? null : FEED_SIMPLES.map((p) => p.id);
+if (!SEM_EXEMPLO) {
+  Object.assign(PLATAFORMAS, REDES_SIMPLES);
+  FEED_SIMPLES.forEach((p) => {
+    const i = POSTS.findIndex((x) => x.id === p.id);
+    if (i >= 0) POSTS[i] = p;
+    else POSTS.push(p);
+  });
+}
 
 export const COMENTARIOS = SEM_EXEMPLO ? {} : {
   'build-monorepo': [
@@ -523,6 +535,12 @@ function engajamentoDeOutros(p) {
   const curtiu = autor === EU.usuario && EXTRATO.some((d) => d.itens.some((i) => i.tipo === 'curtida' && i.post === p.id));
   const comentou = (COMENTARIOS[p.id] || []).filter((c) => quem(c.autor) === autor).length;
   return { curtidas: p.curtidas - (curtiu ? 1 : 0), comentarios: p.comentarios - comentou };
+}
+// A fileira do alto do Feed: todos os prêmios "Post em destaque" que estão valendo e o da semana, sem repetir (no modo api,
+// fonte-api.js preenche). No modo exemplo, os cinco primeiros posts; ?destaque=um mostra a fileira com um só.
+export const DESTAQUES = [];
+export function postsEmDestaque() {
+  return (FEED_EXEMPLO ? FEED_EXEMPLO.slice(0, 5) : DESTAQUES).map(post).filter(Boolean);
 }
 export function postDestaque() {
   if (SEM_EXEMPLO) return DESTAQUE.id ? { post: post(DESTAQUE.id), motivo: DESTAQUE.motivo } : null;

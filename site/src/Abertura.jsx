@@ -84,12 +84,8 @@ export default function Abertura() {
             <>
               <MenuTopo />
               <div className="topo__direita">
-                <span className="saldo-chip">
-                  <Icone nome="placar" classe="ic--p" />
-                  <span className="saldo-chip__palavra">Saldo</span>
-                </span>
                 <span className="btn btn--icone">
-                  <Icone nome="sino" />
+                  <Icone nome="coracao" />
                 </span>
                 <span className="avatar-link">
                   <span className="esqueleto avatar" />

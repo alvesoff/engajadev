@@ -8,7 +8,7 @@ import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, DESTAQUES, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -110,6 +110,7 @@ function guardarPost(b) {
     titulo: b.titulo,
     resumo: b.descricao || '',
     url: semEsquema(b.url),
+    previa: b.previa || null,
     curtidas: b.curtidas,
     comentarios: b.comentarios,
     curtiu: !!b.curtiu,
@@ -258,7 +259,10 @@ async function carregarFeed() {
   const lista = r.posts.map(guardarPost);
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
-  if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
+  // Os comprados que estão valendo (r.destaques) e, quando não há nenhum, o da semana.
+  const emDestaque = [...(r.destaques || []).map(guardarPost), ...(destaque ? [destaque] : [])];
+  emDestaque.forEach((d) => !lista.some((p) => p.id === d.id) && lista.push(d));
+  DESTAQUES.splice(0, DESTAQUES.length, ...new Set(emDestaque.map((p) => p.id)));
   Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
   ordenarPosts();
   EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);

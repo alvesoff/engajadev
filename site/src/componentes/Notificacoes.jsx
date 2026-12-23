@@ -166,14 +166,14 @@ export function Sino() {
   const naoLidas = telaVazia ? 0 : lidasDoEstado;
   const [aberto, setAberto] = useState(false);
   const fechar = useCallback(() => setAberto(false), []);
-  const rotulo = naoLidas ? `Notificações: ${naoLidas} novas` : 'Notificações';
+  const rotulo = naoLidas ? `Curtidas e avisos: ${naoLidas} novos` : 'Curtidas e avisos';
   return (
     <span className="sino">
-      <button type="button" className="btn btn--icone sino__botao" aria-label={rotulo} title="Notificações" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
-        <Icone nome="sino" />
+      <button type="button" className="btn btn--icone sino__botao" aria-label={rotulo} data-dica="Curtidas e avisos" aria-haspopup="dialog" aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>
+        <Icone nome="coracao" cheio={aberto} />
       </button>
-      <Link to="/notificacoes" className="btn btn--icone sino__link" aria-label={rotulo} title="Notificações">
-        <Icone nome="sino" />
+      <Link to="/notificacoes" className="btn btn--icone sino__link" aria-label={rotulo}>
+        <Icone nome="coracao" cheio={local.pathname === '/notificacoes'} />
       </Link>
       {naoLidas > 0 && <span className="sino__ponto" aria-hidden="true" />}
       {aberto && <PainelNotificacoes onFechar={fechar} />}

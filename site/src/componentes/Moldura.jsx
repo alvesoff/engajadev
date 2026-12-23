@@ -6,15 +6,14 @@ import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
 import { BarraBaixo, MenuTopo } from './Menus.jsx';
-import { useEstado, useNumerosConta } from '../estado.jsx';
-import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
+import { useEstado } from '../estado.jsx';
+import { EU, comPts } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 
 // Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
 const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
 
 export function Topo() {
-  const { saldo } = useNumerosConta();
   // No Admin o topo não mostra os pontos de quem administra: mostra que é o Admin.
   const admin = useLocation().pathname.startsWith('/admin') && (!API || EU.admin);
   return (
@@ -23,28 +22,15 @@ export function Topo() {
         <Marca para="/feed" />
         <MenuTopo />
         <div className="topo__direita">
-          {/* a entrada do Admin: só para quem administra (no celular fica no lugar do saldo, que está na Carteira, na barra de baixo) */}
+          {/* a entrada do Admin: só para quem administra. O saldo saiu do cabeçalho: está na Carteira. */}
           {EU.admin && !admin && (
-            <Link to="/admin/resgates" className="saldo-chip" aria-label="Admin: resgates, denúncias, prêmios e regras">
-              <Icone nome="grade" classe="ic--p" />
-              Admin
+            <Link to="/admin/resgates" className="btn btn--icone" aria-label="Admin: resgates, denúncias, prêmios e regras" data-dica="Admin">
+              <Icone nome="grade" />
             </Link>
           )}
-          {admin ? (
-            <span className="selo selo--info">Admin</span>
-          ) : (
-          <Link to="/carteira" className={`saldo-chip ${EU.admin ? 'oculto-ate-desktop' : ''}`.trim()} aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
-            <Icone nome="placar" classe="ic--p" />
-            <span>
-              {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
-              <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
-              <span className={`pts ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
-              <span className={`pts ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
-            </span>
-          </Link>
-          )}
+          {admin && <span className="selo selo--info">Admin</span>}
           <Sino />
-          <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label={`Meu perfil, ${EU.iniciais}`}>
+          <Link to={`/u/${EU.usuario}`} className="avatar-link" data-dica="Meu perfil" aria-label={`Meu perfil, ${EU.iniciais}`}>
             <Avatar pessoa={{ ...EU, eu: true }} />
           </Link>
         </div>
@@ -135,7 +121,8 @@ export default function Moldura() {
             <Outlet />
           </Suspense>
         </Fronteira> {/* o topo e a barra de baixo ficam enquanto a tela carrega o próprio arquivo */}
-        <Rodape />
+        {/* o Feed acaba no último post: Minha conta, Termos, Privacidade e Sair ficam no rodapé das outras telas (Perfil, Carteira) */}
+        {!pathname.startsWith('/feed') && <Rodape />}
       </main>
       <BarraBaixo />
       <Avisos />

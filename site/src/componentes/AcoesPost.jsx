@@ -1,9 +1,9 @@
 // Moderação no post: "Denunciar" (nos posts dos outros) e "Remover post" (quem administra ou quem postou).
 // Aparece no detalhe, na gaveta, no painel de leitura do feed e, só a confirmação de remover, na fila de denúncias do admin.
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Botao, Campo, Carregando, Confirmar, Erro, Modal, AvisoEnvio } from './ui.jsx';
+import { Botao, BotaoIcone, Campo, Carregando, Confirmar, Erro, Modal, AvisoEnvio } from './ui.jsx';
 import { EU, pessoa } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
 import { denunciados, denunciar, motivosDenuncia, podeRemover, removerPost } from '../post-acoes.js';
@@ -129,7 +129,43 @@ export function RemoverPost({ post, meu = false, nomeAutor, onFechar, onFeito, o
   );
 }
 
-export function AcoesPost({ post }) {
+// Botão de três pontos e o painel que abre dele. Fecha ao escolher, ao tocar fora, com Esc e quando o foco sai.
+function MenuTresPontos({ nome, children }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef(null);
+  const id = useId();
+  useEffect(() => {
+    if (!aberto) return undefined;
+    const fora = (e) => !caixa.current?.contains(e.target) && setAberto(false);
+    document.addEventListener('pointerdown', fora);
+    return () => document.removeEventListener('pointerdown', fora);
+  }, [aberto]);
+  const sair = (e) => {
+    if (e.key !== 'Escape' || !aberto) return;
+    setAberto(false);
+    caixa.current.querySelector('button').focus();
+  };
+  return (
+    <div className="menu-post" ref={caixa} onKeyDown={sair} onBlur={(e) => e.relatedTarget && !caixa.current.contains(e.relatedTarget) && setAberto(false)}>
+      <BotaoIcone icone="pontos" rotulo={nome} aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => setAberto(!aberto)} />
+      {aberto && (
+        <div
+          className="menu-post__painel"
+          id={id}
+          onClick={() => {
+            caixa.current.querySelector('button').focus(); // ao fechar a janela que abriu daqui, o foco volta para os três pontos
+            setAberto(false);
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// emMenu = atrás dos três pontos (cartão do feed): os mesmos botões num painel pequeno, depois dos children.
+export function AcoesPost({ post, emMenu = false, children }) {
   const { avisar } = useEstado();
   const navegar = useNavigate();
   const [aberto, setAberto] = useState(null);
@@ -141,7 +177,7 @@ export function AcoesPost({ post }) {
     avisar(texto, null, extra);
     navegar('/feed');
   };
-  return (
+  const botoes = (
     <>
       {!meu && (
         <Botao tipo="texto" classe="btn--texto-sem-linha" icone="bandeira" aria-disabled={denunciado || undefined} onClick={() => !denunciado && setAberto('denunciar')}>
@@ -153,6 +189,11 @@ export function AcoesPost({ post }) {
           Remover post
         </Botao>
       )}
+    </>
+  );
+  return (
+    <>
+      {emMenu ? <MenuTresPontos nome={`Mais opções do post de ${pessoa(post.autor)?.nome}`}>{children}{botoes}</MenuTresPontos> : botoes}
       {/* no fim do body: fora do cartão marinho e por cima da gaveta do post */}
       {aberto &&
         createPortal(

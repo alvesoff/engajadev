@@ -14,7 +14,7 @@ import Entrar from './paginas/Entrar.jsx';
 const carregarMoldura = () => import('./componentes/Moldura.jsx');
 const Moldura = lazy(carregarMoldura);
 const TELAS = {
-  Feed: () => import('./paginas/Feed.jsx'),
+  Feed: () => import('./paginas/FeedSimples.jsx'),
   PostPagina: () => import('./paginas/PostPagina.jsx'),
   Postar: () => import('./paginas/Postar.jsx'),
   Perfil: () => import('./paginas/Perfil.jsx'),
@@ -93,7 +93,7 @@ const TITULOS = {
 
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
 function tituloDaTela(pathname) {
-  const idPost = pathname.match(/^\/(?:feed\/)?p\/([^/]+)/)?.[1];
+  const idPost = pathname.match(/^\/(?:p|feed\/p|feed\/destaque)\/([^/]+)/)?.[1];
   if (idPost) return post(idPost)?.titulo || 'Post';
   const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
   if (usuario) return pessoa(usuario)?.nome || 'Perfil';
@@ -102,7 +102,7 @@ function tituloDaTela(pathname) {
 }
 
 // Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
-// tela não lê a troca do título num SPA). A gaveta do feed não conta como troca, nem ao abrir nem ao fechar; a carga da página
+// tela não lê a troca do título num SPA). O que abre por cima do feed (a gaveta do post e o destaque) não conta como troca, nem ao abrir nem ao fechar; a carga da página
 // não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
 function AoNavegar() {
   const { pathname } = useLocation();
@@ -113,10 +113,10 @@ function AoNavegar() {
     aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
-    const gaveta = (p) => p?.startsWith('/feed/p/');
-    if (gaveta(pathname)) return;
+    const porCima = (p) => /^\/feed\/(p|destaque)\//.test(p);
+    if (porCima(pathname) || (porCima(de) && pathname === '/feed')) return;
     window.scrollTo(0, 0);
-    if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
+    if (de !== null && de !== pathname) setAnuncio(titulo);
   }, [pathname]);
   return (
     <p className="sr-only" role="status">
@@ -191,6 +191,7 @@ export default function App() {
         <Route element={<Moldura />}>
           <Route path="/feed" element={<Feed />} />
           <Route path="/feed/p/:id" element={<Feed />} />
+          <Route path="/feed/destaque/:destaqueId" element={<Feed />} />
           <Route path="/p/:id" element={<PostPagina />} />
           <Route path="/postar" element={<Postar />} />
           <Route path="/u/:usuario" element={<Perfil />} />

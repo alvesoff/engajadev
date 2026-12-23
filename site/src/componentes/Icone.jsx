@@ -43,6 +43,9 @@ const CAMINHOS = {
   atividade: 'M3 12h4l3-8 4 16 3-8h4',
   bandeira: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',
   lixeira: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+  pontos: 'M5 12h.01M12 12h.01M19 12h.01',
+  estrela: 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1 6.4 20.2l1.2-6.3L3 9.6l6.3-.8z',
+  filtro: 'M4 7h16M7 12h10M10 17h4',
   lua: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
 };
 

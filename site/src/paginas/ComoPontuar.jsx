@@ -3,8 +3,8 @@
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Progresso } from '../componentes/ui.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
-import { resetSemanal, formatar, comPts, tabelaRegras } from '../dados.js';
-import { useNumerosConta } from '../estado.jsx';
+import { POSTS, EU, resetSemanal, formatar, comPts, diaDoPost, plural, tabelaRegras } from '../dados.js';
+import { useEstado, useNumerosConta } from '../estado.jsx';
 
 const CORES = ['--branco', '--av-1', '--av-2', '--av-6']; // as mesmas dos adesivos do Cadastro, na mesma ordem
 const ENGAJANDO = ['curtir', 'comentar']; // o resto rende para quem postou
@@ -61,6 +61,10 @@ function Destino({ id, titulo, icone, classe, itens }) {
 
 export default function ComoPontuar() {
   const { limites } = useNumerosConta();
+  // quantos posts de hoje (dos outros) já têm a curtida e o comentário da pessoa: saiu do alto do Feed
+  const { curtidos, comentados } = useEstado();
+  const deHoje = POSTS.filter((x) => x.autor !== 'eu' && x.autor !== EU.usuario && diaDoPost(x.quando, x.hora).hoje);
+  const engajados = deHoje.filter((x) => curtidos.has(x.id) && comentados.has(x.id)).length;
   const ptsHoje = limites.engajador + limites.criador;
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const { dia, hora, fuso } = resetSemanal();
@@ -82,6 +86,11 @@ export default function ComoPontuar() {
             {' '}
             <span className="anel__legenda">{ptsMax ? `de ${formatar(ptsMax)} possíveis` : 'hoje'}</span>
           </Anel>
+          {deHoje.length > 0 && (
+            <p className="legenda centro">
+              Você curtiu e comentou em {formatar(engajados)} de {plural(deHoje.length, 'post', 'posts')} de hoje.
+            </p>
+          )}
           <div className="pilha pilha--p centro">
             <Botao tipo="primario" para="/feed">
               Ganhar pontos no feed
@@ -111,6 +120,7 @@ export default function ComoPontuar() {
           itens={[
             ['Limites do dia', <>Voltam a zero à <span className="inteiro">meia-noite</span> ({fuso}).</>],
             ['Placar da semana', `Zera ${dia} às ${hora} (${fuso}). Começa do zero para todo mundo.`],
+            ['Post Destaque', 'O post da semana com mais curtidas e comentários de outras pessoas fica no alto do Feed, com a estrela.'],
           ]}
         />
         <Destino
