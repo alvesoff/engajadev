@@ -51,13 +51,6 @@
 }
 
 .feed-simples :is(.cartao-post__menu, .feed-simples__rede) .btn--icone { background: none; color: var(--texto-2); }
-/* Provisório: peças de outras telas que ainda usam --branco como fundo. Sai quando elas passarem para --superficie (feat/site-so-no-modo-escuro). */
-body:has(.feed-simples) :is(.gaveta, .modal, .comentar-barra) { background: var(--superficie); }
-body:has(.feed-simples) :is(.btn--icone, .btn--secundario, .acao-pts, .campo__caixa, .comentar-barra__campo):not(.cartao-post *, .feed-simples__rede *) { background: var(--superficie-2); color: var(--texto); }
-body:has(.feed-simples) .estado__icone--mancha { --mancha: var(--realce); color: var(--texto); }
-body:has(.feed-simples) .plataforma__logo { background: var(--rede); }
-body:has(.feed-simples) :is(.comentario--seu, .comentario--autor) > .pilha { background: var(--realce); }
-body:has(.feed-simples) .estado__pulso path:not(.estado__raio) { stroke: var(--texto-3); }
 
 
 

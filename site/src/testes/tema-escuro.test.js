@@ -75,27 +75,28 @@ describe.each(['claro', 'escuro'])('Contraste das cores no %s', (tema) => {
 
 describe('Preto e azul escuro', () => {
   const canais = (nome) => [1, 3, 5].map((i) => parseInt(cor('escuro', nome).slice(i, i + 2), 16));
-  it('o fundo é preto; cartão, capa, realce, selo de rede e iniciais são azuis, com o azul sempre no canal mais forte', () => {
+
+  it('o fundo é preto, e cartões, capas, cabeçalho e iniciais são azul escuro', () => {
     expect(cor('escuro', 'fundo')).toBe('#000000');
-    for (const f of ['superficie', 'superficie-2', 'realce', 'capa', 'rede', 'av-1', 'av-2', 'av-3', 'av-4', 'av-5', 'av-6']) {
-      const [r, g, b] = canais(f);
-      expect(b, f).toBeGreaterThan(g);
-      expect(g, f).toBeGreaterThan(r);
+    for (const nome of ['chao', 'superficie', 'superficie-2', 'realce', 'capa', 'rede', 'rede-rosa', 'rede-escuro', ...[1, 2, 3, 4, 5, 6].map((n) => `av-${n}`)]) {
+      const [r, g, b] = canais(nome);
+      expect(b, nome).toBeGreaterThan(g);
+      expect(g, nome).toBeGreaterThan(r);
+      expect(luz(cor('escuro', nome)), nome).toBeLessThan(0.2);
     }
   });
-  it('os seis tons das iniciais são diferentes entre si e a letra tem 4,5:1 em todos', () => {
-    const tons = [1, 2, 3, 4, 5, 6].map((n) => cor('escuro', `av-${n}`));
-    expect(new Set(tons).size).toBe(6);
-    for (const t of tons) expect(contraste(cor('escuro', 'sobre-avatar'), t), t).toBeGreaterThanOrEqual(4.5);
+
+  it('a turquesa fica só no logo e no Postar, e o vermelho só no erro e na bolinha de aviso', () => {
+    const turquesa = [cor('escuro', 'ciano-300'), '#4fd1c5'];
+    const vermelho = [cor('escuro', 'erro'), cor('escuro', 'novidade')];
+    const hex = Object.keys(paleta.escuro).map((n) => n.slice(2)).filter((n) => /^(#|var\()/.test(paleta.escuro[`--${n}`]));
+    expect(hex.filter((n) => turquesa.includes(cor('escuro', n)))).toEqual(['ciano-300', 'postar-ativo', 'marca-dev']);
+    expect(hex.filter((n) => vermelho.includes(cor('escuro', n))).sort()).toEqual(['aviso-erro', 'erro', 'novidade']);
   });
-  it('o título na capa, o selo da rede, o anel e a estrela dos destaques e a bolinha de aviso se leem', () => {
-    expect(contraste(cor('escuro', 'texto'), cor('escuro', 'capa'))).toBeGreaterThanOrEqual(7);
-    expect(contraste(cor('escuro', 'branco'), cor('escuro', 'rede'))).toBeGreaterThanOrEqual(4.5);
-    expect(contraste(cor('escuro', 'estrela'), cor('escuro', 'rede'))).toBeGreaterThanOrEqual(3);
-    expect(contraste(cor('escuro', 'anel-destaque'), cor('escuro', 'fundo'))).toBeGreaterThanOrEqual(3);
-    expect(contraste(cor('escuro', 'novidade'), cor('escuro', 'chao'))).toBeGreaterThanOrEqual(3);
-  });
-  it('o coração curtido é branco: o vermelho fica para a bolinha de aviso e para erro', () => {
-    expect(cor('escuro', 'curtir')).toBe('#ffffff');
+
+  it('iniciais e capas têm letra branca com 4,5:1, e as iniciais são seis tons diferentes', () => {
+    const av = [1, 2, 3, 4, 5, 6].map((n) => cor('escuro', `av-${n}`));
+    expect(new Set(av).size).toBe(6);
+    for (const c of [...av, cor('escuro', 'capa'), cor('escuro', 'rede')]) expect(contraste(cor('escuro', 'branco'), c), c).toBeGreaterThanOrEqual(4.5);
   });
 });

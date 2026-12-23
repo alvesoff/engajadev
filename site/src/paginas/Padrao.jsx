@@ -124,7 +124,7 @@ const REGRAS = [
   'Celular com teclado aberto: a barra de baixo sai enquanto um campo de texto está focado, a página encolhe com o teclado (interactive-widget) e o campo focado rola com folga do topo e da barra; a folha do post sobe junto com o teclado. A folha fecha ao arrastar o puxador ou a cabeça para baixo (um quarto da altura ou um puxão rápido); menos que isso, volta ao lugar. Fechar e Esc continuam.',
   'Esta página é o catálogo inteiro: todo componente que uma tela usa aparece aqui com os estados que as telas usam (num exemplo, dentro de um exemplo, na tabela da moldura ou no esquema dos modelos), e nada aparece aqui sem uso numa tela. Componente usado por mais de uma tela mora em src/componentes. O teste padrao-cobertura falha se uma tela usar componente ou variante que não está aqui. Também não sobra estilo: token de tokens.css ou classe CSS que nenhuma tela usa sai (só a /padrao usar não basta, fora as classes ds-* dela mesma); a auditoria npm run sobras falha se achar algum. No código vale o mesmo: export que ninguém importa, ícone que nenhuma tela desenha, chave de dados.js que ninguém lê e cenário das auditorias que aponta para tela ou estado que não existe.',
   'Palavras: "pontos" no texto e "pts" só colado a um número (+3 pts, 980 pts). Post é o que aparece no feed; link é o endereço que se cola (Postar link, Link do post), e o que se conta é post (Posts hoje, +10 pts por post publicado). Limites e placar "zeram" (à meia-noite, toda segunda). Botão diz a ação que faz (Conferir o post, Confirmar resgate), não só "Continuar" onde há um nome melhor; erro diz o que houve e o que fazer (tentar de novo, corrigir o campo).',
-  'Só tema claro, por enquanto. Marca e pulso como assinatura: regra na seção 0.',
+  'Só tema escuro: preto e azul escuro. Marca e pulso como assinatura: regra na seção 0.',
 ];
 
 // Prêmio de destaque, na confirmação do resgate: um post marcado, um livre e um que já está em destaque.
@@ -339,7 +339,7 @@ function PadraoCompleto() {
         </div>
         <Alerta tipo="info">Regra: {REGRA_MARCA} {REGRA_ASSINATURA}</Alerta>
       </Secao>
-<Secao id="ds-cores" titulo="1 · Cores" apoio="Linha Oceano Profundo, só tema claro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
+<Secao id="ds-cores" titulo="1 · Cores" apoio="Preto e azul escuro, só tema escuro. Contraste AA conferido: texto ≥ 4,5:1, objetos ≥ 3:1.">
         {CORES.map(([grupo, lista]) => (
           <div key={grupo} className="pilha pilha--p">
             <h3 className="subtitulo">{grupo}</h3>

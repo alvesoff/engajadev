@@ -7,7 +7,6 @@ import { post as acharPost } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-import '../estilos/escuro/tokens.css';
 
 export default function PostPagina() {
   const { id } = useParams();
