@@ -308,6 +308,21 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
   });
 });
 
+describe('Modo api · catálogo de prêmios', () => {
+  it('prêmio que saiu do catálogo some de /premios quando a tela recarrega', async () => {
+    const [, { premios: [adesivo] }] = rotas['GET /api/premios'];
+    const caneca = { ...adesivo, id: 2, nome: 'Caneca' };
+    // a abertura do site ainda traz a caneca; a recarga da tela já vem sem ela
+    let pedidos = 0;
+    rotas['GET /api/premios'] = () => [200, { premios: pedidos++ === 0 ? [adesivo, caneca] : [adesivo] }];
+    const { dados } = await abrirTela('/premios');
+    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(pedidos).toBe(2);
+    expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
+    expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
+  });
+});
+
 describe('Modo api · vazios dizem o que está vazio', () => {
   const carteira = (extra) => [200, { saldo: 0, totalGanho: 0, resgatado: 0, porPapel: { engajador: 0, criador: 0 }, semana: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], proximo: null, resgates: [], ...extra }];
   const perfil = (usuario) => [200, { usuario, pontos: { total: 0, semana: 0, porPapel: { engajador: 0, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [] }];
@@ -424,21 +439,6 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
     fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
     expect(await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA)).toBeTruthy();
-  });
-});
-
-describe('Modo api · catálogo de prêmios', () => {
-  it('prêmio que saiu do catálogo some de /premios quando a tela recarrega', async () => {
-    const [, { premios: [adesivo] }] = rotas['GET /api/premios'];
-    const caneca = { ...adesivo, id: 2, nome: 'Caneca' };
-    // a abertura do site ainda traz a caneca; a recarga da tela já vem sem ela
-    let pedidos = 0;
-    rotas['GET /api/premios'] = () => [200, { premios: pedidos++ === 0 ? [adesivo, caneca] : [adesivo] }];
-    const { dados } = await abrirTela('/premios');
-    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
-    expect(pedidos).toBe(2);
-    expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
-    expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
   });
 });
 

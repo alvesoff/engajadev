@@ -54,6 +54,43 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
     }
   });
 
+  test('curtida e comentário do próprio autor não escolhem nem desempatam, mas aparecem na contagem', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const ana = await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia');
+      const caio = await amb.pessoa('caio');
+      const pAna = await amb.postar(ana);
+      const pBia = await amb.postar(bia);
+      // só o próprio autor: sem destaque
+      await ana.post(`/api/posts/${pAna}/curtida`);
+      for (let i = 0; i < 3; i++) await ana.post(`/api/posts/${pAna}/comentarios`, { texto: COMENTARIO });
+      assert.equal(await destaque(amb.cliente()), null);
+      // uma curtida de outra pessoa vale mais que as 4 ações da própria autora
+      await caio.post(`/api/posts/${pBia}/curtida`);
+      assert.equal((await destaque(amb.cliente())).id, pBia);
+      // empate em 1 curtida de fora: os comentários da autora não desempatam, e fica o publicado primeiro
+      await caio.post(`/api/posts/${pAna}/curtida`);
+      let d = await destaque(amb.cliente());
+      assert.equal(d.id, pAna);
+      // a contagem mostrada é a real
+      assert.equal(d.curtidas, 2);
+      assert.equal(d.comentarios, 3);
+      // empate em 2: o comentário de outra pessoa passa na frente dos comentários da própria autora
+      await bia.post(`/api/posts/${pAna}/curtida`);
+      await caio.post(`/api/posts/${pBia}/comentarios`, { texto: COMENTARIO });
+      assert.equal((await destaque(amb.cliente())).id, pBia);
+      // curtida da autora que foi desfeita não desconta a de ninguém
+      await bia.post(`/api/posts/${pBia}/curtida`);
+      await bia.del(`/api/posts/${pBia}/curtida`);
+      d = await destaque(amb.cliente());
+      assert.equal(d.id, pBia);
+      assert.equal(d.curtidas, 1);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('só conta post publicado nesta semana: a semana zera na segunda', async () => {
     const amb = await criarAmbiente({ inicio: QUINTA_MEIO_DIA - 7 * DIA });
     try {
