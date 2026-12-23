@@ -9,7 +9,7 @@ import { PLATAFORMAS } from '../dados.js';
 const falharam = new Set(); // imagens que não abriram nesta visita: a prévia já volta sem elas
 
 // O domínio sai do endereço do post, e não do que a página diz de si: é para onde o clique leva.
-function dominioDe(url) {
+export function dominioDe(url) {
   try {
     return new URL(`https://${String(url).replace(/^https?:\/\//i, '')}`).hostname.replace(/^www\./, '');
   } catch {
@@ -24,9 +24,10 @@ export function mesmoTexto(a, b) {
   return curto === longo || (curto.length >= 20 && longo.startsWith(curto));
 }
 
-// post: { url, titulo, resumo, plataforma, previa }. children = o título, quando ele não está na tela fora do cartão.
-// menor = a sigla ou a imagem ao lado do texto. aberto = o post está aberto, com o título e a descrição logo acima: o cartão não
-// repete nenhum dos dois, diz "Abrir no LinkedIn" e, sem imagem, é sempre o menor.
+// post: { url, titulo, resumo, plataforma, previa }. children = o título, quando ele não está na tela fora do cartão;
+// sem children, o título e a descrição do post já estão logo acima, e o cartão não repete nenhum dos dois.
+// menor = a sigla ou a imagem ao lado do texto. aberto = o post está aberto: o cartão diz
+// "Abrir no LinkedIn" e, sem imagem, é sempre o menor.
 export default function PreviaDoLink({ post, menor = false, aberto = false, children }) {
   const [, refazer] = useState(0);
   const { titulo, descricao, imagem } = post.previa || {};
@@ -36,7 +37,7 @@ export default function PreviaDoLink({ post, menor = false, aberto = false, chil
   const sigla = outra ? dominio[0]?.toUpperCase() : rede.sigla;
   const comImagem = !!imagem?.url && !falharam.has(imagem.url);
   const outroTitulo = titulo && !mesmoTexto(titulo, post.titulo);
-  const outraDescricao = descricao && !(aberto && mesmoTexto(descricao, post.resumo));
+  const outraDescricao = descricao && !(!children && mesmoTexto(descricao, post.resumo));
   return (
     <div className={['previa-link', (menor || (aberto && !comImagem)) && 'previa-link--menor', aberto && 'previa-link--aberto'].filter(Boolean).join(' ')}>
       {comImagem ? (
@@ -61,7 +62,8 @@ export default function PreviaDoLink({ post, menor = false, aberto = false, chil
       {(children || outroTitulo || outraDescricao) && (
         <div className="previa-link__texto">
           {children}
-          {outroTitulo && <p className="previa-link__titulo">{titulo}</p>}
+          {/* junto do título do post, o da página fica no tom da descrição: um título só manda no cartão */}
+          {outroTitulo && <p className={children ? undefined : 'previa-link__titulo'}>{titulo}</p>}
           {outraDescricao && <p className="previa-link__descricao">{descricao}</p>}
         </div>
       )}

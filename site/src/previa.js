@@ -5,9 +5,8 @@ import { API, servidor } from './fonte.js';
 import { POSTS } from './dados.js';
 import { esperaRede } from './estado.jsx';
 
-// LinkedIn e Instagram não entregam nada pelo link: nem vale a espera. O X entrega o texto do post, que só serve para o cartão.
-const SEM_BUSCA = ['linkedin', 'instagram'];
-export const entregaTitulo = (rede) => !!rede && ![...SEM_BUSCA, 'x'].includes(rede.id);
+// LinkedIn, Instagram e X não entregam título nem imagem pelo link: nem vale a espera, a pessoa escreve.
+export const entregaTitulo = (rede) => !!rede && !['linkedin', 'instagram', 'x'].includes(rede.id);
 
 const ESPERA_DIGITAR = 400; // digitando o endereço letra a letra, só busca quando a pessoa para
 const ESPERA_MAX = 6000; // o servidor responde em até 5 s
@@ -20,7 +19,7 @@ const simular = API ? null : async (link) => {
   return post ? post.previa : { titulo: 'Filas no Node sem dor de cabeça', descricao: 'BullMQ, tentativas com espera crescente e o que monitorar em produção.', imagem: null, site: 'DEV Community' };
 };
 
-// aoChegar(previa, rede) só é chamado com a resposta do último link: trocar o link, parar ou sair da tela descarta a que estava a caminho.
+// aoChegar(previa) só é chamado com a resposta do último link: trocar o link, parar ou sair da tela descarta a que estava a caminho.
 export function useBuscaPrevia(aoChegar) {
   const [busca, setBusca] = useState(PARADA);
   const atual = useRef(null);
@@ -32,7 +31,7 @@ export function useBuscaPrevia(aoChegar) {
   useEffect(() => descartar, []);
   const buscar = (link, rede) => {
     descartar();
-    if (!rede || SEM_BUSCA.includes(rede.id)) return setBusca(PARADA);
+    if (!entregaTitulo(rede)) return setBusca(PARADA);
     const esta = { controle: new AbortController() };
     atual.current = esta;
     setBusca({ buscando: true, previa: null });
@@ -42,7 +41,7 @@ export function useBuscaPrevia(aoChegar) {
       if (atual.current !== esta) return;
       descartar();
       setBusca({ buscando: false, previa });
-      if (previa) aoChegar(previa, rede);
+      if (previa) aoChegar(previa);
     }, ESPERA_DIGITAR);
   };
   const parar = () => {

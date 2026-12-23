@@ -3,7 +3,7 @@
    A paleta é invertida: o que era branco vira o cartão e o que era marinho vira a letra. Sobre o cartão: texto 14,6:1, texto-2 9,8:1,
    texto-3 7:1, link 8,2:1. */
 body:has(:is(.detalhe-post, .modelo--passos)) { color-scheme: dark; --fundo: #050d1c; --granulado: none; }
-body:has(:is(.detalhe-post, .modelo--passos)) :is(.modelo-passos__grade, .modelo--conteudo, .rodape, .modal) {
+body:has(:is(.detalhe-post, .modelo--passos)) :is(.modelo-passos__grade, .modelo--conteudo, .aviso-termos, .rodape, .modal) {
   --branco: #10233f; --superficie: #10233f; --superficie-2: #1b3354;
   --azul-950: #f3f6fa; --azul-900: #dbe6f7; --azul-700: #9cc0f5; --azul-600: #bcd4f8;
   --azul-150: #2b4468; --azul-100: #1b3354; --azul-50: #16294a; --ciano-700: #4fd1c5;
@@ -20,5 +20,6 @@ body:has(:is(.detalhe-post, .modelo--passos)) :is(.avatar, .btn--primario:not(:d
 body:has(:is(.detalhe-post, .modelo--passos)) .card { border: var(--linha) solid var(--borda); box-shadow: none; }
 body:has(:is(.detalhe-post, .modelo--passos)) :is(.comentario--seu, .comentario--autor) > .pilha { --branco: #f3f6fa; background: #1d4378; }
 /* a cor da rede continua a dela: LinkedIn azul e Instagram vermelho, com a sigla branca (5,6:1 e 5,3:1); Dev.to e X, branca com a sigla marinho */
-body:has(:is(.detalhe-post, .modelo--passos)) .plataforma__logo:not(.plataforma__logo--escuro) { background: #2a66b8; color: #ffffff; }
+body:has(:is(.detalhe-post, .modelo--passos)) .plataforma__logo { background: #2a66b8; color: #ffffff; }
 body:has(:is(.detalhe-post, .modelo--passos)) .plataforma__logo--rosa { background: #c8323a; }
+body:has(:is(.detalhe-post, .modelo--passos)) .plataforma__logo--escuro { background: #ffffff; color: var(--chao); }

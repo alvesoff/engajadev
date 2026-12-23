@@ -630,10 +630,10 @@ export function reconhecerLink(texto) {
 // Prévia do post no feed (Postar link e Cadastro etapa 3): carregando, vazio ou a própria linha do feed sem nada clicável.
 // A linha do feed com o que já é certo (quem posta e o que falta fazer) e barras no lugar do título e da descrição: na
 // prévia sem link ficam paradas; buscando, pulsam. O post chega na mesma forma.
-function FormaDoPost({ autor, buscando }) {
+function FormaDoPost({ autor, buscando, children }) {
   const { curtir, comentar } = REGRAS.pontos;
   return (
-    <div className={`linha-post previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
+    <div className={`linha-post previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden={buscando || undefined}>
       <Bolinha />
       <div className="linha-post__corpo">
         <p className="linha-post__meta">
@@ -641,7 +641,7 @@ function FormaDoPost({ autor, buscando }) {
         </p>
         <span className="esqueleto esqueleto--titulo" />
         <span className="esqueleto esqueleto--linha" />
-        <span className="esqueleto previa__link" />
+        <p className="esqueleto legenda previa__link">{children}</p>
         <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
       </div>
     </div>
@@ -661,8 +661,7 @@ export function Previa({ forma = false, rede, url, previa, titulo, resumo, carre
   if (!rede && forma) {
     return (
       <div className="card lista-feed previa">
-        <FormaDoPost autor={autor} />
-        <p className="legenda previa__dica">{textoVazio}</p>
+        <FormaDoPost autor={autor}>{textoVazio}</FormaDoPost>
       </div>
     );
   }
