@@ -191,6 +191,43 @@ describe('devolver ao ar um post removido por engano', () => {
     assert.equal((await m.devolver()).body.pontos, 3);
   }));
 
+  // A Bia tem 3 em cada um de dois posts no mesmo dia; o limite cai para 1 e os dois voltam.
+  for (const [quando, ordem] of [['entre as remoções', [0, 1]], ['entre as remoções', [1, 0]], ['depois das duas', [0, 1]], ['depois das duas', [1, 0]]]) {
+    test(`dois posts removidos e o limite baixado ${quando}: os 6 pontos voltam, na ordem ${ordem.join(', ')}`, com({}, async (m) => {
+      const posts = [m.post, await baterOTeto(m)];
+      const antes = await retrato(m);
+      const baixar = async () => assert.equal((await m.chefe.put('/api/admin/regras', { 'limites.pontosDiariosCriador': 1 })).status, 200);
+      assert.equal(await m.criador(), 6);
+      await m.remover();
+      if (quando === 'entre as remoções') await baixar();
+      await m.remover(m.chefe, posts[1]);
+      if (quando === 'depois das duas') await baixar();
+      assert.equal(await m.criador(), 0);
+      for (const i of ordem) assert.equal((await m.devolver(m.chefe, posts[i])).body.pontos, 3);
+      assert.equal(await m.criador(), 6);
+      assert.deepEqual((await retrato(m)).lancamentos, antes.lancamentos);
+      assert.deepEqual((await retrato(m)).geral, antes.geral);
+      assert.equal((await m.amb.db.get('SELECT COUNT(*) AS n FROM posts_removidos')).n, 0);
+      // mais uma ida e volta não soma nada
+      await m.remover();
+      await m.devolver();
+      assert.equal(await m.criador(), 6);
+    }));
+  }
+
+  test('o que a pessoa chegou a ter no dia vale para o que já estava guardado, e nada passa disso', com({}, async (m) => {
+    await m.remover(); // tinha 3, só com este
+    const outros = [await baterOTeto(m), await baterOTeto(m)]; // agora 6, sem o primeiro
+    assert.equal((await m.chefe.put('/api/admin/regras', { 'limites.pontosDiariosCriador': 1 })).status, 200);
+    for (const p of outros) await m.remover(m.chefe, p);
+    assert.equal((await m.devolver(m.chefe, outros[0])).body.pontos, 3);
+    assert.equal((await m.devolver()).body.pontos, 3); // cabe: ela já teve 6 neste dia
+    assert.equal((await m.devolver(m.chefe, outros[1])).body.pontos, 0); // 9 ela nunca teve
+    assert.equal(await m.criador(), 6);
+    await m.remover();
+    assert.equal(await m.criador(), 6); // abriu lugar: entram os do último, uma vez só
+  }));
+
   test('as denúncias do post saem como "mantido", e a de um comentário dele volta à fila', com({}, async (m) => {
     const c = (await m.ana.get(`/api/posts/${m.post}/comentarios`)).body.comentarios[0].id;
     await m.caio.post(`/api/posts/${m.post}/denuncias`, { motivo: 'spam' });

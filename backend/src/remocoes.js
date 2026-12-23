@@ -22,13 +22,22 @@ export async function tirarPontosDoPost(t, post) {
   // O que ainda estava guardado de uma volta em que nem tudo coube continua guardado.
   const antes = await t.db.get('SELECT lancamentos FROM posts_removidos WHERE post_id = ?', [post.id]);
   const guardar = new Map((antes?.lancamentos ?? []).map((l) => [l.id, l]));
+  const outros = await t.db.all('SELECT post_id, lancamentos FROM posts_removidos WHERE usuario_id = ? AND post_id <> ?', [post.usuario_id, post.id]);
+  const guardados = porDia(t, [...guardar.values(), ...outros.flatMap((g) => g.lancamentos)]);
+  const mudou = new Set();
   for (const [dia, doDia] of porDia(t, rows)) {
-    // Quanto a pessoa tinha no dia: na volta, serve de limite se o de hoje for menor.
-    const noDia = (await somaDoDia(t, post.usuario_id, dia)) + soma(doDia);
-    for (const l of doDia) {
-      const outro = guardar.get(l.id);
-      guardar.set(l.id, { ...l, pontos: l.pontos + (outro?.pontos ?? 0), noDia: Math.max(noDia, outro?.noDia ?? 0) });
+    // O máximo que a pessoa chegou a ter no dia: na volta, serve de limite se o de hoje for menor. Vale igual para tudo o que
+    // está guardado daquele dia; senão, o segundo post removido só contaria o que sobrou sem o primeiro.
+    const mesmoDia = guardados.get(dia) ?? [];
+    const noDia = Math.max((await somaDoDia(t, post.usuario_id, dia)) + soma(doDia), ...mesmoDia.map((l) => l.noDia));
+    for (const l of mesmoDia.filter((x) => x.noDia < noDia)) {
+      l.noDia = noDia;
+      mudou.add(l.post_id);
     }
+    for (const l of doDia) guardar.set(l.id, { ...l, pontos: l.pontos + (guardar.get(l.id)?.pontos ?? 0), noDia });
+  }
+  for (const g of outros.filter((x) => mudou.has(x.post_id))) {
+    await t.db.run('UPDATE posts_removidos SET lancamentos = ?::jsonb WHERE post_id = ?', [JSON.stringify(g.lancamentos), g.post_id]);
   }
   // A hora é a gravada no post: é por ela que a volta reconhece a remoção.
   await t.db.run(
