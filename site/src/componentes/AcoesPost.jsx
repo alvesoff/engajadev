@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Botao, Campo, Carregando, Confirmar, Erro, Modal, AvisoEnvio } from './ui.jsx';
 import { EU, pessoa } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
+import { useRascunho } from '../sessao.js';
 import { denunciados, denunciar, motivosDenuncia, podeRemover, removerPost } from '../post-acoes.js';
 
 const DETALHE_MAX = 300;
@@ -15,8 +16,8 @@ function Denunciar({ post, onFechar, onFeito }) {
   const envio = useEnvio();
   const [motivos, setMotivos] = useState(null);
   const [falhou, setFalhou] = useState(false);
-  const [motivo, setMotivo] = useState('');
-  const [detalhe, setDetalhe] = useState('');
+  const [motivo, setMotivo] = useRascunho(`denuncia:${post.id}:motivo`);
+  const [detalhe, setDetalhe] = useRascunho(`denuncia:${post.id}:detalhe`);
   const [erros, setErros] = useState({});
   const buscar = () => {
     setFalhou(false);
@@ -132,7 +133,7 @@ export function RemoverPost({ post, meu = false, nomeAutor, onFechar, onFeito, o
 export function AcoesPost({ post }) {
   const { avisar } = useEstado();
   const navegar = useNavigate();
-  const [aberto, setAberto] = useState(null);
+  const [aberto, setAberto] = useRascunho(`post:${post.id}:janela`, null); // 'denunciar' ou 'remover'
   const meu = post.autor === 'eu' || post.autor === EU.usuario;
   const denunciado = denunciados.has(post.id);
   const fechar = () => setAberto(null);

@@ -234,6 +234,110 @@ describe('Sessão vencida', () => {
     expect((await screen.findByRole('textbox', { name: /^Título/ }, ESPERA)).value).toBe('Filas no Node');
   });
 
+  // A sessão vence com a tela aberta, a pessoa entra de novo e a mesma tela abre outra vez.
+  const vencerEVoltar = async (servidor, rota, eu, extras) => {
+    vencer();
+    act(() => void servidor.conta().catch(() => {}));
+    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
+    rotas = { ...comSessao(eu), ...extras };
+    return abrir(rota);
+  };
+  const ADMIN = { ...EU_API, admin: true };
+
+  it('Prêmios do Admin: a janela que estava aberta volta com o que foi escrito, e só o que mudou é salvo', async () => {
+    const caneca = { id: 4, nome: 'Caneca', descricao: 'De louça', custo: 50, estoque: 9, tipo: 'brinde', diasDestaque: null, ativo: true };
+    const catalogo = (estoque) => ({ 'GET /api/admin/premios': [200, { premios: [{ ...caneca, estoque }] }], 'GET /api/admin/resgates?status=pendente&limite=1': [200, { resgates: [], proximo: null, pendentes: 0 }] });
+    rotas = { ...comSessao(ADMIN), ...catalogo(9) };
+    let servidor = await abrir('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Caneca' }, ESPERA));
+    escrever(await screen.findByLabelText(/^Descrição/, {}, ESPERA), 'De louça, com o logo');
+    // enquanto isso alguém resgatou uma: o estoque da janela ficou velho e não pode ser gravado por cima
+    await vencerEVoltar(servidor, '/admin/premios', ADMIN, { ...catalogo(8), 'PUT /api/admin/premios/4': [200, { ...caneca, estoque: 8, descricao: 'De louça, com o logo' }] });
+    expect((await screen.findByLabelText(/^Descrição/, {}, ESPERA)).value).toBe('De louça, com o logo');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar mudanças' }));
+    await waitFor(() => expect(pedidos('PUT /api/admin/premios/4').map((c) => c.corpo)).toEqual([{ descricao: 'De louça, com o logo' }]), ESPERA);
+
+    // prêmio novo
+    rotas = { ...comSessao(ADMIN), ...catalogo(8) };
+    servidor = await abrir('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar prêmio' }, ESPERA));
+    escrever(await screen.findByLabelText(/^Nome/, {}, ESPERA), 'Camiseta');
+    await vencerEVoltar(servidor, '/admin/premios', ADMIN, catalogo(8));
+    expect((await screen.findByLabelText(/^Nome/, {}, ESPERA)).value).toBe('Camiseta');
+    expect(screen.getByRole('heading', { name: 'Criar prêmio' })).toBeTruthy();
+    // uma vez só: na próxima visita nenhuma janela abre sozinha
+    await abrir('/admin/premios');
+    await screen.findByRole('button', { name: 'Editar Caneca' }, ESPERA);
+    expect(screen.queryByLabelText(/^Nome/)).toBeNull();
+  });
+
+  it('Regras do Admin: só os valores mudados voltam, por cima das regras que valem agora', async () => {
+    const { REGRAS, FAIXAS_REGRAS } = await vi.importActual('../dados.js');
+    const regras = (mudou = {}) => ({ 'GET /api/admin/regras': [200, { regras: Object.entries(FAIXAS_REGRAS).map(([chave, [min, max]]) => ({ chave, min, max, valor: mudou[chave] ?? REGRAS[chave.split('.')[0]][chave.split('.')[1]] })) }], 'GET /api/admin/resgates?status=pendente&limite=1': [200, { resgates: [], proximo: null, pendentes: 0 }] });
+    rotas = { ...comSessao(ADMIN), ...regras() };
+    const servidor = await abrir('/admin/regras');
+    escrever(await screen.findByLabelText('Comentar um post', {}, ESPERA), '4');
+    await vencerEVoltar(servidor, '/admin/regras', ADMIN, regras({ 'limites.postsPorDia': 7 }));
+    expect((await screen.findByLabelText('Comentar um post', {}, ESPERA)).value).toBe('4');
+    expect(screen.getByLabelText('Posts por dia').value).toBe('7');
+    expect(screen.getByText('1 mudança para revisar')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(screen.getByText('Nenhuma mudança')).toBeTruthy();
+  });
+
+  it('Denúncia de post: a janela volta com o motivo e o detalhe', async () => {
+    const motivos = { 'GET /api/denuncias/motivos': [200, { motivos: { spam: 'Propaganda', outro: 'Outro' } }] };
+    rotas = { ...comSessao(), ...motivos };
+    const servidor = await abrir('/p/7');
+    fireEvent.click(await screen.findByRole('button', { name: 'Denunciar' }, ESPERA));
+    fireEvent.click(await screen.findByLabelText('Outro', {}, ESPERA));
+    escrever(screen.getByLabelText(/^O que aconteceu/), 'O link leva a um golpe.');
+    await vencerEVoltar(servidor, '/p/7', EU_API, motivos);
+    expect((await screen.findByLabelText(/^O que aconteceu/, {}, ESPERA)).value).toBe('O link leva a um golpe.');
+    expect(screen.getByLabelText('Outro').checked).toBe(true);
+  });
+
+  describe('com duas abas', () => {
+    const TEXTO = 'Um comentário comprido que deu trabalho para escrever.';
+    /** Outra aba mexe na conta lembrada: o navegador muda o valor e avisa as outras. */
+    const outraAba = (conta) => {
+      const chave = 'engajadev:conta';
+      if (conta) localStorage.setItem(chave, conta);
+      else localStorage.removeItem(chave);
+      window.dispatchEvent(new StorageEvent('storage', { key: chave, newValue: conta }));
+    };
+
+    it('a conta saiu na outra: esta vai ao Entrar sem falar em sessão vencida e não guarda o texto', async () => {
+      const servidor = await abrir('/p/7');
+      escrever(await screen.findByRole('textbox', { name: /coment/i }, ESPERA), TEXTO);
+      outraAba(null);
+      vencer();
+      fireEvent.submit(document.querySelector('form.comentar, form.comentar-barra, form'));
+      await waitFor(() => expect(servidor.recomecar).toHaveBeenCalled(), ESPERA);
+      expect(servidor.recomecar.mock.calls).toEqual([['/entrar']]);
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it.each([['saiu', null], ['deu lugar a outra conta', '2']])('a conta %s na outra: o texto que esta já tinha guardado é apagado', async (_, conta) => {
+      const servidor = await abrir('/p/7');
+      escrever(await screen.findByRole('textbox', { name: /coment/i }, ESPERA), TEXTO);
+      vencer();
+      act(() => void servidor.conta().catch(() => {}));
+      await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
+      await abrir('/entrar?sessao=vencida');
+      expect(sessionStorage.length).toBe(1);
+      outraAba(conta);
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it('a outra saiu com esta aba parada: o texto guardado some quando ela abre de novo', async () => {
+      sessionStorage.setItem('engajadev:volta', JSON.stringify({ id: '1', rota: '/p/7', textos: { 'comentar:7': TEXTO } }));
+      rotas['GET /api/auth/eu'] = VENCIDA;
+      await abrir('/entrar');
+      expect(sessionStorage.length).toBe(0);
+    });
+  });
+
   it('401 com a sessão ainda valendo, ou sem conseguir conferir, mostra o erro e fica na tela (sem ir e voltar do Entrar)', async () => {
     const servidor = await abrir('/conta');
     for (const eu of [[200, EU_API], 'cair']) {

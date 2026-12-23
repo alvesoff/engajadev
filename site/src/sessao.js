@@ -20,11 +20,29 @@ const tentar = (fazer) => {
 };
 
 export const contaConectada = () => tentar(() => localStorage.getItem(CONTA));
-export const lembrarConta = (id) => tentar(() => localStorage.setItem(CONTA, String(id)));
+let lembrada = null; // a conta desta página, se o navegador guardou mesmo
+export const lembrarConta = (id) => {
+  tentar(() => localStorage.setItem(CONTA, String(id)));
+  lembrada = contaConectada() === String(id) ? String(id) : null;
+};
 export const esquecerConta = () => {
   tentar(() => localStorage.removeItem(CONTA));
   tentar(() => sessionStorage.removeItem(VOLTA));
 };
+
+/** A conta desta página saiu (ou foi trocada) em outra aba: não é sessão vencida, e nada do que ela escrevia fica guardado. */
+export const saiuEmOutraAba = () => lembrada !== null && contaConectada() !== lembrada;
+
+/** Apaga o que esta aba guardou de uma conta que já saiu do navegador: agora e sempre que outra aba sair. */
+export function vigiarOutrasAbas() {
+  const conferir = () => {
+    const conta = contaConectada();
+    if (!conta || !lerVolta(conta)) tentar(() => sessionStorage.removeItem(VOLTA));
+  };
+  conferir();
+  // key null: o navegador limpou tudo
+  window.addEventListener('storage', (e) => (e.key === CONTA || e.key === null) && conferir());
+}
 
 // ---------- O que a pessoa escrevia ----------
 

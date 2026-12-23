@@ -6,7 +6,7 @@ import { api, conferirEnvio, enviarConferindo, ouvirSessaoVencida } from './api.
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
-import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta } from './sessao.js';
+import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
@@ -402,6 +402,7 @@ async function procurarResgate(premioId, chave) {
 
 Object.assign(servidor, {
   recomecar(rota) {
+    servidor.recomecando = true; // é o site que recarrega: ninguém precisa confirmar que quer sair da página
     window.location.assign(rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
@@ -696,8 +697,9 @@ async function sessaoVencida() {
   if (eu || semResposta) return false;
   if (!indoAoEntrar) {
     indoAoEntrar = true;
-    guardarVolta(EU.id, window.location.pathname + window.location.search);
-    servidor.recomecar('/entrar?sessao=vencida');
+    const saiu = saiuEmOutraAba();
+    if (!saiu) guardarVolta(EU.id, window.location.pathname + window.location.search);
+    servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
   }
   return true;
 }
@@ -751,6 +753,7 @@ export default async function iniciar() {
   limparExemplo();
   ouvirSessaoVencida(sessaoVencida);
   vigiarVoltar();
+  vigiarOutrasAbas();
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();
