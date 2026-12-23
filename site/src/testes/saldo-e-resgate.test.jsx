@@ -287,28 +287,3 @@ describe('Admin: marcar como entregue com a resposta perdida', () => {
     expect(await screen.findByText('Caneca entregue', {}, ESPERA)).toBeTruthy();
   });
 });
-
-describe('Post removido depois de os pontos dele já terem sido trocados', () => {
-  const devendo = () => [200, { ...carteira()[1], saldo: 0, aCobrir: 2 }];
-
-  it('a Carteira mostra 0 (nunca negativo), diz por que os próximos pontos não somam e conta certo o que falta', async () => {
-    rotas['GET /api/carteira'] = devendo;
-    const { container } = await abrir('/carteira');
-    await waitFor(() => expect(container.querySelector('.bilhete .numero').textContent).toBe('0pts'), ESPERA);
-    const bilhete = container.querySelector('.bilhete').textContent;
-    expect(bilhete).toContain('Os próximos 2 pts cobrem o que você já trocou: a moderação removeu um post ou comentário seu, e os pontos dele saíram.');
-    await waitFor(() => expect(container.querySelector('.bilhete').textContent).toContain('Faltam 6 pts'), ESPERA); // 4 da caneca + 2
-  });
-
-  it('em Prêmios, o que falta é o mesmo que o servidor vai cobrar', async () => {
-    rotas['GET /api/carteira'] = devendo;
-    await abrir('/premios');
-    expect(await screen.findByText('Faltam 6 pts', {}, ESPERA)).toBeTruthy();
-  });
-
-  it('sem nada a cobrir, a Carteira não fala disso', async () => {
-    const { container } = await abrir('/carteira');
-    await waitFor(() => expect(container.querySelector('.bilhete .numero').textContent).toBe('18pts'), ESPERA);
-    expect(container.textContent).not.toMatch(/cobrem o que você já trocou/);
-  });
-});

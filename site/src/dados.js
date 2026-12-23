@@ -297,10 +297,6 @@ export function resetSemanal() {
   return { dia: DIAS_LONGOS[inicioSemanaDia], hora: `${String(inicioSemanaHora).padStart(2, '0')}:00`, fuso };
 }
 
-// Quantos pontos faltam para um prêmio. Com saldo 0 pode haver algo a cobrir antes (EU.aCobrir): pontos já trocados que a
-// moderação tirou depois, ao remover um post ou comentário. O servidor cobra os dois.
-export const faltaPara = (pts, saldo) => pts - saldo + (saldo === 0 ? EU.aCobrir || 0 : 0);
-
 // UMA tabela de regras de pontos ("Como ganhar pontos" da Carteira e do Placar), lida na hora de mostrar (no modo api as
 // regras chegam do servidor depois que este arquivo carrega). Nada de número de ponto escrito à mão; sem bônus de post.
 export function tabelaRegras() {

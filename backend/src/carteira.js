@@ -4,9 +4,7 @@ import { paraId } from './erros.js';
 
 /**
  * Carteira de pontos de prêmio. É separada do ranking: a semana zera, a carteira não.
- * Saldo = tudo o que a pessoa já ganhou − o que ela já trocou por prêmios (resgates não cancelados), nunca menos que 0.
- * A moderação pode tirar pontos que já foram trocados (post ou comentário removido). O que falta para cobrir a troca vai em
- * aCobrir: os próximos pontos cobrem isso antes de virar saldo.
+ * Saldo = tudo o que a pessoa já ganhou − o que ela já trocou por prêmios (resgates não cancelados).
  */
 export async function resumoCarteira(ctx, usuarioId) {
   const r = ctx.regras();
@@ -32,8 +30,7 @@ export async function resumoCarteira(ctx, usuarioId) {
   l.hoje_criador = recentes.hoje_criador;
   const resgatado = await totalResgatado(ctx, usuarioId);
   return {
-    saldo: Math.max(0, l.total - resgatado),
-    aCobrir: Math.max(0, resgatado - l.total),
+    saldo: l.total - resgatado,
     totalGanho: l.total,
     resgatado,
     porPapel: { engajador: l.total_engajador, criador: l.total_criador },

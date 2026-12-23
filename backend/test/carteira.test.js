@@ -69,38 +69,3 @@ describe('carteira de pontos', () => {
     assert.equal(r.body.semana, 1);
   });
 });
-
-describe('post removido depois de os pontos dele já terem sido trocados', () => {
-  test('o saldo mostra 0, nunca negativo, e diz quanto falta cobrir; os próximos pontos cobrem primeiro', async () => {
-    const amb = await criarAmbiente({ admins: ['chefe@exemplo.com'] });
-    try {
-      const [chefe, ana, bia, caio] = [await amb.pessoa('chefe'), await amb.pessoa('ana'), await amb.pessoa('bia'), await amb.pessoa('caio')];
-      const post = await amb.postar(bia);
-      await ana.post(`/api/posts/${post}/curtida`);
-      await ana.post(`/api/posts/${post}/comentarios`, { texto: COMENTARIO }); // bia +3
-      const premio = (await chefe.post('/api/admin/premios', { nome: 'Adesivo', custo: 2 })).body.id;
-      const chave = 'tentativa-da-bia';
-      assert.equal((await bia.post(`/api/premios/${premio}/resgatar`, { chave })).body.saldo, 1);
-      const carteira = async () => {
-        const c = (await bia.get('/api/carteira')).body;
-        return [c.saldo, c.aCobrir];
-      };
-      assert.deepEqual(await carteira(), [1, 0]);
-
-      await chefe.del(`/api/posts/${post}`);
-      assert.deepEqual(await carteira(), [0, 2]);
-      assert.equal((await bia.post(`/api/premios/${premio}/resgatar`, { chave })).body.saldo, 0); // o mesmo pedido de novo
-      const outro = await bia.post(`/api/premios/${premio}/resgatar`, { chave: 'outra-tentativa' });
-      assert.equal(outro.status, 400);
-      assert.equal(outro.body.faltam, 4);
-
-      const doCaio = await amb.postar(caio);
-      await bia.post(`/api/posts/${doCaio}/curtida`); // +1
-      assert.deepEqual(await carteira(), [0, 1]);
-      await bia.post(`/api/posts/${doCaio}/comentarios`, { texto: COMENTARIO }); // +3
-      assert.deepEqual(await carteira(), [2, 0]);
-    } finally {
-      await amb.fechar();
-    }
-  });
-});
