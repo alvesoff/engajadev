@@ -60,6 +60,8 @@ async function abrir(rota) {
 const escrever = (campo, value) => fireEvent.change(campo, { target: { value } });
 
 beforeEach(() => {
+  globalThis.localStorage?.clear(); // o Node mais novo esconde o do jsdom
+  globalThis.sessionStorage?.clear();
   rotas = respostas();
   vi.stubGlobal('fetch', vi.fn(responder));
 });
