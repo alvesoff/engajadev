@@ -11,6 +11,7 @@ import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componente
 import Atalhos from '../componentes/Atalhos.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import PreviaDoLink from '../componentes/PreviaDoLink.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
@@ -115,7 +116,7 @@ const REGRAS = [
   'Topo do app: só o saldo ("Saldo 980", abre a Carteira). A posição (3º) aparece só no Placar; nada de cartão de pontos no Feed.',
   'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o sino nunca gera aviso.',
   'Notificação não lida = fundo azul claro, texto forte e ponto azul. O resto está na seção 12.',
-  'Endereço de link (link original, linha do link no Conferir): uma linha com reticências; o endereço inteiro fica no title e no botão "Abrir no ...".',
+  'Endereço de link (linha do link no Conferir): uma linha com reticências; o endereço inteiro fica no title.',
   'Números da mesma pessoa contam uma história só (dados.js): o "+N hoje" do saldo é a soma do extrato de hoje e dos limites (curtidas, comentários e posts); o total de cada dia do extrato é a soma do que está listado (também com filtro); pontos totais = saldo + resgates; Top geral = ordem dos pontos totais; conquistas e atividade do perfil saem dos números da pessoa (Pódio só do 1º ao 3º); post com comentários sempre lista os mais recentes; nenhum horário depois do "agora" dos dados.',
   'Estados de todo botão: normal, hover, pressionado (o primário escurece e baixa a sombra; contorno, ícone e chip ganham fundo), foco (anel) e desativado (não reage a hover nem a clique). Limites de hoje com o mesmo nome, ordem (curtidas, comentários) e formato (1/20) na Carteira e no Detalhe.',
   'Envio pela rede (comentar, curtir, publicar, resgatar): enquanto envia, o botão mostra o giro e "Enviando", "Publicando" ou "Confirmando" e o campo fica só de leitura; passou de 1,5 s, um aviso amarelo diz que a conexão está lenta. Se falha, uma frase vermelha diz o que houve e que nada se perdeu (o texto continua no campo; nenhum ponto saiu do saldo) e o botão vira "Tentar de novo". A curtida muda na hora e, se falha, volta como estava, com um aviso que tem "Tentar de novo". Para ver: ?rede=lenta ou ?rede=falha em qualquer tela.',
@@ -197,7 +198,7 @@ const TELAS_MODELO = [
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, com "Como ganhar pontos" embaixo dele quando há poucos lançamentos; 32 px entre colunas.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal; mudanças, ação e teto do dia na lateral.'],
   ['Minha conta', 'Conteúdo único com índice', 'Índice à esquerda só no computador; e-mail e senha abrem em "Trocar"; Excluir conta no fim.'],
-  ['Postar link', 'Formulário em passos', 'Barra de passos no topo do formulário; uma saída só ("Voltar ao feed"); voltar um passo = "Passo anterior". Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado e o botão diz "Buscando a prévia"); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite de posts do dia (aviso e campo travado; ?estado=limite mostra), link já divulgado (aviso no campo, vindo do servidor), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
+  ['Postar link', 'Formulário em passos', 'Barra de passos no topo do formulário; uma saída só ("Voltar ao feed"); voltar um passo = "Passo anterior". Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado, sem travar o botão); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite de posts do dia (aviso e campo travado; ?estado=limite mostra), link já divulgado (aviso no campo, vindo do servidor), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
   ['Detalhe do post (página)', 'Conteúdo único com lateral', '"Voltar ao feed" acima de tudo; pontos, autor e limites na lateral.'],
   ['Detalhe do post (gaveta)', 'Gaveta leve sobre o Feed', 'Gaveta de 640 px com uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam só na lateral da página inteira ("Abrir em página inteira").'],
   ['Perfil público', 'Conteúdo único com lateral', 'Capa na largura toda; posição e conquistas na coluna lateral à direita; no celular as abas vêm primeiro e a lateral depois.'],
@@ -211,7 +212,7 @@ const AJUSTES = [
   ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
   ['Cadastro', '"Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso.'],
   ['Feed', 'Cada post da fila tem a bolinha de estado (vazia, meia ou feita) e diz o que falta e quanto rende. No post aberto, Curtir e Comentar são tarefas do card "Engajar neste post". Posts da própria pessoa não entram na conta do dia.'],
-  ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
+  ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, na prévia do link (sigla, domínio e "Abrir no LinkedIn"). "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', '"Colar" é ação de campo (como o "Mostrar" da Login). As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
   ['Perfil público', 'Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
   ['Placar', 'Igual ao Penpot "Ranking - final". Engajador/Criador branco com o ativo azul: sempre dentro do pódio, em largura total até 1080. "Zera em 9h 32min" ao lado ("Zera em 4 dias e 13h" quando falta um dia ou mais); no desktop também "Hoje, domingo · zera à meia-noite (Brasília)". No Top geral, "Desde o início · não zera". "Faltam 19 pts para passar Caio" + "Bastam 7 comentários (+3 cada).". Variação com ▲/▼; no celular fica sob os pontos, linhas sem card e "132 curt. · 70 coment.". A posição fica só no degrau do pódio (e na coroa do 1º), sem selo no avatar; pontos da lista numa linha ("296 pts"). Vazio: o próprio pódio na largura toda, com os três degraus sem ninguém, "O 1º lugar pode ser seu", os valores das regras e uma ação (Ir para o feed; no Criador, Postar link). No vazio, no erro e no carregando não há lateral.'],
@@ -738,6 +739,15 @@ function PadraoCompleto() {
             <Previa />
           </div>
         </div>
+        <div className="ds-grade ds-grade--duas">
+          <PreviaDoLink post={POSTS[4]}>
+            <h3 className="subtitulo">{POSTS[4].titulo}</h3>
+          </PreviaDoLink>
+          <PreviaDoLink post={POSTS[3]} />
+          <PreviaDoLink post={POSTS[5]} menor />
+          <PreviaDoLink post={POSTS[3]} menor />
+        </div>
+        <p className="legenda">Prévia do link: grande e menor, com a sigla da rede ou a imagem da página. Abre o original em outra aba; o título só entra nela quando não está ao lado.</p>
         <div className="card pilha">
           <CabecaPost post={POSTS[1]} comoTitulo="h3" comAutor />
         </div>

@@ -1,5 +1,5 @@
 // Postar link em 2 passos: Colar e Conferir e publicar, com a prévia ao lado.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
@@ -8,9 +8,18 @@ import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
+import { mesmoTexto } from '../componentes/PreviaDoLink.jsx';
+import { useBuscaPrevia, entregaTitulo } from '../previa.js';
+import '../estilos/escuro/tokens.css';
 
 const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
+const semEsquema = (url) => url.trim().replace(/^https?:\/\//i, '');
+// Texto da página do link numa linha só, no tamanho do campo, sem cortar palavra no meio.
+const caber = (texto, max) => {
+  const t = (texto || '').replace(/\s+/g, ' ').trim();
+  return t.length <= max ? t : t.slice(0, max + 1).replace(/\s+\S*$/, '').slice(0, max);
+};
 
 export default function Postar() {
   const { limites, postar, avisar } = useEstado();
@@ -20,7 +29,6 @@ export default function Postar() {
   const [passo, setPasso] = useState(conferir ? 1 : 0);
   const [link, setLink] = useState(conferir ? EXEMPLO : '');
   const [tocado, setTocado] = useState(false);
-  const [carregandoPrevia, setCarregandoPrevia] = useState(false);
   const [titulo, setTitulo] = useState(conferir ? 'Filas no Node sem dor de cabeça' : '');
   const [resumo, setResumo] = useState(conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
   const envio = useEnvio();
@@ -44,19 +52,39 @@ export default function Postar() {
   // títulos de 3 caracteres ou mais, como no backend
   const erroTitulo = passo === 1 && tocado && titulo.trim().length < 3 ? (titulo.trim() ? 'O título precisa de pelo menos 3 caracteres.' : 'Dê um título ao post.') : '';
 
+  // O que a página do link preencheu. Só entra em campo vazio, e sai se o link mudar; o que a pessoa escreveu nunca é trocado.
+  const daPagina = useRef({});
+  const busca = useBuscaPrevia((previa, daRede) => {
+    if (!entregaTitulo(daRede)) return;
+    const veio = { titulo: caber(previa.titulo, REGRAS.texto.tituloMax), resumo: caber(previa.descricao, REGRAS.texto.descricaoMax) };
+    daPagina.current = veio;
+    setTitulo((v) => (v.trim() ? v : veio.titulo));
+    setResumo((v) => (v.trim() ? v : veio.resumo));
+  });
   const preencher = (valor) => {
     setLink(valor);
     setTocado(true);
-    // modo api: não há busca de título pelo link; a pessoa escreve título e descrição
-    if (!API && reconhecerLink(valor)) {
-      setCarregandoPrevia(true);
-      setTimeout(() => {
-        setCarregandoPrevia(false);
-        setTitulo((v) => v || 'Filas no Node sem dor de cabeça');
-        setResumo((v) => v || 'BullMQ, tentativas com espera crescente e o que monitorar em produção.');
-      }, 700);
-    }
+    if (valor.trim() === link.trim()) return;
+    const antes = daPagina.current;
+    daPagina.current = {};
+    setTitulo((v) => (v === antes.titulo ? '' : v));
+    setResumo((v) => (v === antes.resumo ? '' : v));
+    busca.buscar(valor.trim(), reconhecerLink(valor));
   };
+  const reconhecido = rede && `${rede.nome} reconhecido`;
+  const ajudaLink = !rede
+    ? API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
+    : /^(www\.)?lnkd\.in\//i.test(semEsquema(link))
+      ? `${reconhecido}, com link encurtado. Se puder, cole o link completo do post; assim também dá para publicar.`
+      : `${reconhecido} · link público. ${busca.buscando ? 'Buscando a prévia…' : busca.previa?.titulo ? 'Prévia pronta.' : 'No próximo passo, você escreve o título.'}`;
+  // sempre uma frase embaixo do título: o formulário não muda de altura quando a busca termina
+  const ajudaTitulo = !entregaTitulo(rede)
+    ? `O ${rede?.nome} não entrega o título pelo link: escreva o seu aqui.`
+    : busca.buscando
+      ? 'Buscando o título na página do link. Você já pode escrever o seu.'
+      : busca.previa?.titulo && mesmoTexto(titulo, busca.previa.titulo)
+        ? 'Veio da página do link. Mude se quiser.'
+        : 'Escreva como o post vai aparecer no feed.';
 
   const colar = async () => {
     try {
@@ -72,6 +100,7 @@ export default function Postar() {
   const publicar = () => {
     setTocado(true);
     if (titulo.trim().length < 3 || publicando) return;
+    busca.parar(); // o que está nos campos é o que vai: uma prévia atrasada não muda mais nada
     // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha (ou link repetido, no modo api), link, título e descrição
     // ficam como estão
     envio.enviar(
@@ -88,7 +117,7 @@ export default function Postar() {
 
   const continuar = () => {
     setTocado(true);
-    if (rede && !carregandoPrevia) {
+    if (rede) {
       setTocado(false);
       setPasso(1);
       focarTitulo();
@@ -102,6 +131,7 @@ export default function Postar() {
     setTitulo('');
     setResumo('');
     setTocado(false);
+    busca.buscar('');
     focarTitulo();
   };
 
@@ -113,7 +143,7 @@ export default function Postar() {
 
   if (feito) {
     return (
-      <PaginaPassos idTitulo="titulo-postar" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos idTitulo="titulo-postar" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} url={semEsquema(link)} previa={busca.previa} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               {ganho > 0 && (
@@ -149,9 +179,11 @@ export default function Postar() {
       previa={
         <PreviaLateral
           rede={rede}
+          url={semEsquema(link)}
+          previa={busca.previa}
           titulo={titulo}
           resumo={resumo}
-          carregando={carregandoPrevia}
+          carregando={busca.buscando && !titulo}
           limites={hoje}
           textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : 'O título e a descrição do seu post entram aqui.'}
         />
@@ -172,10 +204,7 @@ export default function Postar() {
               onBlur={() => setTocado(true)}
               erro={erroLink}
               ok={!!rede}
-              ajuda={
-                bloqueio ? undefined /* travado: o aviso acima já diz quando libera */
-                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
-              }
+              ajuda={bloqueio ? undefined /* travado: o aviso acima já diz quando libera */ : ajudaLink}
               acao={
                 !bloqueio && (
                   <button type="button" className="campo__acao" onClick={colar}>
@@ -186,11 +215,11 @@ export default function Postar() {
             />
             {/* a região fica sempre na tela e só o texto muda: o leitor anuncia quando a prévia fica pronta */}
             <p className="sr-only" role="status">
-              {rede && !carregandoPrevia && !bloqueio ? 'Prévia pronta. Pode conferir o post.' : ''}
+              {rede && !busca.buscando && !bloqueio ? `${busca.previa ? 'Prévia pronta' : 'Link reconhecido'}. Pode conferir o post.` : ''}
             </p>
             <div className="acoes-form">
-              <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
-                {carregandoPrevia ? 'Buscando a prévia' : 'Conferir o post'}
+              <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede}>
+                Conferir o post
               </Botao>
             </div>
           </>
@@ -204,7 +233,7 @@ export default function Postar() {
                 {link.replace(/^https?:\/\//, '')}
               </span>
             </p>
-            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} readOnly={publicando} />
+            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} ajuda={ajudaTitulo} readOnly={publicando} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
             <div className="acoes-form">
@@ -223,12 +252,12 @@ export default function Postar() {
 
 // Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
 // Pontos de quem posta (regras do backend): o que o post recebe de curtidas e comentários, até o teto diário de criador.
-function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }) {
+function PreviaLateral({ rede, url, previa, titulo, resumo, carregando, limites, textoVazio }) {
   const { pontos: p, limites: l } = REGRAS;
   return (
         <>
           <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
-          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} forma />
+          <Previa rede={rede} url={url} previa={previa} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} forma />
           {/* uma faixa só: o que o post rende e quantos ainda cabem hoje */}
           <div className="card faixa-postar">
             <div className="pilha pilha--p">

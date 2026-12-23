@@ -654,23 +654,27 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     expect(screen.queryByText(/não carregaram/i)).toBeNull();
   });
 
-  it('a prévia do Postar link é a mesma linha do feed, sem nada clicável', async () => {
+  it('a prévia do Postar link é a mesma linha do feed; nela, só a prévia do link é clicável e abre o original em outra aba', async () => {
     const { container } = abrir('/postar');
-    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
-    await screen.findByText(/filas no node sem dor de cabeça/i, {}, ESPERA);
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'dev.to/ana/filas' } });
+    await screen.findByText(/prévia pronta\.$/i, {}, ESPERA);
     const previa = container.querySelector('.previa');
+    expect(within(previa).getByRole('heading', { name: /filas no node sem dor de cabeça/i })).toBeTruthy();
     expect(previa.querySelector('.linha-post')).toBeTruthy();
-    expect(previa.querySelectorAll('a, button').length).toBe(0);
+    const clicaveis = previa.querySelectorAll('a, button');
+    expect(clicaveis).toHaveLength(1);
+    expect(clicaveis[0].getAttribute('href')).toBe('https://dev.to/ana/filas');
+    expect(clicaveis[0].target).toBe('_blank');
   });
 
   it('sem link, a prévia do Postar é a forma do post, parada e sem título inventado; buscando, a mesma forma pulsa', async () => {
     const { container } = abrir('/postar');
     const previa = () => container.querySelector('.previa');
     expect(previa().querySelector('.previa__forma--parada')).toBeTruthy();
-    expect(previa().querySelectorAll('.esqueleto')).toHaveLength(2);
+    expect(previa().querySelectorAll('.esqueleto')).toHaveLength(3);
     expect(previa().textContent).toMatch(/O título e a descrição do seu post entram aqui\./);
     expect(container.querySelector('.modelo-passos__previa .estado')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'dev.to/ana/filas' } });
     expect(previa().querySelector('.previa__forma')).toBeTruthy();
     expect(previa().querySelector('.previa__forma--parada')).toBeNull();
   });
@@ -824,13 +828,14 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(await screen.findByText(/pontos deste post/i, {}, ESPERA)).toBeTruthy();
   });
 
-  it('a rede aparece uma vez só no detalhe: no link original, sem selo no canto nem no topo da gaveta', async () => {
-    const { container } = abrir('/feed/p/build-monorepo');
+  it('a rede aparece uma vez só no detalhe: na prévia do link, sem selo no canto nem no topo da gaveta', async () => {
+    abrir('/feed/p/build-monorepo');
     const gaveta = await screen.findByRole('dialog', {}, ESPERA);
     expect(gaveta.querySelector('.cabeca-post .plataforma')).toBeNull();
     expect(within(gaveta).queryByText(/post · linkedin/i)).toBeNull();
-    expect(within(gaveta).getByText('Link original')).toBeTruthy();
-    expect(container.querySelector('.link-original__url').getAttribute('title')).toBe('linkedin.com/posts/biaramos/build-monorepo');
+    const originais = within(gaveta).getAllByRole('link', { name: /linkedin/i });
+    expect(originais).toHaveLength(1);
+    expect(originais[0].getAttribute('title')).toBe('linkedin.com/posts/biaramos/build-monorepo');
   });
 
   it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
@@ -859,7 +864,7 @@ describe('Campos do post com um limite só', () => {
     const postar = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA));
-    fireEvent.change(screen.getByLabelText(/^título/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/^título/i, { selector: 'input' }), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText(/^descrição curta/i), { target: { value: '' } });
     const noPostar = contadores(postar.container);
     postar.unmount();
@@ -895,7 +900,8 @@ describe('Gaveta no celular mostra a descrição', () => {
 
 describe('Postar link em 2 passos (decisão 7)', () => {
   const colarLink = async () => {
-    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'dev.to/ana/filas' } });
+    await screen.findByText(/prévia pronta\.$/i, {}, ESPERA);
     return screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA);
   };
 
@@ -912,11 +918,12 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     expect(screen.queryByRole('button', { name: /publicar/i })).toBeNull();
   });
 
-  it('enquanto busca a prévia, o botão diz "Buscando a prévia" e a prévia mostra o carregando', async () => {
+  it('enquanto busca a prévia, a ajuda avisa, a prévia mostra o carregando e dá para seguir sem esperar', async () => {
     const { container } = abrir('/postar');
-    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
-    expect(screen.getByRole('button', { name: /buscando a prévia/i }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'dev.to/ana/filas' } });
+    expect(screen.getByText(/buscando a prévia…/i)).toBeTruthy();
     expect(container.querySelector('.previa[role="status"]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^conferir o post$/i }).disabled).toBe(false);
   });
 
   it('Conferir e publicar tem título, descrição, prévia e Publicar; publicar leva ao sucesso', async () => {
@@ -1496,7 +1503,8 @@ describe('Decisões de layout e texto (lote 16)', () => {
 
   it('Postar: publicar não rende ponto (como no backend); depois dele, 2 de 5', async () => {
     const { container } = abrir('/postar');
-    fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'dev.to/ana/filas' } });
+    await screen.findByText(/prévia pronta\.$/i, {}, ESPERA);
     fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA));
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
