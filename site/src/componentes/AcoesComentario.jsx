@@ -80,7 +80,7 @@ export function AcoesComentario({ post, comentario, onSaiu }) {
               />
             ) : (
               <Denunciar
-                deComentario
+                de="comentario"
                 chave={chave}
                 acao={(corpo) => denunciar(post.id, corpo, id)}
                 onJaDenunciou={() => denunciados.add(chave)}

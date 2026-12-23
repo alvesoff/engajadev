@@ -12,5 +12,9 @@ export async function diferencasDosResumos(db) {
     ),
     curtidas: await contar('SELECT 1 FROM posts p WHERE n_curtidas <> (SELECT COUNT(*) FROM curtidas c WHERE c.post_id = p.id AND ativa = 1)'),
     comentarios: await contar('SELECT 1 FROM posts p WHERE n_comentarios <> (SELECT COUNT(*) FROM comentarios c WHERE c.post_id = p.id)'),
+    seguir: await contar(`
+      SELECT 1 FROM usuarios u LEFT JOIN seguir_numeros n ON n.usuario_id = u.id
+      WHERE COALESCE(n.seguidores, 0) <> (SELECT COUNT(*) FROM seguidores s WHERE s.seguido_id = u.id AND s.ativa = 1)
+         OR COALESCE(n.seguindo, 0) <> (SELECT COUNT(*) FROM seguidores s WHERE s.seguidor_id = u.id AND s.ativa = 1)`),
   };
 }

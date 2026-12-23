@@ -1,3 +1,5 @@
+import { hostInterno } from './endereco.js';
+
 // Rede de cada link, descoberta pelo endereço (domínio).
 const REDES = [
   ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
@@ -71,6 +73,7 @@ export function analisarLink(bruto) {
   if (!u.hostname.includes('.') || u.username || u.password) return null;
   const host = u.hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
   if (!host.includes('.')) return null;
+  if (hostInterno(host)) return null;
   const rede = REDES.find(([, re]) => re.test(host))?.[0] ?? 'outra';
 
   u.protocol = 'https:';

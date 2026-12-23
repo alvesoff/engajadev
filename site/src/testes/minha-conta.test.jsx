@@ -247,7 +247,7 @@ describe('Minha conta · índice e trocas recolhidas', () => {
     await abrirApi();
     const indice = await screen.findByRole('navigation', { name: 'Seções da conta' }, ESPERA);
     const links = [...indice.querySelectorAll('a')];
-    expect(links.map((a) => a.textContent)).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos', 'Excluir conta']);
+    expect(links.map((a) => a.textContent)).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos', 'Seus dados', 'Excluir conta']);
     for (const a of links) expect(document.querySelector(a.getAttribute('href')).tagName).toBe('H2');
     expect(document.getElementById('conta-excluir').closest('ul')).toBeNull();
   });
@@ -353,5 +353,151 @@ describe('Minha conta · envio e erros', () => {
     expect(screen.getByRole('button', { name: 'Ocultar senhas' })).toBeTruthy();
     expect(screen.getByLabelText('Senha nova').type).toBe('text');
     expect(document.querySelectorAll('section [role="status"]').length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Minha conta · cópia dos dados', () => {
+  let salvos;
+  beforeEach(() => {
+    salvos = [];
+    const blobs = new Map();
+    vi.stubGlobal('URL', Object.assign(URL, {
+      createObjectURL: (b) => {
+        blobs.set(`blob:${blobs.size}`, b);
+        return `blob:${blobs.size - 1}`;
+      },
+      revokeObjectURL: () => {},
+    }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      if (this.download) salvos.push({ nome: this.download, blob: blobs.get(this.href) });
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const abrir = async () => {
+    await abrirApi();
+    fireEvent.click(await screen.findByRole('button', { name: 'Baixar cópia' }, ESPERA));
+    return screen.findByLabelText('Sua senha', {}, ESPERA);
+  };
+  const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Baixar arquivo' }));
+
+  it('pede a senha, manda por POST e salva o arquivo com o nome e o conteúdo que vieram do servidor', async () => {
+    const texto = '{\n  "email": "anadev@exemplo.com"\n}\n';
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      if (url !== '/api/conta/copia') return responder(url, init);
+      chamadas.push({ chave: `${init.method} ${url}`, corpo: JSON.parse(init.body) });
+      return Promise.resolve(new Response(texto, { status: 200, headers: { 'content-type': 'application/json', 'content-disposition': 'attachment; filename="engajadev-meus-dados-2026-12-23.json"' } }));
+    }));
+    const campo = await abrir();
+    expect(document.activeElement).toBe(campo);
+    digitar('Sua senha', 'minhasenha1');
+    enviar();
+    expect(await screen.findByText(/Cópia baixada\./, {}, ESPERA)).toBeTruthy();
+    expect(chamadas.filter((c) => c.chave.includes('/copia'))).toEqual([{ chave: 'POST /api/conta/copia', corpo: { senha: 'minhasenha1' } }]);
+    expect(salvos.map((s) => s.nome)).toEqual(['engajadev-meus-dados-2026-12-23.json']);
+    expect(await salvos[0].blob.text()).toBe(texto);
+    expect(screen.getByLabelText('Sua senha').value).toBe('');
+  });
+
+  it('sem senha não chama o servidor; senha errada aparece no campo; nada é salvo', async () => {
+    rotas['POST /api/conta/copia'] = [400, { erro: 'A senha está errada.', campo: 'senha' }];
+    const campo = await abrir();
+    enviar();
+    expect(await screen.findByText('Digite sua senha.')).toBeTruthy();
+    expect(chamadas.some((c) => c.chave.includes('/copia'))).toBe(false);
+    digitar('Sua senha', 'errada-123');
+    enviar();
+    expect(await screen.findByText('A senha está errada.', {}, ESPERA)).toBeTruthy();
+    expect(document.activeElement).toBe(campo);
+    expect(salvos).toEqual([]);
+  });
+
+  it('limite de cópias mostra o aviso do servidor', async () => {
+    const erro = 'Você já baixou 3 cópias nas últimas 24 horas. Espere 5 horas para baixar outra.';
+    rotas['POST /api/conta/copia'] = [429, { erro, esperarSegundos: 18000 }];
+    await abrir();
+    digitar('Sua senha', 'minhasenha1');
+    enviar();
+    expect(await screen.findByText(erro, {}, ESPERA)).toBeTruthy();
+    expect(salvos).toEqual([]);
+  });
+});
+
+describe('Foto de perfil', () => {
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1];
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
+  const arquivo = (bytes, nome = 'eu.jpg') => new File([new Uint8Array(bytes)], nome);
+  const escolher = (a) => fireEvent.change(screen.getByLabelText('Escolher a foto de perfil'), { target: { files: [a] } });
+  const enviados = () => chamadas.filter((c) => c.chave.endsWith('/api/conta/foto'));
+  let desenhos;
+  // O jsdom não abre imagem nem desenha: aqui a imagem tem `largura` x `altura`, e cada desenho guarda o corte.
+  const imagemDe = (width, height, peso = 100) => {
+    desenhos = [];
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width, height, close() {} })));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({ fillRect() {}, drawImage: (_img, ...corte) => desenhos.push(corte) }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function url(_tipo, qualidade) {
+      return `data:image/jpeg;base64,${'A'.repeat(Math.round(peso * qualidade))}`;
+    });
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('corta no quadrado do meio, manda as duas imagens e troca o botão', async () => {
+    imagemDe(1000, 800);
+    rotas['PUT /api/conta/foto'] = [200, { foto: '/api/fotos/a.jpg', fotoGrande: '/api/fotos/a-grande.jpg' }];
+    const { EU } = await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
+    escolher(arquivo(JPEG));
+    expect((await screen.findByAltText('Sua foto de perfil', {}, ESPERA)).getAttribute('src')).toBe('/api/fotos/a.jpg');
+    expect(desenhos).toEqual([[100, 0, 800, 800, 0, 0, 192, 192], [100, 0, 800, 800, 0, 0, 720, 720]]);
+    expect(enviados()).toHaveLength(1);
+    expect(Object.keys(enviados()[0].corpo)).toEqual(['pequena', 'grande']);
+    expect(EU.fotoGrande).toBe('/api/fotos/a-grande.jpg');
+    expect(screen.getByRole('button', { name: 'Trocar foto' })).toBeTruthy();
+    expect(await screen.findByText('Foto salva')).toBeTruthy();
+  });
+
+  it('original pequena vai sem a grande, e a tela diz o que muda', async () => {
+    imagemDe(300, 200);
+    rotas['PUT /api/conta/foto'] = [200, { foto: '/api/fotos/a.jpg', fotoGrande: null }];
+    await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    escolher(arquivo(PNG, 'eu.png'));
+    expect(await screen.findByText('Foto salva. Ela é pequena, então não aparece nas capas do Feed.', {}, ESPERA)).toBeTruthy();
+    expect(enviados()[0].corpo.grande).toBeNull();
+  });
+
+  it('confere o conteúdo e não o nome, o peso e o tamanho; nada vai ao servidor', async () => {
+    imagemDe(40, 900);
+    await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    escolher(arquivo([...'<svg xmlns=...>'].map((c) => c.charCodeAt(0)), 'foto.jpg'));
+    expect(await screen.findByText('Escolha uma foto em JPEG, PNG ou WebP.')).toBeTruthy();
+    const pesada = arquivo(JPEG);
+    Object.defineProperty(pesada, 'size', { value: 11 * 1024 * 1024 });
+    escolher(pesada);
+    expect(await screen.findByText('A foto pode ter até 10 MB. Escolha uma menor.')).toBeTruthy();
+    escolher(arquivo(JPEG));
+    expect(await screen.findByText(/pequena demais/)).toBeTruthy();
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => Promise.reject(new Error('defeito'))));
+    escolher(arquivo(JPEG));
+    expect(await screen.findByText(/Não deu para abrir esta imagem/)).toBeTruthy();
+    expect(enviados()).toEqual([]);
+  });
+
+  it('remover volta para as iniciais; se o servidor recusar, a foto fica e o motivo aparece', async () => {
+    imagemDe(800, 800);
+    rotas['PUT /api/conta/foto'] = [200, { foto: '/api/fotos/a.jpg', fotoGrande: null }];
+    rotas['DELETE /api/conta/foto'] = [500, { erro: 'Algo deu errado no servidor. Tente de novo em instantes.' }];
+    await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    escolher(arquivo(JPEG));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover foto' }, ESPERA));
+    expect(await screen.findByText('Algo deu errado no servidor. Tente de novo em instantes.')).toBeTruthy();
+    expect(screen.getByAltText('Sua foto de perfil')).toBeTruthy();
+    rotas['DELETE /api/conta/foto'] = [200, { foto: null, fotoGrande: null }];
+    fireEvent.click(screen.getByRole('button', { name: 'Remover foto' }));
+    expect(await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByAltText('Sua foto de perfil')).toBeNull();
   });
 });

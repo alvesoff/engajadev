@@ -27,6 +27,8 @@ A API escreve **uma linha JSON por pedido** na saída padrão, que a Render guar
 - Se a hospedagem já mandou um `X-Request-Id` simples (letras, números, `.`, `_`, `-`, de 8 a 64 caracteres), a API o aproveita; senão cria um novo.
 - Cada ação de admin que muda algo ganha uma linha `"evento":"admin"` com o `id` do pedido e a `acao` (ex.: `resgate_entregue`). Quem fez e em que registro ficam só no banco, na tabela `admin_acoes`, e aparecem em `GET /api/admin/auditoria`.
 - Notificação do sino que não deu para gravar ou limpar ganha uma linha `"evento":"notificacao"`, com o erro e a pilha. A ação da pessoa (curtir, comentar...) valeu; só o aviso se perdeu.
+- Cada busca da prévia do link ganha uma linha `"evento":"previa"` com a `rede` e o `resultado` (`ok`, `tempo`, `status_404`, `limite_rede`, `pausa`, `imagem_status_404`, `arquivos_status_403`...), nunca o link. Muitos `status_403` ou `status_429` seguidos: a rede está recusando o servidor; os posts continuam saindo, só sem a prévia nova. O GitHub sem chave aceita 60 pedidos por hora por IP, e o da Render é dividido com outros sites: quando acaba, a busca dele para por 10 minutos e o feed mostra o que já estava guardado. Erro do banco ao guardar uma prévia sai com o mesmo `evento`, em nível `erro`.
+- As capas ficam no banco, na tabela `previa_imagens`: perto de 100 KB por post do YouTube ou do Dev.to, no máximo 600 KB. Para ver quanto ocupam: `SELECT pg_size_pretty(pg_total_relation_size('previa_imagens'))`
 - `LOG_PEDIDOS=0` desliga as linhas de pedido e de admin (as de erro continuam).
 
 ### Ver os logs na Render
@@ -67,6 +69,11 @@ As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas n
 5. Se a migration falhou **depois de aplicada** (dados errados, não erro): restaure o último backup num banco novo, confira, e só então decida (veja [Restaurar um backup](#restaurar-um-backup)).
 6. Antes de qualquer migration arriscada, [faça um backup](#fazer-um-backup).
 
+### Voltar as migrations 17 e 18 (denunciar perfil e avisar quem denunciou)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com a tabela `denuncias_perfis` e os avisos novos no banco: não lê nem mostra nada deles. Se alguém excluir a conta nesse meio-tempo, as denúncias de perfil dela são acertadas quando a versão nova subir de novo.
+- **Tirar do banco** só depois de voltar o código, porque a versão nova não funciona sem a tabela. [Faça um backup](#fazer-um-backup) antes: as denúncias de perfil e os avisos de denúncia analisada são apagados de vez. Rode, numa transação, o SQL de `volta` da migration 18 e depois o da 17, em `backend/src/migracoes.js`. Vale com ou sem a migration 22 (seguir pessoas) no banco. Na próxima subida, a versão nova cria tudo de novo, vazio.
+
 ## Se o Postgres grátis expirar
 
 O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apagado 14 dias depois disso** (30 + 14). Não tem backup automático.
@@ -78,6 +85,23 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
   2. Se houver backup, restaure ([abaixo](#restaurar-um-backup)).
   3. Confira que `DATABASE_URL` da `engajadev-api` aponta para o banco novo, faça **Manual Deploy** (as migrations recriam o esquema) e rode a fumaça.
   4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail e o @ dela na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
+
+## Voltar a migration 22 (seguir pessoas)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `seguidores` e `seguir_numeros` no banco: não lê nem mostra nada delas. Se alguém excluir a conta nesse meio-tempo, o que sobrar dela é apagado quando a versão nova subir de novo.
+- **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. [Faça um backup](#fazer-um-backup) antes: quem segue quem é apagado de vez. Rode o SQL de `volta`, na migration 22 de `backend/src/migracoes.js`, numa transação. Na próxima subida, a versão nova cria tudo de novo, vazio.
+
+## Voltar as migrations 19 e 20 (prévia do link)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `previas` e `previa_imagens` no banco: não lê nem mostra nada delas, e um post removido nesse meio-tempo perde a prévia do mesmo jeito.
+- **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. Rode o SQL de `volta`, na migration 19 de `backend/src/migracoes.js`, numa transação: ele leva a 20 junto. Só as prévias se perdem; os posts não mudam. Vale com ou sem a migration 22 (seguir pessoas) no banco. Na próxima subida, a versão nova cria tudo de novo, vazio, e busca as prévias aos poucos.
+- **Na subida**, a 19 precisa da tabela `posts` por um instante. Se ela estiver em uso, a API desiste em 1 segundo, deixa os outros pedidos passarem e tenta de novo a cada 2 segundos, até 10 vezes. Se não conseguir, a versão nova não sobe, nada muda no banco e a versão que está no ar continua atendendo: faça o Deploy de novo.
+- **Só parar as buscas**, sem voltar nada: `PREVIA_BUSCA=0` na Render. O feed continua com as prévias já guardadas.
+
+## Voltar a migration 23 (foto de perfil)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com a tabela `fotos_perfil` no banco e mostra as iniciais. Se alguém excluir a conta nesse meio-tempo, a foto é apagada quando a versão nova subir de novo.
+- **Tirar a tabela do banco** só depois de voltar o código. [Faça um backup](#fazer-um-backup) antes: as fotos são apagadas de vez. Rode o SQL de `volta`, na migration 23 de `backend/src/migracoes.js`. Na próxima subida, a versão nova cria a tabela de novo, vazia.
 
 ## Trocar o PROXY_SEGREDO
 
@@ -124,7 +148,7 @@ A fumaça e o teste de navegador excluem a conta que criam, mas ela pode ficar n
    - Só se tiver certeza de que uma conta `Mantida` pelo e-mail é de teste, escreva o @usuário dela: `--incluir-emails-reais=print_ab12,e2e_cd34`. Liste primeiro, sem `--confirmar`: ela aparece com `ATENÇÃO`. Não existe opção para incluir todas, e um nome errado, fora dos prefixos ou de quem administra cancela tudo.
 6. Tire o seu IP da lista de acesso do banco.
 
-- **Sai:** a conta, sessões, links de e-mail, posts, curtidas, comentários e denúncias (os feitos por ela e os de qualquer pessoa nos posts dela), pontos, lugar no placar e resgates. O estoque de resgate pendente volta. Notificações não têm tabela no banco. O link de um post apagado pode ser divulgado de novo.
+- **Sai:** a conta, sessões, links de e-mail, posts, curtidas, comentários e denúncias (os feitos por ela e os de qualquer pessoa nos posts dela), pontos, lugar no placar, resgates e quem elas seguem ou quem as segue. O estoque de resgate pendente volta. As notificações delas param de aparecer e saem do banco em até 30 dias. O link de um post apagado pode ser divulgado de novo.
 - **Fica:** os pontos que pessoas de verdade ganharam com as contas de teste, como em [excluir conta](excluir-conta.md).
 - **Nunca apaga** conta fora dos prefixos nem de quem administra (com a concessão de admin ou com o e-mail na última lista `ADMIN_EMAILS` que a API leu); essas aparecem como `Mantida`.
 - Tudo numa transação: se algo falhar, nada é apagado. O script não aplica migrations e não mostra o endereço do banco nem e-mails.

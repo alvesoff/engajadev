@@ -6,6 +6,7 @@ import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
 import { rotasConta } from './rotas/conta.js';
 import { rotasPosts } from './rotas/posts.js';
+import { rotasImagensDaPrevia, rotasPrevia } from './rotas/previa.js';
 import { rotasRankings } from './rotas/rankings.js';
 import { rotasCarteira } from './rotas/carteira.js';
 import { rotasUsuarios } from './rotas/usuarios.js';
@@ -13,13 +14,18 @@ import { rotasRegras } from './rotas/regras.js';
 import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
 import { rotasAuditoria } from './rotas/auditoria.js';
-import { rotasNotificacoes } from './rotas/notificacoes.js';
+import { rotaDoHistorico, rotasNotificacoes } from './rotas/notificacoes.js';
+import { ehEnvioDeFoto, rotaDasFotos, rotasDaMinhaFoto } from './rotas/fotos.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { varrerDenunciasDePerfil } from './denuncias.js';
+import { varrerFotos } from './fotos.js';
+import { SEGUIR_NO_AR, varrerSeguir } from './seguir.js';
+import { criarPrevias, PREVIA_NO_AR } from './previas.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -136,10 +142,13 @@ function protegerApi(req, res, next) {
  * @param {string} [opcoes.contato] e-mail de quem administra, citado nos avisos de e-mail trocado e de conta excluída
  * @param {object} [opcoes.limitesEmail] limites de pedidos de link por e-mail { porEmailHora, porIpHora }
  * @param {number} [opcoes.cacheRankingMs] por quantos ms o placar e a posição no placar ficam guardados (0 = sem cache)
+ * @param {object} [opcoes.limitesFotos] { enviosPorHora } por pessoa e { fotosPorMin } por IP (src/rotas/fotos.js)
  * @param {object} [opcoes.limitesApi] limite geral por pessoa conectada, ou por IP de quem não está
  *   { leiturasPorMin, escritasPorMin }; o IP inteiro tem 5 vezes isso
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
+ * @param {object} [opcoes.previa] prévia do link: { buscar, ...limites } (src/previas.js). Sem `buscar` nada sai para a internet
+ * @param {boolean} [opcoes.previaNoAr] liga a prévia do link (usado nos testes)
  */
 export async function criarApp({
   db,
@@ -156,10 +165,14 @@ export async function criarApp({
   siteUrl = 'http://localhost:5410',
   limitesEmail,
   limitesApi,
+  limitesFotos,
   segredoProxy,
   cacheRankingMs = 0,
   versao,
   contato,
+  seguirNoAr = SEGUIR_NO_AR,
+  previa,
+  previaNoAr = PREVIA_NO_AR,
 } = {}) {
   const listaAdmins = lerListaDeAdmins(admins);
   const emailsAdmin = new Set(listaAdmins.map((l) => l.email));
@@ -169,6 +182,8 @@ export async function criarApp({
     email,
     siteUrl: siteUrl.replace(/\/+$/, ''),
     contato: contato || null,
+    seguirNoAr,
+    previaNoAr,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
     chaveDosResumos: chaveDosResumos(segredoProxy),
@@ -186,6 +201,9 @@ export async function criarApp({
   const avisosAdmin = await ctx.sincronizarAdmins();
   if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
+  await varrerSeguir(db);
+  await varrerDenunciasDePerfil(db);
+  await varrerFotos(db);
 
   const app = express();
   app.disable('x-powered-by');
@@ -199,6 +217,18 @@ export async function criarApp({
   };
   // Falha de algo que não pode derrubar o pedido (notificação): vai para o log, sem dado pessoal, e o pedido segue.
   ctx.registrarFalha = registro.falha;
+  ctx.previas = criarPrevias({
+    ...previa,
+    // Desligada, ninguém tem como buscar: nenhum pedido sai, seja qual for a configuração.
+    buscar: previaNoAr ? previa?.buscar : undefined,
+    db,
+    agora,
+    aoFalhar: (e) => registro.falha('previa', e),
+    // Só a rede e o resultado: o link pode ter dado de quem o colou.
+    anotar: (rede, resultado) => {
+      if (registrar) registro.linha('info', { evento: 'previa', rede, resultado });
+    },
+  });
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -211,22 +241,28 @@ export async function criarApp({
     }
   });
   if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
+  app.use('/api/fotos', rotaDasFotos(ctx, limitesFotos));
+  if (previaNoAr) app.use('/api/previa/imagens', rotasImagensDaPrevia(ctx));
   const limitesDaApi = limitesGerais({ agora, ...limitesApi });
   app.use('/api', limitesDaApi.porRede);
 
-  app.use(express.json({ limit: '10kb' }));
+  const lerJson = express.json({ limit: '10kb' });
+  app.use((req, res, next) => (ehEnvioDeFoto(req) ? next() : lerJson(req, res, next)));
   app.use('/api', recusarMalformado);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
 
   app.use('/api/auth', rotasAuth(ctx, limites));
   app.use('/api/auth', rotasRecuperar(ctx, limitesEmail));
+  app.use('/api/conta/foto', rotasDaMinhaFoto(ctx, limitesFotos));
   app.use('/api/conta', rotasConta(ctx, limites?.exclusao));
   app.use('/api/posts', rotasPosts(ctx));
+  if (previaNoAr) app.use('/api/previa', rotasPrevia(ctx));
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));
   app.use('/api/usuarios', rotasUsuarios(ctx));
   app.use('/api/notificacoes', rotasNotificacoes(ctx));
+  app.use('/api/historico', rotaDoHistorico(ctx));
   app.use('/api', rotasRegras(ctx));
   app.use('/api', rotasPremios(ctx));
   app.use('/api', rotasDenuncias(ctx));

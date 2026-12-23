@@ -85,6 +85,43 @@ describe('fim da sessão', () => {
     await visivel(page.getByRole('heading', { name: 'Entrar' }));
   });
 
+  for (const [quando, semAviso] of [['avisa', false], ['não consegue avisar', true]]) {
+    test(`outra conta entra em outra aba, que ${quando}: esta recomeça na conta nova e nada é gravado no nome dela`, async (t) => {
+      const page = await abrir(t);
+      const [a, b] = [pessoaNova('abaa'), pessoaNova('abab')];
+      await criarContaNoFeed(page, amb.site, b);
+      await page.context().clearCookies();
+      await criarContaNoFeed(page, amb.site, a);
+      const [post] = (await (await page.request.get(`${amb.site}/api/posts?limite=1`)).json()).posts;
+      // o aviso entre abas vem pelo evento storage: sem ele, quem segura é o servidor
+      if (semAviso) await page.addInitScript(() => window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true));
+      await page.goto(`${amb.site}/p/${post.id}`);
+      const texto = 'Comentário escrito na tela da primeira conta.';
+      await page.getByRole('textbox', { name: /coment/i }).fill(texto);
+
+      const outra = await page.context().newPage();
+      await outra.goto(`${amb.site}/conta`);
+      await outra.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
+      await outra.waitForURL('**/entrar');
+      await outra.getByLabel('E-mail').fill(b.email);
+      await outra.getByLabel('Senha', { exact: true }).fill(b.senha);
+      await outra.getByRole('button', { name: 'Entrar', exact: true }).click();
+      await outra.waitForURL('**/feed');
+
+      if (semAviso) {
+        await visivel(outra.getByRole('heading', { level: 1, name: 'Feed' }));
+        assert.ok(page.url().endsWith(`/p/${post.id}`), 'sem o aviso, a primeira aba continua na tela antiga');
+        await page.getByRole('button', { name: /^Comentar/ }).last().click();
+      }
+      await page.waitForURL('**/feed');
+      await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
+      const { comentarios } = await (await page.request.get(`${amb.site}/api/posts/${post.id}/comentarios?limite=20`)).json();
+      assert.ok(!comentarios.some((c) => c.texto === texto), 'o comentário não foi gravado');
+      await page.goto(`${amb.site}/p/${post.id}`);
+      assert.equal(await page.getByRole('textbox', { name: /coment/i }).inputValue(), '');
+    });
+  }
+
   test('sessão que acaba no meio de um comentário: o Entrar diz o motivo, e a tela e o texto voltam', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('venc');

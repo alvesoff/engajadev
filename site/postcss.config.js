@@ -31,7 +31,7 @@ const hoverSoComMouse = () => ({
 const src = path.join(import.meta.dirname, 'src');
 const codigo = fs.readdirSync(src, { recursive: true }).filter((a) => /\.jsx?$/.test(a) && !a.startsWith('testes')).map((a) => fs.readFileSync(path.join(src, a), 'utf8')).join('\n');
 // arquivos à parte, que só uma tela baixa: os tokens que eles usam ficam no :root
-const cssDeTela = ['padrao.css', 'admin-regras.css', 'como-pontuar.css', 'documento.css', 'admin.css', 'seguir.css', 'pessoas-preto.css', 'perfil-preto.css', 'feed.css', 'historico.css'].map((a) => fs.readFileSync(path.join(src, 'estilos', a), 'utf8')).join('\n');
+const cssDeTela = ['padrao.css', 'admin-regras.css', 'como-pontuar.css', 'documento.css', 'admin.css', 'seguir.css', 'pessoas-preto.css', 'perfil-preto.css', 'feed.css', 'historico.css', 'foto.css'].map((a) => fs.readFileSync(path.join(src, 'estilos', a), 'utf8')).join('\n');
 const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo + cssDeTela); // --t-, --p- e --a-: a /padrao monta o nome
 const tokensPoucoUsados = () => ({
   postcssPlugin: 'tokens-pouco-usados',

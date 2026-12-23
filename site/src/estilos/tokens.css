@@ -222,7 +222,7 @@
   --largura-documento: 1184px; /* Termos e Privacidade: índice e papel, com as margens de 64 */
   --largura-lateral: 360px;
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
-  --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
+  --t-fila: 22px;            /* número do anel e título de lista */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 380px;
   --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */

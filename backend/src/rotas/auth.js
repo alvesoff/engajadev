@@ -5,6 +5,7 @@ import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
+import { fotosDaPessoa } from '../fotos.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } from '../emails.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
@@ -52,6 +53,8 @@ function lerCookie(req, nome) {
 }
 
 const tokenDoCookie = (req) => lerCookie(req, nomeDoCookie()) ?? lerCookie(req, COOKIE_ANTIGO);
+/** Como a sessão deste pedido está guardada em `sessoes.token_hash`. */
+export const tokenAtual = (req) => hashToken(tokenDoCookie(req) ?? '');
 
 /** O que pode sair do servidor sobre um usuário. Nunca inclui a senha. */
 export const usuarioPublico = (u) => ({
@@ -95,7 +98,17 @@ export function carregarSessao(ctx) {
 
 export function exigirLogin(req, _res, next) {
   if (!req.usuario) return next(naoConectado());
-  next();
+  next(deOutraConta(req));
+}
+
+/**
+ * O site diz, em X-Conta, de qual conta é a tela que mandou o pedido. Se nesse meio-tempo outra aba entrou com outra conta,
+ * a sessão já é dela: o pedido é recusado, em vez de valer no nome de quem não o fez. Sem o cabeçalho, nada muda.
+ */
+function deOutraConta(req) {
+  const conta = req.get('x-conta');
+  if (conta === undefined || conta === String(req.usuario.id)) return undefined;
+  return erro(409, 'Você entrou com outra conta neste navegador. Atualize a página para continuar.', { outraConta: true });
 }
 
 /**
@@ -177,6 +190,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   // O que a própria pessoa vê sobre si: os dados públicos, o e-mail, se ela administra e o e-mail novo à espera de confirmação.
   const eu = async (u) => ({
     ...usuarioPublico(u),
+    ...(await fotosDaPessoa(ctx.db, u.id)),
     admin: Boolean(ctx.ehAdmin?.(u)),
     termos: aceiteDosTermos(u),
     emailPendente: await emailPendente(u.id),
@@ -358,7 +372,6 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   });
 
   // ---- segurança da conta ----
-  const tokenAtual = (req) => hashToken(tokenDoCookie(req) ?? '');
   /** Encerra as sessões da pessoa em outros aparelhos (a deste aparelho continua). */
   const encerrarOutras = async (req, db = ctx.db) =>
     (await db.run('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?', [req.usuario.id, tokenAtual(req)])).changes;

@@ -1,5 +1,6 @@
-// Admin · Denúncias: um card por post ou comentário denunciado, os mais denunciados primeiro, com os motivos e quem denunciou.
-// Duas saídas, as duas com confirmação: manter (fecha as denúncias) ou remover (fecha junto e tira os pontos de quem escreveu).
+// Admin · Denúncias: um card por post, comentário ou perfil denunciado, os mais denunciados primeiro, com os motivos e quem
+// denunciou. Duas saídas, as duas com confirmação: manter (fecha as denúncias) ou tirar do ar (fecha junto): o post ou o
+// comentário é removido e quem escreveu perde os pontos; do perfil sai só a foto, ou o nome, a bio e a foto, e a conta continua.
 // A segunda aba tem os posts que a moderação já removeu, para devolver um que saiu por engano.
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,17 +9,20 @@ import { Botao, Carregando, Chips, Confirmar, Erro, Selo, Vazio } from '../compo
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { RemoverComentario, trecho } from '../componentes/AcoesComentario.jsx';
 import { RemoverPost } from '../componentes/AcoesPost.jsx';
-import { acoesAdmin, dataHora } from '../admin-acoes.js';
+import { acoesAdmin, dataHora, NOME_NEUTRO } from '../admin-acoes.js';
 import { comPts, EU, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import '../estilos/foto.css';
 
 const ABAS = [
   { valor: 'conferir', nome: 'Para conferir' },
   { valor: 'removidos', nome: 'Posts removidos' },
 ];
-// Posts e comentários numa fila só, na mesma ordem em que o servidor manda cada uma.
-const naFila = ({ fila, comentarios = [] }) =>
-  [...fila, ...comentarios].sort((a, b) => b.total - a.total || Math.max(...b.denuncias.map((d) => d.criadoEm)) - Math.max(...a.denuncias.map((d) => d.criadoEm)));
+// Posts, comentários e perfis numa fila só, na mesma ordem em que o servidor manda cada uma.
+const ultima = (item) => Math.max(...item.denuncias.map((d) => d.criadoEm));
+const naFila = ({ fila, comentarios = [], perfis = [] }) => [...fila, ...comentarios, ...perfis].sort((a, b) => b.total - a.total || ultima(b) - ultima(a));
+
+const desde = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 
 // pontos: quantos quem postou perdeu na remoção; null = o post saiu antes de o site guardar esse número.
 function sobreOsPontos({ pontos, autor }) {
@@ -111,7 +115,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
 export default soAdmin(function AdminDenuncias() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
-  const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' }
+  const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' | 'foto' }
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
   const abas = useRef(null);
@@ -123,7 +127,7 @@ export default soAdmin(function AdminDenuncias() {
     avisar(texto);
     setFeitas((n) => n + 1);
     const sem = (lista) => lista?.filter((x) => x !== escolha.item);
-    mudar((d) => ({ ...d, fila: sem(d.fila), comentarios: sem(d.comentarios) }));
+    mudar((d) => ({ ...d, fila: sem(d.fila), comentarios: sem(d.comentarios), perfis: sem(d.perfis) }));
   };
   const buscarDeNovo = () => {
     setFeitas((n) => n + 1);
@@ -134,9 +138,10 @@ export default soAdmin(function AdminDenuncias() {
     avisar(e.message, null, { erro: true });
     buscarDeNovo();
   };
-  const { post: doPost, comentario: doComentario, total } = escolha?.item || {};
+  const { post: doPost, comentario: doComentario, perfil: doPerfil, total } = escolha?.item || {};
   const autor = (doComentario || doPost)?.autor;
-  const oQue = doComentario ? 'comentário' : 'post';
+  const oQue = doPerfil ? 'perfil' : doComentario ? 'comentário' : 'post';
+  const onde = doPerfil ? 'como está' : doComentario ? 'no post' : 'no feed';
   const remocao = { meu: autor?.usuario === EU.usuario, nomeAutor: autor?.nome, onFechar: fechar, onMudou: jaTratada };
 
   return (
@@ -160,14 +165,46 @@ export default soAdmin(function AdminDenuncias() {
             titulo={`Manter este ${oQue}?`}
             rotulo={`Manter ${oQue}`}
             fazendo="Mantendo"
-            acao={() => (doComentario ? acoesAdmin.manterComentario(doComentario.id) : acoesAdmin.manter(doPost.id))}
-            onFeito={saiuDaFila(doComentario ? 'Comentário mantido' : 'Post mantido')}
+            acao={() => (doPerfil ? acoesAdmin.manterPerfil(doPerfil.id) : doComentario ? acoesAdmin.manterComentario(doComentario.id) : acoesAdmin.manter(doPost.id))}
+            onFeito={saiuDaFila(doPerfil ? 'Perfil mantido' : doComentario ? 'Comentário mantido' : 'Post mantido')}
             onMudou={jaTratada}
             onFechar={fechar}
           >
-            {doComentario ? <p className="apoio">“{trecho(doComentario.texto)}”</p> : <p className="pessoa__nome">{doPost.titulo}</p>}
+            {doComentario ? <p className="apoio">“{trecho(doComentario.texto)}”</p> : <p className="pessoa__nome">{doPerfil ? doPerfil.nome : doPost.titulo}</p>}
             <p className="legenda">
-              O {oQue} fica no {doComentario ? 'post' : 'feed'} e {plural(total, 'denúncia sai', 'denúncias saem')} da fila.
+              O {oQue} fica {onde} e {plural(total, 'denúncia sai', 'denúncias saem')} da fila. Quem denunciou recebe um aviso.
+            </p>
+          </Confirmar>
+        ) : escolha.acao === 'foto' ? (
+          <Confirmar
+            titulo="Tirar a foto deste perfil?"
+            tipo="perigo"
+            rotulo="Tirar a foto"
+            fazendo="Tirando"
+            acao={() => acoesAdmin.removerFoto(doPerfil.id)}
+            onFeito={saiuDaFila('Foto removida')}
+            onMudou={jaTratada}
+            onFechar={fechar}
+          >
+            <p className="pessoa__nome">{doPerfil.nome}</p>
+            <p className="legenda">
+              A foto é apagada para todo mundo. Não tem volta. O nome e a bio continuam, a pessoa pode enviar outra foto, e {plural(total, 'denúncia sai', 'denúncias saem')} da fila.
+            </p>
+          </Confirmar>
+        ) : doPerfil ? (
+          <Confirmar
+            titulo="Limpar este perfil?"
+            tipo="perigo"
+            rotulo="Limpar perfil"
+            fazendo="Limpando"
+            acao={() => acoesAdmin.limparPerfil(doPerfil.id)}
+            onFeito={saiuDaFila('Perfil limpo')}
+            onMudou={jaTratada}
+            onFechar={fechar}
+          >
+            <p className="pessoa__nome">{doPerfil.nome}</p>
+            <p className="legenda">
+              O nome vira “{NOME_NEUTRO}”, a bio fica vazia e a foto é apagada, para todo mundo. Não tem volta. A conta, o @{doPerfil.usuario}, os posts e os pontos continuam, e a pessoa pode escrever outro nome em Minha conta.
             </p>
           </Confirmar>
         ) : doComentario ? (
@@ -187,15 +224,28 @@ export default soAdmin(function AdminDenuncias() {
         <>
           {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />}
-          {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post ou um comentário, ele aparece aqui." />}
+          {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post, um comentário ou um perfil, ele aparece aqui." />}
           {fila.map((item) => {
-            const { post, comentario, denuncias, motivos } = item;
-            const id = comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`;
-            const nome = comentario ? `comentário de ${comentario.autor.nome}` : `post: ${post.titulo}`;
+            const { post, comentario, perfil, denuncias, motivos } = item;
+            const id = perfil ? `denuncia-perfil-${perfil.id}` : comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`;
+            const nome = perfil ? `perfil de ${perfil.nome}` : comentario ? `comentário de ${comentario.autor.nome}` : `post: ${post.titulo}`;
+            const oQue = perfil ? 'perfil' : comentario ? 'comentário' : 'post';
+            const meu = (perfil || (comentario || post).autor).usuario === EU.usuario;
             return (
               <section key={id} className="card pilha" aria-labelledby={id}>
                 <div className="pilha pilha--p">
-                  {comentario ? (
+                  {perfil ? (
+                    <>
+                      <h2 className="subtitulo" id={id}>
+                        Perfil de <Link className="link-toque" to={`/u/${perfil.usuario}`}>{perfil.nome}</Link>
+                      </h2>
+                      <p className="legenda">
+                        @{perfil.usuario} · conta criada em {desde(perfil.criadoEm)} · {plural(perfil.posts, 'post', 'posts')}
+                      </p>
+                      {perfil.foto && <img className="foto-perfil foto-perfil--denuncia" src={perfil.fotoGrande || perfil.foto} alt={`Foto do perfil de ${perfil.nome}`} />}
+                      <p>{perfil.bio ? `Bio: “${perfil.bio}”` : 'Sem bio.'}</p>
+                    </>
+                  ) : comentario ? (
                     <>
                       <h2 className="subtitulo" id={id}>
                         Comentário de <Link className="link-toque" to={`/u/${comentario.autor.usuario}`}>{comentario.autor.nome}</Link>
@@ -235,20 +285,30 @@ export default soAdmin(function AdminDenuncias() {
                   {denuncias.map((d) => (
                     <li key={d.id}>
                       <p className="legenda">
-                        <strong>{d.quem.nome}</strong>, {dataHora(d.criadoEm)}: {dados.motivos[d.motivo] || d.motivo}
+                        {/* no que é de quem está vendo, o servidor não diz quem denunciou */}
+                        {d.quem && <strong>{d.quem.nome}, </strong>}
+                        {dataHora(d.criadoEm)}: {dados.motivos[d.motivo] || d.motivo}
                       </p>
                       {d.detalhe && <p>{d.detalhe}</p>}
                     </li>
                   ))}
                 </ul>
-                <div className="acoes-form">
-                  <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
-                    {comentario ? 'Manter comentário' : 'Manter post'}
-                  </Botao>
-                  <Botao tipo="texto" classe="btn--texto-sem-linha" icone="lixeira" aria-label={`Remover ${nome}`} onClick={() => setEscolha({ item, acao: 'remover' })}>
-                    {comentario ? 'Remover comentário' : 'Remover post'}
-                  </Botao>
-                </div>
+                {meu && <p className="legenda">É sobre você, então quem denunciou não aparece.{perfil && ' Outra pessoa que administra precisa decidir.'}</p>}
+                {!(meu && perfil) && (
+                  <div className="acoes-form">
+                    <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
+                      Manter {oQue}
+                    </Botao>
+                    {perfil?.foto && (
+                      <Botao tipo="texto" classe="btn--texto-sem-linha" aria-label={`Tirar a foto do ${nome}`} onClick={() => setEscolha({ item, acao: 'foto' })}>
+                        Tirar só a foto
+                      </Botao>
+                    )}
+                    <Botao tipo="texto" classe="btn--texto-sem-linha" icone="lixeira" aria-label={`${perfil ? 'Limpar' : 'Remover'} ${nome}`} onClick={() => setEscolha({ item, acao: 'remover' })}>
+                      {perfil ? 'Limpar perfil' : `Remover ${oQue}`}
+                    </Botao>
+                  </div>
+                )}
               </section>
             );
           })}
