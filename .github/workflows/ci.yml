@@ -83,3 +83,15 @@ jobs:
         working-directory: site
       - run: npm run e2e
         working-directory: site
+
+  # Reprova se o texto dos Termos ou da Privacidade mudou e a data (TERMOS_VERSAO) não: docs/lancamento.md, passo 6.
+  termos:
+    name: Data dos Termos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node site/scripts/conferir-termos.mjs

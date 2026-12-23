@@ -167,15 +167,26 @@ Os comandos rodam na pasta `backend/`, em qualquer sistema, só com o Node 22 e 
 
 1. Confira se há uma cópia desta semana e se ela abriu (`Backup pronto:`). Se não houver, faça uma antes.
 2. Em cada lugar onde há cópia, ordene os arquivos por nome. A data está no nome: `engajadev-AAAAMMDD-HHMMSS.dump`.
-3. Apague os que têm **mais de 21 dias** pela data do nome, não pela data do arquivo, que muda quando ele é copiado. Com a limpeza semanal, nenhuma cópia passa de 28 dias.
+3. Apague os que têm **mais de 14 dias** pela data do nome, não pela data do arquivo, que muda quando ele é copiado. Com a limpeza semanal, nenhuma cópia passa de 21 dias. Se uma semana falhar, o máximo é 28, ainda dentro do prazo.
 4. Procure também em:
    - `backups/`, dentro de `backend/` e na raiz do projeto (o `scripts/backup-banco.sh` antigo grava na pasta de onde foi chamado), incluindo arquivos `.parcial`;
    - bancos de ensaio com dados de verdade: apague com `dropdb -U postgres ensaio`;
-   - `engajadev-banco` > **Recovery**, na Render, se alguém tiver exportado uma cópia por lá.
+   - bancos antigos na Render, que ficaram depois de uma volta no tempo ou de uma restauração num banco novo.
 5. Esvazie a lixeira e o histórico de versões da pasta da equipe. Arquivo na lixeira ainda é cópia.
 6. Anote a data e quem fez. Se uma semana passar em branco, faça assim que notar.
 
+As cópias da própria Render saem sozinhas: a volta no tempo guarda 3 dias (plano Hobby) ou 7 (Pro ou maior), e a cópia exportada em **Recovery**, 7 dias ([documentação da Render](https://render.com/docs/postgresql-backups)). O arquivo exportado que alguém baixou é cópia da equipe: apague como as outras.
+
 A lista `excluidas.json`, da seção [Repetir as exclusões](#repetir-as-exclusões-depois-de-restaurar), não é cópia do banco: guarde sempre.
+
+### Apagar e-mails e documentos
+
+Excluir a conta não apaga a caixa de e-mail da equipe. **Nada faz isso sozinho.** Os prazos ainda não foram escolhidos: estão "(prazo a definir)" em `PRAZO_DOS_EMAILS` e `PRAZO_DOS_DOCUMENTOS`, em [`site/src/textos-legais.js`](../site/src/textos-legais.js), e aparecem na Política de privacidade. Depois de escolhidos, faça junto com a limpeza semanal das cópias:
+
+1. Apague os e-mails trocados com as pessoas que passaram do prazo (a definir), com os anexos. Isso inclui o endereço e o telefone de entrega de brindes.
+2. Apague as provas de idade e de responsável que passaram do prazo (a definir). Se alguém salvou o arquivo fora do e-mail, apague lá também.
+3. Esvazie a lixeira do e-mail e das pastas.
+4. Anote a data e quem fez, sem copiar dados das pessoas.
 
 ### Restaurar um backup
 
@@ -199,7 +210,7 @@ O ensaio completo (criar dados, backup, estragar, restaurar e comparar todas as 
 
 ### Voltar a produção
 
-O que foi feito no site depois do backup se perde. Em plano pago, veja antes se **Recovery** (voltar a um ponto no tempo) resolve.
+O que foi feito no site depois do backup se perde. Em plano pago, veja antes se **Recovery** (voltar a um ponto no tempo) resolve. Ele cria um banco novo com os dados daquele momento: valem os passos 1, 2 e 4 a 8, com o endereço do banco novo. **Quem excluiu a conta depois desse momento também volta**, então repita as exclusões.
 
 1. Suspenda a API na Render (`engajadev-api` > **Settings** > **Suspend**), para ninguém gravar no meio.
 2. Faça um backup do estado atual, mesmo estragado, e atualize a [lista de contas excluídas](#repetir-as-exclusões-depois-de-restaurar).
@@ -208,8 +219,9 @@ O que foi feito no site depois do backup se perde. Em plano pago, veja antes se 
 5. **Antes de religar a API**, [repita as exclusões](#repetir-as-exclusões-depois-de-restaurar): quem excluiu a conta depois do backup voltou inteiro com ele.
 6. Religue a API (**Resume**), veja `/api/saude` e rode a [fumaça](#rodar-a-fumaça).
 7. Tire o seu IP da lista de acesso e avise quem usou o site no período.
+8. Se restaurou num banco novo, apague o antigo na Render quando o site estiver conferido, em até 14 dias. Ele ainda tem os dados de todas as contas.
 
-Se o comando disser que o destino **tem tabelas que o backup não tem**, uma migration posterior criou tabelas e nada foi mudado. Restaure num banco novo da Render, troque o `DATABASE_URL` da API para ele e atualize o nome do banco no `render.yaml`.
+Se o comando disser que o destino **tem tabelas que o backup não tem**, uma migration posterior criou tabelas e nada foi mudado. Restaure num banco novo da Render, troque o `DATABASE_URL` da API para ele, atualize o nome do banco no `render.yaml` e siga os passos 4 a 8.
 
 ### Repetir as exclusões depois de restaurar
 

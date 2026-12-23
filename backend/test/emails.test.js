@@ -50,6 +50,7 @@ Foi você? Não precisa fazer nada: este aviso só confirma a troca.`,
   'conta-excluida': `Oi, Ana.
 
 A conta @ana no EngajaDev foi excluída a pedido de quem estava conectado nela. Seu nome, @usuário, e-mail, bio, senha, comentários, curtidas e pontos foram apagados, e seus posts saíram do ar.
+As cópias de segurança ainda podem ter esses dados por até 30 dias, e o endereço dos links que você postou continua guardado. Os detalhes estão na Política de privacidade: https://engajadev.exemplo/privacidade
 Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.
 
 Abrir o EngajaDev:

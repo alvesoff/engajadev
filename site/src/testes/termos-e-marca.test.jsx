@@ -8,7 +8,8 @@ import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import {
-  ATUALIZADO, CANAL_DE_CONTATO, DOCUMENTO_DO_RESPONSAVEL, ENCARREGADO, ENDERECO_DO_RESPONSAVEL, FORO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, PRIVACIDADE,
+  ATUALIZADO, CANAL_DE_CONTATO, DOCUMENTO_DO_RESPONSAVEL, ENCARREGADO, ENDERECO_DO_RESPONSAVEL, FORO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO,
+  PRAZO_DOS_DOCUMENTOS, PRAZO_DOS_EMAILS, PRIVACIDADE,
   RESPONSAVEL_PELOS_DADOS, TERMOS,
 } from '../textos-legais.js';
 
@@ -54,12 +55,12 @@ describe('Termos de uso e Política de privacidade', () => {
   });
 
   it.each([
-    ['/termos', TERMOS, [`Quem responde pelo EngajaDev: ${RESPONSAVEL}`, `Idade mínima para criar conta: ${IDADE_MINIMA}.`, `Foro: ${FORO}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]],
-    ['/privacidade', PRIVACIDADE, [`Responsável pelos dados (controlador): ${RESPONSAVEL}`, `Encarregado pelos dados (DPO): ${ENCARREGADO}.`, `Como pedir: ${CANAL_DE_CONTATO}.`, `depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`]],
+    ['/termos', TERMOS, [`Quem responde pelo EngajaDev: ${RESPONSAVEL}`, `Idade mínima para criar conta: ${IDADE_MINIMA}.`, `seria julgado: ${FORO}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]],
+    ['/privacidade', PRIVACIDADE, [`Responsável pelos dados (controlador): ${RESPONSAVEL}`, `Encarregado pelos dados (DPO): ${ENCARREGADO}.`, `Como pedir: ${CANAL_DE_CONTATO}.`, `em ${PRAZO_DE_EXCLUSAO} depois que você exclui a conta.`, `A equipe apaga à mão. Prazo: ${PRAZO_DOS_EMAILS}.`, `o prazo é outro: ${PRAZO_DOS_DOCUMENTOS}.`]],
   ])('%s mostra o texto inteiro, os pontos em aberto e a data de textos-legais.js', async (rota, secoes, frases) => {
     abrir(rota);
     const texto = (await screen.findByRole('article', {}, ESPERA)).textContent;
-    for (const f of [...secoes.flat(2), ...frases, `Atualizado em ${ATUALIZADO}.`]) expect(texto).toContain(f);
+    for (const f of [...secoes.flat(3), ...frases, `Atualizado em ${ATUALIZADO}.`]) expect(texto).toContain(f);
   });
 
   it('nenhum ponto em aberto fica escrito direto em Legal.jsx', () => {

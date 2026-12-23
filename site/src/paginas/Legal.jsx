@@ -49,9 +49,17 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
             {secoes.map(([subtitulo, paragrafos]) => (
               <section key={subtitulo} className="pilha pilha--p">
                 <h2 className="subtitulo">{subtitulo}</h2>
-                {paragrafos.map((p) => (
-                  <p key={p}>{p}</p>
-                ))}
+                {paragrafos.map((p) =>
+                  Array.isArray(p) ? (
+                    <ul key={p[0]} className="lista-texto">
+                      {p.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p key={p}>{p}</p>
+                  ),
+                )}
               </section>
             ))}
             <p className="legenda">

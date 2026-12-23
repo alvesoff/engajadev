@@ -86,6 +86,7 @@ export function emailContaExcluida({ para, nome, usuario, siteUrl, contato }) {
     saudacao: `Oi, ${primeiroNome(nome)}.`,
     paragrafos: [
       `A conta @${usuario} no EngajaDev foi excluída a pedido de quem estava conectado nela. Seu nome, @usuário, e-mail, bio, senha, comentários, curtidas e pontos foram apagados, e seus posts saíram do ar.`,
+      `As cópias de segurança ainda podem ter esses dados por até 30 dias, e o endereço dos links que você postou continua guardado. Os detalhes estão na Política de privacidade: ${siteUrl}/privacidade`,
       naoFoiVoce(contato),
     ],
     rotuloLink: 'Abrir o EngajaDev',

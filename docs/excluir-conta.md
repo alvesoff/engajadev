@@ -30,6 +30,8 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 
 A exclusão tira os dados do banco na hora, mas não das cópias já feitas. **Nada apaga as cópias sozinho.** O prazo de até 30 dias da Política de privacidade depende de duas tarefas feitas à mão, descritas em `docs/operacao.md`: [apagar as cópias antigas](operacao.md#apagar-as-cópias-antigas), toda semana, e [repetir as exclusões](operacao.md#repetir-as-exclusões-depois-de-restaurar), sempre que uma cópia for restaurada.
 
+Os e-mails trocados com a equipe e as provas de idade ou de responsável também ficam fora do banco e são [apagados à mão](operacao.md#apagar-e-mails-e-documentos), nos prazos que ainda vão ser definidos.
+
 ## Quem é admin
 
 Pode excluir a própria conta como qualquer pessoa, e a concessão de admin é apagada junto.

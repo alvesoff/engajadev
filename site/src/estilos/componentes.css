@@ -378,6 +378,8 @@ body { background: var(--granulado), var(--fundo); }
 .painel-notif { position: absolute; right: 0; top: calc(100% + var(--e-2)); z-index: var(--z-gaveta); width: var(--largura-notif); max-height: calc(100dvh - var(--topo) - var(--e-8)); display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-5); border-radius: var(--r-card); background: var(--branco); border: var(--linha) solid var(--borda); box-shadow: var(--sombra-flutuante); transform-origin: top right; animation: abrir var(--medio) var(--curva); }
 .painel-notif__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); }
 .painel-notif__lista { overflow-y: auto; margin: 0 calc(var(--e-2) * -1); padding: 0 var(--e-2); }
+.lista-texto { list-style: disc; padding-left: var(--e-5); } /* lista no meio de um texto corrido (Termos e Privacidade) */
+.lista-texto li + li { margin-top: var(--e-1); }
 .lista-notif { display: flex; flex-direction: column; gap: var(--e-1); }
 .notif { display: flex; align-items: center; gap: var(--e-3); min-height: var(--toque); padding: var(--e-3); border-radius: var(--r-botao); color: var(--texto); text-decoration: none; }
 .notif:hover { background: var(--superficie-2); }

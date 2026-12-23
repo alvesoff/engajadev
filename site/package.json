@@ -12,6 +12,7 @@
     "tokens": "node scripts/conferir-tokens.mjs",
     "sobras": "node scripts/auditar-sobras.mjs && node scripts/auditar-sobras-js.mjs",
     "estouro": "node scripts/auditar-estouro.mjs",
+    "termos": "node scripts/conferir-termos.mjs",
     "orcamento": "node scripts/orcamento.mjs",
     "acessibilidade": "node scripts/auditar-acessibilidade.mjs",
     "e2e:producao": "node e2e/producao.mjs",

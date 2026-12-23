@@ -117,15 +117,53 @@ O texto das duas páginas, os pontos em aberto e a data ficam num arquivo só, [
 | `ENCARREGADO` | encarregado pelos dados (DPO) | Privacidade, "Quem cuida dos seus dados" |
 | `FORO` | cidade e estado do foro | Termos, "Lei e foro" |
 | `PRAZO_DE_EXCLUSAO` | nada: até 30 dias, já aprovado. Só vale com a [limpeza semanal das cópias](operacao.md#apagar-as-cópias-antigas), que é feita à mão | Privacidade, "Por quanto tempo" |
+| `PRAZO_DOS_EMAILS` | prazo para apagar os e-mails trocados com a equipe, com o endereço de entrega dos brindes | Privacidade, "Por quanto tempo" |
+| `PRAZO_DOS_DOCUMENTOS` | prazo para apagar a prova de idade ou de responsável | Privacidade, "Por quanto tempo" |
 | `ATUALIZADO` | data da mudança, como `18 de dezembro de 2026` | fim das duas páginas |
 
 - [ ] Preencha os outros pontos em aberto em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
+- [ ] Defina o serviço do e-mail de contato, onde ficam as cópias do banco e quem entrega os brindes, e cite os três na Privacidade, em "Com quem compartilhamos".
+- [ ] Defina quem [apaga os e-mails e documentos](operacao.md#apagar-e-mails-e-documentos) toda semana.
+- [ ] Se alguma das [duas branches abaixo](#texto-que-entra-junto-com-outras-branches) já entrou, confira se o texto dela entrou junto.
 - [ ] Passe o texto por uma revisão jurídica. O texto fica no mesmo arquivo, nas listas `TERMOS` e `PRIVACIDADE`, e só promete o que o código cumpre: ao mudar uma frase, confira se o site faz o que ela diz.
 - [ ] Só depois da revisão, tire o aviso: a linha `<Alerta tipo="aviso">Texto provisório...` em `Legal.jsx` e a conferência dela em [`site/src/testes/termos-e-marca.test.jsx`](../site/src/testes/termos-e-marca.test.jsx).
-- [ ] Atualize `ATUALIZADO` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente.
+- [ ] **No mesmo commit que leva o texto ao ar, mude as duas datas:** `ATUALIZADO` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas forem diferentes). Depois rode `npm run termos -- --registrar` na pasta `site`. Quem aceitou a versão anterior passa a ter o aceite pendente.
+
+  > **Atenção:** o texto novo ainda está com a data antiga (18/12/2026), de propósito, porque não foi publicado. Se ele entrar na branch de produção assim, quem aceitou o texto antigo aparece como se tivesse aceitado o novo, sem aviso. `npm run termos`, na pasta `site`, reprova nesse caso. O CI roda o mesmo em todo pull request. Quem junta sem pull request precisa rodar à mão, antes do push.
+
 - [ ] Rode `npm test` na pasta `site` e na pasta `backend`.
 
-**Confira:** as duas páginas no ar não têm mais "(a definir)" nem "Texto provisório".
+**Confira:** as duas páginas no ar não têm mais "(a definir)" nem "Texto provisório", e `npm run termos` passa.
+
+### Texto que entra junto com outras branches
+
+Estas duas branches mudam o que o site faz. O texto de hoje fica errado quando elas entrarem: faça a troca em [`site/src/textos-legais.js`](../site/src/textos-legais.js) **no mesmo merge**, com a data nova.
+
+**`feat/apagar-e-denunciar-comentario-e-devolver-post-removido`**
+
+| Onde | Sai | Entra |
+| --- | --- | --- |
+| Termos, "O que você posta" | O site ainda não tem botão para editar um post, nem para editar ou apagar um comentário: o comentário some quando você exclui a conta. | Você também pode apagar os seus comentários, e todos mantêm os pontos. Se o comentário já deu pontos, comentar de novo no mesmo post não dá outra vez. O site ainda não tem botão para editar post nem comentário. |
+| Termos, "Denúncia e moderação", 1º parágrafo | Quem tem conta pode denunciar o post de outra pessoa, no botão Denunciar. A denúncia não tira o post do ar sozinha | Quem tem conta pode denunciar o post ou o comentário de outra pessoa, no botão Denunciar. A denúncia não tira nada do ar sozinha |
+| Termos, "Denúncia e moderação", 2º parágrafo | (acrescentar no fim) | A equipe também pode remover um comentário. Quem comentou perde os pontos que ganhou com ele, e quem postou mantém os seus. |
+| Termos, "Denúncia e moderação", 3º parágrafo | pedir uma nova análise ou denunciar um comentário, um perfil, algo contra a lei | pedir uma nova análise ou denunciar um perfil, algo contra a lei |
+| Termos, "Denúncia e moderação", 3º parágrafo | O site ainda não tem como devolver um post ao ar: se a equipe errou, ela combina a solução com você. | Se a equipe removeu um post por engano, ela pode devolver o post ao ar. Os pontos de quem postou voltam, até o limite do dia em que foram ganhos. Post removido antes de o site guardar esses pontos volta sem eles. |
+| Privacidade, "Quais dados guardamos e para quê" | Denúncias que você faz: o post, o motivo e o detalhe que escrever. Servem para a moderação. | Denúncias que você faz: o post ou comentário, o motivo e o detalhe que escrever. Servem para a moderação. |
+| Privacidade, "Quais dados guardamos e para quê" | (parágrafo novo, depois das denúncias) | Comentário apagado: o texto sai na hora do banco de dados. Fica o registro de que ele existiu (números do comentário, do post e da conta, datas e se deu pontos), para ninguém pontuar duas vezes. Post removido pela equipe: os pontos de quem postou ficam guardados, para voltarem se o post voltar. |
+| Privacidade, "Por quanto tempo", o que sai ao excluir a conta | denúncias que você fez, pontos e prêmios. | denúncias que você fez, registro de comentários apagados, pontos (inclusive os guardados de posts removidos) e prêmios. |
+| Privacidade, "Por quanto tempo", lista do que continua | as denúncias que outras pessoas fizeram desses posts | as denúncias que outras pessoas fizeram desses posts e dos seus comentários, sem o texto do comentário |
+
+**`feat/sino-avisa-curtida-comentario-e-brinde`**
+
+| Onde | Sai | Entra |
+| --- | --- | --- |
+| Termos, "Denúncia e moderação", 3º parágrafo | O site ainda não avisa quem postou nem quem denunciou sobre a decisão. | Se a equipe remover o seu post, o sino do site avisa você, sem dizer o motivo. O site ainda não avisa quem denunciou. |
+| Privacidade, "Quais dados guardamos e para quê" | (parágrafo novo, depois das denúncias) | Avisos do sino: qual foi o aviso (curtida, comentário, prêmio ou post removido), o post ou pedido, a data e até quando você leu. Servem para avisar você do que aconteceu. |
+| Privacidade, "Por que podemos usar", 1º parágrafo | Conta, acesso, perfil, posts, pontos, prêmios e respostas ao seu contato | Conta, acesso, perfil, posts, pontos, prêmios, avisos do sino e respostas ao seu contato |
+| Privacidade, "Por quanto tempo", 1º parágrafo | (acrescentar no fim) | Os avisos do sino aparecem por 30 dias e depois são apagados numa limpeza que roda quando alguém usa o site. |
+| Privacidade, "Por quanto tempo", o que sai ao excluir a conta | denúncias que você fez, | denúncias que você fez, avisos que você recebeu, |
+
+Se as duas entrarem, as trocas do 3º parágrafo de "Denúncia e moderação" valem juntas: cada linha troca uma frase diferente.
 
 ## 7. Quem administra (`ADMIN_EMAILS`)
 

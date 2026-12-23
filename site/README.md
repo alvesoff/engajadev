@@ -26,6 +26,7 @@ O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xm
 | `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta); no código, export que ninguém importa, ícone que nenhuma tela desenha, chave de `dados.js` que ninguém lê e cenário das auditorias que aponta para tela, post, pessoa ou estado que não existe |
 | `npm test` | Testes dos fluxos principais (login, cadastro, feed, gaveta, postar, resgate, menu) |
 | `npm run build` | Gera `site/dist` |
+| `npm run termos` | Falha se o texto dos Termos ou da Privacidade mudou e a data não. Enquanto o texto novo não for publicado, falha de propósito (`docs/lancamento.md`, passo 6) |
 | `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
