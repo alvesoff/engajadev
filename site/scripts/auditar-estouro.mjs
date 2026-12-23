@@ -350,15 +350,16 @@ function auditar() {
       const baseUltimo = ultimo.getBoundingClientRect().bottom + scrollY - rolagem;
       if (baseUltimo > topoBarra + 0.5) achados.push({ tipo: 'clicável escondido sob a barra fixa', el: nome(ultimo), texto: `${amostra(ultimo.textContent || ultimo.getAttribute('aria-label') || '')} (${Math.round(baseUltimo - topoBarra)} px)` });
     }
-    for (const [e, antes] of paineis) e.scrollTop = antes;
-    // o rodapé inteiro (texto e "Sair") também fica acima da barra no fim da rolagem, inclusive quando a página é
-    // mais curta que a tela (rolagem 0: o rodapé fica onde está, a barra cobre só o pé da janela)
-    const rodape = document.querySelector('.rodape');
-    if (rodape && visivel(rodape)) {
+    // o último texto da tela (que pode não ser clicável) também fica acima da barra no fim da rolagem, inclusive quando a
+    // página é mais curta que a tela (rolagem 0: o texto fica onde está, a barra cobre só o pé da janela)
+    const comTexto = [...document.querySelectorAll('main *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && visivel(e) && !e.closest('[aria-hidden="true"], .gaveta, .modal, .sr-only'));
+    const ultimoTexto = comTexto.sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).pop();
+    if (ultimoTexto) {
       const rolagem = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-      const baseRodape = rodape.getBoundingClientRect().bottom + scrollY - rolagem;
-      if (baseRodape > topoBarra + 0.5) achados.push({ tipo: 'rodapé escondido sob a barra fixa', el: nome(rodape), texto: `${Math.round(baseRodape - topoBarra)} px` });
+      const base = ultimoTexto.getBoundingClientRect().bottom + scrollY - rolagem;
+      if (base > topoBarra + 0.5) achados.push({ tipo: 'último texto escondido sob a barra fixa', el: nome(ultimoTexto), texto: `${amostra(ultimoTexto.textContent)} (${Math.round(base - topoBarra)} px)` });
     }
+    for (const [e, antes] of paineis) e.scrollTop = antes;
   }
   // 21) "Perto de você": nome nunca cortado. Com os dados de exemplo o nome cabe inteiro (sem reticências nem linha
   //     escondida); com ?longos, até 2 linhas, mas sem cortar na largura, e a linha "Você" sempre inteira.

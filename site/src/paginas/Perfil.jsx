@@ -7,6 +7,7 @@ import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, com
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
+import MenuConta from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 
 function ItemPost({ post }) {
@@ -93,6 +94,26 @@ function PosicaoSemana({ engajador, criador, eu, carregando }) {
   );
 }
 
+// Um número do perfil. No modo api, quem já apareceu no feed ou no placar é conhecido pelo nome, sem estes números, até
+// GET /api/usuarios/:usuario responder: carregando, fica o lugar dele; sem resposta, some (nunca um zero inventado).
+function Numero({ rotulo, valor, carregando }) {
+  if (valor === undefined && !carregando) return null;
+  return (
+    <div>
+      <dt className="rotulo">{rotulo}</dt>
+      <dd className="numero">
+        {valor === undefined ? (
+          <span className="esqueleto" aria-hidden="true">
+            {'\u00a0'.repeat(4)}
+          </span>
+        ) : (
+          formatar(valor)
+        )}
+      </dd>
+    </div>
+  );
+}
+
 export default function Perfil() {
   const { usuario } = useParams();
   // modo api: o perfil (e os posts da pessoa) vêm do servidor; enquanto carrega, a pessoa pode ainda não estar em PESSOAS
@@ -137,7 +158,6 @@ export default function Perfil() {
   // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
   const semPosts = fase === 'vazio';
   const criador = semPosts ? null : p.criador;
-  const pontos = p.pontos;
   const feitas = conquistasDe(p, semPosts);
   const atividade = atividadeDe(p, semPosts);
   const nFeitas = feitas.filter((c) => c.feita).length;
@@ -178,14 +198,9 @@ export default function Perfil() {
           <div className="perfil__bio-numeros">
             {p.bio && <p className="apoio">{p.bio}</p>}
             <dl className="numeros">
-              <div>
-                <dt className="rotulo">Posts</dt>
-                <dd className="numero">{fase === 'vazio' ? 0 : p.posts}</dd> {/* vazio: o número não contradiz "ainda não postou" */}
-              </div>
-              <div>
-                <dt className="rotulo">Pontos</dt>
-                <dd className="numero">{formatar(pontos)}</dd>
-              </div>
+              {/* vazio: o número não contradiz "ainda não postou" */}
+              <Numero rotulo="Posts" valor={semPosts ? 0 : p.posts} carregando={fase === 'carregando'} />
+              <Numero rotulo="Pontos" valor={p.pontos} carregando={fase === 'carregando'} />
               {p.topGeral && (
                 <div>
                   <dt className="rotulo">Top geral</dt>
@@ -205,7 +220,7 @@ export default function Perfil() {
         {/* no erro a posição pode ser antiga: some em vez de mentir */}
         {fase !== 'erro' && <PosicaoSemana engajador={engajador} criador={criador} eu={eu} carregando={fase === 'carregando'} />}
       </section>}>
-
+          {eu && <MenuConta />}
           <div className="linha entre">
             <Abas
               idBase="perfil"

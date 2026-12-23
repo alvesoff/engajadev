@@ -204,7 +204,7 @@
   --teclado: 0px;           /* parte da tela coberta pelo teclado (iOS); o useTeclado atualiza quando o teclado abre */
   --folga-campo: 24px;      /* espaço acima e abaixo de um campo focado ao rolar até ele (topo e barra de baixo não cobrem) */
   --barra-aplicar: 120px;   /* altura da barra fixa "Revisar e aplicar" do Admin (com folga): o campo focado rola para cima dela */
-  --altura-tela-carregando: 100dvh; /* espaço da tela enquanto o arquivo dela chega: o rodapé não aparece no alto e depois pula (CLS) */
+  --altura-tela-carregando: 100dvh; /* espaço da tela enquanto o arquivo dela chega: a barra de rolagem não some e volta (CLS) */
   --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */

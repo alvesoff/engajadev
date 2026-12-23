@@ -32,14 +32,33 @@ const ehRastreio = (nome, rede) => {
 };
 
 /**
- * Confere e arruma o link. Devolve { url, rede } ou null se não for um link válido.
+ * O link dentro do que foi colado. O aplicativo do celular compartilha o link com texto antes, depois e em outras linhas
+ * ("Confira este post: https://lnkd.in/abc Vale a leitura!"): vale o primeiro link, até o primeiro espaço, sem a pontuação
+ * da frase no fim. Colado sozinho, o link fica inteiro. Sem http(s) no texto, devolve o texto como veio.
+ */
+export function acharLink(bruto) {
+  const texto = String(bruto ?? '').trim();
+  if (/^https?:\/\/\w\S*$/i.test(texto)) return texto; // só o link: nada a tirar (o ! de /wiki/Yahoo! faz parte dele)
+  let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
+  if (!link) return texto;
+  for (;;) {
+    const fim = link.at(-1);
+    // O parêntese só sai se foi aberto antes do link: em /wiki/Node_(rede) ele faz parte do endereço.
+    const sobra = /[.,;:!?…'’*]/.test(fim) || (fim === ')' && !link.includes('(')) || (fim === ']' && !link.includes('['));
+    if (!sobra) return link;
+    link = link.slice(0, -1);
+  }
+}
+
+/**
+ * Confere e arruma o link (o que veio colado junto com ele sai: acharLink). Devolve { url, rede } ou null se não for um link válido.
  * O link sai sempre do mesmo jeito, para o mesmo post não entrar duas vezes:
  * https, host em minúsculas e sem "www.", sem porta padrão, sem barra no fim, sem #âncora,
  * sem parâmetros de rastreio (utm_*, fbclid...) e com os outros parâmetros em ordem.
  */
 export function analisarLink(bruto) {
   let u;
-  const texto = String(bruto ?? '').trim();
+  const texto = acharLink(bruto);
   if (texto.length > URL_MAX) return null;
   try {
     u = new URL(texto);

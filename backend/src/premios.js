@@ -10,6 +10,7 @@ import { auditar } from './auditoria.js';
 const DIA = 86_400_000;
 export const TIPOS_PREMIO = ['brinde', 'destaque'];
 export const STATUS = ['pendente', 'entregue', 'cancelado'];
+const CHAVE = /^[\w-]{8,100}$/;
 
 export const premioPublico = (p) => ({
   id: p.id,
@@ -36,13 +37,30 @@ async function saldoAtual(ctx, usuarioId) {
 /**
  * Troca pontos por um prêmio. Tudo numa transação só, com a conta da pessoa travada até o fim:
  * confere o saldo, baixa o estoque e grava o resgate. Assim os mesmos pontos não são gastos duas vezes.
+ *
+ * chave: o nome único que o site dá a cada tentativa. O mesmo pedido de novo (a resposta se perdeu, dois toques) devolve
+ * o resgate já feito, com `repetido: true`, sem cobrar outra vez.
+ * custo: o preço que a pessoa viu na tela. Se o prêmio mudou de preço no meio, recusa em vez de cobrar outro valor.
+ * Os dois são opcionais: o site antigo não manda.
  */
-export function resgatar(contexto, usuario, premioId, { postId } = {}) {
+export function resgatar(contexto, usuario, premioId, { postId, chave = null, custo = null } = {}) {
+  if (chave !== null && !(typeof chave === 'string' && CHAVE.test(chave))) throw erro(400, 'Pedido de resgate inválido. Recarregue a página e tente de novo.', { campo: 'chave' });
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
     await travarPessoas(db, usuario.id);
+    // Com a pessoa travada, o pedido repetido espera o primeiro terminar e encontra o resgate dele.
+    const feito = chave && (await db.get('SELECT id, premio_id FROM resgates WHERE usuario_id = ? AND chave = ?', [usuario.id, chave]));
+    if (feito) {
+      if (feito.premio_id !== paraId(premioId)) throw erro(409, 'Este pedido já foi usado em outro prêmio. Recarregue a página e tente de novo.');
+      return { resgate: await buscarResgate(ctx, feito.id), saldo: await saldoAtual(ctx, usuario.id), repetido: true };
+    }
     const premio = await db.get('SELECT * FROM premios WHERE id = ?', [paraId(premioId)]);
     if (!premio || !premio.ativo) throw erro(404, 'Prêmio não encontrado.');
+
+    if (custo !== null && Number(custo) !== premio.custo) {
+      const agora = `${premio.custo} ${premio.custo === 1 ? 'ponto' : 'pontos'}`;
+      throw erro(409, `O preço mudou: agora ${premio.custo === 1 ? 'é' : 'são'} ${agora}. Confira antes de confirmar.`, { campo: 'custo', custo: premio.custo });
+    }
 
     let post = null;
     if (premio.tipo === 'destaque') {
@@ -74,9 +92,9 @@ export function resgatar(contexto, usuario, premioId, { postId } = {}) {
     const status = premio.tipo === 'destaque' ? 'entregue' : 'pendente';
     const destaqueAte = premio.tipo === 'destaque' ? agora + premio.dias_destaque * DIA : null;
     const { rows } = await db.run(
-      `INSERT INTO resgates (usuario_id, premio_id, custo, status, post_id, destaque_ate, criado_em, atualizado_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      [usuario.id, premio.id, premio.custo, status, post?.id ?? null, destaqueAte, agora, agora],
+      `INSERT INTO resgates (usuario_id, premio_id, custo, status, post_id, destaque_ate, criado_em, atualizado_em, chave)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      [usuario.id, premio.id, premio.custo, status, post?.id ?? null, destaqueAte, agora, agora, chave],
     );
     return { resgate: await buscarResgate(ctx, rows[0].id), saldo: saldo - premio.custo };
   });
@@ -106,6 +124,8 @@ function resgatePublico(r, { comEmail = false } = {}) {
       usuario: r.usuario_usuario,
       ...(comEmail ? { email: r.usuario_email } : {}),
     },
+    // só para a própria pessoa: o site confere por ela se a tentativa dele foi feita
+    ...(comEmail ? {} : { chave: r.chave }),
   };
 }
 
