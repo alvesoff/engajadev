@@ -3,11 +3,15 @@
 // (servidor, de fonte-api.js) e os números da conta voltam dele depois de cada ação.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { EU, POSTS, NOTIFICACOES, REGRAS, EXTRATO, COMENTARIOS } from './dados.js';
+import { EU, POSTS, NOTIFICACOES, REGRAS, EXTRATO, COMENTARIOS, plural } from './dados.js';
 import { API, servidor } from './fonte.js';
 import { MOTIVOS } from './api.js';
 
 const Contexto = createContext(null);
+
+// Modo api: de quanto em quanto tempo, no mínimo, o sino confere as não lidas. Só ao trocar de tela ou voltar para a
+// aba: nada roda em relógio, para uma aba esquecida não manter o servidor acordado.
+const CONFERIR_SINO_MS = 5 * 60_000;
 
 // Rede simulada, para ver os estados de envio no site de demonstração:
 // ?rede=lenta = cada envio demora REDE_LENTA ms (e diz que está demorando depois de DEMORA ms);
@@ -16,6 +20,8 @@ const REDE_LENTA = 4000;
 export const REDE_NORMAL = 900;
 const DEMORA = 1500;
 const ESPERA_CONTA = 5000;
+const MINUTO = 60000;
+const diaDasRegras = (ms) => Math.floor((ms + REGRAS.periodo.fusoHorarioMinutos * MINUTO) / 864e5); // o dia vira na meia-noite do servidor
 const jaFalhou = new Set();
 const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
 // null = sem espera (aplica na hora); senão uma promessa que resolve (enviou) ou rejeita (falhou)
@@ -86,6 +92,9 @@ export function useEnvio() {
 // aqui basta saber em quais posts a curtida e o comentário já renderam ponto.
 const itensExtrato = () => EXTRATO.flatMap((d, n) => d.itens.map((i) => ({ ...i, hoje: n === 0 })));
 
+// pontosGerados (modo api) = quanto o post rendeu de verdade a quem engajou; undefined = o servidor ainda não disse.
+const totaisDoPost = (p) => ({ curtidas: p.curtidas, comentarios: p.comentarios, pontosGerados: p.pontosGerados });
+
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo); // null (modo api) = o servidor ainda não disse: a tela mostra "—", nunca 0
   // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
@@ -134,7 +143,17 @@ export function ProvedorEstado({ children }) {
     document.addEventListener('visibilitychange', voltou);
     window.addEventListener('focus', voltou);
     window.addEventListener('online', voltou);
+    // Site aberto na virada do dia: os limites de hoje zeram. O relógio só olha a hora; o pedido sai uma vez, na virada
+    // (e de novo de 5 em 5 minutos enquanto falhar).
+    let pedido = 0;
+    const relogio = setInterval(() => {
+      const agora = Date.now();
+      if (!EU.usuario || !servidor.contaDe || diaDasRegras(agora) === diaDasRegras(servidor.contaDe) || agora - pedido < 5 * MINUTO) return;
+      pedido = agora;
+      sincronizar();
+    }, MINUTO);
     return () => {
+      clearInterval(relogio);
       servidor.aoCarregarConta = null;
       document.removeEventListener('visibilitychange', voltou);
       window.removeEventListener('focus', voltou);
@@ -160,14 +179,14 @@ export function ProvedorEstado({ children }) {
   }
   // Posts em que a pessoa já comentou, com ou sem ponto (a bolinha de cada post na fila do feed).
   const [comentados, setComentados] = useState(() => new Set(EU.comentados || comentouPontuando.current));
-  const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])));
+  const [totais, setTotais] = useState(() => Object.fromEntries(POSTS.map((p) => [p.id, totaisDoPost(p)])));
   const totaisDe = (t, id) => t[id] || { curtidas: 0, comentarios: 0 };
   // Modo api: quando uma tela recarrega posts do servidor (feed, detalhe, perfil), os números e o coração de cada um
   // passam a ser os dele.
   useEffect(() => {
     if (!API) return undefined;
     servidor.aoCarregarPosts = (lista) => {
-      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, { curtidas: p.curtidas, comentarios: p.comentarios }])) }));
+      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, totaisDoPost(p)])) }));
       setCurtidos((s) => {
         const n = new Set(s);
         for (const p of lista) if (p.curtiu) n.add(p.id);
@@ -187,6 +206,17 @@ export function ProvedorEstado({ children }) {
   }, []);
   // Modo api: cada página de comentários traz o total do post.
   const acertarComentarios = useCallback((id, comentarios) => setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios } })), []);
+  // Um comentário da pessoa saiu do post. outro = ela ainda tem outro comentário nele.
+  const comentarioSaiu = useCallback((id, outro) => {
+    setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: Math.max(0, totaisDe(t, id).comentarios - 1) } }));
+    if (!outro) {
+      setComentados((s) => {
+        const n = new Set(s);
+        n.delete(id);
+        return n;
+      });
+    }
+  }, []);
   // Posts da conta (todos os dias).
   const [postsConta, setPostsConta] = useState(EU.posts);
   const [avisos, setAvisos] = useState([]);
@@ -207,12 +237,92 @@ export function ProvedorEstado({ children }) {
     setAvisos([]);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // Modo api: avisos que nascem fora das telas (o Sair que não deu certo, em fonte-api.js).
+  useEffect(() => {
+    servidor.avisar = avisar;
+    return () => {
+      servidor.avisar = null;
+    };
+  }, [avisar]);
 
   // Notificações do sino.
   const [notificacoes, setNotificacoes] = useState(NOTIFICACOES);
-  const naoLidas = notificacoes.filter((n) => !n.lida).length;
-  const marcarLida = useCallback((id) => setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n))), []);
-  const marcarTodas = useCallback(() => setNotificacoes((l) => l.map((n) => ({ ...n, lida: true }))), []);
+  // Modo api: a lista vem em páginas quando o sino ou a tela abre, e a contagem (de todas, não só das que já vieram) é do
+  // servidor. maisNotificacoes = onde começa a página seguinte, ou null.
+  const [contagem, setContagem] = useState(0);
+  const [maisNotificacoes, setMaisNotificacoes] = useState(null);
+  const conferidoEm = useRef(-Infinity);
+  const naoLidas = API ? contagem : notificacoes.filter((n) => !n.lida).length;
+  // Os pedidos do sino são numerados na saída: a resposta que chega depois de uma mais nova é descartada. `marcado` = o
+  // último pedido que já tinha saído quando uma marcação terminou: o que ele leu pode ser de antes dela.
+  const carregarNotificacoesAtual = useRef(null);
+  const pedidos = useRef({ saiu: 0, valeu: 0, marcado: 0 });
+  const usarContagem = useCallback((pedido, total) => {
+    if (pedido < pedidos.current.valeu) return;
+    pedidos.current.valeu = pedido;
+    setContagem(total);
+  }, []);
+  const marcou = useCallback(
+    (pedido, total) => {
+      pedidos.current.marcado = pedidos.current.saiu;
+      usarContagem(pedido, total);
+    },
+    [usarContagem],
+  );
+  const carregarNotificacoes = useCallback(async (antes) => {
+    const pedido = ++pedidos.current.saiu;
+    const r = await servidor.buscarNotificacoes(antes);
+    if (pedido <= pedidos.current.marcado) return carregarNotificacoesAtual.current(antes); // marcou no meio: lê de novo
+    conferidoEm.current = Date.now();
+    // Uma linha de curtidas pode ter voltado ao topo com outro id: na página seguinte, nada repete.
+    setNotificacoes((l) => (antes ? [...l, ...r.lista.filter((n) => !l.some((x) => x.id === n.id))] : r.lista));
+    setMaisNotificacoes(r.proximo);
+    usarContagem(pedido, r.naoLidas);
+    return undefined;
+  }, [usarContagem]);
+  carregarNotificacoesAtual.current = carregarNotificacoes;
+  // Falhou: o sino fica como estava e a pessoa não é avisada, porque não foi ela que pediu.
+  const conferirNaoLidas = useCallback(() => {
+    if (!API || !EU.usuario || document.hidden || Date.now() - conferidoEm.current < CONFERIR_SINO_MS) return;
+    conferidoEm.current = Date.now();
+    const pedido = ++pedidos.current.saiu;
+    servidor.contarNaoLidas().then(
+      (total) => pedido > pedidos.current.marcado && usarContagem(pedido, total),
+      () => {},
+    );
+  }, [usarContagem]);
+  const marcarLida = useCallback(
+    (id) => {
+      if (API && !notificacoes.find((n) => n.id === id)?.lida) {
+        const pedido = ++pedidos.current.saiu;
+        servidor.marcarNotificacaoLida(id).then((total) => marcou(pedido, total), () => {});
+      }
+      setNotificacoes((l) => l.map((n) => (n.id === id ? { ...n, lida: true } : n)));
+    },
+    [notificacoes, marcou],
+  );
+  const marcarTodasAtual = useRef(null);
+  const marcarTodas = useCallback(() => {
+    if (!API) {
+      setNotificacoes((l) => l.map((n) => ({ ...n, lida: true })));
+      avisar('Todas as notificações marcadas como lidas');
+      return;
+    }
+    const ate = notificacoes[0]?.id; // a lista vem da mais nova para a mais antiga
+    if (!ate) return; // a lista ainda não chegou: nada foi visto
+    const pedido = ++pedidos.current.saiu;
+    const feito = (sobraram) => {
+      marcou(pedido, sobraram);
+      setNotificacoes((l) => l.map((n) => (n.id <= ate ? { ...n, lida: true } : n)));
+      if (!sobraram) return avisar('Todas as notificações marcadas como lidas');
+      avisar(`Marcadas como lidas. ${plural(sobraram, 'chegou', 'chegaram')} depois.`);
+      carregarNotificacoes().catch(() => {});
+    };
+    servidor.marcarNotificacoesLidas(ate).then(feito, () =>
+      avisar('Não deu para marcar como lidas. Confira a conexão.', null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: () => marcarTodasAtual.current() } }),
+    );
+  }, [avisar, notificacoes, marcou, carregarNotificacoes]);
+  marcarTodasAtual.current = marcarTodas;
 
   // Modo exemplo: quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, próprio post).
   const pontosEngajando = useCallback(
@@ -278,7 +388,7 @@ export function ProvedorEstado({ children }) {
         .then(
           (r) => {
             if (!API) return aplicar();
-            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas } }));
+            setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas, pontosGerados: r.pontosGerados } }));
             if (!ja) avisarPontos('Curtida registrada', r.pontos);
             sincronizar();
           },
@@ -310,10 +420,11 @@ export function ProvedorEstado({ children }) {
   const comentar = useCallback(
     (id, texto, resposta) => {
       setComentados((s) => new Set(s).add(id));
-      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + 1 } }));
+      setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + (resposta?.jaContado ? 0 : 1) } }));
       let r;
       if (resposta) {
         r = { pts: resposta.pontos?.engajador || 0, motivo: resposta.pontos?.motivo };
+        setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), pontosGerados: resposta.pontosGerados } }));
         sincronizar();
       } else {
         r = pontosEngajando(id, REGRAS.pontos.comentar);
@@ -347,8 +458,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar }),
-    [notificacoes, naoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar],
+    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
+    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

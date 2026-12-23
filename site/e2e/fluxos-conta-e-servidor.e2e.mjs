@@ -119,7 +119,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
 
     // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
     await page.goto(`${amb.site}/carteira`);
-    await page.waitForURL('**/entrar');
+    await page.waitForURL('**/entrar?sessao=vencida');
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -204,7 +204,8 @@ describe('páginas e servidor', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
     // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
     await page.route('**/paginas/Conta*', (rota) => rota.abort());
-    await page.getByRole('link', { name: 'Minha conta' }).first().click();
+    await page.getByRole('link', { name: /^Meu perfil/ }).click();
+    await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Minha conta', exact: true }).click();
     await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
     await visivel(page.getByRole('link', { name: 'Voltar' }));
     await page.unroute('**/paginas/Conta*');

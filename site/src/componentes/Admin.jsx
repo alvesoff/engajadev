@@ -5,6 +5,7 @@ import { PaginaConteudo, PaginaLista } from './Paginas.jsx';
 import { API } from '../fonte.js';
 import { useEstadoTela } from '../estado.jsx';
 import { acoesAdmin, podeAdministrar } from '../admin-acoes.js';
+import '../estilos/admin.css';
 
 const SECOES = [
   ['resgates', 'Resgates'],

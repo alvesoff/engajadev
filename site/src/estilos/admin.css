@@ -1,0 +1,6 @@
+/* Só as telas do Admin baixam este arquivo (importado por Admin.jsx). */
+.escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
+.escolher-post .opcao { padding-block: var(--e-2); }
+/* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
+.equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
+.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--ciano-400); }

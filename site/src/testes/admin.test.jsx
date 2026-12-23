@@ -27,11 +27,12 @@ function preparar(eu = EU_API) {
     'GET /api/regras': [200, {}],
     'GET /api/posts?limite=50': [200, { posts: [POST_8, POST_7], proximo: null }],
     'GET /api/posts/7': [200, { post: POST_7, comentarios: [] }],
+    'GET /api/posts/7?comentarios=0': [200, { post: POST_7 }],
     'GET /api/posts/8': [200, { post: POST_8, comentarios: [] }],
+    'GET /api/posts/8?comentarios=0': [200, { post: POST_8 }],
     'GET /api/rankings?periodo=semana&tipo=engajador': vazio,
     'GET /api/rankings?periodo=semana&tipo=criador': vazio,
-    'GET /api/rankings?periodo=geral&tipo=engajador': vazio,
-    'GET /api/rankings?periodo=geral&tipo=criador': vazio,
+    'GET /api/rankings?periodo=geral&tipo=total': vazio,
     'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, semana: 9, hoje: { engajador: 0, criador: 0 }, extrato: [], resgates: [] }],
     'GET /api/premios': [200, { premios: [] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 9 }, posicoes: { semana: {} }, numeros: { posts: 1 }, posts: [] }],
@@ -207,6 +208,72 @@ describe('Prêmios (modo api)', () => {
     expect(pedidos('PUT')).toEqual([]);
   });
 
+  const formNovo = async (campos) => {
+    await abrir('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar prêmio' }, ESPERA));
+    for (const [rotulo, value] of Object.entries(campos)) fireEvent.change(screen.getByLabelText(rotulo === 'Nome' ? /^Nome/ : rotulo), { target: { value } });
+  };
+
+  it('"1.000" é mil, no custo e no estoque; o que não é número inteiro pede correção em vez de virar outro valor', async () => {
+    rotas['POST /api/admin/premios'] = [201, { ...CAMISETA, id: 4, nome: 'Mochila', custo: 1000, estoque: 2000 }];
+    await formNovo({ Nome: 'Mochila' });
+    const erroDe = (rotulo) => screen.getByLabelText(rotulo).closest('.campo').textContent;
+    for (const errado of ['1.5', '1.00', '10.00', '1,000', '1.0000', '1e3', '-5']) {
+      fireEvent.change(screen.getByLabelText('Custo'), { target: { value: errado } });
+      fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: errado } });
+      clicar('Criar prêmio', modal());
+      expect(erroDe('Custo'), errado).toContain('Use um número inteiro de 1 a 1.000.000.');
+      expect(erroDe('Estoque'), errado).toContain('Use um número inteiro de 0 a 1.000.000');
+    }
+    expect(pedidos('POST')).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '1.000' } });
+    fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: '2.000' } });
+    clicar('Criar prêmio', modal());
+    expect(await screen.findByText('Mochila criado')).toBeTruthy();
+    expect(pedidos('POST')[0].corpo).toMatchObject({ custo: 1000, estoque: 2000 });
+  });
+
+  // A resposta se perde: o pedido chega (ou não) ao servidor e a tela só vê a conexão cair.
+  const perder = (inicio, aoChegar = () => {}) => {
+    const normal = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url, init = {}) => {
+      const chave = `${init.method || 'GET'} ${url}`;
+      if (!chave.startsWith(inicio)) return normal(url, init);
+      chamadas.push({ chave, corpo: init.body && JSON.parse(init.body) });
+      aoChegar(JSON.parse(init.body));
+      return Promise.reject(new TypeError('Failed to fetch'));
+    }));
+  };
+
+  it('criar com a resposta perdida: se o servidor criou, a tela acha o prêmio e não cria outro', async () => {
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    perder('POST /api/admin/premios', (corpo) => (rotas['GET /api/admin/premios'] = [200, { premios: [CAMISETA, { ...corpo, id: 4 }] }]));
+    clicar('Criar prêmio', modal());
+    expect(await screen.findByText('Mochila criado')).toBeTruthy();
+    expect(pedidos('POST')).toHaveLength(1);
+  });
+
+  it('criar com a conexão caída: a tela só diz que não salvou depois de conferir', async () => {
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    perder('POST /api/admin/premios');
+    clicar('Criar prêmio', modal());
+    expect(await modal().findByText(/conferimos: o prêmio ainda não foi salvo/)).toBeTruthy();
+    cleanup();
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    perder('', () => {});
+    clicar('Criar prêmio', modal());
+    expect(await modal().findByText(/não sabemos se o prêmio foi salvo.*se ele já foi criado, não se repete/)).toBeTruthy();
+  });
+
+  it('editar com a resposta perdida: a tela confere e mostra o que ficou salvo', async () => {
+    await editar();
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '150' } });
+    perder('PUT /api/admin/premios/3', (corpo) => (rotas['GET /api/admin/premios'] = [200, { premios: [{ ...CAMISETA, ...corpo }] }]));
+    clicar('Salvar mudanças');
+    expect(await screen.findByText('Camiseta atualizado')).toBeTruthy();
+    expect(screen.getByText(/150/)).toBeTruthy();
+  });
+
   it('criar confere os campos antes de enviar e mostra o erro do servidor no campo certo', async () => {
     rotas['POST /api/admin/premios'] = [400, { erro: 'O nome já existe.', campo: 'nome' }];
     await abrir('/admin/premios');
@@ -253,6 +320,114 @@ describe('Denúncias (modo api)', () => {
     clicar('Manter post', modal());
     expect(await screen.findByText('Este post não tem denúncias abertas.')).toBeTruthy();
     await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(2));
+  });
+});
+
+describe('Denúncias de comentários (modo api)', () => {
+  const DE_COMENTARIO = { comentario: { id: 7, texto: 'Compre seguidores no meu perfil.', criadoEm: AGORA, pontuou: true, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 3, motivos: { spam: 3 }, ultima: AGORA, denuncias: [1, 2, 3].map((id) => ({ id, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: `Pessoa ${id}`, usuario: `pessoa${id}` } })) };
+  beforeEach(() => {
+    rotas['GET /api/admin/denuncias'] = [200, { fila: FILA, comentarios: [DE_COMENTARIO], motivos: MOTIVOS }];
+  });
+
+  it('posts e comentários numa fila só; manter o comentário não tira o post de mesmo número', async () => {
+    rotas['POST /api/admin/denuncias/comentarios/7/manter'] = [200, { mantido: true }];
+    const { container } = await abrir('/admin/denuncias');
+    expect(await screen.findByText('“Compre seguidores no meu perfil.”', {}, ESPERA)).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('2itens para conferir');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Comentário de Bruno QA', POST_7.titulo]);
+    clicar('Manter comentário de Bruno QA');
+    clicar('Manter comentário', modal());
+    expect(await screen.findByText('Comentário mantido')).toBeTruthy();
+    expect(pedidos('POST')).toHaveLength(1);
+    expect(screen.queryByText('“Compre seguidores no meu perfil.”')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: POST_7.titulo })).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('1item para conferir');
+  });
+
+  it('remover diz quem perde e quem mantém os pontos, e apaga pelo DELETE do comentário', async () => {
+    rotas['DELETE /api/posts/8/comentarios/7'] = [200, { apagado: true, motivo: 'moderacao', post: POST_8 }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover comentário de Bruno QA' }, ESPERA));
+    expect(modal().getByText(/Bruno QA perde os pontos que ganhou com ele; quem postou mantém os seus/)).toBeTruthy();
+    clicar('Remover comentário', modal());
+    expect(await screen.findByText('Comentário removido')).toBeTruthy();
+    expect(pedidos('DELETE')).toHaveLength(1);
+    expect(screen.queryByText('“Compre seguidores no meu perfil.”')).toBeNull();
+  });
+});
+
+describe('Remover comentário que não rendeu pontos (modo api)', () => {
+  it('a confirmação não fala de pontos', async () => {
+    const item = { comentario: { id: 9, texto: 'Oi!', criadoEm: AGORA, pontuou: false, autor: BRUNO }, post: { id: 8, titulo: POST_8.titulo }, total: 1, motivos: { spam: 1 }, ultima: AGORA, denuncias: [{ id: 1, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: 'Carla', usuario: 'carla' } }] };
+    rotas['GET /api/admin/denuncias'] = [200, { fila: [], comentarios: [item], motivos: MOTIVOS }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover comentário de Bruno QA' }, ESPERA));
+    expect(modal().getByText('Ele sai do post para todo mundo e não tem volta.')).toBeTruthy();
+  });
+});
+
+describe('Posts removidos (modo api)', () => {
+  const removido = (id, titulo, pontos) => ({ id, titulo, url: `https://dev.to/x/${id}`, rede: 'devto', autor: BRUNO, removidoEm: AGORA - id * 1000, removidoPor: { nome: 'Ana Dev', usuario: 'anadev' }, pontos });
+  const abrirAba = async () => {
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Posts removidos' }, ESPERA));
+  };
+  const devolver = async (titulo) => fireEvent.click(await screen.findByRole('button', { name: `Devolver ao feed: ${titulo}` }, ESPERA));
+  beforeEach(() => {
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [removido(21, 'Git para quem começa', 5), removido(22, 'Post antigo', null)], proximo: '900-22' }];
+    rotas['GET /api/admin/posts-removidos?limite=20&antes=900-22'] = [200, { posts: [removido(23, 'Post sem curtida', 0)], proximo: null }];
+  });
+
+  it('confirma antes, diz o que acontece com os pontos, tira da lista e busca a fila de novo', async () => {
+    rotas['POST /api/admin/posts/21/devolver'] = [200, { devolvido: true, pontos: 4 }];
+    await abrirAba();
+    await devolver('Git para quem começa');
+    expect(modal().getByText(/Os 5 pontos que Bruno QA perdeu voltam, até o limite do dia/)).toBeTruthy();
+    expect(pedidos('POST')).toEqual([]);
+    const filas = pedidos('GET /api/admin/denuncias').length;
+    rotas['GET /api/admin/resgates?status=pendente&limite=1'] = [200, { resgates: [], proximo: null, pendentes: 4 }];
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Post de volta ao feed, com 4 pts para Bruno QA')).toBeTruthy(); // o número do servidor
+    expect(await screen.findByRole('link', { name: 'Resgates (4)' })).toBeTruthy(); // como nas outras ações do Admin
+    expect(screen.queryByText('Git para quem começa')).toBeNull();
+    expect(screen.getByText('Post antigo')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Post antigo/)); // o foco segue na lista
+    await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(filas + 1));
+  });
+
+  it('avisa quando os pontos não voltam ou não existiam, e traz a página seguinte', async () => {
+    await abrirAba();
+    await devolver('Post antigo');
+    expect(modal().getByText(/os que Bruno QA perdeu não voltam/)).toBeTruthy();
+    clicar('Voltar', modal());
+    clicar('Ver mais posts');
+    await devolver('Post sem curtida');
+    expect(modal().getByText(/Ele não tinha rendido pontos para Bruno QA/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ver mais posts' })).toBeNull();
+  });
+
+  it('se o post já voltou (409), avisa e recarrega a lista', async () => {
+    rotas['POST /api/admin/posts/21/devolver'] = [409, { erro: 'Este post já está no ar.' }];
+    await abrirAba();
+    await devolver('Git para quem começa');
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Este post já está no ar.')).toBeTruthy();
+    await waitFor(() => expect(pedidos('GET /api/admin/posts-removidos')).toHaveLength(2));
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Posts removidos'));
+  });
+
+  it('devolver o último da lista leva o foco para o de cima; o único, para a aba', async () => {
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [removido(21, 'Primeiro', 5), removido(22, 'Segundo', 5)], proximo: null }];
+    rotas['POST /api/admin/posts/21/devolver'] = [200, { devolvido: true, pontos: 5 }];
+    rotas['POST /api/admin/posts/22/devolver'] = [200, { devolvido: true, pontos: 5 }];
+    await abrirAba();
+    await devolver('Segundo');
+    clicar('Devolver ao feed', modal());
+    await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Primeiro/));
+    await devolver('Primeiro');
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText('Nenhum post removido')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement.textContent).toBe('Posts removidos'));
   });
 });
 
@@ -303,6 +478,27 @@ describe('Denunciar e remover no post (modo api)', () => {
   });
 });
 
+describe('Aplicar as regras com a resposta perdida (modo api)', () => {
+  it('não afirma que nada mudou: diz que repetir é seguro, e tentar de novo aplica', async () => {
+    const regra = (chave, valor, min, max) => ({ chave, valor, min, max });
+    const { REGRAS, FAIXAS_REGRAS } = await import('../dados.js');
+    const detalhe = (curtir) => [200, { regras: Object.entries(FAIXAS_REGRAS).map(([k, f]) => regra(k, k === 'pontos.curtir' ? curtir : REGRAS[k.split('.')[0]][k.split('.')[1]], ...f)) }];
+    rotas['GET /api/admin/regras'] = detalhe(1);
+    await abrir('/admin/regras');
+    fireEvent.change(await screen.findByLabelText('Curtir um post', {}, ESPERA), { target: { value: '2' } });
+    clicar('Revisar e aplicar');
+    const responder = fetch.getMockImplementation();
+    fetch.mockImplementation((url, init) => (init?.method === 'PUT' ? Promise.reject(new TypeError('Failed to fetch')) : responder(url, init)));
+    clicar('Aplicar regras', modal());
+    expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toBe('A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.');
+    fetch.mockImplementation(responder);
+    rotas['PUT /api/admin/regras'] = detalhe(2);
+    clicar('Aplicar regras', modal());
+    expect(await screen.findByText('Regras aplicadas · 1 mudança', {}, ESPERA)).toBeTruthy();
+    expect(pedidos('PUT')).toEqual([{ chave: 'PUT /api/admin/regras', corpo: { 'pontos.curtir': 2 } }]);
+  });
+});
+
 describe('Modo exemplo', () => {
   async function exemplo(rota) {
     window.history.replaceState(null, '', rota);
@@ -326,6 +522,20 @@ describe('Modo exemplo', () => {
     clicar('Marcar como entregue', modal());
     await waitFor(() => expect(container.querySelector('.equacao__termo b').textContent).toBe('6'));
     expect(chamadas).toEqual([]);
+  });
+
+  it('post removido pela fila aparece em Posts removidos e volta ao feed', async () => {
+    await exemplo('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover post: SQL que não mente: dashboards honestos' }, ESPERA));
+    clicar('Remover post', modal());
+    expect(await screen.findByText('Post removido')).toBeTruthy();
+    const { POSTS } = await import('../dados.js');
+    expect(POSTS.some((p) => p.id === 'sql-dashboards')).toBe(false);
+    clicar('Posts removidos');
+    fireEvent.click(await screen.findByRole('button', { name: 'Devolver ao feed: SQL que não mente: dashboards honestos' }, ESPERA));
+    clicar('Devolver ao feed', modal());
+    expect(await screen.findByText(/^Post de volta ao feed/)).toBeTruthy();
+    expect(POSTS.filter((p) => p.id === 'sql-dashboards')).toHaveLength(1);
   });
 
   it('prêmio criado aparece na lista do admin e no catálogo', async () => {

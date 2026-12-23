@@ -109,6 +109,12 @@ export const CENARIOS = [
   ['admin-denuncias-vazio', '/admin/denuncias?estado=vazio'],
   ['admin-denuncias-erro', '/admin/denuncias?estado=erro'],
   ['admin-denuncias-remover', '/admin/denuncias', clicar('button[aria-label^="Remover post"]')],
+  ['admin-denuncias-remover-comentario', '/admin/denuncias', clicar('button[aria-label^="Remover comentário"]')],
+  ['admin-posts-removidos', '/admin/denuncias', clicar('.chips button:nth-child(2)')],
+  ['admin-posts-removidos-devolver', '/admin/denuncias', async (p) => {
+    await clicar('.chips button:nth-child(2)')(p);
+    await clicar('button[aria-label^="Devolver ao feed"]')(p);
+  }],
   ['admin-premios', '/admin/premios'],
   ['admin-premios-vazio', '/admin/premios?estado=vazio'],
   ['admin-premios-erro', '/admin/premios?estado=erro'],
@@ -127,6 +133,8 @@ export const CENARIOS = [
     await clicar('.modal .btn--primario')(p);
   }],
   ['denunciar-na-gaveta', '/feed/p/build-monorepo', clicar('button:has-text("Denunciar") >> visible=true')],
+  ['apagar-comentario', '/p/open-source-sem-medo', clicar('button[aria-label="Apagar seu comentário"]')],
+  ['denunciar-comentario', '/p/open-source-sem-medo', clicar('button[aria-label^="Denunciar o comentário"]')],
   ['remover-post', '/p/build-monorepo?admin', clicar('button:has-text("Remover post")')],
   ['padrao', '/padrao'],
   ['nao-encontrada', '/essa-pagina-nao-existe'],
@@ -165,7 +173,7 @@ export const COERENCIA_VAZIO = {
   'premios-vazio': [[/^Busca: $/m, '"Nenhum prêmio encontrado" com a busca vazia']],
   'carteira-vazio': [[/\b[1-9]\d*\/20\b/, 'curtidas de hoje com extrato vazio'], [/\b[1-9]\d*\/10\b/, 'comentários de hoje com extrato vazio'], [/\+[1-9][\d.]* hoje/, 'ganho de hoje com extrato vazio'], [/\+[1-9][\d.]* de \+/, 'pontos de hoje com extrato vazio'], [/Saldo [1-9]/, 'saldo com extrato vazio'], [/^[1-9][\d.]*\s*pts$/m, 'saldo com extrato vazio']],
   'admin-resgates-vazio': [[/[1-9]\d* ?resgates? por atender/, 'total por atender com a fila vazia']],
-  'admin-denuncias-vazio': [[/[1-9]\d* ?posts? para conferir/, 'total para conferir com a fila vazia']],
+  'admin-denuncias-vazio': [[/[1-9]\d* ?ite(m|ns) para conferir/, 'total para conferir com a fila vazia']],
   'admin-premios-vazio': [[/[1-9]\d* prêmios? no catálogo/, 'prêmios contados no vazio']],
   'notificacoes-vazio': [[/[1-9]\d* não lidas?/, 'contagem de não lidas sem notificação'], [/Marcar todas/, '"Marcar todas" sem notificação']],
 };

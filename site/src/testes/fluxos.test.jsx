@@ -991,7 +991,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
   const lerCss = async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    return ['componentes.css', 'telas.css', 'admin-regras.css', 'tokens.css', 'padrao.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
+    return ['componentes.css', 'telas.css', 'admin-regras.css', 'como-pontuar.css', 'documento.css', 'admin.css', 'tokens.css', 'padrao.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
   };
 
   it('sem arco no card azul e sem tokens desses enfeites', async () => {
@@ -1219,7 +1219,7 @@ describe('Postar sem repetição (lote 10)', () => {
   it('as redes aceitas aparecem uma vez (na ajuda do campo) e o +10 não se repete no subtítulo', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent.match(/LinkedIn, Instagram, YouTube, GitHub ou outra rede/g)).toHaveLength(1);
+    expect(container.textContent.match(/Cole o link público do seu post: LinkedIn, Instagram, YouTube, GitHub ou outra rede\./g)).toHaveLength(1);
     expect(screen.queryByText(/antes de publicar/i)).toBeNull();
     cleanup();
     const conferir = abrir('/postar?estado=conferir');

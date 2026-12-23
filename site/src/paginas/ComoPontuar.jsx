@@ -3,13 +3,14 @@
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Progresso } from '../componentes/ui.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
-import { resetSemanal, formatar, comPts, tabelaRegras } from '../dados.js';
+import { REGRAS, resetSemanal, formatar, comPts, plural, tabelaRegras } from '../dados.js';
 import { useNumerosConta } from '../estado.jsx';
+import '../estilos/como-pontuar.css';
 
 const CORES = ['--adesivo', '--av-1', '--av-2', '--av-6']; // as mesmas dos adesivos do Cadastro, na mesma ordem
 const ENGAJANDO = ['curtir', 'comentar']; // o resto rende para quem postou
 
-function Ganhos({ id, titulo, acoes, hoje, max }) {
+function Ganhos({ id, titulo, acoes, aviso, hoje, max }) {
   return (
     <section className="pilha pilha--g" aria-labelledby={id}>
       <h3 className="rotulo" id={id}>
@@ -29,6 +30,7 @@ function Ganhos({ id, titulo, acoes, hoje, max }) {
           </li>
         ))}
       </ul>
+      {aviso && <p className="legenda">{aviso}</p>}
       <div className="pilha pilha--p">
         <p className="linha entre num">
           <span className="legenda">Hoje: {comPts(hoje)}</span>
@@ -65,6 +67,9 @@ export default function ComoPontuar() {
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const { dia, hora, fuso } = resetSemanal();
   const acoes = tabelaRegras().map((r, i) => ({ ...r, i }));
+  const { cooldownSegundos: espera, postsPorDia } = REGRAS.limites; // 0 = sem espera, sem limite
+  const avisoEngajando = `${espera ? `Espere ${plural(espera, 'segundo', 'segundos')} entre uma curtida ou comentário e o próximo. ` : ''}No seu próprio post, curtir e comentar não pontuam.`;
+  const avisoRecebendo = postsPorDia ? `Dá para postar até ${plural(postsPorDia, 'link', 'links')} por dia.` : null;
   return (
     <PaginaLista
       classe="como-pontuar"
@@ -98,8 +103,8 @@ export default function ComoPontuar() {
           Quanto vale cada ação
         </h2>
         <div className="par">
-          <Ganhos id="ganhos-engajando" titulo="Quando você engaja" acoes={acoes.filter((r) => ENGAJANDO.includes(r.acao))} hoje={limites.engajador} max={limites.engajadorMax} />
-          <Ganhos id="ganhos-recebendo" titulo="Quando seu post rende" acoes={acoes.filter((r) => !ENGAJANDO.includes(r.acao))} hoje={limites.criador} max={limites.criadorMax} />
+          <Ganhos id="ganhos-engajando" titulo="Quando você engaja" acoes={acoes.filter((r) => ENGAJANDO.includes(r.acao))} aviso={avisoEngajando} hoje={limites.engajador} max={limites.engajadorMax} />
+          <Ganhos id="ganhos-recebendo" titulo="Quando seu post rende" acoes={acoes.filter((r) => !ENGAJANDO.includes(r.acao))} aviso={avisoRecebendo} hoje={limites.criador} max={limites.criadorMax} />
         </div>
       </section>
       <div className="par">

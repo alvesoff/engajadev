@@ -3,6 +3,7 @@ import { criarApp } from './app.js';
 import { conferirAmbiente, identidadeDoAmbiente, lista } from './ambiente.js';
 import { transporteDoAmbiente } from './email.js';
 import { manterConexoes, fecharServidor } from './servidor.js';
+import { terminarAvisos } from './notificacoes.js';
 
 const env = process.env;
 conferirAmbiente(env);
@@ -41,7 +42,16 @@ const app = await criarApp({
     : undefined,
 });
 
-const servidor = app.listen(porta, () => {
+const servidor = app.listen(porta, async (falha) => {
+  // O Express chama esta função também quando não consegue escutar (porta ocupada, sem permissão). Sem sair aqui, o processo
+  // ficava vivo, sem atender ninguém, e o log dizia que estava no ar.
+  if (falha) {
+    const motivo = falha.code === 'EADDRINUSE' ? 'já está em uso por outro programa. Feche o outro ou mude PORT' : `não pôde ser aberta (${falha.code ?? falha.message})`;
+    console.error(`[erro] a API não subiu: a porta ${porta} ${motivo}.`);
+    setTimeout(() => process.exit(1), 5_000).unref(); // o banco não pode segurar a saída
+    await db.fechar().catch(() => {});
+    process.exit(1);
+  }
   console.log(`EngajaDev API na porta ${porta} (banco: ${env.DATABASE_URL ? 'Postgres' : 'PGlite local'})`);
 });
 manterConexoes(servidor);
@@ -56,6 +66,7 @@ function encerrar(sinal) {
   const forcar = setTimeout(() => process.exit(1), 10_000);
   forcar.unref();
   fecharServidor(servidor).then(async () => {
+    await terminarAvisos(app.locals.ctx);
     await db.fechar().catch(() => {});
     process.exit(0);
   });

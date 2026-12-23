@@ -2,6 +2,7 @@ import { abrirBanco, POSTGRES_REAL } from './postgres.js';
 import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
 import { transporteMemoria } from '../src/email.js';
+import { terminarAvisos } from '../src/notificacoes.js';
 
 export const MIN = 60_000;
 export const HORA = 60 * MIN;
@@ -40,7 +41,8 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     limites,
     regras: regrasTeste,
     arquivoRegras,
-    admins,
+    // Quem o teste põe só pelo e-mail administra com a conta que pessoa() cria: o @ é o começo do e-mail.
+    admins: admins?.map((a) => (a.includes('=') ? a : `${a}=@${a.split('@')[0]}`)),
     avisar,
     email,
     siteUrl: 'https://engajadev.exemplo/',
@@ -137,10 +139,15 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     return email.enviados;
   }
 
+  /** Espera as notificações, que são gravadas depois da resposta. */
+  const avisos = () => terminarAvisos(app.locals.ctx);
+
   return {
     db,
     base,
+    avisos,
     emails,
+    app,
     transporteEmail: email,
     relogio,
     cliente,
@@ -149,6 +156,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     pontosDe,
     fechar: async () => {
       await new Promise((ok) => servidor.close(ok));
+      await avisos();
       await devolverBanco(db);
     },
   };

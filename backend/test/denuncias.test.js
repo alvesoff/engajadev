@@ -16,6 +16,24 @@ async function montar(regras) {
 }
 
 describe('denúncias de posts', () => {
+  test('denunciar de novo o que a moderação já manteve: diz que já conferiu, não que vai analisar', async () => {
+    const m = await montar();
+    try {
+      const denunciar = (quem) => quem.post(`/api/posts/${m.bom}/denuncias`, { motivo: 'spam' });
+      assert.equal((await denunciar(m.ana)).status, 201);
+      assert.equal((await denunciar(m.ana)).body.erro, 'Você já denunciou este post. A moderação vai analisar.');
+      assert.equal((await m.chefe.post(`/api/admin/denuncias/${m.bom}/manter`)).status, 200);
+      const denovo = await denunciar(m.ana);
+      assert.equal(denovo.status, 409);
+      assert.equal(denovo.body.erro, 'Você já denunciou este post. A moderação já conferiu e decidiu manter o post.');
+      // outra pessoa ainda pode denunciar, e a dela vai para a fila
+      assert.equal((await denunciar(m.caio)).status, 201);
+      assert.equal((await denunciar(m.caio)).body.erro, 'Você já denunciou este post. A moderação vai analisar.');
+    } finally {
+      await m.amb.fechar();
+    }
+  });
+
   test('a comunidade denuncia e o admin vê a fila, com o post mais denunciado primeiro', async () => {
     const m = await montar();
     try {

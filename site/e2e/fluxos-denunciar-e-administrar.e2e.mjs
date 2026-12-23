@@ -3,7 +3,7 @@
 // próprias contas. Quem administra é a Ana, da semeadura do ambiente (ADMIN_EMAILS em ambiente.mjs). Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -159,5 +159,44 @@ describe('denunciar e administrar', () => {
     await visivel(linha(admin, nome).getByText('Fora do catálogo'));
     const { premios: vitrine } = await (await admin.request.get(`${amb.site}/api/premios`)).json();
     assert.ok(!vitrine.some((p) => p.nome === nome));
+  });
+
+  test('celular, Regras: com o cursor ainda no campo, o primeiro toque em "Revisar e aplicar" abre a confirmação', async (t) => {
+    const page = await abrirAba(amb, t, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await entrar(page, amb.site, 'anadev@exemplo.com');
+    await page.goto(`${amb.site}/admin/regras`);
+    const campo = page.getByLabel('Comentar um post', { exact: true });
+    await campo.tap();
+    await campo.fill('20'); // nas regras deste ambiente curtir vale 20, e comentar não pode valer menos
+    const botao = page.getByRole('button', { name: 'Revisar e aplicar' });
+    const onde = () => botao.evaluate((b) => Math.round(b.getBoundingClientRect().top));
+    const comFoco = await onde();
+    assert.equal(await campo.evaluate((c) => c === document.activeElement), true);
+    // o toque de verdade: o dedo encosta (o campo perde o foco) e só depois solta, no mesmo ponto
+    const { x, y, width, height } = await botao.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await campo.evaluate((c) => c.blur());
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await onde(), comFoco, 'o botão saiu do lugar no meio do toque');
+    await page.mouse.up();
+    await visivel(page.getByRole('dialog', { name: 'Aplicar as novas regras?' }));
+    assert.equal(new URL(page.url()).pathname, '/admin/regras');
+  });
+
+  test('Regras com mudança não aplicada: o voltar do navegador pergunta antes, e o rascunho continua lá', async (t) => {
+    const page = await abrir(t);
+    await entrar(page, amb.site, 'anadev@exemplo.com');
+    await page.getByRole('link', { name: /^Admin/ }).click();
+    await page.getByRole('navigation', { name: 'Seções do Admin' }).getByRole('link', { name: 'Regras' }).click();
+    await page.getByLabel('Posts por dia', { exact: true }).fill('6');
+    const pergunta = page.getByRole('dialog', { name: 'Sair sem aplicar as mudanças?' });
+    await page.evaluate(() => window.history.back());
+    await pergunta.getByRole('button', { name: 'Continuar editando' }).click();
+    assert.equal(new URL(page.url()).pathname, '/admin/regras');
+    assert.equal(await page.getByLabel('Posts por dia', { exact: true }).inputValue(), '6');
+    await page.evaluate(() => window.history.back());
+    await pergunta.getByRole('button', { name: 'Sair sem aplicar' }).click();
+    await page.waitForURL('**/admin/resgates');
   });
 });

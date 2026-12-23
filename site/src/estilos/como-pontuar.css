@@ -1,0 +1,18 @@
+/* Só a tela /como-pontuar baixa este arquivo (importado por ComoPontuar.jsx). */
+/* --- Como pontuar (v3): adesivo e regra na mesma linha, teto do dia embaixo; o que zera (noite) e o que fica (verde) lado a lado --- */
+.par { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-card-premio)), 1fr)); gap: var(--e-8); } /* dois lado a lado onde cabem; senão, um embaixo do outro */
+.como-pontuar .adesivo { flex: none; }
+.destino h2 { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--a-titulo); }
+.destino h3 { color: inherit; }
+.destino--zera { background: var(--pontilhado), var(--chao); color: var(--branco); }
+.destino--zera p { color: var(--chao-texto); }
+.destino--fica { background: var(--sucesso-fundo); color: var(--sucesso-texto); }
+@media (--bp-largo) {
+  /* zera e fica ocupam a largura toda, embaixo da tabela e do seu dia, que têm a mesma altura */
+  .como-pontuar .modelo__principal { display: contents; }
+  .como-pontuar .modelo__lateral { grid-area: 1 / 2; align-self: stretch; }
+  .como-pontuar .modelo__lateral > .card { flex: 1; justify-content: center; }
+  .modelo__principal > .par { grid-column: 1 / -1; }
+  .como-pontuar .adesivo { width: var(--av-xg); height: var(--av-xg); }
+  .como-pontuar .adesivo b { font-size: var(--t-numero-g); }
+}

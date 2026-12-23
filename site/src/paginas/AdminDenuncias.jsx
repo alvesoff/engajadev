@@ -1,47 +1,155 @@
-// Admin · Denúncias: um card por post denunciado, os mais denunciados primeiro, com os motivos e quem denunciou.
-// Duas saídas, as duas com confirmação: manter o post (fecha as denúncias) ou remover (fecha junto e tira os pontos de quem postou).
-import { useState } from 'react';
+// Admin · Denúncias: um card por post ou comentário denunciado, os mais denunciados primeiro, com os motivos e quem denunciou.
+// Duas saídas, as duas com confirmação: manter (fecha as denúncias) ou remover (fecha junto e tira os pontos de quem escreveu).
+// A segunda aba tem os posts que a moderação já removeu, para devolver um que saiu por engano.
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Confirmar, Erro, Selo, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Chips, Confirmar, Erro, Selo, Vazio } from '../componentes/ui.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
+import { RemoverComentario, trecho } from '../componentes/AcoesComentario.jsx';
 import { RemoverPost } from '../componentes/AcoesPost.jsx';
 import { acoesAdmin, dataHora } from '../admin-acoes.js';
-import { EU, formatar, plural, umOuVarios } from '../dados.js';
+import { comPts, EU, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+
+const ABAS = [
+  { valor: 'conferir', nome: 'Para conferir' },
+  { valor: 'removidos', nome: 'Posts removidos' },
+];
+// Posts e comentários numa fila só, na mesma ordem em que o servidor manda cada uma.
+const naFila = ({ fila, comentarios = [] }) =>
+  [...fila, ...comentarios].sort((a, b) => b.total - a.total || Math.max(...b.denuncias.map((d) => d.criadoEm)) - Math.max(...a.denuncias.map((d) => d.criadoEm)));
+
+// pontos: quantos quem postou perdeu na remoção; null = o post saiu antes de o site guardar esse número.
+function sobreOsPontos({ pontos, autor }) {
+  if (pontos === null) return `Ele saiu do ar antes de o site guardar os pontos, então os que ${autor.nome} perdeu não voltam.`;
+  if (!pontos) return `Ele não tinha rendido pontos para ${autor.nome}.`;
+  if (pontos === 1) return `O ponto que ${autor.nome} perdeu volta, até o limite do dia em que foi ganho.`;
+  return `Os ${formatar(pontos)} pontos que ${autor.nome} perdeu voltam, até o limite do dia em que foram ganhos.`;
+}
+
+// A aba "Posts removidos": os que a moderação tirou do ar, com quem removeu. O que a própria pessoa apagou não aparece: só ela decide.
+// aoMudar(): um post voltou, por aqui ou por outra pessoa. aoSair(): a lista foi buscada de novo ou esvaziou, e o foco precisa de um lugar fora dela.
+function PostsRemovidos({ aoMudar, aoSair }) {
+  const itens = useRef(null);
+  const { avisar } = useEstado();
+  const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.removidos);
+  const [escolhido, setEscolhido] = useState(null);
+  const [buscandoMais, setBuscandoMais] = useState(false);
+  const lista = fase === 'vazio' ? [] : dados?.posts || [];
+  const fechar = () => setEscolhido(null);
+  const verMais = () => {
+    setBuscandoMais(true);
+    acoesAdmin
+      .removidos({ antes: dados.proximo })
+      .then(
+        (r) => mudar((d) => ({ ...r, posts: [...d.posts, ...r.posts] })),
+        (e) => avisar(e.message, null, { erro: true, acao: { rotulo: 'Tentar de novo', onClick: verMais } }),
+      )
+      .finally(() => setBuscandoMais(false));
+  };
+  const feito = ({ pontos }) => {
+    fechar();
+    avisar(pontos ? `Post de volta ao feed, com ${comPts(pontos)} para ${escolhido.autor.nome}` : 'Post de volta ao feed');
+    aoMudar();
+    // acabou a página e ainda há mais: busca os próximos
+    if (dados.posts.length === 1) aoSair();
+    if (dados.posts.length === 1 && dados.proximo) return tentar();
+    // o foco vai para o post que ficou no lugar do devolvido (ou o anterior)
+    const i = dados.posts.indexOf(escolhido);
+    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1])?.focus({ preventScroll: true }));
+    return mudar((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== escolhido.id) }));
+  };
+  const jaMudou = (e) => {
+    fechar();
+    avisar(e.message, null, { erro: true });
+    aoMudar();
+    aoSair();
+    tentar();
+  };
+
+  if (fase === 'carregando') return <Carregando texto="Carregando os posts removidos" blocos={2} />;
+  if (fase === 'erro') return <Erro titulo="Não deu para carregar os posts removidos" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />;
+  if (!lista.length) return <Vazio icone="check" titulo="Nenhum post removido" texto="Os posts que a moderação tirar do ar ficam aqui e podem voltar." />;
+  return (
+    <>
+      <ul className="card lista-div lista-admin" aria-label="Posts removidos" ref={itens}>
+        {lista.map((p) => (
+          <li key={p.id} tabIndex={-1} className="linha entre">
+            <div className="pilha pilha--p lista-admin__texto">
+              <h2 className="subtitulo">{p.titulo}</h2>
+              <p className="legenda">
+                De <Link className="link-toque" to={`/u/${p.autor.usuario}`}>{p.autor.nome}</Link> · removido em {dataHora(p.removidoEm)}
+                {p.removidoPor && ` por ${p.removidoPor.nome}`}
+              </p>
+              <a className="btn btn--texto btn--texto-sem-linha" href={p.url} target="_blank" rel="noreferrer">
+                <Icone nome="externo" /> Abrir o link original
+                <span className="sr-only">(abre em nova aba)</span>
+              </a>
+            </div>
+            <Botao tipo="secundario" icone="recarregar" aria-label={`Devolver ao feed: ${p.titulo}`} onClick={() => setEscolhido(p)}>
+              Devolver ao feed
+            </Botao>
+          </li>
+        ))}
+      </ul>
+      {dados.proximo && (
+        <Botao tipo="secundario" classe="lista-admin__mais" onClick={verMais} carregando={buscandoMais} disabled={buscandoMais}>
+          {buscandoMais ? 'Carregando' : 'Ver mais posts'}
+        </Botao>
+      )}
+      {escolhido && (
+        <Confirmar titulo="Devolver este post ao feed?" rotulo="Devolver ao feed" fazendo="Devolvendo" acao={() => acoesAdmin.devolver(escolhido.id)} onFeito={feito} onMudou={jaMudou} onFechar={fechar}>
+          <p className="pessoa__nome">{escolhido.titulo}</p>
+          <p className="legenda">O post volta para todo mundo, com as curtidas e os comentários que tinha. {sobreOsPontos(escolhido)}</p>
+        </Confirmar>
+      )}
+    </>
+  );
+}
 
 export default soAdmin(function AdminDenuncias() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
   const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' }
-  const fila = fase === 'vazio' ? [] : dados?.fila || [];
+  const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
+  const [aba, setAba] = useState('conferir');
+  const abas = useRef(null);
+  const focarAba = () => requestAnimationFrame(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
   const [feitas, setFeitas] = useState(0);
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
     fechar();
     avisar(texto);
     setFeitas((n) => n + 1);
-    mudar((d) => ({ ...d, fila: d.fila.filter((x) => x.post.id !== escolha.item.post.id) }));
+    const sem = (lista) => lista?.filter((x) => x !== escolha.item);
+    mudar((d) => ({ ...d, fila: sem(d.fila), comentarios: sem(d.comentarios) }));
+  };
+  const buscarDeNovo = () => {
+    setFeitas((n) => n + 1);
+    tentar();
   };
   const jaTratada = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
-    setFeitas((n) => n + 1);
-    tentar();
+    buscarDeNovo();
   };
-  const autor = escolha?.item.post.autor;
+  const { post: doPost, comentario: doComentario, total } = escolha?.item || {};
+  const autor = (doComentario || doPost)?.autor;
+  const oQue = doComentario ? 'comentário' : 'post';
+  const remocao = { meu: autor?.usuario === EU.usuario, nomeAutor: autor?.nome, onFechar: fechar, onMudou: jaTratada };
 
   return (
     <PaginaAdmin
       secao="denuncias"
       versao={feitas}
       titulo="Denúncias"
-      apoio="O post continua no ar até você decidir. Só quem administra vê quem denunciou."
+      apoio="Tudo continua no ar até você decidir. Só quem administra vê quem denunciou."
       acoes={
         dados && fase === 'pronto' && (
           <p className="equacao__termo">
             <b>{formatar(fila.length)}</b>
-            <span>{umOuVarios(fila.length, 'post para conferir', 'posts para conferir')}</span>
+            <span>{umOuVarios(fila.length, 'item para conferir', 'itens para conferir')}</span>
           </p>
         )
       }
@@ -49,74 +157,103 @@ export default soAdmin(function AdminDenuncias() {
         escolha &&
         (escolha.acao === 'manter' ? (
           <Confirmar
-            titulo="Manter este post?"
-            rotulo="Manter post"
+            titulo={`Manter este ${oQue}?`}
+            rotulo={`Manter ${oQue}`}
             fazendo="Mantendo"
-            acao={() => acoesAdmin.manter(escolha.item.post.id)}
-            onFeito={saiuDaFila('Post mantido')}
+            acao={() => (doComentario ? acoesAdmin.manterComentario(doComentario.id) : acoesAdmin.manter(doPost.id))}
+            onFeito={saiuDaFila(doComentario ? 'Comentário mantido' : 'Post mantido')}
             onMudou={jaTratada}
             onFechar={fechar}
           >
-            <p className="pessoa__nome">{escolha.item.post.titulo}</p>
-            <p className="legenda">O post fica no feed e {plural(escolha.item.total, 'denúncia sai', 'denúncias saem')} da fila.</p>
+            {doComentario ? <p className="apoio">“{trecho(doComentario.texto)}”</p> : <p className="pessoa__nome">{doPost.titulo}</p>}
+            <p className="legenda">
+              O {oQue} fica no {doComentario ? 'post' : 'feed'} e {plural(total, 'denúncia sai', 'denúncias saem')} da fila.
+            </p>
           </Confirmar>
+        ) : doComentario ? (
+          <RemoverComentario {...remocao} postId={doPost.id} id={doComentario.id} texto={doComentario.texto} pontuou={doComentario.pontuou} onFeito={saiuDaFila('Comentário removido')} />
         ) : (
-          <RemoverPost post={escolha.item.post} meu={autor.usuario === EU.usuario} nomeAutor={autor.nome} onFechar={fechar} onFeito={saiuDaFila('Post removido')} onMudou={jaTratada} />
+          <RemoverPost {...remocao} post={doPost} onFeito={saiuDaFila('Post removido')} />
         ))
       }
     >
-      {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}
-      {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" texto="A conexão falhou. Nenhum post mudou; tente de novo." onTentar={tentar} />}
-      {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post, ele aparece aqui." />}
-      {fila.map((item) => {
-        const { post, denuncias, motivos } = item;
-        const id = `denuncia-${post.id}`;
-        return (
-          <section key={post.id} className="card pilha" aria-labelledby={id}>
-            <div className="pilha pilha--p">
-              <h2 className="subtitulo" id={id}>
-                <Link className="link-toque" to={`/p/${post.id}`}>
-                  {post.titulo}
-                </Link>
-              </h2>
-              <p className="legenda">
-                De <Link className="link-toque" to={`/u/${post.autor.usuario}`}>{post.autor.nome}</Link>
-              </p>
-              <a className="btn btn--texto btn--texto-sem-linha" href={post.url} target="_blank" rel="noreferrer">
-                <Icone nome="externo" /> Abrir o link original
-                <span className="sr-only">(abre em nova aba)</span>
-              </a>
-            </div>
-            <p className="linha linha--p">
-              <span className="pessoa__nome">{plural(item.total, 'denúncia', 'denúncias')}</span>
-              {Object.entries(motivos).map(([chave, n]) => (
-                <Selo key={chave} tipo="aviso">
-                  {dados.motivos[chave] || chave}
-                  {n > 1 && ` (${n})`}
-                </Selo>
-              ))}
-            </p>
-            <ul className="lista-div lista-admin">
-              {denuncias.map((d) => (
-                <li key={d.id}>
-                  <p className="legenda">
-                    <strong>{d.quem.nome}</strong>, {dataHora(d.criadoEm)}: {dados.motivos[d.motivo] || d.motivo}
-                  </p>
-                  {d.detalhe && <p>{d.detalhe}</p>}
-                </li>
-              ))}
-            </ul>
-            <div className="acoes-form">
-              <Botao tipo="secundario" icone="check" aria-label={`Manter post: ${post.titulo}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
-                Manter post
-              </Botao>
-              <Botao tipo="texto" classe="btn--texto-sem-linha" icone="lixeira" aria-label={`Remover post: ${post.titulo}`} onClick={() => setEscolha({ item, acao: 'remover' })}>
-                Remover post
-              </Botao>
-            </div>
-          </section>
-        );
-      })}
+      <div ref={abas}>
+        <Chips rotulo="O que mostrar" opcoes={ABAS} valor={aba} onChange={setAba} />
+      </div>
+      {/* o post devolvido pode trazer de volta à fila a denúncia de um comentário dele */}
+      {aba === 'removidos' ? (
+        <PostsRemovidos aoMudar={buscarDeNovo} aoSair={focarAba} />
+      ) : (
+        <>
+          {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />}
+          {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post ou um comentário, ele aparece aqui." />}
+          {fila.map((item) => {
+            const { post, comentario, denuncias, motivos } = item;
+            const id = comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`;
+            const nome = comentario ? `comentário de ${comentario.autor.nome}` : `post: ${post.titulo}`;
+            return (
+              <section key={id} className="card pilha" aria-labelledby={id}>
+                <div className="pilha pilha--p">
+                  {comentario ? (
+                    <>
+                      <h2 className="subtitulo" id={id}>
+                        Comentário de <Link className="link-toque" to={`/u/${comentario.autor.usuario}`}>{comentario.autor.nome}</Link>
+                      </h2>
+                      <p className="legenda">
+                        No post <Link className="link-toque" to={`/p/${post.id}`}>{post.titulo}</Link>
+                      </p>
+                      <p>“{comentario.texto}”</p>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="subtitulo" id={id}>
+                        <Link className="link-toque" to={`/p/${post.id}`}>
+                          {post.titulo}
+                        </Link>
+                      </h2>
+                      <p className="legenda">
+                        De <Link className="link-toque" to={`/u/${post.autor.usuario}`}>{post.autor.nome}</Link>
+                      </p>
+                      <a className="btn btn--texto btn--texto-sem-linha" href={post.url} target="_blank" rel="noreferrer">
+                        <Icone nome="externo" /> Abrir o link original
+                        <span className="sr-only">(abre em nova aba)</span>
+                      </a>
+                    </>
+                  )}
+                </div>
+                <p className="linha linha--p">
+                  <span className="pessoa__nome">{plural(item.total, 'denúncia', 'denúncias')}</span>
+                  {Object.entries(motivos).map(([chave, n]) => (
+                    <Selo key={chave} tipo="aviso">
+                      {dados.motivos[chave] || chave}
+                      {n > 1 && ` (${n})`}
+                    </Selo>
+                  ))}
+                </p>
+                <ul className="lista-div lista-admin">
+                  {denuncias.map((d) => (
+                    <li key={d.id}>
+                      <p className="legenda">
+                        <strong>{d.quem.nome}</strong>, {dataHora(d.criadoEm)}: {dados.motivos[d.motivo] || d.motivo}
+                      </p>
+                      {d.detalhe && <p>{d.detalhe}</p>}
+                    </li>
+                  ))}
+                </ul>
+                <div className="acoes-form">
+                  <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
+                    {comentario ? 'Manter comentário' : 'Manter post'}
+                  </Botao>
+                  <Botao tipo="texto" classe="btn--texto-sem-linha" icone="lixeira" aria-label={`Remover ${nome}`} onClick={() => setEscolha({ item, acao: 'remover' })}>
+                    {comentario ? 'Remover comentário' : 'Remover post'}
+                  </Botao>
+                </div>
+              </section>
+            );
+          })}
+        </>
+      )}
     </PaginaAdmin>
   );
 });

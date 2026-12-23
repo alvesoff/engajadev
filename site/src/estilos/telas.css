@@ -337,7 +337,6 @@
 .perfil__cabeca > .avatar { --tam: var(--anel-m); }
 .perfil__acoes, .perfil__bio-numeros { grid-column: 1 / -1; }
 .perfil__bio-numeros { display: flex; flex-direction: column; gap: var(--e-6); }
-#conteudo:last-child:has(> .modelo--documento) { padding-bottom: var(--e-12); } /* Termos e Privacidade de quem está logado: sem rodapé embaixo */
 /* Menu da conta (Perfil e Minha conta): dois por linha no celular, uma linha só a partir de 600 */
 .menu-conta { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: var(--e-2); }
 @media (--bp-tablet) { .menu-conta { grid-template-columns: repeat(4, max-content); } }
@@ -491,6 +490,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-celular) { .bilhete .anel--g { width: var(--anel-m); height: var(--anel-m); } .bilhete .anel--g .anel__numero { font-size: var(--t-fila); } } /* o que falta e a ação cabem ao lado do anel */
 @media (--bp-medio) { .bilhete { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .extrato__pts { font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; color: var(--sucesso); }
+.extrato__pts--saida { color: var(--texto); }
 .recibo .lista-div > li + li { border-top-style: dashed; }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
 /* Recibo (v3): o extrato é um papel com a borda serrilhada em cima e embaixo, que se imprime de cima para baixo */
@@ -523,6 +523,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentarios-bloco__cabeca { display: flex; align-items: baseline; gap: var(--e-4); flex-wrap: wrap; }
 .comentario__cabeca { align-items: flex-start; }
 .comentario__responder { align-self: flex-start; min-height: var(--toque); font-size: var(--t-legenda); }
+.comentario__denunciar { margin-inline-start: auto; font-weight: var(--p-legenda); color: var(--texto-2); }
 /* Balões (v3): cada comentário é um balão com o avatar embaixo; o seu e o de quem postou ficam no marinho, do outro lado */
 .comentarios > li + li { border-top: 0; }
 .comentarios .comentario { align-items: flex-end; padding: var(--e-2) 0; }
@@ -530,7 +531,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentario--seu, .comentario--autor { flex-direction: row-reverse; }
 .comentario--seu > .pilha, .comentario--autor > .pilha { border-radius: var(--r-balao) var(--r-balao) var(--r-mini) var(--r-balao); background: var(--balao-seu); color: var(--branco); }
 :is(.comentario--seu, .comentario--autor) :is(.pessoa__nome, .btn--texto) { color: var(--branco); }
-:is(.comentario--seu, .comentario--autor) .pessoa__meta { color: var(--azul-300); }
+:is(.comentario--seu, .comentario--autor) :is(.pessoa__meta, .comentario__denunciar) { color: var(--azul-300); }
 .comentar-caixa { display: flex; flex-direction: column; gap: var(--e-3); padding: var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--superficie); }
 .comentar-caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; }
 .comentar-caixa--erro { border-color: var(--erro); }
@@ -582,8 +583,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
 .lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
 .lista-admin__mais { align-self: center; }
-.escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
-.escolher-post .opcao { padding-block: var(--e-2); }
+.notificacoes-pagina__mais { align-items: center; }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
@@ -633,9 +633,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .capa-post .apoio, .capa-post .pessoa__meta, .capa-post .rotulo--neutro { color: var(--chao-texto); }
 .capa-post .acao-pts:not([aria-pressed="true"]) { background: var(--vidro); border-color: var(--vidro-borda); color: var(--branco); }
 
-/* Total no título do Admin (resgates por atender, posts para conferir): número em letra de placar no chão marinho */
-.equacao__termo { display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sigla); font-weight: var(--p-semi); color: var(--chao-texto); }
-.equacao__termo b { font-family: var(--fonte-titulo); font-size: var(--t-numero-g); font-weight: var(--p-extra); line-height: 1; color: var(--ciano-400); }
 
 /* Minha conta: no computador, índice preso à esquerda e as seções à direita; o Perfil repete as duas colunas por dentro */
 .conta { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -645,37 +642,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .conta { grid-template-columns: var(--largura-card-premio) minmax(0, 1fr); column-gap: var(--e-8); }
 }
 
-/* --- Como pontuar (v3): adesivo e regra na mesma linha, teto do dia embaixo; o que zera (noite) e o que fica (verde) lado a lado --- */
-.par { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-card-premio)), 1fr)); gap: var(--e-8); } /* dois lado a lado onde cabem; senão, um embaixo do outro */
-.como-pontuar .adesivo { flex: none; }
-.destino h2, .documento h2 { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--a-titulo); }
-.destino h3 { color: inherit; }
-.destino--zera { background: var(--pontilhado), var(--chao); color: var(--branco); }
-.destino--zera p { color: var(--chao-texto); }
-.destino--fica { background: var(--sucesso-fundo); color: var(--sucesso-texto); }
-@media (--bp-largo) {
-  /* zera e fica ocupam a largura toda, embaixo da tabela e do seu dia, que têm a mesma altura */
-  .como-pontuar .modelo__principal { display: contents; }
-  .como-pontuar .modelo__lateral { grid-area: 1 / 2; align-self: stretch; }
-  .como-pontuar .modelo__lateral > .card { flex: 1; justify-content: center; }
-  .modelo__principal > .par { grid-column: 1 / -1; }
-  .como-pontuar .adesivo { width: var(--av-xg); height: var(--av-xg); }
-  .como-pontuar .adesivo b { font-size: var(--t-numero-g); }
-}
 
 /* --- Termos e Privacidade: índice preso à esquerda no computador; no papel, o título da seção ao lado do texto --- */
-.documento { gap: var(--e-10); }
-.documento p { max-width: var(--largura-termos); }
-.documento h2 { font-size: var(--t-secao); }
 .indice-pagina a { display: flex; align-items: center; min-height: var(--toque); color: var(--texto); font-weight: var(--p-semi); text-decoration: none; }
 .indice-pagina a:hover { color: var(--azul-700); }
 @media (--bp-desktop) {
-  .modelo--documento { max-width: var(--largura-documento); }
-  .documento-grade { display: grid; grid-template-columns: var(--largura-card-premio) minmax(0, 1fr); gap: var(--e-8); align-items: start; }
   .indice-pagina { position: sticky; top: calc(var(--topo) + var(--e-4)); max-height: calc(100dvh - var(--topo) - var(--e-8)); overflow-y: auto; }
-}
-@media (--bp-largo) {
-  .documento { padding: var(--e-12); }
-  .documento__secao { display: grid; grid-template-columns: minmax(0, 1fr) var(--largura-termos); gap: var(--e-8); }
-  .documento__pe > p { grid-column: 2; } /* a data fica na coluna do texto */
 }

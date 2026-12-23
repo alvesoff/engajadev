@@ -13,9 +13,10 @@ import { rotasRegras } from './rotas/regras.js';
 import { rotasPremios } from './rotas/premios.js';
 import { rotasDenuncias } from './rotas/denuncias.js';
 import { rotasAuditoria } from './rotas/auditoria.js';
+import { rotasNotificacoes } from './rotas/notificacoes.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
-import { sincronizarAdmins, mascararEmail } from './admins.js';
+import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
@@ -70,6 +71,26 @@ function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
       (req) => (req.usuario ? 'Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.' : daRede()),
     ),
   };
+}
+
+/**
+ * Recusa o que nenhuma tela manda e só faria o pedido falhar mais adiante: o caractere nulo, que não cabe num texto do
+ * Postgres, e um corpo com listas dentro de listas além de NIVEIS_MAX. Devolve o motivo, ou nada se o corpo serve.
+ */
+const NIVEIS_MAX = 10;
+function problemaNoCorpo(v, nivel = 0) {
+  if (typeof v === 'string') return v.includes('\0') ? 'Há um caractere que não aceitamos. Digite de novo sem ele.' : undefined;
+  if (v === null || typeof v !== 'object') return undefined;
+  if (nivel >= NIVEIS_MAX) return 'O pedido não está no formato esperado.';
+  for (const x of Object.values(v)) {
+    const problema = problemaNoCorpo(x, nivel + 1);
+    if (problema) return problema;
+  }
+  return undefined;
+}
+function recusarMalformado(req, _res, next) {
+  const problema = /%00/.test(req.originalUrl) ? problemaNoCorpo('\0') : problemaNoCorpo(req.body);
+  next(problema && new ErroHttp(400, problema));
 }
 
 /**
@@ -140,7 +161,8 @@ export async function criarApp({
   versao,
   contato,
 } = {}) {
-  const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  const listaAdmins = lerListaDeAdmins(admins);
+  const emailsAdmin = new Set(listaAdmins.map((l) => l.email));
   const ctx = {
     db,
     agora,
@@ -149,19 +171,20 @@ export async function criarApp({
     contato: contato || null,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
+    chaveDosResumos: chaveDosResumos(segredoProxy),
+    avisando: new Set(), // notificações sendo gravadas depois da resposta (src/notificacoes.js)
+    limpeza: { proxima: 0 }, // quando as notificações vencidas podem ser apagadas de novo
   };
-  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.
+  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot (veja admins.js).
   let idsAdmin = new Set();
-  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && listaAdmins.includes(String(u.email).toLowerCase()));
+  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && emailsAdmin.has(String(u.email).toLowerCase()));
   ctx.sincronizarAdmins = async () => {
-    const { ids, pendentes } = await sincronizarAdmins(db, listaAdmins, agora());
+    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora(), ctx.chaveDosResumos);
     idsAdmin = ids;
-    return pendentes;
+    return avisos;
   };
-  const pendentes = await ctx.sincronizarAdmins();
-  if (pendentes.length) {
-    avisar('ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy). Sem conta: ' + pendentes.map(mascararEmail).join(', '));
-  }
+  const avisosAdmin = await ctx.sincronizarAdmins();
+  if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
 
   const app = express();
@@ -174,6 +197,8 @@ export async function criarApp({
   ctx.registrarAcao = (req, acao) => {
     if (registrar) registro.linha('info', { evento: 'admin', id: req.id, acao });
   };
+  // Falha de algo que não pode derrubar o pedido (notificação): vai para o log, sem dado pessoal, e o pedido segue.
+  ctx.registrarFalha = registro.falha;
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -190,6 +215,7 @@ export async function criarApp({
   app.use('/api', limitesDaApi.porRede);
 
   app.use(express.json({ limit: '10kb' }));
+  app.use('/api', recusarMalformado);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
 
@@ -200,6 +226,7 @@ export async function criarApp({
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));
   app.use('/api/usuarios', rotasUsuarios(ctx));
+  app.use('/api/notificacoes', rotasNotificacoes(ctx));
   app.use('/api', rotasRegras(ctx));
   app.use('/api', rotasPremios(ctx));
   app.use('/api', rotasDenuncias(ctx));

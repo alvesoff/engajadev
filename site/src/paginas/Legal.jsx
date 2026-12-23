@@ -11,6 +11,7 @@ import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { ATUALIZADO, CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
+import '../estilos/documento.css';
 
 // Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
 // sempre na tela; se a conexão falhar, o aviso de erro traz "Tentar de novo".
@@ -55,7 +56,7 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
       </a>
       <header className="topo">
         <div className="conteiner topo__barra">
-          <Marca para="/entrar" />
+          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} />
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
