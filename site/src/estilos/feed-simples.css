@@ -23,9 +23,7 @@
 .cartao-post__previa--abre { cursor: pointer; }
 .cartao-post__previa--abre:active .previa-link { filter: brightness(1.15); }
 .cartao-post__previa { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.previa-link--feed { grid-template-rows: auto 1fr; overflow: clip; border: 0; border-radius: 0; background: var(--capa-azul); color: var(--texto); }
-.previa-link--feed:has(.plataforma__logo--escuro) { background: var(--capa-escura); }
-.previa-link--feed:has(.plataforma__logo--rosa) { background: var(--capa-rosa); }
+.previa-link--feed { grid-template-rows: auto 1fr; overflow: clip; border: 0; border-radius: 0; background: var(--capa); color: var(--texto); }
 .previa-link--feed:not(:has(.previa-link__imagem)) { aspect-ratio: var(--proporcao-capa); }
 .previa-link--feed .plataforma__logo.previa-link__sigla { width: auto; min-width: var(--logo-rede); height: var(--logo-rede); padding: 0 var(--e-1); border-radius: var(--r-mini); background: var(--branco); color: var(--azul-950); font-family: var(--fonte); font-size: var(--t-sigla); }
 .previa-link--feed .previa-link__texto { align-self: center; padding: var(--e-3) var(--e-4) var(--e-5); }
@@ -55,9 +53,7 @@
 body:has(.feed-simples) :is(.gaveta, .modal, .comentar-barra) { background: var(--superficie); }
 body:has(.feed-simples) :is(.btn--icone, .btn--secundario, .acao-pts, .campo__caixa, .comentar-barra__campo):not(.cartao-post *, .feed-simples__rede *) { background: var(--superficie-2); color: var(--texto); }
 body:has(.feed-simples) .estado__icone--mancha { --mancha: var(--realce); color: var(--texto); }
-body:has(.feed-simples) .plataforma__logo { background: var(--rede-azul); }
-body:has(.feed-simples) .plataforma__logo--rosa { background: var(--rede-rosa); }
-body:has(.feed-simples) .plataforma__logo--escuro { background: var(--texto); color: var(--azul-950); }
+body:has(.feed-simples) .plataforma__logo { background: var(--rede); }
 body:has(.feed-simples) :is(.comentario--seu, .comentario--autor) > .pilha { background: var(--realce); }
 body:has(.feed-simples) .estado__pulso path:not(.estado__raio) { stroke: var(--texto-3); }
 

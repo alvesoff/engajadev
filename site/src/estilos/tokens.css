@@ -216,7 +216,7 @@
   --largura-destaque: 440px; --altura-destaque: 780px; /* destaque aberto no tablet e no computador: em pé, como no celular */
   --largura-feed: 560px;     /* Feed simples: a coluna única no tablet e no computador */
   --proporcao-capa: 5 / 2;    /* capa do link sem imagem, no Feed: mais baixa que a imagem, para o título seguinte aparecer na primeira tela */
-  --estrela: var(--av-6);      /* Post Destaque: anel e estrela */
+  --estrela: var(--branco); --anel-destaque: var(--azul-600); --capa: var(--azul-700); --rede: var(--azul-700); --novidade: var(--curtir); --sobre-avatar: var(--azul-950); /* os do claro; no escuro, no fim do arquivo */
   --ic-fim: .7em;            /* setinha no fim do título: acompanha a letra */
   --t-capa: clamp(26px, 7.6vw, 40px); /* título do post dentro da prévia, no Feed simples */
   --linhas-resumo-feed: 2;   /* Feed simples: descrição em até 2 linhas; inteira na página do post */
@@ -234,31 +234,33 @@
 @media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
 
 /* ---------- Escuro ----------
-   Família do marinho da marca, sem preto puro. Só trocam as cores que mudam de papel: o marinho do topo, dos cabeçalhos e dos cartões
-   de destaque (--chao), a turquesa clara e os avatares são os mesmos nos dois temas. Entrar, Cadastro e senha (.entrada) não mudam.
-   Ação e link (--azul-700) viram a turquesa, com letra marinho em cima (--sobre-acao).
-   Contraste no cartão, com o pior fundo (--realce) entre parênteses: texto 14,1 (8,9), texto-2 9,3 (5,8), texto-3 7,4 (4,6),
-   ação 7,5 (4,7), erro 7,7 (4,8), contorno de campo 5 (3,1). Letra sobre a ação: 8,4. */
+   Preto e azul escuro (decisão da dona, 23/12/2026): fundo preto; cartão, capa, cabeçalho e barra em azul escuro. A turquesa fica só no
+   logo e no botão Postar; ação e link são o azul claro da marca (--azul-700), com letra marinho em cima (--sobre-acao); vermelho, só na
+   bolinha de aviso e em erro de verdade. Entrar, Cadastro e senha (.entrada) não mudam.
+   Contraste no cartão: texto 15,1, texto-2 10,5, texto-3 7,5, ação 8,8, contorno de campo 4,6. Na capa: texto 10,4. Iniciais: 5 ou mais. */
 :root[data-tema="escuro"]:not(:has(.entrada)) {
   color-scheme: dark;
-  --fundo: #071226;
-  --superficie: #10233f;
-  --superficie-2: #1b3054;
+  --fundo: #000000;
+  --superficie: #0c1f3f;
+  --superficie-2: #17305a;
   --realce: #1d4378;
-  --texto: #eef3fb; --texto-2: #bcc8dc; --texto-3: #a3b3cd; --texto-dica: var(--texto-3);
-  --borda: #2f4a75; --borda-campo: #7f93b5; --trilho: var(--borda); --esqueleto: #223a61;
-  --azul-900: #3fbac2; --azul-700: #4fc4cd; --azul-600: #7ad5dc; --azul-150: var(--borda); --azul-50: #172a4a;
-  --ciano-700: #4fd1c5;
+  --texto: #f3f6fb; --texto-2: #c3d0e6; --texto-3: #9fb1d0; --texto-dica: var(--texto-3);
+  --borda: #26447a; --borda-campo: #7189b5; --trilho: var(--borda); --esqueleto: #1f3b69;
+  --azul-900: #7fabec; --azul-700: #9cc0f5; --azul-600: #bcd4f8; --azul-150: var(--borda); --azul-50: #11284d;
+  --ciano-700: #9cc0f5;
   --sobre-acao: var(--azul-950);
   --sucesso: #7fdcae; --sucesso-fundo: #12342f; --sucesso-borda: #2a6b56; --sucesso-texto: #b5efd2;
   --erro: #ff9a92; --erro-fundo: #3a1c28; --erro-borda: #8a3b45; --erro-texto: #ffc4bf;
   --aviso: #f2c46d; --aviso-fundo: #33290f; --aviso-borda: #8a6a22; --aviso-texto: #ffe1a3;
-  --curtir: #ff7a80;
-  --rede-azul: #2a66b8; --rede-rosa: #c8323a; /* sigla da rede, com letra branca: 5,6:1 e 5,3:1 */
-  --capa-azul: #174580; --capa-rosa: #6b2036; --capa-escura: #213c61; /* capa do link no Feed: LinkedIn; Instagram e YouTube; as outras redes */
-  --veu: rgba(3, 8, 18, .72); --anel-foco: rgba(79, 196, 205, .3); --anel-erro: rgba(255, 154, 146, .25);
-  --granulado: radial-gradient(rgba(156, 192, 245, .06) 1px, transparent 1.5px) 0 0 / 22px 22px;
+  --curtir: #ffffff;
+  --veu: rgba(0, 0, 0, .72); --anel-foco: rgba(156, 192, 245, .3); --anel-erro: rgba(255, 154, 146, .25);
+  --granulado: none;
   --sombra-card: 0 0 0 1px var(--borda);
   --sombra-flutuante: 0 0 0 1px var(--borda), 0 24px 60px rgba(2, 6, 14, .6);
   --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
+  --capa: #163a70;             /* capa de qualquer post: a rede se reconhece pelo selo e pelo nome */
+  --rede: #2a5298;             /* selo de qualquer rede, com letra branca: 7,6:1 */
+  --novidade: #ff5a5f;         /* a bolinha de aviso: o único vermelho fora de erro */
+  --anel-destaque: #5b8fe0; --estrela: #ffffff;
+  --sobre-avatar: #ffffff; --av-1: #1f4a91; --av-2: #4a6fb5; --av-3: #1f5a86; --av-4: #3d4f9a; --av-5: #386a94; --av-6: #2f5aa8;
 }
