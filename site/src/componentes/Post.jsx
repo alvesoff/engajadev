@@ -1,5 +1,6 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
 import { useId, useRef, useState } from 'react';
+import { useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
@@ -141,7 +142,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   const { comentar, limites } = useEstado();
   const painel = modo === 'painel';
   const envio = useEnvio();
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useRascunho(`comentar:${post.id}`);
   const [erro, setErro] = useState('');
   // Comentário curto não pontua: o primeiro envio só avisa (guarda o texto avisado); enviar de novo o mesmo texto publica.
   const [avisado, setAvisado] = useState('');

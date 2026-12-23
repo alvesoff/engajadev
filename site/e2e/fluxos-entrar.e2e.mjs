@@ -66,6 +66,47 @@ describe('cadastro, entrar e sair', () => {
   });
 });
 
+describe('fim da sessão', () => {
+  test('Sair sem conexão avisa e não sai; com conexão sai, e Voltar não mostra a conta', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('sair'));
+    await page.goto(`${amb.site}/conta`);
+    const botao = page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true });
+    await visivel(botao);
+    await page.context().setOffline(true);
+    await botao.click();
+    await visivel(page.getByText('Não deu para sair: a conexão falhou. Sua conta continua aberta neste aparelho.'));
+    assert.ok(page.url().endsWith('/conta'));
+    await page.context().setOffline(false);
+    await page.getByRole('button', { name: /Tentar de novo/ }).click();
+    await page.waitForURL('**/entrar');
+    await page.goBack();
+    await page.waitForURL('**/entrar');
+    await visivel(page.getByRole('heading', { name: 'Entrar' }));
+  });
+
+  test('sessão que acaba no meio de um comentário: o Entrar diz o motivo, e a tela e o texto voltam', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('venc');
+    await criarContaNoFeed(page, amb.site, p);
+    const id = (await (await page.request.get(`${amb.site}/api/posts?limite=1`)).json()).posts[0].id;
+    await page.goto(`${amb.site}/p/${id}`);
+    const texto = 'Um comentário comprido, que deu trabalho para escrever.';
+    await page.getByRole('textbox', { name: /coment/i }).fill(texto);
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: /^Comentar/ }).last().click();
+    await page.waitForURL('**/entrar?sessao=vencida');
+    await visivel(page.getByText('Sua sessão terminou. Entre de novo para continuar de onde parou.'));
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(`**/p/${id}`);
+    const campo = page.getByRole('textbox', { name: /coment/i });
+    await visivel(campo);
+    assert.equal(await campo.inputValue(), texto);
+  });
+});
+
 // Desenho v3 aprovado: quantos selos de pontos (+1 Curtir um post, ...) ficam em cada linha do Cadastro.
 describe('Cadastro: selos de pontos e altura do passo 2', () => {
   for (const [width, height, linhas] of [[1920, 1080, [4]], [1440, 900, [3, 1]], [390, 844, [3, 1]]]) {
@@ -185,6 +226,7 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
     await aparelhoA.reload();
     await visivel(aparelhoA.getByRole('heading', { name: 'Minha conta' }));
     await aparelhoB.goto(`${amb.site}/carteira`);
-    await aparelhoB.waitForURL('**/entrar');
+    await aparelhoB.waitForURL('**/entrar?sessao=vencida');
+    await visivel(aparelhoB.getByText('Sua sessão terminou. Entre de novo para continuar de onde parou.'));
   });
 });

@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
 import { REGRAS, comPts, umOuVarios } from '../dados.js';
+import { useRascunho } from '../sessao.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
@@ -17,16 +18,18 @@ export default function Postar() {
   const [params] = useSearchParams();
   const forcado = params.get('estado'); // ?estado=limite e ?estado=conferir abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
-  const [passo, setPasso] = useState(conferir ? 1 : 0);
-  const [link, setLink] = useState(conferir ? EXEMPLO : '');
+  const [feito, setFeito] = useState(false);
+  // o que já foi publicado não é rascunho
+  const rascunho = (campo) => (feito ? null : `postar:${campo}`);
+  const [passo, setPasso] = useRascunho(rascunho('passo'), conferir ? 1 : 0);
+  const [link, setLink] = useRascunho(rascunho('link'), conferir ? EXEMPLO : '');
   const [tocado, setTocado] = useState(false);
   const [carregandoPrevia, setCarregandoPrevia] = useState(false);
-  const [titulo, setTitulo] = useState(conferir ? 'Filas no Node sem dor de cabeça' : '');
-  const [resumo, setResumo] = useState(conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
+  const [titulo, setTitulo] = useRascunho(rascunho('titulo'), conferir ? 'Filas no Node sem dor de cabeça' : '');
+  const [resumo, setResumo] = useRascunho(rascunho('resumo'), conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
   const envio = useEnvio();
   const publicando = envio.enviando;
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
-  const [feito, setFeito] = useState(false);
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
   // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
