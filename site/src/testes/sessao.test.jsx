@@ -304,6 +304,21 @@ describe('Sessão vencida', () => {
     expect(screen.getByLabelText('Outro').checked).toBe(true);
   });
 
+  it('Denúncia de perfil: a janela volta com o motivo e o detalhe', async () => {
+    const extras = {
+      'GET /api/usuarios/brunoqa': [200, { usuario: { id: 2, nome: 'Bruno QA', usuario: 'brunoqa', bio: '', criadoEm: AGORA }, pontos: { total: 0 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }],
+      'GET /api/denuncias/motivos?de=perfil': [200, { motivos: { spam: 'Propaganda', outro: 'Outro' } }],
+    };
+    rotas = { ...comSessao(), ...extras };
+    const servidor = await abrir('/u/brunoqa');
+    fireEvent.click(await screen.findByRole('button', { name: /^Denunciar/ }, ESPERA));
+    fireEvent.click(await screen.findByLabelText('Outro', {}, ESPERA));
+    escrever(screen.getByLabelText(/^O que aconteceu/), 'Finge ser outra pessoa.');
+    await vencerEVoltar(servidor, '/u/brunoqa', EU_API, extras);
+    expect((await screen.findByLabelText(/^O que aconteceu/, {}, ESPERA)).value).toBe('Finge ser outra pessoa.');
+    expect(screen.getByLabelText('Outro').checked).toBe(true);
+  });
+
   describe('com duas abas', () => {
     const TEXTO = 'Um comentário comprido que deu trabalho para escrever.';
     /** Outra aba mexe na conta lembrada: o navegador muda o valor e avisa as outras. */
