@@ -273,15 +273,16 @@ function Formulario({ salvasIniciais, faixas }) {
             <h2 className="rotulo" id="resumo-mudancas">
               Mudanças não aplicadas
             </h2>
-            {mudancas.length === 0 ? (
-              <p className="legenda">Nenhuma. Edite um valor válido para ver o resumo aqui.</p>
-            ) : (
-              <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
-            )}
+            {/* antes da lista: numa janela baixa a barra de ações pode cobrir o fim do cartão, nunca o erro */}
             {temErro && (
               <p className="campo__ajuda campo__ajuda--erro">
                 {nErros === 1 ? 'Um valor tem erro e não entra' : `${nErros} valores têm erro e não entram`} no resumo. Corrija para poder aplicar.
               </p>
+            )}
+            {mudancas.length === 0 ? (
+              <p className="legenda">Nenhuma. Edite um valor válido para ver o resumo aqui.</p>
+            ) : (
+              <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
             )}
             <p className="legenda">Vale a partir da confirmação e não mexe em pontos já ganhos.</p>
           </section>
