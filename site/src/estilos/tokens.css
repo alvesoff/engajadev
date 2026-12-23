@@ -199,9 +199,8 @@
   --largura-documento: 1184px; /* Termos e Privacidade: índice e papel, com as margens de 64 */
   --largura-barra: 560px;
   --largura-lateral: 360px;
-  --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
-  --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
+  --t-fila: 22px;            /* número do anel no bilhete, no celular */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   --largura-form: 380px;
   --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
@@ -220,7 +219,6 @@
   --ic-fim: .7em;            /* setinha no fim do título: acompanha a letra */
   --t-capa: clamp(26px, 7.6vw, 40px); /* título do post dentro da prévia, no Feed simples */
   --linhas-resumo-feed: 2;   /* Feed simples: descrição em até 2 linhas; inteira na página do post */
-  --linhas-titulo-destaque: 3; /* Post Destaque: título com no máximo 3 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --linhas-titulo-notif: 2;  /* título do post dentro de uma notificação: no máximo 2 linhas */
@@ -262,5 +260,5 @@
   --rede: #2a5298;             /* selo de qualquer rede, com letra branca: 7,6:1 */
   --novidade: #ff5a5f;         /* a bolinha de aviso: o único vermelho fora de erro */
   --anel-destaque: #5b8fe0; --estrela: #ffffff;
-  --sobre-avatar: #ffffff; --av-1: #1f4a91; --av-2: #4a6fb5; --av-3: #1f5a86; --av-4: #3d4f9a; --av-5: #386a94; --av-6: #2f5aa8;
+  --sobre-avatar: #ffffff; --av-1: #245096; --av-2: #1b3c74; --av-3: #2955a0; --av-4: #1a3566; --av-5: #1f4583; --av-6: #2b5dac;
 }

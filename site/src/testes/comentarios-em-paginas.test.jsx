@@ -17,12 +17,8 @@ const escrever = (texto) => {
   fireEvent.change(screen.getByRole('textbox', { name: /comentar no post/i }), { target: { value: texto } });
   fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
 };
-const doisPaineis = () => {
-  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-};
 afterEach(() => {
   cleanup();
-  delete window.matchMedia;
   window.history.replaceState(null, '', '/');
 });
 
@@ -109,8 +105,7 @@ describe('Modo api', () => {
     expect(screen.getByText('Mais recentes primeiro')).toBeTruthy();
   });
 
-  it.each([['painel do Feed', true], ['gaveta', false]])('%s: mostra a primeira página e carrega a seguinte', async (_, larga) => {
-    if (larga) doisPaineis();
+  it('gaveta do Feed: mostra a primeira página e carrega a seguinte', async () => {
     semear(21);
     await abrir('/feed/p/7');
     fireEvent.click(await screen.findByRole('button', VER_MAIS, ESPERA));
@@ -208,7 +203,6 @@ describe('Modo api', () => {
   });
 
   it('o total é o do servidor: comentários de outras pessoas desde que o feed carregou entram na conta', async () => {
-    doisPaineis();
     semear(3);
     antesDeResponder = (chave) => (chave.includes('/comentarios') ? [200, { comentarios: banco, total: 9, proximo: null }] : null);
     await abrir('/feed/p/7');

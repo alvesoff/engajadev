@@ -322,7 +322,6 @@ body { background: var(--granulado), var(--fundo); }
 @media (--bp-desktop) { .barra-baixo { display: none; } }
 .com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); } /* o último conteúdo para acima da barra */
 @media (--bp-desktop) { .com-barra { padding-bottom: var(--e-12); } }
-.com-barra:has(> .modelo--paineis) { padding-bottom: 0; } /* Feed: os painéis vão até o pé da janela, com o respiro dentro deles */
 
 /* --- Rodapé (Termos e Privacidade, para quem não entrou) --- */
 .rodape { margin-top: var(--e-12); padding: var(--e-3) 0; border-top: var(--linha) solid var(--borda); font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }

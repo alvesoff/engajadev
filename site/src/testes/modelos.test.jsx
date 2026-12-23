@@ -20,7 +20,7 @@ function abrir(rota) {
 const TELAS = [
   ['/entrar', 'entrada'],
   ['/cadastro', 'entrada'],
-  ['/feed', 'modelo--paineis'],
+  ['/feed', 'feed-simples'],
   ['/placar', 'modelo--lista'],
   ['/premios', 'modelo--lista'],
   ['/carteira', 'modelo--lista'],

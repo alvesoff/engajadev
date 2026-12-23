@@ -82,12 +82,12 @@ afterEach(() => {
 
 describe('Quem vê o Admin (modo api)', () => {
   it('quem administra vê o botão Admin no topo; quem não administra, não', async () => {
-    await abrir('/feed');
+    await abrir('/carteira');
     expect((await screen.findByRole('link', { name: /^Admin/ }, ESPERA)).getAttribute('href')).toBe('/admin/resgates');
     cleanup();
     preparar({ ...EU_API, admin: false });
-    await abrir('/feed');
-    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    await abrir('/carteira');
+    await screen.findByRole('heading', { level: 1, name: /carteira/i }, ESPERA);
     expect(document.querySelector('a[href^="/admin"]')).toBeNull();
   });
 

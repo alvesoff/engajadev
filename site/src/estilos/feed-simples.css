@@ -3,6 +3,8 @@
 .feed-simples__rede { display: flex; align-items: center; justify-content: space-between; padding: var(--e-1) var(--e-2) var(--e-1) var(--e-4); font-weight: var(--p-forte); }
 .feed-simples__rede .btn--icone { border-color: transparent; background: none; }
 .feed-simples > .estado { margin: var(--e-4); }
+/* atrás e embaixo da barra redonda, o fundo da tela: a lista some antes de chegar nela */
+@media (--bp-ate-desktop) { .feed-simples::after { content: ""; position: fixed; inset: auto 0 0; z-index: calc(var(--z-topo) - 1); height: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-6)); background: linear-gradient(transparent, var(--fundo) var(--e-3)); pointer-events: none; } }
 
 .cartao-post__autor { display: flex; align-items: center; flex: 1; gap: var(--e-3); min-width: 0; min-height: var(--toque); color: inherit; text-decoration: none; }
 .cartao-post__quem { display: flex; align-items: baseline; gap: var(--e-2); min-width: 0; line-height: var(--a-subtitulo); }

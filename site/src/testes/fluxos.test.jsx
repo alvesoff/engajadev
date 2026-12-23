@@ -126,10 +126,10 @@ describe('Feed e detalhe', () => {
   });
 
   it('curtir soma 1 ponto no saldo do topo', async () => {
-    abrir('/feed/p/build-monorepo');
-    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    abrir('/p/build-monorepo');
+    const curtir = await screen.findByRole('button', { name: /^curtir,/i }, ESPERA);
     expect(screen.getByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' })).toBeTruthy();
-    fireEvent.click(within(gaveta).getByRole('button', { name: /^curtir,/i }));
+    fireEvent.click(curtir);
     expect(screen.getByRole('link', { name: 'Saldo 981 pontos. Abrir carteira' })).toBeTruthy();
   });
 });
@@ -196,7 +196,7 @@ describe('Navegação e padrão', () => {
   });
 
   it('o menu leva a todas as telas', () => {
-    abrir('/feed');
+    abrir('/carteira');
     const menu = screen.getAllByRole('navigation', { name: /menu principal/i })[0];
     for (const nome of ['Feed', 'Postar', 'Placar', 'Prêmios', 'Carteira']) {
       expect(within(menu).getByRole('link', { name: new RegExp(nome) })).toBeTruthy();
@@ -290,7 +290,7 @@ describe('Notificações e avisos', () => {
   });
 
   it('no celular o sino leva à tela de notificações, e marcar todas apaga o ponto do sino', async () => {
-    abrir('/feed');
+    abrir('/carteira');
     fireEvent.click(screen.getByRole('link', { name: /notificações: 3 novas/i }));
     expect(screen.getByRole('heading', { level: 1, name: /notificações/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /voltar/i })).toBeTruthy();
@@ -438,196 +438,8 @@ describe('Contraste e alvos de toque', () => {
   });
 });
 
-describe('Feed em dois painéis: "Para engajar hoje"', () => {
-  const comLargura = (larga) => {
-    window.matchMedia = (q) => ({ matches: larga && q.includes('min-width'), addEventListener() {}, removeEventListener() {} });
-  };
-  const linhaDe = (titulo) => screen.getByRole('heading', { name: titulo }).closest('article');
-  afterEach(() => delete window.matchMedia);
-
-  // O Post Destaque tira um post da fila; os testes da fila abrem sem ele (?destaque=nenhum) e os dele vêm no fim.
-  const SO_FILA = '/feed?destaque=nenhum';
-
-  it('abre em Hoje, com o progresso do dia sem contar o post da própria pessoa', async () => {
-    const { container } = abrir(SO_FILA);
-    expect(await screen.findAllByRole('article', {}, ESPERA)).toHaveLength(6);
-    expect(screen.getByRole('button', { name: 'Hoje 6' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText(/Você engajou em 0 de 5 posts de hoje\. Curtir e comentar rende 4 pts por post\./)).toBeTruthy();
-    expect(container.querySelectorAll('.fila__cabeca .fila__progresso > span')).toHaveLength(5);
-    expect(screen.queryByText(/vale até|sua semana|top da semana/i)).toBeNull();
-  });
-
-  it('cada linha diz o que falta e quanto rende, conforme o que a pessoa já fez', async () => {
-    abrir(SO_FILA);
-    await screen.findAllByRole('article', {}, ESPERA);
-    const nada = linhaDe(/como cortei 40%/i);
-    expect(within(nada).getByText('Bia Ramos')).toBeTruthy();
-    expect(within(nada).getByText('LinkedIn · há 2 h')).toBeTruthy();
-    expect(within(nada).getByText('Curtir e comentar · +4 pts')).toBeTruthy();
-    expect(within(nada).getByRole('link').getAttribute('href')).toBe('/feed/p/build-monorepo');
-    expect(within(linhaDe(/testes de contrato/i)).getByText('Falta curtir · +1 pt')).toBeTruthy();
-    expect(within(linhaDe(/7 atalhos/i)).getByText('Falta comentar · +3 pts')).toBeTruthy();
-    expect(within(linhaDe(/filas no node/i)).getByText('Seu post')).toBeTruthy();
-  });
-
-  it('"Todos" agrupa por dia, com Hoje primeiro; "Mais engajados" põe o post com mais pontos no alto', async () => {
-    const { container } = abrir(SO_FILA);
-    await screen.findAllByRole('article', {}, ESPERA);
-    fireEvent.click(screen.getByRole('button', { name: 'Todos 11' }));
-    expect([...container.querySelectorAll('.lista-feed__nome-dia')].slice(0, 2).map((h) => h.textContent)).toEqual(['Hoje · domingo, 6 de dezembro', 'Ontem · sábado, 5 de dezembro']);
-    expect(screen.getAllByRole('article')).toHaveLength(11);
-    fireEvent.click(screen.getByRole('button', { name: 'Mais engajados' }));
-    const pontos = [...container.querySelectorAll('.linha-post .card-post__link')].map((a) => POSTS.find((p) => a.getAttribute('href').endsWith(`/${p.id}`))).map((p) => p.curtidas * REGRAS.pontos.curtir + p.comentarios * REGRAS.pontos.comentar);
-    expect(pontos).toEqual([...pontos].sort((a, b) => b - a));
-  });
-
-  it('com espaço, o primeiro post já vem aberto ao lado; tocar em outro troca a leitura, sem gaveta', async () => {
-    comLargura(true);
-    abrir('/feed');
-    const leitura = await screen.findByRole('region', { name: 'Post aberto' }, ESPERA);
-    await within(leitura).findByRole('heading', { name: /como cortei 40%/i }, ESPERA);
-    expect(within(leitura).getByRole('link', { name: /ler no linkedin/i }).getAttribute('target')).toBe('_blank');
-    expect(within(leitura).getByText('1º no placar')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: /testes de contrato/i }));
-    expect(within(leitura).getByRole('heading', { name: /testes de contrato/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /testes de contrato/i }).getAttribute('aria-current')).toBe('true');
-    expect(within(leitura).getByText('Você já comentou neste post.')).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('curtir e comentar no painel completa o post: a linha vira feita e o progresso do dia anda', async () => {
-    comLargura(true);
-    abrir('/feed/p/build-monorepo');
-    const leitura = await screen.findByRole('region', { name: 'Post aberto' }, ESPERA);
-    fireEvent.click(await within(leitura).findByRole('button', { name: 'Curtir, 48 curtidas' }, ESPERA));
-    expect(within(linhaDaBia()).getByText('Falta comentar · +3 pts')).toBeTruthy();
-    fireEvent.change(within(leitura).getByLabelText(/comentar no post de bia/i), { target: { value: 'O cache remoto resolveu o mesmo problema aqui.' } });
-    fireEvent.click(within(leitura).getByRole('button', { name: /^comentar$/i }));
-    expect(within(linhaDaBia()).getByText('Curtiu e comentou')).toBeTruthy();
-    expect(screen.getByText(/Você engajou em 1 de 5 posts de hoje/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Saldo 984 pontos. Abrir carteira' })).toBeTruthy();
-  });
-  const linhaDaBia = () => document.querySelector('.fila a[href="/feed/p/build-monorepo"]').closest('article');
-
-  it('Post Destaque no alto da fila: o post da semana com mais curtidas + comentários, com a contagem, em qualquer aba', async () => {
-    abrir('/feed');
-    const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    expect(within(bloco).getByText('77 curtidas · 18 comentários')).toBeTruthy();
-    expect(within(bloco).getByRole('link', { name: /7 atalhos do vs code/i }).getAttribute('href')).toBe('/feed/p/atalhos-vscode');
-    expect(within(bloco).getByText('Falta comentar · +3 pts')).toBeTruthy();
-    // há o que fazer: a ação é a pílula cheia; aberto ao lado, ela fica só em texto (o botão cheio é o do painel)
-    expect(within(bloco).getByText('Falta comentar · +3 pts').className).toMatch(/post-destaque__acao--cheia/);
-    // a semana começa na segunda: o post de "há 1 semana", com mais pontos que outros, não entra
-    expect(within(bloco).queryByText(/rode só os testes afetados/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Todos 11' }));
-    expect(within(screen.getByRole('region', { name: /destaque da semana/i })).getByRole('link', { name: /7 atalhos/i })).toBeTruthy();
-  });
-
-  it('o post do destaque não se repete na lista, em nenhuma aba, e só uma linha fica marcada como aberta', async () => {
-    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-    const { container } = abrir('/feed');
-    await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    for (const [aba, total] of [['Hoje 6', null], ['Todos 11', 11], ['Mais engajados', 11]]) {
-      fireEvent.click(screen.getByRole('button', { name: aba }));
-      const links = [...container.querySelectorAll('.fila .linha-post a')].map((a) => a.getAttribute('href'));
-      expect(new Set(links).size).toBe(links.length);
-      expect(links[0]).toBe('/feed/p/atalhos-vscode'); // o do bloco
-      if (total) expect(links).toHaveLength(total); // bloco + lista = todos os posts, nenhum some
-      expect(container.querySelectorAll('.fila .linha-post--aberto')).toHaveLength(1);
-      const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
-      expect(new Set(ids).size).toBe(ids.length);
-    }
-    // em "Mais engajados" o primeiro é o destaque: é ele que abre no painel
-    expect(container.querySelector('.post-destaque.linha-post--aberto')).toBeTruthy();
-    expect(container.querySelector('.post-destaque__acao--cheia')).toBeNull();
-  });
-
-  it('a contagem do destaque muda junto com a curtida feita no painel ao lado', async () => {
-    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-    abrir('/feed/p/atalhos-vscode');
-    const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    expect(within(bloco).getByText('77 curtidas · 18 comentários')).toBeTruthy();
-    const leitura = screen.getByRole('region', { name: 'Post aberto' });
-    fireEvent.click(within(leitura).getByRole('button', { name: /curti/i }));
-    expect(await within(bloco).findByText('76 curtidas · 18 comentários', {}, ESPERA)).toBeTruthy();
-  });
-
-  it('sem destaque, o bloco diz o que aparece ali; no feed vazio e no erro ele some', async () => {
-    abrir('/feed?destaque=nenhum');
-    const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    expect(within(bloco).getByText('Ainda sem destaque. O post desta semana com mais curtidas e comentários de outras pessoas aparece aqui.')).toBeTruthy();
-    expect(within(bloco).queryByRole('article')).toBeNull();
-    cleanup();
-    abrir('/feed?estado=vazio');
-    await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA);
-    expect(screen.queryByRole('region', { name: /destaque/i })).toBeNull();
-  });
-
-  it('filtro sem posts mostra o vazio da rede com "Ver todas as redes", que volta para todas', async () => {
-    const doX = POSTS.filter((p) => p.plataforma === 'x');
-    doX.forEach((p) => (p.plataforma = 'devto'));
-    try {
-      abrir(SO_FILA);
-      await screen.findAllByRole('article', {}, ESPERA);
-      const filtro = screen.getByLabelText('Filtrar por rede');
-      fireEvent.change(filtro, { target: { value: 'x' } });
-      expect(screen.getByText('Ninguém postou do X hoje')).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: /ver todas as redes/i }));
-      expect(filtro.value).toBe('todas');
-    } finally {
-      doX.forEach((p) => (p.plataforma = 'x'));
-    }
-  });
-
-  it('a lista de Hoje acaba no último post, com "Ver mais" quando há posts de outros dias; Todos acaba no último post', async () => {
-    const { container } = abrir(SO_FILA);
-    await screen.findAllByRole('article', {}, ESPERA);
-    const lista = container.querySelector('.fila__lista');
-    const mais = screen.getByRole('button', { name: 'Ver mais 5 posts' });
-    expect(lista.lastElementChild).toBe(mais.parentElement);
-    expect(lista.lastElementChild.previousElementSibling.querySelectorAll('.linha-post')).toHaveLength(6);
-    fireEvent.click(mais);
-    expect(screen.getByRole('button', { name: 'Todos 11' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.queryByRole('button', { name: /^Ver mais/ })).toBeNull();
-    expect([...lista.querySelectorAll('.linha-post')].at(-1).closest('section')).toBe(lista.lastElementChild);
-  });
-
-  it.each([[10, 30], [30, 30], [12, 0]])('com %i pontos hoje e teto %i, a fila não traz bloco de fim nem pontos do dia', async (engajador, engajadorMax) => {
-    const antes = { limites: { ...EU.limites }, curtidos: EU.curtidos, comentados: EU.comentados };
-    Object.assign(EU.limites, { engajador, engajadorMax });
-    const todos = POSTS.map((p) => p.id);
-    if (engajador === 30) Object.assign(EU, { curtidos: todos, comentados: todos }); // tudo feito: também não diz "Você viu tudo"
-    try {
-      const { container } = abrir(SO_FILA);
-      await screen.findAllByRole('article', {}, ESPERA);
-      const lista = container.querySelector('.fila__lista');
-      expect(lista.textContent).not.toMatch(/fim da lista|você viu tudo|dá para ganhar|ganhos hoje|limite de|curtindo e comentando/i);
-      expect(lista.querySelector('.fila__progresso')).toBeNull();
-      expect(within(lista).queryByRole('link', { name: 'Postar link' })).toBeNull();
-    } finally {
-      Object.assign(EU.limites, antes.limites);
-      Object.assign(EU, { curtidos: antes.curtidos, comentados: antes.comentados });
-    }
-  });
-
-  it('feed vazio: um só "Postar link" (o do vazio) e sem o painel de leitura', async () => {
-    abrir('/feed?estado=vazio');
-    await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA);
-    expect(screen.getAllByRole('link', { name: /postar link/i }).length).toBe(1);
-    expect(screen.getByRole('list', { name: 'O caminho do seu post' })).toBeTruthy();
-    // sem post não há o que filtrar
-    expect(screen.queryByLabelText('Filtrar por rede')).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Quais posts mostrar' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Post aberto' })).toBeNull();
-  });
-
-  it('feed com erro: o subtítulo não repete a mensagem de erro do card', async () => {
-    abrir('/feed?estado=erro');
-    await screen.findByText('Não deu para carregar o feed', {}, ESPERA);
-    expect(screen.queryByText(/não carregaram/i)).toBeNull();
-  });
-
-  it('a prévia do Postar link é a mesma linha do feed; nela, só a prévia do link é clicável e abre o original em outra aba', async () => {
+describe('Prévia do post no Postar e no Cadastro', () => {
+  it('a prévia do Postar link é a linha do post; nela, só a prévia do link é clicável e abre o original em outra aba', async () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'dev.to/ana/filas' } });
     await screen.findByText(/prévia pronta\.$/i, {}, ESPERA);
@@ -661,7 +473,7 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
 
 describe('Só o saldo no topo; posição só no Placar', () => {
   it('o topo mostra só o saldo, sem semana nem lugar', async () => {
-    abrir('/feed');
+    abrir('/carteira');
     const chip = await screen.findByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' }, ESPERA);
     expect(chip.textContent).not.toMatch(/semana|º/i);
   });
@@ -696,14 +508,14 @@ describe('Regras de pontos fora da Carteira', () => {
 
 describe('Menu de 5 itens e barra do celular (decisão 4)', () => {
   it('o menu do topo tem Feed, Postar, Placar, Prêmios e Carteira, nessa ordem, e o perfil abre pelo avatar', () => {
-    abrir('/feed');
+    abrir('/carteira');
     const menu = document.querySelector('nav.menu');
     expect([...menu.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Feed', 'Postar', 'Placar', 'Prêmios', 'Carteira']);
     expect(screen.getByRole('link', { name: /^meu perfil/i }).getAttribute('href')).toMatch(/^\/u\//);
   });
 
   it('a barra do celular tem Feed, Placar, Postar, Carteira e Perfil', () => {
-    abrir('/feed');
+    abrir('/carteira');
     const barra = document.querySelector('nav.barra-baixo');
     expect([...barra.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Feed', 'Placar', 'Postar', 'Carteira', 'Perfil']);
   });
@@ -1028,9 +840,6 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     r = abrir('/feed?estado=vazio');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(r.container.querySelector('.estado .assinatura')).toBeNull(); // no vazio ficava apagada e solta
-    r.unmount();
-    r = abrir('/feed?estado=carregando');
-    expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
     r.unmount();
     r = abrir('/carteira?estado=carregando');
     expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
@@ -1403,7 +1212,8 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
     const app = ler('src/App.jsx');
     expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
     const telas = app.match(/const TELAS = \{([^}]*)\}/)[1];
-    for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina', 'Perfil', 'Postar', 'Notificacoes', 'Cadastro', 'Padrao', 'AdminRegras', 'Conta', 'Legal', 'RecuperarSenha', 'ComoPontuar'])
+    expect(telas).toMatch(/Feed: \(\) => import\('\.\/paginas\/FeedSimples\.jsx'\)/);
+    for (const t of ['Rankings', 'Premios', 'Carteira', 'PostPagina', 'Perfil', 'Postar', 'Notificacoes', 'Cadastro', 'Padrao', 'AdminRegras', 'Conta', 'Legal', 'RecuperarSenha', 'ComoPontuar'])
       expect(telas).toMatch(new RegExp(`${t}: \\(\\) => import\\('\\./paginas/${t}\\.jsx'\\)`));
     expect(app).toMatch(/lazy\(carregarMoldura\)/);
     const rotas = ler('src/rotas-telas.js');
@@ -1412,7 +1222,6 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
 
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {
     for (const [rota, texto] of [
-      ['/feed?estado=carregando', 'Carregando posts…'],
       ['/premios?estado=carregando', /Carregando/],
       ['/placar?estado=carregando', /Carregando/],
     ]) {

@@ -216,11 +216,6 @@
 .bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
-.engajar { padding: 0; }
-.engajar__cabeca, .engajar__tarefa { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
-.engajar__cabeca { flex-wrap: wrap; justify-content: space-between; }
-.engajar__tarefa:nth-last-child(2) { padding-bottom: var(--e-3); border: 0; } /* Comentar: o campo vem logo embaixo */
-.engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 
 /* --- Detalhe do post --- */
 /* Prévia do link (PreviaDoLink): cartão claro, com a cor da rede só na sigla. Grande: sigla ou imagem no alto, texto e domínio no pé.
@@ -496,10 +491,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-caixa__campo::placeholder, .comentar-barra__campo::placeholder { color: var(--texto-dica); }
 .comentar-caixa__campo:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
 /* no painel do feed o contorno fica só no campo, e o rodapé embaixo dele */
-.engajar .comentar-caixa { padding: 0 var(--e-5) var(--e-5); border: 0; border-radius: 0; background: none; box-shadow: none; }
-.engajar .comentar-caixa__miolo { padding: var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-campo); }
-.engajar .comentar-caixa__miolo:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
-.engajar .comentar-caixa--erro .comentar-caixa__miolo { border-color: var(--erro); }
 .comentar-caixa__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
 .comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--branco); border-top: var(--linha) solid var(--borda); }
 .comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }
@@ -555,6 +546,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .escolher-post { max-height: calc(var(--toque) * 5); overflow-y: auto; margin-top: var(--e-2); padding: var(--e-1) var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); } /* muitos posts: a lista rola, e o botão de confirmar continua perto */
 .escolher-post .opcao { padding-block: var(--e-2); }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
+.opcao input { appearance: none; flex: none; width: var(--marcador); height: var(--marcador); margin: 0; border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
+.opcao input:checked { border: var(--e-1) solid var(--azul-700); }
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
    e sem o recuo padrão do legend, para alinhar com os rótulos dos campos. */

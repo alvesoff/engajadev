@@ -6,7 +6,7 @@ export const TEMA = 'escuro';
 // esquema: cor da página em branco, das barras de rolagem e dos campos; barra: a barra do navegador no celular;
 // fundo: a tela de abertura do site instalado.
 export const TEMAS = {
-  escuro: { esquema: 'dark', barra: '#0a1a33', fundo: '#071226' },
+  escuro: { esquema: 'dark', barra: '#0a1a33', fundo: '#000000' },
   claro: { esquema: 'light', barra: '#123c7a', fundo: '#f3f6fa' },
 };
 

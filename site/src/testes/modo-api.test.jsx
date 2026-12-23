@@ -87,8 +87,8 @@ afterEach(() => {
 
 describe('Modo api · menu', () => {
   it('o item Perfil da barra de baixo e o avatar do topo levam ao @usuario de quem está logada', async () => {
-    const m = await abrirTela('/feed');
-    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    const m = await abrirTela('/carteira');
+    await screen.findByRole('heading', { level: 1, name: /carteira/i }, ESPERA);
     expect(m.dados.EU.usuario).toBe('anadev');
     const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
     expect(hrefs.length).toBeGreaterThanOrEqual(2);
@@ -192,57 +192,49 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(screen.queryByText(/Como cortei 40% do tempo de build/)).toBeNull();
   });
 
-  it('o que a pessoa já curtiu e comentou vem do servidor e aparece na fila', async () => {
-    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true, comentou: true }] }];
+  it('o que a pessoa já curtiu vem do servidor e aparece no coração do cartão', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true }, POST_8] }];
     await abrirTela('/feed');
-    const linha = (await screen.findByRole('heading', { name: 'Testes que não quebram' }, ESPERA)).closest('article');
-    expect(linha.textContent).toMatch(/Curtiu e comentou/);
+    const cartao = async (titulo) => within((await screen.findByRole('heading', { name: titulo }, ESPERA)).closest('article'));
+    expect((await cartao('Testes que não quebram')).getByRole('button', { name: 'Curtir, 4 curtidas' }).getAttribute('aria-pressed')).toBe('true');
+    expect((await cartao(POST_8.titulo)).getByRole('button', { name: /^Curtir, / }).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('Post Destaque: vem de GET /api/posts/destaque, não se repete na lista e a contagem acompanha a curtida', async () => {
-    rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
-    rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
-    rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
-    rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 1, proximo: null }];
-    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-    try {
-      await abrirTela('/feed/p/7');
-      const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-      expect(within(bloco).getByText('4 curtidas · 1 comentário')).toBeTruthy();
-      for (const aba of [/^hoje/i, /^todos/i, /^mais engajados/i]) {
-        fireEvent.click(screen.getByRole('button', { name: aba }));
-        expect(document.querySelectorAll('.fila a[href="/feed/p/7"]')).toHaveLength(1);
-        expect(document.querySelectorAll('.fila a[href="/feed/p/8"]')).toHaveLength(1);
+  describe('Fileira de destaques', () => {
+    const fileira = () => screen.queryByRole('region', { name: 'Posts em destaque' });
+    const links = () => within(fileira()).getAllByRole('link').map((a) => a.getAttribute('href'));
+
+    it('traz os comprados que estão valendo e o da semana, sem repetir', async () => {
+      rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_7, POST_8], proximo: null, destaques: [POST_8] }];
+      rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
+      await abrirTela('/feed');
+      await screen.findByRole('region', { name: 'Posts em destaque' }, ESPERA);
+      expect(links()).toEqual(['/feed/destaque/8', '/feed/destaque/7']);
+      cleanup();
+      rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_8, motivo: 'premio' } }];
+      await abrirTela('/feed');
+      await screen.findByRole('region', { name: 'Posts em destaque' }, ESPERA);
+      expect(links()).toEqual(['/feed/destaque/8']);
+    });
+
+    it('curtir no destaque aberto muda a contagem no cartão da lista também', async () => {
+      rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
+      rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
+      await abrirTela('/feed/destaque/7');
+      const aberto = await screen.findByRole('dialog', { name: 'Testes que não quebram' }, ESPERA);
+      fireEvent.click(within(aberto).getByRole('button', { name: 'Curtir, 4 curtidas' }));
+      await waitFor(() => expect(screen.getAllByRole('button', { name: 'Curtir, 5 curtidas', hidden: true })).toHaveLength(2), ESPERA);
+    });
+
+    it('sem destaque, ou se a busca dele falhar, a fileira some e o feed continua', async () => {
+      for (const resposta of [[200, { destaque: null }], [500, { erro: 'Algo deu errado.' }]]) {
+        rotas['GET /api/posts/destaque'] = resposta;
+        await abrirTela('/feed');
+        await screen.findByRole('heading', { name: 'Testes que não quebram' }, ESPERA);
+        expect(fileira()).toBeNull();
+        cleanup();
       }
-      fireEvent.click(within(screen.getByRole('region', { name: 'Post aberto' })).getByRole('button', { name: /curti/i }));
-      expect(await within(bloco).findByText('5 curtidas · 1 comentário', {}, ESPERA)).toBeTruthy();
-    } finally {
-      delete window.matchMedia;
-    }
-  });
-
-  it('Post Destaque: quando ele é o único post, a lista fica sem linhas e sem dizer que ninguém postou', async () => {
-    rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_7], proximo: null, destaques: [] }];
-    rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
-    await abrirTela('/feed');
-    await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    for (const aba of [/^hoje/i, /^todos/i, /^mais engajados/i]) {
-      fireEvent.click(screen.getByRole('button', { name: aba }));
-      expect(document.querySelectorAll('.fila .linha-post')).toHaveLength(1);
-      expect(screen.queryByText(/ninguém postou|nenhum post/i)).toBeNull();
-    }
-  });
-
-  it('Post Destaque: sem destaque a tela diz isso; se a busca falhar, o bloco some e o feed continua', async () => {
-    rotas['GET /api/posts/destaque'] = [200, { destaque: null }];
-    await abrirTela('/feed');
-    expect(await screen.findByText(/^Ainda sem destaque/, {}, ESPERA)).toBeTruthy();
-    cleanup();
-    rotas['GET /api/posts/destaque'] = [500, { erro: 'Algo deu errado.' }];
-    await abrirTela('/feed');
-    await screen.findAllByText('Testes que não quebram', {}, ESPERA);
-    expect(screen.queryByText(/Ainda sem destaque/)).toBeNull();
-    expect(screen.queryByRole('region', { name: /destaque/i })).toBeNull();
+    });
   });
 
   it('curtir vai a POST /api/posts/:id/curtida e devolve a contagem e os pontos do servidor', async () => {

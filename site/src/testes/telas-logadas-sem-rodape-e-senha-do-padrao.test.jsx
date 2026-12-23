@@ -68,12 +68,11 @@ describe('telas de quem está logado: sem rodapé, com o menu da conta no Perfil
     }
   });
 
-  it('o fim da tela: acima da barra de baixo no celular, 48 px no computador, e o Feed até o pé da janela', () => {
-    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+  it('o fim da tela: acima da barra de baixo no celular e 48 px no computador; no Feed, o fundo da tela cobre a lista atrás da barra', () => {
+    const feed = fs.readFileSync(path.resolve(__dirname, '../estilos/feed-simples.css'), 'utf8');
     expect(componentes).toMatch(/\.com-barra \{ padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-10\)\); \}/);
     expect(componentes).toMatch(/@media \(--bp-desktop\) \{ \.com-barra \{ padding-bottom: var\(--e-12\); \} \}/);
-    expect(componentes).toMatch(/\.com-barra:has\(> \.modelo--paineis\) \{ padding-bottom: 0; \}/);
-    expect(telas).toMatch(/@media \(--bp-ate-desktop\) \{ \.fila__lista, \.leitura \{ padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-10\)\);/);
+    expect(feed).toMatch(/\.feed-simples::after \{[^}]*position: fixed; inset: auto 0 0;[^}]*var\(--barra-baixo\)[^}]*var\(--fundo\)[^}]*pointer-events: none;/);
   });
 });
 

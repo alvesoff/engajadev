@@ -11,7 +11,7 @@ import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componente
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
-import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
+import { LinhaPost, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
 import PreviaDoLink from '../componentes/PreviaDoLink.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
@@ -187,12 +187,12 @@ const MODELOS = [
   { id: 'lista', nome: 'b2) Lista do Admin', comp: '<PaginaAdmin>', uso: 'Resgates, Denúncias, Prêmios e Regras: a Lista com as quatro seções no topo; fechada para quem não administra', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
-  { id: 'paineis', nome: 'e) Dois painéis', comp: 'Feed.jsx', uso: 'Feed: fila à esquerda e post aberto à direita (768+)', esquema: ['fila', 'objeto'] },
+  { id: 'conteudo', nome: 'e) Coluna do Feed', comp: '<FeedSimples>', uso: 'Feed: destaques em fileira e um post por cartão, numa coluna só em qualquer largura', esquema: ['cabeca', 'objeto'] },
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Chamada, formulário e pódio lado a lado a partir de 900, com o pódio da altura do formulário e o pulso embaixo. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A vitrine azul mostra a frase e a trilha das etapas.'],
-  ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (484 px, começando na linha do logo; 384 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; no alto da lista, o Post Destaque num cartão marinho; no fim de Hoje, "Ver mais" abre os dos outros dias; à direita, o post aberto. Sem nenhum post, a tela toda é o ingresso com o caminho do primeiro post. Abaixo de 768, só a fila, e o post abre na gaveta.'],
+  ['Feed', 'Coluna do Feed', 'Destaques em fileira (estrela, foto e primeiro nome; o toque abre em tela cheia) e, embaixo, um post por cartão: quem postou e a rede, a prévia do link, curtir, comentar e abrir na rede, a descrição e a hora. Um toque na prévia ou no título abre o post na gaveta; dois toques curtem. Os três pontos trazem "Ver só LinkedIn", denunciar e remover. Menus só com ícone, com o nome na dica do mouse e no leitor de tela.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, com "Como ganhar pontos" embaixo dele quando há poucos lançamentos; 32 px entre colunas.'],
@@ -211,7 +211,7 @@ const AJUSTES = [
   ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
   ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
   ['Cadastro', '"Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso.'],
-  ['Feed', 'Cada post da fila tem a bolinha de estado (vazia, meia ou feita) e diz o que falta e quanto rende. No post aberto, Curtir e Comentar são tarefas do card "Engajar neste post". Posts da própria pessoa não entram na conta do dia.'],
+  ['Feed', 'Sem pontos, metas nem limites: eles ficam na Carteira e em Como pontuar. O coração do topo abre as notificações; a conta, os Termos e o Sair ficam no Perfil.'],
   ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, na prévia do link (sigla, domínio e "Abrir no LinkedIn"). "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', '"Colar" é ação de campo (como o "Mostrar" da Login). As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
   ['Perfil público', 'Números 38 / 12.480 / 1º no Número 32. "Seguir" = primário; "Editar perfil" (no meu perfil) = secundário. Abas no componente de abas.'],
@@ -712,16 +712,12 @@ function PadraoCompleto() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha da fila com o que falta fazer; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
+<Secao id="ds-post" titulo="13 · Post e comentários" apoio="Os blocos do post (componentes/Post.jsx), os mesmos do Feed, do Detalhe e do Postar link. Linha do post com o que falta fazer; cabeça do post com o link original; pontos do post e limites de hoje (lateral do Detalhe); comentários com o formulário (caixa na página, barra na gaveta) e o vazio.">
         <div className="card lista-feed">
           <LinhaPost post={POSTS[3]} aberto />
           <LinhaPost post={POSTS[4]} />
         </div>
-        <p className="legenda">Linha da fila do feed: o post aberto e outro com uma ação feita.</p>
-        <div className="fila__destaque">
-          <PostDestaque post={POSTS[0]} />
-        </div>
-        <p className="legenda">Post Destaque, no alto da fila: o único cartão marinho da coluna, um por tela.</p>
+        <p className="legenda">Linha do post, a mesma da prévia do Postar e do Cadastro: um post aberto e outro com uma ação feita.</p>
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>

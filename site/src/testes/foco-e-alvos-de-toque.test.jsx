@@ -125,7 +125,7 @@ describe('Troca de tela anunciada (SPA)', () => {
   it('abrir e fechar a gaveta do post no feed não é troca de tela', async () => {
     const { container } = abrir('/feed');
     const anuncio = () => [...container.querySelectorAll('p.sr-only[role="status"]')].find((p) => !p.closest('main'));
-    const link = (await screen.findAllByRole('link', { name: /como cortei 40%/i }, ESPERA)).find((a) => a.getAttribute('href') === '/feed/p/build-monorepo');
+    const link = await screen.findByRole('link', { name: /^como cortei 40%/i }, ESPERA);
     await act(async () => {
       fireEvent.click(link);
     });

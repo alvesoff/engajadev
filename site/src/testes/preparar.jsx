@@ -25,7 +25,7 @@ beforeAll(async () => {
     import('../paginas/ConfirmarEmail.jsx'),
     import('../paginas/NaoEncontrada.jsx'),
     import('../componentes/Moldura.jsx'),
-    import('../paginas/Feed.jsx'),
+    import('../paginas/FeedSimples.jsx'),
     import('../paginas/PostPagina.jsx'),
     import('../paginas/Postar.jsx'),
     import('../paginas/Perfil.jsx'),

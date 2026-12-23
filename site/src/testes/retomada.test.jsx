@@ -27,7 +27,7 @@ function abrir(rota) {
 
 afterEach(cleanup);
 
-describe('Feed: linha inteira clicável (F1)', () => {
+describe('Linha do post inteira clicável (F1)', () => {
   it('o link do título cobre a linha inteira', () => {
     const telas = css('telas.css');
     expect(regra(telas, '.linha-post:has(.card-post__link)')).toMatch(/position: relative/);
@@ -41,13 +41,6 @@ describe('Feed: linha inteira clicável (F1)', () => {
     expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/box-shadow: inset 0 0 0 var\(--anel\) var\(--azul-700\)/);
   });
 
-  it('cada linha tem um link só para o post (o resto da linha é o alvo dele)', async () => {
-    const { container } = abrir('/feed');
-    await screen.findAllByRole('article', {}, ESPERA);
-    for (const linha of container.querySelectorAll('.lista-feed__posts .linha-post')) {
-      expect(linha.querySelectorAll('a.card-post__link')).toHaveLength(1);
-    }
-  });
 });
 
 describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A2)', () => {

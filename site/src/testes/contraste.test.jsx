@@ -127,22 +127,6 @@ describe('Palavra nunca quebra no meio', () => {
   });
 });
 
-describe('Post Destaque: cartão marinho no alto da fila', () => {
-  const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-  it.each([
-    ['branco', 'azul-950', 'título, autor e ação sem pílula'],
-    ['chao-texto', 'azul-950', 'rede, hora e contagem'],
-    ['ciano-300', 'azul-950', 'nome do bloco, faixa de aberto e, invertido, o texto da pílula'],
-  ])('--%s sobre --%s tem no mínimo 4,5:1 (%s)', (texto, fundo) => {
-    expect(contraste(valor(texto), valor(fundo))).toBeGreaterThanOrEqual(4.5);
-  });
-  it('título maior que o das linhas, cortado em 3 linhas, e o fundo marinho vale também com o mouse em cima e com o post aberto', () => {
-    expect(telas).toMatch(/\.post-destaque__titulo \{[^}]*line-clamp: var\(--linhas-titulo-destaque\)[^}]*font-size: var\(--t-titulo\)/);
-    expect(tokens).toMatch(/--linhas-titulo-destaque: 3;/);
-    expect(telas).toMatch(/\.fila__destaque \.post-destaque\.capa-post \{[^}]*var\(--chao\)/);
-  });
-});
-
 describe('Título de destaque equilibrado', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
   it('frase de entrada, título e h1 com text-wrap balance; texto corrido com pretty', () => {

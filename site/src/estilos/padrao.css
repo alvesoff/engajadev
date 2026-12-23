@@ -53,7 +53,6 @@
 .ds-modelo__esquema--lista { grid-template-columns: 2fr 1fr; grid-template-rows: auto 1fr; }
 .ds-modelo__esquema--lista .ds-modelo__bloco--cabeca, .ds-modelo__esquema--passos .ds-modelo__bloco--cabeca { grid-column: 1 / -1; }
 .ds-modelo__esquema--passos { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
-.ds-modelo__esquema--paineis { grid-template-columns: 1fr 2fr; }
 .ds-modelo__esquema--conteudo { grid-template-rows: auto auto 1fr; }
 .ds-tabela__linha--3 { align-items: start; }
 @media (--bp-medio) { .ds-tabela__linha--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); } }
@@ -67,18 +66,3 @@
 .ds-indice__num { min-width: var(--e-8); }
 @media (--bp-tablet) { .ds-indice__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (--bp-desktop) { .ds-indice__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-
-/* Post Destaque em cartão (saiu do Feed com a fileira de destaques; fica só na vitrine) */
-.capa-post { background: var(--pontilhado), var(--chao); border-radius: var(--r-folha); color: var(--branco); }
-.capa-post .pessoa__nome { color: var(--branco); }
-.capa-post .pessoa__meta { color: var(--chao-texto); }
-.fila__destaque { padding: var(--e-4) var(--e-5) var(--e-5) var(--lado, var(--e-5)); border-bottom: var(--linha) solid var(--borda); }
-.fila__destaque .post-destaque.capa-post { display: flex; flex-direction: column; gap: var(--e-4); padding: var(--e-5); background: var(--pontilhado), var(--chao); }
-.fila__destaque .linha-post--aberto { box-shadow: inset var(--e-2) 0 0 var(--ciano-300); }
-.fila__destaque .card-post__link::after { border-radius: var(--r-folha); }
-.fila__destaque .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--branco); }
-.post-destaque__nome { display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--ciano-300); }
-.post-destaque__titulo { padding-bottom: var(--e-0); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-destaque); line-clamp: var(--linhas-titulo-destaque); overflow: hidden; text-wrap: balance; font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); }
-.post-destaque__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e-2) var(--e-3); font-size: var(--t-legenda); color: var(--chao-texto); }
-.post-destaque__acao { display: flex; align-items: center; gap: var(--e-1); font-weight: var(--p-forte); color: var(--branco); }
-.post-destaque__acao--cheia { min-height: var(--toque); padding: 0 var(--e-4); border-radius: var(--r-acao); background: var(--ciano-300); color: var(--azul-950); }

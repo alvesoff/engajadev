@@ -524,37 +524,14 @@ export function frasePlacar(lista) {
   };
 }
 
-// Post Destaque do Feed (o mesmo critério do backend, GET /api/posts/destaque): primeiro o prêmio "Post em destaque"
-// ainda no prazo; senão, o post publicado nesta semana do Placar com mais curtidas + comentários de outras
-// pessoas (empate: mais comentários delas, depois o publicado primeiro). Curtida e comentário do próprio autor não
-// contam, como nos pontos; a contagem mostrada continua a real. Sem nada de outra pessoa na semana, não há destaque.
-// No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
-// No Feed, ?destaque=nenhum mostra o vazio.
-export const DESTAQUE = { id: null, motivo: 'semana', falhou: false, ids: [] };
+// Posts em destaque do modo api: os ids que fonte-api.js guarda da resposta do servidor (os comprados que estão valendo e o da semana).
+export const DESTAQUE = { ids: [] };
 // Fileira de destaques do Feed. No modo exemplo são os primeiros dos seis posts; ?destaques=1 ou ?destaques=0 mostra a fileira com um
 // só e a tela sem nenhum.
 export function destaquesDoFeed(quantos = 5) {
   return SEM_EXEMPLO ? DESTAQUE.ids.map(post).filter(Boolean) : FEED_SIMPLES.slice(0, quantos);
 }
-// Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
-function engajamentoDeOutros(p) {
-  const quem = (u) => (u === 'eu' ? EU.usuario : u);
-  const autor = quem(p.autor);
-  const curtiu = autor === EU.usuario && EXTRATO.some((d) => d.itens.some((i) => i.tipo === 'curtida' && i.post === p.id));
-  const comentou = (COMENTARIOS[p.id] || []).filter((c) => quem(c.autor) === autor).length;
-  return { curtidas: p.curtidas - (curtiu ? 1 : 0), comentarios: p.comentarios - comentou };
-}
-export function postDestaque() {
-  if (SEM_EXEMPLO) return DESTAQUE.id ? { post: post(DESTAQUE.id), motivo: DESTAQUE.motivo } : null;
-  const desde = (7 * 86400 - segundosAteReset()) / 60; // minutos desde o começo da semana
-  const total = (l) => l.outros.curtidas + l.outros.comentarios;
-  const [melhor] = POSTS.map((p) => ({ p, idade: idadeMin(p.quando, p.hora), outros: engajamentoDeOutros(p) }))
-    .filter((l) => l.idade <= desde && total(l) > 0)
-    .sort((a, b) => total(b) - total(a) || b.outros.comentarios - a.outros.comentarios || b.idade - a.idade);
-  return melhor ? { post: melhor.p, motivo: 'semana' } : null;
-}
-
-// Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
+// Ordem do Feed: idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
 // contada do mesmo AGORA dos exemplos. Texto que não dá para ler vai para o fim da lista.
 // Post de outro dia pode trazer a hora ("21:40"): a idade conta daquele horário, para a lista não mostrar
 // todos os dias anteriores com a mesma hora do AGORA.
@@ -569,33 +546,4 @@ export function idadeMin(quando, hora) {
   const dia = new Date(AGORA.getTime() - minutos * 60000);
   dia.setHours(h, mi, 0, 0);
   return (AGORA - dia) / 60000; // sem arredondar: o horário do post volta exato ("11:40", não "11:39")
-}
-
-const NOMES_DIA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
-const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const doisDigitos = (n) => String(n).padStart(2, '0');
-
-// Dia do post para o grupo da lista: "Hoje · domingo, 6 de dezembro", "Ontem · sábado, 5 de dezembro" ou "Quinta-feira, 3 de dezembro".
-export function diaDoPost(quando, horaDoPost) {
-  const momento = new Date(AGORA.getTime() - idadeMin(quando, horaDoPost) * 60000);
-  const dia = new Date(momento.getFullYear(), momento.getMonth(), momento.getDate());
-  const hoje = new Date(AGORA.getFullYear(), AGORA.getMonth(), AGORA.getDate());
-  const atras = Math.round((hoje - dia) / 86400000);
-  const data = `${NOMES_DIA[dia.getDay()]}, ${dia.getDate()} de ${MESES_LONGOS[dia.getMonth()]}`;
-  const nome = atras === 0 ? `Hoje · ${data}` : atras === 1 ? `Ontem · ${data}` : data.charAt(0).toUpperCase() + data.slice(1);
-  // hora na linha do post: hoje fica "há 2 h"; dias anteriores mostram a hora ("21:40"), porque o dia já está no grupo
-  const hora = atras === 0 ? quando : `${doisDigitos(momento.getHours())}:${doisDigitos(momento.getMinutes())}`;
-  return { chave: `${dia.getFullYear()}-${dia.getMonth()}-${dia.getDate()}`, nome, hoje: atras === 0, hora };
-}
-
-// Agrupa posts (já em ordem do mais novo para o mais antigo) por dia, na ordem em que aparecem.
-export function agruparPorDia(posts) {
-  const grupos = [];
-  for (const p of posts) {
-    const d = diaDoPost(p.quando, p.hora);
-    const ultimo = grupos[grupos.length - 1];
-    if (ultimo && ultimo.chave === d.chave) ultimo.posts.push(p);
-    else grupos.push({ ...d, posts: [p] });
-  }
-  return grupos;
 }

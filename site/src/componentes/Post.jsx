@@ -11,7 +11,7 @@ import PreviaDoLink from './PreviaDoLink.jsx';
 import { API, servidor } from '../fonte.js';
 
 // O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
-export const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
+const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 function useEngajou(post) {
   const { curtidos, comentados } = useEstado();
   const curtiu = curtidos.has(post.id);
@@ -75,52 +75,16 @@ export function LinhaPost({ post, autor: autorDado, hora, aberto = false, previa
   );
 }
 
-// Post Destaque: o mesmo post da fila num cartão marinho, com o título na letra de placar. É o que se nota primeiro na coluna.
-// O cartão inteiro abre o post. A ação só vira pílula cheia enquanto há o que fazer e o post não está aberto ao lado;
-// a contagem é a do estado e acompanha a curtida e o comentário de quem está na tela.
-export function PostDestaque({ post, motivo, aberto = false }) {
-  const engajou = useEngajou(post);
-  const { totais } = useEstado();
-  const { meu, feito } = engajou;
-  const t = totais[post.id] || post;
-  const idTitulo = `post-${post.id}`;
-  return (
-    <article className={`linha-post post-destaque capa-post ${aberto ? 'linha-post--aberto' : ''}`.trim()} aria-labelledby={idTitulo}>
-      <h2 className="post-destaque__nome" id="destaque-nome">
-        <Icone nome="raio" classe="ic--p" />
-        {motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
-      </h2>
-      <h3 className="post-destaque__titulo" id={idTitulo}>
-        <Link className="card-post__link" to={`/feed/p/${post.id}`} aria-current={aberto || undefined}>
-          {post.titulo}
-        </Link>
-      </h3>
-      <Pessoa pessoa={pessoa(post.autor)} meta={`${nomeDaRede(post.plataforma)} · ${post.quando}`} link={false} />
-      <div className="post-destaque__pe">
-        <p className="num">
-          {plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}
-        </p>
-        <p className={`post-destaque__acao ${meu || feito || aberto ? '' : 'post-destaque__acao--cheia'}`.trim()}>
-          {feito && <Icone nome="check" classe="ic--p" />}
-          {oQueFalta(engajou)}
-        </p>
-      </div>
-    </article>
-  );
-}
-
 // Nome da rede como aparece na linha do post ("LinkedIn", "Dev.to", "Instagram", "X").
 function nomeDaRede(id) {
   return PLATAFORMAS[id]?.nome || id;
 }
 
-// Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé), 'painel' (a mesma
-// caixa dentro do card Engajar, no painel do feed) ou 'barra' (gaveta: barra fixa no pé).
+// Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé) ou 'barra' (gaveta: barra fixa no pé).
 // É o ÚNICO botão primário do detalhe.
 // Envio com rede: "Enviando" (campo só de leitura), aviso de conexão lenta e, se falhar, o texto fica no campo e o botão vira "Tentar de novo".
 function FormComentario({ post, modo, campo, onEnviado }) {
-  const { comentar, limites } = useEstado();
-  const painel = modo === 'painel';
+  const { comentar } = useEstado();
   const envio = useEnvio();
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState('');
@@ -236,87 +200,22 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   return (
     <form className={`comentar-caixa ${problema ? 'comentar-caixa--erro' : ''}`.trim()} onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
       <div className="comentar-caixa__miolo">
-        {!painel && <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />}
+        <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />
         <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
           Comentar no post de {primeiro}
         </label>
-        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={painel ? 'O que você achou? Uma dúvida, uma experiência parecida…' : `Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
+        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={`Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
       </div>
       {mensagem}
       <div className="comentar-caixa__pe">
         <span className="rotulo rotulo--neutro">
-          {painel && limites.engajadorMax > 0 ? `${formatar(limites.engajador)} de ${comPts(limites.engajadorMax)} de hoje` : `+${REGRAS.pontos.comentar} pts com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres`}
+          +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
         </span>
         <Botao type="submit" icone={iconeBotao} carregando={envio.enviando}>
           {rotuloBotao}
         </Botao>
       </div>
     </form>
-  );
-}
-
-// Card "Engajar neste post" do painel do feed: as duas ações como tarefas, cada uma com a bolinha e o que rende.
-// children = o formulário de comentário.
-function Engajar({ post, children }) {
-  const { pendentes, totais, curtir } = useEstado();
-  const { meu, curtiu, comentou } = useEngajou(post);
-  const t = totaisVisiveis(totais[post.id], post);
-  const id = useId();
-  const tarefas = [
-    {
-      nome: 'Curtir',
-      feita: curtiu,
-      pronto: 'Você já curtiu este post.',
-      pts: REGRAS.pontos.curtir,
-      texto: `Vale ${comPts(REGRAS.pontos.curtir)}.`,
-      acao: (
-        <Botao
-          tipo="secundario"
-          icone="coracao"
-          classe="engajar__curtir"
-          carregando={pendentes.has(post.id)}
-          aria-pressed={curtiu}
-          aria-label={`${curtiu ? 'Descurtir' : 'Curtir'}, ${plural(t.curtidas, 'curtida', 'curtidas')}`}
-          onClick={() => curtir(post.id)}
-        >
-          {curtiu ? 'Descurtir' : 'Curtir'}
-        </Botao>
-      ),
-    },
-    {
-      nome: 'Comentar',
-      feita: comentou,
-      pronto: 'Você já comentou neste post.',
-      pts: REGRAS.pontos.comentar,
-      texto: `Um comentário que acrescente algo, com ${REGRAS.limites.comentarioMinCaracteres}+ caracteres. Vale ${comPts(REGRAS.pontos.comentar)}.`,
-    },
-  ];
-  return (
-    <section className="card engajar" aria-labelledby={id}>
-      <div className="engajar__cabeca">
-        <h3 className="subtitulo" id={id}>
-          Engajar neste post
-        </h3>
-        <span className="legenda num">
-          {plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}
-        </span>
-      </div>
-      {tarefas.map((x) => (
-        <div key={x.nome} className="engajar__tarefa">
-          <Bolinha feita={x.feita} />
-          <div className="cresce">
-            <p className="pessoa__nome">
-              {x.nome}
-              {x.feita && <span className="sr-only"> (feito)</span>}
-            </p>
-            <p className="legenda">{meu ? 'No seu próprio post não rende pontos.' : x.feita ? x.pronto : x.texto}</p>
-          </div>
-          {!meu && !x.feita && <span className="pts">+{x.pts}</span>}
-          {x.acao}
-        </div>
-      ))}
-      {children}
-    </section>
   );
 }
 
@@ -363,8 +262,7 @@ function VerMais({ post, fase, falha, onVerMais }) {
   );
 }
 
-// modo 'pagina' (formulário em caixa acima da lista), 'painel' (formulário no card Engajar, acima da lista) ou 'gaveta' (lista e
-// barra fixa no pé da gaveta).
+// modo 'pagina' (formulário em caixa acima da lista) ou 'gaveta' (lista e barra fixa no pé da gaveta).
 // Cada comentário mostra o selo de pontos só quando se sabe que ele pontuou (o seu, recém-publicado): o backend não diz
 // quais comentários antigos renderam ponto.
 export function Comentarios({ post, modo = 'pagina', vazio = false }) {
@@ -385,9 +283,9 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
     if (!el) return;
     el.focus();
   };
-  const form = <FormComentario post={post} modo={{ gaveta: 'barra', painel: 'painel' }[modo] || 'caixa'} campo={campo} onEnviado={publicar} />;
+  const form = <FormComentario post={post} modo={modo === 'gaveta' ? 'barra' : 'caixa'} campo={campo} onEnviado={publicar} />;
   const semNenhum = lista.length === 0 && (fase === 'pronto' || (fase === 'carregando' && !total)); // o convite fica junto do campo, numa linha
-  const conversa = (
+  return (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
       <div className="comentarios-bloco__cabeca">
         <h2 className="subtitulo num" id={`coment-${post.id}`}>
@@ -441,13 +339,6 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
       {temMais && <VerMais post={post} fase={fase} falha={falha} onVerMais={verMais} />}
       {modo === 'gaveta' && form}
     </section>
-  );
-  if (modo !== 'painel') return conversa;
-  return (
-    <>
-      <Engajar post={post}>{form}</Engajar>
-      {conversa}
-    </>
   );
 }
 

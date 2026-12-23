@@ -1,5 +1,5 @@
 // .destaque é só a cor (e o peso) do trecho em azul ou ciano dos títulos (Entrar, Cadastro, Prêmios). Uma regra de bloco com o mesmo
-// nome (borda, espaço) aparece como um traço embaixo do título: o bloco do Feed é .post-destaque.
+// nome (borda, espaço) aparece como um traço embaixo do título: a fileira do Feed é .destaques.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
