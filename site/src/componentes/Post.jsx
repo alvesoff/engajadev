@@ -6,6 +6,7 @@ import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, use
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { useComentarios } from '../comentarios.js';
+import { AcoesPost } from './AcoesPost.jsx';
 import { API, servidor } from '../fonte.js';
 
 // O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
@@ -476,6 +477,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
       <div className="linha linha--p">
         <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />
         <AcaoComentar total={t.comentarios} onClick={focarComentario} />
+        <AcoesPost key={post.id} post={post} />
       </div>
       {enxuta && (
         <div className="linha entre so-celular cabeca-post__links">

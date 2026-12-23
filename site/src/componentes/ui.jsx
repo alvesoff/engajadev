@@ -2,6 +2,7 @@
 import { useEffect, useRef, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import { useEnvio } from '../estado.jsx';
 import { PLATAFORMAS, REGRAS, tabelaRegras, fraseTetos, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
@@ -374,8 +375,26 @@ export function Chips({ opcoes, valor, onChange, rotulo }) {
   );
 }
 
+// Opções com "para" são links (as seções do Admin): a fileira vira uma navegação e a aberta leva aria-current.
 export function Segmentado({ opcoes, valor, onChange, rotulo, bloco = false }) {
   const ref = useEsmaecer();
+  // no celular a fileira de links rola: a seção aberta começa à vista
+  useEffect(() => {
+    const el = ref.current;
+    const aberta = el.querySelector('[aria-current]');
+    if (aberta) el.scrollLeft = aberta.offsetLeft - el.offsetLeft - (el.clientWidth - aberta.offsetWidth) / 2;
+  }, [ref, valor]);
+  if (opcoes[0].para) {
+    return (
+      <nav className="segmentado" aria-label={rotulo} ref={ref}>
+        {opcoes.map((o) => (
+          <Link key={o.valor} to={o.para} aria-current={valor === o.valor ? 'page' : undefined}>
+            {o.nome}
+          </Link>
+        ))}
+      </nav>
+    );
+  }
   return (
     <div className={`segmentado ${bloco ? 'segmentado--bloco' : ''}`} role="group" aria-label={rotulo} ref={ref}>
       {opcoes.map((o) => (
@@ -526,15 +545,22 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
 }
 
 /* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
+// Uma camada pode abrir sobre outra (denunciar dentro da gaveta do post): só a de cima ouve o teclado.
+const camadas = [];
 export function useCamada(aberta, onFechar, ref) {
+  // onFechar costuma ser uma função nova a cada desenho: fica num ref, para digitar num campo da camada não levar o foco embora
+  const fechar = useRef(onFechar);
+  fechar.current = onFechar;
   useEffect(() => {
     if (!aberta) return undefined;
     const anterior = document.activeElement;
     const el = ref.current;
+    camadas.push(el);
     const focaveis = () => el.querySelectorAll('a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex="-1"])');
     (el.querySelector('[data-foco-inicial]') || focaveis()[0])?.focus();
     const tecla = (e) => {
-      if (e.key === 'Escape') onFechar();
+      if (camadas.at(-1) !== el) return;
+      if (e.key === 'Escape') fechar.current();
       if (e.key === 'Tab') {
         const lista = [...focaveis()];
         if (!lista.length) return;
@@ -557,11 +583,12 @@ export function useCamada(aberta, onFechar, ref) {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      camadas.splice(camadas.indexOf(el), 1);
       document.removeEventListener('keydown', tecla);
       document.body.style.overflow = overflow;
       anterior?.focus?.();
     };
-  }, [aberta, onFechar, ref]);
+  }, [aberta, ref]);
 }
 
 // Folha do celular: arrastar o puxador (ou a cabeça) para baixo fecha. Passou de ARRASTO_FECHA da altura,
@@ -654,6 +681,37 @@ export function Modal({ titulo, onFechar, children }) {
         {children}
       </div>
     </>
+  );
+}
+
+// Confirmação de uma ação que não tem volta (atender resgate, manter ou remover post). acao() devolve a promessa do envio.
+// onMudou(erro): o servidor respondeu que outra pessoa já tratou (404 ou 409); a tela avisa e recarrega a lista.
+export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, onFeito, onMudou, onFechar, children }) {
+  const envio = useEnvio();
+  const fechar = () => !envio.enviando && onFechar();
+  const confirmar = () => {
+    if (envio.enviando) return;
+    const jaTratado = (e) => {
+      if (e?.status === 404 || e?.status === 409) return { mudou: e };
+      throw e;
+    };
+    envio.enviar(titulo, (r) => (r?.mudou ? onMudou(r.mudou) : onFeito(r)), acao().catch(jaTratado));
+  };
+  return (
+    <Modal titulo={titulo} onFechar={fechar}>
+      <div className="pilha">
+        {children}
+        <AvisoEnvio envio={envio} falha="Nada mudou: a conexão falhou. É só tentar de novo." />
+        <div className="acoes-form">
+          <Botao tipo="texto" onClick={fechar} disabled={envio.enviando}>
+            Voltar
+          </Botao>
+          <Botao tipo={tipo} onClick={confirmar} carregando={envio.enviando}>
+            {envio.enviando ? fazendo : envio.falhou ? 'Tentar de novo' : rotulo}
+          </Botao>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

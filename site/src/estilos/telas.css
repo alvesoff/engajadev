@@ -236,7 +236,6 @@
 .leitura__link:hover { border-color: var(--azul-700); }
 .leitura__link > .ic { color: var(--azul-700); }
 .leitura__url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--p-medio); color: var(--texto-3); }
-.leitura__inteira { align-self: flex-start; }
 .engajar { padding: 0; }
 .engajar__cabeca, .engajar__tarefa { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
 .engajar__cabeca { flex-wrap: wrap; justify-content: space-between; }
@@ -582,6 +581,13 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-mudancas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-3); }
 .lista-mudancas li { display: flex; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; padding-bottom: var(--e-3); border-bottom: var(--linha) solid var(--borda); }
 .lista-mudancas li:last-child { border-bottom: 0; padding-bottom: 0; }
+/* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
+.lista-admin li:not(:first-child) { padding-top: var(--e-4); }
+.lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
+.cabecalho-pagina__acoes > .equacao__termo { width: auto; }
+.lista-admin__texto { flex: 1 1 var(--largura-card-premio); }
+.lista-admin__mais { align-self: center; }
+.opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
 /* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
    e sem o recuo padrão do legend, para alinhar com os rótulos dos campos. */

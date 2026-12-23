@@ -1,5 +1,5 @@
 // Resgate de prêmios: Layout 1 "Vitrine em grade" com a carteira lateral do Layout 2.
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
@@ -123,10 +123,8 @@ export default function Premios() {
   const [resgates, setResgates] = useState(() => [...RESGATES]);
   const envio = useEnvio();
 
-  const lista = useMemo(
-    () => PREMIOS.filter((p) => (categoria === 'Todos' || p.tipo === categoria) && p.nome.toLowerCase().includes(busca.trim().toLowerCase())),
-    [categoria, busca],
-  );
+  // sem useMemo: PREMIOS muda por dentro quando o catálogo recarrega, e a lista tem de sair igual ao que chegou
+  const lista = PREMIOS.filter((p) => (categoria === 'Todos' || p.tipo === categoria) && p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
   const podem = PREMIOS.filter((p) => p.pts <= saldo).length;
 
   // o saldo só sai quando o resgate é confirmado; se a conexão falha, nada é descontado e dá para tentar de novo

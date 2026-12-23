@@ -27,7 +27,7 @@ npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 | `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
-| `npm run e2e` | Fora do `verificar` (inclui `e2e/acessibilidade-*.e2e.mjs` e `e2e/teclado.e2e.mjs`: axe em todas as rotas, públicas e logadas, com conta comum e admin, em 1280 e 390 px, mais Tab, Enter, Espaço e Esc nos fluxos principais): sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, Esqueci a senha e Criar senha nova (o link é lido do e-mail de log do backend, nada é enviado), Mudar e-mail com Confirmar e Cancelar troca, aviso de termos pendentes, troca de senha que derruba os outros aparelhos, página de erro, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
+| `npm run e2e` | Fora do `verificar` (inclui `e2e/acessibilidade-*.e2e.mjs` e `e2e/teclado.e2e.mjs`: axe em todas as rotas, públicas e logadas, com conta comum e admin, em 1280 e 390 px, mais Tab, Enter, Espaço e Esc nos fluxos principais): sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, Esqueci a senha e Criar senha nova (o link é lido do e-mail de log do backend, nada é enviado), Mudar e-mail com Confirmar e Cancelar troca, aviso de termos pendentes, troca de senha que derruba os outros aparelhos, denunciar post, telas de administrador (denúncias, prêmios e resgates), página de erro, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
 
 ### Testes no navegador: tempo e arquivos
 
@@ -41,6 +41,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `fluxos-entrar` | cadastro, entrar e sair, Esqueci a senha, termos e vários aparelhos |
 | `fluxos-feed-e-pontos` | feed, posts, perfil, curtir, comentar, placar, carteira e prêmios |
 | `fluxos-comentarios` | comentários do post em páginas (página, painel e gaveta), falha da página seguinte e salto de tela |
+| `fluxos-denunciar-e-administrar` | denunciar post e telas de administrador: denúncias, prêmios e resgates |
 | `fluxos-conta-e-servidor` | Minha conta, mudar e-mail, páginas de erro e API fora do ar |
 
 - O limite por arquivo serve para encerrar um arquivo preso, não para medir velocidade: cada ação já falha sozinha em 15 s. No runner, um arquivo que passe de 90 s deve ser dividido, em vez de o limite subir.
@@ -67,10 +68,15 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
 | `/como-pontuar` | Como pontuar: quanto vale cada ação, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados | — |
+| `/admin/resgates` | Atender resgates: total por atender, entregue ou cancelado com confirmação, lista em páginas (`/admin` leva para cá) | Admin do item 252 |
+| `/admin/denuncias` | Denúncias: um card por post denunciado, com os motivos; manter ou remover | Admin do item 252 |
+| `/admin/premios` | Criar e editar prêmio, numa gaveta; ao editar vai só o que mudou | Admin do item 252 |
 | `/admin/regras` | Admin de regras de pontos (valores fictícios, salvos só na aba aberta; o desenho final ainda sai do Paper) | — |
 | `/padrao` | Design System: tokens, componentes e regras de uso | Tela de Login como base |
 | `/confirmar-email#token=…` | Confirmação do e-mail novo: abre pelo link enviado ao e-mail novo e confirma na hora | — |
 | `/termos` e `/privacidade` | Termos de uso e Política de privacidade (telas públicas; texto provisório, a versão final ainda será revisada) | — |
+
+As telas de `/admin` só aparecem e só funcionam para quem está em `ADMIN_EMAILS` (modo api): para essas pessoas o topo ganha o botão **Admin** e os posts ganham **Remover post**. No modo exemplo elas abrem pelo endereço, e `?admin` em qualquer tela mostra o que quem administra vê (ex.: `/feed?admin`). **Denunciar** aparece nos posts dos outros, para todo mundo.
 
 Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`). A primeira página de comentários de um post tem os dela: `?comentarios=carregando` e `?comentarios=erro` (ex.: `/p/build-monorepo?comentarios=erro`).
 
