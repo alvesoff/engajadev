@@ -52,6 +52,8 @@ function lerCookie(req, nome) {
 }
 
 const tokenDoCookie = (req) => lerCookie(req, nomeDoCookie()) ?? lerCookie(req, COOKIE_ANTIGO);
+/** Como a sessão deste pedido está guardada em `sessoes.token_hash`. */
+export const tokenAtual = (req) => hashToken(tokenDoCookie(req) ?? '');
 
 /** O que pode sair do servidor sobre um usuário. Nunca inclui a senha. */
 export const usuarioPublico = (u) => ({
@@ -343,7 +345,6 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   });
 
   // ---- segurança da conta ----
-  const tokenAtual = (req) => hashToken(tokenDoCookie(req) ?? '');
   /** Encerra as sessões da pessoa em outros aparelhos (a deste aparelho continua). */
   const encerrarOutras = async (req, db = ctx.db) =>
     (await db.run('DELETE FROM sessoes WHERE usuario_id = ? AND token_hash <> ?', [req.usuario.id, tokenAtual(req)])).changes;

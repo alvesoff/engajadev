@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { erro } from '../erros.js';
 import { conferirSenha } from '../senha.js';
-import { criarLimitador } from '../limite.js';
+import { criarContadorJanela, criarLimitador } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailContaExcluida } from '../emails.js';
-import { exigirLogin, cookieDeSaida } from './auth.js';
+import { copiaDosDados } from '../copia-dos-dados.js';
+import { exigirLogin, cookieDeSaida, tokenAtual } from './auth.js';
 
 const MIN = 60_000;
 
@@ -70,29 +71,40 @@ export async function excluirConta(ctx, usuario) {
   });
 }
 
-/** DELETE /api/conta: a pessoa exclui a própria conta, confirmando com a senha. */
-export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN } = {}) {
-  const r = Router();
-  // Errar a senha muitas vezes bloqueia a exclusão (quem pegou um aparelho conectado não fica chutando a senha).
-  const limite = criarLimitador({ maximo: tentativas, janelaMs, agora: ctx.agora });
+const minutosDe = (segundos) => {
+  const n = Math.ceil(segundos / 60);
+  return `${n} ${n === 1 ? 'minuto' : 'minutos'}`;
+};
 
-  r.delete('/', exigirLogin, async (req, res) => {
+/**
+ * DELETE /api/conta: a pessoa exclui a própria conta. POST /api/conta/copia: ela baixa uma cópia dos próprios dados.
+ * As duas pedem a senha e dividem o mesmo limite de erros.
+ */
+export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN, copiasPorDia = 3 } = {}) {
+  const r = Router();
+  // Errar a senha muitas vezes bloqueia (quem pegou um aparelho conectado não fica chutando a senha).
+  const limite = criarLimitador({ maximo: tentativas, janelaMs, agora: ctx.agora });
+  // A cópia lê tudo o que é da pessoa: poucas por dia bastam para quem precisa e não deixam ninguém pesar no servidor.
+  const copias = criarContadorJanela({ janelaMs: 24 * 60 * MIN, agora: ctx.agora });
+
+  async function pedirSenha(req, res, paraQue) {
     const senha = typeof req.body?.senha === 'string' ? req.body.senha : '';
-    if (!senha) throw erro(400, 'Informe sua senha para excluir a conta.', { campo: 'senha' });
-    const chave = `excluir:${req.usuario.id}`;
+    if (!senha) throw erro(400, `Informe sua senha para ${paraQue}.`, { campo: 'senha' });
+    const chave = `senha:${req.usuario.id}`;
     // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite).
     const espera = limite.tentar(chave);
     if (espera > 0) {
       res.setHeader('Retry-After', String(espera));
-      const minutos = Math.ceil(espera / 60);
-      throw erro(429, `Muitas tentativas com a senha errada. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
-        esperarSegundos: espera,
-      });
+      throw erro(429, `Muitas tentativas com a senha errada. Espere ${minutosDe(espera)} e tente de novo.`, { esperarSegundos: espera });
     }
     if (senha.length > 128 || !(await conferirSenha(senha, req.usuario.senha_hash))) {
       throw erro(400, 'A senha está errada.', { campo: 'senha' });
     }
     limite.limpar(chave);
+  }
+
+  r.delete('/', exigirLogin, async (req, res) => {
+    await pedirSenha(req, res, 'excluir a conta');
     const { nome, usuario, email } = req.usuario;
     await excluirConta(ctx, req.usuario);
     ctx.cache.limpar();
@@ -104,6 +116,29 @@ export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN } = {}) {
         .enviar(emailContaExcluida({ para: email, nome, usuario, siteUrl: ctx.siteUrl, contato: ctx.contato }))
         .catch((e) => registrarFalhaDeEmail('avisar a exclusão da conta', e)),
     );
+  });
+
+  // POST, e não GET: a senha vai no corpo (nunca no endereço) e o pedido passa pela proteção contra outros sites.
+  r.post('/copia', exigirLogin, async (req, res) => {
+    await pedirSenha(req, res, 'baixar a cópia');
+    const vaga = copias.reservar(req.usuario.id, copiasPorDia);
+    if (vaga.esperaSegundos) {
+      const horas = Math.ceil(vaga.esperaSegundos / 3600);
+      res.setHeader('Retry-After', String(vaga.esperaSegundos));
+      throw erro(429, `Você já baixou ${copiasPorDia} cópias nas últimas 24 horas. Espere ${horas} ${horas === 1 ? 'hora' : 'horas'} para baixar outra.`, {
+        esperarSegundos: vaga.esperaSegundos,
+      });
+    }
+    let copia;
+    try {
+      copia = await copiaDosDados(ctx, req.usuario, tokenAtual(req));
+    } catch (e) {
+      vaga.desfazer(); // o servidor falhou, não a pessoa: o pedido não conta
+      throw e;
+    }
+    res.attachment(`engajadev-meus-dados-${copia.sobre.geradaEm.slice(0, 10)}.json`); // também põe o Content-Type
+    res.set('Cache-Control', 'no-store, private');
+    res.send(`${JSON.stringify(copia, null, 2)}\n`);
   });
 
   return r;

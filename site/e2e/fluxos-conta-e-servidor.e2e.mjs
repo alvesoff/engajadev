@@ -3,6 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
@@ -45,6 +46,25 @@ describe('Minha conta', () => {
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await visivel(page.getByRole('alert').first());
     await entrar(page, amb.site, p.email, 'outra-senha-456');
+  });
+
+  test('baixar uma cópia dos meus dados: senha errada não baixa, a certa salva o arquivo com os dados da pessoa', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('copia');
+    await criarContaNoFeed(page, amb.site, p);
+    await page.goto(`${amb.site}/conta`);
+    await page.getByRole('button', { name: 'Baixar cópia' }).click();
+    await page.getByLabel('Sua senha').fill('senha-completamente-errada');
+    await page.getByRole('button', { name: 'Baixar arquivo' }).click();
+    await visivel(page.getByText('A senha está errada.'));
+
+    await page.getByLabel('Sua senha').fill(p.senha);
+    const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar arquivo' }).click()]);
+    assert.match(arquivo.suggestedFilename(), /^engajadev-meus-dados-\d{4}-\d{2}-\d{2}\.json$/);
+    const dados = JSON.parse(readFileSync(await arquivo.path(), 'utf8'));
+    assert.equal(dados.email, p.email);
+    assert.equal(dados.perfil.usuario, p.usuario);
+    await visivel(page.getByText('Cópia baixada.'));
   });
 
   test('excluir a minha conta: senha errada não exclui, a certa exclui, sai da sessão e não entra mais', async (t) => {

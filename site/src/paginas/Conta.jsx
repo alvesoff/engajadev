@@ -1,4 +1,4 @@
-// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados e excluir a conta (só no modo api). No computador, índice à esquerda.
+// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados, cópia dos dados e excluir a conta (só no modo api). No computador, índice à esquerda.
 // E-mail e senha ficam em uma linha cada; os campos só abrem em "Trocar". Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -30,6 +30,10 @@ const simulado = {
     const encerradas = outrosSimulados;
     outrosSimulados = 0;
     return { encerradas };
+  },
+  baixarCopia: async () => {
+    const { nome, usuario, bio, email } = EU;
+    return { blob: new Blob([JSON.stringify({ perfil: { nome, usuario, bio }, email }, null, 2)], { type: 'application/json' }) };
   },
 };
 const acoes = () => (API ? servidor : simulado);
@@ -548,6 +552,94 @@ function CartaoAparelhos({ versao }) {
   );
 }
 
+// Entrega o arquivo ao navegador, que salva em Downloads (ou pergunta onde). O endereço temporário só pode sair depois de o download começar.
+function salvarArquivo({ blob, nome = 'engajadev-meus-dados.json' }) {
+  const endereco = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = endereco;
+  link.download = nome;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(endereco), 60_000);
+}
+
+// Cópia dos próprios dados: um arquivo JSON, depois de confirmar a senha.
+function CartaoCopia() {
+  const [senha, setSenha] = useState('');
+  const [ver, setVer] = useState(false);
+  const [erro, setErro] = useState('');
+  const [resultado, setResultado] = useState(null);
+  const { enviando, executar } = useAcao();
+  const campo = 'conta-copia-senha';
+  const { aberta, botao } = useTroca({
+    primeiroCampo: campo,
+    rotulo: 'Baixar cópia',
+    fechar: 'a cópia dos dados',
+    enviando,
+    limpar: () => {
+      setSenha('');
+      setVer(false);
+      setErro('');
+      setResultado(null);
+    },
+  });
+
+  const baixar = async (e) => {
+    e.preventDefault();
+    setResultado(null);
+    setErro(senha ? '' : 'Digite sua senha.');
+    if (!senha) {
+      document.getElementById(campo)?.focus();
+      return;
+    }
+    const r = await executar(async () => salvarArquivo(await acoes().baixarCopia({ senha })));
+    if (r.ignorado) return;
+    if (r.ok) {
+      setSenha('');
+      setResultado({ tipo: 'ok', texto: 'Cópia baixada. O arquivo tem dados pessoais: guarde em um lugar seguro.' });
+    } else if (r.erro.campo === 'senha') {
+      setErro(r.erro.message);
+      document.getElementById(campo)?.focus();
+    } else setResultado({ tipo: r.erro.status === 429 ? 'aviso' : 'erro', texto: r.erro.message });
+  };
+
+  return (
+    <section className="pilha pilha--g" aria-labelledby="conta-copia">
+      <Cabeca id="conta-copia" titulo="Seus dados" legenda="Baixe um arquivo com o que o site guarda sobre você: perfil, posts, comentários, pontos e mais." acao={botao} />
+      {aberta && (
+        <form className="pilha pilha--g" onSubmit={baixar} noValidate>
+          <div className="grade-2">
+            <Campo
+              id={campo}
+              rotulo="Sua senha"
+              icone="cadeado"
+              type={ver ? 'text' : 'password'}
+              autoComplete="current-password"
+              ajuda="Pedimos a senha para ninguém baixar os seus dados por você."
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              erro={erro}
+              required
+              acao={
+                <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+                  {ver ? 'Ocultar' : 'Mostrar'}
+                </button>
+              }
+            />
+          </div>
+          <Resultado resultado={resultado} />
+          <div className="linha">
+            <Botao tipo="secundario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
+              {enviando ? 'Preparando' : 'Baixar arquivo'}
+            </Botao>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
 // Excluir a conta (só no modo api): abre uma confirmação com a senha. Direito da pessoa: apaga os dados pessoais e derruba todas as sessões.
 function CartaoExcluir() {
   const [aberto, setAberto] = useState(false);
@@ -650,6 +742,7 @@ const SECOES = [
   ['conta-email', 'E-mail'],
   ['conta-senha', 'Senha'],
   ['conta-aparelhos', 'Aparelhos'],
+  ['conta-copia', 'Seus dados'],
   ...(API ? [['conta-excluir', 'Excluir conta']] : []),
 ];
 
@@ -662,7 +755,7 @@ export default function Conta() {
         <IndicePagina rotulo="Seções da conta" secoes={SECOES} />
         <div className="pilha pilha--g">
           <CartaoPerfil />
-          <ul className="card lista-div lista-admin" aria-label="Entrada e segurança">
+          <ul className="card lista-div lista-admin" aria-label="Entrada, segurança e dados">
             <li>
               <CartaoEmail />
             </li>
@@ -671,6 +764,9 @@ export default function Conta() {
             </li>
             <li>
               <CartaoAparelhos versao={versao} />
+            </li>
+            <li>
+              <CartaoCopia />
             </li>
           </ul>
           {API && <CartaoExcluir />}

@@ -409,6 +409,10 @@ Object.assign(servidor, {
     await api('/conta', { metodo: 'DELETE', corpo: { senha } });
     servidor.recomecar('/entrar?conta=excluida');
   },
+  // Cópia dos próprios dados (POST /api/conta/copia, confirmada com a senha): { blob, nome } do arquivo JSON.
+  async baixarCopia({ senha }) {
+    return api('/conta/copia', { metodo: 'POST', corpo: { senha }, arquivo: true });
+  },
   async aparelhos() {
     const r = await api('/auth/sessoes');
     return { outras: r?.outras || 0 };

@@ -33,7 +33,8 @@ function terminouEspera() {
   if (regiao) mostrarAviso('');
 }
 
-export async function api(caminho, { metodo = 'GET', corpo } = {}) {
+// arquivo: true devolve o corpo como veio, para salvar no aparelho: { blob, nome }. Erro continua igual.
+export async function api(caminho, { metodo = 'GET', corpo, arquivo = false } = {}) {
   let res;
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
@@ -59,6 +60,13 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
   } finally {
     clearTimeout(limite);
     terminouEspera();
+  }
+  if (arquivo && res.ok) {
+    const nome = res.headers.get('content-disposition')?.match(/filename="?([\w.-]+)/)?.[1];
+    const blob = await res.blob().catch(() => {
+      throw Object.assign(new Error('A conexão caiu antes do fim do arquivo. Tente de novo.'), { status: 0 });
+    });
+    return { blob, nome };
   }
   let dados = null;
   try {

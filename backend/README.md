@@ -43,6 +43,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 - O esquema fica em [`src/migracoes.js`](src/migracoes.js), numa lista em ordem. Cada migration roda uma vez só e fica registrada na tabela `migracoes`.
 - A API aplica as que faltam ao subir (com uma trava, para duas instâncias não aplicarem a mesma). `npm run migrar` aplica e sai, para rodar antes no deploy.
 - Para mudar o esquema, acrescente uma migration no fim da lista. Nunca edite uma que já foi para produção.
+- Tabela ou coluna nova também entra em [`src/copia-dos-dados.js`](src/copia-dos-dados.js): na cópia que a pessoa baixa ou na lista do que fica de fora, com o motivo. Sem isso, `test/copia-dos-dados.test.js` falha.
 - Toda ação que confere um limite ou um saldo e depois grava (curtir, comentar, postar, resgatar) roda numa transação que trava a conta das pessoas envolvidas. Duas ações ao mesmo tempo esperam a vez, em vez de passar juntas do limite ou gastar os mesmos pontos. Transação nova segue a mesma ordem: `travarPessoas` antes de mexer em post, curtida, comentário ou lançamento, e só consultas ao banco dentro dela (num conflito, ela roda de novo).
 
 ## Configuração (.env)
@@ -92,6 +93,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
 | `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
+| `POST` | `/api/conta/copia` | A pessoa baixa uma cópia dos próprios dados. Corpo `{ senha }`; responde um arquivo JSON como anexo, sem cache. O que entra e o que não entra está em `src/copia-dos-dados.js`. 5 senhas erradas em 15 min (contadas junto com as da exclusão) ou 3 cópias em 24 h: 429 |
 | `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 409 com `campo: 'email'` se outra conta usa o e-mail |
 | `POST` | `/api/auth/confirmar-email` | `{ token }`, sem login: troca o e-mail, sai de todos os aparelhos e avisa o e-mail antigo. 20 tentativas por IP por hora |
 | `POST` | `/api/auth/cancelar-email` | Cancela a troca de e-mail pendente. Trocar a senha (logado ou pelo link) também cancela |

@@ -248,7 +248,7 @@ describe('Minha conta · índice e trocas recolhidas', () => {
     await abrirApi();
     const indice = await screen.findByRole('navigation', { name: 'Seções da conta' }, ESPERA);
     const links = [...indice.querySelectorAll('a')];
-    expect(links.map((a) => a.textContent)).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos', 'Excluir conta']);
+    expect(links.map((a) => a.textContent)).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos', 'Seus dados', 'Excluir conta']);
     for (const a of links) expect(document.querySelector(a.getAttribute('href')).tagName).toBe('H2');
     expect(document.getElementById('conta-excluir').closest('ul')).toBeNull();
   });
@@ -353,5 +353,72 @@ describe('Minha conta · envio e erros', () => {
     expect(screen.getByRole('button', { name: 'Ocultar senhas' })).toBeTruthy();
     expect(screen.getByLabelText('Senha nova').type).toBe('text');
     expect(document.querySelectorAll('section [role="status"]').length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('Minha conta · cópia dos dados', () => {
+  let salvos;
+  beforeEach(() => {
+    salvos = [];
+    const blobs = new Map();
+    vi.stubGlobal('URL', Object.assign(URL, {
+      createObjectURL: (b) => {
+        blobs.set(`blob:${blobs.size}`, b);
+        return `blob:${blobs.size - 1}`;
+      },
+      revokeObjectURL: () => {},
+    }));
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      if (this.download) salvos.push({ nome: this.download, blob: blobs.get(this.href) });
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const abrir = async () => {
+    await abrirApi();
+    fireEvent.click(await screen.findByRole('button', { name: 'Baixar cópia' }, ESPERA));
+    return screen.findByLabelText('Sua senha', {}, ESPERA);
+  };
+  const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Baixar arquivo' }));
+
+  it('pede a senha, manda por POST e salva o arquivo com o nome e o conteúdo que vieram do servidor', async () => {
+    const texto = '{\n  "email": "anadev@exemplo.com"\n}\n';
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      if (url !== '/api/conta/copia') return responder(url, init);
+      chamadas.push({ chave: `${init.method} ${url}`, corpo: JSON.parse(init.body) });
+      return Promise.resolve(new Response(texto, { status: 200, headers: { 'content-type': 'application/json', 'content-disposition': 'attachment; filename="engajadev-meus-dados-2026-12-23.json"' } }));
+    }));
+    const campo = await abrir();
+    expect(document.activeElement).toBe(campo);
+    digitar('Sua senha', 'minhasenha1');
+    enviar();
+    expect(await screen.findByText(/Cópia baixada\./, {}, ESPERA)).toBeTruthy();
+    expect(chamadas.filter((c) => c.chave.includes('/copia'))).toEqual([{ chave: 'POST /api/conta/copia', corpo: { senha: 'minhasenha1' } }]);
+    expect(salvos.map((s) => s.nome)).toEqual(['engajadev-meus-dados-2026-12-23.json']);
+    expect(await salvos[0].blob.text()).toBe(texto);
+    expect(screen.getByLabelText('Sua senha').value).toBe('');
+  });
+
+  it('sem senha não chama o servidor; senha errada aparece no campo; nada é salvo', async () => {
+    rotas['POST /api/conta/copia'] = [400, { erro: 'A senha está errada.', campo: 'senha' }];
+    const campo = await abrir();
+    enviar();
+    expect(await screen.findByText('Digite sua senha.')).toBeTruthy();
+    expect(chamadas.some((c) => c.chave.includes('/copia'))).toBe(false);
+    digitar('Sua senha', 'errada-123');
+    enviar();
+    expect(await screen.findByText('A senha está errada.', {}, ESPERA)).toBeTruthy();
+    expect(document.activeElement).toBe(campo);
+    expect(salvos).toEqual([]);
+  });
+
+  it('limite de cópias mostra o aviso do servidor', async () => {
+    const erro = 'Você já baixou 3 cópias nas últimas 24 horas. Espere 5 horas para baixar outra.';
+    rotas['POST /api/conta/copia'] = [429, { erro, esperarSegundos: 18000 }];
+    await abrir();
+    digitar('Sua senha', 'minhasenha1');
+    enviar();
+    expect(await screen.findByText(erro, {}, ESPERA)).toBeTruthy();
+    expect(salvos).toEqual([]);
   });
 });
