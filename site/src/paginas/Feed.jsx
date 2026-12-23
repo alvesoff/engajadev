@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Erro, Vazio, Gaveta, AvisoCarregando, Pessoa } from '../componentes/ui.jsx';
 import { LinhaPost, CabecaPost, Comentarios, ehMeu } from '../componentes/Post.jsx';
+import { AcoesPost } from '../componentes/AcoesPost.jsx';
 import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, pessoa, plural, comPts, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
@@ -67,16 +68,16 @@ function Destaque({ destaque: d, abertoId }) {
   const p = d?.post;
   const t = p && (totais[p.id] || p);
   return (
-    <section className="destaque" aria-labelledby="destaque-nome">
-      <h2 className="destaque__nome" id="destaque-nome">
+    <section className="post-destaque" aria-labelledby="destaque-nome">
+      <h2 className="post-destaque__nome" id="destaque-nome">
         <Icone nome="raio" classe="ic--p" />
         {d?.motivo === 'premio' ? 'Em destaque' : 'Destaque da semana'}
-        {p && <span className="destaque__conta">{plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}</span>}
+        {p && <span className="post-destaque__conta">{plural(t.curtidas, 'curtida', 'curtidas')} · {plural(t.comentarios, 'comentário', 'comentários')}</span>}
       </h2>
       {p ? (
         <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
       ) : (
-        <p className="legenda destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+        <p className="legenda post-destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
       )}
     </section>
   );
@@ -133,9 +134,14 @@ function Leitura({ post }) {
         <Icone nome="externo" />
       </a>
       <Comentarios post={post} modo="painel" />
-      <Link className="btn btn--texto btn--texto-sem-linha leitura__inteira" to={`/p/${post.id}`}>
-        <Icone nome="expandir" /> Abrir em página inteira
-      </Link>
+      <div className="linha entre">
+        <Link className="btn btn--texto btn--texto-sem-linha" to={`/p/${post.id}`}>
+          <Icone nome="expandir" /> Abrir em página inteira
+        </Link>
+        <span className="linha linha--p">
+          <AcoesPost post={post} />
+        </span>
+      </div>
     </article>
   );
 }
