@@ -38,7 +38,8 @@ describe('Minha conta', () => {
     await page.getByRole('button', { name: 'Trocar senha' }).click();
     await visivel(page.getByText('Senha trocada.'));
 
-    await page.getByRole('link', { name: 'Sair' }).click();
+    // sair também em Minha conta, sem passar pelo Perfil
+    await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
     await page.waitForURL('**/entrar');
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);

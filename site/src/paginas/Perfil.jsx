@@ -7,6 +7,7 @@ import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, com
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
+import MenuConta from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 
 function ItemPost({ post }) {
@@ -205,7 +206,7 @@ export default function Perfil() {
         {/* no erro a posição pode ser antiga: some em vez de mentir */}
         {fase !== 'erro' && <PosicaoSemana engajador={engajador} criador={criador} eu={eu} carregando={fase === 'carregando'} />}
       </section>}>
-
+          {eu && <MenuConta />}
           <div className="linha entre">
             <Abas
               idBase="perfil"

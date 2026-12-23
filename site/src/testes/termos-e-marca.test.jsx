@@ -70,12 +70,14 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Seus direitos' })).toBeTruthy();
   });
 
-  it('os rodapés do app e das telas de entrada levam aos dois documentos', async () => {
-    abrir('/feed');
-    const rodape = (await screen.findAllByRole('contentinfo', {}, ESPERA)).at(-1);
-    expect(within(rodape).getByRole('link', { name: 'Termos' }).getAttribute('href')).toBe('/termos');
-    expect(within(rodape).getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe('/privacidade');
-    cleanup();
+  it('o menu da conta (quem entrou) e o rodapé das telas de entrada levam aos dois documentos', async () => {
+    for (const rota of ['/u/anasouza', '/conta']) {
+      abrir(rota);
+      const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
+      expect(within(menu).getByRole('link', { name: 'Termos' }).getAttribute('href')).toBe('/termos');
+      expect(within(menu).getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe('/privacidade');
+      cleanup();
+    }
     abrir('/entrar');
     const rodapeEntrada = (await screen.findAllByRole('contentinfo', {}, ESPERA)).at(-1);
     expect(within(rodapeEntrada).getByRole('link', { name: 'Termos' }).getAttribute('href')).toBe('/termos');
