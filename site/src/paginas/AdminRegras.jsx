@@ -8,7 +8,7 @@ import { Botao, Campo, Modal, Alerta, Chips, Carregando, Erro } from '../compone
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
-import { PaginaLista } from '../componentes/Paginas.jsx';
+import { PaginaAdmin, soAdmin } from '../componentes/Admin.jsx';
 import Icone from '../componentes/Icone.jsx';
 
 // Cada campo: a chave do backend (grupo.nome), rótulo e unidade. A faixa aceita vem de FAIXAS_REGRAS (a do backend).
@@ -123,7 +123,7 @@ function ListaMudancas({ chaves, base, rascunho }) {
 
 const CABECA = {
   classe: 'admin-regras',
-  rotulo: 'Admin',
+  secao: 'regras',
   titulo: 'Regras do jogo',
   apoio: 'Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar.',
 };
@@ -155,7 +155,7 @@ function Equacao({ rascunho, base }) {
   );
 }
 
-export default function AdminRegras() {
+export default soAdmin(function AdminRegras() {
   // modo api: as regras salvas e as faixas vêm do servidor (só admin); até chegarem, a tela carrega
   const [carga, setCarga] = useState(API ? { fase: 'carregando' } : { fase: 'pronto', regras: copiar(REGRAS), faixas: FAIXAS_REGRAS });
   const [tentativa, setTentativa] = useState(0);
@@ -174,7 +174,7 @@ export default function AdminRegras() {
   if (carga.fase === 'pronto') return <Formulario salvasIniciais={carga.regras} faixas={carga.faixas} />;
   const semAcesso = carga.erro?.status === 401 || carga.erro?.status === 403;
   return (
-    <PaginaLista {...CABECA}>
+    <PaginaAdmin {...CABECA}>
       {carga.fase === 'carregando' ? (
         <Carregando texto="Carregando as regras" blocos={2} />
       ) : (
@@ -184,9 +184,9 @@ export default function AdminRegras() {
           onTentar={() => setTentativa((n) => n + 1)}
         />
       )}
-    </PaginaLista>
+    </PaginaAdmin>
   );
-}
+});
 
 function Formulario({ salvasIniciais, faixas }) {
   const { avisar } = useEstado();
@@ -262,7 +262,7 @@ function Formulario({ salvasIniciais, faixas }) {
   );
 
   return (
-    <PaginaLista {...CABECA} acoes={<Equacao rascunho={rascunho} base={base} />}
+    <PaginaAdmin {...CABECA} acoes={<Equacao rascunho={rascunho} base={base} />}
         rotuloLateral="Resumo" lateral={<>
           <section className="card pilha" aria-labelledby="resumo-mudancas">
             <h2 className="rotulo" id="resumo-mudancas">
@@ -346,6 +346,6 @@ function Formulario({ salvasIniciais, faixas }) {
             </div>
           </div>
         </form>
-</PaginaLista>
+</PaginaAdmin>
   );
 }

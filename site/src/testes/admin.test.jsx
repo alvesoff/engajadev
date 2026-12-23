@@ -1,0 +1,320 @@
+// Telas de administrador (resgates, denúncias, prêmios), denunciar e remover post.
+// Primeiro no modo api, com o fetch simulado no formato do backend (backend/src/rotas); no fim, no modo exemplo.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+const ESPERA = { timeout: 3000 };
+const AGORA = Date.now();
+const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: AGORA - 864e5 * 30, admin: true };
+const post = (id, titulo, autor) => ({ id, url: `https://dev.to/x/${id}`, titulo, descricao: '', rede: 'devto', criadoEm: AGORA - 36e5, editadoEm: null, autor, curtidas: 0, comentarios: 0, curtiu: false, comentou: false });
+const BRUNO = { id: 2, nome: 'Bruno QA', usuario: 'brunoqa' };
+const POST_7 = post(7, 'Testes que não quebram', BRUNO);
+const POST_8 = post(8, 'Filas no Node', { id: 1, nome: 'Ana Dev', usuario: 'anadev' });
+const resgate = (id, nome, status = 'pendente') => ({ id, premio: { id: 1, nome, tipo: 'brinde' }, custo: 100, status, post: null, destaqueAte: null, criadoEm: AGORA - id * 1000, atualizadoEm: null, usuario: { ...BRUNO, email: 'bruno@exemplo.com' } });
+const CAMISETA = { id: 3, nome: 'Camiseta', descricao: 'Do P ao GG.', custo: 120, estoque: 10, tipo: 'brinde', diasDestaque: null, ativo: true };
+const MOTIVOS = { spam: 'Spam ou propaganda', outro: 'Outro motivo' };
+const FILA = [{ post: { id: 7, titulo: POST_7.titulo, url: POST_7.url, rede: 'devto', criadoEm: AGORA, autor: BRUNO }, total: 2, motivos: { spam: 2 }, ultima: AGORA, denuncias: [{ id: 1, motivo: 'spam', detalhe: 'Só propaganda.', criadoEm: AGORA, quem: { nome: 'Carla', usuario: 'carla' } }, { id: 2, motivo: 'spam', detalhe: '', criadoEm: AGORA, quem: { nome: 'Davi', usuario: 'davi' } }] }];
+
+let rotas;
+let chamadas;
+const pedidos = (inicio) => chamadas.filter((c) => c.chave.startsWith(inicio));
+
+function preparar(eu = EU_API) {
+  const vazio = [200, { pessoas: [] }];
+  rotas = {
+    'GET /api/auth/eu': [200, eu],
+    'GET /api/regras': [200, {}],
+    'GET /api/posts?limite=50': [200, { posts: [POST_8, POST_7], proximo: null }],
+    'GET /api/posts/7': [200, { post: POST_7, comentarios: [] }],
+    'GET /api/posts/8': [200, { post: POST_8, comentarios: [] }],
+    'GET /api/rankings?periodo=semana&tipo=engajador': vazio,
+    'GET /api/rankings?periodo=semana&tipo=criador': vazio,
+    'GET /api/rankings?periodo=geral&tipo=engajador': vazio,
+    'GET /api/rankings?periodo=geral&tipo=criador': vazio,
+    'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, semana: 9, hoje: { engajador: 0, criador: 0 }, extrato: [], resgates: [] }],
+    'GET /api/premios': [200, { premios: [] }],
+    'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 9 }, posicoes: { semana: {} }, numeros: { posts: 1 }, posts: [] }],
+    'GET /api/denuncias/motivos': [200, { motivos: MOTIVOS }],
+    'GET /api/admin/resgates?status=pendente&limite=20': [200, { resgates: [resgate(9, 'Camiseta'), resgate(8, 'Adesivos')], proximo: 8, pendentes: 3 }],
+    'GET /api/admin/resgates?status=pendente&limite=20&antes=8': [200, { resgates: [resgate(5, 'Mentoria')], proximo: null, pendentes: 3 }],
+    'GET /api/admin/resgates?status=pendente&limite=1': [200, { resgates: [], proximo: null, pendentes: 3 }],
+    'GET /api/admin/premios': [200, { premios: [CAMISETA] }],
+    'GET /api/admin/denuncias': [200, { fila: FILA, motivos: MOTIVOS }],
+  };
+}
+
+async function abrir(rota) {
+  window.history.replaceState(null, '', rota);
+  vi.resetModules();
+  vi.stubEnv('VITE_FONTE', 'api');
+  await (await import('../fonte-api.js')).default();
+  const { ProvedorEstado } = await import('../estado.jsx');
+  const { default: App } = await import('../App.jsx');
+  return render(
+    <MemoryRouter initialEntries={[rota]}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+}
+const clicar = (nome, dentro = screen) => fireEvent.click(dentro.getByRole('button', { name: nome }));
+const modal = () => within(screen.getByRole('dialog'));
+
+beforeEach(() => {
+  preparar();
+  chamadas = [];
+  vi.stubGlobal('fetch', vi.fn((url, init = {}) => {
+    const chave = `${init.method || 'GET'} ${url}`;
+    chamadas.push({ chave, corpo: init.body ? JSON.parse(init.body) : undefined });
+    const [status, corpo] = rotas[chave] || [404, { erro: `sem rota simulada: ${chave}` }];
+    return Promise.resolve(new Response(corpo === undefined ? null : JSON.stringify(corpo), { status }));
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+  window.history.replaceState(null, '', '/');
+});
+
+describe('Quem vê o Admin (modo api)', () => {
+  it('quem administra vê o botão Admin no topo; quem não administra, não', async () => {
+    await abrir('/feed');
+    expect((await screen.findByRole('link', { name: /^Admin/ }, ESPERA)).getAttribute('href')).toBe('/admin/resgates');
+    cleanup();
+    preparar({ ...EU_API, admin: false });
+    await abrir('/feed');
+    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    expect(document.querySelector('a[href^="/admin"]')).toBeNull();
+  });
+
+  it.each(['resgates', 'denuncias', 'premios', 'regras'])('/admin/%s fica fechada para quem não administra, sem pedir nada às rotas de admin', async (secao) => {
+    preparar({ ...EU_API, admin: false });
+    await abrir(`/admin/${secao}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Esta página é só de quem administra' }, ESPERA)).toBeTruthy();
+    expect(document.querySelector('.topo .selo')).toBeNull();
+    expect(chamadas.filter((c) => c.chave.includes('/api/admin'))).toEqual([]);
+  });
+});
+
+describe('Atender resgates (modo api)', () => {
+  it('mostra o total por atender e o e-mail, e "Ver mais" busca a página seguinte', async () => {
+    const { container } = await abrir('/admin/resgates');
+    expect(await screen.findByText('bruno@exemplo.com', { selector: 'li:first-child a' }, ESPERA)).toBeTruthy();
+    expect(container.querySelector('.equacao__termo').textContent).toBe('3resgates por atender');
+    clicar('Ver mais resgates');
+    expect(await screen.findByText('Mentoria', {}, ESPERA)).toBeTruthy();
+    expect(container.querySelectorAll('.lista-admin li')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Ver mais resgates' })).toBeNull();
+  });
+
+  it('entregue pede confirmação, manda o status e tira o pedido da fila e do total', async () => {
+    rotas['PUT /api/admin/resgates/9'] = [200, resgate(9, 'Camiseta', 'entregue')];
+    const { container } = await abrir('/admin/resgates');
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar como entregue: Camiseta, de Bruno QA' }, ESPERA));
+    expect(pedidos('PUT')).toEqual([]);
+    clicar('Marcar como entregue', modal());
+    expect(await screen.findByText('Camiseta entregue')).toBeTruthy();
+    expect(pedidos('PUT')).toEqual([{ chave: 'PUT /api/admin/resgates/9', corpo: { status: 'entregue' } }]);
+    expect(container.querySelector('.equacao__termo b').textContent).toBe('2');
+    expect(container.querySelectorAll('.lista-admin li')).toHaveLength(1);
+  });
+
+  it('se outra pessoa já atendeu (409), avisa e recarrega a lista', async () => {
+    rotas['PUT /api/admin/resgates/9'] = [409, { erro: 'Este resgate já está entregue.' }];
+    await abrir('/admin/resgates');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar o resgate de Camiseta, de Bruno QA' }, ESPERA));
+    clicar('Cancelar resgate', modal());
+    expect(await screen.findByText('Este resgate já está entregue.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(pedidos('GET /api/admin/resgates?status=pendente&limite=20')).toHaveLength(2));
+  });
+
+  it('sem conexão, a confirmação continua aberta e dá para tentar de novo', async () => {
+    rotas['PUT /api/admin/resgates/9'] = [500, { erro: 'Algo deu errado.' }];
+    await abrir('/admin/resgates');
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar como entregue: Camiseta, de Bruno QA' }, ESPERA));
+    clicar('Marcar como entregue', modal());
+    expect(await modal().findByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    expect(modal().getByText('Algo deu errado.')).toBeTruthy();
+  });
+});
+
+describe('Prêmios (modo api)', () => {
+  const editar = async () => {
+    await abrir('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Camiseta' }, ESPERA));
+  };
+
+  it('ao editar manda só o que mudou: o estoque da tela não volta para o servidor', async () => {
+    rotas['PUT /api/admin/premios/3'] = [200, { ...CAMISETA, custo: 150, estoque: 7 }];
+    await editar();
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '150' } });
+    clicar('Salvar mudanças');
+    expect(await screen.findByText('Camiseta atualizado')).toBeTruthy();
+    expect(pedidos('PUT')).toEqual([{ chave: 'PUT /api/admin/premios/3', corpo: { custo: 150 } }]);
+    expect(screen.getByText(/7 em estoque/)).toBeTruthy(); // o número que veio do servidor
+  });
+
+  it('estoque mexido vai (vazio = sem limite) e tirar do catálogo manda ativo: false', async () => {
+    rotas['PUT /api/admin/premios/3'] = [200, { ...CAMISETA, estoque: null, ativo: false }];
+    await editar();
+    fireEvent.change(screen.getByLabelText('Estoque'), { target: { value: '' } });
+    fireEvent.click(screen.getByLabelText('Mostrar no catálogo'));
+    clicar('Salvar mudanças');
+    expect(await screen.findByText('Fora do catálogo')).toBeTruthy();
+    expect(pedidos('PUT')[0].corpo).toEqual({ estoque: null, ativo: false });
+  });
+
+  it('salvar sem mudar nada só fecha, sem pedido', async () => {
+    await editar();
+    clicar('Salvar mudanças');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(pedidos('PUT')).toEqual([]);
+  });
+
+  it('criar confere os campos antes de enviar e mostra o erro do servidor no campo certo', async () => {
+    rotas['POST /api/admin/premios'] = [400, { erro: 'O nome já existe.', campo: 'nome' }];
+    await abrir('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar prêmio' }, ESPERA));
+    clicar('Post em destaque', modal());
+    clicar('Criar prêmio', modal());
+    expect(modal().getAllByRole('alert')).toHaveLength(3); // nome, custo e dias
+    expect(pedidos('POST')).toEqual([]);
+    fireEvent.change(screen.getByLabelText(/^Nome/), { target: { value: ' Post no topo ' } });
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Tempo no topo do feed'), { target: { value: '3' } });
+    clicar('Criar prêmio', modal());
+    expect((await modal().findByText('O nome já existe.')).closest('.campo').textContent).toMatch(/^Nome/);
+    expect(pedidos('POST')[0].corpo).toEqual({ nome: 'Post no topo', descricao: '', custo: 25, estoque: null, tipo: 'destaque', diasDestaque: 3, ativo: true });
+  });
+});
+
+describe('Denúncias (modo api)', () => {
+  it('manter fecha as denúncias; o post sai da fila', async () => {
+    rotas['POST /api/admin/denuncias/7/manter'] = [200, { mantido: true }];
+    await abrir('/admin/denuncias');
+    expect(await screen.findByText('Só propaganda.', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Spam ou propaganda (2)')).toBeTruthy();
+    clicar(/^Manter post/);
+    clicar('Manter post', modal());
+    expect(await screen.findByText('Nenhuma denúncia para conferir')).toBeTruthy();
+    expect(pedidos('POST')).toHaveLength(1);
+  });
+
+  it('remover avisa que o autor perde os pontos e apaga pelo DELETE do post', async () => {
+    rotas['DELETE /api/posts/7'] = [200, { removido: true, motivo: 'moderacao' }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: /^Remover post/ }, ESPERA));
+    expect(modal().getByText(/Bruno QA perde os pontos/)).toBeTruthy();
+    clicar('Remover post', modal());
+    expect(await screen.findByText('Nenhuma denúncia para conferir')).toBeTruthy();
+    expect(pedidos('DELETE')).toHaveLength(1);
+  });
+
+  it('se outra pessoa já tratou (404), avisa e recarrega a fila', async () => {
+    rotas['POST /api/admin/denuncias/7/manter'] = [404, { erro: 'Este post não tem denúncias abertas.' }];
+    await abrir('/admin/denuncias');
+    fireEvent.click(await screen.findByRole('button', { name: /^Manter post/ }, ESPERA));
+    clicar('Manter post', modal());
+    expect(await screen.findByText('Este post não tem denúncias abertas.')).toBeTruthy();
+    await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(2));
+  });
+});
+
+describe('Denunciar e remover no post (modo api)', () => {
+  it('denunciar exige o motivo, e o detalhe em "outro"; depois o botão vira Denunciado', async () => {
+    preparar({ ...EU_API, admin: false });
+    rotas['POST /api/posts/7/denuncias'] = [201, { ok: true }];
+    await abrir('/p/7');
+    fireEvent.click(await screen.findByRole('button', { name: 'Denunciar' }, ESPERA));
+    expect(screen.queryByRole('button', { name: 'Remover post' })).toBeNull();
+    fireEvent.click(await modal().findByRole('button', { name: 'Enviar denúncia' }));
+    expect(modal().getByText('Escolha o motivo da denúncia.')).toBeTruthy();
+    fireEvent.click(modal().getByLabelText('Outro motivo'));
+    clicar('Enviar denúncia', modal());
+    expect(modal().getByText('Conte em poucas palavras qual é o problema.')).toBeTruthy();
+    expect(pedidos('POST')).toEqual([]);
+    fireEvent.change(modal().getByRole('textbox'), { target: { value: 'É cópia de outro.' } });
+    clicar('Enviar denúncia', modal());
+    expect((await screen.findByRole('button', { name: 'Denunciado' })).getAttribute('aria-disabled')).toBe('true');
+    expect(pedidos('POST')).toEqual([{ chave: 'POST /api/posts/7/denuncias', corpo: { motivo: 'outro', detalhe: 'É cópia de outro.' } }]);
+  });
+
+  it('quem já denunciou (409) lê a mensagem do servidor e só pode fechar', async () => {
+    rotas['POST /api/posts/7/denuncias'] = [409, { erro: 'Você já denunciou este post. A moderação vai analisar.' }];
+    await abrir('/p/7');
+    fireEvent.click(await screen.findByRole('button', { name: 'Denunciar' }, ESPERA));
+    fireEvent.click(await modal().findByLabelText('Spam ou propaganda'));
+    clicar('Enviar denúncia', modal());
+    expect(await modal().findByText(/Você já denunciou este post/)).toBeTruthy();
+    expect(modal().queryByRole('button', { name: 'Enviar denúncia' })).toBeNull();
+    fireEvent.click(modal().getByText('Fechar'));
+    expect(screen.getByRole('button', { name: 'Denunciado' })).toBeTruthy();
+  });
+
+  it('no próprio post não há Denunciar; remover leva ao feed, sem o post', async () => {
+    rotas['DELETE /api/posts/8'] = [200, { removido: true, motivo: 'autor' }];
+    preparar({ ...EU_API, admin: false });
+    rotas['DELETE /api/posts/8'] = [200, { removido: true, motivo: 'autor' }];
+    await abrir('/p/8');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover post' }, ESPERA));
+    expect(screen.queryByRole('button', { name: 'Denunciar' })).toBeNull();
+    expect(modal().getByText(/continuam seus/)).toBeTruthy();
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_7], proximo: null }];
+    clicar('Remover post', modal());
+    expect(await screen.findByText('Post removido')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('Filas no Node')).toBeNull());
+  });
+});
+
+describe('Modo exemplo', () => {
+  async function exemplo(rota) {
+    window.history.replaceState(null, '', rota);
+    vi.resetModules();
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    return render(
+      <MemoryRouter initialEntries={[rota]}>
+        <ProvedorEstado>
+          <App />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+  }
+
+  it('/admin leva aos resgates, com páginas; atender baixa o total', async () => {
+    const { container } = await exemplo('/admin');
+    expect(await screen.findByRole('button', { name: 'Ver mais resgates' }, ESPERA)).toBeTruthy();
+    expect(container.querySelector('.equacao__termo b').textContent).toBe('7');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Marcar como entregue/ })[0]);
+    clicar('Marcar como entregue', modal());
+    await waitFor(() => expect(container.querySelector('.equacao__termo b').textContent).toBe('6'));
+    expect(chamadas).toEqual([]);
+  });
+
+  it('prêmio criado aparece na lista do admin e no catálogo', async () => {
+    await exemplo('/admin/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Criar prêmio' }, ESPERA));
+    fireEvent.change(screen.getByLabelText(/^Nome/), { target: { value: 'Boné' } });
+    fireEvent.change(screen.getByLabelText('Custo'), { target: { value: '400' } });
+    clicar('Criar prêmio', modal());
+    expect(await screen.findByText('Boné criado')).toBeTruthy();
+    expect((await import('../dados.js')).PREMIOS.some((p) => p.nome === 'Boné' && p.pts === 400)).toBe(true);
+  });
+
+  it('Esc no Denunciar aberto sobre a gaveta fecha só o de cima, e digitar não tira o foco do campo', async () => {
+    await exemplo('/feed/p/build-monorepo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Denunciar' }, ESPERA));
+    const campo = await screen.findByLabelText(/^Detalhe/);
+    campo.focus();
+    fireEvent.change(campo, { target: { value: 'abc' } });
+    expect(document.activeElement).toBe(campo);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+});

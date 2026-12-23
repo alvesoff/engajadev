@@ -67,7 +67,7 @@ export default function Entrar() {
           </Botao>
         </>
       }
-      painel={<PlacarMini />}
+      painel={<PlacarMini exemplo />}
       lateral={<ChamadaEntrada />}
     >
       <form className="form-entrada" onSubmit={enviar} noValidate aria-labelledby="titulo-entrar">

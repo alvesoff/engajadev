@@ -536,7 +536,7 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
       expect(new Set(ids).size).toBe(ids.length);
     }
     // em "Mais engajados" o primeiro é o destaque: é ele que abre no painel
-    expect(container.querySelector('.destaque .linha-post--aberto')).toBeTruthy();
+    expect(container.querySelector('.post-destaque .linha-post--aberto')).toBeTruthy();
   });
 
   it('a contagem do destaque muda junto com a curtida feita no painel ao lado', async () => {
@@ -1263,6 +1263,9 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
       ['/p/build-monorepo', 'Como cortei 40% do tempo de build do monorepo · EngajaDev'],
       ['/u/biaramos', 'Bia Ramos · EngajaDev'],
       ['/admin/regras', 'Regras do jogo · EngajaDev'],
+      ['/admin/resgates', 'Atender resgates · EngajaDev'],
+      ['/admin/denuncias', 'Denúncias · EngajaDev'],
+      ['/admin/premios', 'Cuidar dos prêmios · EngajaDev'],
       ['/essa-nao-existe', 'Página não encontrada · EngajaDev'],
     ]) {
       const { unmount } = abrir(rota);
