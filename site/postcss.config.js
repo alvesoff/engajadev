@@ -30,9 +30,9 @@ const hoverSoComMouse = () => ({
 // O código continua só com tokens. Ficam como estão os que têm mais de um valor (media query, reserva de dvh) e os que o JavaScript lê ou escreve.
 const src = path.join(import.meta.dirname, 'src');
 const codigo = fs.readdirSync(src, { recursive: true }).filter((a) => /\.jsx?$/.test(a) && !a.startsWith('testes')).map((a) => fs.readFileSync(path.join(src, a), 'utf8')).join('\n');
-// arquivos à parte: os tokens que o da /padrao usa, e os que o escuro troca, ficam no :root
-const cssPadrao = ['padrao.css', 'escuro/tokens.css'].map((a) => fs.readFileSync(path.join(src, 'estilos', a), 'utf8')).join('\n');
-const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo + cssPadrao); // --t-, --p- e --a-: a /padrao monta o nome
+// arquivos à parte, que só uma tela baixa: os tokens que eles usam ou trocam ficam no :root
+const cssDeTela = ['padrao.css', 'admin-regras.css', 'feed-simples.css', 'escuro/tokens.css'].map((a) => fs.readFileSync(path.join(src, 'estilos', a), 'utf8')).join('\n');
+const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo + cssDeTela); // --t-, --p- e --a-: a /padrao monta o nome
 const tokensPoucoUsados = () => ({
   postcssPlugin: 'tokens-pouco-usados',
   OnceExit(raiz) {
@@ -51,7 +51,7 @@ const tokensPoucoUsados = () => ({
 });
 
 // Os breakpoints vivem só em src/estilos/tokens.css (@custom-media); o customMedia os aplica nas @media. O CSS que não passa pelo
-// index.css (o da /padrao) recebe as mesmas definições antes.
+// index.css (o de uma tela só) recebe as mesmas definições antes.
 const breakpoints = () => ({
   postcssPlugin: 'breakpoints-dos-tokens',
   Once(raiz, { parse }) {

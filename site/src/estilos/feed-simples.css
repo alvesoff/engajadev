@@ -1,0 +1,84 @@
+/* Só a tela do Feed baixa este arquivo (importado por FeedSimples.jsx). A forma do cartão, o cabeçalho e a barra ficam em telas.css. */
+/* --- Feed simples (versão A): uma coluna, prévia de ponta a ponta --- */
+.feed-simples__rede { display: flex; align-items: center; justify-content: space-between; padding: var(--e-1) var(--e-2) var(--e-1) var(--e-4); font-weight: var(--p-forte); }
+.feed-simples__rede .btn--icone { border-color: transparent; background: none; }
+.feed-simples > .estado { margin: var(--e-4); }
+
+.cartao-post__autor { display: flex; align-items: center; flex: 1; gap: var(--e-3); min-width: 0; min-height: var(--toque); color: inherit; text-decoration: none; }
+.cartao-post__quem { display: flex; align-items: baseline; gap: var(--e-2); min-width: 0; line-height: var(--a-subtitulo); }
+.cartao-post__nome { flex: none; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cartao-post__rede { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cartao-post__menu { position: relative; flex: none; }
+.cartao-post__menu .btn--icone { border-color: transparent; background: none; }
+.cartao-post__menu .btn--icone .ic { stroke-width: var(--anel); }
+.cartao-post__opcoes { position: absolute; z-index: 2; top: 100%; right: var(--e-2); display: flex; flex-direction: column; align-items: stretch; padding: var(--e-1); border: var(--linha) solid var(--borda); border-radius: var(--r-botao); background: var(--superficie); box-shadow: var(--sombra-flutuante); }
+.cartao-post__opcoes[hidden] { display: none; }
+.cartao-post__opcoes .btn { justify-content: flex-start; padding-inline: var(--e-4); white-space: nowrap; }
+
+/* A prévia: o cartão do link no tamanho grande, de ponta a ponta, com o título na letra de placar. Cresce se o título for longo; não corta. */
+.cartao-post__titulo a { color: inherit; text-decoration: none; touch-action: manipulation; }
+.cartao-post__texto .cartao-post__titulo a { display: block; margin: calc(var(--e-1) * -1) 0 calc(var(--e-4) * -1); padding: var(--e-1) 0 var(--e-4); } /* embaixo da imagem: 44 de altura para o toque, sem afastar o texto */
+.cartao-post__fim { white-space: nowrap; }
+.cartao-post__fim .ic { display: inline-block; width: var(--ic-fim); height: var(--ic-fim); margin-left: var(--e-1); color: var(--azul-700); stroke-width: var(--anel); }
+.cartao-post__previa--abre { cursor: pointer; }
+.cartao-post__previa--abre:active .previa-link { filter: brightness(1.15); }
+.cartao-post__previa { position: relative; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.previa-link--feed { grid-template-rows: auto 1fr; overflow: clip; border: 0; border-radius: 0; background: var(--capa-azul); color: var(--texto); }
+.previa-link--feed:has(.plataforma__logo--escuro) { background: var(--capa-escura); }
+.previa-link--feed:has(.plataforma__logo--rosa) { background: var(--capa-rosa); }
+.previa-link--feed:not(:has(.previa-link__imagem)) { aspect-ratio: var(--proporcao-capa); }
+.previa-link--feed .plataforma__logo.previa-link__sigla { width: auto; min-width: var(--logo-rede); height: var(--logo-rede); padding: 0 var(--e-1); border-radius: var(--r-mini); background: var(--branco); color: var(--azul-950); font-family: var(--fonte); font-size: var(--t-sigla); }
+.previa-link--feed .previa-link__texto { align-self: center; padding: var(--e-3) var(--e-4) var(--e-5); }
+.previa-link--feed .cartao-post__titulo { font-family: var(--fonte-titulo); font-size: var(--t-capa); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); text-wrap: balance; -webkit-line-clamp: none; line-clamp: none; }
+.previa-link--feed .previa-link__imagem { grid-row: 1 / -1; height: 100%; }
+.cartao-post__pulso { position: absolute; inset: 0; display: grid; place-items: center; color: var(--curtir); opacity: 0; pointer-events: none; animation: curtiu var(--sobe-duracao) var(--curva); }
+.cartao-post__pulso .ic { width: var(--anel-p); height: var(--anel-p); }
+@keyframes curtiu { from { opacity: 0; transform: scale(.9); } 30%, 70% { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1); } }
+@media (--bp-sem-movimento) { .cartao-post__pulso { display: none; } }
+
+.acao-feed { display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2); min-width: var(--toque); min-height: var(--toque); padding: 0 var(--e-2); border: 0; border-radius: var(--r-total); background: none; color: var(--texto); font-weight: var(--p-forte); text-decoration: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform var(--rapido) var(--curva); }
+.acao-feed:active { transform: scale(.94); }
+.acao-feed .ic { width: var(--e-6); height: var(--e-6); }
+.acao-feed--curtir .ic { width: var(--ic-g); height: var(--ic-g); }
+.acao-feed--curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
+.acao-feed--abrir { margin-left: auto; }
+.cartao-post__texto .cartao-post__titulo { margin-bottom: var(--e-1); font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); }
+.cartao-post__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-resumo-feed); line-clamp: var(--linhas-resumo-feed); overflow: hidden; color: var(--texto-2); line-height: var(--a-legenda); }
+.cartao-post__quando { margin-top: var(--e-2); font-size: var(--t-legenda); color: var(--texto-3); }
+@media (hover: hover) and (pointer: fine) {
+  .cartao-post__autor:hover .cartao-post__nome, .cartao-post:has(.cartao-post__previa:hover, .cartao-post__titulo a:hover) .cartao-post__titulo a { text-decoration: underline; }
+  .acao-feed:hover { background: var(--superficie-2); }
+}
+
+.feed-simples :is(.cartao-post__menu, .feed-simples__rede) .btn--icone { background: none; color: var(--texto-2); }
+/* Provisório: peças de outras telas que ainda usam --branco como fundo. Sai quando elas passarem para --superficie (feat/site-so-no-modo-escuro). */
+body:has(.feed-simples) :is(.gaveta, .modal, .comentar-barra) { background: var(--superficie); }
+body:has(.feed-simples) :is(.btn--icone, .btn--secundario, .acao-pts, .campo__caixa, .comentar-barra__campo):not(.cartao-post *, .feed-simples__rede *) { background: var(--superficie-2); color: var(--texto); }
+body:has(.feed-simples) .estado__icone--mancha { --mancha: var(--realce); color: var(--texto); }
+body:has(.feed-simples) .plataforma__logo { background: var(--rede-azul); }
+body:has(.feed-simples) .plataforma__logo--rosa { background: var(--rede-rosa); }
+body:has(.feed-simples) .plataforma__logo--escuro { background: var(--texto); color: var(--azul-950); }
+body:has(.feed-simples) :is(.comentario--seu, .comentario--autor) > .pilha { background: var(--realce); }
+body:has(.feed-simples) .estado__pulso path:not(.estado__raio) { stroke: var(--texto-3); }
+
+
+
+/* O destaque aberto: tela cheia no celular; em pé e no meio no tablet e no computador */
+.destaque-aberto { position: fixed; inset: 0; z-index: var(--z-gaveta); display: flex; flex-direction: column; padding: var(--topo-seguro) 0 var(--borda-segura); overflow-y: auto; overscroll-behavior: contain; background: var(--superficie); color: var(--texto); animation: abrir-destaque var(--medio) var(--curva); }
+@keyframes abrir-destaque { from { opacity: 0; transform: scale(.96); } }
+.destaque-aberto .cartao-post__topo { padding-right: var(--e-3); }
+.destaque-aberto .cartao-post__topo .btn--icone { border-color: transparent; background: none; }
+.destaque-aberto .cartao-post__previa { display: grid; flex: 1 0 auto; }
+.destaque-aberto .previa-link--feed:not(:has(.previa-link__imagem)) { aspect-ratio: auto; }
+.destaque-aberto:has(.previa-link__imagem) .cartao-post__previa { flex: none; margin-top: auto; }
+.destaque-aberto:has(.previa-link__imagem) .cartao-post__texto { margin-bottom: auto; }
+.destaque-aberto .cartao-post__texto .cartao-post__titulo { margin-bottom: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-capa); font-weight: var(--p-titulo); line-height: var(--a-titulo); text-wrap: balance; }
+.destaque-aberto .previa-link--feed .cartao-post__titulo { font-size: var(--t-entrada-coluna); }
+.destaque-aberto .previa-link--feed .cartao-post__titulo--longo { font-size: var(--t-capa); }
+.destaque-aberto .cartao-post__texto { padding: var(--e-4) var(--e-4) 0; }
+.destaque-aberto .cartao-post__resumo { display: block; }
+.destaque-aberto .cartao-post__acoes { position: sticky; bottom: 0; flex: none; background: var(--superficie); min-height: calc(var(--altura-campo) + var(--e-4)); }
+@media (--bp-tablet) {
+  .destaque-aberto { inset: 0; width: var(--largura-destaque); height: min(calc(100dvh - var(--e-12)), var(--altura-destaque)); margin: auto; border: var(--linha) solid var(--borda); border-radius: var(--r-card); }
+}
+@media (--bp-sem-movimento) { .destaque-aberto { animation: none; } }

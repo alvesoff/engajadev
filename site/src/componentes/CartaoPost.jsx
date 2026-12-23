@@ -177,21 +177,3 @@ export default function CartaoPost({ post, verSo }) {
     </article>
   );
 }
-
-// O cartão enquanto os posts chegam: a mesma forma, para nada pular de lugar.
-export function CartaoCarregando() {
-  return (
-    <div className="cartao-post">
-      <div className="cartao-post__topo">
-        <span className="esqueleto avatar" />
-        <span className="esqueleto esqueleto--linha esqueleto--curta" />
-      </div>
-      <div className="esqueleto cartao-post__vaga" />
-      <div className="cartao-post__acoes" />
-      <div className="cartao-post__texto">
-        <span className="esqueleto esqueleto--linha esqueleto--curta" />
-        <span className="esqueleto esqueleto--linha" />
-      </div>
-    </div>
-  );
-}

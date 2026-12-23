@@ -3,7 +3,8 @@
    Este é o ÚNICO arquivo com valores soltos (cores, tamanhos, sombras,
    breakpoints). Todo o resto do CSS só usa var(--...) e @media (--...).
    Base: Tela de Login ("Login - Escolhido" no Penpot), linha Oceano
-   Profundo, marca Batimento duas cores, só tema claro.
+   Profundo, marca Batimento duas cores. Dois temas: o claro, em :root, e o escuro,
+   no fim do arquivo. Qual vale: tema-do-site.js (o único interruptor).
    Forma (desde o estilo ProLine): telas de entrada brancas e enxutas,
    botões em pílula, campos de canto 14, menu lateral no desktop largo
    com a tela num painel branco recuado. As cores continuam as mesmas.
@@ -51,9 +52,11 @@
   --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
   --borda-controle: var(--borda-campo); /* contorno de chip, botão de ícone e ação de contorno (curtir/comentar): o mesmo 3:1 do campo, para parecer clicável */
   --trilho: var(--azul-150);  /* trilho da barra de progresso: 1,56:1 no branco; o preenchimento (ciano-700 a azul-700) fica com 3,16:1 ou mais sobre ele */
-  --superficie: var(--branco);
+  --superficie: var(--branco); /* cartão, campo, botão de contorno, gaveta e modal */
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
+  --realce: var(--azul-100); /* fundo de selo informativo, linha aberta e item marcado */
+  --sobre-acao: var(--branco); /* letra e ícone em cima do azul-700, do erro e do sucesso cheios */
 
   /* ---------- Cores · sentido ---------- */
   --sucesso: #13704a;       --sucesso-fundo: #e3f4ea; --sucesso-borda: #b7e0c8; --sucesso-texto: #0c4a31; /* pontos ganhos */
@@ -111,7 +114,7 @@
   --t-marca-menu: 24px; /* marca no menu */
   --t-marca-compacta: 26px; /* marca no topo do Login e do Cadastro, escura sobre o branco */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
-  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em; --ls-paineis: -0.02em;
+  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em;
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
@@ -197,7 +200,6 @@
   --largura-barra: 560px;
   --largura-lateral: 360px;
   --dois-paineis: 768px;     /* o mesmo de --bp-medio: a partir daqui o Feed abre o post ao lado da fila (Feed.jsx) */
-  --largura-fila: 484px;     /* fila do feed ao lado do post aberto: 400 de conteúdo entre a margem de 64 do logo e 20 (384 abaixo de 1080) */
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* "Para engajar hoje", no alto da fila */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
@@ -206,12 +208,16 @@
   --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
   --topo: 72px;
   --barra-baixo: 68px;
+  --topo-seguro: env(safe-area-inset-top, 0px); /* recorte do alto da tela, no destaque aberto */
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
   --proporcao-previa: 1200 / 630; /* imagem da prévia do link: a proporção do cartão das redes */
   --largura-destaque: 440px; --altura-destaque: 780px; /* destaque aberto no tablet e no computador: em pé, como no celular */
   --largura-feed: 560px;     /* Feed simples: a coluna única no tablet e no computador */
+  --proporcao-capa: 5 / 2;    /* capa do link sem imagem, no Feed: mais baixa que a imagem, para o título seguinte aparecer na primeira tela */
+  --estrela: var(--av-6);      /* Post Destaque: anel e estrela */
+  --ic-fim: .7em;            /* setinha no fim do título: acompanha a letra */
   --t-capa: clamp(26px, 7.6vw, 40px); /* título do post dentro da prévia, no Feed simples */
   --linhas-resumo-feed: 2;   /* Feed simples: descrição em até 2 linhas; inteira na página do post */
   --linhas-titulo-destaque: 3; /* Post Destaque: título com no máximo 3 linhas */
@@ -227,30 +233,32 @@
 }
 @media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
 
-/* ---------- Escuro (Feed simples) ----------
-   O escuro do site todo vem na feat/site-so-no-modo-escuro; aqui só o que o Feed e o que abre por cima dele usam. As mesmas
-   cores nas versões A e B. Contraste sobre o cartão: texto 15,5:1, texto-2 10:1, texto-3 7,2:1. */
-body:has(.feed-simples) {
+/* ---------- Escuro ----------
+   Família do marinho da marca, sem preto puro. Só trocam as cores que mudam de papel: o marinho do topo, dos cabeçalhos e dos cartões
+   de destaque (--chao), a turquesa clara e os avatares são os mesmos nos dois temas. Entrar, Cadastro e senha (.entrada) não mudam.
+   Ação e link (--azul-700) viram a turquesa, com letra marinho em cima (--sobre-acao).
+   Contraste no cartão, com o pior fundo (--realce) entre parênteses: texto 14,1 (8,9), texto-2 9,3 (5,8), texto-3 7,4 (4,6),
+   ação 7,5 (4,7), erro 7,7 (4,8), contorno de campo 5 (3,1). Letra sobre a ação: 8,4. */
+:root[data-tema="escuro"]:not(:has(.entrada)) {
   color-scheme: dark;
   --fundo: #071226;
   --superficie: #10233f;
   --superficie-2: #1b3054;
-  --texto: #eef3fb;
-  --texto-2: #bcc8dc;
-  --texto-3: #a3b3cd;
-  --texto-dica: #a3b3cd;
-  --borda: #2f4a75;
-  --borda-campo: #7f93b5;
-  --trilho: #2f4a75;
-  --esqueleto: #223a61;
+  --realce: #1d4378;
+  --texto: #eef3fb; --texto-2: #bcc8dc; --texto-3: #a3b3cd; --texto-dica: var(--texto-3);
+  --borda: #2f4a75; --borda-campo: #7f93b5; --trilho: var(--borda); --esqueleto: #223a61;
+  --azul-900: #3fbac2; --azul-700: #4fc4cd; --azul-600: #7ad5dc; --azul-150: var(--borda); --azul-50: #172a4a;
+  --ciano-700: #4fd1c5;
+  --sobre-acao: var(--azul-950);
+  --sucesso: #7fdcae; --sucesso-fundo: #12342f; --sucesso-borda: #2a6b56; --sucesso-texto: #b5efd2;
+  --erro: #ff9a92; --erro-fundo: #3a1c28; --erro-borda: #8a3b45; --erro-texto: #ffc4bf;
+  --aviso: #f2c46d; --aviso-fundo: #33290f; --aviso-borda: #8a6a22; --aviso-texto: #ffe1a3;
   --curtir: #ff7a80;
-  --erro-borda: #8a3b45;
-  --acao: #4fc4cd;             /* ação e link: a turquesa da marca; em cima dela, azul-950 */
-  --link: var(--acao);
-  --realce: #1d4378;           /* item marcado, seu comentário e a mancha do vazio */
-  --estrela: var(--av-6);      /* Post Destaque: anel e estrela */
-  --rede-azul: #2a66b8;        /* sigla do LinkedIn e dos outros sites */
-  --rede-rosa: #c8323a;        /* sigla do Instagram e do YouTube */
-  --granulado: none;
-  --foco: 0 0 0 var(--anel) var(--azul-950), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--ciano-300);
+  --rede-azul: #2a66b8; --rede-rosa: #c8323a; /* sigla da rede, com letra branca: 5,6:1 e 5,3:1 */
+  --capa-azul: #174580; --capa-rosa: #6b2036; --capa-escura: #213c61; /* capa do link no Feed: LinkedIn; Instagram e YouTube; as outras redes */
+  --veu: rgba(3, 8, 18, .72); --anel-foco: rgba(79, 196, 205, .3); --anel-erro: rgba(255, 154, 146, .25);
+  --granulado: radial-gradient(rgba(156, 192, 245, .06) 1px, transparent 1.5px) 0 0 / 22px 22px;
+  --sombra-card: 0 0 0 1px var(--borda);
+  --sombra-flutuante: 0 0 0 1px var(--borda), 0 24px 60px rgba(2, 6, 14, .6);
+  --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 }

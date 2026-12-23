@@ -3,7 +3,8 @@
 // acordando" é de api.js e flutua por cima, sem empurrar nada. Os menus ficam inertes: ainda não há tela para abrir.
 import { matchPath, useLocation } from 'react-router-dom';
 import Icone from './componentes/Icone.jsx';
-import { BarraBaixo, MenuTopo } from './componentes/Menus.jsx';
+import { BarraBaixo, MenuIcones, MenuTopo } from './componentes/Menus.jsx';
+import FeedCarregando from './componentes/FeedCarregando.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
 import { Botao, Esqueleto, Marca } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
@@ -45,42 +46,28 @@ function AberturaEntrada({ pathname }) {
   );
 }
 
-function AberturaFeed() {
-  return (
-    <div className="modelo modelo--paineis" aria-hidden="true">
-      <div className="fila">
-        <div className="fila__cabeca" style={{ paddingBottom: 'var(--e-5)' }}>
-          <Esqueleto linhas={2} />
-        </div>
-        <ul className="lista-feed__posts">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <li key={i} className="linha-post">
-              <span className="bolinha" />
-              <Esqueleto linhas={1} />
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="leitura oculto-celular">
-        <div className="leitura__post">
-          <Esqueleto linhas={4} bloco />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function Abertura() {
   const { pathname } = useLocation();
   const legal = pathname === '/termos' || pathname === '/privacidade';
   const comConta = pathname !== '/' && COM_CONTA.some((rota) => matchPath(rota, pathname));
   if (!legal && !comConta) return <AberturaEntrada pathname={pathname} />;
+  const noFeed = pathname.startsWith('/feed');
   return (
     <>
       <header className="topo" inert>
         <div className="conteiner topo__barra">
           <Marca />
-          {comConta && (
+          {noFeed && (
+            <>
+              <MenuIcones noTopo />
+              <div className="topo__direita">
+                <span className="topo__coracao">
+                  <Icone nome="coracao" />
+                </span>
+              </div>
+            </>
+          )}
+          {comConta && !noFeed && (
             <>
               <MenuTopo />
               <div className="topo__direita">
@@ -101,8 +88,10 @@ export default function Abertura() {
       </header>
       <main id="conteudo" className={comConta ? 'com-barra' : undefined} aria-busy="true" tabIndex={-1}>
         <Carregando />
-        {pathname.startsWith('/feed') ? (
-          <AberturaFeed />
+        {noFeed ? (
+          <div className="feed-simples">
+            <FeedCarregando />
+          </div>
         ) : (
           <div className={`conteiner pagina modelo tela-carregando ${legal ? 'modelo--estreita modelo--documento' : ''}`.trim()} aria-hidden="true">
             <div className="cabecalho-pagina">
@@ -118,7 +107,7 @@ export default function Abertura() {
       </main>
       {comConta && (
         <div inert>
-          <BarraBaixo />
+          {noFeed ? <MenuIcones /> : <BarraBaixo />}
         </div>
       )}
     </>

@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MARCADOR, contatoPublico, enderecoPublico } from './endereco-do-site.js';
+import { comTema } from './tema-do-site.js';
 import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
@@ -43,11 +44,12 @@ function pedirTelaAtual() {
   };
 }
 
-// Endereço público do site (endereco-do-site.js): entra no lugar do marcador no index.html, no robots.txt e no sitemap.xml.
-const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8' };
+// Endereço público do site (endereco-do-site.js) e tema (tema-do-site.js): entram no lugar dos marcadores no index.html, no
+// robots.txt, no sitemap.xml e no manifest.
+const ARQUIVOS_COM_ENDERECO = { '/robots.txt': 'text/plain; charset=utf-8', '/sitemap.xml': 'application/xml; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json; charset=utf-8' };
 
 function enderecoDoSite(siteUrl) {
-  const comEndereco = (texto) => texto.split(MARCADOR).join(siteUrl);
+  const comEndereco = (texto) => comTema(texto.split(MARCADOR).join(siteUrl));
   let saida = 'dist';
   return {
     name: 'endereco-do-site',
@@ -57,7 +59,7 @@ function enderecoDoSite(siteUrl) {
     // Desenvolvimento e preview: robots.txt e sitemap.xml saem com o endereço configurado.
     configureServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.publicDir, comEndereco)),
     configurePreviewServer: (servidor) => void servidor.middlewares.use(servirComEndereco(servidor.config.build.outDir, comEndereco)),
-    // Build: depois de o Vite copiar public/ para dist/, troca o endereço nos dois arquivos.
+    // Build: depois de o Vite copiar public/ para dist/, troca os marcadores nesses arquivos.
     closeBundle() {
       if (this.environment?.mode === 'dev') return;
       for (const nome of Object.keys(ARQUIVOS_COM_ENDERECO)) {

@@ -5,11 +5,13 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Erro, Gaveta, Vazio } from '../componentes/ui.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
-import CartaoPost, { CartaoCarregando } from '../componentes/CartaoPost.jsx';
+import CartaoPost from '../componentes/CartaoPost.jsx';
+import FeedCarregando from '../componentes/FeedCarregando.jsx';
 import { DestaqueAberto, FileiraDestaques } from '../componentes/Destaques.jsx';
 import { PLATAFORMAS, destaquesDoFeed, idadeMin, post as acharPost, postsDoFeed } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
+import '../estilos/feed-simples.css';
 
 const nomeDaRede = (id) => (id === 'outra' ? 'Outros sites' : PLATAFORMAS[id].nome);
 
@@ -72,15 +74,7 @@ export default function FeedSimples() {
         {fase === 'carregando' && (
           <div role="status">
             <span className="sr-only">Carregando posts…</span>
-            <div className="destaques destaques--vaga" aria-hidden="true">
-              {[0, 1, 2, 3].map((i) => (
-                <span key={i} className="esqueleto avatar avatar--g" />
-              ))}
-            </div>
-            <div className="feed-simples__lista" aria-hidden="true">
-              <CartaoCarregando />
-              <CartaoCarregando />
-            </div>
+            <FeedCarregando />
           </div>
         )}
         {fase === 'erro' && <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />}

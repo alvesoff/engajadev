@@ -10,6 +10,7 @@ import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaAdmin, soAdmin } from '../componentes/Admin.jsx';
 import Icone from '../componentes/Icone.jsx';
+import '../estilos/admin-regras.css';
 
 // Cada campo: a chave do backend (grupo.nome), rótulo e unidade. A faixa aceita vem de FAIXAS_REGRAS (a do backend).
 const GRUPOS = [
