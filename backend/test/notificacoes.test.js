@@ -471,3 +471,77 @@ describe('junto com a chave da tentativa de resgate (migration 21)', () => {
       assert.equal(await naoLidas(ana), 1);
     }));
 });
+
+describe('junto com comentários apagados, denúncias e posts devolvidos (migrations 14 a 16)', () => {
+  test('a 14, a 15 e a 16 entram num banco que já tem a 13 e a 21, com dados, sem mexer em nada', async () => {
+    const db = await abrirBanco({ migrar: false });
+    try {
+      const novas = [14, 15, 16];
+      await migrar(db, MIGRACOES.filter((m) => !novas.includes(m.versao)));
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana', 'ana', 'ana@ex.com', 'x', 1), ('Bia', 'bia', 'bia@ex.com', 'x', 1)");
+      await db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, 'https://dev.to/a', 'A', 'devto', 1)");
+      await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (1, 2, 'oi', 2)");
+      await db.run("INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, post_id, ref_tipo, ref_id, criado_em) VALUES (2, 'comentar', 'engajador', 3, 1, 'comentario', 1, 2)");
+      await db.run("INSERT INTO denuncias (post_id, usuario_id, motivo, criado_em) VALUES (1, 2, 'spam', 3)");
+      await db.run("INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em) VALUES (1, 'comentario', 1, 1, 2)");
+      const tudo = async () => Promise.all(['usuarios', 'posts', 'comentarios', 'lancamentos', 'denuncias', 'notificacoes'].map((t) => db.all(`SELECT * FROM ${t} ORDER BY id`)));
+      const antes = await tudo();
+      assert.deepEqual(await migrar(db), novas);
+      assert.deepEqual(await migrar(db), [], 'na próxima subida não roda nada');
+      assert.deepEqual(await tudo(), antes);
+    } finally {
+      await db.fechar();
+    }
+  });
+
+  test('comentário apagado por quem escreveu ou pela equipe some do sino na hora, e o texto dele nunca passa por lá', () =>
+    com(async ({ amb, chefe, ana, bia, caio, post, comentar, agir }) => {
+      const [a, b] = [(await comentar(bia)).comentario, (await comentar(caio)).comentario];
+      const antes = await ana.get('/api/notificacoes');
+      assert.equal(antes.body.naoLidas, 2);
+      assert.ok(!antes.texto.includes(COMENTARIO));
+      await agir(bia, 'del', `/api/posts/${post}/comentarios/${a.id}`);
+      assert.deepEqual((await lista(ana)).notificacoes.map((n) => n.quem.usuario), ['caio']);
+      await agir(chefe, 'del', `/api/posts/${post}/comentarios/${b.id}`);
+      assert.deepEqual(await lista(ana), { notificacoes: [], proximo: null, naoLidas: 0 });
+      assert.equal(await naoLidas(ana), 0);
+      assert.ok(!JSON.stringify(await amb.db.all('SELECT * FROM notificacoes')).includes(COMENTARIO));
+    }));
+
+  test('post devolvido tira o aviso de removido e traz de volta os outros; removido de novo, um aviso só', () =>
+    com(async ({ chefe, ana, bia, post, curtir, agir }) => {
+      await curtir(bia);
+      const tipos = async () => (await lista(ana)).notificacoes.map((n) => n.tipo);
+      await agir(chefe, 'del', `/api/posts/${post}`);
+      assert.deepEqual(await tipos(), ['post_removido']);
+      await agir(chefe, 'post', `/api/admin/posts/${post}/devolver`);
+      assert.deepEqual(await tipos(), ['curtida']);
+      assert.equal(await naoLidas(ana), 1);
+      await agir(chefe, 'del', `/api/posts/${post}`);
+      assert.deepEqual(await tipos(), ['post_removido']);
+      assert.equal(await naoLidas(ana), 1);
+    }));
+
+  test('excluir a conta limpa o sino, os comentários apagados, as denúncias de comentários e os pontos guardados', () =>
+    com(async ({ amb, chefe, ana, bia, caio, post, curtir, comentar, agir }) => {
+      const dela = await amb.postar(bia, { titulo: 'Post da Bia' });
+      await curtir(caio, dela);
+      const doCaio = (await comentar(caio, dela)).comentario;
+      const apagado = (await comentar(bia)).comentario;
+      await agir(bia, 'del', `/api/posts/${post}/comentarios/${apagado.id}`);
+      await comentar(bia);
+      await agir(bia, 'post', `/api/posts/${dela}/comentarios/${doCaio.id}/denuncias`, { motivo: 'spam' });
+      await agir(chefe, 'del', `/api/posts/${dela}`);
+      const sobrou = async () =>
+        Object.fromEntries(
+          await Promise.all(
+            ['notificacoes', 'comentarios_apagados', 'denuncias_comentarios', 'posts_removidos'].map(async (t) => [t, (await amb.db.get(`SELECT COUNT(*) AS n FROM ${t} WHERE usuario_id = ?`, [bia.id])).n]),
+          ),
+        );
+      for (const [t, n] of Object.entries(await sobrou())) assert.ok(n > 0, `${t} precisa ter algo antes`);
+      assert.equal((await lista(ana)).notificacoes.length, 1);
+      await agir(bia, 'del', '/api/conta', { cru: JSON.stringify({ senha: SENHA }) });
+      assert.deepEqual(await sobrou(), { notificacoes: 0, comentarios_apagados: 0, denuncias_comentarios: 0, posts_removidos: 0 });
+      assert.deepEqual((await lista(ana)).notificacoes, [], 'o aviso do comentário dela some para a Ana');
+    }));
+});
