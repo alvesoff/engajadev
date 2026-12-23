@@ -159,7 +159,7 @@ describe('a API de verdade, com o Resend simulado', { concurrency: 2 }, () => {
     await comApi({ SITE_URL: 'https://example.com', RESEND_API_KEY: CHAVE, RESEND_FALSO_RECUSA: '1' }, async (api) => {
       assert.equal(await api.pedir('POST', '/auth/cadastro', CONTA), 201);
       assert.equal(await api.pedir('POST', '/auth/esqueci-senha', { email: CONTA.email }), 200);
-      await api.esperarLog(/Resend respondeu 401: API key Bearer \[chave\] is invalid/);
+      await api.esperarLog(/Resend respondeu 401: API key Bearer \[segredo-removido\] is invalid/);
       assert.doesNotMatch(api.log(), /re_CHAVE/);
     });
   });

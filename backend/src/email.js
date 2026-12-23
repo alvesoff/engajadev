@@ -7,8 +7,21 @@
  */
 
 import { identidadeDoAmbiente } from './ambiente.js';
+import { limparTexto } from './registro.js';
 
 const LIMITE_RESEND_MS = 10_000;
+
+/**
+ * Único ponto que escreve no log uma falha de e-mail: código, tipo e motivo, numa linha só. O motivo vem de fora
+ * (Resend, banco) e às vezes cita o endereço de quem ia receber: todo pedaço de texto com @ sai inteiro.
+ * O corte de tamanho vem depois da limpeza, para não deixar meio e-mail no fim da linha.
+ * @param {string} oque completa "não deu para ..." (ex.: "enviar o link de senha nova")
+ */
+export function registrarFalhaDeEmail(oque, e, escrever = console.error) {
+  const codigo = typeof e?.code === 'string' && /^\w{1,40}$/.test(e.code) ? `${e.code}: ` : '';
+  const motivo = limparTexto(String(e?.message ?? e).replace(/\S*(?:@|%40)\S*/gi, '[e-mail-removido]').replace(/\s+/g, ' '), 300);
+  escrever(`[e-mail] não deu para ${oque}: ${codigo}${motivo}`);
+}
 
 export function transporteResend({ chave, remetente, fetch: buscar = globalThis.fetch, limiteMs = LIMITE_RESEND_MS }) {
   return {
@@ -29,11 +42,13 @@ export function transporteResend({ chave, remetente, fetch: buscar = globalThis.
         throw new Error(`não deu para falar com o Resend (${codigo})`);
       });
       if (!r.ok) {
-        // O Resend explica o motivo (ex.: domínio do remetente não verificado) no corpo; vai para o log, nunca para a tela.
+        // O Resend explica o motivo (ex.: domínio do remetente não verificado) no corpo; vai para o log (registrarFalhaDeEmail), nunca para a tela.
         // Sem a chave, mesmo que a resposta repita o que recebeu (ex.: chave colada no campo do remetente).
         const semChave = (t) => t.replaceAll(chave, '[chave]').replace(/\bre_\w+/g, '[chave]');
-        const motivo = await r.json().then((j) => semChave(String(j?.message ?? '')).slice(0, 200)).catch(() => '');
-        throw new Error(`Resend respondeu ${r.status}${motivo ? `: ${motivo}` : ''}`);
+        const corpo = await r.json().catch(() => null);
+        const tipo = /^\w{1,60}$/.test(corpo?.name ?? '') ? ` (${corpo.name})` : '';
+        const motivo = semChave(String(corpo?.message ?? '').slice(0, 2000));
+        throw new Error(`Resend respondeu ${r.status}${tipo}${motivo ? `: ${motivo}` : ''}`);
       }
     },
   };
