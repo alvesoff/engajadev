@@ -1,4 +1,4 @@
-// Denunciar o perfil de outra pessoa, a fila do Admin (manter ou limpar nome e bio) e o aviso no sino de quem denunciou.
+// Denunciar o perfil de outra pessoa, a fila do Admin (manter, tirar a foto ou limpar o perfil) e o aviso no sino de quem denunciou.
 // Modo api, com o fetch simulado no formato do backend (backend/src/rotas); no fim, o modo exemplo.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
@@ -8,7 +8,7 @@ const ESPERA = { timeout: 3000 };
 const AGORA = Date.now();
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: AGORA - 864e5 * 30, admin: false };
 const perfilDe = (id, nome, usuario) => ({ usuario: { id, nome, usuario, bio: 'Bia que testa.', criadoEm: AGORA - 864e5 * 60 }, pontos: { total: 9 }, posicoes: { semana: {} }, numeros: { posts: 0 }, posts: [] });
-const MOTIVOS_PERFIL = { nome_ofensivo: 'Nome ou bio com ofensa', outra_pessoa: 'Se passa por outra pessoa', outro: 'Outro motivo' };
+const MOTIVOS_PERFIL = { nome_ofensivo: 'Nome, foto ou bio com ofensa', outra_pessoa: 'Se passa por outra pessoa', outro: 'Outro motivo' };
 const denuncia = (id, quem, detalhe = '') => ({ id, motivo: 'nome_ofensivo', detalhe, criadoEm: AGORA, quem });
 const PERFIS = [
   { perfil: { id: 2, nome: 'Nome Feio', usuario: 'bruno', bio: 'Bio feia.', criadoEm: AGORA - 864e5 * 60, posts: 3 }, total: 1, motivos: { nome_ofensivo: 1 }, ultima: AGORA, denuncias: [denuncia(1, { nome: 'Carla', usuario: 'carla' }, 'Ofende a turma.')] },
@@ -93,7 +93,7 @@ describe('Denunciar perfil (modo api)', () => {
     rotas['POST /api/usuarios/bruno/denuncias'] = [409, { erro: 'Você já denunciou este perfil. A moderação vai analisar.' }];
     await abrir('/u/bruno');
     fireEvent.click(await screen.findByRole('button', { name: 'Denunciar' }, ESPERA));
-    fireEvent.click(await modal().findByLabelText('Nome ou bio com ofensa'));
+    fireEvent.click(await modal().findByLabelText('Nome, foto ou bio com ofensa'));
     clicar('Enviar denúncia', modal());
     expect(await modal().findByText(/Você já denunciou este perfil/)).toBeTruthy();
     fireEvent.click(modal().getByText('Fechar'));
@@ -118,13 +118,28 @@ describe('Perfil na fila do Admin (modo api)', () => {
     expect(card.getByText(/^@bruno · conta criada em .+ · 3 posts$/)).toBeTruthy();
     expect(card.getByText('Carla,')).toBeTruthy();
     expect(card.getByText('Ofende a turma.')).toBeTruthy();
-    clicar('Limpar nome e bio do perfil de Nome Feio');
-    expect(modal().getByText(/O nome vira “Participante” e a bio fica vazia.*A conta, o @bruno, os posts e os pontos continuam/)).toBeTruthy();
-    clicar('Limpar nome e bio', modal());
-    expect(await screen.findByText('Nome e bio limpos')).toBeTruthy();
+    clicar('Limpar perfil de Nome Feio');
+    expect(modal().getByText(/O nome vira “Participante”, a bio fica vazia e a foto é apagada.*A conta, o @bruno, os posts e os pontos continuam/)).toBeTruthy();
+    clicar('Limpar perfil', modal());
+    expect(await screen.findByText('Perfil limpo')).toBeTruthy();
     expect(enviados().map((c) => c.chave)).toEqual(['POST /api/admin/denuncias/perfis/2/limpar']);
     expect(screen.queryByText('Bio: “Bio feia.”')).toBeNull();
     expect(container.querySelector('.equacao__termo').textContent).toBe('1item para conferir');
+  });
+
+  it('com foto, mostra a imagem e deixa tirar só ela; sem foto, o botão não existe', async () => {
+    const r = await rotas['GET /api/admin/denuncias'][1];
+    const perfis = r.perfis.map((x) => (x.perfil.id === 2 ? { ...x, perfil: { ...x.perfil, foto: '/api/fotos/a.jpg', fotoGrande: '/api/fotos/a-grande.jpg' } } : x));
+    rotas['GET /api/admin/denuncias'] = [200, { ...r, perfis }];
+    rotas['POST /api/admin/denuncias/perfis/2/remover-foto'] = [200, { fechadas: 1 }];
+    await abrir('/admin/denuncias');
+    expect((await screen.findByAltText('Foto do perfil de Nome Feio', {}, ESPERA)).getAttribute('src')).toBe('/api/fotos/a-grande.jpg');
+    expect(screen.getAllByRole('button', { name: /^Tirar a foto/ })).toHaveLength(1);
+    clicar('Tirar a foto do perfil de Nome Feio');
+    clicar('Tirar a foto', modal());
+    expect(await screen.findByText('Foto removida')).toBeTruthy();
+    expect(enviados().map((c) => c.chave)).toEqual(['POST /api/admin/denuncias/perfis/2/remover-foto']);
+    expect(screen.queryByText('Bio: “Bio feia.”')).toBeNull();
   });
 
   it('manter chama a rota do perfil; se outra pessoa já tratou (404), avisa e recarrega', async () => {
@@ -170,9 +185,9 @@ describe('Modo exemplo', () => {
     expect(await screen.findByRole('button', { name: 'Denunciado' })).toBeTruthy();
     cleanup();
     await abrir('/admin/denuncias', false);
-    fireEvent.click(await screen.findByRole('button', { name: 'Limpar nome e bio do perfil de Marcos Vieira' }, ESPERA));
-    clicar('Limpar nome e bio', modal());
-    expect(await screen.findByText('Nome e bio limpos')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Limpar perfil de Marcos Vieira' }, ESPERA));
+    clicar('Limpar perfil', modal());
+    expect(await screen.findByText('Perfil limpo')).toBeTruthy();
     expect((await import('../dados.js')).PESSOAS.marcosvieira).toMatchObject({ nome: 'Participante', iniciais: 'P', bio: '' });
     expect(chamadas).toEqual([]);
   });

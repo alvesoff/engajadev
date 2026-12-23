@@ -6,7 +6,7 @@ import { esperaRede } from './estado.jsx';
 
 // Os motivos do backend (backend/src/denuncias.js), para o modo exemplo. No modo api vêm de GET /api/denuncias/motivos.
 export const MOTIVOS_DENUNCIA = API ? {} : { spam: 'Spam ou propaganda', fora_do_tema: 'Não é sobre tecnologia', link_quebrado: 'Link quebrado ou não abre', ofensivo: 'Conteúdo ofensivo', outro: 'Outro motivo' };
-export const MOTIVOS_PERFIL = API ? {} : { nome_ofensivo: 'Nome ou bio com ofensa', outra_pessoa: 'Se passa por outra pessoa', spam: 'Spam ou propaganda', outro: 'Outro motivo' };
+export const MOTIVOS_PERFIL = API ? {} : { nome_ofensivo: 'Nome, foto ou bio com ofensa', outra_pessoa: 'Se passa por outra pessoa', spam: 'Spam ou propaganda', outro: 'Outro motivo' };
 
 const simular = (chave) => esperaRede(chave) || Promise.resolve();
 const tirarDoExemplo = (postId, id) => {

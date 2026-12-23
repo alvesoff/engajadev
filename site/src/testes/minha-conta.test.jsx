@@ -422,3 +422,82 @@ describe('Minha conta · cópia dos dados', () => {
     expect(salvos).toEqual([]);
   });
 });
+
+describe('Foto de perfil', () => {
+  const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1];
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
+  const arquivo = (bytes, nome = 'eu.jpg') => new File([new Uint8Array(bytes)], nome);
+  const escolher = (a) => fireEvent.change(screen.getByLabelText('Escolher a foto de perfil'), { target: { files: [a] } });
+  const enviados = () => chamadas.filter((c) => c.chave.endsWith('/api/conta/foto'));
+  let desenhos;
+  // O jsdom não abre imagem nem desenha: aqui a imagem tem `largura` x `altura`, e cada desenho guarda o corte.
+  const imagemDe = (width, height, peso = 100) => {
+    desenhos = [];
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width, height, close() {} })));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({ fillRect() {}, drawImage: (_img, ...corte) => desenhos.push(corte) }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function url(_tipo, qualidade) {
+      return `data:image/jpeg;base64,${'A'.repeat(Math.round(peso * qualidade))}`;
+    });
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('corta no quadrado do meio, manda as duas imagens e troca o botão', async () => {
+    imagemDe(1000, 800);
+    rotas['PUT /api/conta/foto'] = [200, { foto: '/api/fotos/a.jpg', fotoGrande: '/api/fotos/a-grande.jpg' }];
+    const { EU } = await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
+    escolher(arquivo(JPEG));
+    expect((await screen.findByAltText('Sua foto de perfil', {}, ESPERA)).getAttribute('src')).toBe('/api/fotos/a.jpg');
+    expect(desenhos).toEqual([[100, 0, 800, 800, 0, 0, 192, 192], [100, 0, 800, 800, 0, 0, 720, 720]]);
+    expect(enviados()).toHaveLength(1);
+    expect(Object.keys(enviados()[0].corpo)).toEqual(['pequena', 'grande']);
+    expect(EU.fotoGrande).toBe('/api/fotos/a-grande.jpg');
+    expect(screen.getByRole('button', { name: 'Trocar foto' })).toBeTruthy();
+    expect(await screen.findByText('Foto salva')).toBeTruthy();
+  });
+
+  it('original pequena vai sem a grande, e a tela diz o que muda', async () => {
+    imagemDe(300, 200);
+    rotas['PUT /api/conta/foto'] = [200, { foto: '/api/fotos/a.jpg', fotoGrande: null }];
+    await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    escolher(arquivo(PNG, 'eu.png'));
+    expect(await screen.findByText('Foto salva. Ela é pequena, então não aparece nas capas do Feed.', {}, ESPERA)).toBeTruthy();
+    expect(enviados()[0].corpo.grande).toBeNull();
+  });
+
+  it('confere o conteúdo e não o nome, o peso e o tamanho; nada vai ao servidor', async () => {
+    imagemDe(40, 900);
+    await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    escolher(arquivo([...'<svg xmlns=...>'].map((c) => c.charCodeAt(0)), 'foto.jpg'));
+    expect(await screen.findByText('Escolha uma foto em JPEG, PNG ou WebP.')).toBeTruthy();
+    const pesada = arquivo(JPEG);
+    Object.defineProperty(pesada, 'size', { value: 11 * 1024 * 1024 });
+    escolher(pesada);
+    expect(await screen.findByText('A foto pode ter até 10 MB. Escolha uma menor.')).toBeTruthy();
+    escolher(arquivo(JPEG));
+    expect(await screen.findByText(/pequena demais/)).toBeTruthy();
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => Promise.reject(new Error('defeito'))));
+    escolher(arquivo(JPEG));
+    expect(await screen.findByText(/Não deu para abrir esta imagem/)).toBeTruthy();
+    expect(enviados()).toEqual([]);
+  });
+
+  it('remover volta para as iniciais; se o servidor recusar, a foto fica e o motivo aparece', async () => {
+    imagemDe(800, 800);
+    rotas['PUT /api/conta/foto'] = [200, { foto: '/api/fotos/a.jpg', fotoGrande: null }];
+    rotas['DELETE /api/conta/foto'] = [500, { erro: 'Algo deu errado no servidor. Tente de novo em instantes.' }];
+    await abrirApi();
+    await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA);
+    escolher(arquivo(JPEG));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover foto' }, ESPERA));
+    expect(await screen.findByText('Algo deu errado no servidor. Tente de novo em instantes.')).toBeTruthy();
+    expect(screen.getByAltText('Sua foto de perfil')).toBeTruthy();
+    rotas['DELETE /api/conta/foto'] = [200, { foto: null, fotoGrande: null }];
+    fireEvent.click(screen.getByRole('button', { name: 'Remover foto' }));
+    expect(await screen.findByRole('button', { name: 'Adicionar foto' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByAltText('Sua foto de perfil')).toBeNull();
+  });
+});

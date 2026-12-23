@@ -1,6 +1,6 @@
 // Admin · Denúncias: um card por post, comentário ou perfil denunciado, os mais denunciados primeiro, com os motivos e quem
 // denunciou. Duas saídas, as duas com confirmação: manter (fecha as denúncias) ou tirar do ar (fecha junto): o post ou o
-// comentário é removido e quem escreveu perde os pontos; do perfil saem o nome e a bio, e a conta continua.
+// comentário é removido e quem escreveu perde os pontos; do perfil sai só a foto, ou o nome, a bio e a foto, e a conta continua.
 // A segunda aba tem os posts que a moderação já removeu, para devolver um que saiu por engano.
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -12,6 +12,7 @@ import { RemoverPost } from '../componentes/AcoesPost.jsx';
 import { acoesAdmin, dataHora, NOME_NEUTRO } from '../admin-acoes.js';
 import { comPts, EU, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import '../estilos/foto.css';
 
 const ABAS = [
   { valor: 'conferir', nome: 'Para conferir' },
@@ -114,7 +115,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
 export default soAdmin(function AdminDenuncias() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
-  const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' }
+  const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' | 'foto' }
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
   const abas = useRef(null);
@@ -174,20 +175,36 @@ export default soAdmin(function AdminDenuncias() {
               O {oQue} fica {onde} e {plural(total, 'denúncia sai', 'denúncias saem')} da fila. Quem denunciou recebe um aviso.
             </p>
           </Confirmar>
-        ) : doPerfil ? (
+        ) : escolha.acao === 'foto' ? (
           <Confirmar
-            titulo="Limpar nome e bio?"
+            titulo="Tirar a foto deste perfil?"
             tipo="perigo"
-            rotulo="Limpar nome e bio"
-            fazendo="Limpando"
-            acao={() => acoesAdmin.limparPerfil(doPerfil.id)}
-            onFeito={saiuDaFila('Nome e bio limpos')}
+            rotulo="Tirar a foto"
+            fazendo="Tirando"
+            acao={() => acoesAdmin.removerFoto(doPerfil.id)}
+            onFeito={saiuDaFila('Foto removida')}
             onMudou={jaTratada}
             onFechar={fechar}
           >
             <p className="pessoa__nome">{doPerfil.nome}</p>
             <p className="legenda">
-              O nome vira “{NOME_NEUTRO}” e a bio fica vazia, para todo mundo. Não tem volta. A conta, o @{doPerfil.usuario}, os posts e os pontos continuam, e a pessoa pode escrever outro nome em Minha conta.
+              A foto é apagada para todo mundo. Não tem volta. O nome e a bio continuam, a pessoa pode enviar outra foto, e {plural(total, 'denúncia sai', 'denúncias saem')} da fila.
+            </p>
+          </Confirmar>
+        ) : doPerfil ? (
+          <Confirmar
+            titulo="Limpar este perfil?"
+            tipo="perigo"
+            rotulo="Limpar perfil"
+            fazendo="Limpando"
+            acao={() => acoesAdmin.limparPerfil(doPerfil.id)}
+            onFeito={saiuDaFila('Perfil limpo')}
+            onMudou={jaTratada}
+            onFechar={fechar}
+          >
+            <p className="pessoa__nome">{doPerfil.nome}</p>
+            <p className="legenda">
+              O nome vira “{NOME_NEUTRO}”, a bio fica vazia e a foto é apagada, para todo mundo. Não tem volta. A conta, o @{doPerfil.usuario}, os posts e os pontos continuam, e a pessoa pode escrever outro nome em Minha conta.
             </p>
           </Confirmar>
         ) : doComentario ? (
@@ -225,6 +242,7 @@ export default soAdmin(function AdminDenuncias() {
                       <p className="legenda">
                         @{perfil.usuario} · conta criada em {desde(perfil.criadoEm)} · {plural(perfil.posts, 'post', 'posts')}
                       </p>
+                      {perfil.foto && <img className="foto-perfil foto-perfil--denuncia" src={perfil.fotoGrande || perfil.foto} alt={`Foto do perfil de ${perfil.nome}`} />}
                       <p>{perfil.bio ? `Bio: “${perfil.bio}”` : 'Sem bio.'}</p>
                     </>
                   ) : comentario ? (
@@ -281,8 +299,13 @@ export default soAdmin(function AdminDenuncias() {
                     <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
                       Manter {oQue}
                     </Botao>
-                    <Botao tipo="texto" classe="btn--texto-sem-linha" icone="lixeira" aria-label={`${perfil ? 'Limpar nome e bio do' : 'Remover'} ${nome}`} onClick={() => setEscolha({ item, acao: 'remover' })}>
-                      {perfil ? 'Limpar nome e bio' : `Remover ${oQue}`}
+                    {perfil?.foto && (
+                      <Botao tipo="texto" classe="btn--texto-sem-linha" aria-label={`Tirar a foto do ${nome}`} onClick={() => setEscolha({ item, acao: 'foto' })}>
+                        Tirar só a foto
+                      </Botao>
+                    )}
+                    <Botao tipo="texto" classe="btn--texto-sem-linha" icone="lixeira" aria-label={`${perfil ? 'Limpar' : 'Remover'} ${nome}`} onClick={() => setEscolha({ item, acao: 'remover' })}>
+                      {perfil ? 'Limpar perfil' : `Remover ${oQue}`}
                     </Botao>
                   </div>
                 )}

@@ -2,9 +2,10 @@
 // E-mail e senha ficam em uma linha cada; os campos só abrem em "Trocar". Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alerta, Avatar, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
+import { Alerta, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
+import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
@@ -166,13 +167,7 @@ function CartaoPerfil() {
       <form className="conta" onSubmit={salvar} noValidate>
         <div className="pilha pilha--g">
           <Cabeca id="conta-perfil" titulo="Perfil" legenda="Como a comunidade vê você. O @usuário não muda." />
-          <div className="linha">
-            <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />
-            <span className="pilha pilha--junta cresce">
-              <span className="pessoa__nome nome-pessoa">{EU.nome}</span>
-              <span className="legenda">@{EU.usuario}</span>
-            </span>
-          </div>
+          <FotoDePerfil />
         </div>
         <div className="pilha pilha--g">
           <Campo

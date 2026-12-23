@@ -35,6 +35,7 @@ const doServidor = {
   manterComentario: (id) => api(`/admin/denuncias/comentarios/${id}/manter`, { metodo: 'POST' }),
   manterPerfil: (id) => api(`/admin/denuncias/perfis/${id}/manter`, { metodo: 'POST' }),
   limparPerfil: (id) => api(`/admin/denuncias/perfis/${id}/limpar`, { metodo: 'POST' }),
+  removerFoto: (id) => api(`/admin/denuncias/perfis/${id}/remover-foto`, { metodo: 'POST' }),
 };
 
 const TIPOS = { destaque: 'Destaques', brinde: 'Brindes' };
@@ -103,7 +104,7 @@ function deExemplo() {
   const DO_PERFIL = [denuncia(6, 'nome_ofensivo', 'A bio xinga quem usa outra linguagem.'), denuncia(7, 'outra_pessoa', '')];
   let perfis = [
     {
-      perfil: { id: 'marcosvieira', nome: PESSOAS.marcosvieira.nome, usuario: 'marcosvieira', bio: PESSOAS.marcosvieira.bio, criadoEm: AGORA.getTime() - 120 * 24 * HORA, posts: PESSOAS.marcosvieira.posts },
+      perfil: { id: 'marcosvieira', nome: PESSOAS.marcosvieira.nome, usuario: 'marcosvieira', bio: PESSOAS.marcosvieira.bio, criadoEm: AGORA.getTime() - 120 * 24 * HORA, posts: PESSOAS.marcosvieira.posts, foto: PESSOAS.marcosvieira.foto ?? null, fotoGrande: PESSOAS.marcosvieira.fotoGrande ?? null },
       total: DO_PERFIL.length,
       motivos: { nome_ofensivo: 1, outra_pessoa: 1 },
       denuncias: DO_PERFIL,
@@ -179,7 +180,12 @@ function deExemplo() {
     limparPerfil: (id) =>
       responder(`limpar:${id}`, () => {
         tirarPerfil(id);
-        Object.assign(PESSOAS[id], { nome: NOME_NEUTRO, iniciais: iniciaisDe(NOME_NEUTRO), bio: '' });
+        Object.assign(PESSOAS[id], { nome: NOME_NEUTRO, iniciais: iniciaisDe(NOME_NEUTRO), bio: '', foto: null, fotoGrande: null });
+      }),
+    removerFoto: (id) =>
+      responder(`foto:${id}`, () => {
+        tirarPerfil(id);
+        Object.assign(PESSOAS[id], { foto: null, fotoGrande: null });
       }),
   };
 }
