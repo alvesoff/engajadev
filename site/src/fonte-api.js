@@ -6,6 +6,7 @@ import { api, conferirEnvio, enviarConferindo } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
+import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
@@ -466,6 +467,7 @@ Object.assign(servidor, {
     try {
       await api('/auth/sair', { metodo: 'POST' });
     } finally {
+      limparTentativas();
       servidor.recomecar('/entrar');
     }
   },
@@ -509,6 +511,7 @@ Object.assign(servidor, {
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
   async excluirConta({ senha }) {
     await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+    limparTentativas();
     servidor.recomecar('/entrar?conta=excluida');
   },
   async aparelhos() {
@@ -595,7 +598,11 @@ Object.assign(servidor, {
     if (!resgatesAntes.has(chave)) resgatesAntes.set(chave, new Set(RESGATES.map((x) => x.id)));
     const corpo = { custo, chave, ...(postId ? { postId: Number(postId) } : {}) };
     const enviar = () => api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo }).then((r) => r?.resgate && r);
-    const r = await enviarConferindo(enviar, () => procurarResgate(premioId, chave));
+    const r = await enviarConferindo(enviar, () => procurarResgate(premioId, chave)).catch(async (e) => {
+      // recusado (o saldo não cobre, por exemplo): o saldo que estava na tela era antigo. Sem resposta, conferir já buscou.
+      if (e.status && e.status < 500) await carregarCarteira().catch(() => {});
+      throw e;
+    });
     const catalogo = carregarCatalogo().catch(() => {}); // pode ter sido o último do estoque
     if (!r.conferido) {
       await carregarCarteira().catch(() => {
