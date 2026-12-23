@@ -1,4 +1,6 @@
-// Endereço público do site, decidido no build. É a única fonte do canonical, do og:url, do og:image, do sitemap.xml e do
+// Os dois valores que quem publica preenche na Vercel, lidos no build: o endereço do site e o e-mail de contato.
+//
+// Endereço público do site (enderecoPublico). É a única fonte do canonical, do og:url, do og:image, do sitemap.xml e do
 // robots.txt. Vale o primeiro que existir:
 //   1. VITE_SITE_URL: o endereço principal, definido por quem publica;
 //   2. VERCEL_PROJECT_PRODUCTION_URL: o domínio de produção do projeto, que a própria Vercel informa (vem sem https://);
@@ -6,6 +8,9 @@
 // Para trocar de domínio não se mexe aqui: preencha VITE_SITE_URL na Vercel e SITE_URL na Render (docs/deploy.md).
 // Falta de variável nunca para o build. VITE_SITE_URL preenchida errado para, com o motivo no log: é erro de configuração.
 // Só `vite build --mode development` ou `--mode test`, fora da Vercel, aceita localhost, e escrito em VITE_SITE_URL.
+//
+// E-mail de contato (contatoPublico): VITE_CONTATO_EMAIL, que aparece nos Termos e na Privacidade (src/contato.js).
+// Opcional: sem ela as páginas ficam como estão. Preenchida errado, o build para com o motivo.
 
 // Domínio de produção atual. É o único lugar do código em que ele está escrito (um teste confere).
 export const ENDERECO_PADRAO = 'https://engajadev.vercel.app';
@@ -40,4 +45,13 @@ export function enderecoPublico(env, { command, mode, porta }) {
   if (publicado && url.protocol !== 'https:') throw new Error(`Build parado: VITE_SITE_URL precisa começar com https:// no site publicado. Veio: ${definido}. ${COMO_PREENCHER}`);
   if (publicado && !dominioPublico(url.hostname)) throw new Error(`Build parado: VITE_SITE_URL precisa ser um domínio público, não localhost nem IP. Veio: ${definido}. ${COMO_PREENCHER}`);
   return url.origin;
+}
+
+export function contatoPublico(env) {
+  const contato = env.VITE_CONTATO_EMAIL?.trim() || '';
+  // Sem mostrar o valor: se for uma chave colada no campo errado, ela não vai para o log do build.
+  if (contato && !/^[^\s@<>"',;:()]+@([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i.test(contato)) {
+    throw new Error('VITE_CONTATO_EMAIL precisa ser só um e-mail, como contato@seu-dominio.com.br. Corrija ou apague a variável (na Vercel: Settings > Environment Variables; docs/deploy.md).');
+  }
+  return contato;
 }

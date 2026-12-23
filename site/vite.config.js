@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MARCADOR, enderecoPublico } from './endereco-do-site.js';
+import { MARCADOR, contatoPublico, enderecoPublico } from './endereco-do-site.js';
 import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
@@ -79,13 +79,13 @@ function servirComEndereco(pasta, comEndereco) {
 }
 
 export default defineConfig(({ command, mode }) => {
-  // Com VITE_SITE_URL inválida, o build para aqui, antes de gerar qualquer arquivo.
+  // Com VITE_SITE_URL ou VITE_CONTATO_EMAIL inválida, o build para aqui, antes de gerar qualquer arquivo.
   const siteUrl = enderecoPublico(process.env, { command, mode, porta });
   return {
     // Só os testes no navegador usam: cada ambiente com o próprio cache (e2e/ambiente.mjs). Sem ela, vale a pasta padrão do Vite.
     cacheDir: process.env.VITE_CACHE_DIR || undefined,
     plugins: [react(), pedirTelaAtual(), enderecoDoSite(siteUrl)],
-    define: { [MARCADOR]: JSON.stringify(siteUrl) },
+    define: { [MARCADOR]: JSON.stringify(siteUrl), __CONTATO_EMAIL__: JSON.stringify(contatoPublico(process.env)) },
     server: { port: porta, strictPort: true, proxy },
     preview: { port: porta, strictPort: true, proxy },
     test: {

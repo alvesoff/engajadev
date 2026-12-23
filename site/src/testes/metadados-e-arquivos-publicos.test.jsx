@@ -121,7 +121,7 @@ describe('metadados por rota', () => {
 
 describe('o domínio do site vem de variável de ambiente, com um endereço padrão', () => {
   // Sem nada herdado de quem roda o teste (na Vercel essas variáveis existem).
-  const LIMPO = { VITE_SITE_URL: '', VERCEL: '', VERCEL_PROJECT_PRODUCTION_URL: '' };
+  const LIMPO = { VITE_SITE_URL: '', VITE_CONTATO_EMAIL: '', VERCEL: '', VERCEL_PROJECT_PRODUCTION_URL: '' };
   const rodarBuild = (dir, extra) =>
     spawnSync(process.execPath, [path.join(raiz, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', dir, '--emptyOutDir'], { cwd: raiz, env: { ...process.env, ...LIMPO, ...extra }, encoding: 'utf8' });
   const construir = (extra) => {
@@ -195,6 +195,7 @@ describe('o domínio do site vem de variável de ambiente, com um endereço padr
       [{ VITE_SITE_URL: 'http://localhost:5410' }, /Build parado: VITE_SITE_URL precisa começar com https/],
       [{ VITE_SITE_URL: 'http://exemplo.com.br' }, /Build parado: VITE_SITE_URL precisa começar com https/],
       [{ VITE_SITE_URL: 'https://localhost' }, /Build parado: VITE_SITE_URL precisa ser um domínio público/],
+      [{ VITE_CONTATO_EMAIL: 'contato' }, /VITE_CONTATO_EMAIL precisa ser só um e-mail/],
     ]) {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engajadev-site-'));
       try {
@@ -210,7 +211,7 @@ describe('o domínio do site vem de variável de ambiente, com um endereço padr
 
   it('o build leva o domínio para a imagem de compartilhamento, o sitemap, o robots e o canonical', { timeout: 120000 }, () => {
     for (const [extra, endereco] of [
-      [{ VITE_SITE_URL: 'https://exemplo.com.br/' }, 'https://exemplo.com.br'],
+      [{ VITE_SITE_URL: 'https://exemplo.com.br/', VITE_CONTATO_EMAIL: 'contato@example.com' }, 'https://exemplo.com.br'],
       [{ VERCEL: '1', VERCEL_PROJECT_PRODUCTION_URL: 'projeto.exemplo' }, 'https://projeto.exemplo'],
       [{}, ENDERECO_PADRAO],
       [{ VERCEL: '1' }, ENDERECO_PADRAO],
@@ -220,7 +221,8 @@ describe('o domínio do site vem de variável de ambiente, com um endereço padr
       expect(saida['robots.txt']).toContain(`Sitemap: ${endereco}/sitemap.xml`);
       expect([...saida['sitemap.xml'].matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([`${endereco}/`, `${endereco}/termos`, `${endereco}/privacidade`]);
       expect(saida.js).toContain(endereco); // o canonical e o og:url são montados pelo app
-      expect(Object.values(saida).join('\n')).not.toContain(MARCADOR);
+      expect(saida.js.includes('contato@example.com')).toBe(Boolean(extra.VITE_CONTATO_EMAIL));
+      expect(Object.values(saida).join('\n')).not.toMatch(/__SITE_URL__|__CONTATO_EMAIL__/);
       for (const f of ['index.html', 'robots.txt', 'sitemap.xml']) expect(saida[f], f).not.toContain('localhost');
     }
   });

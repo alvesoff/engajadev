@@ -93,12 +93,13 @@ Sem este passo, "Esqueci a senha" e a troca de e-mail não funcionam.
 - [ ] Crie uma chave de API com permissão **só de envio** (*Sending access*).
 - [ ] Na Render, em `engajadev-api` > **Environment**, preencha:
   - `RESEND_API_KEY`: a chave;
-  - `EMAIL_REMETENTE`: `EngajaDev <nao-responda@seu-dominio.com.br>`, no **mesmo domínio verificado**;
-  - `CONTATO_EMAIL` (opcional, recomendado): um e-mail que a equipe lê. Ele aparece no aviso de e-mail trocado, para quem não pediu a troca.
+  - `CONTATO_EMAIL` (opcional, recomendado): um e-mail que a equipe lê. Ele aparece nos avisos de e-mail trocado e de conta excluída, para quem não pediu.
+- [ ] Na Vercel, preencha `VITE_CONTATO_EMAIL` com o mesmo e-mail e faça um **Redeploy**: ele aparece nos Termos e na Privacidade.
+- [ ] Deixe `EMAIL_REMETENTE` vazia: o remetente é `EngajaDev <nao-responda@seu-dominio.com.br>`, com o domínio de `SITE_URL` sem o `www`, que tem de ser o verificado no Resend. Preencha só se verificar outro domínio.
 - [ ] Não defina `EMAIL_TRANSPORTE=console`: em produção a API não sobe com esse valor.
 - [ ] Salve e faça o deploy da API.
 
-**Confira:** o log da subida não tem `[configuração]` falando de `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL`. O teste do envio fica no passo 9.
+**Confira:** o log da subida não tem `[configuração]` falando de `RESEND_API_KEY`, `EMAIL_REMETENTE`, `CONTATO_EMAIL`, `SITE_URL` ou remetente. O teste do envio fica no passo 9.
 
 ## 6. Termos e privacidade
 
@@ -109,12 +110,12 @@ Os pontos em aberto e a data ficam num arquivo só, [`site/src/textos-legais.js`
 | Nome no arquivo | O que escrever | Onde aparece |
 | --- | --- | --- |
 | `IDADE_MINIMA` | idade mínima para criar conta | Termos, "Sua conta" |
-| `CANAL_DE_CONTATO` | por onde falar com a equipe (um valor para as duas páginas) | Termos, "Contato"; Privacidade, "Seus direitos" |
+| `CANAL_DE_CONTATO` | nada: o e-mail vem de `VITE_CONTATO_EMAIL`, na Vercel (passo 5) | Termos, "Contato"; Privacidade, "Seus direitos" |
 | `RESPONSAVEL_PELOS_DADOS` | responsável pelos dados e encarregado (DPO) | Privacidade, "Seus direitos" |
 | `PRAZO_DE_EXCLUSAO` | prazo de exclusão depois que a conta é apagada | Privacidade, "Por quanto tempo" |
 | `ATUALIZADO` | data da mudança, como `18 de dezembro de 2026` | fim das duas páginas |
 
-- [ ] Preencha os quatro pontos em aberto em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
+- [ ] Preencha os outros pontos em aberto em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
 - [ ] Passe o texto por uma revisão jurídica. O restante do texto fica em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx), nas listas `TERMOS` e `PRIVACIDADE`.
 - [ ] Só depois da revisão, tire o aviso: a linha `<Alerta tipo="aviso">Texto provisório...` em `Legal.jsx` e a conferência dela em [`site/src/testes/termos-e-marca.test.jsx`](../site/src/testes/termos-e-marca.test.jsx).
 - [ ] Atualize `ATUALIZADO` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente.

@@ -18,7 +18,7 @@ Outra porta: `SITE_PORT=5420 npm run dev`.
 npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 ```
 
-O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xml` e `robots.txt`) vem de `VITE_SITE_URL`; sem ela, do domínio que a Vercel informa; sem os dois, do `ENDERECO_PADRAO` de [`endereco-do-site.js`](endereco-do-site.js), que é o site atual. Nenhuma variável é obrigatória, mas `VITE_SITE_URL` preenchida errado (`http://`, `localhost`, IP ou caminho no fim) para o build com o motivo. Para trocar o domínio, preencha `VITE_SITE_URL` na Vercel e `SITE_URL` na Render ([Trocar de domínio](../docs/deploy.md#trocar-de-domínio)).
+O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xml` e `robots.txt`) vem de `VITE_SITE_URL`; sem ela, do domínio que a Vercel informa; sem os dois, do `ENDERECO_PADRAO` de [`endereco-do-site.js`](endereco-do-site.js), que é o site atual. Nenhuma variável é obrigatória, mas `VITE_SITE_URL` preenchida errado (`http://`, `localhost`, IP ou caminho no fim) para o build com o motivo. Para trocar o domínio, preencha `VITE_SITE_URL` na Vercel e `SITE_URL` na Render ([Trocar de domínio](../docs/deploy.md#trocar-de-domínio)). O e-mail de contato dos Termos e da Privacidade vem de `VITE_CONTATO_EMAIL`, também opcional ([`src/contato.js`](src/contato.js)).
 
 | Comando | O que faz |
 | --- | --- |
