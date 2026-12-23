@@ -11,8 +11,11 @@ import { API, servidor } from '../fonte.js';
 const premioDo = (r) => PREMIOS.find((x) => x.id === r.premio) || { nome: r.nome, descricao: '', icone: 'premio' };
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
+const semEstoque = (p) => p.selo === 'Esgotado'; // modo api: estoque 0
+
 function CardPremio({ premio, saldo, onResgatar }) {
-  const falta = premio.pts - saldo;
+  const acabou = semEstoque(premio);
+  const falta = acabou ? 0 : premio.pts - saldo;
   return (
     <li className="card card-premio">
       <div className={`card-premio__imagem card-premio__imagem--${premio.tipo === 'Brindes' ? 'azul' : 'ciano'}`} aria-hidden="true">
@@ -24,12 +27,16 @@ function CardPremio({ premio, saldo, onResgatar }) {
       </div>
       {/* a barra só existe no grupo do que ainda falta: dentro de um grupo, ou todos têm ou nenhum tem */}
       {falta > 0 && <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />}
-      {/* preço e ação na mesma linha: "Resgatar" (secundário, para a grade não virar uma fileira de primários iguais) quando o saldo cobre; senão, o que falta, sem cara de botão */}
+      {/* preço e ação na mesma linha: "Resgatar" (secundário, para a grade não virar uma fileira de primários iguais) quando o saldo cobre; senão, o que falta ou "Esgotado", sem cara de botão */}
       <div className="card-premio__pe">
         <span className="card-premio__preco">
           {formatar(premio.pts)} <span className="card-premio__unidade">pts</span>
         </span>
-        {falta > 0 ? (
+        {acabou ? (
+          <span className="card-premio__travado">
+            <Icone nome="cadeado" classe="ic--p" /> {premio.selo}
+          </span>
+        ) : falta > 0 ? (
           <span className="card-premio__travado" role="img" aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
             <Icone nome="cadeado" classe="ic--p" />
             <span aria-hidden="true">
@@ -44,7 +51,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
           </Botao>
         )}
         {/* o selo fica colado sobre o picote: não ocupa linha, e o pé tem a mesma altura em toda a fileira */}
-        {premio.selo && <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>}
+        {premio.selo && !acabou && <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>}
       </div>
     </li>
   );
@@ -52,7 +59,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
 
 // O mais perto do saldo: o mais barato que ainda falta; se todos já cabem, o mais caro deles. Esgotado não vira destaque.
 function maisPerto(lista, saldo) {
-  const ordem = lista.filter((p) => p.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts);
+  const ordem = lista.filter((p) => !semEstoque(p)).sort((a, b) => a.pts - b.pts);
   return ordem.find((p) => p.pts > saldo) || ordem.at(-1);
 }
 
@@ -177,7 +184,8 @@ export default function Premios() {
     envio.limpar();
     setEscolhido(p);
   };
-  const podem = PREMIOS.filter((p) => p.pts <= saldo).length;
+  const grupoDe = (p) => (semEstoque(p) ? 2 : p.pts > saldo ? 1 : 0); // cabe no saldo, ainda falta, esgotado
+  const podem = PREMIOS.filter((p) => p.pts <= saldo && !semEstoque(p)).length;
 
   // o saldo só sai quando o resgate é confirmado; se a conexão falha, nada é descontado e dá para tentar de novo
   const confirmar = () => {
@@ -295,8 +303,8 @@ export default function Premios() {
               {carregado && !semCatalogo && lista.length > 0 && (
                 <>
                   {perto && <PremioPerto premio={perto} saldo={saldo} onResgatar={abrirEscolha} />}
-                  {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta. O do bilhete não se repete */}
-                  {[lista.filter((p) => p !== perto && p.pts <= saldo), lista.filter((p) => p !== perto && p.pts > saldo)].map((grupo, g) =>
+                  {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta, e o esgotado fica no fim. O do bilhete não se repete */}
+                  {[0, 1, 2].map((g) => lista.filter((p) => p !== perto && grupoDe(p) === g)).map((grupo, g) =>
                     grupo.length === 0 ? null : (
                       <section key={g} className="pilha pilha--g" aria-labelledby={`grupo-premios-${g}`}>
                         {g === 1 && (
@@ -307,7 +315,7 @@ export default function Premios() {
                           </p>
                         )}
                         <h2 className="subtitulo grupo-premios" id={`grupo-premios-${g}`}>
-                          {g === 1 ? 'Faltam mais pontos' : perto?.pts <= saldo ? 'Também cabem no seu saldo' : 'Cabem no seu saldo'} <span className="destaque">{grupo.length}</span>
+                          {g === 2 ? 'Esgotados' : g === 1 ? 'Faltam mais pontos' : perto?.pts <= saldo ? 'Também cabem no seu saldo' : 'Cabem no seu saldo'} <span className="destaque">{grupo.length}</span>
                         </h2>
                         <ul className="grade-premios">
                           {grupo.map((p) => (

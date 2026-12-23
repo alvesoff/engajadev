@@ -455,6 +455,24 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByRole('heading', { name: /^Também cabem no seu saldo/ })).toBeTruthy();
   });
 
+  it('Prêmios: esgotado não tem Resgatar nem entra na conta do que já dá para resgatar, mesmo com saldo de sobra', async () => {
+    const premio = (id, nome, custo, estoque = null) => ({ id, nome, descricao: '', custo, estoque, tipo: 'brinde', diasDestaque: null, ativo: true });
+    rotas['GET /api/carteira'] = carteira({ saldo: 200 });
+    rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100, 0), premio(2, 'Caneca', 150, 3), premio(3, 'Moletom', 300, 0)] }];
+    await abrirTela('/premios');
+    expect(await screen.findByText(/3 prêmios no catálogo · você já pode resgatar 1$/, {}, ESPERA)).toBeTruthy();
+    expect((await screen.findAllByRole('button', { name: /^Resgatar/ }, ESPERA)).map((b) => b.getAttribute('aria-label'))).toEqual(['Resgatar Caneca']);
+    expect(screen.queryByRole('heading', { name: /cabem no seu saldo|Faltam mais pontos/ })).toBeNull();
+    const esgotados = screen.getByRole('region', { name: /^Esgotados/ });
+    expect(within(esgotados).getAllByRole('listitem').map((li) => li.querySelector('.card-premio__travado').textContent.trim())).toEqual(['Esgotado', 'Esgotado']);
+    cleanup();
+    rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100, 0)] }];
+    await abrirTela('/premios');
+    expect(await screen.findByText(/1 prêmio no catálogo · ainda não dá para resgatar nenhum/, {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: /^Esgotados/ }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Resgatar/ })).toBeNull();
+  });
+
   it('Atividade vazia tem texto: no próprio perfil e no de outra pessoa', async () => {
     rotas['GET /api/carteira'] = carteira();
     rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
