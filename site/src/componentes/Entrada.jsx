@@ -41,7 +41,7 @@ export function PlacarMini({ exemplo = false }) {
         Placar da semana <span className="placar-mini__zera">zera toda segunda</span>
         {mostraExemplo && <> <Selo tipo="vidro">Exemplo</Selo></>}
       </h2>
-      <ol className="placar-mini__lista" aria-hidden={carregando || erro || undefined}>
+      <ol className="placar-mini__lista" style={linhas[0] && { '--letras': formatar(linhas[0].pts).length }} aria-hidden={carregando || erro || undefined}>
         {[0, 1, 2].map((i) => {
           const l = linhas[i];
           return (

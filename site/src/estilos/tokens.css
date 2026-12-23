@@ -163,6 +163,7 @@
   --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
   --t-numero-longo: clamp(18px, 6.4vw, 28px); /* número com 7 letras ou mais no pódio do Placar no celular: 1.234.567 cabe numa linha desde 320 */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
+  --t-podio-cabe: 205cqi;     /* dividido pelas letras do maior número: 10.000 fica numa linha dentro do degrau */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
   --sobe-duracao: 400ms; --sobe-atraso: 40ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
   --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);

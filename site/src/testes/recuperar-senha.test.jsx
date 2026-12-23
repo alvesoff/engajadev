@@ -39,7 +39,7 @@ describe('Esqueci a senha', () => {
     fireEvent.change(screen.getByLabelText('E-mail da conta'), { target: { value: 'ana@exemplo.com' } });
     fireEvent.click(screen.getByRole('button', { name: /Mandar o link/ }));
     expect(await screen.findByText(/enviamos um link para criar uma senha nova/, {}, ESPERA)).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Confira seu e-mail' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Confira seu e-mail' })));
     // a única ação volta ao formulário, com o e-mail digitado
     expect(document.querySelectorAll('.form-entrada .btn')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Pedir outro link' }));

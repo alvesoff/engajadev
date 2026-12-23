@@ -1,7 +1,7 @@
 // Confirmação do e-mail novo (/confirmar-email#token=…): abre pelo link enviado ao e-mail novo e confirma na hora.
 // O token vem no #fragmento (o navegador não o manda ao servidor do site) ou, em links antigos, em ?token; a tela
 // guarda o token e tira ele do endereço logo ao abrir.
-// Cada resultado tem uma ação só: deu certo (Entrar), link vencido ou incompleto (pedir outro em Minha conta) e falha de
+// Cada resultado tem uma ação só: deu certo (Entrar), link vencido ou incompleto (pedir outro em Minha conta, ou entrar antes se não há sessão) e falha de
 // conexão (tentar de novo com o mesmo link).
 // Modo api: POST /auth/confirmar-email. Modo exemplo: simulado em conta-acoes.js (token "expirado" ou "usado" é link vencido).
 import { useEffect, useRef, useState } from 'react';
@@ -10,6 +10,8 @@ import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.js
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao } from '../componentes/ui.jsx';
 import { acoesConta } from '../conta-acoes.js';
+import { EU } from '../dados.js';
+import { API } from '../fonte.js';
 
 // Canto de cima das telas de entrada: quem já confirmou segue para o Entrar.
 const topoEntrar = () => (
@@ -21,8 +23,9 @@ const topoEntrar = () => (
   </>
 );
 
-const pedirOutro = (
-  <Botao tipo="primario" bloco para="/conta">
+// O link novo sai de Minha conta, que pede sessão: sem ela, vai direto ao Entrar.
+const pedirOutro = () => (
+  <Botao tipo="primario" bloco para={API && !EU.usuario ? '/entrar' : '/conta'}>
     Pedir outro link
   </Botao>
 );
@@ -100,12 +103,12 @@ export default function ConfirmarEmail() {
         </ResultadoEntrada>
       )}
       {fase === 'vencido' && (
-        <ResultadoEntrada tipo="aviso" icone="relogio" titulo="Link vencido" acao={pedirOutro}>
+        <ResultadoEntrada tipo="aviso" icone="relogio" titulo="Link vencido" acao={pedirOutro()}>
           {texto}
         </ResultadoEntrada>
       )}
       {fase === 'incompleto' && (
-        <ResultadoEntrada icone="link" titulo="Link incompleto" acao={pedirOutro}>
+        <ResultadoEntrada icone="link" titulo="Link incompleto" acao={pedirOutro()}>
           Abra o link direto do <span className="inteiro">e-mail</span> que enviamos. Se ele não abrir, peça outro em Minha conta.
         </ResultadoEntrada>
       )}

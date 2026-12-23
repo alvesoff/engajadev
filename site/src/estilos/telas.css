@@ -108,14 +108,14 @@
 .placar-mini, .placar-mini .rotulo { color: var(--branco); }
 .placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
-.placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
+.placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
 .placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
 .placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
 .placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
 .placar-mini__avatar { display: flex; padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
 .placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
-.placar-mini__pts { font-family: var(--fonte-titulo); font-size: var(--t-pts); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; }
+.placar-mini__pts { font-family: var(--fonte-titulo); --t-cabe: min(var(--t-pts), var(--t-podio-cabe) / var(--letras, 1)); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: var(--t-pts); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .placar-mini__lugar--1 .placar-mini__pts { color: var(--ciano-400); }
 .placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), var(--vidro)); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }

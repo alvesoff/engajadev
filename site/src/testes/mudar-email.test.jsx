@@ -168,12 +168,15 @@ describe('Confirmar e-mail', () => {
     expect(posts('POST /api/auth/confirmar-email')[0].corpo).toEqual({ token: 'tok2' });
   });
 
-  it('link vencido: mostra a mensagem do servidor e a única ação é pedir outro link em Minha conta', async () => {
+  it.each([
+    ['com sessão, pede outro link em Minha conta', true, '/conta'],
+    ['sem sessão, vai direto ao Entrar', false, '/entrar'],
+  ])('link vencido: mostra a mensagem do servidor e, %s', async (_, logado, destino) => {
     rotas['POST /api/auth/confirmar-email'] = [400, { erro: 'Este link não vale mais.', campo: 'token' }];
-    await abrirApi('/confirmar-email?token=velho', { logado: false });
+    await abrirApi('/confirmar-email?token=velho', { logado });
     expect(await screen.findByRole('heading', { level: 1, name: 'Link vencido' }, ESPERA)).toBeTruthy();
     expect(screen.getByText('Este link não vale mais.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Pedir outro link' }).getAttribute('href')).toBe('/conta');
+    expect(screen.getByRole('link', { name: 'Pedir outro link' }).getAttribute('href')).toBe(destino);
     expect(document.querySelectorAll('.form-entrada .btn')).toHaveLength(1);
   });
 
@@ -192,7 +195,7 @@ describe('Confirmar e-mail', () => {
     await abrirApi('/confirmar-email', { logado: false });
     expect(await screen.findByRole('heading', { level: 1, name: 'Link incompleto' }, ESPERA)).toBeTruthy();
     expect(posts('POST /api/auth/confirmar-email')).toHaveLength(0);
-    expect([...document.querySelectorAll('.form-entrada .btn')].map((b) => b.getAttribute('href'))).toEqual(['/conta']);
+    expect([...document.querySelectorAll('.form-entrada .btn')].map((b) => b.getAttribute('href'))).toEqual(['/entrar']);
   });
 
   it('modo exemplo: confirma sem servidor', async () => {
