@@ -29,6 +29,10 @@ const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 const entradaNome = html.match(/src="\/assets\/([^"]+\.js)"/)?.[1];
 const js = arquivos.filter((a) => a.endsWith('.js'));
 const cssEntrada = [...html.matchAll(/href="\/assets\/([^"]+\.css)"/g)].map((m) => m[1]);
+if (!cssEntrada.length) {
+  console.error('Não achei o CSS de entrada no dist/index.html: sem ele, o orçamento mediria 0 KB.');
+  process.exit(1);
+}
 const css = cssEntrada.reduce((s, a) => s + gz(path.join(assets, a)), 0);
 const cssTelas = arquivos.filter((a) => a.endsWith('.css') && !cssEntrada.includes(a)).map((a) => [a, gz(path.join(assets, a))]).sort((x, y) => y[1] - x[1]);
 const entrada = gz(path.join(assets, entradaNome));
