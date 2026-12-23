@@ -39,7 +39,11 @@ describe('Esqueci a senha', () => {
     fireEvent.change(screen.getByLabelText('E-mail da conta'), { target: { value: 'ana@exemplo.com' } });
     fireEvent.click(screen.getByRole('button', { name: /Mandar o link/ }));
     expect(await screen.findByText(/enviamos um link para criar uma senha nova/, {}, ESPERA)).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1, name: 'Esqueci a senha' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Confira seu e-mail' }));
+    // a única ação volta ao formulário, com o e-mail digitado
+    expect(document.querySelectorAll('.form-entrada .btn')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir outro link' }));
+    expect(screen.getByLabelText('E-mail da conta').value).toBe('ana@exemplo.com');
   });
 });
 
@@ -68,7 +72,18 @@ describe('Criar senha nova', () => {
     expect(await screen.findByText('As duas senhas não são iguais.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Repita a senha nova'), { target: { value: 'senha-nova-123' } });
     fireEvent.click(screen.getByRole('button', { name: /Criar senha nova/ }));
-    await waitFor(() => expect(screen.getByText('Senha nova criada. Entre com ela.')).toBeTruthy(), ESPERA);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Senha nova criada' })).toBeTruthy(), ESPERA);
     for (const l of screen.getAllByRole('link', { name: /^Entrar$/ })) expect(l.getAttribute('href')).toBe('/entrar');
+    expect(document.querySelectorAll('.form-entrada .btn')).toHaveLength(1);
+  });
+
+  it('link vencido: some o formulário e a única ação é pedir um link novo', async () => {
+    abrir('/redefinir-senha#token=expirado');
+    fireEvent.change(await screen.findByLabelText('Senha nova'), { target: { value: 'senha-nova-123' } });
+    fireEvent.change(screen.getByLabelText('Repita a senha nova'), { target: { value: 'senha-nova-123' } });
+    fireEvent.click(screen.getByRole('button', { name: /Criar senha nova/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Link vencido' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByLabelText('Senha nova')).toBeNull();
+    expect([...document.querySelectorAll('.form-entrada .btn')].map((b) => b.getAttribute('href'))).toEqual(['/esqueci-senha']);
   });
 });

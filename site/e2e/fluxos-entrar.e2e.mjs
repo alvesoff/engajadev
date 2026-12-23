@@ -114,7 +114,7 @@ describe('Esqueci a senha e Criar senha nova', () => {
     await page.getByLabel('Senha nova', { exact: true }).fill('senha-recuperada-789');
     await page.getByLabel('Repita a senha nova').fill('senha-recuperada-789');
     await page.getByRole('button', { name: 'Criar senha nova' }).click();
-    await visivel(page.getByText('Senha nova criada. Entre com ela.'));
+    await visivel(page.getByRole('heading', { name: 'Senha nova criada' }));
 
     // o mesmo link não vale de novo (aba nova: mudar só o #fragmento não recarrega a página)
     await page.goto('about:blank');

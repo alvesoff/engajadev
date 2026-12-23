@@ -166,20 +166,31 @@ describe('Confirmar e-mail', () => {
     expect(posts('POST /api/auth/confirmar-email')[0].corpo).toEqual({ token: 'tok2' });
   });
 
-  it('link vencido: mostra a mensagem do servidor, deixa tentar de novo e aponta para Minha conta', async () => {
+  it('link vencido: mostra a mensagem do servidor e a única ação é pedir outro link em Minha conta', async () => {
     rotas['POST /api/auth/confirmar-email'] = [400, { erro: 'Este link não vale mais.', campo: 'token' }];
     await abrirApi('/confirmar-email?token=velho', { logado: false });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Não deu para confirmar' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Link vencido' }, ESPERA)).toBeTruthy();
     expect(screen.getByText('Este link não vale mais.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Minha conta' }).getAttribute('href')).toBe('/conta');
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    await waitFor(() => expect(posts('POST /api/auth/confirmar-email')).toHaveLength(2));
+    expect(screen.getByRole('link', { name: 'Pedir outro link' }).getAttribute('href')).toBe('/conta');
+    expect(document.querySelectorAll('.form-entrada .btn')).toHaveLength(1);
   });
 
-  it('sem token: não chama o servidor', async () => {
-    await abrirApi('/confirmar-email', { logado: false });
+  it('falha que não é do link: tenta de novo com o mesmo link', async () => {
+    rotas['POST /api/auth/confirmar-email'] = [429, { erro: 'Muitos pedidos. Espere 1 minuto.' }];
+    await abrirApi('/confirmar-email?token=bom', { logado: false });
     expect(await screen.findByRole('heading', { level: 1, name: 'Não deu para confirmar' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Pedir outro link' })).toBeNull();
+    rotas['POST /api/auth/confirmar-email'] = [200, { ok: true, email: 'novo@exemplo.com' }];
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'E-mail confirmado' }, ESPERA)).toBeTruthy();
+    expect(posts('POST /api/auth/confirmar-email')).toHaveLength(2);
+  });
+
+  it('link incompleto: não chama o servidor e a única ação é pedir outro', async () => {
+    await abrirApi('/confirmar-email', { logado: false });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Link incompleto' }, ESPERA)).toBeTruthy();
     expect(posts('POST /api/auth/confirmar-email')).toHaveLength(0);
+    expect([...document.querySelectorAll('.form-entrada .btn')].map((b) => b.getAttribute('href'))).toEqual(['/conta']);
   });
 
   it('modo exemplo: confirma sem servidor', async () => {

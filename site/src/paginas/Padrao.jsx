@@ -10,7 +10,7 @@ import { PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx'
 import Atalhos from '../componentes/Atalhos.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
-import { PlacarMini } from '../componentes/Entrada.jsx';
+import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
 import '../estilos/padrao.css';
@@ -168,7 +168,7 @@ const GRADE = [
   ['Colunas (Lista e Conteúdo)', 'Principal + lateral de 360 px a partir de 1280, com a lateral SEMPRE à direita (sem opção de lado); 24 px entre colunas no celular e 32 px no desktop; 24 px entre cards de uma coluna.'],
   ['Colunas (Passos)', 'Voltar e título em cima, na largura toda; embaixo, o bloco do formulário e a prévia em duas metades iguais a partir de 1080, 32 px entre elas.'],
   ['Barra de passos', 'Sempre o primeiro item do bloco do formulário, o mesmo componente (BarraPassos) no Postar link e no Cadastro. Uma saída só no fluxo: o Voltar do modelo; dentro do formulário, só "Passo anterior". Abaixo de 480 px, só o passo atual mostra o nome, com "Passo N de T" em cima; os outros ficam só com o número (o nome continua para leitor de tela). A partir de 480 px, a barra completa com os nomes; o Cadastro usa sempre a compacta (BarraPassos compacta), porque três nomes não cabem no card de 456 px. Textos de apoio não dizem "ao lado": no celular a prévia vem embaixo.'],
-  ['Coluna estreita', '720 px no centro (Minha conta, Termos e Privacidade).'],
+  ['Coluna estreita', '720 px no centro (Minha conta).'],
   ['Título e ação principal', 'Título sempre no topo à esquerda; a ação principal da tela fica à direita no desktop, alinhada ao TOPO do bloco do título (o rótulo, ou o título quando não há rótulo), e embaixo do subtítulo no celular.'],
   ['"Voltar"', 'Botão de texto sem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
   ['De 768 a 1279 (P7)', 'A lateral desce para depois do principal e os cards dela ficam 2 por linha, na mesma ordem e com o mesmo conteúdo (24 px entre eles); card sozinho na última linha ocupa a largura toda.'],
@@ -183,8 +183,8 @@ const MODELOS = [
   { id: 'paineis', nome: 'e) Dois painéis', comp: 'Feed.jsx', uso: 'Feed: fila à esquerda e post aberto à direita (768+)', esquema: ['fila', 'objeto'] },
 ];
 const TELAS_MODELO = [
-  ['Login', 'Entrada', 'Página branca, formulário à esquerda sem card e, a partir de 1080, a vitrine marinho com a chamada, o placar e o pulso.'],
-  ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'Passou a usar <PaginaEntrada>; a barra de passos agora é a mesma do Postar (números e nomes) no topo do formulário, no lugar da barrinha sem nome; a prévia do post da etapa 3 fica no formulário. A vitrine azul mostra a frase e a trilha das etapas. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
+  ['Login', 'Entrada', 'Chamada, formulário e pódio lado a lado a partir de 900, com o pódio da altura do formulário e o pulso embaixo. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
+  ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A vitrine azul mostra a frase e a trilha das etapas. A barra é sempre a compacta ("Passo N de 3"), em toda largura.'],
   ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (484 px, começando na linha do logo; 384 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; no alto da lista, o Post Destaque num cartão marinho; no fim, quanto ainda dá para ganhar hoje e por onde seguir; à direita, o post aberto. Sem nenhum post, a tela toda é o ingresso com o caminho do primeiro post. Abaixo de 768, só a fila, e o post abre na gaveta.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
@@ -197,11 +197,11 @@ const TELAS_MODELO = [
   ['Notificações', 'Conteúdo único, estreito', 'Coluna de 720 px; "Voltar" padrão acima do título, sem sublinhado (antes sublinhado); "Marcar todas como lidas" alinhada ao topo do título, como a ação de todas as telas.'],
   ['/padrao', 'Conteúdo único', 'Título, índice e seções numa coluna só.'],
   ['Página não encontrada', 'Conteúdo único, estreito', 'Coluna de 720 px no centro (antes na largura toda).'],
-  ['Termos de uso e Política de privacidade', 'Conteúdo único, estreito', 'Telas públicas (abrem sem conta): topo só com a marca, coluna de 720 px, um card com as seções do documento.'],
+  ['Termos de uso e Política de privacidade', 'Conteúdo único com índice', 'Telas públicas: topo só com a marca; no computador, índice tirado das seções à esquerda.'],
 ];
 const AJUSTES = [
   ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
-  ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. É a base. Card com o respiro padrão (32 px) e campos de 52 px; nada mudou de estrutura. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
+  ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
   ['Cadastro', 'Título "Comece a pontuar" saiu de 36 px azul para o Título (32 px, cor de texto). "Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso. Voltar = botão de texto, Continuar = primário. A mesma marca do Login (Batimento), uma marca só no produto. Barra de passos sempre compacta ("Passo N de 3").'],
   ['Feed', 'Cada post da fila tem a bolinha de estado (vazia, meia ou feita) e diz o que falta e quanto rende. No post aberto, Curtir e Comentar são tarefas do card "Engajar neste post". Posts da própria pessoa não entram na conta do dia.'],
   ['Detalhe do post', 'Gaveta leve de 640 px sobre o feed, uma coluna (decisão 6); a página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo (saiu o card "Quem postou"). A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
@@ -320,8 +320,14 @@ function PadraoCompleto() {
           </div>
         </div>
         <div className="pilha pilha--p ds-placar-mini">
-          <span className="rotulo rotulo--neutro">Prévia do placar · painel azul da Login, a partir de 1080 (as 3 primeiras da semana)</span>
+          <span className="rotulo rotulo--neutro">Entrar, senha e e-mail: chamada, pódio e resultado de um link</span>
+          <Chamada destaque="Mesmo saldo." apoio="A frase ao lado do formulário, em Entrar, senha e e-mail.">
+            Senha nova.
+          </Chamada>
           <PlacarMini />
+          <ResultadoEntrada nivel={3} tipo="aviso" icone="relogio" titulo="Link vencido" acao={<Botao tipo="primario" bloco para="/esqueci-senha">Pedir um link novo</Botao>}>
+            Fim de um link do e-mail: um título, uma frase e uma ação.
+          </ResultadoEntrada>
         </div>
         <Alerta tipo="info">Regra: {REGRA_MARCA} {REGRA_ASSINATURA}</Alerta>
       </Secao>

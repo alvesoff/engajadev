@@ -31,7 +31,42 @@ function VersaoEmVigor() {
   return versao ? <p className="legenda">Versão em vigor: {versao}</p> : null;
 }
 
+// Índice tirado das próprias seções: texto novo entra aqui sozinho. "Sua conta" vira "sua-conta".
+const idSecao = (titulo) =>
+  titulo
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+// Só no computador, onde fica preso ao lado do texto. replace: ir a uma seção não entra no histórico, e o Voltar continua saindo da tela.
+function Indice({ secoes }) {
+  const ir = (e) => {
+    e.preventDefault();
+    window.location.replace(e.currentTarget.href);
+  };
+  return (
+    <nav className="card indice-pagina oculto-ate-desktop" aria-label="Seções desta página">
+      <ul>
+        {secoes.map(([subtitulo]) => (
+          <li key={subtitulo}>
+            <a href={`#${idSecao(subtitulo)}`} onClick={ir}>
+              {subtitulo}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function Documento({ titulo, apoio, secoes, outro, versao = false }) {
+  // link direto para uma seção (/termos#sua-conta): o texto chega depois do endereço, então a tela rola até ela ao abrir
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView?.();
+  }, []);
   return (
     <>
       <a className="pular-link" href="#conteudo">
@@ -43,22 +78,29 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <PaginaConteudo estreita voltar={<Voltar />} titulo={titulo} apoio={apoio}>
-          <article className="card pilha pilha--g">
-            <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
-            {versao && <VersaoEmVigor />}
-            {secoes.map(([subtitulo, paragrafos]) => (
-              <section key={subtitulo} className="pilha pilha--p">
-                <h2 className="subtitulo">{subtitulo}</h2>
-                {paragrafos.map((p) => (
-                  <p key={p}>{p}</p>
-                ))}
-              </section>
-            ))}
-            <p className="legenda">
-              Atualizado em {ATUALIZADO}. Veja também a <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
-            </p>
-          </article>
+        <PaginaConteudo estreita classe="modelo--documento" voltar={<Voltar />} titulo={titulo} apoio={apoio}>
+          <div className="documento-grade">
+            <Indice secoes={secoes} />
+            <article className="card pilha documento">
+              <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
+              {versao && <VersaoEmVigor />}
+              {secoes.map(([subtitulo, paragrafos]) => (
+                <section key={subtitulo} id={idSecao(subtitulo)} className="pilha pilha--p documento__secao">
+                  <h2>{subtitulo}</h2>
+                  <div className="pilha">
+                    {paragrafos.map((p) => (
+                      <p key={p}>{p}</p>
+                    ))}
+                  </div>
+                </section>
+              ))}
+              <div className="documento__secao documento__pe">
+                <p className="legenda">
+                  Atualizado em {ATUALIZADO}. Veja também a <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
+                </p>
+              </div>
+            </article>
+          </div>
         </PaginaConteudo>
       </main>
       <footer className="rodape">

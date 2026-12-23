@@ -1,8 +1,9 @@
 // Recuperar a senha: /esqueci-senha (pede o link por e-mail) e /redefinir-senha#token=... (cria a senha nova).
-// Mesmo arranjo do Login: painel azul com a marca e o card no meio.
+// Mesmo arranjo do Entrar: a chamada, o formulário e o pódio. Cada resultado (link mandado, senha criada, link vencido, link
+// incompleto) troca o formulário por um título, uma frase e uma ação só.
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { PlacarMini } from '../componentes/Entrada.jsx';
+import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
@@ -42,6 +43,13 @@ function Cartao({ id, titulo, apoio, onSubmit, children }) {
   );
 }
 
+const LINK_VENCIDO = 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.'; // o mesmo texto do servidor
+const pedirLink = (
+  <Botao tipo="primario" bloco para="/esqueci-senha">
+    Pedir um link novo
+  </Botao>
+);
+
 function EsqueciSenha() {
   const [email, setEmail] = useState('');
   const [erro, setErro] = useState('');
@@ -74,30 +82,41 @@ function EsqueciSenha() {
     );
   };
 
-  return (
-    <Cartao id="titulo-esqueci" titulo="Esqueci a senha" apoio="Mandamos um link para você criar uma senha nova." onSubmit={enviar}>
-      {enviado ? (
-        <Alerta tipo="ok">{enviado}</Alerta>
-      ) : (
-        <>
-          <Campo
-            id="esqueci-email"
-            rotulo="E-mail da conta"
-            icone="email"
-            type="email"
-            autoComplete="email"
-            placeholder="voce@exemplo.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            erro={erro}
-            required
-          />
-          {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
-          <Botao tipo="primario" bloco type="submit" carregando={enviando}>
-            {enviando ? 'Enviando' : 'Mandar o link'}
+  if (enviado) {
+    return (
+      <ResultadoEntrada
+        tipo="ok"
+        icone="email"
+        titulo="Confira seu e-mail"
+        acao={
+          <Botao tipo="secundario" bloco onClick={() => setEnviado(null)}>
+            Pedir outro link
           </Botao>
-        </>
-      )}
+        }
+      >
+        {enviado}
+      </ResultadoEntrada>
+    );
+  }
+
+  return (
+    <Cartao id="titulo-esqueci" titulo="Esqueci a senha" apoio="Mandamos um link para criar outra. Ele vale por 1 hora." onSubmit={enviar}>
+      <Campo
+        id="esqueci-email"
+        rotulo="E-mail da conta"
+        icone="email"
+        type="email"
+        autoComplete="email"
+        placeholder="voce@exemplo.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        erro={erro}
+        required
+      />
+      {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
+      <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+        {enviando ? 'Enviando' : 'Mandar o link'}
+      </Botao>
     </Cartao>
   );
 }
@@ -110,7 +129,7 @@ function RedefinirSenha() {
   const [erros, setErros] = useState({});
   const [enviando, setEnviando] = useState(false);
   const [recusa, setRecusa] = useState(null);
-  const [pronto, setPronto] = useState(false);
+  const [fim, setFim] = useState(null); // 'pronto' | texto do link recusado
 
   const enviar = (e) => {
     e.preventDefault();
@@ -125,79 +144,87 @@ function RedefinirSenha() {
     }
     setRecusa(null);
     setEnviando(true);
-    const pedido = API ? servidor.redefinirSenha(token, senha) : new Promise((ok) => setTimeout(ok, ESPERA_EXEMPLO));
+    const pedido = API
+      ? servidor.redefinirSenha(token, senha)
+      : new Promise((ok, falhar) => setTimeout(() => (/^(expirado|usado)$/i.test(token) ? falhar(Object.assign(new Error(LINK_VENCIDO), { campo: 'token' })) : ok()), ESPERA_EXEMPLO));
     pedido.then(
       () => {
         setEnviando(false);
-        setPronto(true);
+        setFim('pronto');
       },
       (falha) => {
         setEnviando(false);
-        setRecusa(falha.message);
+        if (falha.campo === 'token') setFim(falha.message); // link recusado: só outro link resolve
+        else setRecusa(falha.message);
       },
     );
   };
 
   if (!token) {
     return (
-      <Cartao id="titulo-redefinir" titulo="Criar senha nova" apoio="Abra esta tela pelo link que mandamos por e-mail.">
-        <Alerta tipo="aviso">Este endereço está sem o código do link. Peça um link novo.</Alerta>
-        <Botao tipo="primario" bloco para="/esqueci-senha">
-          Pedir um link novo
-        </Botao>
-      </Cartao>
+      <ResultadoEntrada icone="link" titulo="Link incompleto" acao={pedirLink}>
+        Este endereço está sem o código do link. Abra o link direto do <span className="inteiro">e-mail</span> ou peça um novo.
+      </ResultadoEntrada>
+    );
+  }
+  if (fim === 'pronto') {
+    return (
+      <ResultadoEntrada
+        tipo="ok"
+        icone="check"
+        titulo="Senha nova criada"
+        acao={
+          <Botao tipo="primario" bloco para="/entrar">
+            Entrar
+          </Botao>
+        }
+      >
+        Entre com ela em todos os aparelhos.
+      </ResultadoEntrada>
+    );
+  }
+  if (fim) {
+    return (
+      <ResultadoEntrada tipo="aviso" icone="relogio" titulo="Link vencido" acao={pedirLink}>
+        {fim}
+      </ResultadoEntrada>
     );
   }
 
   return (
     <Cartao id="titulo-redefinir" titulo="Criar senha nova" apoio="Depois de criar, entre com ela em todos os aparelhos." onSubmit={enviar}>
-      {pronto ? (
-        <>
-          <Alerta tipo="ok">Senha nova criada. Entre com ela.</Alerta>
-          <Botao tipo="primario" bloco para="/entrar">
-            Entrar
-          </Botao>
-        </>
-      ) : (
-        <>
-          <Campo
-            id="redefinir-senha"
-            rotulo="Senha nova"
-            icone="cadeado"
-            type={ver ? 'text' : 'password'}
-            autoComplete="new-password"
-            placeholder="8 ou mais"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            erro={erros.senha}
-            required
-            acao={
-              <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
-                {ver ? 'Ocultar' : 'Mostrar'}
-              </button>
-            }
-          />
-          <Campo
-            id="redefinir-confirmar"
-            rotulo="Repita a senha nova"
-            icone="cadeado"
-            type={ver ? 'text' : 'password'}
-            autoComplete="new-password"
-            value={confirmar}
-            onChange={(e) => setConfirmar(e.target.value)}
-            erro={erros.confirmar}
-            required
-          />
-          {recusa && (
-            <Alerta tipo="erro">
-              {recusa} <Link to="/esqueci-senha" className="link-toque">Pedir um link novo</Link>
-            </Alerta>
-          )}
-          <Botao tipo="primario" bloco type="submit" carregando={enviando}>
-            {enviando ? 'Salvando' : 'Criar senha nova'}
-          </Botao>
-        </>
-      )}
+      <Campo
+        id="redefinir-senha"
+        rotulo="Senha nova"
+        icone="cadeado"
+        type={ver ? 'text' : 'password'}
+        autoComplete="new-password"
+        placeholder="8 ou mais"
+        value={senha}
+        onChange={(e) => setSenha(e.target.value)}
+        erro={erros.senha}
+        required
+        acao={
+          <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
+            {ver ? 'Ocultar' : 'Mostrar'}
+          </button>
+        }
+      />
+      <Campo
+        id="redefinir-confirmar"
+        rotulo="Repita a senha nova"
+        icone="cadeado"
+        type={ver ? 'text' : 'password'}
+        autoComplete="new-password"
+        value={confirmar}
+        onChange={(e) => setConfirmar(e.target.value)}
+        erro={erros.confirmar}
+        required
+      />
+      {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
+      <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+        {enviando ? 'Salvando' : 'Criar senha nova'}
+      </Botao>
     </Cartao>
   );
 }
@@ -211,7 +238,13 @@ export default function RecuperarSenha() {
           Entrar
         </Botao>
       }
+      podio
       painel={<PlacarMini />}
+      lateral={
+        <Chamada destaque="Mesmo saldo." apoio="Trocar a senha não mexe nos seus pontos nem na sua posição no placar.">
+          Senha nova.
+        </Chamada>
+      }
     >
       {pathname.startsWith('/redefinir-senha') ? <RedefinirSenha /> : <EsqueciSenha />}
     </PaginaEntrada>
