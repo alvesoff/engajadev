@@ -65,7 +65,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
 | `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
 | `/placar` | Placar: pódio, lista do 4º ao 10º e card Sua posição (`/rankings` leva para cá) | Ranking, versão final |
-| `/notificacoes` | Notificações (no desktop também no painel do sino) | — |
+| `/notificacoes` | Notificações (no desktop também no painel do sino). No modo api vem em páginas; a contagem do sino é conferida ao abrir o site e, depois, só ao trocar de tela ou voltar à aba, no máximo a cada 5 minutos | — |
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
 | `/como-pontuar` | Como pontuar: quanto vale cada ação e o teto do dia de cada lado, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |

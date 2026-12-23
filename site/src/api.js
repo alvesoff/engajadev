@@ -33,11 +33,12 @@ function terminouEspera() {
   if (regiao) mostrarAviso('');
 }
 
-export async function api(caminho, { metodo = 'GET', corpo } = {}) {
+// quieto = pedido que a pessoa não fez (a contagem do sino): não mostra o aviso do servidor acordando.
+export async function api(caminho, { metodo = 'GET', corpo, quieto = false } = {}) {
   let res;
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
-  comecouEspera();
+  if (!quieto) comecouEspera();
   try {
     res = await fetch(`/api${caminho}`, {
       method: metodo,
@@ -58,7 +59,7 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
     );
   } finally {
     clearTimeout(limite);
-    terminouEspera();
+    if (!quieto) terminouEspera();
   }
   let dados = null;
   try {
