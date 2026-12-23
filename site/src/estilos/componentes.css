@@ -210,7 +210,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .estado { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: var(--e-3); padding: var(--e-10) var(--card-respiro); border: var(--linha) solid var(--borda); border-radius: var(--r-card); background: var(--superficie); box-shadow: var(--sombra-card); }
 .card .estado { box-shadow: none; }
 .fila__lista .estado, .card > .estado { border: 0; } /* o card inteiro é o vazio: sem moldura dentro de moldura */
-.card > .estado { padding: var(--e-4) 0; }
+.card > .estado:not(.estado--ingresso) { padding: var(--e-4) 0; }
 .estado__icone { display: flex; color: var(--texto-3); } /* só o traço, acima do título e alinhado com ele (sem a bolinha azul atrás) */
 /* Assinatura (decisão 8): o batimento da marca, discreto */
 .assinatura { height: var(--assinatura); width: auto; aspect-ratio: var(--marca-proporcao); flex: none; fill: none; stroke: currentColor; stroke-width: 72; stroke-linecap: round; stroke-linejoin: round; }
@@ -223,6 +223,29 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 /* Estados (v3): o vazio ganha uma mancha atrás do ícone; o erro, o pulso partido com um raio */
 .estado__icone--mancha { position: relative; padding: var(--e-3); color: var(--azul-700); }
 .estado__icone--mancha::before { content: ''; position: absolute; inset: 0; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--azul-100); }
+/* Vazio sem conteúdo ao lado: cartão estreito e baixo, com o ícone ao lado do texto */
+.estado--vazio { max-width: var(--largura-vazio); padding-block: var(--e-6); }
+.estado__corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-3); min-width: 0; }
+@media (--bp-tablet) { .estado--vazio { flex-direction: row; gap: var(--e-5); } }
+/* Vazio com conteúdo ao lado: um ingresso por preencher, com o picote dos prêmios. A ação fica no canhoto azul */
+.estado--ingresso { display: grid; align-items: stretch; gap: 0; padding: 0; }
+.estado--ingresso .estado__corpo { gap: var(--e-4); padding: var(--e-8) var(--card-respiro); background: var(--pontilhado), var(--azul-100); border-radius: inherit; }
+.estado--ingresso .subtitulo { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--a-titulo); text-wrap: balance; }
+.estado--ingresso .estado__icone--mancha::before { background: var(--branco); }
+.estado__lado { position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--e-3); min-width: 0; padding: var(--e-6) var(--card-respiro); border-top: var(--linha-forte) dashed var(--trilho); }
+@media (--bp-ate-medio) { .estado--ingresso .estado__corpo { border-bottom-left-radius: 0; border-bottom-right-radius: 0; } }
+@media (--bp-medio) {
+  .estado--ingresso { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estado--ingresso .estado__corpo { justify-content: center; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .estado__lado { border-top: 0; border-left: var(--linha-forte) dashed var(--trilho); }
+}
+.estado__lado::before, .estado__lado::after { content: ''; position: absolute; top: calc((var(--picote) + var(--linha-forte)) / -2); width: var(--picote); height: var(--picote); border-radius: var(--r-total); background: var(--fundo); }
+.estado__lado::before { left: calc(var(--picote) / -2); }
+.estado__lado::after { right: calc(var(--picote) / -2); }
+@media (--bp-medio) {
+  .estado__lado::before, .estado__lado::after { top: calc(var(--picote) / -2); left: calc((var(--picote) + var(--linha-forte)) / -2); }
+  .estado__lado::after { top: auto; bottom: calc(var(--picote) / -2); }
+}
 .estado__pulso { width: var(--anel-g); height: auto; }
 .estado__pulso path { fill: none; stroke: var(--azul-950); stroke-width: var(--anel); stroke-linecap: round; stroke-linejoin: round; }
 .estado__pulso .estado__raio { stroke: var(--erro); }
