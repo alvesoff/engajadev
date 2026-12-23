@@ -60,9 +60,10 @@ function Progresso({ carregando }) {
   );
 }
 
-// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários, ou o do prêmio "Post em destaque"
-// (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na lista; sem destaque,
-// uma linha diz o que aparece aqui. A contagem é a do estado: acompanha a curtida e o comentário de quem está na tela.
+// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários de outras pessoas, ou o do prêmio
+// "Post em destaque" (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na
+// lista; sem destaque, uma linha diz o que aparece aqui. A contagem é a do estado: acompanha a curtida e o comentário de
+// quem está na tela.
 function Destaque({ destaque: d, abertoId }) {
   const { totais } = useEstado();
   const p = d?.post;
@@ -77,7 +78,7 @@ function Destaque({ destaque: d, abertoId }) {
       {p ? (
         <LinhaPost post={p} titulo="h3" aberto={abertoId === p.id} />
       ) : (
-        <p className="legenda post-destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+        <p className="legenda post-destaque__vazio">Ainda sem destaque. O post desta semana com mais curtidas e comentários de outras pessoas aparece aqui.</p>
       )}
     </section>
   );
