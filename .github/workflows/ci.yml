@@ -13,14 +13,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: Backend
+  # O npm test do backend, em partes ao mesmo tempo. O comando é o próprio npm test: arquivo novo entra sozinho numa parte.
+  # Para dividir mais, acrescente o próximo número em "parte": o total sai da lista.
+  backend-testes:
+    name: Backend, parte ${{ matrix.parte }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+        env:
+          NODE_OPTIONS: --test-shard=${{ matrix.parte }}/${{ strategy.job-total }}
+
+  backend-postgres:
+    name: Backend no Postgres
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
-    # Postgres descartável, só para o npm run test:postgres (o npm test usa o PGlite).
+    # Postgres descartável, só para este job (o npm test usa o PGlite).
     services:
       postgres:
         image: postgres:18
@@ -42,10 +65,27 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm test
       - run: npm run test:postgres
         env:
           TESTE_POSTGRES_URL: postgres://engajadev:so-para-teste@127.0.0.1:5432/postgres
+
+  # O check obrigatório da main tem este nome. Só passa se todas as partes passarem: parte que falha, é cancelada ou
+  # não roda reprova aqui (sem o always(), o job seria pulado, e o GitHub aceita um check pulado).
+  backend:
+    name: Backend
+    needs: [backend-testes, backend-postgres]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todas as partes passaram
+        env:
+          TESTES: ${{ needs.backend-testes.result }}
+          POSTGRES: ${{ needs.backend-postgres.result }}
+        run: |
+          echo "Partes do npm test: $TESTES"
+          echo "Postgres: $POSTGRES"
+          [ "$TESTES" = success ] && [ "$POSTGRES" = success ]
 
   frontend:
     name: Frontend
@@ -61,6 +101,25 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run tokens
+      - run: npm run sobras
+      - run: npm test
+      - run: npm run build
+      - run: npm run orcamento
 
   # Testes no navegador contra a API de verdade. Opcional: não bloqueia o merge se falhar (continue-on-error).
   # Roda 2 arquivos por vez, com limite de 180 s por arquivo (site/README.md, "Testes no navegador"). O limite do job é
