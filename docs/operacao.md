@@ -49,6 +49,7 @@ Sintoma: `https://<site>/api/saude` não responde ou dá erro 5xx; deploy marcad
 2. Procure a mensagem. Cada passo da partida deixa uma linha `"evento":"partida"` (`configuração`, `porta`, `banco`, `migrations`, `aplicação`) com quanto levou: o que falta na lista é onde ela parou. Se não sobe, a API escreve `[erro] a API não subiu: <motivo> [passo: …]` e sai com erro, e a Render tenta de novo.
    - `a partida passou do prazo de 50 s`: o passo citado não terminou. Em `banco` ou `migrations`, veja o painel do banco (migration em andamento tem prazo próprio, de 10 minutos).
    - `outra conexão segura a trava das migrations`: outra subida ou uma consulta longa está no meio do caminho. A próxima tentativa costuma resolver; se repetir, reinicie o banco no painel.
+   - `uma tabela continuou em uso nas 10 tentativas das migrations`: alguém gravava nela o tempo todo. Nada mudou no banco e a versão anterior continua no ar; publique de novo em um horário mais calmo.
    - `[configuração] …`: falta variável. Em produção a API exige `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (com pelo menos 32 caracteres). Corrija em **Environment** e faça **Manual Deploy**.
    - Erro de SQL no passo `migrations`: veja [Se a migration falha](#se-a-migration-falha).
    - Erro de conexão com o banco (`o banco não aceitou a conexão (ECONNREFUSED)`, `(ENOTFOUND)`, `o banco recusou a senha`): confira se `engajadev-banco` está **Available** e se `DATABASE_URL` ainda é a do banco (veja [Se o Postgres grátis expirar](#se-o-postgres-grátis-expirar)).
