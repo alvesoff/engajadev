@@ -39,7 +39,8 @@ const esperarFocoNoTitulo = (id, texto) =>
 
 describe('Postar: o foco vai ao título quando a tela troca', () => {
   const colarLink = async () => {
-    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'dev.to/ana/filas' } });
+    await screen.findByText(/prévia pronta\.$/i, {}, ESPERA);
     return screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA);
   };
 

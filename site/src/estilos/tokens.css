@@ -211,10 +211,7 @@
   --card-respiro: 20px;
   --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
   --proporcao-previa: 1200 / 630; /* imagem da prévia do link: a proporção do cartão das redes */
-  --t-sigla-capa: 168px;     /* sigla da rede ao fundo da capa do link */
   --largura-feed: 560px;     /* a coluna única do Feed */
-  --altura-faixa: 96px;      /* prévia do link sem imagem, no cartão do Feed */
-  --t-sigla-faixa: 72px;     /* sigla da rede na mesma prévia */
   --largura-destaque: 72px;  /* cada pessoa na fileira de destaques */
   --estrela: 22px;           /* bolinha da estrela no canto da foto */
   --dica: .3s;               /* espera do mouse parado antes da dica */
@@ -231,22 +228,3 @@
   --curva: cubic-bezier(.2, .8, .2, 1); /* curva das transições (botões, menu) */
 }
 @media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
-
-/* ---------- Modo escuro do Feed simples ----------
-   Só trocas de cor: o Feed, a gaveta do post e as janelas que abrem dele. O topo e a barra de baixo já são marinhos e não mudam.
-   Contraste sobre o cartão: texto 15:1, texto-2 10:1, texto-3 7:1, turquesa 8:1, coração 6:1; borda de campo 4:1. */
-body:has(.feed-simples) { --fundo: #0a1424; --granulado: radial-gradient(rgba(156, 192, 245, .06) 1px, transparent 1.5px) 0 0 / 22px 22px; }
-:is(#conteudo:has(.feed-simples), body:has(.feed-simples) > .sobre-tudo) {
-  color-scheme: dark;
-  --superficie: #14213a; --superficie-2: #1d2d4b; --esqueleto: #263857;
-  --texto: #eef3fb; --texto-2: #bcc8dc; --texto-3: #9aa9c2; --texto-dica: #9aa9c2;
-  --borda: #2d4061; --borda-campo: #6b7d9b; --borda-controle: #6b7d9b;
-  --azul-700: #4fc4cd; --azul-600: #7ad5dc; --azul-150: #2d4061; --azul-100: #17304a; --azul-50: #1d2d4b;
-  --curtir: #ff6b72;
-  --erro: #ff9a92; --erro-fundo: #321a22; --erro-borda: #6d333b; --erro-texto: #ffc4bf;
-  --sucesso: #7fdcae; --sucesso-fundo: #12322a; --sucesso-borda: #1f5a48; --sucesso-texto: #b5efd2;
-  --aviso: #f2c46d; --aviso-fundo: #33280f; --aviso-borda: #7a5c1c; --aviso-texto: #ffe1a3;
-  --veu: rgba(2, 4, 8, .72); --anel-foco: rgba(79, 196, 205, .3);
-  --sombra-card: 0 0 0 1px #263857; --sombra-flutuante: 0 0 0 1px #2d4061, 0 24px 60px rgba(0, 0, 0, .6);
-  --foco: 0 0 0 var(--anel) #0a1424, 0 0 0 calc(var(--anel) + var(--linha-forte)) #4fc4cd;
-}

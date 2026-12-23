@@ -1,5 +1,5 @@
 // Cartão do post no Feed, na ordem que as pessoas já conhecem de rede social: quem postou, prévia do link, curtir, comentar e
-// abrir, quantas curtidas, título e descrição, comentários e tempo. O mesmo cartão para todos: os destaques ficam na fileira do alto.
+// abrir, título e descrição, quantas curtidas, comentários e tempo. O mesmo cartão para todos: os destaques ficam na fileira do alto.
 // Cada toque tem um lugar: a prévia só responde a dois toques (curte), o título e os comentários abrem o post, e a seta é o
 // único que sai do site.
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +15,8 @@ const DOIS_TOQUES = 300; // ms entre um toque e outro na prévia
 const CORACAO = 700; // ms do coração sobre a prévia (--coracao em tokens.css)
 
 // Dois toques curtem e nunca descurtem. O primeiro toque não faz nada nem espera: não há clique simples para atrasar.
-export function PreviaQueCurte({ post }) {
+// children = o título, no destaque aberto. Sem imagem, no cartão, a prévia é a menor.
+export function PreviaQueCurte({ post, children }) {
   const { curtidos, curtir } = useEstado();
   const ultimo = useRef(0);
   const [batida, setBatida] = useState(0);
@@ -33,7 +34,9 @@ export function PreviaQueCurte({ post }) {
   };
   return (
     <div className="cartao-post__previa" onClick={tocar}>
-      <PreviaDoLink post={post} faixa />
+      <PreviaDoLink post={post} menor={!children && !post.previa?.imagem} semLink>
+        {children}
+      </PreviaDoLink>
       {batida > 0 && <Icone key={batida} nome="coracao" cheio classe="cartao-post__coracao" />}
     </div>
   );
@@ -96,13 +99,13 @@ export default function CartaoPost({ post }) {
       <PreviaQueCurte post={post} />
       <AcoesDoCartao post={post} idTitulo={idTitulo} />
       <div className="cartao-post__texto">
-        <p className="cartao-post__curtidas num">{plural(t.curtidas, 'curtida', 'curtidas')}</p>
         <h2 className="subtitulo cartao-post__titulo" id={idTitulo}>
           <Link className="card-post__link" {...abrir}>
             {post.titulo}
           </Link>
         </h2>
         {post.resumo && <p className="cartao-post__resumo">{post.resumo}</p>}
+        <p className="cartao-post__curtidas num">{plural(t.curtidas, 'curtida', 'curtidas')}</p>
         <Link className="cartao-post__comentarios num" {...abrir}>
           {t.comentarios > 1 ? `Ver os ${plural(t.comentarios, '', 'comentários')}` : t.comentarios === 1 ? 'Ver o comentário' : 'Ninguém comentou ainda'}
           <span className="sr-only">: {post.titulo}</span>
@@ -121,7 +124,7 @@ export function CartaoCarregando() {
         <span className="esqueleto avatar" />
         <span className="esqueleto esqueleto--linha esqueleto--curta" />
       </div>
-      <div className="esqueleto previa-faixa" />
+      <div className="esqueleto previa__link" />
       <div className="cartao-post__acoes" />
       <div className="cartao-post__texto pilha">
         <div className="esqueleto esqueleto--linha esqueleto--curta" />

@@ -12,6 +12,8 @@ import { FileiraDestaques, DestaqueAberto } from '../componentes/Destaques.jsx';
 import { POSTS, FEED_EXEMPLO, PLATAFORMAS, postsEmDestaque, post as acharPost, idadeMin } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
+import '../estilos/escuro/feed/tokens.css';
+import '../estilos/feed.css';
 
 const nomeDaRede = (id) => (id === 'outra' ? 'Outros sites' : PLATAFORMAS[id].nome);
 

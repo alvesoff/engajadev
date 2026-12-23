@@ -33,11 +33,14 @@ function terminouEspera() {
   if (regiao) mostrarAviso('');
 }
 
-export async function api(caminho, { metodo = 'GET', corpo } = {}) {
+// sinal = quem pediu pode desistir (AbortSignal); quieto = pedido de fundo, que não mostra o aviso de servidor acordando.
+export async function api(caminho, { metodo = 'GET', corpo, sinal, quieto = false } = {}) {
   let res;
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
-  comecouEspera();
+  const desistir = () => controle.abort();
+  sinal?.addEventListener('abort', desistir);
+  if (!quieto) comecouEspera();
   try {
     res = await fetch(`/api${caminho}`, {
       method: metodo,
@@ -58,7 +61,8 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
     );
   } finally {
     clearTimeout(limite);
-    terminouEspera();
+    sinal?.removeEventListener('abort', desistir);
+    if (!quieto) terminouEspera();
   }
   let dados = null;
   try {

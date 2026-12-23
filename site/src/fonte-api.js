@@ -99,6 +99,13 @@ function rotuloRede(url) {
   }
 }
 
+// Prévia do link: { titulo, descricao, imagem: { url, largura, altura } }, ou null quando a rede não entrega nada disso.
+// A imagem só vale se for do nosso servidor.
+function previaDe(b) {
+  const imagem = String(b?.imagem?.url).startsWith('/api/previas/') ? b.imagem : null;
+  return b?.titulo || b?.descricao || imagem ? { titulo: b.titulo || null, descricao: b.descricao || null, imagem } : null;
+}
+
 // Post do backend (postPublico) → post das telas; entra em POSTS (ou atualiza o que já estava lá).
 function guardarPost(b) {
   garantirPessoa(b.autor);
@@ -110,7 +117,7 @@ function guardarPost(b) {
     titulo: b.titulo,
     resumo: b.descricao || '',
     url: semEsquema(b.url),
-    previa: b.previa || null,
+    previa: previaDe(b.previa),
     curtidas: b.curtidas,
     comentarios: b.comentarios,
     curtiu: !!b.curtiu,
@@ -440,6 +447,9 @@ Object.assign(servidor, {
     const r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto } });
     (COMENTARIOS[id] ||= []).unshift(comentarioDe(r.comentario));
     return r;
+  },
+  async buscarPrevia(url, sinal) {
+    return previaDe((await api('/previa', { metodo: 'POST', corpo: { url: comEsquema(url) }, sinal, quieto: true }))?.previa);
   },
   async postar({ url, titulo, descricao }) {
     const r = await api('/posts', { metodo: 'POST', corpo: { url: comEsquema(url), titulo, descricao } });

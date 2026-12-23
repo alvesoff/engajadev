@@ -63,10 +63,11 @@ export function DestaqueAberto({ post, onFechar }) {
           </Link>
           <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} data-foco-inicial />
         </header>
-        <PreviaQueCurte post={post} />
-        <h2 className="subtitulo destaque-aberto__titulo" id={`post-aberto-${post.id}`}>
-          {post.titulo}
-        </h2>
+        <PreviaQueCurte post={post}>
+          <h2 className="subtitulo" id={`post-aberto-${post.id}`}>
+            {post.titulo}
+          </h2>
+        </PreviaQueCurte>
         <AcoesDoCartao post={post} idTitulo={`post-aberto-${post.id}`} />
       </div>
     </div>
