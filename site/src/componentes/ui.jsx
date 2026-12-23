@@ -485,16 +485,39 @@ export function Carregando({ texto = 'Carregando', blocos = 3, solto = false }) 
   );
 }
 
-export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2 }) {
+// Vazio em duas formas:
+// - sem children: cartão estreito e baixo (busca ou filtro sem resultado);
+// - com children: um ingresso por preencher. De um lado o título e a ação; do outro, depois do picote, o que ajuda a sair
+//   do vazio (LinhasAcao, um recibo, um pódio). No celular o conteúdo vem embaixo da ação.
+export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2, children }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
-  return (
-    <div className="estado">
-      <span className="estado__icone estado__icone--mancha">
-        <Icone nome={icone} classe="ic--g" />
-      </span>
+  const mancha = (
+    <span className="estado__icone estado__icone--mancha">
+      <Icone nome={icone} classe="ic--g" />
+    </span>
+  );
+  const corpo = (
+    <>
       <Titulo className="subtitulo">{titulo}</Titulo>
       <p className="estado__texto">{texto}</p>
       {acao}
+    </>
+  );
+  if (!children) {
+    return (
+      <div className="estado estado--vazio">
+        {mancha}
+        <div className="estado__corpo">{corpo}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="estado estado--ingresso">
+      <div className="estado__corpo">
+        {mancha}
+        {corpo}
+      </div>
+      <div className="estado__lado">{children}</div>
     </div>
   );
 }
@@ -720,6 +743,35 @@ export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, on
 // O que a pessoa faz (curtir, comentar) e o que os posts dela recebem (ciano), como no extrato da Carteira.
 const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', curtidaRecebida: 'icone-quadro--ciano', comentarioRecebido: 'icone-quadro--ciano', publicar: 'icone-quadro--ciano' };
 
+// Lista de ações: ícone, nome, legenda e, quando há, os pontos. É a tabela do "Como ganhar pontos" e o conteúdo ao lado do Vazio.
+// itens = [{ nome, icone, legenda, pts, acao }]; acao (curtir, comentar, curtidaRecebida...) dá a cor do ícone.
+export function LinhasAcao({ rotulo, itens }) {
+  const id = useId();
+  return (
+    <>
+      {rotulo && (
+        <p className="rotulo" id={id}>
+          {rotulo}
+        </p>
+      )}
+      <ul className="lista-div lista-regras" aria-labelledby={rotulo ? id : undefined}>
+        {itens.map((r) => (
+          <li key={r.nome}>
+            <span className={`icone-quadro ${QUADRO_REGRA[r.acao] || ''}`.trim()}>
+              <Icone nome={r.icone} />
+            </span>
+            <span className="pilha pilha--junta cresce">
+              <span className="pessoa__nome">{r.nome}</span>
+              {r.legenda && <span className="legenda">{r.legenda}</span>}
+            </span>
+            {r.pts !== undefined && <Pontos valor={r.pts} />}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 // id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
 export function ComoGanhar({ children, classe = '' }) {
   const id = useId();
@@ -733,20 +785,7 @@ export function ComoGanhar({ children, classe = '' }) {
       <h2 className="rotulo" id={id}>
         Como ganhar pontos
       </h2>
-      <ul className="lista-div lista-regras">
-        {tabelaRegras().map((r) => (
-          <li key={r.nome}>
-            <span className={`icone-quadro ${QUADRO_REGRA[r.acao]}`.trim()}>
-              <Icone nome={r.icone} />
-            </span>
-            <span className="pilha pilha--junta cresce">
-              <span className="pessoa__nome">{r.nome}</span>
-              <span className="legenda">{r.limite}</span>
-            </span>
-            <Pontos valor={r.pts} />
-          </li>
-        ))}
-      </ul>
+      <LinhasAcao itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
       <p className="legenda">{fraseTetos()}</p>
       {children}
       <Link to="/feed" className="btn btn--texto">
