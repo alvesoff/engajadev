@@ -605,6 +605,24 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     }
   });
 
+  it('com filtro de rede, o fim da fila diz que acabou naquela rede enquanto falta engajar em outra', async () => {
+    const antes = { curtidos: EU.curtidos, comentados: EU.comentados };
+    const feitos = POSTS.filter((p) => p.plataforma === 'instagram').map((p) => p.id);
+    Object.assign(EU, { curtidos: feitos, comentados: feitos });
+    try {
+      abrir(SO_FILA);
+      await screen.findByRole('region', { name: 'Fim da lista de hoje' }, ESPERA);
+      const filtro = screen.getByLabelText('Filtrar por rede');
+      fireEvent.change(filtro, { target: { value: 'instagram' } });
+      expect(screen.getByRole('region', { name: 'Você viu tudo do Instagram hoje' })).toBeTruthy();
+      expect(screen.queryByText('Você viu tudo de hoje')).toBeNull();
+      fireEvent.change(filtro, { target: { value: 'linkedin' } });
+      expect(screen.getByRole('region', { name: 'Fim da lista de hoje' })).toBeTruthy();
+    } finally {
+      Object.assign(EU, antes);
+    }
+  });
+
   it.each([
     [30, 30, /Você chegou ao limite de 30 pts de hoje/],
     [12, 0, /ganhos hoje, sem teto/],

@@ -114,16 +114,26 @@ function FilaCarregando() {
 
 // Fim da fila: com poucos posts, o resto da coluna diz quanto ainda dá para ganhar hoje e por onde seguir. O número e a barra
 // são o limite diário de quem engaja (o mesmo da Carteira); sem teto nas regras, só o que já entrou hoje.
-// hoje = os posts da aba Hoje: "Você viu tudo" só aparece quando não falta curtir nem comentar em nenhum.
-function FimDaFila({ hoje, outros, onVerTodos }) {
+// hoje = os posts de hoje de todas as redes, só na aba Hoje; naRede = nome e valor da rede do filtro, se houver.
+// "Você viu tudo de hoje" só aparece quando não falta curtir nem comentar em nenhuma rede; se falta só fora do filtro, o
+// título diz que acabou naquela rede.
+function FimDaFila({ hoje, naRede, outros, onVerTodos }) {
   const { limites, curtidos, comentados } = useEstado();
-  const pendente = hoje?.some((p) => !ehMeu(p) && !(curtidos.has(p.id) && comentados.has(p.id)));
+  const pendentes = hoje?.filter((p) => !ehMeu(p) && !(curtidos.has(p.id) && comentados.has(p.id)));
+  const faltaNaLista = pendentes?.some((p) => !naRede || p.plataforma === naRede.valor);
+  const titulo = !hoje
+    ? 'Fim da lista'
+    : faltaNaLista
+      ? 'Fim da lista de hoje'
+      : pendentes.length
+        ? `Você viu tudo do ${naRede.nome} hoje`
+        : 'Você viu tudo de hoje';
   const { engajador: ganhos, engajadorMax: teto } = limites;
   const falta = Math.max(0, teto - ganhos);
   return (
     <section className="fila__fim" aria-labelledby="fim-da-fila">
       <h2 className="subtitulo" id="fim-da-fila">
-        {!hoje ? 'Fim da lista' : pendente ? 'Fim da lista de hoje' : 'Você viu tudo de hoje'}
+        {titulo}
       </h2>
       {teto > 0 && !falta ? (
         <p className="apoio">Você chegou ao limite de {comPts(teto)} de hoje. Curtir e comentar volta a render à meia-noite.</p>
@@ -363,7 +373,8 @@ export default function Feed() {
               ))}
             {lista.length > 0 && (
               <FimDaFila
-                hoje={aba === 'hoje' ? hoje : null}
+                hoje={aba === 'hoje' ? posts.filter(deHoje) : null}
+                naRede={rede === 'todas' ? null : { valor: rede, nome: nomeRede }}
                 outros={aba === 'hoje' ? daRede.length - hoje.length : 0}
                 onVerTodos={() => setAba('todos')}
               />

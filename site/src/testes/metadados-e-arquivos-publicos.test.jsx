@@ -179,6 +179,19 @@ describe('o domínio do site vem de variável de ambiente, com um endereço padr
     }
   });
 
+  it('o erro da VITE_SITE_URL diz o nome da variável e o formato, sem mostrar o valor', () => {
+    for (const ruim of ['re_chave_colada', 'http://chave-colada.example', 'https://chave-colada']) {
+      let erro;
+      try {
+        enderecoPublico({ VITE_SITE_URL: ruim }, BUILD);
+      } catch (e) {
+        erro = e.message;
+      }
+      expect(erro, ruim).toMatch(/VITE_SITE_URL.*https:\/\/seu-dominio\.com\.br/);
+      expect(erro, ruim).not.toMatch(/chave.colada/);
+    }
+  });
+
   it('localhost só no servidor local e no build de desenvolvimento ou teste que o define, nunca na Vercel', () => {
     expect(enderecoPublico({}, SERVIDOR)).toBe('http://localhost:5410');
     expect(enderecoPublico({}, { ...SERVIDOR, mode: 'test' })).toBe('http://localhost:5410');

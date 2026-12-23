@@ -39,11 +39,12 @@ export function enderecoPublico(env, { command, mode, porta }) {
     if (daVercel && dominioPublico(daVercel.hostname)) return daVercel.origin;
     return build ? ENDERECO_PADRAO : `http://localhost:${porta}`;
   }
+  // Os erros não mostram o valor: se for uma chave colada no campo errado, ela não vai para o log do build.
   const url = lerEndereco(definido);
-  if (!url) throw new Error(`${build ? 'Build parado: ' : ''}VITE_SITE_URL precisa ser um endereço como https://seu-dominio.com.br, sem caminho. Veio: ${definido}. ${COMO_PREENCHER}`);
+  if (!url) throw new Error(`${build ? 'Build parado: ' : ''}VITE_SITE_URL precisa ser um endereço como https://seu-dominio.com.br, sem caminho. ${COMO_PREENCHER}`);
   const publicado = build && (Boolean(env.VERCEL) || !['development', 'test'].includes(mode));
-  if (publicado && url.protocol !== 'https:') throw new Error(`Build parado: VITE_SITE_URL precisa começar com https:// no site publicado. Veio: ${definido}. ${COMO_PREENCHER}`);
-  if (publicado && !dominioPublico(url.hostname)) throw new Error(`Build parado: VITE_SITE_URL precisa ser um domínio público, não localhost nem IP. Veio: ${definido}. ${COMO_PREENCHER}`);
+  if (publicado && url.protocol !== 'https:') throw new Error(`Build parado: VITE_SITE_URL precisa começar com https:// no site publicado. ${COMO_PREENCHER}`);
+  if (publicado && !dominioPublico(url.hostname)) throw new Error(`Build parado: VITE_SITE_URL precisa ser um domínio público, não localhost nem IP. ${COMO_PREENCHER}`);
   return url.origin;
 }
 
