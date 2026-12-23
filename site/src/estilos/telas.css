@@ -67,7 +67,7 @@
 /* abaixo de 1080 a chamada e o pódio (ou os adesivos e os passos) vêm embaixo do formulário, no meio */
 .entrada__painel { display: flex; flex-direction: column; align-items: center; gap: var(--e-10); text-align: center; }
 .entrada__painel > * { align-items: center; width: 100%; max-width: var(--largura-vitrine); }
-.entrada__painel .adesivos { justify-content: center; max-width: calc(var(--anel-m) * 2 + var(--e-3)); margin-inline: auto; } /* dois por linha: sem um adesivo sozinho embaixo */
+.entrada__painel .adesivos { justify-content: center; } /* sem largura máxima: os 4 numa linha em 1920; em 1440 e 390, 3 e 1 (desenho v3 aprovado) */
 .trilha { text-align: left; }
 .entrada .frase-entrada { font-size: var(--t-entrada-g); color: var(--branco); }
 .entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
@@ -138,7 +138,7 @@
   .entrada__painel { display: contents; }
   .entrada__painel > * { grid-row: 1; }
   .entrada__painel > :first-child:not(.placar-mini, .entrada__pulso) { grid-column: 1; align-items: flex-start; text-align: left; }
-  .entrada__painel > :first-child .adesivos { justify-content: flex-start; margin-inline: 0; }
+  .entrada__painel > :first-child .adesivos { justify-content: flex-start; }
   .entrada__painel > :nth-child(2), .entrada__painel > .placar-mini { grid-column: 3; }
   .entrada .frase-entrada { max-width: var(--largura-frase-entrada); }
   /* formulário de computador: largo, baixo, título numa linha e campos em pares */
@@ -146,9 +146,9 @@
   .form-entrada .titulo { font-size: var(--t-titulo); }
   .form-entrada form { gap: var(--e-4); }
   .entrada__painel > .entrada__pulso { grid-area: 1 / 1 / 2 / -1; align-self: end; z-index: -1; max-width: none; width: calc(100% + var(--e-10) * 2); height: calc(var(--pulso-altura) * 2); margin-left: calc(var(--e-10) * -1); opacity: .55; }
-  /* cadastro, passos 2 e 3: formulário mais alto que a tela; a chamada e os passos começam junto dele e acompanham a rolagem */
-  .entrada:has(.trilha__passo--feita) .entrada__grade { align-items: start; }
-  .entrada:has(.trilha__passo--feita) .entrada__painel > :not(.entrada__pulso) { position: sticky; top: var(--e-10); }
+  /* cadastro, passos com cargo e stack ou com o post: formulário mais alto que a tela (o passo 2 só com @usuario é curto e fica no meio); a chamada e os passos começam junto dele e acompanham a rolagem */
+  .entrada:has(.form-entrada :is(fieldset, textarea)) .entrada__grade { align-items: start; }
+  .entrada:has(.form-entrada :is(fieldset, textarea)) .entrada__painel > :not(.entrada__pulso) { position: sticky; top: var(--e-10); }
   .entrada:has(.trilha__passo--feita) .entrada__pulso { clip-path: inset(0 0 0 50%); } /* cadastro, passos 2 e 3: com o formulário alto, a linha sai só de trás dele para a direita; o trecho da esquerda ficava solto */
 }
 @media (--bp-largo) { .entrada__grade { gap: var(--e-10); } .form-entrada__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; } } /* em pares só onde o exemplo de cada campo cabe inteiro */
