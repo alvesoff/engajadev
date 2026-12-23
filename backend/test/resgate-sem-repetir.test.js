@@ -109,6 +109,16 @@ describe('um pedido de resgate cobra uma vez só', () => {
       assert.equal((await bia.post(`/api/premios/${caneca.id}/resgatar`, { chave: CHAVE })).status, 400); // sem saldo: não recebe o resgate da Ana
     }));
 
+  test('dois aparelhos ao mesmo tempo, com saldo para um: um resgate, uma cobrança, e o outro é recusado', () =>
+    montar(
+      async ({ conta, resgatar }) => {
+        const r = await Promise.all([resgatar({ chave: 'no-celular-1' }), resgatar({ chave: 'no-computador-1' })]);
+        assert.deepEqual(r.map((x) => x.status).sort(), [201, 400]);
+        assert.deepEqual(await conta(), { saldo: 1, resgates: 1 });
+      },
+      { pontos: 5 },
+    ));
+
   test('chave inválida ou já usada em outro prêmio é recusada, sem cobrar', () =>
     montar(async ({ criar, conta, resgatar }) => {
       for (const chave of ['', 'curta', 'x'.repeat(101), 'com espaço no meio', 12345678, {}]) {
