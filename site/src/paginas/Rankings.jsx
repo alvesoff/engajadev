@@ -161,7 +161,8 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
 
 // "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio, sem esperar as 10 linhas.
 // Abaixo de 1080 (sem o card "Como ganhar pontos" na lateral), termina com o link para a tabela da Carteira.
-function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
+// vizinhos: "Perto de você" só ao lado do placar, no computador; no celular a lista completa vem logo embaixo.
+function SuaPosicao({ id, classe, tipo, posEu, frase, ordem, vizinhos = false }) {
   const [ref, visto] = useVisto();
   return (
     <section ref={ref} className={`card pilha ${classe}`} aria-labelledby={id}>
@@ -192,7 +193,7 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem }) {
           )}
         </div>
       )}
-      <PertoDeVoce id={`${id}-perto`} tipo={tipo} ordem={ordem} posEu={posEu} />
+      {vizinhos && <PertoDeVoce id={`${id}-perto`} tipo={tipo} ordem={ordem} posEu={posEu} />}
       <Link to="/carteira#como-ganhar" className="btn btn--texto so-ate-desktop">
         Como ganhar pontos <Icone nome="direita" />
       </Link>
@@ -267,7 +268,7 @@ export default function Rankings() {
           />
         } rotuloLateral="Sua posição" lateral={fase === 'pronto' && <>
           {/* só com o placar carregado: no vazio ninguém pontuou, no erro e no carregando não há posição para mostrar */}
-          {naLista && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" {...posicao} />}
+          {naLista && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" vizinhos {...posicao} />}
           {/* a tabela inteira, a mesma da Carteira; abaixo de 1080 vira o link no fim de "Sua posição" */}
           <ComoGanhar classe="oculto-ate-desktop" />
         </>}>

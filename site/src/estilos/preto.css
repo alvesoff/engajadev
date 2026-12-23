@@ -59,6 +59,9 @@
   .aviso, .aviso-servidor { background: var(--superficie-2); }
   @media (--bp-ate-desktop) { .avisos, .aviso-servidor { bottom: calc(var(--barra-baixo) + max(var(--vao-barra), var(--borda-segura)) + var(--e-3)); } }
   .modal { padding: var(--e-5); }
+  .modal .btn--icone { background: none; border-color: transparent; }
+  .modal .resumo-resgate, .modal .alerta--info { padding: 0; border: 0; background: none; }
+  .modal .alerta--info { color: var(--texto-2); }
 
   /* --- Página do Post: o post e a conversa, sem moldura em volta --- */
   .detalhe-post .capa-post { padding: 0; background: none; }
@@ -80,11 +83,19 @@
   .comentar-caixa .btn--primario { min-height: var(--toque); padding: 0 var(--e-5); }
   .capa-post .pontos-post { margin-top: var(--e-3); color: var(--texto-2); }
 
+  /* --- Vazio e erro: ícone, texto e ação direto no preto --- */
+  .modelo .estado { padding: var(--e-4) 0; border: 0; border-radius: 0; background: none; }
+  .modelo .estado--ingresso .estado__corpo { padding: 0 0 var(--e-6); background: none; }
+  .modelo .estado--ingresso .subtitulo { font-size: var(--t-secao); }
+  .modelo .estado__icone--mancha { padding: 0; color: var(--texto-2); }
+  .modelo .estado__icone--mancha::before { content: none; }
+  @media (--bp-medio) { .modelo .estado--ingresso .estado__corpo { padding: 0 var(--e-8) 0 0; } .modelo .estado--ingresso .estado__lado { padding: 0 0 0 var(--e-8); border-top: 0; border-left: var(--linha) solid var(--borda); } }
+
   /* --- Escolhas: abas com linha embaixo para trocar de assunto; chips cheios para filtrar --- */
   .cabecalho-pagina .segmentado { gap: 0; padding: 0; border-radius: 0; background: none; box-shadow: inset 0 calc(var(--linha) * -1) 0 var(--borda); }
   .cabecalho-pagina .segmentado button { border-radius: 0; color: var(--texto-2); }
   .cabecalho-pagina .segmentado button[aria-pressed="true"] { background: none; color: var(--texto); box-shadow: inset 0 calc(var(--linha-forte) * -1) 0 var(--texto); }
-  .cabecalho-pagina__acoes:has(.segmentado) { width: 100%; }
+  @media (--bp-celular) { .cabecalho-pagina__acoes:has(.segmentado) { width: 100%; } }
   .chip, .podio-card .segmentado button { border-color: transparent; background: var(--borda); color: var(--texto); }
   .chip[aria-pressed="true"], .podio-card .segmentado button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); }
   .podio-card .segmentado { gap: var(--e-2); padding: 0; background: none; }
@@ -97,11 +108,13 @@
   .estado__lado::before, .estado__lado::after { content: none; }
   .bilhete--premio .card-premio__imagem { display: none; }
   .bilhete--premio .estado__lado { padding-top: 0; border: 0; }
-  .bilhete--premio .numero { font-size: var(--t-secao); }
+  .bilhete--premio > .pilha, .bilhete--premio .estado__lado .pilha { gap: var(--e-2); }
+  .bilhete--premio .numero { font-family: inherit; font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); }
+  .bilhete--premio .btn { margin-top: var(--e-2); }
   .bilhete .anel { width: var(--anel-p); height: var(--anel-p); }
   .bilhete .anel .anel__numero { font-size: var(--t-subtitulo); }
   .bilhete .progresso { background: var(--trilho); }
-  .bilhete__nome { font-size: var(--t-post); }
+  .bilhete__nome { font-size: var(--t-secao); line-height: var(--a-titulo); }
   .bilhete__acoes { gap: var(--e-2); margin-top: var(--e-3); }
   .bilhete__acoes .btn { min-height: var(--altura-primario); }
   @media (--bp-medio) {
@@ -129,11 +142,19 @@
   .card-premio__imagem { width: var(--toque); height: var(--toque); border-radius: var(--r-campo); background: var(--superficie-2); color: var(--texto); }
   .card-premio__preco { font-size: var(--t-secao); }
   .card-premio__travado { padding: 0; background: none; }
-  .card-premio__selo { position: static; transform: none; }
+  .card-premio__selo { position: static; order: 0; margin-right: auto; padding: 0; background: none; color: var(--texto-2); transform: none; }
+  .card-premio__resgatar { order: 1; margin-left: auto; }
+  @media (--bp-medio) { .grade-premios { column-gap: var(--e-8); } .grade-premios > li { border-top: var(--linha) solid var(--borda); } }
   .grupo-premios { font-size: var(--t-secao); }
   .grupo-premios .destaque { color: var(--texto-2); }
   .linha-saldo::before, .linha-saldo::after { height: var(--linha); background: var(--borda); }
   .linha-saldo span { padding: 0; background: none; color: var(--texto-2); }
+
+  @media (--bp-celular) {
+    .card.lista-resgates, .lista-resgates { padding-block: 0; }
+    .lista-resgates > li:has(> .selo) { flex-wrap: wrap; }
+    .lista-resgates > li > .selo { order: 1; flex-basis: 100%; padding: 0; margin-left: calc(var(--toque) - var(--e-1)); background: none; color: var(--texto-2); }
+  }
 
   /* --- Placar: três pessoas e os pontos, sem degrau nem fundo --- */
   .podio-card { gap: var(--e-5); background: none; }
@@ -145,11 +166,25 @@
   .podio__lugar .subtitulo { font-size: var(--t-corpo); }
   .podio__lugar .numero { font-size: var(--t-secao); }
   .podio__lugar--1 .numero { font-size: var(--t-titulo); }
-  .linha-ranking__miolo { padding: var(--e-2) 0; }
-  .linha-ranking--eu .linha-ranking__miolo { margin-inline: calc(var(--e-3) * -1); padding-inline: var(--e-3); background: var(--borda); }
+  .lista-ranking { margin-inline: 0; }
+  .lista-ranking .linha-ranking__miolo { padding: var(--e-2) 0; }
+  .linha-ranking--eu .linha-ranking__miolo { background: var(--borda); }
+  .lista-ranking .linha-ranking--eu .linha-ranking__miolo { margin-inline: calc(var(--e-3) * -1); padding-inline: var(--e-3); }
+  .linha-ranking--eu .avatar { background: var(--fundo); }
+  .podio-card { padding-bottom: var(--e-6); }
   .linha-ranking__pos { color: var(--texto-2); }
 
   /* --- Postar: o formulário direto na página --- */
   .faixa-postar { background: none; --superficie-2: var(--borda); }
-  .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
+  .previa { color: var(--texto); gap: var(--e-3); overflow: visible; }
+  .modelo--passos .passos__item { flex: 1 1 0; border-top-width: var(--anel); border-top-color: var(--borda); }
+  .modelo--passos .passos__item--atual, .modelo--passos .passos__item--feito { border-top-color: var(--texto); }
+  .modelo--passos .passos__numero { display: none; }
+
+  /* --- Minha conta: ajustes separados por linha; Meu perfil, Termos, Privacidade e Sair em lista no fim --- */
+  .conta .lista-admin { padding-top: var(--e-6); border-top: var(--linha) solid var(--borda); }
+  @media (--bp-celular) {
+    .conta + .menu-conta { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: var(--linha) solid var(--borda); }
+    .conta + .menu-conta .btn { justify-content: flex-start; min-height: var(--altura-primario); padding: 0; border-radius: 0; background: none; border: 0; border-bottom: var(--linha) solid var(--borda); }
+  }
 }

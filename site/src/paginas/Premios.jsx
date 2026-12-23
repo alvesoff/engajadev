@@ -84,8 +84,10 @@ function PremioPerto({ premio, saldo, onResgatar }) {
         <div className="pilha">
           <p className="numero">{falta > 0 ? `${umOuVarios(falta, 'Falta', 'Faltam')} ${comPts(falta)}` : 'Pronto para resgatar'}</p>
           <Progresso valor={Math.min(saldo, premio.pts)} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
-          <p className="legenda">{formatar(saldo)} de {comPts(premio.pts)}</p>
-          {falta > 0 && REGRAS.pontos.comentar > 0 && <p className="apoio">{bastamComentarios(falta)}</p>}
+          <p className="legenda">
+            {formatar(saldo)} de {comPts(premio.pts)}
+            {falta > 0 && REGRAS.pontos.comentar > 0 && `. ${bastamComentarios(falta)}`}
+          </p>
           {falta > 0 ? (
             <Botao para="/feed">Ganhar pontos</Botao>
           ) : (

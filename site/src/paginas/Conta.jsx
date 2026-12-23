@@ -658,8 +658,7 @@ export default function Conta() {
   // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
   const [versao, setVersao] = useState(0);
   return (
-    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />}>
-      <MenuConta naConta />
+    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" voltar={<Voltar />}>
       <div className="conta">
         <IndicePagina rotulo="Seções da conta" secoes={SECOES} />
         <div className="pilha pilha--g">
@@ -678,6 +677,7 @@ export default function Conta() {
           {API && <CartaoExcluir />}
         </div>
       </div>
+      <MenuConta naConta />
     </PaginaConteudo>
   );
 }

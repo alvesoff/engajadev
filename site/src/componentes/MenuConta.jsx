@@ -1,5 +1,5 @@
-// Menu da conta, no alto do próprio Perfil e de Minha conta: é por aqui que se chega à conta, aos Termos, à Privacidade e ao Sair.
-// Fica antes do conteúdo da tela, para ninguém ter de passar por uma lista longa de posts até achar o Sair.
+// Menu da conta, no alto do próprio Perfil e no fim de Minha conta: é por aqui que se chega à conta, aos Termos, à Privacidade e ao Sair.
+// No Perfil fica antes do conteúdo, para ninguém ter de passar por uma lista longa de posts até achar o Sair.
 import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { Botao } from './ui.jsx';

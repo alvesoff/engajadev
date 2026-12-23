@@ -113,9 +113,12 @@ function nomeDaRede(id) {
 }
 
 // O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
-export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo }) {
+// previa = o mesmo cartão sem abrir nada (Postar).
+export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo, previa = false }) {
+  const Caixa = previa ? 'div' : 'a';
+  const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir no ${nomeDaRede(post.plataforma)}, em outra aba: ${post.titulo}` };
   return (
-    <a className="cartao-link" href={`https://${post.url}`} target="_blank" rel="noreferrer" aria-label={`Abrir no ${nomeDaRede(post.plataforma)}, em outra aba: ${post.titulo}`}>
+    <Caixa className="cartao-link" {...(previa ? {} : abrir)}>
       <span className="cartao-link__rede">
         <IconeRede id={post.plataforma} />
       </span>
@@ -127,7 +130,7 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo }) {
           {post.url.split('/')[0]}
         </span>
       </span>
-    </a>
+    </Caixa>
   );
 }
 
@@ -557,23 +560,25 @@ export function reconhecerLink(texto) {
 // A linha do feed com o que já é certo (quem posta e o que falta fazer) e barras no lugar do título e da descrição: na
 // prévia sem link ficam paradas; buscando, pulsam. O post chega na mesma forma.
 function FormaDoPost({ autor, buscando }) {
-  const { curtir, comentar } = REGRAS.pontos;
   return (
-    <div className={`linha-post previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
-      <Bolinha />
-      <div className="linha-post__corpo">
-        <p className="linha-post__meta">
-          <span className="linha-post__autor nome-pessoa">{autor.nome}</span>
-        </p>
-        <span className="esqueleto esqueleto--titulo" />
-        <span className="esqueleto esqueleto--linha" />
-        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
+    <div className={`previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
+      <Pessoa pessoa={autor} link={false} />
+      <div className="cartao-link">
+        <span className="cartao-link__rede">
+          <Icone nome="link" />
+        </span>
+        <span className="cartao-link__texto">
+          <span className="esqueleto esqueleto--titulo" />
+          <span className="esqueleto esqueleto--linha" />
+        </span>
       </div>
     </div>
   );
 }
 
-// forma: sem link, mostra a forma do post no lugar do aviso com ícone (Postar link).
+const SITE_DA_REDE = { linkedin: 'linkedin.com', instagram: 'instagram.com', devto: 'dev.to', x: 'x.com' };
+
+// forma (Postar): o post como na tela inicial, com o cartão do link; sem link ainda, a forma dele no lugar do aviso com ícone.
 export function Previa({ forma = false, rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
   if (carregando) {
     return (
@@ -596,6 +601,15 @@ export function Previa({ forma = false, rede, titulo, resumo, carregando, autor 
   }
   // A prévia é a própria linha da fila do feed, sem nada clicável.
   const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '' };
+  if (forma) {
+    return (
+      <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
+        <Pessoa pessoa={autor} meta={`${nomeDaRede(rede.id)}, agora`} link={false} />
+        <CartaoLink post={{ ...post, url: SITE_DA_REDE[rede.id] || '' }} comoTitulo="h3" previa />
+        {post.resumo && <p>{post.resumo}</p>}
+      </div>
+    );
+  }
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
       <LinhaPost post={post} autor={{ ...autor, eu: true }} previa />
