@@ -43,6 +43,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 - O esquema fica em [`src/migracoes.js`](src/migracoes.js), numa lista em ordem. Cada migration roda uma vez só e fica registrada na tabela `migracoes`.
 - A API aplica as que faltam ao subir (com uma trava, para duas instâncias não aplicarem a mesma). `npm run migrar` aplica e sai, para rodar antes no deploy.
 - Para mudar o esquema, acrescente uma migration no fim da lista. Nunca edite uma que já foi para produção.
+- Tabela ou coluna nova também entra em [`src/copia-dos-dados.js`](src/copia-dos-dados.js): na cópia que a pessoa baixa ou na lista do que fica de fora, com o motivo. Sem isso, `test/copia-dos-dados.test.js` falha.
 - Toda ação que confere um limite ou um saldo e depois grava (curtir, comentar, postar, resgatar) roda numa transação que trava a conta das pessoas envolvidas. Duas ações ao mesmo tempo esperam a vez, em vez de passar juntas do limite ou gastar os mesmos pontos. Transação nova segue a mesma ordem: `travarPessoas` antes de mexer em post, curtida, comentário ou lançamento, e só consultas ao banco dentro dela (num conflito, ela roda de novo).
 
 ## Configuração (.env)
@@ -92,6 +93,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
 | `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
+| `POST` | `/api/conta/copia` | A pessoa baixa uma cópia dos próprios dados. Corpo `{ senha }`; responde um arquivo JSON como anexo, sem cache. O que entra e o que não entra está em `src/copia-dos-dados.js`. 5 senhas erradas em 15 min (contadas junto com as da exclusão) ou 3 cópias em 24 h: 429 |
 | `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 409 com `campo: 'email'` se outra conta usa o e-mail |
 | `POST` | `/api/auth/confirmar-email` | `{ token }`, sem login: troca o e-mail, sai de todos os aparelhos e avisa o e-mail antigo. 20 tentativas por IP por hora |
 | `POST` | `/api/auth/cancelar-email` | Cancela a troca de e-mail pendente. Trocar a senha (logado ou pelo link) também cancela |
@@ -110,20 +112,31 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `PUT` | `/api/posts/:id` | O autor edita `titulo` e `descricao`. O link não muda, e editar não mexe em pontos |
 | `POST` | `/api/posts/:id/denuncias` | Denuncia o post (`motivo`, `detalhe`). Uma vez por pessoa, nunca o próprio post |
 | `POST` | `/api/posts/:id/comentarios/:comentarioId/denuncias` | Denuncia o comentário, com as mesmas regras e o mesmo limite por dia. Nunca o próprio comentário |
-| `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado) |
-| `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`) e comentários (`comentarios`) com denúncias abertas, os mais denunciados primeiro (só admin) |
+| `POST` | `/api/usuarios/:usuario/denuncias` | Denuncia o perfil (nome e bio), com o mesmo limite por dia. Nunca o próprio. Depois de decidida, a mesma pessoa pode denunciar outra vez |
+| `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado); com `?de=perfil`, os de um perfil |
+| `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`), comentários (`comentarios`) e perfis (`perfis`) com denúncias abertas, os mais denunciados primeiro (só admin) |
 | `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). Para remover, use `DELETE /api/posts/:id` |
 | `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
+| `POST` | `/api/admin/denuncias/perfis/:perfilId/manter` e `/limpar` | Encerra as denúncias do perfil (só admin). `limpar` troca o nome por "Participante" e esvazia a bio; a conta, o @, os posts e os pontos ficam. `403` se o perfil é de quem decide |
 | `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
 | `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin) |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais). No geral, `tipo=total` soma os dois papéis antes do mínimo e do limite: é o Top geral do site |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, posts publicados hoje (`hoje.posts`, a mesma conta do limite do dia: o removido também conta) e extrato |
-| `GET` | `/api/usuarios/:usuario` | Perfil público: posts, pontos e posição nos rankings (sem e-mail) |
+| `GET` | `/api/usuarios/:usuario` | Perfil público: posts, pontos e posição nos rankings (sem e-mail). Traz `numeros.seguidores`, `numeros.seguindo` e `sigo` |
+| `POST` | `/api/usuarios/:usuario/seguir` | Segue a pessoa. Detalhes [abaixo](#seguir-pessoas) |
+| `DELETE` | `/api/usuarios/:usuario/seguir` | Deixa de seguir |
+| `GET` | `/api/usuarios/:usuario/seguidores` | Quem segue a pessoa, em páginas (`antes`, `limite`). Pública |
+| `GET` | `/api/usuarios/:usuario/seguindo` | Quem a pessoa segue, em páginas (`antes`, `limite`). Pública |
 | `GET` | `/api/notificacoes` | Notificações de quem está conectado, em páginas (`antes`, `limite`), com `naoLidas`. Detalhes [abaixo](#notificações) |
 | `GET` | `/api/notificacoes/nao-lidas` | Só a contagem: `{ naoLidas }` |
 | `POST` | `/api/notificacoes/:id/lida` | Marca uma como lida. Devolve `naoLidas`. `404` se não é da pessoa |
 | `POST` | `/api/notificacoes/lidas` | Marca todas como lidas até `ate` (o maior `id` que a pessoa viu na lista). O que chegou depois continua sem ler. Devolve `naoLidas` |
+| `GET` | `/api/historico` | O que o coração abre, num pedido só: seguidores, e curtidas e comentários por post. Detalhes [abaixo](#histórico) |
+| `PUT` | `/api/conta/foto` | Põe ou troca a foto de perfil. Detalhes [abaixo](#foto-de-perfil) |
+| `DELETE` | `/api/conta/foto` | Remove a foto de perfil |
+| `GET` | `/api/fotos/:arquivo` | A imagem de uma foto de perfil |
+| `POST` | `/api/admin/denuncias/perfis/:perfilId/remover-foto` | Admin: tira só a foto do perfil denunciado e fecha as denúncias como `removido` |
 | `GET` | `/api/regras` | Regras em vigor (pública, usada na tela "Como pontuar") |
 | `GET` | `/api/admin/regras` | Cada regra com valor, faixa e de onde veio. Só admin |
 | `PUT` | `/api/admin/regras` | Muda regras: `{ "pontos.curtir": 2 }`. `null` volta ao arquivo ou ao padrão. Só admin |
@@ -148,6 +161,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 | Atender resgate | Admin | `GET /api/admin/resgates?status=pendente` | Entregue: `PUT /api/admin/resgates/:id` com `{ "status": "entregue" }`. Cancelar: `{ "status": "cancelado" }` |
 | Denunciar post (no post e no feed) | Qualquer pessoa conectada, menos o autor | `GET /api/denuncias/motivos` | `POST /api/posts/:id/denuncias` com `{ "motivo", "detalhe" }` |
 | Denunciar comentário (no pé do balão) | Qualquer pessoa conectada, menos quem comentou | `GET /api/denuncias/motivos?de=comentario` | `POST /api/posts/:id/comentarios/:comentarioId/denuncias` com `{ "motivo", "detalhe" }` |
+| Denunciar perfil (no perfil da pessoa) | Qualquer pessoa conectada, menos a própria | `GET /api/denuncias/motivos?de=perfil` | `POST /api/usuarios/:usuario/denuncias` com `{ "motivo", "detalhe" }` |
 | Tratar denúncias | Admin | `GET /api/admin/denuncias` | Post: manter com `POST /api/admin/denuncias/:postId/manter`, remover com `DELETE /api/posts/:id`. Comentário: manter com `POST /api/admin/denuncias/comentarios/:comentarioId/manter`, remover com `DELETE /api/posts/:id/comentarios/:comentarioId`. Remover fecha as denúncias junto |
 | Devolver post removido | Admin | `GET /api/admin/posts-removidos` | `POST /api/admin/posts/:postId/devolver` |
 | Remover post (no post e na fila) | Admin ou o autor | Nada além do post | `DELETE /api/posts/:id` |
@@ -170,8 +184,8 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Denúncia**
 - `motivo` é uma das chaves de `/api/denuncias/motivos`. `detalhe` tem até 300 caracteres e é obrigatório (5 ou mais) quando o motivo é `outro`.
-- `409`: a pessoa já denunciou este post ou comentário. `429`: passou do limite do dia, que soma posts e comentários. `400`: é o próprio.
-- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto`, `autor` e `pontuou`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Quem denunciou só aparece para admin: não mostre ao autor.
+- `409`: a pessoa já denunciou este post, comentário ou perfil (o perfil, só enquanto a denúncia está aberta). `429`: passou do limite do dia, que soma posts, comentários e perfis. `400`: é o próprio.
+- Na fila, cada item traz `post` (os de `comentarios` trazem também `comentario`, com `texto`, `autor` e `pontuou`), `total`, `motivos` (contagem por motivo) e `denuncias` (com `quem` e `detalhe`). Os de `perfis` trazem `perfil` (`nome`, `usuario`, `bio`, `criadoEm`, `posts`). Quem denunciou só aparece para admin: não mostre ao autor. No que é da própria pessoa que administra, `quem` vem `null` e `detalhe` vazio.
 - Manter um post ou comentário sem denúncia aberta dá `404` (outra pessoa já tratou); recarregue a fila.
 - Comentário removido pela moderação: quem comentou perde os pontos ganhos com ele e quem postou mantém os seus. O comentário denunciado de um post fora do ar não aparece na fila.
 
@@ -189,7 +203,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Histórico**
 - `{ acoes, proximo }`, e cada ação tem `acao`, `alvo` (`{ tipo, id }` ou `null`), `campos`, `adminId` e `criadoEm`. Página seguinte com `antes=<proximo>`.
-- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `post_removido`, `post_devolvido`, `comentario_removido`, `regras_mudadas`.
+- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `denuncias_de_perfil_mantidas`, `perfil_limpo`, `post_removido`, `post_devolvido`, `comentario_removido`, `regras_mudadas`.
 - Guarda só ids e nomes de campo, sem nome, e-mail, título nem detalhe de denúncia. O histórico começa na migration 12: o que foi feito antes não aparece.
 
 ### Comentários em páginas
@@ -216,17 +230,81 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página daqui, em paralelo. O comentário devolvido pelo `POST` entra no começo da lista.
 
+### Seguir pessoas
+
+Seguir não dá pontos e não mexe em placar, carteira nem na ordem do feed. O código está em `src/seguir.js`.
+
+Com `SEGUIR_NO_AR = false` (em `src/seguir.js`), as quatro rotas respondem `404` e o sino não lista nem conta aviso de seguidor. Está em `true`: só publique junto com as telas de seguir.
+
+`POST` e `DELETE /api/usuarios/:usuario/seguir` pedem sessão e respondem `{ "seguindo": true, "numeros": { "seguidores": 12, "seguindo": 3 } }`, com os números da pessoa do endereço. Repetir o pedido dá a mesma resposta. Seguir a si mesmo: `400`. Pessoa que não existe ou excluiu a conta: `404`. Valem os limites gerais de pedidos por minuto (`429`).
+
+`GET /api/usuarios/:usuario/seguidores?limite=20&antes=981` (e `/seguindo`) responde:
+
+```json
+{
+  "pessoas": [{ "usuario": "ana_dev", "nome": "Ana Souza", "sigo": true, "eu": false }],
+  "total": 134,
+  "proximo": 961
+}
+```
+
+- Quem começou a seguir por último vem primeiro. Deixar de seguir e seguir de novo leva a pessoa de volta ao começo.
+- `sigo`: se quem está conectado segue aquela pessoa. É `null` na própria pessoa (também no perfil) e `false` sem sessão. `eu` marca a própria pessoa.
+- `limite`, `antes` e `proximo` funcionam como nos [comentários](#comentários-em-páginas).
+- Os números ficam prontos em `seguir_numeros`, mantidos pelo banco: o perfil lê uma linha, com qualquer quantidade de seguidores.
+
+### Foto de perfil
+
+O código está em `src/fotos.js` e `src/jpeg.js`, sem biblioteca de imagem. O navegador abre o JPEG, PNG ou WebP que a pessoa escolheu, corta no quadrado, reduz e manda dois JPEGs em base64: `{ "pequena": "...", "grande": "..." }`.
+
+| Imagem | Lado | Peso máximo | Para quê |
+| --- | --- | --- | --- |
+| `pequena` | 64 a 192 px | 40 KB | Avatar, em todo lugar |
+| `grande` | 320 a 720 px | 200 KB | Capa do Feed. Opcional: só vai quando a original tem 320 px ou mais no menor lado |
+
+- O servidor não confia no navegador nem no nome do arquivo: lê o conteúdo e monta um arquivo novo só com a imagem. EXIF (com a localização), XMP, comentários e o que vier depois do fim ficam para trás. O que não é um JPEG quadrado inteiro leva `400` com `campo: "foto"`.
+- Limite de 10 envios por hora por pessoa (`429`). Remover não conta.
+- As duas ficam na tabela `fotos_perfil`. O endereço (`/api/fotos/<nome>.jpg` e `/api/fotos/<nome>-grande.jpg`) tem um nome sorteado a cada envio, e o antigo passa a dar `404`. O navegador guarda a imagem por um dia.
+- Toda pessoa que a API devolve (autor de post e de comentário, placar, perfil, listas de seguir, sino, histórico e a própria sessão) traz `foto` e `fotoGrande`, com `null` no que não existe.
+- Excluir a conta apaga a foto. A cópia dos dados leva as duas imagens. Denunciar o perfil cobre a foto: quem administra pode tirar só ela ou limpar o perfil inteiro.
+
+### Histórico
+
+`GET /api/historico` pede sessão e lê os mesmos avisos do sino, com os mesmos 30 dias. Datas em ms, mais novo primeiro, até 50 de cada tipo.
+
+```json
+{
+  "seguidores": [{ "quem": { "id": 2, "nome": "Bia", "usuario": "bia", "foto": null, "fotoGrande": null }, "criadoEm": 1, "sigo": false, "novo": true }],
+  "posts": [{
+    "post": { "id": 7, "titulo": "...", "rede": "devto", "url": "..." },
+    "novo": true,
+    "curtidas": { "total": 4, "quem": ["até 3 pessoas"], "ultimaEm": 1, "novo": true },
+    "comentarios": [{ "id": 9, "quem": {}, "texto": "...", "criadoEm": 1, "novo": true }]
+  }],
+  "avisos": [],
+  "naoLidas": 6,
+  "ate": 31
+}
+```
+
+- `curtidas` é `null` quando o post só teve comentário. `total` e `quem` não contam a própria pessoa.
+- `avisos` traz o resto do que a bolinha conta (prêmio, post removido, denúncia analisada), no formato de `GET /api/notificacoes`.
+- Para marcar tudo como visto, mande `ate` a `POST /api/notificacoes/lidas`. O que chegar depois continua novo.
+
 ### Notificações
 
 | `tipo` | Quando | Quem recebe | Vem preenchido |
 | --- | --- | --- | --- |
 | `curtida` | Outra pessoa curtiu o post. As curtidas do mesmo post dividem **uma linha**, que volta ao topo a cada curtida nova | O autor | `quem` (a mais recente), `pessoas` (quantas são), `post` |
 | `comentario` | Outra pessoa comentou no post. Uma linha por comentário | O autor | `quem`, `post` |
+| `seguidor` | Alguém começou a seguir a pessoa. Um aviso por seguidor, só na primeira vez | Quem foi seguido | `quem` (o link é o perfil de `quem.usuario`), com `quem.sigo`: `true` se quem recebe já segue a pessoa de volta, `false` se não. Só este tipo traz `sigo` |
 | `resgate` | Quem administra marcou o pedido como entregue ou cancelado | Quem pediu | `resgate` (`status`, `premio`) |
 | `post_removido` | A moderação removeu o post | O autor | `post`. Não diz quem removeu |
+| `denuncia_com_remocao` | A moderação analisou uma denúncia e algo saiu do ar | Quem denunciou, menos quem decidiu | Nada: não diz o que era, de quem nem quem decidiu |
+| `denuncia_sem_remocao` | A moderação analisou uma denúncia e manteve como estava | Quem denunciou, menos quem decidiu | Nada |
 
-- Agir no que é seu não avisa. Descurtir e curtir de novo também não.
-- A tabela `notificacoes` guarda só ids e horas. Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.
+- Agir no que é seu não avisa. Descurtir e curtir de novo também não, nem deixar de seguir e seguir de novo: o aviso some ao desfazer e, se a pessoa volta a seguir dentro dos 30 dias, é o mesmo aviso que reaparece (lido, se já tinha sido lido).
+- A tabela `notificacoes` guarda só ids e horas (na de `seguidor`, o id de quem seguiu, apagado junto com a conta). Nome, título e quem agiu são lidos na hora: curtida desfeita, conta excluída e post removido somem da lista e da contagem sem nenhum passo a mais.
 - Ficam **30 dias**, e uma curtida mais antiga que isso não traz a linha de volta. As vencidas são apagadas no máximo uma vez por hora, de carona no uso (gravar ou abrir a lista), porque o servidor dorme.
 - Gravar a notificação acontece depois da resposta, fora da transação: banco lento não atrasa a ação e, se falhar, a curtida, o comentário, o pedido ou a remoção valem do mesmo jeito, e sai uma linha `"evento":"notificacao"` no log.
 - O `id` de uma linha de curtidas muda quando chega curtida nova. Marcar o `id` antigo dá `404`: o que chegou depois continua sem ler.

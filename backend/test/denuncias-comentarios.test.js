@@ -157,6 +157,34 @@ describe('denúncias de comentários', () => {
     }
   }));
 
+  test('quem denunciou recebe no sino o resultado, menos quem decidiu; quem comentou e apagou não analisou nada', com({}, async (m) => {
+    const sino = async (c) => {
+      await m.amb.avisos();
+      return (await c.get('/api/notificacoes')).body.notificacoes.filter((n) => n.tipo.startsWith('denuncia_'));
+    };
+    const tipos = async (c) => (await sino(c)).map((n) => n.tipo);
+    for (const c of [m.caio, m.chefe]) assert.equal((await m.denunciar(c)).status, 201);
+    assert.deepEqual((await m.manter(m.chefe)).body, { fechadas: 2 });
+    assert.deepEqual(await tipos(m.caio), ['denuncia_sem_remocao']);
+    await m.denunciar(m.duda);
+    assert.equal((await m.remover(m.chefe)).status, 200);
+    const [{ id: _id, criadoEm: _em, ...aviso }] = await sino(m.duda);
+    assert.deepEqual(aviso, { tipo: 'denuncia_com_remocao', lida: false, quem: null, pessoas: 0, post: null, resgate: null });
+    assert.deepEqual(await tipos(m.caio), ['denuncia_sem_remocao'], 'a denúncia dele já tinha sido analisada: não avisa de novo');
+    const outro = await m.comentar(m.ana);
+    await m.denunciar(m.duda, undefined, outro);
+    assert.equal((await m.remover(m.ana, outro)).status, 200);
+    assert.equal((await sino(m.duda)).length, 1);
+    for (const c of [m.ana, m.bia, m.chefe]) assert.deepEqual(await sino(c), []);
+  }));
+
+  test('quem administra não vê quem denunciou o próprio comentário', com({}, async (m) => {
+    const dele = await m.comentar(m.chefe);
+    await m.denunciar(m.caio, { motivo: 'outro', detalhe: 'Aqui é o Caio.' }, dele);
+    const [item] = (await m.fila()).comentarios;
+    assert.deepEqual([item.total, item.denuncias[0].quem, item.denuncias[0].detalhe], [1, null, '']);
+  }));
+
   test('com o post fora do ar o comentário não recebe denúncia e sai da fila', com({}, async (m) => {
     await m.denunciar(m.caio);
     await m.bia.del(`/api/posts/${m.post}`);

@@ -15,7 +15,9 @@ const MOTIVO = 'Sua sessão terminou. Entre de novo para continuar de onde parou
 
 let rotas;
 let chamadas;
+let contaDaSessao; // de quem é a sessão no servidor, se outra aba já trocou
 let ouvintes;
+let gravados; // o que o servidor gravou no nome da conta da sessão
 const placar = (periodo, tipo) => [`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`, [200, { pessoas: [] }]];
 const comSessao = (eu = EU_API) => ({
   'GET /api/auth/eu': [200, eu],
@@ -42,6 +44,12 @@ const vencer = () => {
 function responder(url, init = {}) {
   const chave = `${init.method || 'GET'} ${url}`;
   chamadas.push({ chave, corpo: init.body ? JSON.parse(init.body) : undefined });
+  if (contaDaSessao && !chave.startsWith('GET')) {
+    // como o servidor de verdade: sem dizer de que conta é a tela, o pedido vale para quem está na sessão
+    const recusa = init.headers?.['x-conta'] && init.headers['x-conta'] !== contaDaSessao;
+    if (!recusa) gravados.push(chave);
+    return Promise.resolve(new Response(JSON.stringify(recusa ? { erro: 'Você entrou com outra conta neste navegador.', outraConta: true } : {}), { status: recusa ? 409 : 200, headers: { 'content-type': 'application/json' } }));
+  }
   const r = typeof rotas[chave] === 'function' ? rotas[chave]() : rotas[chave];
   if (r === 'cair') return Promise.reject(new TypeError('Failed to fetch'));
   const [status, corpo] = r || [404, { erro: `sem rota simulada: ${chave}` }];
@@ -88,6 +96,8 @@ const escrever = (campo, value) => fireEvent.change(campo, { target: { value } }
 beforeEach(() => {
   rotas = comSessao();
   chamadas = [];
+  contaDaSessao = null;
+  gravados = [];
   // o Node novo traz um localStorage próprio, sem valor, que esconde o do jsdom
   vi.stubGlobal('localStorage', memoria());
   vi.stubGlobal('sessionStorage', memoria());
@@ -304,6 +314,21 @@ describe('Sessão vencida', () => {
     expect(screen.getByLabelText('Outro').checked).toBe(true);
   });
 
+  it('Denúncia de perfil: a janela volta com o motivo e o detalhe', async () => {
+    const extras = {
+      'GET /api/usuarios/brunoqa': [200, { usuario: { id: 2, nome: 'Bruno QA', usuario: 'brunoqa', bio: '', criadoEm: AGORA }, pontos: { total: 0 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }],
+      'GET /api/denuncias/motivos?de=perfil': [200, { motivos: { spam: 'Propaganda', outro: 'Outro' } }],
+    };
+    rotas = { ...comSessao(), ...extras };
+    const servidor = await abrir('/u/brunoqa');
+    fireEvent.click(await screen.findByRole('button', { name: /^Denunciar/ }, ESPERA));
+    fireEvent.click(await screen.findByLabelText('Outro', {}, ESPERA));
+    escrever(screen.getByLabelText(/^O que aconteceu/), 'Finge ser outra pessoa.');
+    await vencerEVoltar(servidor, '/u/brunoqa', EU_API, extras);
+    expect((await screen.findByLabelText(/^O que aconteceu/, {}, ESPERA)).value).toBe('Finge ser outra pessoa.');
+    expect(screen.getByLabelText('Outro').checked).toBe(true);
+  });
+
   describe('com duas abas', () => {
     const TEXTO = 'Um comentário comprido que deu trabalho para escrever.';
     /** Outra aba mexe na conta lembrada: o navegador muda o valor e avisa as outras. */
@@ -335,6 +360,69 @@ describe('Sessão vencida', () => {
       expect(sessionStorage.length).toBe(1);
       outraAba(conta);
       expect(sessionStorage.length).toBe(0);
+    });
+
+    it('a outra entrou com outra conta: esta recomeça no Feed, já na conta nova, sem levar o texto', async () => {
+      const servidor = await abrir('/p/7');
+      escrever(await screen.findByRole('textbox', { name: /coment/i }, ESPERA), TEXTO);
+      outraAba(null);
+      expect(servidor.recomecar).not.toHaveBeenCalled();
+      outraAba('1'); // entrou de novo com a mesma conta: nada muda aqui
+      expect(servidor.recomecar).not.toHaveBeenCalled();
+      outraAba('2');
+      outraAba('2');
+      expect(servidor.recomecar.mock.calls).toEqual([['/feed']]);
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    // O aviso entre abas pode não chegar (navegador que bloqueia o armazenamento, aba congelada, ou a outra ainda abrindo).
+    it('sem o aviso entre abas: o comentário não é gravado no nome da outra conta, e a tela recomeça sem mostrar erro', async () => {
+      const servidor = await abrir('/p/7');
+      escrever(await screen.findByRole('textbox', { name: /coment/i }, ESPERA), TEXTO);
+      contaDaSessao = '2';
+      fireEvent.submit(document.querySelector('form.comentar, form.comentar-barra, form'));
+      await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
+      expect(gravados).toEqual([]);
+      expect(screen.queryByText(/outra conta/)).toBeNull();
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it('sem o aviso entre abas: nada do que muda alguma coisa vale no nome da outra conta', async () => {
+      const servidor = await abrir('/feed');
+      const { acoesAdmin } = await import('../admin-acoes.js');
+      contaDaSessao = '2';
+      const acoes = [
+        () => servidor.comentar('7', TEXTO),
+        () => servidor.curtir('7', true),
+        () => servidor.postar({ url: 'https://dev.to/a/b', titulo: 'Filas', descricao: '' }),
+        () => servidor.editarPost('7', { titulo: 'Filas', descricao: '' }),
+        () => servidor.removerPost('7'),
+        () => servidor.denunciar('7', { motivo: 'spam' }),
+        () => servidor.denunciar('7', { motivo: 'spam' }, '9'),
+        () => servidor.apagarComentario('7', '9'),
+        () => servidor.resgatar('1', { custo: 4, chave: 'c' }),
+        () => servidor.salvarPerfil({ nome: 'Ana', bio: '' }),
+        () => servidor.trocarSenha({ senhaAtual: 'a', senhaNova: 'b' }),
+        () => servidor.mudarEmail({ senhaAtual: 'a', emailNovo: 'b@exemplo.com' }),
+        () => servidor.cancelarTrocaEmail(),
+        () => servidor.sairDosOutros(),
+        () => servidor.excluirConta({ senha: 'a' }),
+        () => servidor.aceitarTermos('1'),
+        () => servidor.salvarRegrasAdmin({ 'pontos.curtir': 2 }),
+        () => acoesAdmin.criarPremio({ nome: 'Caneca' }, []),
+        () => acoesAdmin.editarPremio(4, { custo: 9 }),
+        () => acoesAdmin.atender(3, 'entregue'),
+        () => acoesAdmin.manter('7'),
+        () => acoesAdmin.devolver('7'),
+      ];
+      const falhas = [];
+      const antes = chamadas.length;
+      for (const acao of acoes) acao().catch((e) => falhas.push(e.message));
+      await act(() => new Promise((ok) => setTimeout(ok, 50)));
+      expect(chamadas.slice(antes).filter((c) => !c.chave.startsWith('GET'))).toHaveLength(acoes.length);
+      expect(gravados).toEqual([]);
+      expect(falhas).toEqual([]);
+      expect(servidor.recomecar.mock.calls).toEqual([['/feed']]);
     });
 
     it('a outra saiu com esta aba parada: o texto guardado some quando ela abre de novo', async () => {

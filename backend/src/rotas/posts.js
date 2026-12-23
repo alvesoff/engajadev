@@ -6,17 +6,19 @@ import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { inicioDoDia } from '../tempo.js';
 import { idsEmDestaque } from '../premios.js';
-import { resolverDenuncias } from '../denuncias.js';
+import { avisarDecisao, resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
 import { notificar } from '../notificacoes.js';
 import { esquecerCurtida, tirarPontosDoPost } from '../remocoes.js';
+import { FOTO, fotosDe } from '../fotos.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 const SELECT_POST = `
   SELECT p.*, u.nome AS autor_nome, u.usuario AS autor_usuario,
     EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu,
+    ${FOTO('p.usuario_id')} AS autor_foto,
     EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou
   FROM posts p JOIN usuarios u ON u.id = p.usuario_id`;
 
@@ -29,7 +31,7 @@ export function postPublico(p) {
     rede: p.rede,
     criadoEm: p.criado_em,
     editadoEm: p.editado_em ?? null,
-    autor: { id: p.usuario_id, nome: p.autor_nome, usuario: p.autor_usuario },
+    autor: { id: p.usuario_id, nome: p.autor_nome, usuario: p.autor_usuario, ...fotosDe(p.autor_foto) },
     curtidas: p.n_curtidas,
     comentarios: p.n_comentarios,
     curtiu: Boolean(p.curtiu),
@@ -112,7 +114,7 @@ const comentarioPublico = (c) => ({
   id: c.id,
   texto: c.texto,
   criadoEm: c.criado_em,
-  autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario },
+  autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario, ...fotosDe(c.foto) },
   ...(typeof c.pontuou === 'boolean' && { pontuou: c.pontuou }),
 });
 
@@ -145,7 +147,7 @@ async function listarComentarios(ctx, post, eu, { antes, limite }) {
   const porPagina = Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
   // Busca um a mais só para saber se existe outra página.
   const linhas = await ctx.db.all(
-    `SELECT c.*, u.nome, u.usuario,
+    `SELECT c.*, u.nome, u.usuario, ${FOTO('u.id')} AS foto,
             CASE WHEN c.usuario_id = @eu THEN EXISTS (SELECT 1 FROM lancamentos l WHERE l.ref_tipo = 'comentario' AND l.ref_id = c.id) END AS pontuou
        FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
      WHERE c.post_id = @post ${cursor ? 'AND c.id < @cursor' : ''} ORDER BY c.id DESC LIMIT @limite`,
@@ -268,7 +270,7 @@ export function rotasPosts(ctx) {
     const post = await comPontos(ctx, p);
     if (req.query.comentarios === '0') return res.json({ post });
     const comentarios = await ctx.db.all(
-      `SELECT c.*, u.nome, u.usuario FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
+      `SELECT c.*, u.nome, u.usuario, ${FOTO('u.id')} AS foto FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
        WHERE c.post_id = ? ORDER BY c.id`,
       [p.id],
     );
@@ -347,11 +349,13 @@ export function rotasPosts(ctx) {
       return { comentario, pontos: await pontuarComentario(t, { comentario, post }) };
     });
     const c = resultado.comentario;
+    const { foto: minhaFoto } = await ctx.db.get(`SELECT ${FOTO('?::int')} AS foto`, [req.usuario.id]);
     res.status(resultado.repetido ? 200 : 201).json({
       comentario: comentarioPublico({
         ...c,
         nome: req.usuario.nome,
         usuario: req.usuario.usuario,
+        foto: minhaFoto,
         pontuou: resultado.pontos.engajador + resultado.pontos.criador > 0,
       }),
       pontos: resultado.pontos,
@@ -397,6 +401,7 @@ export function rotasPosts(ctx) {
     if (!c) throw naoExiste();
     const autor = c.usuario_id === req.usuario.id;
     if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem comentou ou quem administra pode apagar este comentário.');
+    let denunciaram = [];
     await emTransacao(async (t) => {
       await travarQuemAge(t.db, req.usuario.id, post.usuario_id, c.usuario_id);
       await conferirNoAr(t, post.id);
@@ -409,13 +414,15 @@ export function rotasPosts(ctx) {
            CASE WHEN EXISTS (SELECT 1 FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = @id) THEN 1 ELSE 0 END)`,
         { id, post: post.id, quem: c.usuario_id, criado: rows[0].criado_em, agora: ctx.agora() },
       );
-      await resolverDenuncias(t, 'comentario', id, { por: req.usuario.id, resultado: 'removido' });
+      denunciaram = await resolverDenuncias(t, 'comentario', id, { por: req.usuario.id, resultado: 'removido' });
       if (autor) return;
       await t.db.run("DELETE FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = ? AND usuario_id = ?", [id, c.usuario_id]);
       await auditar(t, req.usuario, 'comentario_removido', { alvoId: id });
     });
     if (!autor) ctx.registrarAcao(req, 'comentario_removido');
     res.json({ motivo: autor ? 'autor' : 'moderacao', post: await comPontos(ctx, await buscarPost(ctx, post.id, req.usuario.id)) });
+    // Como no post: quem apaga por conta própria não analisou denúncia nenhuma.
+    if (ctx.ehAdmin(req.usuario)) avisarDecisao(ctx, denunciaram, { por: req.usuario.id, resultado: 'removido' });
   });
 
   /**
@@ -433,6 +440,7 @@ export function rotasPosts(ctx) {
     if (!autor && !ctx.ehAdmin(req.usuario)) throw erro(403, 'Só quem publicou ou quem administra pode remover este post.');
     const motivo = autor ? 'autor' : 'moderacao';
     let auditado = false;
+    let denunciaram = [];
     const estornados = await emTransacao(async (t) => {
       // Mesma ordem de quem curte (pessoas, depois o post) e o autor travado: os pontos dele não mudam no meio do estorno.
       await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
@@ -442,7 +450,7 @@ export function rotasPosts(ctx) {
       );
       // Outro pedido removeu antes (dois cliques): nada a fazer.
       if (!changes) return 0;
-      await resolverDenuncias(t, 'post', post.id, { por: req.usuario.id, resultado: 'removido' });
+      denunciaram = await resolverDenuncias(t, 'post', post.id, { por: req.usuario.id, resultado: 'removido' });
       if (motivo === 'autor') return 0;
       await auditar(t, req.usuario, 'post_removido', { alvoId: post.id });
       auditado = true;
@@ -451,6 +459,8 @@ export function rotasPosts(ctx) {
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
     if (auditado) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
+    // Quem postou e apagou por conta própria não analisou denúncia nenhuma: só a remoção de quem administra avisa.
+    if (ctx.ehAdmin(req.usuario)) avisarDecisao(ctx, denunciaram, { por: req.usuario.id, resultado: 'removido' });
   });
 
   return r;

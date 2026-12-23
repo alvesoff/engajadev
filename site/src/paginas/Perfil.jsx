@@ -13,6 +13,7 @@ import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import { MenuPerfil } from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
+import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 
 function ItemPost({ post }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
@@ -291,7 +292,10 @@ export default function Perfil() {
             Editar perfil
           </Botao>
         ) : (
-          <BotaoSeguir pessoa={p} grande />
+          <>
+            <BotaoSeguir pessoa={p} grande />
+            <DenunciarPerfil key={p.usuario} usuario={p.usuario} />
+          </>
         )}
       </section>}>
             <Abas

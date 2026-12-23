@@ -13,7 +13,7 @@
 import { erro, paraId } from './erros.js';
 import { transacao, travarPessoas } from './db.js';
 import { inicioDoDia } from './tempo.js';
-import { resolverDenuncias } from './denuncias.js';
+import { avisarDecisao, resolverDenuncias } from './denuncias.js';
 import { auditar } from './auditoria.js';
 
 /** Tira do livro-razão os pontos que o autor ganhou com o post e os guarda. Devolve quantos lançamentos saíram. */
@@ -123,9 +123,10 @@ export async function esquecerCurtida(t, post, curtidaId) {
  * Devolve ao ar um post removido pela moderação. Resposta: { devolvido, pontos }; pontos = quantos voltaram para o autor,
  * ou null se a remoção é de antes de os pontos serem guardados.
  */
-export function devolverPost(ctx, admin, postId) {
+export async function devolverPost(ctx, admin, postId) {
   const id = paraId(postId);
-  return transacao(ctx.db, async (db) => {
+  let denunciaram = [];
+  const feito = await transacao(ctx.db, async (db) => {
     const t = { ...ctx, db };
     const achado = await db.get('SELECT usuario_id FROM posts WHERE id = ?', [id]);
     if (!achado) throw erro(404, 'Post não encontrado.');
@@ -148,11 +149,13 @@ export function devolverPost(ctx, admin, postId) {
       { id, saiu: post.removido_em, fora: agora - post.removido_em },
     );
     await db.run(`UPDATE denuncias SET resultado = 'mantido', resolvida_por = ?, resolvida_em = ? WHERE post_id = ? AND resultado = 'removido'`, [admin.id, agora, id]);
-    // Uma denúncia que entrou junto com a remoção também fecha.
-    await resolverDenuncias(t, 'post', id, { por: admin.id, resultado: 'mantido' });
+    // Uma denúncia que entrou junto com a remoção também fecha, e quem a fez recebe o aviso (os outros já receberam o deles).
+    denunciaram = await resolverDenuncias(t, 'post', id, { por: admin.id, resultado: 'mantido' });
     await auditar(t, admin, 'post_devolvido', { alvoId: id });
     return { devolvido: true, pontos };
   });
+  avisarDecisao(ctx, denunciaram, { por: admin.id, resultado: 'mantido' });
+  return feito;
 }
 
 /**

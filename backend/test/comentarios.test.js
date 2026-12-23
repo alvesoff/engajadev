@@ -101,7 +101,7 @@ describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', ()
     assert.equal(p.proximo, p.comentarios.at(-1).id);
     const { id, ...resto } = p.comentarios[0];
     assert.ok(Number.isInteger(id));
-    assert.deepEqual(resto, { texto: 'c60', criadoEm: amb.relogio.agora, autor: { id: bia.id, nome: 'Bia', usuario: 'bia' } });
+    assert.deepEqual(resto, { texto: 'c60', criadoEm: amb.relogio.agora, autor: { id: bia.id, nome: 'Bia', usuario: 'bia', foto: null, fotoGrande: null } });
   });
 
   test('seguindo o próximo, passa por todos uma vez só, sem os de outro post, e termina com null', async () => {

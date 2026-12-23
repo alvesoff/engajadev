@@ -24,7 +24,7 @@ export async function bancoDeTeste() {
 export const devolverBanco = async (db) => (POSTGRES_REAL ? db.fechar() : void livres.push(db));
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
-export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, avisar, limitesEmail, limitesApi, segredoProxy, trustProxy, versao, contato, registrar, escreverLog } = {}) {
+export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, avisar, limitesEmail, limitesApi, limitesFotos, segredoProxy, trustProxy, versao, contato, registrar, escreverLog, seguirNoAr } = {}) {
   const relogio = {
     agora: inicio ?? QUINTA_MEIO_DIA,
     avancar(ms) {
@@ -48,12 +48,14 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     siteUrl: 'https://engajadev.exemplo/',
     limitesEmail,
     limitesApi,
+    limitesFotos,
     segredoProxy,
     trustProxy,
     versao,
     contato,
     registrar,
     escreverLog,
+    seguirNoAr,
   });
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));

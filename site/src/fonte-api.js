@@ -2,7 +2,7 @@
 // primeira tela: busca a sessão e o que as telas leem de dados.js, troca o conteúdo daquelas estruturas pelo que o
 // servidor devolveu (as telas continuam lendo de lá) e preenche `servidor` com as ações que vão ao backend.
 // Regra da casa: o que o backend não manda não é inventado. Fica vazio ou a tela esconde a parte.
-import { api, conferirEnvio, enviarConferindo, ouvirSessaoVencida } from './api.js';
+import { api, conferirEnvio, enviarConferindo, ouvirContaTrocada, ouvirSessaoVencida } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
@@ -10,7 +10,7 @@ import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTex
 import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -294,7 +294,7 @@ async function buscarPlacar() {
     topGeral(),
   ]);
   if (![se, sc, geral].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
-  for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });
+  for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null, topGeral: undefined });
   EU.engajador = null;
   EU.criador = null;
   for (const [tipo, r] of [['engajador', se], ['criador', sc]]) {
@@ -312,11 +312,14 @@ async function buscarPlacar() {
   RANKING.pontuaram = undefined;
   // Top geral: os dois papéis somados pelo servidor, já com o mínimo de REGRAS.ranking.limiarTopGeral.
   esvaziarLista(RANKING_GERAL);
+  esvaziarObjeto(PONTOS_GERAL);
   for (const l of geral.pessoas) {
     const p = garantirPessoa(l);
+    const quem = p === EU ? 'eu' : l.usuario;
     p.topGeral = l.posicao;
     if (p !== EU) p.pontos = l.pontos;
-    RANKING_GERAL.push(p === EU ? 'eu' : l.usuario);
+    RANKING_GERAL.push(quem);
+    PONTOS_GERAL[quem] = l.pontos;
   }
   if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
 }
@@ -504,6 +507,9 @@ const AVISOS = {
   resgate: (n) => ({ texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
   // Leva aos Termos: é lá que está o que não pode.
   post_removido: (n) => ({ texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
+  // Só o resultado: a API não diz de que post ou pessoa era a denúncia.
+  denuncia_com_remocao: () => ({ texto: 'Sua denúncia foi analisada. O que você apontou saiu do ar.', para: '/termos' }),
+  denuncia_sem_remocao: () => ({ texto: 'Sua denúncia foi analisada. Nada saiu do ar.', para: '/termos' }),
 };
 
 // ---------- Histórico (o coração) ----------
@@ -669,6 +675,10 @@ Object.assign(servidor, {
     limparTentativas();
     servidor.recomecar('/entrar?conta=excluida');
   },
+  // Cópia dos próprios dados (POST /api/conta/copia, confirmada com a senha): { blob, nome } do arquivo JSON.
+  async baixarCopia({ senha }) {
+    return api('/conta/copia', { metodo: 'POST', corpo: { senha }, arquivo: true });
+  },
   async aparelhos() {
     const r = await api('/auth/sessoes');
     return { outras: r?.outras || 0 };
@@ -754,12 +764,15 @@ Object.assign(servidor, {
     COMENTARIOS[postId] = (COMENTARIOS[postId] || []).filter((c) => c.id !== id);
     avisarPosts([guardarPost(r.post)]);
   },
-  // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
-  async motivosDenuncia(deComentario) {
-    return (await api(`/denuncias/motivos${deComentario ? '?de=comentario' : ''}`)).motivos;
+  // Moderação no post, no comentário e no perfil (backend/src/rotas/denuncias.js e posts.js)
+  async motivosDenuncia(de) {
+    return (await api(`/denuncias/motivos${de ? `?de=${de}` : ''}`)).motivos;
   },
   async denunciar(id, corpo, comentarioId) {
     await api(`/posts/${encodeURIComponent(id)}${comentarioId ? `/comentarios/${encodeURIComponent(comentarioId)}` : ''}/denuncias`, { metodo: 'POST', corpo });
+  },
+  async denunciarPerfil(usuario, corpo) {
+    await api(`/usuarios/${encodeURIComponent(usuario)}/denuncias`, { metodo: 'POST', corpo });
   },
   async removerPost(id) {
     await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
@@ -834,6 +847,8 @@ function aplicarEu(eu) {
     termosPendente: Boolean(eu.termos?.pendente),
     desde: desdeDe(eu.criadoEm),
     admin: !!eu.admin,
+    foto: eu.foto ?? null,
+    fotoGrande: eu.fotoGrande ?? null,
   });
 }
 
@@ -866,6 +881,7 @@ function limparExemplo() {
   esvaziarLista(PREMIOS);
   esvaziarLista(NOTIFICACOES); // as de verdade são buscadas quando o sino ou a tela abre
   esvaziarLista(RANKING_GERAL);
+  esvaziarObjeto(PONTOS_GERAL);
   esvaziarLista(USUARIOS_EM_USO); // quem diz se o @ está em uso é o servidor
   for (const tipo of ['engajador', 'criador']) {
     esvaziarLista(RANKING.semana[tipo]);
@@ -928,6 +944,13 @@ async function sessaoVencida() {
   return true;
 }
 
+// Outra aba entrou com outra conta: esta recomeça já na conta nova, sem levar o que a anterior escrevia.
+function contaTrocada() {
+  if (indoAoEntrar || saida) return;
+  indoAoEntrar = true;
+  servidor.recomecar('/feed');
+}
+
 // Voltar do navegador: ele pode mostrar a página de antes do jeito que estava, sem carregar de novo. Por isso ela é guardada
 // escondida, e só reaparece se a conta dela ainda é a conectada neste navegador; depois confere com o servidor.
 const esconderPagina = (sim) => {
@@ -978,7 +1001,8 @@ export default async function iniciar() {
   limparExemplo();
   ouvirSessaoVencida(sessaoVencida);
   vigiarVoltar();
-  vigiarOutrasAbas();
+  vigiarOutrasAbas(contaTrocada);
+  ouvirContaTrocada(() => EU.id, contaTrocada);
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();

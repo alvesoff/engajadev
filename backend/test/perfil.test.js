@@ -47,6 +47,8 @@ describe('perfil público', () => {
       comentariosRecebidos: 1,
       curtidasFeitas: 0,
       comentariosFeitos: 0,
+      seguidores: 0,
+      seguindo: 0,
     });
   });
 
