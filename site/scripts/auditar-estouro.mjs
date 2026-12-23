@@ -212,7 +212,9 @@ function auditar() {
       }
     }
     if (!fundos.length) fundos = [[255, 255, 255]];
-    const minimo = Math.min(...fundos.map((f) => Math.max(contraste(cor, f), borda ? contraste(borda, f) : 0)));
+    // sem foto, quem desenha a pessoa é a silhueta: ela precisa aparecer no círculo e no fundo em volta dele
+    const figura = av.querySelector('.silhueta') ? rgb(s.color).slice(0, 3) : null;
+    const minimo = Math.min(...fundos.map((f) => Math.max(contraste(cor, f), borda ? contraste(borda, f) : 0, figura ? Math.min(contraste(figura, f), contraste(figura, cor)) : 0)));
     if (minimo < 3) achados.push({ tipo: 'avatar com pouco contraste', el: nome(av), texto: `${amostra(av.textContent)} ${minimo.toFixed(2)}:1` });
   }
   // 10) ação ao lado do título (desktop): alinhada ao topo do bloco do título, igual em todas as telas
