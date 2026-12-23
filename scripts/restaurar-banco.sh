@@ -30,4 +30,5 @@ if [ -z "${PGDATABASE:-}" ]; then
 fi
 # O --dbname leva só o nome do banco: sem ele o pg_restore não conecta. O resto do endereço vai pelas variáveis PG*.
 pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction --exit-on-error --dbname "$PGDATABASE" "$arquivo"
-echo "Backup restaurado. Reinicie a API na Render (Manual Deploy > Restart) e confira /api/saude."
+echo "Backup restaurado. Quem excluiu a conta depois desta cópia voltou com ela: antes de religar a API, rode na pasta backend: node scripts/repetir-exclusoes.js"
+echo "Depois reinicie a API na Render (Manual Deploy > Restart) e confira /api/saude."
