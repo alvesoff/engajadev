@@ -45,7 +45,7 @@ Sintoma: `https://<site>/api/saude` não responde ou dá erro 5xx; deploy marcad
 
 1. Render > `engajadev-api` > **Events** (qual deploy falhou) e **Logs** (a causa).
 2. Procure a mensagem. Cada passo da partida deixa uma linha `"evento":"partida"` (`configuração`, `porta`, `banco`, `migrations`, `aplicação`) com quanto levou: o que falta na lista é onde ela parou. Se não sobe, a API escreve `[erro] a API não subiu: <motivo> [passo: …]` e sai com erro, e a Render tenta de novo.
-   - `a partida passou do prazo de 90 s`: o passo citado não terminou. Em `banco` ou `migrations`, veja o painel do banco (migration em andamento tem prazo próprio, de 10 minutos).
+   - `a partida passou do prazo de 50 s`: o passo citado não terminou. Em `banco` ou `migrations`, veja o painel do banco (migration em andamento tem prazo próprio, de 10 minutos).
    - `outra conexão segura a trava das migrations`: outra subida ou uma consulta longa está no meio do caminho. A próxima tentativa costuma resolver; se repetir, reinicie o banco no painel.
    - `[configuração] …`: falta variável. Em produção a API exige `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (com pelo menos 32 caracteres). Corrija em **Environment** e faça **Manual Deploy**.
    - Erro de SQL no passo `migrations`: veja [Se a migration falha](#se-a-migration-falha).
@@ -53,7 +53,7 @@ Sintoma: `https://<site>/api/saude` não responde ou dá erro 5xx; deploy marcad
    - `npm ci` falhou no build: o `package-lock.json` não bate com o `package.json`; corrija no repositório.
 3. Se foi o último deploy que quebrou e a causa não é óbvia: **Events** > deploy anterior que funcionava > **Rollback**. Depois corrija no código com calma.
 4. Depois de subir: abra `/api/saude` (deve responder `{"ok":true,"versao":"…"}` com o commit esperado) e rode a [fumaça](#rodar-a-fumaça).
-5. `/api/saude` responde `503` com "O servidor está iniciando": a API ainda está na partida; se passar de 90 s ela sai com erro e o motivo no log. Com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
+5. `/api/saude` responde `503` com "O servidor está iniciando": a API ainda está na partida; se passar de 50 s ela sai com erro e o motivo no log. Com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
 6. Site responde 403 em `/api/...` mas a API está ok: o `PROXY_SEGREDO` está diferente nos dois lados ([trocar o PROXY_SEGREDO](#trocar-o-proxy_segredo)).
 7. API grátis "fora do ar" logo depois de ficar parada: ela dorme; espere até um minuto no primeiro acesso.
 

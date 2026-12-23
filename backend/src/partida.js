@@ -2,8 +2,11 @@ import { criarRegistro, limparTexto } from './registro.js';
 import { semBanco } from './db.js';
 import { FalhaNaPartida } from './erros.js';
 
-/** Quanto a partida inteira pode levar. Passou disso, a API sai com erro e a hospedagem a sobe de novo. */
-export const PRAZO_DA_PARTIDA_MS = 90_000;
+/**
+ * Quanto a partida inteira pode levar. Passou disso, a API sai com erro e a hospedagem a sobe de novo. Menos que os 60 s sem
+ * saúde com que a Render reinicia por conta própria: assim o motivo sempre chega ao registro.
+ */
+export const PRAZO_DA_PARTIDA_MS = 50_000;
 /** Quanto a saída por erro espera o banco soltar as conexões. */
 const DESISTIR_MS = 5_000;
 
