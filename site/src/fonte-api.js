@@ -368,6 +368,7 @@ async function carregarPerfil(usuario) {
 const NOTIFICACAO = {
   curtida: (n) => ({ tipo: 'curtida', texto: `${n.pessoas > 1 ? `e mais ${plural(n.pessoas - 1, 'pessoa', 'pessoas')} curtiram` : 'curtiu'} seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
   comentario: (n) => ({ tipo: 'comentario', texto: `comentou no seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
+  seguidor: (n) => ({ tipo: 'seguidor', texto: 'começou a seguir você', para: `/u/${n.quem.usuario}` }),
   resgate: (n) => ({ tipo: 'resgate', texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
   // Leva aos Termos: é lá que está o que não pode.
   post_removido: (n) => ({ tipo: 'removido', texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
