@@ -75,14 +75,15 @@ describe('repetir as exclusões (scripts/repetir-exclusoes.js)', () => {
       const usuarios = () => db.all('SELECT * FROM usuarios ORDER BY id');
       const antes = await usuarios();
       const so = await repetirExclusoes(db, lista);
-      assert.deepEqual(so, { contas: [ana.id], jaExcluidas: 0, foraDoBanco: 2, semAdmin: false });
+      assert.deepEqual(so, { contas: [ana.id], jaExcluidas: 0, foraDoBanco: 2, naListaDeAdmins: [], semAdmin: false });
       assert.deepEqual(await usuarios(), antes);
       assert.match(relatorio(so, lista, false), /Seriam excluídas de novo: 1\n  conta \d+\nNada foi mudado\. Para excluir/);
 
       const r = await repetirExclusoes(db, lista, { confirmar: true });
       assert.deepEqual(r, so);
-      const u = await db.get('SELECT nome, email, excluido_em FROM usuarios WHERE id = ?', [ana.id]);
-      assert.deepEqual(u, { nome: 'Conta excluída', email: `excluida-${ana.id}@excluida.invalid`, excluido_em: quando });
+      const u = await db.get('SELECT nome, email, senha_hash, excluido_em FROM usuarios WHERE id = ?', [ana.id]);
+      assert.match(u.email, new RegExp(`^excluida-${ana.id}-.+@excluida\\.invalid$`));
+      assert.deepEqual({ ...u, email: '' }, { nome: 'Conta excluída', email: '', senha_hash: '!', excluido_em: quando });
       assert.equal((await ana.get('/api/auth/eu')).status, 401);
       assert.equal((await bia.get(`/api/posts/${postAna}`)).status, 404);
       assert.deepEqual((await usuarios()).filter((x) => x.id !== ana.id), antes.filter((x) => x.id !== ana.id));
@@ -91,7 +92,7 @@ describe('repetir as exclusões (scripts/repetir-exclusoes.js)', () => {
       assert.deepEqual((await amb.emails()).filter((e) => /exclu/i.test(e.assunto ?? e.subject ?? '')), []);
 
       const deNovo = await repetirExclusoes(db, lista, { confirmar: true });
-      assert.deepEqual(deNovo, { contas: [], jaExcluidas: 1, foraDoBanco: 2, semAdmin: false });
+      assert.deepEqual(deNovo, { contas: [], jaExcluidas: 1, foraDoBanco: 2, naListaDeAdmins: [], semAdmin: false });
       assert.match(relatorio(deNovo, lista, true), /Excluídas de novo: 0$/);
     } finally {
       await amb.fechar();
@@ -113,6 +114,11 @@ describe('repetir as exclusões (scripts/repetir-exclusoes.js)', () => {
       const r = await repetirExclusoes(db, lista, { confirmar: true });
       assert.deepEqual(r.contas, [chefe.id, ana.id]);
       assert.equal(r.semAdmin, true);
+      // O e-mail de quem administrava sai do banco, sem precisar do PROXY_SEGREDO, e o relatório manda tirá-lo da lista.
+      assert.deepEqual(r.naListaDeAdmins, [chefe.id]);
+      assert.deepEqual(await db.all("SELECT email FROM admin_emails_vistos WHERE email LIKE '%chefe%' OR email LIKE 'hmac:%'"), []);
+      assert.match(relatorio(r, lista, true), new RegExp(`tire do ADMIN_EMAILS .*: conta ${chefe.id}\\.`));
+      assert.ok(!relatorio(r, lista, true).includes('exemplo.com'));
       assert.match(relatorio(r, lista, true), /ficou sem ninguém na administração/);
     } finally {
       await amb.fechar();

@@ -226,7 +226,9 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
         assert.equal((await pedir('DELETE', '/api/conta', { senha: 'senha-forte-123' }, cookie)).status, 204);
       }
     });
-    const excluidas = await retrato('ensaio');
+    // O e-mail neutro de cada conta excluída tem uma parte sorteada, diferente a cada exclusão.
+    const semSorteio = (r) => ({ ...r, usuarios: r.usuarios.map((l) => l.replace(/(excluida-\d+)-[0-9a-f-]{36}@/, '$1@')) });
+    const excluidas = semSorteio(await retrato('ensaio'));
     assert.match(copiar(new Date()), /Contas excluídas na lista: 2/);
     const lista = join(copias, 'excluidas.json');
     const textoDaLista = readFileSync(lista, 'utf8');
@@ -252,9 +254,9 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
     assert.match(repetir(), /Seriam excluídas de novo: 2/);
     assert.match(repetir('--confirmar'), new RegExp(`Excluídas de novo: 2\\n  conta ${ids.ana}\\n  conta ${ids.caio}\\n`));
     // Tabela por tabela, o banco é o mesmo de antes de restaurar: nem sobrou dado das duas, nem saiu nada da Bia.
-    assert.deepEqual(await retrato('ensaio'), excluidas);
+    assert.deepEqual(semSorteio(await retrato('ensaio')), excluidas);
     assert.match(repetir('--confirmar'), /Excluídas de novo: 0/);
-    assert.deepEqual(await retrato('ensaio'), excluidas);
+    assert.deepEqual(semSorteio(await retrato('ensaio')), excluidas);
     await noSite(async (pedir) => {
       assert.equal((await entrar(pedir, 'ana')).status, 401);
       assert.equal((await entrar(pedir, 'caio')).status, 401);

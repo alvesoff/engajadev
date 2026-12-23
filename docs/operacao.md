@@ -134,6 +134,14 @@ A fumaça e o teste de navegador excluem a conta que criam, mas ela pode ficar n
 
 Os comandos rodam na pasta `backend/`, em qualquer sistema, só com o Node 22 e o cliente do Postgres (`pg_dump`, `pg_restore` e `psql`). Eles não mostram o endereço do banco.
 
+| Quando | Quem | O que fazer |
+| --- | --- | --- |
+| Todo dia e antes de deploy com migration nova | a pessoa que cuida das cópias | [Fazer um backup](#fazer-um-backup) |
+| **Toda semana** | a mesma pessoa | [Apagar as cópias antigas](#apagar-as-cópias-antigas) |
+| **Depois de restaurar**, antes de religar a API | quem restaurou | [Repetir as exclusões](#repetir-as-exclusões-depois-de-restaurar) |
+
+Escolha essa pessoa, e uma substituta, no [passo 8 do lançamento](lancamento.md#8-backup). Nada disso roda sozinho.
+
 **Uma vez só:** instale o Postgres na mesma versão principal do banco (painel > `engajadev-banco` > **Info**). No Windows, use o instalador de postgresql.org e ponha `C:\Program Files\PostgreSQL\<versão>\bin` no PATH; ele traz também um Postgres local, que serve para testar a restauração.
 
 ### Fazer um backup
@@ -154,13 +162,38 @@ Os comandos rodam na pasta `backend/`, em qualquer sistema, só com o Node 22 e 
    ```
 
 3. O comando termina com `Backup pronto:` e o nome do arquivo (`backups/engajadev-AAAAMMDD-HHMMSS.dump`, hora em UTC). **Anote a linha `No banco:`** junto do arquivo, com os números de contas, posts, curtidas, comentários, pontos e migration.
-4. Tire o seu IP da lista de acesso.
+4. Confira a linha `Contas excluídas na lista:`. O comando atualiza, na mesma pasta, o `excluidas.json`: o número de cada conta excluída e as datas em que ela foi criada e excluída, sem nome nem e-mail. Se aparecer `ATENÇÃO: a lista de contas excluídas não foi atualizada`, a cópia pode estar boa, mas resolva o motivo e rode de novo.
+5. Tire o seu IP da lista de acesso.
 
 ### Onde guardar
 
 - Fora deste computador e fora da Render, numa pasta da equipe com acesso restrito. O arquivo tem e-mails e dados das contas: trate como segredo e nunca ponha no git, em chat ou em issue.
 - Faça todo dia e antes de cada deploy com migration nova. O projeto não agenda isso sozinho.
 - Guarde mais de um: se o estrago só for notado depois, o último backup já pode estar estragado.
+- Leve o `excluidas.json` junto, sempre o mais novo. Ele não é cópia do banco: não apague.
+- Anote todos os lugares onde há cópia. Sem essa lista não dá para apagar as antigas.
+
+### Apagar as cópias antigas
+
+Quem exclui a conta continua nas cópias feitas antes. A meta é que esses dados saiam de todas elas em **até 30 dias**, e isso só acontece se alguém fizer esta limpeza **toda semana**. Assim nenhuma cópia passa de 21 dias; se uma semana falhar, o máximo é 28.
+
+1. Faça um backup novo, se ainda não houver um desta semana.
+2. Em cada pasta onde há cópia, veja o que sairia. Este comando não muda nada:
+
+   ```sh
+   node scripts/limpar-copias-antigas.js backups
+   ```
+
+3. Confira a lista e rode de novo com `--confirmar` no fim.
+4. Se aparecer `Não mexi, confira à mão`, olhe esses arquivos: podem ser cópias renomeadas ou baixadas duas vezes. As antigas, apague você.
+5. Esvazie a lixeira e o histórico de versões da pasta, se ela for sincronizada (Drive, OneDrive).
+6. Apague também os bancos com dados de verdade que sobraram: os de ensaio (`dropdb -U postgres ensaio`) e os antigos na Render.
+7. Anote a data e quem fez.
+
+- Sai a cópia com **mais de 14 dias** pela data do nome, incluindo a que ficou pela metade (`.parcial`). A mais nova sempre fica, mesmo velha; nesse caso o comando pede um backup novo.
+- Ele só mexe no que o nosso backup gerou, direto na pasta informada: não entra em subpasta nem segue atalho.
+- `Data estranha no nome` para tudo sem apagar nada. Confira o relógio do computador e o arquivo citado.
+- Código de saída `0` = ok; `1` = falhou; `2` = uso errado.
 
 ### Restaurar um backup
 
@@ -180,16 +213,48 @@ Teste primeiro num banco **novo e vazio**, como um no Postgres do seu computador
 - O comando termina com `Backup restaurado.` e os números do banco. Eles têm de bater com a linha `No banco:` anotada no backup. Se alguém usou o site bem na hora do backup, pode haver uma diferença pequena.
 - `npm ci` e depois `npm run migrar`, com o mesmo `DATABASE_URL`, respondem `O banco já está em dia.` (ou aplicam só as migrations criadas depois do backup).
 
-O ensaio completo (criar dados, backup, estragar, restaurar e comparar todas as tabelas) roda sozinho num Postgres descartável com `node --test test/restaurar.test.js`. Se o Postgres não estiver no PATH, diga a pasta dele em `PG_BIN`; sem ele, o ensaio é pulado.
+O ensaio completo (criar dados, backup, estragar, restaurar, repetir as exclusões e comparar todas as tabelas) roda sozinho num Postgres descartável com `node --test test/restaurar.test.js`. Se o Postgres não estiver no PATH, diga a pasta dele em `PG_BIN`; sem ele, o ensaio é pulado.
 
 ### Voltar a produção
 
-O que foi feito no site depois do backup se perde. Em plano pago, veja antes se **Recovery** (voltar a um ponto no tempo) resolve.
+O que foi feito no site depois do backup se perde. Em plano pago, veja antes se **Recovery** (voltar a um ponto no tempo) resolve. Ele cria um banco novo com os dados daquele momento: siga os passos 1 e 2 e, com o endereço do banco novo, do 4 em diante.
 
 1. Suspenda a API na Render (`engajadev-api` > **Settings** > **Suspend**), para ninguém gravar no meio.
-2. Faça um backup do estado atual, mesmo estragado.
+2. Faça um backup do estado atual, mesmo estragado. Ele também atualiza a lista de contas excluídas.
 3. Restaure com o endereço do banco de produção: primeiro sem `--confirmar`, para conferir o destino, e depois com ele.
-4. Confira os números, religue a API (**Resume**), veja `/api/saude` e rode a [fumaça](#rodar-a-fumaça).
-5. Tire o seu IP da lista de acesso e avise quem usou o site no período.
+4. Confira os números.
+5. **Antes de religar a API**, [repita as exclusões](#repetir-as-exclusões-depois-de-restaurar): quem excluiu a conta depois da cópia voltou inteiro com ela.
+6. Religue a API (**Resume**), veja `/api/saude` e rode a [fumaça](#rodar-a-fumaça).
+7. Tire o seu IP da lista de acesso e avise quem usou o site no período.
+8. Se restaurou num banco novo, apague o antigo na Render quando o site estiver conferido, em até 14 dias. Ele ainda tem os dados de todas as contas.
 
-Se o comando disser que o destino **tem tabelas que o backup não tem**, uma migration posterior criou tabelas e nada foi mudado. Restaure num banco novo da Render, troque o `DATABASE_URL` da API para ele e atualize o nome do banco no `render.yaml`.
+Se o comando disser que o destino **tem tabelas que o backup não tem**, uma migration posterior criou tabelas e nada foi mudado. Restaure num banco novo da Render, troque o `DATABASE_URL` da API para ele, atualize o nome do banco no `render.yaml` e siga do passo 4 em diante.
+
+### Repetir as exclusões depois de restaurar
+
+Faça sempre que uma cópia for restaurada em produção, com a API ainda suspensa. Rode na pasta `backend/`, com o `DATABASE_URL` do banco **restaurado**, definido como no backup.
+
+1. Prepare: `npm ci` e `npm run migrar`.
+2. Veja quem voltou. Este comando não muda nada:
+
+   ```sh
+   node scripts/repetir-exclusoes.js backups/excluidas.json --producao
+   ```
+
+3. Confira a data da `exclusão mais recente` da lista. Se ela for velha demais, veja [abaixo](#se-a-lista-estiver-velha).
+4. Exclua de novo: o mesmo comando com `--confirmar` no fim.
+5. Rode o passo 4 outra vez. Tem de responder `Excluídas de novo: 0`.
+6. Se aparecer `ATENÇÃO: antes de religar a API, tire do ADMIN_EMAILS`, faça isso na Render: a pessoa administrava o site e excluiu a conta.
+
+- Sem `--producao` o comando recusa qualquer banco fora deste computador, ou com o nome `engajadev`. Num banco de ensaio local, ele não é preciso.
+- Só sai a conta que está na lista, tem a mesma data de criação e voltou ativa. As regras são as de [excluir conta](excluir-conta.md), com a data da primeira exclusão, e ninguém recebe e-mail.
+- Tudo numa transação: se algo falhar, nada muda. O comando mostra só o número das contas.
+- Código de saída `0` = ok; `1` = falhou; `2` = uso errado ou falta de `--producao`.
+
+#### Se a lista estiver velha
+
+Se o banco se perdeu antes de um último backup, quem excluiu a conta depois do backup anterior não está na lista. A Resend guarda por alguns dias os e-mails "Sua conta no EngajaDev foi excluída". Para cada um enviado depois da última cópia:
+
+1. Ache a conta no banco restaurado: `SELECT id, criado_em FROM usuarios WHERE lower(email) = '<e-mail>'`.
+2. Acrescente ao `excluidas.json` uma linha como `{"id":12,"criado_em":1790000000000,"excluido_em":1790000500000}`, com a data do e-mail em milissegundos em `excluido_em`. As linhas são separadas por vírgula.
+3. Rode o comando de novo. Linha errada faz ele recusar a lista inteira, sem mudar nada.

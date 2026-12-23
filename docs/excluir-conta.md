@@ -29,6 +29,12 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 | Perfil público `/api/usuarios/<@usuário>` | 404 |
 | Entrar e "Esqueci a senha" | A conta excluída não entra (401) e não recebe e-mail de recuperação |
 
+## Cópias de segurança
+
+A exclusão tira os dados do banco na hora, mas não das cópias já feitas. Para eles saírem também de lá, há duas tarefas em `docs/operacao.md`: [apagar as cópias antigas](operacao.md#apagar-as-cópias-antigas), toda semana, e [repetir as exclusões](operacao.md#repetir-as-exclusões-depois-de-restaurar), sempre que uma cópia for restaurada. Nenhuma roda sozinha.
+
+Para saber quem excluir de novo, o backup guarda fora do banco uma lista com o número da conta e as datas em que ela foi criada e excluída. Sem nome, @usuário nem e-mail.
+
 ## Quem é admin
 
 Pode excluir a própria conta como qualquer pessoa, e a concessão de admin é apagada junto.

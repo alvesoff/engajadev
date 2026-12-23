@@ -48,8 +48,9 @@ function motivo(e, url) {
 
 /**
  * Exclui de novo (confirmar: true) ou só aponta as contas da lista que estão ativas no banco.
- * Devolve { contas, jaExcluidas, foraDoBanco, semAdmin }: os números das contas, quantas da lista já estavam excluídas,
- * quantas não existem neste banco e se o site ficou sem ninguém na administração.
+ * Devolve { contas, jaExcluidas, foraDoBanco, naListaDeAdmins, semAdmin }: os números das contas, quantas da lista já estavam
+ * excluídas, quantas não existem neste banco, quais das contas têm o e-mail em ADMIN_EMAILS (pelo que a API leu por último) e
+ * se o site ficou sem ninguém na administração.
  */
 export async function repetirExclusoes(db, lista, { confirmar = false } = {}) {
   return transacao(db, async (tx) => {
@@ -63,15 +64,20 @@ export async function repetirExclusoes(db, lista, { confirmar = false } = {}) {
     if (noBanco.size > MIGRACOES.length) throw new Error('o banco é mais novo que este código. Atualize o repositório e tente de novo');
 
     const linhas = await tx.all(
-      `SELECT id, criado_em, excluido_em FROM usuarios WHERE id = ANY(@ids::int[]) ORDER BY id${confirmar ? ' FOR NO KEY UPDATE' : ''}`,
+      `SELECT id, criado_em, excluido_em, senha_hash, lower(email) AS email FROM usuarios WHERE id = ANY(@ids::int[]) ORDER BY id${confirmar ? ' FOR NO KEY UPDATE' : ''}`,
       { ids: lista.map((c) => c.id) },
     );
     const naLista = new Map(lista.map((c) => [chave(c), c]));
     const daLista = linhas.filter((u) => naLista.has(chave(u)));
     const ativas = daLista.filter((u) => u.excluido_em === null);
+    const vistos = new Set((await tx.all('SELECT email FROM admin_emails_vistos')).map((v) => v.email));
+    const naListaDeAdmins = ativas.filter((u) => vistos.has(u.email));
     const admins = async () => (await tx.get('SELECT COUNT(*) AS n FROM admins_concedidos')).n;
     const adminsAntes = await admins();
     if (confirmar) {
+      // No site, este e-mail vira um resumo feito com o PROXY_SEGREDO. Aqui ele só sai, para o segredo não precisar vir para este
+      // computador: o relatório manda tirar o e-mail de ADMIN_EMAILS, e sem ele na lista a API apagaria o resumo de todo jeito.
+      for (const u of naListaDeAdmins) await tx.run('DELETE FROM admin_emails_vistos WHERE email = ?', [u.email]);
       // Com a data da primeira exclusão, e não a de hoje. Sem ehAdmin: a pessoa já passou pela trava do único admin quando excluiu no site.
       for (const u of ativas) await excluirConta({ db: tx, agora: () => naLista.get(chave(u)).excluido_em }, u);
     }
@@ -79,6 +85,7 @@ export async function repetirExclusoes(db, lista, { confirmar = false } = {}) {
       contas: ativas.map((u) => u.id),
       jaExcluidas: daLista.length - ativas.length,
       foraDoBanco: lista.length - daLista.length,
+      naListaDeAdmins: naListaDeAdmins.map((u) => u.id),
       semAdmin: confirmar && adminsAntes > 0 && (await admins()) === 0,
     };
   });
@@ -86,7 +93,7 @@ export async function repetirExclusoes(db, lista, { confirmar = false } = {}) {
 
 const emData = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
-export function relatorio({ contas, jaExcluidas, foraDoBanco, semAdmin }, lista, confirmar) {
+export function relatorio({ contas, jaExcluidas, foraDoBanco, naListaDeAdmins, semAdmin }, lista, confirmar) {
   const linhas = [];
   if (lista.length) {
     linhas.push(`Contas na lista: ${lista.length}. A exclusão mais recente é de ${emData(Math.max(...lista.map((c) => c.excluido_em)))}: quem excluiu depois disso não está nela.`);
@@ -97,6 +104,7 @@ export function relatorio({ contas, jaExcluidas, foraDoBanco, semAdmin }, lista,
   }
   linhas.push(`${confirmar ? 'Excluídas de novo' : 'Seriam excluídas de novo'}: ${contas.length}`);
   for (const id of contas) linhas.push(`  conta ${id}`);
+  if (naListaDeAdmins.length) linhas.push(`ATENÇÃO: antes de religar a API, tire do ADMIN_EMAILS (Render) o e-mail de quem excluiu a conta: ${naListaDeAdmins.map((id) => `conta ${id}`).join(', ')}. Senão ele volta para o banco.`);
   if (semAdmin) linhas.push('ATENÇÃO: o site ficou sem ninguém na administração. Veja "Quem administra" em docs/deploy.md antes de religar a API.');
   if (!confirmar) linhas.push(contas.length ? 'Nada foi mudado. Para excluir, rode de novo com --confirmar no fim.' : 'Nada foi mudado.');
   return linhas.join('\n');
