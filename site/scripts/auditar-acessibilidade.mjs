@@ -3,7 +3,7 @@
 //   títulos em ordem, regiões, ARIA);
 // - contraste de ícone abaixo de 3:1 (WCAG 1.4.11) e de texto de botão desativado abaixo de 4.5:1 (regra do Design System);
 // - navegação pelo teclado: cada parada do Tab precisa estar visível e com anel de foco (outline ou sombra);
-// - Esc fecha a gaveta do post, o modal de resgate e o painel do sino, e o foco volta ao que abriu;
+// - Esc fecha a gaveta do post, o modal de resgate e o painel do histórico, e o foco volta ao que abriu;
 // - com prefers-reduced-motion, nada se mexe sem parar (pulso, giros) nem com transição longa.
 // Falha (código 1) se achar qualquer problema.
 // Uso: npm run acessibilidade      (gera o build antes: npm run build)
@@ -211,9 +211,9 @@ async function rodarLargura(largura) {
 
   // Esc fecha a camada e o foco volta ao que abriu
   const camadas = [
-    ...(largura < 768 ? [['gaveta do post', '/feed', '.lista-feed__posts .card-post__link', '.gaveta']] : []), // a partir de 768 o post abre ao lado
+    ['gaveta do post', '/feed', '.post__comentar', '.gaveta'],
     ['modal de resgate', '/premios', '.grade-premios button:not([disabled])', '.modal'],
-    ...(largura >= 1080 ? [['painel do sino', '/carteira', '.sino__botao', '.painel-notif']] : []),
+    ...(largura >= 768 ? [['painel do histórico', '/carteira', '.coracao__botao', '.painel-historico']] : []), // no celular o coração leva a /notificacoes
   ];
   for (const [nome, rota, abre, camada] of camadas) {
     const base = { cenario: `esc-${nome}`, rota, largura };

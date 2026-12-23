@@ -141,9 +141,9 @@ async function main() {
     });
 
     await passo('feed', async () => {
-      await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+      await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
       await page.reload(); // a sessão (cookie) sobrevive a recarregar
-      await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+      await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
     });
 
     await passo('postar link', async () => {
@@ -156,7 +156,7 @@ async function main() {
       await visivel(page.getByRole('heading', { name: 'Seu post está no feed' }));
       await page.getByRole('link', { name: /feed/i }).first().click();
       await page.waitForURL('**/feed');
-      await visivel(page.locator('.card-post__link', { hasText: tituloPost }));
+      await visivel(page.getByRole('article', { name: tituloPost }));
     });
 
     await passo('placar', async () => {
@@ -167,7 +167,7 @@ async function main() {
     await passo('carteira', async () => {
       await page.goto(`${base}/carteira`);
       await visivel(page.getByRole('heading', { name: 'Carteira de pontos' }));
-      await visivel(page.getByText(/^Saldo \d+/).first());
+      await visivel(page.getByText('para trocar por prêmios'));
     });
 
     await passo('todas as telas abrem, sem rolagem lateral', async () => {

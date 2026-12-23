@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -204,7 +204,7 @@ describe('páginas e servidor', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
     // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
     await page.route('**/paginas/Conta*', (rota) => rota.abort());
-    await page.getByRole('link', { name: /^Meu perfil/ }).click();
+    await page.getByRole('link', { name: 'Perfil', exact: true }).click();
     await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Minha conta', exact: true }).click();
     await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
     await visivel(page.getByRole('link', { name: 'Voltar' }));
@@ -230,8 +230,8 @@ describe('páginas e servidor', () => {
     await amb.reiniciarApi();
     religada = true;
     await page.reload();
-    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
-    await visivel(saldo(page));
+    await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
+    await esperarSaldo(page);
     assert.ok(page.url().endsWith('/feed'));
   });
 });

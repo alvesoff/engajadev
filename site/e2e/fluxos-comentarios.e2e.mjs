@@ -59,9 +59,9 @@ describe('comentários em páginas', () => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('falha'));
     const id = await postComentado(page, 25);
-    // o painel do Feed
+    // a gaveta do Feed
     await page.goto(`${amb.site}/feed/p/${id}`);
-    await visivel(page.getByRole('region', { name: 'Post aberto' }));
+    await visivel(page.getByRole('dialog', { name: /^Post/ }));
     await esperarBaloes(page, 20);
     const parado = await verMais(page).boundingBox();
     let soltar;

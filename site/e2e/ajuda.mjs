@@ -33,8 +33,19 @@ export async function abrirAba(amb, t, opcoes) {
 export const abaDosFluxos = (amb) => (t) => abrirAba(amb, t, { viewport: { width: 1280, height: 900 } });
 
 export const visivel = (locator) => locator.waitFor({ state: 'visible' });
-export const titulo = (page, texto) => page.locator('.card-post__link', { hasText: texto });
-export const saldo = (page) => page.getByText(/^Saldo \d+/).first();
+/** O post no Feed. O título pode estar na capa ou embaixo dela; o nome do artigo sempre o diz. */
+export const titulo = (page, texto) => page.getByRole('article', { name: texto });
+/** Espera o saldo da conta chegar a `quanto`, no servidor (o cabeçalho não mostra mais o saldo). Sem `quanto`, basta o servidor responder um número. */
+export async function esperarSaldo(page, quanto) {
+  let ultimo;
+  for (let i = 0; i < 25; i += 1) {
+    const r = await page.request.get(new URL('/api/carteira', page.url()).href);
+    ultimo = r.ok() ? (await r.json()).saldo : `erro ${r.status()}`;
+    if (quanto === undefined ? typeof ultimo === 'number' : ultimo === quanto) return;
+    await page.waitForTimeout(200);
+  }
+  throw new Error(`saldo esperado ${quanto}, no servidor ${ultimo}`);
+}
 
 let contador = 0;
 /** Dados únicos de uma pessoa nova (o banco é compartilhado entre os testes do arquivo). */

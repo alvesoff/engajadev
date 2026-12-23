@@ -3,35 +3,32 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, pessoaNova, titulo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, esperarSaldo, pessoaNova, titulo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
 
 describe('feed e posts', () => {
-  test('feed mostra os posts, filtra por rede e abre o post', async (t) => {
+  test('feed mostra os posts, a capa leva ao link original e o balão abre o post', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('feed'));
-    const cartao = (texto) => page.locator('article.linha-post').filter({ hasText: texto });
-    await page.getByRole('button', { name: /^Todos/ }).click(); // os posts da semente podem ser de outro dia
-    await visivel(cartao('Hooks do React sem mistério'));
-    await visivel(cartao('Como estudei TypeScript em 30 dias'));
-    await page.getByLabel('Filtrar por rede').selectOption('linkedin');
-    await visivel(cartao('Hooks do React sem mistério'));
-    await cartao('Como estudei TypeScript em 30 dias').waitFor({ state: 'detached' });
-    await page.getByLabel('Filtrar por rede').selectOption('todas');
-    await visivel(cartao('Como estudei TypeScript em 30 dias'));
-    // abre o post no painel de leitura, ao lado da fila
-    await cartao('Hooks do React sem mistério').getByRole('link', { name: 'Hooks do React sem mistério' }).click();
+    const post = titulo(page, 'Hooks do React sem mistério');
+    await visivel(post);
+    await visivel(titulo(page, 'Como estudei TypeScript em 30 dias'));
+    const capa = post.getByRole('link', { name: /^Abrir em outra aba, no LinkedIn: Hooks do React/ });
+    assert.match(await capa.getAttribute('href'), /^https:\/\/([\w-]+\.)*(linkedin\.com|lnkd\.in)\//);
+    assert.equal(await capa.getAttribute('target'), '_blank');
+    // o balão abre o post por cima do Feed, no lugar de comentar
+    await post.getByRole('link', { name: /^Comentar/ }).click();
     await page.waitForURL('**/feed/p/1');
-    await visivel(page.getByRole('region', { name: 'Post aberto' }).getByRole('heading', { name: 'Hooks do React sem mistério' }));
+    await visivel(page.getByRole('dialog').getByRole('heading', { name: 'Hooks do React sem mistério' }));
   });
 
-  test('o avatar do topo abre o perfil de quem está logada', async (t) => {
+  test('o Perfil da barra abre o perfil de quem está logada', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('menu');
     await criarContaNoFeed(page, amb.site, p);
-    await page.getByRole('link', { name: /^Meu perfil/ }).click();
+    await page.getByRole('link', { name: 'Perfil', exact: true }).click();
     await page.waitForURL(`**/u/${p.usuario}`, { timeout: 4000 });
   });
 
@@ -131,18 +128,18 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     const antes = Number((await curtir.getAttribute('aria-label')).match(/(\d+) curtida/)[1]);
     await curtir.click();
     await visivel(page.getByRole('button', { name: new RegExp(`^(Curtir|Descurtir)[^,]*, ${antes + 1} curtidas?`) }));
-    await visivel(page.getByText('Saldo 20'));
+    await esperarSaldo(page, 20);
 
     // comentário curto publica mas não pontua; o longo pontua (+3)
     const caixa = page.getByRole('textbox', { name: /^Comentar no post/ });
     await caixa.fill('Curti!');
     await page.getByRole('button', { name: 'Comentar', exact: true }).click();
     await visivel(page.getByText('Curti!', { exact: true }));
-    await visivel(page.getByText('Saldo 20'));
+    await esperarSaldo(page, 20);
     await caixa.fill('Muito bom, aprendi bastante com esse texto, obrigada!');
     await page.getByRole('button', { name: 'Comentar', exact: true }).click();
     await visivel(page.getByText('Muito bom, aprendi bastante com esse texto, obrigada!'));
-    await visivel(page.getByText('Saldo 23'));
+    await esperarSaldo(page, 23);
 
     // carteira: extrato com as duas ações que pontuaram
     await page.goto(`${amb.site}/carteira`);
@@ -220,7 +217,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('perdida'));
     await page.goto(`${amb.site}/p/3`);
     await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
-    await visivel(page.getByText('Saldo 20'));
+    await esperarSaldo(page, 20);
     await page.goto(`${amb.site}/premios`);
     await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
     // o servidor recebe e cobra, e a internet cai antes da resposta
@@ -237,7 +234,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await page.unroute('**/api/carteira');
     await modal.getByRole('button', { name: 'Conferir' }).click();
     await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
-    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
+    await esperarSaldo(page, 5);
     assert.equal(pedidos, 1);
     await page.goto(`${amb.site}/premios`);
     await page.getByRole('button', { name: 'Meus resgates' }).click();
@@ -250,7 +247,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     for (const [post, saldo] of [[3, 20], [2, 40]]) {
       await page.goto(`${amb.site}/p/${post}`);
       await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
-      await visivel(page.getByText(`Saldo ${saldo}`));
+      await esperarSaldo(page, saldo);
     }
     await page.goto(`${amb.site}/premios`);
     const abrirPremio = () => page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
@@ -275,14 +272,14 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     assert.equal(chegou.status(), 201);
     await modal.getByRole('button', { name: 'Tentar de novo' }).click();
     await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
-    await visivel(page.getByRole('link', { name: /^Saldo 25 pontos/ }));
+    await esperarSaldo(page, 25);
     assert.equal(enviados.length, 2);
     assert.equal(enviados[0], enviados[1], 'a mesma chave');
     // querer outro de verdade é outro pedido
     await modal.getByRole('button', { name: 'Continuar' }).click();
     await abrirPremio();
     await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
-    await visivel(page.getByRole('link', { name: /^Saldo 10 pontos/ }));
+    await esperarSaldo(page, 10);
     assert.notEqual(enviados[2], enviados[0]);
   });
 
@@ -296,7 +293,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
 
     await page.goto(`${amb.site}/p/3`);
     await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
-    await visivel(page.getByText('Saldo 20'));
+    await esperarSaldo(page, 20);
 
     await page.goto(`${amb.site}/premios`);
     await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
@@ -304,7 +301,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     const confirmar = page.getByRole('button', { name: 'Confirmar resgate' });
     // dois toques seguidos: só um resgate
     await confirmar.dblclick().catch(() => {});
-    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
+    await esperarSaldo(page, 5);
     const feito = page.getByRole('dialog', { name: 'Resgate confirmado' });
     await visivel(feito.getByText('Adesivos EngajaDev'));
     await feito.getByRole('button', { name: 'Continuar' }).click();
@@ -317,12 +314,12 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     assert.equal(await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).count(), 0);
     // e a carteira mostra o saldo certo depois de recarregar
     await page.goto(`${amb.site}/carteira`);
-    await visivel(page.getByText('Saldo 5'));
+    await visivel(page.locator('#conteudo').getByText(/^5\s*pts$/).first());
   });
 });
 
 describe('notificações', () => {
-  test('curtida e comentário de outra pessoa acendem o sino de quem postou; desfazer a curtida tira a dela', async (t) => {
+  test('curtida e comentário de outra pessoa acendem o coração de quem postou; desfazer a curtida tira a dela', async (t) => {
     const [autora, leitora] = [await abrir(t), await abrir(t)];
     const [p, q] = [pessoaNova('autora'), pessoaNova('leitora')];
     await criarContaNoFeed(autora, amb.site, p);
@@ -334,16 +331,24 @@ describe('notificações', () => {
     await chamar(leitora, 'POST', `/posts/${post.id}/comentarios`, { texto: 'Gostei muito do passo a passo.' });
 
     await autora.reload();
-    await autora.getByRole('button', { name: 'Notificações: 2 novas' }).click();
-    const painel = autora.getByRole('dialog', { name: 'Notificações' });
-    await visivel(painel.getByText('curtiu seu post “O sino toca”'));
+    const coracao = autora.getByRole('banner').getByRole('button', { name: /^Histórico/ });
+    await visivel(autora.getByRole('button', { name: 'Histórico: 2 novidades' }));
+    await coracao.click();
+    const painel = autora.getByRole('dialog', { name: 'Histórico' });
+    const meuPost = painel.getByRole('listitem').filter({ has: autora.getByRole('heading', { name: 'O sino toca' }) });
+    await visivel(meuPost.getByText(q.nome).first());
+    await visivel(meuPost.getByText('Gostei muito do passo a passo.'));
+    assert.equal(await meuPost.locator('.meu-post__curtidas').count(), 1);
+    // o próprio coração fecha; aberto de novo, a curtida desfeita não está mais lá e o comentário continua
+    await coracao.click();
+    await painel.waitFor({ state: 'detached' });
     await chamar(leitora, 'DELETE', `/posts/${post.id}/curtida`);
-    await painel.getByRole('link', { name: 'Ver todas' }).click();
-    await visivel(autora.getByText('1 não lida.'));
-    assert.equal(await autora.getByText('curtiu seu post “O sino toca”').count(), 0);
+    await coracao.click();
+    await visivel(meuPost.getByText('Gostei muito do passo a passo.'));
+    assert.equal(await meuPost.locator('.meu-post__curtidas').count(), 0);
 
-    await autora.getByRole('link', { name: /comentou no seu post “O sino toca”/ }).click();
+    await meuPost.getByRole('link', { name: /O sino toca/ }).click();
     await autora.waitForURL(`**/p/${post.id}`);
-    await visivel(autora.getByRole('button', { name: 'Notificações', exact: true }));
+    await visivel(autora.getByRole('button', { name: 'Histórico', exact: true }));
   });
 });

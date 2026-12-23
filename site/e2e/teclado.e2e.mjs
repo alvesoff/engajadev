@@ -85,13 +85,13 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     const page = await abrirTela(amb, t, CELULAR);
     await criarContaNoFeed(page, amb.site, pessoaNova('esc'));
     await page.goto(`${amb.site}/feed`, { waitUntil: 'networkidle' });
-    const link = page.locator('.linha-post a').first();
+    const link = page.locator('.post__comentar').first();
     await link.focus();
     await page.keyboard.press('Enter');
     await page.locator('.gaveta').first().waitFor();
     assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.gaveta')), 'foco entra na gaveta');
     await page.keyboard.press('Escape');
     await page.locator('.gaveta').first().waitFor({ state: 'hidden' });
-    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.linha-post')), 'foco volta à linha do feed');
+    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.post')), 'foco volta ao post do Feed');
   });
 });

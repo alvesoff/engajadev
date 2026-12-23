@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, sair, saldo, titulo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, esperarSaldo, linkDoEmail, pessoaNova, sair, titulo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -26,7 +26,7 @@ describe('cadastro, entrar e sair', () => {
     await page.getByRole('button', { name: 'Publicar' }).click();
     await page.waitForURL('**/feed');
     await visivel(titulo(page, 'Meu primeiro post pelo cadastro'));
-    await visivel(saldo(page));
+    await esperarSaldo(page);
   });
 
   test('cadastro recusa e-mail e @usuário que já existem', async (t) => {
@@ -54,10 +54,10 @@ describe('cadastro, entrar e sair', () => {
     assert.ok(page.url().endsWith('/entrar'));
 
     await entrar(page, amb.site, 'anadev@exemplo.com');
-    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
     // a sessão sobrevive a recarregar
     await page.reload();
-    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
 
     await sair(page); // pelo Perfil
     await page.goto(`${amb.site}/carteira`);
@@ -214,14 +214,14 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
     await visivel(page.getByText('Pronto! Você aceitou os termos em vigor.'));
     // depois de aceitar, recarregar não mostra o aviso
     await page.reload();
-    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
     assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
   });
 
   test('conta nova (com aceite no cadastro) não vê o aviso de termos', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('tmo'));
-    await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
+    await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
     assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
   });
 

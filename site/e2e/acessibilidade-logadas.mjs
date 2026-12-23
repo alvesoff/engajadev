@@ -31,7 +31,7 @@ export function testarLogadas(tela) {
       }
     });
 
-    test('estados: postar passo 2 e com erro, Minha conta com erros, resgate de prêmio e painel do sino', async (t) => {
+    test('estados: postar passo 2 e com erro, Minha conta com erros, resgate de prêmio e painel do histórico', async (t) => {
       const page = await abrirTela(amb, t, tela);
       const p = pessoaNova('est');
       await criarContaNoFeed(page, amb.site, p);
@@ -60,20 +60,20 @@ export function testarLogadas(tela) {
       }
       if (!tela.toque) {
         await page.goto(`${amb.site}/carteira`, { waitUntil: 'networkidle' });
-        await page.locator('.sino__botao').click();
-        await page.locator('.painel-notif').waitFor();
+        await page.locator('.coracao__botao').click();
+        await page.locator('.painel-historico').waitFor();
         await page.waitForTimeout(500);
-        await verificar(page, `painel do sino @${tela.nome}`);
+        await verificar(page, `painel do histórico @${tela.nome}`);
       }
     });
 
-    test('post aberto (gaveta no celular, painel no desktop), notificações e resgate de prêmio', async (t) => {
+    test('post aberto (gaveta), notificações e resgate de prêmio', async (t) => {
       const page = await abrirTela(amb, t, tela);
       await criarContaNoFeed(page, amb.site, pessoaNova('gav'));
       await page.goto(`${amb.site}/feed`, { waitUntil: 'networkidle' });
-      await page.locator('.linha-post a').first().click();
+      await page.locator('.post__comentar').first().click();
       await page.waitForURL('**/feed/p/*');
-      await page.locator('.gaveta, .leitura .engajar').first().waitFor();
+      await page.locator('.gaveta').first().waitFor();
       await page.waitForTimeout(500);
       await verificar(page, `post aberto @${tela.nome}`);
     });

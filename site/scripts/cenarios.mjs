@@ -99,7 +99,7 @@ export const CENARIOS = [
   ['notificacoes', '/notificacoes'],
   ['notificacoes-vazio', '/notificacoes?estado=vazio'],
   ['notificacoes-erro', '/notificacoes?estado=erro'],
-  ['sino-painel', '/carteira', clicar('.sino__botao'), 1080],
+  ['historico-painel', '/carteira', clicar('.coracao__botao'), 768],
   ['admin', '/admin/regras'],
   ['admin-erros', '/admin/regras', preencher([['[id="regra-pontos.comentar"]', '0'], ['[id="regra-periodo.inicioSemanaHora"]', '25']])],
   ['admin-confirmar', '/admin/regras', preencher([['[id="regra-limites.postsPorDia"]', '6']], 'button:has-text("Revisar e aplicar")')],
