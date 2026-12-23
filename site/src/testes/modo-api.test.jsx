@@ -681,6 +681,47 @@ describe('Modo api · vazios dizem o que está vazio', () => {
   });
 });
 
+// Quem já apareceu no feed ou no placar da semana, mas não está no Top geral (abaixo do mínimo de pontos), é conhecido sem
+// o total de pontos nem o número de posts: eles só chegam com GET /api/usuarios/:usuario.
+describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
+  const LEO = { ...EU_API, id: 9, nome: 'Leo Dias', usuario: 'leo', bio: 'Front-end.' };
+  const POST_9 = { ...POST_7, id: 9, titulo: 'Grid sem medo', autor: autor(9, 'Leo Dias', 'leo') };
+  const perfilLeo = (total) => [200, { usuario: LEO, pontos: { total, semana: total, porPapel: { engajador: total, criador: 0 } }, posicoes: { semana: { engajador: total ? { posicao: 3, pontos: total } : null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 1, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [POST_9] }];
+  const numero = (rotulo) => {
+    const dt = [...document.querySelectorAll('.numeros dt')].find((x) => x.textContent === rotulo);
+    return dt && dt.parentElement.querySelector('dd').textContent.trim();
+  };
+  beforeEach(() => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_9, POST_8, POST_7], proximo: null, destaques: [] }];
+  });
+
+  it.each([0, 5, 7])('pelo endereço, com %i pontos: carrega sem inventar número e depois mostra o total', async (total) => {
+    let soltar;
+    const espera = new Promise((r) => (soltar = r));
+    rotas['GET /api/usuarios/leo'] = perfilLeo(total);
+    vi.stubGlobal('fetch', vi.fn((url, init) => (url === '/api/usuarios/leo' ? espera.then(() => responder(url, init)) : responder(url, init))));
+    await abrirTela('/u/leo');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Leo Dias' }, ESPERA)).toBeTruthy();
+    expect(numero('Pontos')).toBe(''); // ainda não se sabe: nem zero, nem erro
+    expect(numero('Posts')).toBe('');
+    soltar();
+    await waitFor(() => expect(numero('Pontos')).toBe(String(total)), ESPERA);
+    expect(numero('Posts')).toBe('1');
+    expect(screen.getByRole('link', { name: 'Grid sem medo' })).toBeTruthy();
+  });
+
+  it('se o perfil não carrega, os números somem e Tentar de novo resolve', async () => {
+    rotas['GET /api/usuarios/leo'] = [502, { erro: 'fora do ar' }];
+    await abrirTela('/u/leo');
+    expect(await screen.findByText('Não deu para carregar o perfil', {}, ESPERA)).toBeTruthy();
+    expect(numero('Pontos')).toBeUndefined();
+    expect(numero('Posts')).toBeUndefined();
+    rotas['GET /api/usuarios/leo'] = perfilLeo(5);
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    await waitFor(() => expect(numero('Pontos')).toBe('5'), ESPERA);
+  });
+});
+
 describe('Modo api · regras', () => {
   it('as regras vêm de GET /api/regras e os tetos do dia saem delas', async () => {
     const { dados } = await carregar();

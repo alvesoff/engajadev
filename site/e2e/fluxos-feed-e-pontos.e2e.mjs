@@ -47,6 +47,29 @@ describe('feed e posts', () => {
     await visivel(page.getByRole('heading', { name: 'Perfil não encontrado' }));
   });
 
+  test('perfil de quem tem poucos pontos (fora do Top geral) abre pelo toque no feed e pelo endereço', async (t) => {
+    const autora = pessoaNova('novata');
+    const outra = await abrir(t);
+    await criarContaNoFeed(outra, amb.site, autora);
+    const r = await outra.request.post(`${amb.api}/api/posts`, { data: { url: `https://dev.to/${autora.usuario}/primeiro`, titulo: `Primeiro post de ${autora.usuario}` } });
+    assert.equal(r.status(), 201, await r.text());
+
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('visita'));
+    const conferir = async () => {
+      await visivel(page.getByRole('heading', { level: 1, name: autora.nome }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Pontos' }).getByText('0', { exact: true }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Posts' }).getByText('1', { exact: true }));
+      assert.equal(await page.getByText('Não deu para abrir esta página').count(), 0);
+    };
+    await page.goto(`${amb.site}/u/${autora.usuario}`);
+    await conferir();
+    await page.goto(`${amb.site}/feed`);
+    await page.locator(`a[href="/u/${autora.usuario}"]`).first().click();
+    await page.waitForURL(`**/u/${autora.usuario}`);
+    await conferir();
+  });
+
   test('postar link em 2 passos publica no feed; o mesmo link (com variantes) é recusado', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('post');
