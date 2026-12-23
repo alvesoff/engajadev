@@ -27,6 +27,25 @@ describe('Como pontuar', () => {
     expect(rende.textContent).toContain(`até ${REGRAS.limites.pontosDiariosCriador} pts por dia`);
   });
 
+  it('diz a espera entre ações, que o próprio post não pontua e o limite de posts; com o limite em 0, some', async () => {
+    abrir('/como-pontuar');
+    const engaja = await screen.findByRole('region', { name: 'Quando você engaja' }, ESPERA);
+    expect(engaja.textContent).toContain('Espere 10 segundos entre uma curtida ou comentário e o próximo.');
+    expect(engaja.textContent).toContain('No seu próprio post, curtir e comentar não pontuam.');
+    expect(screen.getByRole('region', { name: 'Quando seu post rende' }).textContent).toContain('Dá para postar até 5 links por dia.');
+    cleanup();
+    const antes = { ...REGRAS.limites };
+    Object.assign(REGRAS.limites, { cooldownSegundos: 0, postsPorDia: 0 });
+    try {
+      const c = abrir('/como-pontuar');
+      await screen.findByRole('region', { name: 'Quando você engaja' }, ESPERA);
+      expect(c.textContent).not.toMatch(/Espere|Dá para postar/);
+      expect(c.textContent).toContain('No seu próprio post');
+    } finally {
+      Object.assign(REGRAS.limites, antes);
+    }
+  });
+
   it('separa o que zera do que fica', async () => {
     abrir('/como-pontuar');
     const nomes = (regiao) => within(regiao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);

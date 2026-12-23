@@ -6,23 +6,26 @@ import { useNavigate } from 'react-router-dom';
 import { Botao, Campo, Carregando, Confirmar, Erro, Modal, AvisoEnvio } from './ui.jsx';
 import { EU, pessoa } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
+import { useRascunho } from '../sessao.js';
 import { denunciados, denunciar, motivosDenuncia, podeRemover, removerPost } from '../post-acoes.js';
 
 const DETALHE_MAX = 300;
 const DETALHE_MIN = 5; // só no motivo "outro"
 
-function Denunciar({ post, onFechar, onFeito }) {
+// De um post ou, com deComentario, de um comentário. acao(corpo) envia; onJaDenunciou roda quando o servidor diz que a pessoa
+// já tinha denunciado.
+export function Denunciar({ deComentario = false, chave, acao, onJaDenunciou, onFechar, onFeito }) {
   const envio = useEnvio();
   const [motivos, setMotivos] = useState(null);
   const [falhou, setFalhou] = useState(false);
-  const [motivo, setMotivo] = useState('');
-  const [detalhe, setDetalhe] = useState('');
+  const [motivo, setMotivo] = useRascunho(`denuncia:${chave}:motivo`);
+  const [detalhe, setDetalhe] = useRascunho(`denuncia:${chave}:detalhe`);
   const [erros, setErros] = useState({});
   const buscar = () => {
     setFalhou(false);
-    motivosDenuncia().then(setMotivos, () => setFalhou(true));
+    motivosDenuncia(deComentario).then(setMotivos, () => setFalhou(true));
   };
-  useEffect(buscar, []);
+  useEffect(buscar, [deComentario]);
   const outro = motivo === 'outro';
   const enviar = (e) => {
     e.preventDefault();
@@ -34,23 +37,23 @@ function Denunciar({ post, onFechar, onFeito }) {
     };
     setErros(novos);
     if (Object.keys(novos).length) return;
-    envio.enviar(`denunciar:${post.id}`, onFeito, denunciar(post.id, { motivo, detalhe: texto }));
+    envio.enviar(`denunciar:${chave}`, onFeito, acao({ motivo, detalhe: texto }));
   };
   const jaDenunciou = envio.recusado?.status === 409;
   const fechar = () => {
     if (envio.enviando) return;
-    if (jaDenunciou) denunciados.add(post.id);
+    if (jaDenunciou) onJaDenunciou();
     onFechar();
   };
   return (
-    <Modal titulo="Denunciar este post" onFechar={fechar}>
+    <Modal titulo={deComentario ? 'Denunciar este comentário' : 'Denunciar este post'} onFechar={fechar}>
       {falhou ? (
         <Erro titulo="Não deu para carregar os motivos" onTentar={buscar} />
       ) : !motivos ? (
         <Carregando texto="Carregando os motivos" blocos={1} solto />
       ) : (
         <form className="pilha" onSubmit={enviar} noValidate>
-          <p className="legenda">Quem administra confere e decide. Quem postou não fica sabendo que foi você.</p>
+          <p className="legenda">Quem administra confere e decide. Quem {deComentario ? 'comentou' : 'postou'} não fica sabendo que foi você.</p>
           <fieldset className="grupo" aria-describedby={erros.motivo ? 'denuncia-erro' : undefined}>
             <legend className="pessoa__nome">Qual é o problema?</legend>
             {Object.entries(motivos).map(([chave, nome]) => (
@@ -121,9 +124,8 @@ export function RemoverPost({ post, meu = false, nomeAutor, onFechar, onFeito, o
       <p className="pessoa__nome">{post.titulo}</p>
       <p className="legenda">
         {meu
-          ? 'O post sai do feed para todo mundo. Os pontos que você ganhou com ele continuam seus.'
-          : `O post sai do feed para todo mundo e ${nomeAutor} perde os pontos que ganhou com ele. Quem curtiu ou comentou mantém os seus.`}{' '}
-        Não tem volta, e o mesmo link não pode ser postado de novo.
+          ? 'O post sai do feed para todo mundo. Os pontos que você ganhou com ele continuam seus. Não tem volta, e o mesmo link não pode ser postado de novo.'
+          : `O post sai do feed para todo mundo e ${nomeAutor} perde os pontos que ganhou com ele. Quem curtiu ou comentou mantém os seus. Se foi engano, dá para devolver em Admin, Denúncias, Posts removidos.`}
       </p>
     </Confirmar>
   );
@@ -132,7 +134,7 @@ export function RemoverPost({ post, meu = false, nomeAutor, onFechar, onFeito, o
 export function AcoesPost({ post }) {
   const { avisar } = useEstado();
   const navegar = useNavigate();
-  const [aberto, setAberto] = useState(null);
+  const [aberto, setAberto] = useRascunho(`post:${post.id}:janela`, null); // 'denunciar' ou 'remover'
   const meu = post.autor === 'eu' || post.autor === EU.usuario;
   const denunciado = denunciados.has(post.id);
   const fechar = () => setAberto(null);
@@ -159,7 +161,9 @@ export function AcoesPost({ post }) {
           <div className="sobre-tudo">
             {aberto === 'denunciar' ? (
               <Denunciar
-                post={post}
+                chave={post.id}
+                acao={(corpo) => denunciar(post.id, corpo)}
+                onJaDenunciou={() => denunciados.add(post.id)}
                 onFechar={fechar}
                 onFeito={() => {
                   fechar();

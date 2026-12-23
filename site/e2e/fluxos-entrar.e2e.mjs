@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, titulo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, sair, saldo, titulo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -59,11 +59,51 @@ describe('cadastro, entrar e sair', () => {
     await page.reload();
     await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
 
-    await page.getByRole('link', { name: 'Sair' }).click();
-    await page.waitForURL('**/entrar');
+    await sair(page); // pelo Perfil
     await page.goto(`${amb.site}/carteira`);
     await page.waitForURL('**/entrar');
     await visivel(page.getByRole('heading', { name: 'Entrar' }));
+  });
+});
+
+describe('fim da sessão', () => {
+  test('Sair sem conexão avisa e não sai; com conexão sai, e Voltar não mostra a conta', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('sair'));
+    await page.goto(`${amb.site}/conta`);
+    const botao = page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true });
+    await visivel(botao);
+    await page.context().setOffline(true);
+    await botao.click();
+    await visivel(page.getByText('Não deu para sair: a conexão falhou. Sua conta continua aberta neste aparelho.'));
+    assert.ok(page.url().endsWith('/conta'));
+    await page.context().setOffline(false);
+    await page.getByRole('button', { name: /Tentar de novo/ }).click();
+    await page.waitForURL('**/entrar');
+    await page.goBack();
+    await page.waitForURL('**/entrar');
+    await visivel(page.getByRole('heading', { name: 'Entrar' }));
+  });
+
+  test('sessão que acaba no meio de um comentário: o Entrar diz o motivo, e a tela e o texto voltam', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('venc');
+    await criarContaNoFeed(page, amb.site, p);
+    const id = (await (await page.request.get(`${amb.site}/api/posts?limite=1`)).json()).posts[0].id;
+    await page.goto(`${amb.site}/p/${id}`);
+    const texto = 'Um comentário comprido, que deu trabalho para escrever.';
+    await page.getByRole('textbox', { name: /coment/i }).fill(texto);
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: /^Comentar/ }).last().click();
+    await page.waitForURL('**/entrar?sessao=vencida');
+    await visivel(page.getByText('Sua sessão terminou. Entre de novo para continuar de onde parou.'));
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(`**/p/${id}`);
+    const campo = page.getByRole('textbox', { name: /coment/i });
+    await visivel(campo);
+    assert.equal(await campo.inputValue(), texto);
   });
 });
 
@@ -78,6 +118,26 @@ describe('Cadastro: selos de pontos e altura do passo 2', () => {
       // offsetTop não conta o giro de cada selo: na mesma linha, o valor é igual
       const topos = await page.locator('.adesivo').evaluateAll((selos) => selos.map((s) => s.offsetTop));
       assert.deepEqual([...new Set(topos)].map((y) => topos.filter((o) => o === y).length), linhas);
+    });
+  }
+
+  for (const width of [360, 390, 900, 1440]) {
+    test(`em ${width}, tocar em cada link do aceite abre o documento dele`, async (t) => {
+      const page = await abrirAba(amb, t, { viewport: { width, height: 1000 } });
+      await page.goto(`${amb.site}/cadastro`);
+      await visivel(page.locator('#cad-termos-texto'));
+      await page.evaluate(() => document.fonts.ready);
+      // de cima a baixo do texto de cada link (a primeira e a última linha de pixels são da divisa)
+      const errados = await page.locator('#cad-termos-texto a').evaluateAll((links) => links.flatMap((a) => {
+        const texto = document.createRange();
+        texto.selectNodeContents(a);
+        const r = texto.getBoundingClientRect();
+        const alturas = Array.from({ length: Math.floor(r.height) - 2 }, (_, i) => r.top + 1.5 + i);
+        return alturas.filter((y) => document.elementFromPoint(r.left + r.width / 2, y)?.closest('a') !== a).map(() => a.textContent);
+      }));
+      assert.deepEqual(errados, []);
+      const alvos = await page.locator('#cad-termos-texto a').evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height));
+      assert.ok(alvos.every((h) => h >= 43.5), `alvos de ${alvos.join(' e ')} px`);
     });
   }
 
@@ -186,6 +246,7 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
     await aparelhoA.reload();
     await visivel(aparelhoA.getByRole('heading', { name: 'Minha conta' }));
     await aparelhoB.goto(`${amb.site}/carteira`);
-    await aparelhoB.waitForURL('**/entrar');
+    await aparelhoB.waitForURL('**/entrar?sessao=vencida');
+    await visivel(aparelhoB.getByText('Sua sessão terminou. Entre de novo para continuar de onde parou.'));
   });
 });

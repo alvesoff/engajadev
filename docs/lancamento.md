@@ -125,16 +125,16 @@ Os pontos em aberto e a data ficam num arquivo só, [`site/src/textos-legais.js`
 
 ## 7. Quem administra (`ADMIN_EMAILS`)
 
-**Primeiro a conta, depois a lista.** Um e-mail posto na lista antes de ter conta não dá admin a ninguém, nem depois do cadastro.
+**Primeiro a conta, depois a lista, com o e-mail e o @.** Um e-mail posto na lista antes de ter conta não dá admin a ninguém, nem depois do cadastro.
 
-- [ ] Quem vai administrar cria a conta pelo site, em `/cadastro`, com o e-mail que vai para a lista. O cadastro não confirma o e-mail: confira se foi digitado certo e se a conta é mesmo da pessoa.
-- [ ] Na Render, preencha `ADMIN_EMAILS` com esses e-mails, separados por vírgula. O ideal são **pelo menos duas pessoas**.
+- [ ] Quem vai administrar cria a conta pelo site, em `/cadastro`, com o e-mail que vai para a lista. O cadastro não confirma o e-mail: confira se foi digitado certo e peça o @ direto à pessoa, que o vê em **Meu perfil**.
+- [ ] Na Render, preencha `ADMIN_EMAILS` com o e-mail e o @ de cada conta, separados por vírgula: `dona@exemplo.com=@dona,ana@exemplo.com=@ana_dev`. Quem já é admin continua, mesmo com o item só com o e-mail. O ideal são **pelo menos duas pessoas**.
 - [ ] Salve e faça o deploy da API: a lista só é lida quando ela sobe.
 - [ ] Entre com a conta de admin, abra **Admin** > **Regras** e revise as regras de pontos.
-- [ ] Combine quem cuida de **prêmios e moderação**. Pelo botão **Admin** do topo: `/admin/premios` (criar e editar prêmio), `/admin/resgates` (marcar entregue ou cancelar) e `/admin/denuncias` (manter ou remover o post). Qualquer pessoa conectada denuncia pelo próprio post.
+- [ ] Combine quem cuida de **prêmios e moderação**. Pelo botão **Admin** do topo: `/admin/premios` (criar e editar prêmio), `/admin/resgates` (marcar entregue ou cancelar) e `/admin/denuncias` (manter ou remover o post ou comentário, e devolver um post removido por engano). Qualquer pessoa conectada denuncia pelo próprio post ou comentário.
 - [ ] Não rode `npm run semear` em produção: ele cria contas de exemplo com senha pública.
 
-**Confira:** `/admin/regras` abre e salva para essas contas, e o log **não** tem `ADMIN_EMAILS tem e-mail sem conta`. Se tiver, tire o e-mail da lista, faça o deploy, confira a conta, ponha o e-mail de volta e faça outro deploy ([Quem administra](deploy.md#quem-administra-admin_emails)).
+**Confira:** `/admin/regras` abre e salva para essas contas, e o log **não** tem `ADMIN_EMAILS precisa de atenção`. Se tiver, a linha diz qual item e por quê; o que fazer em cada caso está em [Quem administra](deploy.md#quem-administra-admin_emails).
 
 ## 8. Backup
 

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
-import { erro } from '../erros.js';
+import { erro, naoConectado } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
@@ -86,7 +86,7 @@ export function carregarSessao(ctx) {
     if (token) {
       const u = await ctx.db.get(
         `SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
-         WHERE s.token_hash = ? AND s.expira_em > ?`,
+         WHERE s.token_hash = ? AND s.expira_em > ? AND u.excluido_em IS NULL`,
         [hashToken(token), ctx.agora()],
       );
       if (u) req.usuario = u;
@@ -96,7 +96,7 @@ export function carregarSessao(ctx) {
 }
 
 export function exigirLogin(req, _res, next) {
-  if (!req.usuario) return next(erro(401, 'Você não está conectado. Entre para continuar.'));
+  if (!req.usuario) return next(naoConectado());
   next();
 }
 
@@ -117,19 +117,19 @@ function cookie(valor, maxAge, nome = nomeDoCookie()) {
   return `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
 }
 
-async function criarSessao(ctx, res, usuarioId) {
+/** Grava uma sessão nova e devolve o Set-Cookie dela (posto na resposta só depois de a transação dar certo). */
+async function criarSessao(db, agora, usuarioId) {
   const token = randomBytes(32).toString('base64url');
   const maxAge = SESSAO_DIAS * 86400;
-  const agora = ctx.agora();
-  await ctx.db.run('INSERT INTO sessoes (token_hash, usuario_id, criado_em, expira_em) VALUES (?, ?, ?, ?)', [
+  await db.run('INSERT INTO sessoes (token_hash, usuario_id, criado_em, expira_em) VALUES (?, ?, ?, ?)', [
     hashToken(token),
     usuarioId,
     agora,
     agora + maxAge * 1000,
   ]);
-  await ctx.db.run('DELETE FROM sessoes WHERE expira_em <= ?', [agora]);
-  res.setHeader('Set-Cookie', cookie(token, maxAge));
+  return cookie(token, maxAge);
 }
+const limparSessoesVencidas = (ctx) => ctx.db.run('DELETE FROM sessoes WHERE expira_em <= ?', [ctx.agora()]);
 
 /** Confere os campos do cadastro. Lança erro 400 com o campo e a mensagem. */
 function validarCadastro(corpo) {
@@ -184,6 +184,9 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     emailPendente: await emailPendente(u.id),
   });
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
+  // Quem criou a senha nova pelo link do e-mail (recuperar.js) provou que a conta é dela: as tentativas erradas com aquele
+  // e-mail deixam de contar. O limite da rede continua.
+  ctx.liberarEntrada = (email) => limiteEmail.limpar(`email:${email.toLowerCase()}`);
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
   // Tentativas desta rede que ainda estão conferindo a senha: contam no limite, mas ainda não são erros.
   const entrandoPorIp = new Map();
@@ -257,7 +260,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       if (e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter));
       throw e;
     }
-    await criarSessao(ctx, res, id);
+    res.setHeader('Set-Cookie', await criarSessao(ctx.db, ctx.agora(), id));
+    await limparSessoesVencidas(ctx);
     const u = await ctx.db.get('SELECT * FROM usuarios WHERE id = ?', [id]);
     res.status(201).json(await eu(u));
   });
@@ -291,10 +295,18 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
     entrandoPorIp.set(req.ip, (entrandoPorIp.get(req.ip) ?? 0) + 1);
     let u;
-    let ok;
+    let sessao = null;
     try {
       u = await ctx.db.get('SELECT * FROM usuarios WHERE lower(email) = ?', [email]);
-      ok = u && senha.length <= 128 ? await conferirSenha(senha, u.senha_hash) : await conferirSenhaFalsa(senha.slice(0, 128));
+      const ok = u && senha.length <= 128 ? await conferirSenha(senha, u.senha_hash) : await conferirSenhaFalsa(senha.slice(0, 128));
+      // Conferir a senha demora: com a pessoa travada, confere que ela ainda é a mesma (não foi trocada, nem a conta excluída).
+      if (ok) {
+        sessao = await transacao(ctx.db, async (tx) => {
+          await travarPessoas(tx, u.id);
+          const atual = await tx.get('SELECT senha_hash FROM usuarios WHERE id = ? AND lower(email) = ? AND excluido_em IS NULL', [u.id, email]);
+          return atual?.senha_hash === u.senha_hash ? criarSessao(tx, ctx.agora(), u.id) : null;
+        });
+      }
     } catch (e) {
       // O servidor falhou, não a pessoa: a tentativa não conta.
       limiteEmail.desfazer(chaveEmail);
@@ -305,10 +317,11 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       if (restam) entrandoPorIp.set(req.ip, restam);
       else entrandoPorIp.delete(req.ip);
     }
-    if (!ok) throw erro(401, 'E-mail ou senha incorretos.');
+    if (!sessao) throw erro(401, 'E-mail ou senha incorretos.');
     limiteEmail.limpar(chaveEmail);
     limiteIp.desfazer(chaveIp);
-    await criarSessao(ctx, res, u.id);
+    res.setHeader('Set-Cookie', sessao);
+    await limparSessoesVencidas(ctx);
     res.json(await eu(u));
   });
 
@@ -329,18 +342,20 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (req.body?.versao !== TERMOS_VERSAO) {
       throw erro(409, 'Os termos mudaram enquanto você lia. Abra de novo e confira a versão nova.', { versao: TERMOS_VERSAO });
     }
-    const u = await ctx.db.get('UPDATE usuarios SET termos_versao = ?, termos_aceitos_em = ? WHERE id = ? RETURNING *', [
+    const u = await ctx.db.get('UPDATE usuarios SET termos_versao = ?, termos_aceitos_em = ? WHERE id = ? AND excluido_em IS NULL RETURNING *', [
       TERMOS_VERSAO,
       ctx.agora(),
       req.usuario.id,
     ]);
+    if (!u) throw naoConectado();
     res.json(await eu(u));
   });
 
   /** Editar o próprio perfil: nome e bio. O @usuário e o e-mail não mudam aqui. */
   r.put('/perfil', exigirLogin, async (req, res) => {
     const { nome, bio } = validarPerfil(req.body);
-    const u = await ctx.db.get('UPDATE usuarios SET nome = ?, bio = ? WHERE id = ? RETURNING *', [nome, bio, req.usuario.id]);
+    const u = await ctx.db.get('UPDATE usuarios SET nome = ?, bio = ? WHERE id = ? AND excluido_em IS NULL RETURNING *', [nome, bio, req.usuario.id]);
+    if (!u) throw naoConectado();
     res.json(await eu(u));
   });
 
@@ -383,6 +398,20 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   });
 
   /**
+   * Confere de novo, já com a pessoa travada: se a senha mudou ou esta sessão acabou enquanto o pedido andava (a dona da
+   * conta reagiu), o pedido não vale.
+   */
+  async function conferirAindaVale(tx, req) {
+    const ainda = await tx.get(
+      'SELECT u.senha_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token_hash = ? AND u.id = ? AND s.expira_em > ?',
+      [tokenAtual(req), req.usuario.id, ctx.agora()],
+    );
+    if (!ainda || ainda.senha_hash !== req.usuario.senha_hash) {
+      throw erro(401, 'Sua sessão mudou enquanto o pedido era feito. Entre de novo e tente outra vez.');
+    }
+  }
+
+  /**
    * Confere a senha atual antes de mexer na conta (trocar a senha ou o e-mail).
    * As duas trocas dividem o mesmo limite: errar numa conta para a outra.
    */
@@ -403,7 +432,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     limiteTroca.limpar(chave);
   }
 
-  /** Trocar a senha: pede a atual; ao trocar, sai dos outros aparelhos. */
+  /** Trocar a senha: pede a atual; ao trocar, sai dos outros aparelhos e este ganha uma sessão nova (o cookie de antes não vale mais). */
   r.put('/senha', exigirLogin, async (req, res) => {
     const atual = typeof req.body?.senhaAtual === 'string' ? req.body.senhaAtual : '';
     const nova = typeof req.body?.senhaNova === 'string' ? req.body.senhaNova : '';
@@ -413,14 +442,19 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (nova === atual) throw erro(400, 'A nova senha precisa ser diferente da atual.', { campo: 'senhaNova' });
 
     const hash = await gerarHash(nova);
-    await transacao(ctx.db, async (tx) => {
+    const { outras, sessao } = await transacao(ctx.db, async (tx) => {
       // Pessoa travada: um pedido de troca de e-mail em andamento não grava o link no meio da troca de senha.
       await travarPessoas(tx, req.usuario.id);
+      await conferirAindaVale(tx, req);
       await tx.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [hash, req.usuario.id]);
       // Quem troca a senha por suspeitar de invasão: os links pedidos antes (senha nova e troca de e-mail) deixam de valer.
       await derrubarLinks(tx, req.usuario.id);
+      const encerradas = await encerrarOutras(req, tx);
+      await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [req.usuario.id]);
+      return { outras: encerradas, sessao: await criarSessao(tx, ctx.agora(), req.usuario.id) };
     });
-    res.json({ ok: true, outrasSessoesEncerradas: await encerrarOutras(req) });
+    res.setHeader('Set-Cookie', sessao);
+    res.json({ ok: true, outrasSessoesEncerradas: outras });
   });
 
   // ---- trocar o e-mail ----
@@ -461,15 +495,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     const derrubados = await transacao(ctx.db, async (tx) => {
       // Pessoa travada: dois pedidos ao mesmo tempo não deixam dois links valendo.
       await travarPessoas(tx, req.usuario.id);
-      // Confere de novo, já com a trava: se a senha mudou ou esta sessão acabou enquanto o pedido andava (a dona da
-      // conta reagiu), o pedido não vale.
-      const ainda = await tx.get(
-        'SELECT u.senha_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token_hash = ? AND u.id = ? AND s.expira_em > ?',
-        [tokenAtual(req), req.usuario.id, agora],
-      );
-      if (!ainda || ainda.senha_hash !== req.usuario.senha_hash) {
-        throw erro(401, 'Sua sessão mudou enquanto o pedido era feito. Entre de novo e tente outra vez.');
-      }
+      await conferirAindaVale(tx, req);
       // Só o pedido mais novo vale.
       const antes = await tx.run(
         "UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND tipo = 'email' AND usado_em IS NULL RETURNING token_hash",

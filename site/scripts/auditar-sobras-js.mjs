@@ -85,7 +85,7 @@ for (const c of chaves) {
 
 // ---------- Cenários ----------
 const app = texto['App.jsx'];
-const rotas = [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<(\w+)/g)].map((m) => ({ padrao: m[1], tela: m[2] }));
+const rotas = [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{(?:<SemSessao>)?<(\w+)/g)].map((m) => ({ padrao: m[1], tela: m[2] }));
 const arquivoDaTela = (tela) => {
   const m = app.match(new RegExp(`(?:import\\s+${tela}\\s+from|const\\s+${tela}\\s*=\\s*lazy\\([^)]*import\\()\\s*['"]([^'"]+)['"]`));
   // telas lazy declaradas no mapa TELAS do App (Nome: () => import('./paginas/Nome.jsx'))

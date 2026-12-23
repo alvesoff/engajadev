@@ -16,7 +16,7 @@ cd backend
 npm install
 npm test                                  # 159 testes automáticos
 PGLITE_DIR=./data/exemplo npm run semear  # opcional: dados de exemplo
-PGLITE_DIR=./data/exemplo ADMIN_EMAILS=anadev@exemplo.com npm start
+PGLITE_DIR=./data/exemplo ADMIN_EMAILS=anadev@exemplo.com=@ana_dev npm start
 
 # frontend (telas) em http://localhost:5400
 cd frontend
@@ -131,15 +131,25 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 - **Quem administra remove qualquer post** (spam, link quebrado, fora do tema) pelo botão "Remover post (moderação)". O autor perde os pontos que ganhou com aquele post, e o link também continua bloqueado. Quem curtiu ou comentou agiu de boa-fé e mantém os pontos.
 - O post removido não é apagado do banco: fica guardado quem removeu, quando e por quê. Bancos criados antes desta mudança ganham as colunas novas sozinhos, sem perder dados.
 
+### Apagar o próprio comentário
+
+- Quem comentou usa "Apagar" no próprio comentário e confirma antes. O texto sai do banco na hora, e a contagem do post baixa. Ninguém mais apaga o comentário de outra pessoa por aqui.
+- **Os pontos ficam**, os de quem comentou e os de quem postou, como quando alguém apaga o próprio post: foram ganhos de verdade.
+- **Apagar e comentar de novo no mesmo post não pontua**, nem em outro dia nem com o limite de comentários por post desligado, e também não pula a espera entre ações. Para isso fica guardado só que o comentário existiu: ids e horas, sem o texto.
+
 ### Denúncias
 
-- Quem está conectado usa "Denunciar post" na página do post e escolhe o motivo: spam, não é sobre tecnologia, link quebrado, conteúdo ofensivo ou outro (este pede um detalhe).
-- Cada pessoa denuncia um post uma vez só e não pode denunciar o próprio post. Para ninguém encher a fila, há um limite de **10 denúncias por pessoa por dia**, que também é uma regra configurável.
-- Quem administra vê a fila em `/admin/denuncias`, com o post mais denunciado primeiro, os motivos e quem denunciou. Só a moderação vê quem denunciou.
+- Quem está conectado usa "Denunciar" no post ou no comentário de outra pessoa e escolhe o motivo: spam, não é sobre tecnologia, link quebrado, conteúdo ofensivo ou outro (este pede um detalhe).
+- Cada pessoa denuncia o mesmo post ou comentário uma vez só e não pode denunciar o que é seu. Para ninguém encher a fila, há um limite de **10 denúncias por pessoa por dia**, somando posts e comentários, que também é uma regra configurável.
+- Quem administra vê a fila em `/admin/denuncias`, com o mais denunciado primeiro, post ou comentário, os motivos e quem denunciou. Só a moderação vê quem denunciou.
 - A moderação decide:
-  - **Manter:** a denúncia não procede e o post fica.
-  - **Remover:** usa a mesma remoção da moderação, e o autor perde os pontos ganhos com o post.
-- **O post não some sozinho** depois de várias denúncias. Um grupo combinado poderia usar isso para derrubar o post de alguém, então quem decide é sempre uma pessoa.
+  - **Manter:** a denúncia não procede e o post ou comentário fica.
+  - **Remover:** usa a mesma remoção da moderação, e o autor perde os pontos ganhos com o post. No comentário, quem comentou perde os pontos que ganhou com ele e quem postou mantém os seus.
+- **Devolver um post removido por engano:** na aba "Posts removidos" de `/admin/denuncias`, quem administra põe o post de volta, com as curtidas e os comentários que tinha.
+  - Os pontos que o autor perdeu voltam no dia em que foram ganhos, sem passar do limite daquele dia. O que não couber fica guardado e entra se abrir lugar naquele dia. Ninguém pontua duas vezes.
+  - O destaque que ainda valia ganha de volta o tempo em que o post ficou fora do ar, e as denúncias do post fecham como "mantido".
+  - Fica registrado quem devolveu. O post que a própria pessoa apagou não pode ser devolvido, só o que a moderação removeu.
+- **Nada some sozinho** depois de várias denúncias. Um grupo combinado poderia usar isso para derrubar o post ou o comentário de alguém, então quem decide é sempre uma pessoa.
 
 ### Telas (celular e computador)
 
@@ -168,7 +178,7 @@ Entrar/criar conta, feed, divulgar post, post (curtir e comentar), rankings, car
 - **Duas janelas de ranking (Semana e Geral).** A visão fala em "três janelas", mas só nomeia duas. Ficamos com as duas nomeadas, para não inventar regra. Um "Top do Mês" é fácil de acrescentar depois, porque o ranking é só uma soma sobre um período.
 - **Semana virando na segunda 00:00 de Brasília.** É o padrão mais comum. Dia, hora e fuso mudam no arquivo de regras.
 - **Valores iniciais** (1 por curtida, 3 por comentário, 30/60 por dia, 10 segundos, 5 posts por dia, 10 contas novas por IP por hora, 10 denúncias por pessoa por dia, 10 pontos no Top Geral) foram escolhidos para começar. Todos mudam no arquivo ou na tela de admin.
-- **Quem é admin** é definido pela variável `ADMIN_EMAILS` do backend. É o jeito mais simples, sem precisar de uma tela de permissões agora.
+- **Quem é admin** é definido pela variável `ADMIN_EMAILS` do backend, com o e-mail e o @ de cada conta. É o jeito mais simples, sem precisar de uma tela de permissões agora.
 - **Limite diário acabou:** a curtida ou o comentário continua valendo no post, só não pontua. Se quem engajou já bateu o limite, o autor também não ganha. Isso evita usar contas "cheias" só para inflar o post de alguém.
 - **Stack:** Node.js + Express + Postgres no backend, React + Vite nas telas. A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Em produção o banco é um Postgres; no desenvolvimento e nos testes, o PGlite (Postgres dentro do Node), para rodar sem instalar nada além do Node.
 - **Prêmios (2ª fase):**

@@ -6,14 +6,18 @@
  * coluna que não está aqui: decida se ela entra na cópia ou explique por que não.
  */
 import { transacao } from './db.js';
+import { erro } from './erros.js';
 
 // De um post de outra pessoa sai só o título: nem o id, nem o link, nem quem postou.
 const TITULO_DO_POST = '(SELECT p.titulo FROM posts p WHERE p.id = t.post_id)';
+// O comentário denunciado pode já ter sido apagado: aí o post dele está em comentarios_apagados.
+const TITULO_DO_POST_DO_COMENTARIO = `(SELECT p.titulo FROM posts p WHERE p.id = COALESCE(
+  (SELECT c.post_id FROM comentarios c WHERE c.id = t.comentario_id), (SELECT a.post_id FROM comentarios_apagados a WHERE a.comentario_id = t.comentario_id)))`;
 const E_A_PESSOA = 'É a própria pessoa: diz só de quem é a linha.';
 
 /**
  * Tabela -> { onde, ordem, copia, fora }.
- * onde: quais linhas são da pessoa (@id, @email). copia: coluna -> nome no arquivo, ou [nome, SQL] quando o valor muda.
+ * onde: quais linhas são da pessoa (@id, @email). copia: coluna -> nome no arquivo, ou [nome, SQL, arrumar] quando o valor muda.
  * Coluna que termina em _em ou _ate é data e sai por extenso.
  */
 export const TABELAS = {
@@ -58,6 +62,13 @@ export const TABELAS = {
     copia: { id: 'id', texto: 'texto', post_id: ['post', TITULO_DO_POST], criado_em: 'comentadoEm' },
     fora: { usuario_id: E_A_PESSOA },
   },
+  // O texto do comentário apagado saiu do banco: resta só isto.
+  comentarios_apagados: {
+    onde: 't.usuario_id = @id',
+    ordem: 't.comentario_id DESC',
+    copia: { comentario_id: 'id', post_id: ['post', TITULO_DO_POST], pontuou: ['pontuou', 't.pontuou = 1'], criado_em: 'comentadoEm', apagado_em: 'apagadoEm' },
+    fora: { usuario_id: E_A_PESSOA },
+  },
   curtidas: {
     onde: 't.usuario_id = @id',
     ordem: 't.id DESC',
@@ -74,6 +85,22 @@ export const TABELAS = {
       ref_id: 'Aponta para a curtida ou o comentário que deu os pontos, que pode ser de outra pessoa.',
     },
   },
+  // Pontos que saíram de lancamentos quando a moderação removeu o post, e que voltam se ele voltar.
+  posts_removidos: {
+    onde: 't.usuario_id = @id',
+    ordem: 't.removido_em DESC, t.post_id DESC',
+    copia: {
+      post_id: ['post', TITULO_DO_POST],
+      removido_em: 'removidoEm',
+      // Só os campos que também saem em lancamentos: a linha guardada aponta para a curtida ou o comentário de outra pessoa.
+      lancamentos: [
+        'pontos',
+        't.lancamentos',
+        (linhas, data) => linhas.map((l) => ({ id: l.id, tipo: l.tipo, papel: l.papel, pontos: l.pontos, ganhosEm: data(l.criado_em) })),
+      ],
+    },
+    fora: { usuario_id: E_A_PESSOA },
+  },
   resgates: {
     onde: 't.usuario_id = @id',
     ordem: 't.id DESC',
@@ -87,7 +114,7 @@ export const TABELAS = {
       criado_em: 'pedidoEm',
       atualizado_em: 'atualizadoEm',
     },
-    fora: { usuario_id: E_A_PESSOA },
+    fora: { usuario_id: E_A_PESSOA, chave: 'Código técnico do pedido, só para não cobrar duas vezes quando a conexão cai.' },
   },
   // Só as que a pessoa fez. As feitas contra os posts dela não entram: ver NAO_ENTRA.
   denuncias: {
@@ -104,6 +131,29 @@ export const TABELAS = {
     },
     fora: { usuario_id: E_A_PESSOA, resolvida_por: 'Aponta para quem da equipe analisou.' },
   },
+  denuncias_comentarios: {
+    onde: 't.usuario_id = @id',
+    ordem: 't.id DESC',
+    copia: {
+      id: 'id',
+      motivo: 'motivo',
+      detalhe: 'detalhe',
+      criado_em: 'denunciadoEm',
+      resolvida_em: 'analisadaEm',
+      resultado: 'resultado',
+    },
+    fora: {
+      usuario_id: E_A_PESSOA,
+      comentario_id: 'Aponta para o comentário de outra pessoa. No lugar dele sai o título do post em que ele estava.',
+      resolvida_por: 'Aponta para quem da equipe analisou.',
+    },
+  },
+  notificacoes: {
+    onde: 't.usuario_id = @id',
+    ordem: 't.id DESC',
+    copia: { id: 'id', tipo: 'tipo', post_id: ['post', TITULO_DO_POST], criado_em: 'recebidaEm', lida_ate: 'lidaAte' },
+    fora: { usuario_id: E_A_PESSOA, ref_id: 'Aponta para o comentário de outra pessoa ou para o resgate, que já está em resgates.' },
+  },
   sessoes: {
     onde: 't.usuario_id = @id',
     ordem: 't.criado_em DESC',
@@ -117,8 +167,9 @@ export const TABELAS = {
     fora: { usuario_id: E_A_PESSOA, token_hash: 'É segredo: o código do link, mesmo embaralhado.' },
   },
   admins_concedidos: { onde: 't.usuario_id = @id', copia: { concedido_em: 'desde' }, fora: { usuario_id: E_A_PESSOA } },
+  // Só para quem administra: o cadastro não confirma o e-mail, e sem isto alguém descobriria se um endereço está na lista.
   admin_emails_vistos: {
-    onde: 'lower(t.email) = lower(@email)',
+    onde: 'lower(t.email) = lower(@email) AND EXISTS (SELECT 1 FROM admins_concedidos a WHERE a.usuario_id = @id)',
     copia: { visto_em: 'emailNaListaDesde' },
     fora: { email: 'É o e-mail da conta, que já está no começo do arquivo.' },
   },
@@ -150,7 +201,7 @@ const NAO_ENTRA = [
   'A sua senha e os códigos de acesso, por segurança. O site guarda só versões embaralhadas deles.',
   'O seu endereço IP, porque o site não o grava no banco de dados.',
   'Dados de outras pessoas. Dos posts em que você interagiu, sai só o título.',
-  'Denúncias que outras pessoas fizeram dos seus posts, para proteger quem denunciou.',
+  'Denúncias que outras pessoas fizeram dos seus posts e comentários, para proteger quem denunciou.',
   'Os e-mails trocados com a equipe e os registros técnicos das empresas de hospedagem. Peça pelo contato da página de Privacidade.',
 ];
 
@@ -167,27 +218,36 @@ export function dataLegivel(ms, fusoMin) {
 
 /**
  * Tudo o que o site guarda de `usuario`. `sessaoHash` é o código da sessão deste pedido, só para marcar "esteAparelho".
+ * Se a senha mudou, a sessão acabou ou a conta foi excluída depois de a senha ser conferida, o pedido não vale (401).
  * Lê tudo do mesmo instante do banco: o que mudar no meio do caminho não deixa o arquivo pela metade.
  */
 export async function copiaDosDados(ctx, usuario, sessaoHash) {
   const fuso = ctx.regras().periodo.fusoHorarioMinutos;
+  const data = (ms) => dataLegivel(ms, fuso);
   const params = { id: usuario.id, email: usuario.email, sessao: sessaoHash, agora: ctx.agora() };
 
   return transacao(ctx.db, async (tx) => {
     await tx.exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+    const ainda = await tx.get(
+      `SELECT u.senha_hash FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+       WHERE s.token_hash = @sessao AND u.id = @id AND s.expira_em > @agora AND u.excluido_em IS NULL`,
+      params,
+    );
+    if (ainda?.senha_hash !== usuario.senha_hash) throw erro(401, 'Sua sessão mudou enquanto o pedido era feito. Entre de novo e tente outra vez.');
+
     const ler = async (tabela, extras = {}) => {
       const { onde, ordem, copia } = TABELAS[tabela];
       const colunas = Object.entries(copia).map(([coluna, saida]) => {
-        const [nome, sql] = Array.isArray(saida) ? saida : [saida, `t.${coluna}`];
-        return { nome, sql, data: E_DATA.test(coluna) };
+        const [nome, sql, arrumar] = Array.isArray(saida) ? saida : [saida, `t.${coluna}`];
+        return { nome, sql, arrumar: arrumar ?? (E_DATA.test(coluna) ? data : null) };
       });
       for (const [nome, sql] of Object.entries(extras)) colunas.push({ nome, sql });
       const linhas = await tx.all(
         `SELECT ${colunas.map((c) => `${c.sql} AS "${c.nome}"`).join(', ')} FROM ${tabela} t WHERE ${onde}${ordem ? ` ORDER BY ${ordem}` : ''}`,
         params,
       );
-      const datas = colunas.filter((c) => c.data).map((c) => c.nome);
-      for (const l of linhas) for (const nome of datas) l[nome] = dataLegivel(l[nome], fuso);
+      const mudam = colunas.filter((c) => c.arrumar);
+      for (const l of linhas) for (const c of mudam) l[c.nome] = c.arrumar(l[c.nome], data);
       return linhas;
     };
 
@@ -201,7 +261,7 @@ export async function copiaDosDados(ctx, usuario, sessaoHash) {
     return {
       sobre: {
         oQueE: 'Cópia de tudo o que o EngajaDev guarda sobre você.',
-        geradaEm: dataLegivel(params.agora, fuso),
+        geradaEm: data(params.agora),
         oQueNaoEntra: NAO_ENTRA,
       },
       perfil,
@@ -209,10 +269,15 @@ export async function copiaDosDados(ctx, usuario, sessaoHash) {
       aceiteDosTermos: { versao: termosVersao, aceitoEm: termosAceitosEm },
       posts: await ler('posts'),
       comentarios: await ler('comentarios'),
+      comentariosApagados: await ler('comentarios_apagados'),
       curtidas: await ler('curtidas'),
-      pontos: { ganhos, trocados, saldo: ganhos - trocados, lancamentos },
+      pontos: { ganhos, trocados, saldo: ganhos - trocados, lancamentos, guardadosDePostsRemovidos: await ler('posts_removidos') },
       resgates,
-      denunciasQueVoceFez: await ler('denuncias'),
+      denunciasQueVoceFez: {
+        posts: await ler('denuncias'),
+        comentarios: await ler('denuncias_comentarios', { post: TITULO_DO_POST_DO_COMENTARIO }),
+      },
+      notificacoes: await ler('notificacoes'),
       sessoes: await ler('sessoes', { aberta: 't.expira_em > @agora::bigint', esteAparelho: 't.token_hash = @sessao' }),
       linksPedidosPorEmail: await ler('tokens_conta'),
       administracao: {

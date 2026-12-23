@@ -1,5 +1,6 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
 import { useId, useRef, useState } from 'react';
+import { useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
@@ -7,6 +8,7 @@ import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../da
 import { useEstado, useEnvio } from '../estado.jsx';
 import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
+import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
 
 // O que falta fazer num post: curtir, comentar, os dois ou nada. Nos posts da própria pessoa não há o que fazer (não pontuam).
@@ -141,7 +143,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   const { comentar, limites } = useEstado();
   const painel = modo === 'painel';
   const envio = useEnvio();
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useRascunho(`comentar:${post.id}`);
   const [erro, setErro] = useState('');
   // Comentário curto não pontua: o primeiro envio só avisa (guarda o texto avisado); enviar de novo o mesmo texto publica.
   const [avisado, setAvisado] = useState('');
@@ -167,7 +169,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       `comentar:${post.id}`,
       (resposta) => {
         const pts = comentar(post.id, final, resposta);
-        onEnviado(final, pts, resposta?.comentario?.id);
+        onEnviado(final, pts, resposta?.comentario);
         setTexto('');
       },
       API ? servidor.comentar(post.id, final) : undefined,
@@ -204,7 +206,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   ) : envio.falhou ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
-      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'Não deu para enviar: a conexão falhou. Seu comentário continua aqui; é só tentar de novo.'}</span>
+      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'A conexão falhou antes da resposta. Seu comentário continua aqui; pode tentar de novo, ele não sai repetido.'}</span>
     </p>
   ) : (
     envio.enviando &&
@@ -388,7 +390,7 @@ function VerMais({ post, fase, falha, onVerMais }) {
 // quais comentários antigos renderam ponto.
 export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   const campo = useRef(null);
-  const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar } = useComentarios(post, vazio);
+  const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar, retirar } = useComentarios(post, vazio);
   const itens = useRef(null);
   // Quem pediu a página pelo botão continua a leitura no primeiro comentário que chegou (o botão pode ter sumido). Se a pessoa
   // foi para outro lugar enquanto esperava (o campo de comentário), o foco fica onde está.
@@ -398,6 +400,12 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
       if (document.activeElement !== botao) return;
       requestAnimationFrame(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
     });
+  };
+  // O balão sai da lista: o foco vai para o que ficou no lugar dele (ou o anterior; sem nenhum, o campo de comentar).
+  const saiu = (id) => (jaTinhaSaido) => {
+    const i = lista.findIndex((c) => c.id === id);
+    retirar(id, jaTinhaSaido);
+    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1] || campo.current)?.focus({ preventScroll: true }));
   };
   const responder = (c) => {
     const el = campo.current;
@@ -438,11 +446,14 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
                   {c.pts > 0 && <span className="selo selo--pts">+{comPts(c.pts)}</span>}
                 </div>
                 <p>{c.texto}</p>
-                {!c.p.eu && (
-                  <button type="button" className="btn btn--texto btn--texto-sem-linha comentario__responder" onClick={() => responder(c)}>
-                    <Icone nome="responder" /> Responder<span className="sr-only"> a {c.p.nome}</span>
-                  </button>
-                )}
+                <div className="linha linha--p">
+                  {!c.p.eu && (
+                    <button type="button" className="btn btn--texto btn--texto-sem-linha comentario__responder" onClick={() => responder(c)}>
+                      <Icone nome="responder" /> Responder<span className="sr-only"> a {c.p.nome}</span>
+                    </button>
+                  )}
+                  <AcoesComentario post={post} comentario={c} onSaiu={saiu(c.id)} />
+                </div>
               </div>
             </li>
           ))}
@@ -536,9 +547,11 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
 export function PontosPost({ post, semComentarios = false }) {
   const { totais } = useEstado();
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
-  const pc = t.comentarios * REGRAS.pontos.comentar;
-  const pcur = t.curtidas * REGRAS.pontos.curtir;
-  const total = pcur + pc;
+  // Modo api: o que o servidor somou. A contagem vezes a regra daria pontos a comentário curto, repetido ou do próprio autor.
+  // Enquanto ele não disse, "—" no lugar do número.
+  const { comentarios: pc, curtidas: pcur } = API ? t.pontosGerados || {} : { comentarios: t.comentarios * REGRAS.pontos.comentar, curtidas: t.curtidas * REGRAS.pontos.curtir };
+  const total = pc === undefined ? undefined : pcur + pc;
+  const ptsOuTraco = (n) => (n === undefined ? '—' : comPts(n));
   const idTitulo = useId();
   return (
     <section className="card pontos-post" aria-labelledby={idTitulo}>
@@ -548,19 +561,19 @@ export function PontosPost({ post, semComentarios = false }) {
       <div className="pontos-post__topo">
         {/* anel duplo (v3): por fora, a parte dos comentários; por dentro, a das curtidas; no miolo, o total */}
         <div className="anel-duplo">
-          <Anel tamanho="g" valor={pc} max={total || 1} rotulo="Pontos de comentários" />
-          <Anel valor={pcur} max={total || 1} rotulo="Pontos de curtidas">
-            <span className="anel__numero">{formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
+          <Anel tamanho="g" valor={pc || 0} max={total || 1} rotulo="Pontos de comentários" />
+          <Anel valor={pcur || 0} max={total || 1} rotulo="Pontos de curtidas">
+            <span className="anel__numero">{total === undefined ? '—' : formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
           </Anel>
         </div>
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
             <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
-            <dd className="pts">{comPts(pc)} · ×{REGRAS.pontos.comentar}</dd>
+            <dd className="pts">{ptsOuTraco(pc)}{!API && ` · ×${REGRAS.pontos.comentar}`}</dd>
           </div>
           <div>
             <dt>{plural(t.curtidas, 'curtida', 'curtidas')}</dt>
-            <dd className="pts">{comPts(pcur)} · ×{REGRAS.pontos.curtir}</dd>
+            <dd className="pts">{ptsOuTraco(pcur)}{!API && ` · ×${REGRAS.pontos.curtir}`}</dd>
           </div>
         </dl>
       </div>
@@ -568,13 +581,13 @@ export function PontosPost({ post, semComentarios = false }) {
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome pontos-post__chave">Comentários</span>
-            <span className="pts">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
+            <span className="pts">{API ? ptsOuTraco(pc) : `${formatar(t.comentarios)} × ${comPts(REGRAS.pontos.comentar)} = ${formatar(pc)}`}</span>
           </div>
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome pontos-post__chave pontos-post__chave--curtidas">Curtidas</span>
-            <span className="pts">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
+            <span className="pts">{API ? ptsOuTraco(pcur) : `${formatar(t.curtidas)} × ${comPts(REGRAS.pontos.curtir)} = ${formatar(pcur)}`}</span>
           </div>
         </div>
       </div>

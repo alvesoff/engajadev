@@ -19,7 +19,7 @@ export function limparTexto(texto, max = 4000) {
 }
 
 // Únicos trechos de caminho que podem aparecer no log de um pedido barrado antes de casar rota; o resto vira `:x`.
-const SEGMENTOS_FIXOS = new Set(['api', 'auth', 'conta', 'copia', 'posts', 'rankings', 'carteira', 'usuarios', 'saude', 'admin', 'denuncias', 'premios', 'regras', 'resgates', 'motivos', 'manter', 'resgatar', 'auditoria', 'eu', 'entrar', 'cadastro', 'sair', 'sair-dos-outros', 'sessoes', 'senha', 'perfil', 'mudar-email', 'confirmar-email', 'cancelar-email', 'esqueci-senha', 'redefinir-senha', 'termos']);
+const SEGMENTOS_FIXOS = new Set(['api', 'auth', 'conta', 'copia', 'posts', 'rankings', 'carteira', 'usuarios', 'saude', 'admin', 'denuncias', 'premios', 'regras', 'resgates', 'motivos', 'manter', 'comentarios', 'curtida', 'posts-removidos', 'devolver', 'resgatar', 'auditoria', 'eu', 'entrar', 'cadastro', 'sair', 'sair-dos-outros', 'sessoes', 'senha', 'perfil', 'mudar-email', 'confirmar-email', 'cancelar-email', 'esqueci-senha', 'redefinir-senha', 'termos', 'notificacoes', 'nao-lidas', 'lidas', 'lida']);
 
 /**
  * Rota do pedido sem dado variável: o padrão da rota que casou (`/api/posts/:id`, guardado em `req.rotaLog` por
@@ -94,5 +94,8 @@ export function criarRegistro({ escrever = (linha, nivel) => (nivel === 'erro' ?
     });
   }
 
-  return { comId, pedidos, erro, linha };
+  /** Falha que não derrubou o pedido: o que falhou e a pilha, sem dado sensível. */
+  const falha = (evento, err) => linha('erro', { evento, erro: limparTexto(err?.name ?? 'Error', 80), pilha: limparTexto(err?.stack ?? err?.message ?? String(err)) });
+
+  return { comId, pedidos, erro, falha, linha };
 }

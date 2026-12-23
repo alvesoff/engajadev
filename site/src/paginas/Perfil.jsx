@@ -7,6 +7,7 @@ import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, com
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/Paginas.jsx';
+import MenuConta from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 
 function ItemPost({ post }) {
@@ -40,14 +41,15 @@ const ICONE_ACAO = { curtida: 'coracao', comentario: 'comentario', post: 'link',
 function atividadeDe(p, semPosts) {
   const itens = [];
   if (p.eu) {
-    (EXTRATO[0]?.itens || []).filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
+    (EXTRATO.map((d) => d.itens.filter((i) => !i.soCarteira)).find((l) => l.length) || []).filter((i) => !(semPosts && i.tipo === 'post')).slice(0, 3)
       .forEach((i) => itens.push({ icone: i.icone || ICONE_ACAO[i.tipo], texto: i.texto, pts: i.pts }));
   } else {
     const post = semPosts ? null : POSTS.find((x) => x.autor === p.usuario);
-    // publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend): sem selo de pontos
-    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: REGRAS.pontos.publicarPost });
+    // No modo api o servidor não diz se a ação de outra pessoa rendeu pontos (comentário curto ou no próprio post não rende):
+    // sem selo. No exemplo, publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend, também sem selo).
+    if (post) itens.push({ icone: 'link', texto: `Postou “${post.titulo}”`, pts: API ? null : REGRAS.pontos.publicarPost });
     const comentou = POSTS.find((x) => (COMENTARIOS[x.id] || []).some((c) => c.autor === p.usuario));
-    if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: REGRAS.pontos.comentar });
+    if (comentou) itens.push({ icone: 'comentario', texto: `Comentou em “${comentou.titulo}”`, pts: API ? null : REGRAS.pontos.comentar });
   }
   const podio = [p.engajador?.lugar, semPosts ? null : p.criador?.lugar].some((l) => l && l <= 3);
   if (podio) itens.push({ icone: 'coroa', texto: 'Entrou no pódio da semana', conquista: true });
@@ -90,6 +92,26 @@ function PosicaoSemana({ engajador, criador, eu, carregando }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+// Um número do perfil. No modo api, quem já apareceu no feed ou no placar é conhecido pelo nome, sem estes números, até
+// GET /api/usuarios/:usuario responder: carregando, fica o lugar dele; sem resposta, some (nunca um zero inventado).
+function Numero({ rotulo, valor, carregando }) {
+  if (valor === undefined && !carregando) return null;
+  return (
+    <div>
+      <dt className="rotulo">{rotulo}</dt>
+      <dd className="numero">
+        {valor === undefined ? (
+          <span className="esqueleto" aria-hidden="true">
+            {'\u00a0'.repeat(4)}
+          </span>
+        ) : (
+          formatar(valor)
+        )}
+      </dd>
+    </div>
   );
 }
 
@@ -137,7 +159,6 @@ export default function Perfil() {
   // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
   const semPosts = fase === 'vazio';
   const criador = semPosts ? null : p.criador;
-  const pontos = p.pontos;
   const feitas = conquistasDe(p, semPosts);
   const atividade = atividadeDe(p, semPosts);
   const nFeitas = feitas.filter((c) => c.feita).length;
@@ -178,14 +199,9 @@ export default function Perfil() {
           <div className="perfil__bio-numeros">
             {p.bio && <p className="apoio">{p.bio}</p>}
             <dl className="numeros">
-              <div>
-                <dt className="rotulo">Posts</dt>
-                <dd className="numero">{fase === 'vazio' ? 0 : p.posts}</dd> {/* vazio: o número não contradiz "ainda não postou" */}
-              </div>
-              <div>
-                <dt className="rotulo">Pontos</dt>
-                <dd className="numero">{formatar(pontos)}</dd>
-              </div>
+              {/* vazio: o número não contradiz "ainda não postou" */}
+              <Numero rotulo="Posts" valor={semPosts ? 0 : p.posts} carregando={fase === 'carregando'} />
+              <Numero rotulo="Pontos" valor={p.pontos} carregando={fase === 'carregando'} />
               {p.topGeral && (
                 <div>
                   <dt className="rotulo">Top geral</dt>
@@ -205,7 +221,7 @@ export default function Perfil() {
         {/* no erro a posição pode ser antiga: some em vez de mentir */}
         {fase !== 'erro' && <PosicaoSemana engajador={engajador} criador={criador} eu={eu} carregando={fase === 'carregando'} />}
       </section>}>
-
+          {eu && <MenuConta />}
           <div className="linha entre">
             <Abas
               idBase="perfil"

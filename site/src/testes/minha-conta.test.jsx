@@ -52,8 +52,7 @@ beforeEach(() => {
     'GET /api/posts?limite=50': [200, { posts: [], proximo: null, destaques: [] }],
     'GET /api/rankings?periodo=semana&tipo=engajador': [200, vazio('semana', 'engajador')],
     'GET /api/rankings?periodo=semana&tipo=criador': [200, vazio('semana', 'criador')],
-    'GET /api/rankings?periodo=geral&tipo=engajador': [200, vazio('geral', 'engajador')],
-    'GET /api/rankings?periodo=geral&tipo=criador': [200, vazio('geral', 'criador')],
+    'GET /api/rankings?periodo=geral&tipo=total': [200, vazio('geral', 'total')],
     'GET /api/carteira': [200, { saldo: 0, totalGanho: 0, resgatado: 0, porPapel: { engajador: 0, criador: 0 }, semana: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], proximo: null, resgates: [] }],
     'GET /api/premios': [200, { premios: [] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 0, semana: 0, porPapel: { engajador: 0, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [] }],
@@ -311,14 +310,15 @@ describe('Minha conta · envio e erros', () => {
     expect(chamadas.filter((c) => c.chave === 'PUT /api/auth/senha')).toHaveLength(1);
   });
 
-  it('401 ao trocar a senha leva a /entrar', async () => {
+  it('sessão vencida ao trocar a senha leva a /entrar, com o motivo', async () => {
     rotas['PUT /api/auth/senha'] = [401, { erro: 'Você não está conectado. Entre para continuar.' }];
     await abrirApi();
     const { servidor } = await import('../fonte.js');
     const recomecar = vi.spyOn(servidor, 'recomecar').mockImplementation(() => {});
+    rotas['GET /api/auth/eu'] = [401, { erro: 'Você não está conectado.' }];
     await preencher();
     fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
-    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar'), ESPERA);
+    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
   });
 
   it('429 mostra até que horas esperar e desliga Trocar senha', async () => {

@@ -3,9 +3,11 @@
 import { useId, useState } from 'react';
 import { AvisoEnvio, Botao, Campo, Carregando, Erro, Gaveta, Segmentado, Selo, Vazio } from '../componentes/ui.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
+import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import { acoesAdmin } from '../admin-acoes.js';
 import { comPts, formatar, plural } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
+import { useRascunho } from '../sessao.js';
 
 // As faixas do backend (validarPremio, em backend/src/premios.js).
 const NOME = [3, 80];
@@ -15,7 +17,13 @@ const DIAS_MAX = 30;
 const NOVO = { nome: '', descricao: '', custo: '', estoque: '', tipo: 'brinde', diasDestaque: '', ativo: true };
 
 const paraRascunho = (p) => ({ ...p, custo: String(p.custo), estoque: p.estoque === null ? '' : String(p.estoque), diasDestaque: p.diasDestaque === null ? '' : String(p.diasDestaque) });
-const numero = (v) => (v.trim() === '' ? null : Number(v));
+// Aceita o ponto de milhar que a própria tela escreve ("1.000" = mil). O resto ("1.5", "1,000", "10.00") não vira número: a
+// tela pede para corrigir em vez de gravar outro valor.
+const numero = (v) => {
+  const t = v.trim();
+  if (t === '') return null;
+  return /^(\d+|\d{1,3}(\.\d{3})+)$/.test(t) ? Number(t.replaceAll('.', '')) : NaN;
+};
 const paraCorpo = (r) => ({
   nome: r.nome.trim(),
   descricao: r.descricao.trim(),
@@ -35,11 +43,11 @@ function validar(c) {
   return erros;
 }
 
-function FormPremio({ premio, onFechar, onSalvo }) {
+function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
   const envio = useEnvio();
   const idForm = useId();
   const [inicial] = useState(() => (premio ? paraRascunho(premio) : NOVO));
-  const [r, setR] = useState(inicial);
+  const [r, setR] = useRascunho(`admin:premio:${premio?.id ?? 'novo'}`, inicial);
   const [erros, setErros] = useState({});
   const mudar = (campo, valor) => {
     setR((x) => ({ ...x, [campo]: valor }));
@@ -48,7 +56,12 @@ function FormPremio({ premio, onFechar, onSalvo }) {
   const corpo = paraCorpo(r);
   const antes = paraCorpo(inicial);
   const mudou = Object.keys(corpo).filter((k) => corpo[k] !== antes[k]);
-  const fechar = () => !envio.enviando && onFechar();
+  const { confirmar, dialogo } = useSairSemSalvar(mudou.length > 0, {
+    titulo: 'Sair sem salvar o prêmio?',
+    texto: 'O que você escreveu ainda não foi salvo e se perde.',
+    sair: 'Sair sem salvar',
+  });
+  const fechar = () => !envio.enviando && confirmar(onFechar);
   const salvar = (e) => {
     e.preventDefault();
     if (envio.enviando) return;
@@ -63,13 +76,14 @@ function FormPremio({ premio, onFechar, onSalvo }) {
       onFechar();
       return;
     }
-    const pedido = premio ? acoesAdmin.editarPremio(premio.id, Object.fromEntries(mudou.map((k) => [k, corpo[k]]))) : acoesAdmin.criarPremio(corpo);
+    const pedido = premio ? acoesAdmin.editarPremio(premio.id, Object.fromEntries(mudou.map((k) => [k, corpo[k]]))) : acoesAdmin.criarPremio(corpo, jaTinha);
     pedido.catch((x) => x.campo && setErros({ [x.campo]: x.message }));
     envio.enviar('premio', onSalvo, pedido);
   };
   // atributos de um campo de texto do formulário
   const campo = (nome) => ({ id: `premio-${nome}`, value: r[nome], onChange: (e) => mudar(nome, e.target.value), erro: erros[nome] });
   return (
+    <>
     <Gaveta
       titulo={premio ? `Editar ${premio.nome}` : 'Criar prêmio'}
       classe="gaveta--leve gaveta--folha"
@@ -87,7 +101,16 @@ function FormPremio({ premio, onFechar, onSalvo }) {
       }
     >
       <form id={idForm} className="pilha detalhe-gaveta" onSubmit={salvar} noValidate>
-        {!(envio.recusado && Object.values(erros).some(Boolean)) && <AvisoEnvio envio={envio} falha="Não deu para salvar: a conexão falhou. O que você escreveu continua aqui." />}
+        {!(envio.recusado && Object.values(erros).some(Boolean)) && (
+          <AvisoEnvio
+            envio={envio}
+            falha={
+              envio.incerto
+                ? `A conexão falhou antes da resposta e não sabemos se o prêmio foi salvo. Tente de novo: ${premio ? 'salvar outra vez não repete nada' : 'se ele já foi criado, não se repete'}.`
+                : 'A conexão falhou, mas conferimos: o prêmio ainda não foi salvo. O que você escreveu continua aqui; pode tentar de novo.'
+            }
+          />
+        )}
         <Campo rotulo="Nome" maxLength={NOME[1]} contador={`${r.nome.length}/${NOME[1]}`} {...campo('nome')} />
         <Campo rotulo="Descrição" multilinha rows={3} maxLength={DESCRICAO_MAX} contador={`${r.descricao.length}/${DESCRICAO_MAX}`} {...campo('descricao')} />
         <div className="grupo">
@@ -112,6 +135,8 @@ function FormPremio({ premio, onFechar, onSalvo }) {
         </label>
       </form>
     </Gaveta>
+    {dialogo}
+    </>
   );
 }
 
@@ -120,7 +145,7 @@ const estoqueDe = (p) => (p.estoque === null ? 'sem limite de estoque' : p.estoq
 export default soAdmin(function AdminPremios() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.premios);
-  const [aberto, setAberto] = useState(null); // 'novo' ou o prêmio em edição
+  const [aberto, setAberto] = useRascunho('admin:premio-aberto', null); // 'novo' ou o prêmio em edição, como estava ao abrir
   const lista = fase === 'vazio' ? [] : dados || [];
   const noAr = lista.filter((p) => p.ativo).length;
   const [feitas, setFeitas] = useState(0);
@@ -143,7 +168,7 @@ export default soAdmin(function AdminPremios() {
       titulo="Cuidar dos prêmios"
       apoio={fase === 'pronto' && lista.length ? `${plural(noAr, 'prêmio', 'prêmios')} no catálogo${noAr < lista.length ? ` · ${lista.length - noAr} fora` : ''}` : 'O que a comunidade pode trocar por pontos.'}
       acoes={lista.length > 0 && criar}
-      depois={aberto && <FormPremio premio={aberto === 'novo' ? null : aberto} onFechar={() => setAberto(null)} onSalvo={salvo} />}
+      depois={aberto && <FormPremio premio={aberto === 'novo' ? null : aberto} jaTinha={lista.map((p) => p.id)} onFechar={() => setAberto(null)} onSalvo={salvo} />}
     >
       {fase === 'carregando' && <Carregando texto="Carregando os prêmios" blocos={2} />}
       {fase === 'erro' && <Erro titulo="Não deu para carregar os prêmios" texto="A conexão falhou. O catálogo não mudou; tente de novo." onTentar={tentar} />}

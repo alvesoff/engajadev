@@ -624,11 +624,19 @@ function useArrastarFolha(ref, puxador, onFechar) {
   const [arrasto, setArrasto] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const fechar = () => {
+    let pediu = false;
+    // onFechar devolve false quando a gaveta fica (rascunho a confirmar, envio no meio): a folha volta ao lugar
+    const fim = () => {
+      if (pediu) return;
+      pediu = true;
+      if (onFechar() !== false) return;
+      setSaindo(false);
+      setArrasto(0);
+    };
     const semMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (semMovimento) return onFechar();
+    if (semMovimento) return fim();
     setSaindo(true);
     const el = ref.current;
-    const fim = () => onFechar();
     el?.addEventListener('transitionend', fim, { once: true });
     setTimeout(fim, 400); // se a transição não disparar (aba de fundo)
   };
@@ -709,7 +717,9 @@ export function Modal({ titulo, onFechar, children }) {
 
 // Confirmação de uma ação que não tem volta (atender resgate, manter ou remover post). acao() devolve a promessa do envio.
 // onMudou(erro): o servidor respondeu que outra pessoa já tratou (404 ou 409); a tela avisa e recarrega a lista.
-export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, onFeito, onMudou, onFechar, children }) {
+// Sem resposta, não se sabe se o servidor fez. conferir() (a mesma promessa de acao(), só olhando) vira o botão nesse caso;
+// sem ela, repetir é seguro: o servidor recusa o que já foi feito e onMudou avisa.
+export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, conferir, onFeito, onMudou, onFechar, children }) {
   const envio = useEnvio();
   const fechar = () => !envio.enviando && onFechar();
   const confirmar = () => {
@@ -718,19 +728,28 @@ export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, on
       if (e?.status === 404 || e?.status === 409) return { mudou: e };
       throw e;
     };
-    envio.enviar(titulo, (r) => (r?.mudou ? onMudou(r.mudou) : onFeito(r)), acao().catch(jaTratado));
+    envio.enviar(titulo, (r) => (r?.mudou ? onMudou(r.mudou) : onFeito(r)), (envio.incerto && conferir ? conferir() : acao()).catch(jaTratado));
   };
   return (
     <Modal titulo={titulo} onFechar={fechar}>
       <div className="pilha">
         {children}
-        <AvisoEnvio envio={envio} falha="Nada mudou: a conexão falhou. É só tentar de novo." />
+        <AvisoEnvio
+          envio={envio}
+          falha={
+            !conferir
+              ? 'A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.'
+              : envio.incerto
+                ? 'A conexão falhou antes da resposta e não sabemos se o pedido mudou. Confira antes de repetir.'
+                : 'A conexão falhou, mas conferimos: o pedido ainda não mudou. Pode tentar de novo.'
+          }
+        />
         <div className="acoes-form">
           <Botao tipo="texto" onClick={fechar} disabled={envio.enviando}>
             Voltar
           </Botao>
           <Botao tipo={tipo} onClick={confirmar} carregando={envio.enviando}>
-            {envio.enviando ? fazendo : envio.falhou ? 'Tentar de novo' : rotulo}
+            {envio.enviando ? fazendo : envio.incerto && conferir ? 'Conferir' : envio.falhou ? 'Tentar de novo' : rotulo}
           </Botao>
         </div>
       </div>

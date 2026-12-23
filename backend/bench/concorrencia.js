@@ -97,7 +97,7 @@ try {
       TRUST_PROXY: '1',
       PROXY_SEGREDO: '',
       EMAIL_TRANSPORTE: 'console',
-      ADMIN_EMAILS: 'p1@ex.com',
+      ADMIN_EMAILS: 'p1@ex.com=@pessoa1',
       LOG_PEDIDOS: '0',
       // cada pessoa daqui pede dezenas de vezes por segundo, muito além de gente de verdade
       LIMITE_API_LEITURAS_POR_MIN: '1000000',

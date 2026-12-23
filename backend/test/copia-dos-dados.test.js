@@ -72,9 +72,14 @@ async function montar(opcoes = {}) {
   await ok(ana.post(`/api/posts/${outroBia}/curtida`));
   await ok(ana.del(`/api/posts/${outroBia}/curtida`));
   await ok(ana.post(`/api/posts/${postBia}/comentarios`, { texto: 'Comentário da Ana, com vários detalhes.' }), 201);
+  const { id: apagado } = (await ok(ana.post(`/api/posts/${outroBia}/comentarios`, { texto: 'Comentário que a Ana apagou depois.' }), 201)).comentario;
+  await ok(ana.del(`/api/posts/${outroBia}/comentarios/${apagado}`));
   await ok(ana.post(`/api/posts/${postBia}/denuncias`, { motivo: 'outro', detalhe: 'Detalhe que a Ana escreveu' }), 201);
   await ok(bia.post(`/api/posts/${postAna}/curtida`));
-  await ok(bia.post(`/api/posts/${postAna}/comentarios`, { texto: 'Comentário SEGREDO-DA-BIA bem comprido.' }), 201);
+  const { id: daBia } = (await ok(bia.post(`/api/posts/${postAna}/comentarios`, { texto: 'Comentário SEGREDO-DA-BIA bem comprido.' }), 201)).comentario;
+  await ok(ana.post(`/api/posts/${postAna}/comentarios/${daBia}/denuncias`, { motivo: 'outro', detalhe: 'Detalhe sobre o comentário' }), 201);
+  await ok(chefe.post(`/api/admin/denuncias/comentarios/${daBia}/manter`));
+  await ok(bia.post(`/api/posts/${removido}/curtida`)); // os pontos desta curtida ficam guardados quando o post sai do ar
   await ok(bia.post(`/api/posts/${postAna}/denuncias`, { motivo: 'outro', detalhe: 'Denúncia SEGREDO-DA-BIA' }), 201);
   await ok(chefe.post(`/api/admin/denuncias/${postBia}/manter`));
   await ok(chefe.del(`/api/posts/${removido}`));
@@ -91,6 +96,9 @@ async function montar(opcoes = {}) {
   ]);
   await ok(amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: SENHA })); // outro aparelho
   await amb.emails();
+  await amb.avisos();
+  const { notificacoes } = await ok(ana.get('/api/notificacoes'));
+  await ok(ana.post('/api/notificacoes/lidas', { ate: notificacoes[0].id }));
   return { amb, chefe, ana, bia, postAna, postBia };
 }
 
@@ -131,7 +139,15 @@ describe('o que vai no arquivo', () => {
     assert.equal(c.pontos.ganhos, c.pontos.lancamentos.reduce((s, l) => s + l.pontos, 0));
     assert.deepEqual([c.pontos.trocados, c.pontos.saldo], [1, c.pontos.ganhos - 1]);
     assert.deepEqual(c.resgates.map((x) => [x.premio, x.post, x.custo, x.status]), [['Destaque no feed', 'Post da Ana editado', 1, 'entregue']]);
-    assert.deepEqual(c.denunciasQueVoceFez.map((x) => [x.post, x.detalhe, x.resultado]), [['Título público da Bia', 'Detalhe que a Ana escreveu', 'mantido']]);
+    assert.deepEqual(c.denunciasQueVoceFez.posts.map((x) => [x.post, x.detalhe, x.resultado]), [['Título público da Bia', 'Detalhe que a Ana escreveu', 'mantido']]);
+    assert.deepEqual(c.denunciasQueVoceFez.comentarios.map((x) => [x.post, x.detalhe, x.resultado]), [['Post da Ana editado', 'Detalhe sobre o comentário', 'mantido']]);
+    assert.deepEqual(c.comentariosApagados.map((x) => [x.post, x.pontuou]), [['Outro título da Bia', true]]);
+    assert.ok(!r.texto.includes('Comentário que a Ana apagou'));
+    const [guardado] = c.pontos.guardadosDePostsRemovidos;
+    assert.equal(guardado.post, 'Post tirado do ar');
+    assert.deepEqual(guardado.pontos.map((l) => [Object.keys(l), l.tipo, l.pontos]), [[['id', 'tipo', 'papel', 'pontos', 'ganhosEm'], 'curtida_recebida', 1]]);
+    assert.match(guardado.pontos[0].ganhosEm, /^2026-11-19T/);
+    assert.deepEqual([...new Set(c.notificacoes.map((n) => n.tipo))].sort(), ['comentario', 'curtida', 'post_removido']);
     assert.equal(c.sessoes.length, 2);
     assert.ok(c.sessoes.every((s) => s.aberta));
     assert.equal(c.sessoes.filter((s) => s.esteAparelho).length, 1);
@@ -145,7 +161,7 @@ describe('o que vai no arquivo', () => {
 
   test('nada da Bia nem do chefe além do título do post, e nenhuma pista de que a Bia denunciou', () => {
     assert.doesNotMatch(r.texto, /SEGREDO|bia@|chefe@|"bia"|"chefe"/);
-    assert.equal(r.body.denunciasQueVoceFez.length, 1);
+    assert.deepEqual([r.body.denunciasQueVoceFez.posts.length, r.body.denunciasQueVoceFez.comentarios.length], [1, 1]);
   });
 
   test('nenhum segredo: senha, sessão, links e chaves', async () => {
@@ -168,8 +184,9 @@ describe('o que vai no arquivo', () => {
   test('conta nova, sem nada: as listas vêm vazias', async () => {
     const nova = await m.amb.pessoa('novata');
     const { body } = await baixar(nova);
-    for (const lista of ['posts', 'comentarios', 'curtidas', 'resgates', 'denunciasQueVoceFez', 'linksPedidosPorEmail']) assert.deepEqual(body[lista], [], lista);
-    assert.deepEqual(body.pontos, { ganhos: 0, trocados: 0, saldo: 0, lancamentos: [] });
+    for (const lista of ['posts', 'comentarios', 'curtidas', 'comentariosApagados', 'resgates', 'notificacoes', 'linksPedidosPorEmail']) assert.deepEqual(body[lista], [], lista);
+    assert.deepEqual(body.pontos, { ganhos: 0, trocados: 0, saldo: 0, lancamentos: [], guardadosDePostsRemovidos: [] });
+    assert.deepEqual(body.denunciasQueVoceFez, { posts: [], comentarios: [] });
     assert.deepEqual(body.administracao, { acesso: [], listaDeAdmins: [], acoes: [], regrasMudadas: [] });
   });
 });
@@ -209,6 +226,36 @@ describe('quem pode baixar', () => {
   test('não existe por GET (a senha nunca vai no endereço) e pedido vindo de outro site é barrado', async () => {
     assert.equal((await m.ana.get(`/api/conta/copia?senha=${SENHA}`)).status, 404);
     for (const site of ['cross-site', 'same-site']) assert.equal((await baixar(m.ana, { senha: SENHA }, { cabecalhos: { 'sec-fetch-site': site } })).status, 403);
+  });
+
+  test('e-mail na lista de admins, mas de quem não administra: o arquivo não conta que ele está lá', async () => {
+    await m.amb.db.run("INSERT INTO admin_emails_vistos (email, visto_em) VALUES ('bia@exemplo.com', 1)");
+    assert.deepEqual((await baixar(m.bia)).body.administracao, { acesso: [], listaDeAdmins: [], acoes: [], regrasMudadas: [] });
+  });
+
+  test('senha trocada ou sessão encerrada enquanto o pedido andava: 401, sem arquivo', async () => {
+    const { transacao } = m.amb.db;
+    const antesDeLer = (fazer) => {
+      m.amb.db.transacao = async (fn) => {
+        m.amb.db.transacao = transacao;
+        await fazer();
+        return m.amb.db.transacao(fn);
+      };
+    };
+    const { senha_hash: certa } = await m.amb.db.get('SELECT senha_hash FROM usuarios WHERE id = ?', [m.bia.id]);
+    const outro = m.amb.cliente();
+    await outro.post('/api/auth/entrar', { email: 'bia@exemplo.com', senha: SENHA });
+    for (const fazer of [
+      () => m.amb.db.run("UPDATE usuarios SET senha_hash = 'outra' WHERE id = ?", [m.bia.id]),
+      () => m.amb.db.run('DELETE FROM sessoes WHERE usuario_id = ? AND criado_em = (SELECT MAX(criado_em) FROM sessoes WHERE usuario_id = ?)', [m.bia.id, m.bia.id]),
+    ]) {
+      antesDeLer(fazer);
+      const r = await baixar(outro);
+      assert.equal(r.status, 401);
+      assert.equal(r.headers.get('content-disposition'), null);
+      await m.amb.db.run('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [certa, m.bia.id]);
+    }
+    assert.equal((await baixar(m.bia)).status, 200);
   });
 
   test('sessão encerrada ou vencida não baixa mais', async () => {

@@ -75,8 +75,18 @@ export async function entrar(page, site, email, senha = SENHA_EXEMPLO) {
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.waitForURL('**/feed');
+  // vai ao feed, ou à tela em que a sessão desta conta venceu
+  await page.waitForURL((u) => u.pathname !== '/entrar');
   await telaPronta(page);
+}
+
+/** Sai da conta como uma pessoa faria, de qualquer tela logada: abre o próprio Perfil pelo menu (avatar no computador, barra de
+ *  baixo no celular) e toca em Sair no menu da conta. Termina no login. */
+export async function sair(page) {
+  await page.getByRole('link', { name: /^(Meu perfil|Perfil$)/ }).filter({ visible: true }).first().click();
+  await page.waitForURL('**/u/*');
+  await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
+  await page.waitForURL('**/entrar');
 }
 
 /** Espera o backend "mandar" o e-mail (transporte de log) e devolve o link dele. */

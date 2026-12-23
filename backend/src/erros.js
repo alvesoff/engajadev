@@ -8,6 +8,9 @@ export class ErroHttp extends Error {
 
 export const erro = (status, mensagem, extra) => new ErroHttp(status, mensagem, extra);
 
+/** Quem pediu não está (ou não está mais) conectado. */
+export const naoConectado = () => erro(401, 'Você não está conectado. Entre para continuar.');
+
 /**
  * Id vindo de fora (endereço, corpo do pedido) como inteiro válido para o banco, ou 0 (que não acha nada).
  * Evita erro do Postgres com "1.5", "abc" ou números maiores que a coluna.
