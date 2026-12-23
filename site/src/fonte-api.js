@@ -197,7 +197,7 @@ function aplicarExtrato(lancamentos) {
 const STATUS_RESGATE = { pendente: 'Pedido feito', entregue: 'Entregue', cancelado: 'Cancelado' };
 function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
-  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte });
+  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte, criadoEm: r.criadoEm, quando: quandoComentario(r.criadoEm) });
 }
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {

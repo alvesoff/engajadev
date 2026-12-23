@@ -14,6 +14,7 @@ const premioDo = (r) => PREMIOS.find((x) => x.id === r.premio) || { nome: r.nome
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
 const novaChave = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const RECENTE_MS = 24 * 60 * 60 * 1000; // pedido do mesmo prêmio neste prazo: a tela avisa antes de cobrar outro
 const semEstoque = (p) => p.selo === 'Esgotado'; // modo api: estoque 0
 
 function CardPremio({ premio, saldo, onResgatar }) {
@@ -206,6 +207,8 @@ export default function Premios() {
     setEscolhido(p);
     // uma tentativa ficou sem resposta (a pessoa fechou, saiu da tela ou recarregou): confere antes de oferecer de novo
     if (API && lerTentativa(p.id)?.incerta) enviarResgate(p, true);
+    // um pedido que chegou atrasado, ou feito em outro aparelho, pode não estar na lista que esta tela já tinha
+    else sincronizar();
   };
   const grupoDe = (p) => (semEstoque(p) ? 2 : p.pts > saldo ? 1 : 0); // cabe no saldo, ainda falta, esgotado
   const podem = PREMIOS.filter((p) => p.pts <= saldo && !semEstoque(p)).length;
@@ -259,6 +262,7 @@ export default function Premios() {
     if (envio.incerto) enviarResgate(escolhido, true);
     else if (escolha.conferir()) enviarResgate(escolhido);
   };
+  const recente = escolhido && resgates.find((r) => r.premio === escolhido.id && r.status !== 'Cancelado' && Date.now() - r.criadoEm < RECENTE_MS);
   const precoMudou = !!envio.recusado?.dados?.custo;
   // com o resgate já cobrado e a resposta perdida, o saldo de agora pode não cobrir outro: conferir continua valendo
   const cobre = !escolhido || saldo >= escolhido.pts || envio.enviando || envio.incerto;
@@ -300,6 +304,10 @@ export default function Premios() {
             </dl>}
             {escolha.semOpcao ? null : envio.falhou || envio.demorou ? (
               <AvisoEnvio envio={envio} falha={envio.incerto ? 'A conexão falhou antes da resposta e não sabemos se o resgate foi feito. Confira antes de pedir de novo.' : 'A conexão falhou, mas conferimos: nenhum ponto saiu do seu saldo. Pode tentar de novo, você não paga duas vezes.'} demora="A conexão está lenta. Ainda confirmando; não precisa tocar de novo." />
+            ) : recente ? (
+              <Alerta tipo="aviso">
+                Você já pediu este prêmio ({recente.quando}). Confirmar faz outro pedido e tira mais {comPts(escolhido.pts)} do seu saldo.
+              </Alerta>
             ) : (
               <Alerta tipo="info">Resgatar não muda sua posição no placar da semana.</Alerta>
             )}
