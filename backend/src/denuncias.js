@@ -1,12 +1,13 @@
 /**
  * Denúncias: a comunidade avisa a moderação sobre posts, comentários e perfis com problema.
  * Nada some sozinho depois de X denúncias: um grupo poderia derrubar o post, o comentário ou o nome de alguém.
- * Quem decide é uma pessoa da moderação (manter ou remover; no perfil, manter ou limpar o nome e a bio).
+ * Quem decide é uma pessoa da moderação (manter ou remover; no perfil, manter, tirar só a foto ou limpar tudo: nome, bio e foto).
  */
 import { erro } from './erros.js';
 import { transacao, travarQuemAge } from './db.js';
 import { notificar } from './notificacoes.js';
 import { inicioDoDia } from './tempo.js';
+import { FOTO, fotosDe } from './fotos.js';
 
 export const MOTIVOS = {
   spam: 'Spam ou propaganda',
@@ -17,21 +18,21 @@ export const MOTIVOS = {
 };
 // O comentário não tem link para conferir.
 const { link_quebrado: _soDePost, ...MOTIVOS_DE_COMENTARIO } = MOTIVOS;
-// O perfil não tem foto (o avatar são as iniciais): o que pode ofender é o nome e a bio.
+// O que pode ofender no perfil: o nome, a bio e a foto.
 export const MOTIVOS_DE_PERFIL = {
-  nome_ofensivo: 'Nome ou bio com ofensa',
+  nome_ofensivo: 'Nome, foto ou bio com ofensa',
   outra_pessoa: 'Se passa por outra pessoa',
   spam: 'Spam ou propaganda',
   outro: 'Outro motivo',
 };
-/** O nome que fica no perfil limpo pela moderação (a bio fica vazia). */
+/** O nome que fica no perfil limpo pela moderação (a bio fica vazia e a foto é apagada). */
 export const NOME_NEUTRO = 'Participante';
 
 // O que muda entre denunciar um post, um comentário e um perfil. Tabela e coluna vão direto no SQL: só estes valores fixos.
 const ALVOS = {
   post: { tabela: 'denuncias', coluna: 'post_id', nome: 'post', motivos: MOTIVOS },
   comentario: { tabela: 'denuncias_comentarios', coluna: 'comentario_id', nome: 'comentário', motivos: MOTIVOS_DE_COMENTARIO },
-  // deNovo: depois de decidida, a mesma pessoa pode denunciar outra vez (o nome e a bio podem ter mudado)
+  // deNovo: depois de decidida, a mesma pessoa pode denunciar outra vez (o nome, a bio e a foto podem ter mudado)
   perfil: { tabela: 'denuncias_perfis', coluna: 'perfil_id', nome: 'perfil', motivos: MOTIVOS_DE_PERFIL, deNovo: true },
 };
 
@@ -181,7 +182,7 @@ export async function filaDeComentarios(ctx, eu) {
 export async function filaDePerfis(ctx, eu) {
   const linhas = await ctx.db.all(
     `SELECT d.*, u.nome AS quem_nome, u.usuario AS quem_usuario,
-              a.id AS autor_id, a.nome, a.usuario, a.bio, a.criado_em AS conta_criada_em,
+              a.id AS autor_id, a.nome, a.usuario, a.bio, a.criado_em AS conta_criada_em, ${FOTO('a.id')} AS foto,
               (SELECT COUNT(*) FROM posts p WHERE p.usuario_id = a.id AND p.removido_em IS NULL) AS posts
        FROM denuncias_perfis d
        JOIN usuarios u ON u.id = d.usuario_id
@@ -190,7 +191,7 @@ export async function filaDePerfis(ctx, eu) {
        ORDER BY d.id`,
   );
   return agrupar(linhas, 'perfil_id', eu, (l) => ({
-    perfil: { id: l.perfil_id, nome: l.nome, usuario: l.usuario, bio: l.bio ?? '', criadoEm: l.conta_criada_em, posts: l.posts },
+    perfil: { id: l.perfil_id, nome: l.nome, usuario: l.usuario, bio: l.bio ?? '', criadoEm: l.conta_criada_em, posts: l.posts, ...fotosDe(l.foto) },
   }));
 }
 

@@ -1,7 +1,9 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente, bancoDeTeste, devolverBanco, MIN, HORA } from './ajuda.js';
+import { FOTOS } from './fotos-de-teste.js';
 import { TABELAS, FORA_DA_COPIA, dataLegivel } from '../src/copia-dos-dados.js';
+import { refazerJpeg } from '../src/jpeg.js';
 
 const SENHA = 'senha-forte-123';
 const BRASILIA = -180;
@@ -63,6 +65,8 @@ async function montar(opcoes = {}) {
     return r.body;
   };
   await ok(ana.put('/api/auth/perfil', { nome: 'Ana', bio: 'Bio da Ana' }));
+  await ok(ana.put('/api/conta/foto', { pequena: FOTOS[192], grande: FOTOS[320] }));
+  await ok(bia.put('/api/conta/foto', { pequena: FOTOS[100] }));
   const postAna = await amb.postar(ana, { titulo: 'Post da Ana', descricao: 'Descrição da Ana' });
   const removido = await amb.postar(ana, { titulo: 'Post tirado do ar' });
   const postBia = await amb.postar(bia, { titulo: 'Título público da Bia', descricao: 'Descrição SEGREDO-DA-BIA', url: 'https://dev.to/SEGREDO-DA-BIA/post' });
@@ -174,6 +178,19 @@ describe('o que vai no arquivo', () => {
     const { n } = await m.amb.db.get("SELECT COUNT(*) AS n FROM notificacoes WHERE usuario_id = ? AND tipo = 'seguidor'", [m.ana.id]);
     assert.equal(n, 2);
     assert.equal(r.body.notificacoes.filter((x) => x.tipo === 'seguidor').length, 1);
+  });
+
+  test('a foto vai inteira, pronta para abrir, e só a da Ana', async () => {
+    const { pequena, grande, enviadaEm } = r.body.foto;
+    for (const [url, lado] of [[pequena, 192], [grande, 320]]) {
+      assert.match(url, /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
+      const { largura, altura } = refazerJpeg(Buffer.from(url.split(',')[1], 'base64'));
+      assert.deepEqual([largura, altura], [lado, lado]);
+    }
+    assert.match(enviadaEm, /^2026-11-19T/);
+    assert.equal(r.texto.match(/data:image/g).length, 2);
+    const { nome } = await m.amb.db.get('SELECT nome FROM fotos_perfil WHERE usuario_id = ?', [m.ana.id]);
+    assert.ok(!r.texto.includes(nome));
   });
 
   test('o saldo do arquivo é o mesmo da Carteira', async () => {

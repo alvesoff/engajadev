@@ -743,6 +743,28 @@ DROP FUNCTION IF EXISTS seguidores_contar();
 DELETE FROM migracoes WHERE versao = 22;
 `,
   },
+  {
+    versao: 23,
+    nome: 'foto de perfil',
+    sql: `
+-- A foto de cada pessoa (src/fotos.js), já quadrada, reduzida e sem metadados. Tabela à parte: a versão antiga da API não lê
+-- nada daqui, e nenhuma consulta de usuarios carrega os bytes. Sem chave estrangeira pelo mesmo motivo da migration 13.
+CREATE TABLE IF NOT EXISTS fotos_perfil (
+  usuario_id INTEGER PRIMARY KEY,
+  -- sorteado a cada envio: é o endereço da imagem, então a foto trocada nunca aparece no lugar da nova
+  nome TEXT NOT NULL UNIQUE,
+  pequena BYTEA NOT NULL,
+  -- só quando a original tinha tamanho para isso
+  grande BYTEA,
+  enviada_em BIGINT NOT NULL
+);
+`,
+    // Caminho de volta (docs/operacao.md). Voltar só o código não precisa disto: a versão antiga funciona com a tabela aqui.
+    volta: `
+DROP TABLE IF EXISTS fotos_perfil;
+DELETE FROM migracoes WHERE versao = 23;
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

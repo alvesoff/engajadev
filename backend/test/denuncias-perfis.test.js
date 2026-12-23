@@ -36,7 +36,7 @@ describe('denunciar perfil', () => {
   test('os motivos de perfil saem com ?de=perfil; sem ele, os de post', () =>
     com(async ({ ana }) => {
       assert.deepEqual((await ana.get('/api/denuncias/motivos?de=perfil')).body.motivos, {
-        nome_ofensivo: 'Nome ou bio com ofensa',
+        nome_ofensivo: 'Nome, foto ou bio com ofensa',
         outra_pessoa: 'Se passa por outra pessoa',
         spam: 'Spam ou propaganda',
         outro: 'Outro motivo',
@@ -102,7 +102,7 @@ describe('fila e decisão', () => {
       const r = (await chefe.get('/api/admin/denuncias')).body;
       assert.deepEqual(r.perfis.map((g) => [g.perfil.usuario, g.total]), [['bia', 2], ['caio', 1]]);
       const { perfil, motivos, denuncias } = r.perfis[0];
-      assert.deepEqual(perfil, { id: bia.id, nome: NOME, usuario: 'bia', bio: BIO, criadoEm: amb.relogio.agora, posts: 1 });
+      assert.deepEqual(perfil, { id: bia.id, nome: NOME, usuario: 'bia', bio: BIO, criadoEm: amb.relogio.agora, posts: 1, foto: null, fotoGrande: null });
       assert.deepEqual(motivos, { nome_ofensivo: 1, outra_pessoa: 1 });
       assert.deepEqual(denuncias.map((d) => [d.quem.usuario, d.detalhe]), [['ana', ''], ['chefe', 'Usa o nome de uma colega.']]);
       assert.equal(r.motivos.outra_pessoa, 'Se passa por outra pessoa');

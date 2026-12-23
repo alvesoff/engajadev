@@ -4,6 +4,7 @@ import { listarPosts } from './posts.js';
 import { resumoCarteira } from '../carteira.js';
 import { posicaoNoRanking, PERIODOS, TIPOS } from '../rankings.js';
 import { listarSeguir, mudarSeguir, numerosDeSeguir, sigo } from '../seguir.js';
+import { fotosDaPessoa } from '../fotos.js';
 import { exigirLogin } from './auth.js';
 
 /** Perfil público: um mini-portfólio com posts, pontos e posição nos rankings. Nunca mostra o e-mail. */
@@ -23,7 +24,7 @@ export async function perfilPublico(ctx, u, eu = 0) {
     { id: u.id },
   );
   return {
-    usuario: { id: u.id, nome: u.nome, usuario: u.usuario, bio: u.bio ?? '', criadoEm: u.criado_em },
+    usuario: { id: u.id, nome: u.nome, usuario: u.usuario, bio: u.bio ?? '', criadoEm: u.criado_em, ...(await fotosDaPessoa(ctx.db, u.id)) },
     // total = tudo o que a pessoa já ganhou (resgatar prêmios não diminui o que aparece no perfil)
     pontos: { total: carteira.totalGanho, semana: carteira.semana, porPapel: carteira.porPapel },
     posicoes,

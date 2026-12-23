@@ -10,6 +10,7 @@ const soReal = { skip: POSTGRES_REAL ? false : 'precisa de várias conexões: np
 
 const COMENTARIO = 'Comentário caprichado sobre o post, com detalhes.';
 const SENHA = 'senha-forte-123';
+const SEM_FOTO = { foto: null, fotoGrande: null };
 
 /** Ana é a autora do post; Bia e Caio agem; Chefe administra. */
 async function com(fn, opcoes) {
@@ -53,8 +54,8 @@ describe('o que gera notificação', () => {
       await comentar(caio);
       const r = await lista(ana);
       assert.deepEqual(r.notificacoes.map(({ id: _id, ...n }) => n), [
-        { tipo: 'comentario', criadoEm: amb.relogio.agora, lida: false, quem: { id: caio.id, nome: 'Caio', usuario: 'caio' }, pessoas: 1, post: { id: post, titulo: 'Filas no Node' }, resgate: null },
-        { tipo: 'curtida', criadoEm: amb.relogio.agora - MIN, lida: false, quem: { id: bia.id, nome: 'Bia', usuario: 'bia' }, pessoas: 1, post: { id: post, titulo: 'Filas no Node' }, resgate: null },
+        { tipo: 'comentario', criadoEm: amb.relogio.agora, lida: false, quem: { id: caio.id, nome: 'Caio', usuario: 'caio', ...SEM_FOTO }, pessoas: 1, post: { id: post, titulo: 'Filas no Node' }, resgate: null },
+        { tipo: 'curtida', criadoEm: amb.relogio.agora - MIN, lida: false, quem: { id: bia.id, nome: 'Bia', usuario: 'bia', ...SEM_FOTO }, pessoas: 1, post: { id: post, titulo: 'Filas no Node' }, resgate: null },
       ]);
       assert.equal(r.naoLidas, 2);
       assert.equal(r.proximo, null);

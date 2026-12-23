@@ -132,6 +132,11 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/notificacoes/nao-lidas` | Só a contagem: `{ naoLidas }` |
 | `POST` | `/api/notificacoes/:id/lida` | Marca uma como lida. Devolve `naoLidas`. `404` se não é da pessoa |
 | `POST` | `/api/notificacoes/lidas` | Marca todas como lidas até `ate` (o maior `id` que a pessoa viu na lista). O que chegou depois continua sem ler. Devolve `naoLidas` |
+| `GET` | `/api/historico` | O que o coração abre, num pedido só: seguidores, e curtidas e comentários por post. Detalhes [abaixo](#histórico) |
+| `PUT` | `/api/conta/foto` | Põe ou troca a foto de perfil. Detalhes [abaixo](#foto-de-perfil) |
+| `DELETE` | `/api/conta/foto` | Remove a foto de perfil |
+| `GET` | `/api/fotos/:arquivo` | A imagem de uma foto de perfil |
+| `POST` | `/api/admin/denuncias/perfis/:perfilId/remover-foto` | Admin: tira só a foto do perfil denunciado e fecha as denúncias como `removido` |
 | `GET` | `/api/regras` | Regras em vigor (pública, usada na tela "Como pontuar") |
 | `GET` | `/api/admin/regras` | Cada regra com valor, faixa e de onde veio. Só admin |
 | `PUT` | `/api/admin/regras` | Muda regras: `{ "pontos.curtir": 2 }`. `null` volta ao arquivo ou ao padrão. Só admin |
@@ -229,7 +234,7 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 
 Seguir não dá pontos e não mexe em placar, carteira nem na ordem do feed. O código está em `src/seguir.js`.
 
-**Ainda desligado:** com `SEGUIR_NO_AR = false` (em `src/seguir.js`), as quatro rotas respondem `404` e o sino não lista nem conta aviso de seguidor. Quem publicar as telas muda para `true` no mesmo deploy.
+Com `SEGUIR_NO_AR = false` (em `src/seguir.js`), as quatro rotas respondem `404` e o sino não lista nem conta aviso de seguidor. Está em `true`: só publique junto com as telas de seguir.
 
 `POST` e `DELETE /api/usuarios/:usuario/seguir` pedem sessão e respondem `{ "seguindo": true, "numeros": { "seguidores": 12, "seguindo": 3 } }`, com os números da pessoa do endereço. Repetir o pedido dá a mesma resposta. Seguir a si mesmo: `400`. Pessoa que não existe ou excluiu a conta: `404`. Valem os limites gerais de pedidos por minuto (`429`).
 
@@ -247,6 +252,44 @@ Seguir não dá pontos e não mexe em placar, carteira nem na ordem do feed. O c
 - `sigo`: se quem está conectado segue aquela pessoa. É `null` na própria pessoa (também no perfil) e `false` sem sessão. `eu` marca a própria pessoa.
 - `limite`, `antes` e `proximo` funcionam como nos [comentários](#comentários-em-páginas).
 - Os números ficam prontos em `seguir_numeros`, mantidos pelo banco: o perfil lê uma linha, com qualquer quantidade de seguidores.
+
+### Foto de perfil
+
+O código está em `src/fotos.js` e `src/jpeg.js`, sem biblioteca de imagem. O navegador abre o JPEG, PNG ou WebP que a pessoa escolheu, corta no quadrado, reduz e manda dois JPEGs em base64: `{ "pequena": "...", "grande": "..." }`.
+
+| Imagem | Lado | Peso máximo | Para quê |
+| --- | --- | --- | --- |
+| `pequena` | 64 a 192 px | 40 KB | Avatar, em todo lugar |
+| `grande` | 320 a 720 px | 200 KB | Capa do Feed. Opcional: só vai quando a original tem 320 px ou mais no menor lado |
+
+- O servidor não confia no navegador nem no nome do arquivo: lê o conteúdo e monta um arquivo novo só com a imagem. EXIF (com a localização), XMP, comentários e o que vier depois do fim ficam para trás. O que não é um JPEG quadrado inteiro leva `400` com `campo: "foto"`.
+- Limite de 10 envios por hora por pessoa (`429`). Remover não conta.
+- As duas ficam na tabela `fotos_perfil`. O endereço (`/api/fotos/<nome>.jpg` e `/api/fotos/<nome>-grande.jpg`) tem um nome sorteado a cada envio, e o antigo passa a dar `404`. O navegador guarda a imagem por um dia.
+- Toda pessoa que a API devolve (autor de post e de comentário, placar, perfil, listas de seguir, sino, histórico e a própria sessão) traz `foto` e `fotoGrande`, com `null` no que não existe.
+- Excluir a conta apaga a foto. A cópia dos dados leva as duas imagens. Denunciar o perfil cobre a foto: quem administra pode tirar só ela ou limpar o perfil inteiro.
+
+### Histórico
+
+`GET /api/historico` pede sessão e lê os mesmos avisos do sino, com os mesmos 30 dias. Datas em ms, mais novo primeiro, até 50 de cada tipo.
+
+```json
+{
+  "seguidores": [{ "quem": { "id": 2, "nome": "Bia", "usuario": "bia", "foto": null, "fotoGrande": null }, "criadoEm": 1, "sigo": false, "novo": true }],
+  "posts": [{
+    "post": { "id": 7, "titulo": "...", "rede": "devto", "url": "..." },
+    "novo": true,
+    "curtidas": { "total": 4, "quem": ["até 3 pessoas"], "ultimaEm": 1, "novo": true },
+    "comentarios": [{ "id": 9, "quem": {}, "texto": "...", "criadoEm": 1, "novo": true }]
+  }],
+  "avisos": [],
+  "naoLidas": 6,
+  "ate": 31
+}
+```
+
+- `curtidas` é `null` quando o post só teve comentário. `total` e `quem` não contam a própria pessoa.
+- `avisos` traz o resto do que a bolinha conta (prêmio, post removido, denúncia analisada), no formato de `GET /api/notificacoes`.
+- Para marcar tudo como visto, mande `ate` a `POST /api/notificacoes/lidas`. O que chegar depois continua novo.
 
 ### Notificações
 

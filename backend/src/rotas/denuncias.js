@@ -4,6 +4,7 @@ import { transacao, travarPessoas } from '../db.js';
 import { auditar } from '../auditoria.js';
 import { exigirLogin, exigirAdmin } from './auth.js';
 import { devolverPost, listarRemovidos } from '../remocoes.js';
+import { apagarFoto } from '../fotos.js';
 import {
   avisarDecisao, denunciar, filaDeComentarios, filaDeDenuncias, filaDePerfis, motivosDe, resolverDenuncias, MOTIVOS, MOTIVOS_DE_PERFIL, NOME_NEUTRO,
 } from '../denuncias.js';
@@ -84,7 +85,7 @@ export function rotasDenuncias(ctx) {
       return quem;
     });
     ctx.registrarAcao(req, acao);
-    if (mudar) ctx.cache.limpar(); // o nome aparece no placar
+    if (mudar) ctx.cache.limpar(); // o nome e a foto aparecem no placar
     res.json({ fechadas: denunciaram.length });
     avisarDecisao(ctx, denunciaram, { por, resultado });
   };
@@ -99,14 +100,23 @@ export function rotasDenuncias(ctx) {
   );
   r.post('/admin/denuncias/perfis/:perfilId/manter', admin, decidir('perfil', 'perfil', 'denuncias_de_perfil_mantidas', 'mantido', perfilParaDecidir));
 
-  // "Limpar": o nome vira um texto neutro e a bio fica vazia. A conta, o @usuário, os posts e os pontos continuam, e a
+  // "Limpar": o nome vira um texto neutro, a bio fica vazia e a foto é apagada. A conta, o @usuário, os posts e os pontos continuam, e a
   // pessoa pode escrever outro nome em Minha conta.
   r.post(
     '/admin/denuncias/perfis/:perfilId/limpar',
     admin,
-    decidir('perfil', 'perfil', 'perfil_limpo', 'removido', perfilParaDecidir, (t, alvo) =>
-      t.db.run("UPDATE usuarios SET nome = ?, bio = '' WHERE id = ?", [NOME_NEUTRO, alvo.id]),
-    ),
+    decidir('perfil', 'perfil', 'perfil_limpo', 'removido', perfilParaDecidir, async (t, alvo) => {
+      await t.db.run("UPDATE usuarios SET nome = ?, bio = '' WHERE id = ?", [NOME_NEUTRO, alvo.id]);
+      await apagarFoto(t.db, alvo.id);
+    }),
+  );
+  // Só a foto é o problema: ela sai, e o nome e a bio ficam.
+  r.post(
+    '/admin/denuncias/perfis/:perfilId/remover-foto',
+    admin,
+    decidir('perfil', 'perfil', 'foto_removida', 'removido', perfilParaDecidir, async (t, alvo) => {
+      if (!(await apagarFoto(t.db, alvo.id))) throw erro(404, 'Este perfil não tem mais foto.');
+    }),
   );
 
   // Posts que a moderação tirou do ar, e a volta de um que saiu por engano.

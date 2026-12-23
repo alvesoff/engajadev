@@ -1,6 +1,14 @@
 import { Router } from 'express';
 import { exigirLogin } from './auth.js';
 import { contarNaoLidas, limparVencidas, listarNotificacoes, marcarLida, marcarTodasLidas } from '../notificacoes.js';
+import { historico } from '../historico.js';
+
+/** GET /api/historico, o que o coração abre: as mesmas notificações, juntas por pessoa e por post. */
+export const rotaDoHistorico = (ctx) =>
+  Router().get('/', exigirLogin, async (req, res) => {
+    await limparVencidas(ctx);
+    res.json(await historico(ctx, req.usuario.id));
+  });
 
 /** Só as da pessoa conectada: nenhuma rota aceita o id ou o @usuário de quem recebe. */
 export function rotasNotificacoes(ctx) {

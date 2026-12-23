@@ -13,6 +13,7 @@ const TITULO_DO_POST = '(SELECT p.titulo FROM posts p WHERE p.id = t.post_id)';
 // O comentário denunciado pode já ter sido apagado: aí o post dele está em comentarios_apagados.
 const TITULO_DO_POST_DO_COMENTARIO = `(SELECT p.titulo FROM posts p WHERE p.id = COALESCE(
   (SELECT c.post_id FROM comentarios c WHERE c.id = t.comentario_id), (SELECT a.post_id FROM comentarios_apagados a WHERE a.comentario_id = t.comentario_id)))`;
+const imagem = (base64) => base64 && `data:image/jpeg;base64,${base64.replace(/\s/g, '')}`;
 const E_A_PESSOA = 'É a própria pessoa: diz só de quem é a linha.';
 
 /**
@@ -37,6 +38,16 @@ export const TABELAS = {
       senha_hash: 'É segredo: nem embaralhada a senha sai do servidor.',
       excluido_em: 'Só existe em conta excluída, que não consegue entrar para pedir a cópia.',
     },
+  },
+  // As imagens vão dentro do arquivo, prontas para abrir: basta colar o texto na barra de endereço do navegador.
+  fotos_perfil: {
+    onde: 't.usuario_id = @id',
+    copia: {
+      pequena: ['pequena', "encode(t.pequena, 'base64')", imagem],
+      grande: ['grande', "encode(t.grande, 'base64')", imagem],
+      enviada_em: 'enviadaEm',
+    },
+    fora: { usuario_id: E_A_PESSOA, nome: 'É só o endereço da imagem no site. A própria imagem vai na cópia.' },
   },
   posts: {
     onde: 't.usuario_id = @id',
@@ -297,6 +308,7 @@ export async function copiaDosDados(ctx, usuario, sessaoHash) {
         oQueNaoEntra: NAO_ENTRA,
       },
       perfil,
+      foto: (await ler('fotos_perfil'))[0] ?? null,
       email,
       aceiteDosTermos: { versao: termosVersao, aceitoEm: termosAceitosEm },
       posts: await ler('posts'),

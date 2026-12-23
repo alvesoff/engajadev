@@ -1,4 +1,5 @@
 import { janela } from './tempo.js';
+import { FOTO, fotosDe } from './fotos.js';
 
 export const PERIODOS = ['semana', 'geral'];
 export const TIPOS = ['engajador', 'criador'];
@@ -6,7 +7,7 @@ export const TOTAL = 'total'; // só no Top Geral: os dois papéis juntos, uma l
 
 // Top Geral: lê os totais já somados (tabela placar_geral, mantida pelo banco) em vez de somar o livro-razão inteiro.
 const TOP_GERAL = `
-  SELECT u.id, u.nome, u.usuario, g.total, g.ultimo
+  SELECT u.id, u.nome, u.usuario, ${FOTO('u.id')} AS foto, g.total, g.ultimo
   FROM placar_geral g JOIN usuarios u ON u.id = g.usuario_id
   WHERE g.papel = @tipo AND g.total >= @minimo
   ORDER BY g.total DESC, g.ultimo ASC, g.usuario_id ASC
@@ -14,7 +15,7 @@ const TOP_GERAL = `
 
 // Os dois papéis somados ANTES do mínimo e do limite: quem tem 9 + 9 entra com 18, e ninguém aparece com metade dos pontos.
 const TOP_GERAL_TOTAL = `
-  SELECT u.id, u.nome, u.usuario, t.total, t.ultimo
+  SELECT u.id, u.nome, u.usuario, ${FOTO('u.id')} AS foto, t.total, t.ultimo
   FROM (SELECT usuario_id, SUM(total)::bigint AS total, MAX(ultimo) AS ultimo FROM placar_geral
         GROUP BY usuario_id HAVING SUM(total) >= @minimo
         ORDER BY 2 DESC, 3 ASC, 1 ASC
@@ -25,7 +26,7 @@ const TOP_GERAL_TOTAL = `
 // Semana: lê o resumo da semana corrente (tabela placar_semana, mantida pelo banco), igual ao Top Geral;
 // o LIMIT vem antes de juntar com as pessoas, para a ordem sair do índice e só as linhas finais buscarem o nome.
 const TOP_SEMANA = `
-  SELECT u.id, u.nome, u.usuario, t.total, t.ultimo
+  SELECT u.id, u.nome, u.usuario, ${FOTO('u.id')} AS foto, t.total, t.ultimo
   FROM (SELECT usuario_id, total, ultimo FROM placar_semana
         WHERE papel = @tipo AND total >= @minimo
         ORDER BY total DESC, ultimo ASC, usuario_id ASC
@@ -88,7 +89,7 @@ export async function calcularRanking(ctx, { periodo, tipo, limite }) {
       inicio,
       fim,
       minimo,
-      pessoas: linhas.map((l, i) => ({ posicao: i + 1, id: l.id, nome: l.nome, usuario: l.usuario, pontos: l.total })),
+      pessoas: linhas.map((l, i) => ({ posicao: i + 1, id: l.id, nome: l.nome, usuario: l.usuario, ...fotosDe(l.foto), pontos: l.total })),
     };
   });
 }

@@ -17,6 +17,7 @@ export const ACOES = {
   comentario_removido: 'comentario',
   denuncias_de_perfil_mantidas: 'perfil',
   perfil_limpo: 'perfil',
+  foto_removida: 'perfil',
   regras_mudadas: null,
 };
 

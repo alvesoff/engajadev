@@ -89,6 +89,11 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
 - **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `seguidores` e `seguir_numeros` no banco: não lê nem mostra nada delas. Se alguém excluir a conta nesse meio-tempo, o que sobrar dela é apagado quando a versão nova subir de novo.
 - **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. [Faça um backup](#fazer-um-backup) antes: quem segue quem é apagado de vez. Rode o SQL de `volta`, na migration 22 de `backend/src/migracoes.js`, numa transação. Na próxima subida, a versão nova cria tudo de novo, vazio.
 
+## Voltar a migration 23 (foto de perfil)
+
+- **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com a tabela `fotos_perfil` no banco e mostra as iniciais. Se alguém excluir a conta nesse meio-tempo, a foto é apagada quando a versão nova subir de novo.
+- **Tirar a tabela do banco** só depois de voltar o código. [Faça um backup](#fazer-um-backup) antes: as fotos são apagadas de vez. Rode o SQL de `volta`, na migration 23 de `backend/src/migracoes.js`. Na próxima subida, a versão nova cria a tabela de novo, vazia.
+
 ## Trocar o PROXY_SEGREDO
 
 Troque quando o segredo vazar (apareceu em log, chat, print) ou quando alguém que o conhecia sair. O segredo precisa ser **igual nos dois lados**: `PROXY_SEGREDO` na Render e `ENGAJADEV_PROXY_SEGREDO` na Vercel.

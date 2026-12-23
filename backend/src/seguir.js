@@ -9,12 +9,13 @@
 import { erro, paraId } from './erros.js';
 import { transacao, travarPessoas } from './db.js';
 import { notificar } from './notificacoes.js';
+import { FOTO, fotosDe } from './fotos.js';
 
 /**
- * Seguir está no ar? Enquanto o site não tem as telas, false: as rotas de seguir respondem 404, ninguém segue ninguém e o
- * sino não lista nem conta aviso de seguidor (o número subiria sem nada na lista). As telas ligam isto no mesmo deploy.
+ * Seguir está no ar? Com false, as rotas de seguir respondem 404, ninguém segue ninguém e o sino não lista nem conta
+ * aviso de seguidor (o número subiria sem nada na lista). Só vai ao ar junto com as telas de seguir.
  */
-export const SEGUIR_NO_AR = false;
+export const SEGUIR_NO_AR = true;
 
 export async function numerosDeSeguir(db, id) {
   const n = await db.get('SELECT seguidores, seguindo FROM seguir_numeros WHERE usuario_id = ?', [id]);
@@ -63,7 +64,7 @@ const LISTAS = {
 
 /**
  * Uma página de quem segue `pessoa` (`seguidores`) ou de quem ela segue (`seguindo`), do mais novo para o mais antigo.
- * Cursor pelo id, como nos comentários. Só nome e @usuário: nem e-mail, nem id, nem a data.
+ * Cursor pelo id, como nos comentários. Só nome, @usuário e foto: nem e-mail, nem id, nem a data.
  */
 export async function listarSeguir(ctx, lista, pessoa, { eu = 0, antes, limite }) {
   const { dono, outra } = LISTAS[lista];
@@ -72,7 +73,7 @@ export async function listarSeguir(ctx, lista, pessoa, { eu = 0, antes, limite }
   const porPagina = Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
   // `sigo` com LIMIT 1 em vez de EXISTS: com EXISTS o Postgres podia ler de uma vez todo mundo que `eu` segue.
   const linhas = await ctx.db.all(
-    `SELECT s.id, u.id AS pessoa_id, u.usuario, u.nome,
+    `SELECT s.id, u.id AS pessoa_id, u.usuario, u.nome, ${FOTO('u.id')} AS foto,
             (SELECT 1 FROM seguidores m WHERE m.seguidor_id = @eu AND m.seguido_id = u.id AND m.ativa = 1 LIMIT 1) IS NOT NULL AS sigo
        FROM seguidores s JOIN usuarios u ON u.id = s.${outra} AND u.excluido_em IS NULL
       WHERE s.${dono} = @pessoa AND s.ativa = 1 ${cursor ? 'AND s.id < @cursor' : ''}
@@ -81,7 +82,7 @@ export async function listarSeguir(ctx, lista, pessoa, { eu = 0, antes, limite }
   );
   const pagina = linhas.slice(0, porPagina);
   return {
-    pessoas: pagina.map((l) => ({ usuario: l.usuario, nome: l.nome, sigo: l.pessoa_id === eu ? null : l.sigo, eu: l.pessoa_id === eu })),
+    pessoas: pagina.map((l) => ({ usuario: l.usuario, nome: l.nome, ...fotosDe(l.foto), sigo: l.pessoa_id === eu ? null : l.sigo, eu: l.pessoa_id === eu })),
     total: (await numerosDeSeguir(ctx.db, pessoa.id))[lista],
     proximo: linhas.length > porPagina ? pagina.at(-1).id : null,
   };

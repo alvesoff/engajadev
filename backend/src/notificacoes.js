@@ -14,6 +14,7 @@
  * para o log).
  */
 import { erro, paraId } from './erros.js';
+import { FOTO, fotosDe } from './fotos.js';
 
 const HORA = 60 * 60_000;
 /** Por quanto tempo uma notificação fica guardada. */
@@ -79,7 +80,7 @@ async function gravar(ctx, linha) {
 }
 
 // `ultima` = a curtida mais nova de outra pessoa que continua valendo.
-const DE = `
+export const DE = `
   FROM notificacoes n
   LEFT JOIN posts p ON p.id = n.post_id
   LEFT JOIN comentarios c ON n.tipo = 'comentario' AND c.id = n.ref_id
@@ -94,7 +95,7 @@ const DE = `
 // Só as da própria pessoa, dentro do prazo e que ainda apontam para algo que existe. O prazo vale também para a curtida:
 // se a linha venceu e foi apagada, alguém curtir e desfazer não traz de volta uma curtida antiga, já lida ou não.
 // Post removido: some quando a equipe devolve o post, e se ele sair de novo só vale o aviso novo.
-const VALE = `
+export const VALE = `
   n.usuario_id = @eu AND n.criado_em >= @desde AND CASE n.tipo
     WHEN 'curtida' THEN p.removido_em IS NULL AND ultima.criado_em >= @desde
     WHEN 'comentario' THEN p.removido_em IS NULL AND c.id IS NOT NULL
@@ -105,9 +106,9 @@ const VALE = `
     ELSE p.removido_motivo = 'moderacao' AND n.criado_em >= p.removido_em
   END`;
 // Curtida: já leu até `lida_ate`, então só volta a ser nova se há curtida valendo depois disso (a que foi desfeita não conta).
-const NOVA = `(n.lida_ate IS NULL OR (n.tipo = 'curtida' AND n.lida_ate < n.criado_em AND ultima.criado_em > n.lida_ate))`;
+export const NOVA = `(n.lida_ate IS NULL OR (n.tipo = 'curtida' AND n.lida_ate < n.criado_em AND ultima.criado_em > n.lida_ate))`;
 
-const filtro = (ctx, eu) => ({ eu, desde: ctx.agora() - GUARDA_MS, seguir: ctx.seguirNoAr });
+export const filtro = (ctx, eu) => ({ eu, desde: ctx.agora() - GUARDA_MS, seguir: ctx.seguirNoAr });
 
 export async function contarNaoLidas(ctx, eu) {
   // O primeiro teste usa só a própria linha: o que já foi lido nem chega a procurar curtida.
@@ -124,21 +125,24 @@ const publica = (l) => ({
   criadoEm: l.quando,
   lida: !l.nova,
   // `sigo` só no aviso de seguidor: é o que deixa seguir de volta dali mesmo.
-  quem: l.quem_id ? { id: l.quem_id, nome: l.quem_nome, usuario: l.quem_usuario, ...(l.tipo === 'seguidor' && { sigo: l.sigo }) } : null,
+  quem: l.quem_id ? { id: l.quem_id, nome: l.quem_nome, usuario: l.quem_usuario, ...fotosDe(l.quem_foto), ...(l.tipo === 'seguidor' && { sigo: l.sigo }) } : null,
   // Quantas pessoas a linha junta (só a de curtidas junta mais de uma).
   pessoas: l.pessoas,
   post: l.post_id ? { id: l.post_id, titulo: l.titulo } : null,
   resgate: l.resgate_status ? { status: l.resgate_status, premio: l.premio_nome } : null,
 });
 
-/** Uma página, da mais nova para a mais antiga. `proximo` é o `antes` da página seguinte, ou null quando acabou. */
-export async function listarNotificacoes(ctx, eu, { antes, limite } = {}) {
+/**
+ * Uma página, da mais nova para a mais antiga. `proximo` é o `antes` da página seguinte, ou null quando acabou.
+ * `semPessoas`: só as que não são de curtida, comentário nem seguidor (o histórico mostra essas de outro jeito).
+ */
+export async function listarNotificacoes(ctx, eu, { antes, limite } = {}, { semPessoas = false } = {}) {
   const cursor = antes === undefined || antes === '' ? null : paraId(antes);
   if (cursor === 0) throw erro(400, 'Página de notificações inválida. Recarregue a tela.');
   const porPagina = Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
   const linhas = await ctx.db.all(
     `SELECT n.id, n.tipo, n.post_id, p.titulo, COALESCE(ultima.criado_em, n.criado_em) AS quando, ${NOVA} AS nova,
-            q.id AS quem_id, q.nome AS quem_nome, q.usuario AS quem_usuario,
+            q.id AS quem_id, q.nome AS quem_nome, q.usuario AS quem_usuario, ${FOTO('q.id')} AS quem_foto,
             CASE n.tipo
               WHEN 'curtida' THEN p.n_curtidas - (SELECT COUNT(*) FROM curtidas m WHERE m.post_id = n.post_id AND m.usuario_id = n.usuario_id AND m.ativa = 1)
               WHEN 'comentario' THEN 1
@@ -151,7 +155,7 @@ export async function listarNotificacoes(ctx, eu, { antes, limite } = {}) {
             r.status AS resgate_status, pr.nome AS premio_nome
      ${DE}
      LEFT JOIN usuarios q ON q.id = COALESCE(c.usuario_id, ultima.usuario_id, s.seguidor_id)
-     WHERE ${VALE} ${cursor ? 'AND n.id < @cursor' : ''}
+     WHERE ${VALE} ${semPessoas ? "AND n.tipo NOT IN ('curtida', 'comentario', 'seguidor')" : ''} ${cursor ? 'AND n.id < @cursor' : ''}
      ORDER BY n.id DESC LIMIT @limite`,
     { ...filtro(ctx, eu), limite: porPagina + 1, ...(cursor && { cursor }) },
   );

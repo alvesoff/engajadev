@@ -8,6 +8,8 @@ import { criarApp } from '../src/app.js';
 import { diferencasDosResumos } from '../bench/conferir-resumos.js';
 import { limparContasDeTeste } from '../scripts/limpar-contas-de-teste.js';
 
+const SEM_FOTO = { foto: null, fotoGrande: null };
+
 const soReal = { skip: POSTGRES_REAL ? false : 'precisa de várias conexões: npm run test:postgres' };
 const SENHA = 'senha-forte-123';
 const ate = (v) => MIGRACOES.filter((m) => m.versao <= v);
@@ -121,7 +123,7 @@ describe('seguir e deixar de seguir', () => {
 });
 
 describe('listas', () => {
-  test('mais novo primeiro, só com usuario, nome, sigo e eu; seguir de novo volta ao começo', () =>
+  test('mais novo primeiro, só com usuario, nome, foto, sigo e eu; seguir de novo volta ao começo', () =>
     com(async ({ amb, ana, bia, caio, seguir, deixar }) => {
       await seguir(bia, 'ana');
       await seguir(caio, 'ana');
@@ -129,8 +131,8 @@ describe('listas', () => {
       const daBia = await bia.get('/api/usuarios/ana/seguidores');
       assert.deepEqual(daBia.body, {
         pessoas: [
-          { usuario: 'caio', nome: 'Caio', sigo: true, eu: false },
-          { usuario: 'bia', nome: 'Bia', sigo: null, eu: true },
+          { usuario: 'caio', nome: 'Caio', ...SEM_FOTO, sigo: true, eu: false },
+          { usuario: 'bia', nome: 'Bia', ...SEM_FOTO, sigo: null, eu: true },
         ],
         total: 2,
         proximo: null,
@@ -170,7 +172,7 @@ describe('aviso no sino', () => {
       await seguir(bia, 'ana');
       const { notificacoes, naoLidas } = await sino(ana);
       assert.deepEqual(notificacoes.map(({ id: _id, ...n }) => n), [
-        { tipo: 'seguidor', criadoEm: amb.relogio.agora, lida: false, quem: { id: bia.id, nome: 'Bia', usuario: 'bia', sigo: false }, pessoas: 1, post: null, resgate: null },
+        { tipo: 'seguidor', criadoEm: amb.relogio.agora, lida: false, quem: { id: bia.id, nome: 'Bia', usuario: 'bia', ...SEM_FOTO, sigo: false }, pessoas: 1, post: null, resgate: null },
       ]);
       assert.equal(naoLidas, 1);
       assert.deepEqual((await sino(bia)).notificacoes, []);
@@ -467,9 +469,9 @@ describe('ao mesmo tempo', () => {
     }));
 });
 
-describe('trava enquanto o site não tem as telas', () => {
-  test('SEGUIR_NO_AR é false: as rotas dão 404, e um aviso de seguidor que esteja no banco não aparece nem conta no sino', async () => {
-    const amb = await criarAmbiente();
+describe('desligado', () => {
+  test('com SEGUIR_NO_AR em false, as rotas dão 404, e um aviso de seguidor que esteja no banco não aparece nem conta no sino', async () => {
+    const amb = await criarAmbiente({ seguirNoAr: false });
     try {
       const [ana, bia] = [await amb.pessoa('ana'), await amb.pessoa('bia')];
       for (const [metodo, rota] of [['post', 'seguir'], ['del', 'seguir'], ['get', 'seguidores'], ['get', 'seguindo']]) {

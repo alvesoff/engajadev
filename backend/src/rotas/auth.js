@@ -5,6 +5,7 @@ import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
+import { fotosDaPessoa } from '../fotos.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } from '../emails.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
@@ -189,6 +190,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
   // O que a própria pessoa vê sobre si: os dados públicos, o e-mail, se ela administra e o e-mail novo à espera de confirmação.
   const eu = async (u) => ({
     ...usuarioPublico(u),
+    ...(await fotosDaPessoa(ctx.db, u.id)),
     admin: Boolean(ctx.ehAdmin?.(u)),
     termos: aceiteDosTermos(u),
     emailPendente: await emailPendente(u.id),
