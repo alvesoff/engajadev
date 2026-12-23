@@ -114,7 +114,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
     // o link é de uso único
     await outro.goto('about:blank');
     await outro.goto(await linkDoEmail(amb, novo, '/confirmar-email'));
-    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+    await visivel(outro.getByRole('heading', { name: 'Link vencido' }));
 
     // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
     await page.goto(`${amb.site}/carteira`);
@@ -140,7 +140,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
 
     const outro = await abrir(t);
     await outro.goto(link);
-    await visivel(outro.getByRole('heading', { name: 'Não deu para confirmar' }));
+    await visivel(outro.getByRole('heading', { name: 'Link vencido' }));
 
     // segue entrando com o e-mail de antes
     await page.context().clearCookies();

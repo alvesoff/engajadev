@@ -15,12 +15,14 @@ const Carregando = () => (
 );
 
 // Campos do formulário de cada tela de entrada (as outras: 1), para o cartão já nascer perto da altura final.
-const CAMPOS = { '/': 2, '/entrar': 2, '/cadastro': 4 };
+const CAMPOS = { '/': 2, '/entrar': 2, '/redefinir-senha': 2, '/cadastro': 4 };
+const COM_PODIO = ['/', '/entrar', '/esqueci-senha', '/redefinir-senha', '/confirmar-email']; // o mesmo arranjo da tela que vem
 
 function AberturaEntrada({ pathname }) {
   const irPara = pathname === '/' || pathname === '/entrar' ? ['/cadastro', 'Criar conta'] : ['/entrar', 'Entrar'];
   return (
     <PaginaEntrada
+      podio={COM_PODIO.includes(pathname)}
       topoDireita={
         <Botao tipo="escuro" para={irPara[0]}>
           {irPara[1]}
@@ -102,7 +104,7 @@ export default function Abertura() {
         {pathname.startsWith('/feed') ? (
           <AberturaFeed />
         ) : (
-          <div className={`conteiner pagina modelo tela-carregando ${legal ? 'modelo--estreita' : ''}`.trim()} aria-hidden="true">
+          <div className={`conteiner pagina modelo tela-carregando ${legal ? 'modelo--estreita modelo--documento' : ''}`.trim()} aria-hidden="true">
             <div className="cabecalho-pagina">
               <div className="cresce">
                 <Esqueleto linhas={1} />

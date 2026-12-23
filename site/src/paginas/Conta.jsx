@@ -3,7 +3,7 @@
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Avatar, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
-import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
@@ -653,30 +653,13 @@ const SECOES = [
   ...(API ? [['conta-excluir', 'Excluir conta']] : []),
 ];
 
-// Índice da página (só no computador, onde fica preso ao lado). replace: ir a uma seção não entra no histórico, e o Voltar continua saindo da tela.
-function Indice() {
-  const ir = (e) => {
-    e.preventDefault();
-    window.location.replace(e.currentTarget.href);
-  };
-  return (
-    <nav className="card conta__indice oculto-ate-desktop" aria-label="Seções da conta">
-      {SECOES.map(([id, nome]) => (
-        <a key={id} className="conta__link" href={`#${id}`} onClick={ir}>
-          {nome}
-        </a>
-      ))}
-    </nav>
-  );
-}
-
 export default function Conta() {
   // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
   const [versao, setVersao] = useState(0);
   return (
     <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />}>
       <div className="conta">
-        <Indice />
+        <IndicePagina rotulo="Seções da conta" secoes={SECOES} />
         <div className="pilha pilha--g">
           <CartaoPerfil />
           <ul className="card lista-div lista-admin" aria-label="Entrada e segurança">

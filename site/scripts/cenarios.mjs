@@ -36,6 +36,7 @@ export const CENARIOS = [
   ['cadastro-3-previa', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://dev.to/ana/internationalization-accessibility-typescript'], ['#cad-post-titulo', 'Understanding internationalization-ready accessibility patterns for enterprise TypeScript libraries']])],
   ['confirmar-email', '/confirmar-email#token=abc', depois(async () => {}, 900)],
   ['confirmar-email-vencido', '/confirmar-email?token=expirado', depois(async () => {}, 900)],
+  ['confirmar-email-sem-link', '/confirmar-email'],
   ['conta-email-erros', '/conta', async (p) => {
     await clicar('button:has-text("Trocar e-mail")')(p);
     await clicar('button:has-text("Enviar link ao e-mail novo")')(p);
@@ -137,6 +138,8 @@ export const CENARIOS = [
   ['redefinir-senha', '/redefinir-senha#token=exemplo'],
   ['redefinir-senha-erros', '/redefinir-senha#token=exemplo', preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'outra']], 'form button[type=submit]')],
   ['redefinir-senha-sem-link', '/redefinir-senha'],
+  ['redefinir-senha-pronta', '/redefinir-senha#token=exemplo', depois(preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'senha-nova-1']], 'form button[type=submit]'), 900)],
+  ['redefinir-senha-vencido', '/redefinir-senha#token=expirado', depois(preencher([['#redefinir-senha', 'senha-nova-1'], ['#redefinir-confirmar', 'senha-nova-1']], 'form button[type=submit]'), 900)],
   // Lote 20: envio com rede lenta e com falha (o texto fica, o botão vira "Tentar de novo")
   ['comentar-lenta', '/p/build-monorepo?rede=lenta', depois(comentarPagina, 1800)],
   ['gaveta-comentar-lenta', '/feed/p/build-monorepo?rede=lenta', depois(comentarGaveta, 1800)],

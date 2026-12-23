@@ -1,24 +1,12 @@
 // Login no estilo ProLine: formulário centrado na página branca; à direita, a vitrine azul com a chamada e o placar.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { PlacarMini } from '../componentes/Entrada.jsx';
+import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// Vitrine marinho (1080+): a frase da marca, o apoio (que diz de qual comunidade é) e o placar da semana. Sem rótulo acima do título.
-function ChamadaEntrada() {
-  return (
-    <div className="pilha pilha--g">
-      <p className="frase-entrada">
-        Seu post de tecnologia, <span className="destaque">lido por quem programa.</span>
-      </p>
-      <p className="apoio">Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar, que zera toda segunda.</p>
-    </div>
-  );
-}
 
 export default function Entrar() {
   const navegar = useNavigate();
@@ -67,8 +55,16 @@ export default function Entrar() {
           </Botao>
         </>
       }
+      podio
       painel={<PlacarMini exemplo />}
-      lateral={<ChamadaEntrada />}
+      lateral={
+        <Chamada
+          destaque="lido por quem programa."
+          apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar, que zera toda segunda."
+        >
+          Seu post de tecnologia,
+        </Chamada>
+      }
     >
       <form className="form-entrada" onSubmit={enviar} noValidate aria-labelledby="titulo-entrar">
         <div className="pilha pilha--p">

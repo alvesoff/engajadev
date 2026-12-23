@@ -123,11 +123,11 @@ export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloForm
   );
 }
 
-// d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Minha conta, Termos, Privacidade).
-export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
+// d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Minha conta). classe = arranjo próprio da tela (Termos e Privacidade: índice e papel, mais largos no computador).
+export function PaginaConteudo({ classe = '', voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
   return (
     <>
-      <div className={`conteiner pagina modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''}`.trim()}>
+      <div className={`conteiner pagina modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''} ${classe}`.trim()}>
         {voltar}
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />
         {antes}
@@ -137,5 +137,27 @@ export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, la
       </div>
       {depois}
     </>
+  );
+}
+
+// Índice das seções de uma página longa ([id, nome]): só no computador, onde fica preso ao lado do texto (Minha conta, Termos e
+// Privacidade). replace: ir a uma seção não entra no histórico, e o Voltar continua saindo da tela.
+export function IndicePagina({ rotulo, secoes }) {
+  const ir = (e) => {
+    e.preventDefault();
+    window.location.replace(e.currentTarget.href);
+  };
+  return (
+    <nav className="card indice-pagina oculto-ate-desktop" aria-label={rotulo}>
+      <ul>
+        {secoes.map(([id, nome]) => (
+          <li key={id}>
+            <a href={`#${id}`} onClick={ir}>
+              {nome}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
