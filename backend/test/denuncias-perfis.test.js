@@ -300,16 +300,11 @@ describe('migrations 17 e 18 com a versão antiga da API no ar', () => {
   });
 });
 
-// A 22 (seguir pessoas) está em outra branch e troca a mesma lista de tipos do sino. Aqui vai só essa parte dela.
+// A 22 (seguir pessoas) troca a mesma lista de tipos do sino.
 describe('migration 18 junto com a 22, em qualquer ordem', () => {
   const TIPOS = ['curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao', 'seguidor'];
   const DEZOITO = MIGRACOES.find((m) => m.versao === 18);
-  const VINTE_E_DOIS = {
-    versao: 22,
-    nome: 'seguir pessoas',
-    sql: `ALTER TABLE notificacoes DROP CONSTRAINT IF EXISTS notificacoes_tipo_check;
-          ALTER TABLE notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (tipo IN (${TIPOS.map((t) => `'${t}'`).join(', ')}));`,
-  };
+  const VINTE_E_DOIS = MIGRACOES.find((m) => m.versao === 22);
   const antes = MIGRACOES.filter((m) => ![18, 22].includes(m.versao));
 
   for (const [caso, ordem, avisoAntes] of [
@@ -343,14 +338,7 @@ describe('migration 18 junto com a 22, em qualquer ordem', () => {
 
 // Subir, voltar só o código (a lista antiga de migrations), tirar do banco (volta) e subir de novo, com dados, com e sem a 22.
 describe('ida e volta das migrations 17 e 18, com dados', () => {
-  const TIPOS = "'curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao', 'seguidor'";
-  const VINTE_E_DOIS = {
-    versao: 22,
-    nome: 'seguir pessoas',
-    sql: `CREATE TABLE IF NOT EXISTS seguidores (seguidor_id INTEGER NOT NULL, seguido_id INTEGER NOT NULL, PRIMARY KEY (seguidor_id, seguido_id));
-          ALTER TABLE notificacoes DROP CONSTRAINT IF EXISTS notificacoes_tipo_check;
-          ALTER TABLE notificacoes ADD CONSTRAINT notificacoes_tipo_check CHECK (tipo IN (${TIPOS}));`,
-  };
+  const VINTE_E_DOIS = MIGRACOES.find((m) => m.versao === 22);
   const nossas = MIGRACOES.filter((m) => [17, 18].includes(m.versao));
   const antigas = MIGRACOES.filter((m) => ![17, 18, 22].includes(m.versao));
   const DE_SEMPRE = ['usuarios', 'posts', 'curtidas', 'comentarios', 'comentarios_apagados', 'denuncias', 'denuncias_comentarios', 'posts_removidos', 'lancamentos', 'premios', 'resgates'];
@@ -379,8 +367,8 @@ describe('ida e volta das migrations 17 e 18, com dados', () => {
           INSERT INTO resgates (usuario_id, premio_id, custo, status, criado_em, atualizado_em, chave) VALUES (1, 1, 4, 'entregue', 3, 3, 'tentativa-1');
           INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em, lida_ate) VALUES
             (1, 'curtida', 1, NULL, 2, 2), (1, 'comentario', 1, 1, 2, NULL), (1, 'resgate', NULL, 1, 3, NULL), (1, 'post_removido', 7, NULL, 3, NULL);`);
-        if (antes.length) await db.exec("INSERT INTO seguidores VALUES (2, 1); INSERT INTO notificacoes (usuario_id, tipo, ref_id, criado_em) VALUES (1, 'seguidor', 2, 4)");
-        const tabelas = antes.length ? [...DE_SEMPRE, 'seguidores'] : DE_SEMPRE;
+        if (antes.length) await db.exec("INSERT INTO seguidores (seguidor_id, seguido_id, criado_em) VALUES (2, 1, 4); INSERT INTO notificacoes (usuario_id, tipo, ref_id, criado_em) VALUES (1, 'seguidor', 2, 4)");
+        const tabelas = antes.length ? [...DE_SEMPRE, 'seguidores', 'seguir_numeros'] : DE_SEMPRE;
         const tudo = () => Promise.all(tabelas.map((t) => db.all(`SELECT * FROM ${t} ORDER BY 1`)));
         const sino = () => db.all("SELECT * FROM notificacoes WHERE tipo NOT LIKE 'denuncia_%' ORDER BY id");
         const era = [await tudo(), await sino()];

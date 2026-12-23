@@ -20,6 +20,7 @@ import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.j
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { SEGUIR_NO_AR, varrerSeguir } from './seguir.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -160,6 +161,7 @@ export async function criarApp({
   cacheRankingMs = 0,
   versao,
   contato,
+  seguirNoAr = SEGUIR_NO_AR,
 } = {}) {
   const listaAdmins = lerListaDeAdmins(admins);
   const emailsAdmin = new Set(listaAdmins.map((l) => l.email));
@@ -169,6 +171,7 @@ export async function criarApp({
     email,
     siteUrl: siteUrl.replace(/\/+$/, ''),
     contato: contato || null,
+    seguirNoAr,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
     chaveDosResumos: chaveDosResumos(segredoProxy),
@@ -186,6 +189,7 @@ export async function criarApp({
   const avisosAdmin = await ctx.sincronizarAdmins();
   if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
+  await varrerSeguir(db);
 
   const app = express();
   app.disable('x-powered-by');

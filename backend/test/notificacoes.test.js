@@ -13,7 +13,7 @@ const SENHA = 'senha-forte-123';
 
 /** Ana é a autora do post; Bia e Caio agem; Chefe administra. */
 async function com(fn, opcoes) {
-  const amb = await criarAmbiente({ admins: ['chefe@exemplo.com'], ...opcoes });
+  const amb = await criarAmbiente({ admins: ['chefe@exemplo.com'], seguirNoAr: true, ...opcoes });
   try {
     const chefe = await amb.pessoa('chefe');
     const [ana, bia, caio] = [await amb.pessoa('ana'), await amb.pessoa('bia'), await amb.pessoa('caio')];
@@ -544,5 +544,77 @@ describe('junto com comentários apagados, denúncias e posts devolvidos (migrat
       await agir(bia, 'del', '/api/conta', { cru: JSON.stringify({ senha: SENHA }) });
       assert.deepEqual(await sobrou(), { notificacoes: 0, comentarios_apagados: 0, denuncias_comentarios: 0, posts_removidos: 0 });
       assert.deepEqual((await lista(ana)).notificacoes, [], 'o aviso do comentário dela some para a Ana');
+    }));
+});
+
+describe('junto com seguir pessoas (migration 22)', () => {
+  test('a 22 entra num banco que já tem da 13 à 16 e a 21, com dados, sem mexer em nada', async () => {
+    const db = await abrirBanco({ migrar: false });
+    try {
+      const sem22 = MIGRACOES.filter((m) => m.versao !== 22);
+      for (const v of [13, 14, 15, 16, 21]) assert.ok(sem22.some((m) => m.versao === v), `a lista tem a ${v}`);
+      await migrar(db, sem22);
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana', 'ana', 'ana@ex.com', 'x', 1), ('Bia', 'bia', 'bia@ex.com', 'x', 1)");
+      await db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, 'https://dev.to/a', 'A', 'devto', 1)");
+      await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (1, 2, 'oi', 2)");
+      await db.run('INSERT INTO comentarios_apagados (comentario_id, post_id, usuario_id, pontuou, criado_em, apagado_em) VALUES (9, 1, 2, 1, 1, 2)');
+      await db.run("INSERT INTO denuncias_comentarios (comentario_id, usuario_id, motivo, criado_em) VALUES (1, 1, 'spam', 3)");
+      await db.run("INSERT INTO posts_removidos (post_id, usuario_id, removido_em, lancamentos) VALUES (7, 1, 3, '[]')");
+      await db.run("INSERT INTO premios (nome, tipo, custo, criado_em) VALUES ('Caneca', 'brinde', 4, 1)");
+      await db.run("INSERT INTO resgates (usuario_id, premio_id, custo, status, criado_em, atualizado_em, chave) VALUES (1, 1, 4, 'entregue', 3, 3, 'tentativa-1')");
+      await db.run(`INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em, lida_ate) VALUES
+        (1, 'curtida', 1, NULL, 2, 2), (1, 'comentario', 1, 1, 2, NULL), (1, 'resgate', NULL, 1, 3, NULL), (1, 'post_removido', 7, NULL, 3, NULL)`);
+      const tabelas = ['usuarios', 'posts', 'comentarios', 'comentarios_apagados', 'denuncias_comentarios', 'posts_removidos', 'premios', 'resgates', 'notificacoes'];
+      const tudo = async () => Promise.all(tabelas.map((t) => db.all(`SELECT * FROM ${t} ORDER BY 1`)));
+      const antes = await tudo();
+      assert.deepEqual(await migrar(db), [22]);
+      assert.deepEqual(await migrar(db), [], 'na próxima subida não roda nada');
+      assert.deepEqual(await tudo(), antes);
+      await db.run("INSERT INTO notificacoes (usuario_id, tipo, ref_id, criado_em) VALUES (1, 'seguidor', 2, 4)");
+    } finally {
+      await db.fechar();
+    }
+  });
+
+  // Quem troca a lista de tipos do sino precisa manter os das outras: a ordem de publicação pode não ser a dos números.
+  for (const m of MIGRACOES.filter((x) => x.versao > 13 && x.sql.includes('notificacoes_tipo_check'))) {
+    test(`a migration ${m.versao} aplicada por último aceita todos os tipos do sino`, async () => {
+      const db = await abrirBanco({ migrar: false });
+      try {
+        await migrar(db, MIGRACOES.filter((x) => x !== m));
+        assert.deepEqual(await migrar(db), [m.versao]);
+        const tipos = ['curtida', 'comentario', 'resgate', 'post_removido', 'denuncia_com_remocao', 'denuncia_sem_remocao', 'seguidor'];
+        for (const [i, tipo] of tipos.entries()) await db.run('INSERT INTO notificacoes (usuario_id, tipo, post_id, ref_id, criado_em) VALUES (1, ?, ?, ?, 1)', [tipo, i + 1, i + 1]);
+      } finally {
+        await db.fechar();
+      }
+    });
+  }
+
+  test('seguidor, comentário e post removido dividem o sino; quem exclui a conta some dele e das listas', () =>
+    com(async ({ amb, chefe, ana, bia, caio, post, comentar, agir }) => {
+      const tipos = async () => (await lista(ana)).notificacoes.map((n) => [n.tipo, n.quem?.usuario ?? null]);
+      await agir(bia, 'post', '/api/usuarios/ana/seguir');
+      await agir(caio, 'post', '/api/usuarios/ana/seguir');
+      await agir(ana, 'post', '/api/usuarios/bia/seguir');
+      const { comentario } = await comentar(bia);
+      assert.deepEqual(await tipos(), [['comentario', 'bia'], ['seguidor', 'caio'], ['seguidor', 'bia']]);
+      await agir(bia, 'del', `/api/posts/${post}/comentarios/${comentario.id}`);
+      await agir(chefe, 'del', `/api/posts/${post}`);
+      assert.deepEqual(await tipos(), [['post_removido', null], ['seguidor', 'caio'], ['seguidor', 'bia']]);
+      assert.equal(await naoLidas(ana), 3);
+      await agir(chefe, 'post', `/api/admin/posts/${post}/devolver`);
+      assert.deepEqual(await tipos(), [['seguidor', 'caio'], ['seguidor', 'bia']]);
+      await agir(bia, 'del', '/api/conta', { cru: JSON.stringify({ senha: SENHA }) });
+      assert.deepEqual(await tipos(), [['seguidor', 'caio']]);
+      assert.equal(await naoLidas(ana), 1);
+      const { numeros } = (await ana.get('/api/usuarios/ana')).body;
+      assert.deepEqual([numeros.seguidores, numeros.seguindo], [1, 0]);
+      const sobrou = await amb.db.get(
+        `SELECT (SELECT COUNT(*) FROM seguidores WHERE @id IN (seguidor_id, seguido_id)) + (SELECT COUNT(*) FROM seguir_numeros WHERE usuario_id = @id)
+              + (SELECT COUNT(*) FROM notificacoes WHERE usuario_id = @id OR (tipo = 'seguidor' AND ref_id = @id)) AS n`,
+        { id: bia.id },
+      );
+      assert.equal(sobrou.n, 0);
     }));
 });
