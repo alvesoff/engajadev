@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { EU, pessoa, post } from './dados.js';
-import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
+import { DA_ROTA, SEM_MOLDURA, abreEm } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
@@ -14,6 +14,7 @@ import Entrar from './paginas/Entrar.jsx';
 const carregarMoldura = () => import('./componentes/Moldura.jsx');
 const Moldura = lazy(carregarMoldura);
 const TELAS = {
+  Inicio: () => import('./paginas/Inicio.jsx'),
   Feed: () => import('./paginas/Feed.jsx'),
   PostPagina: () => import('./paginas/PostPagina.jsx'),
   Postar: () => import('./paginas/Postar.jsx'),
@@ -35,6 +36,7 @@ const TELAS = {
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
   ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
+const Inicio = lazy(TELAS.Inicio);
 const Feed = lazy(TELAS.Feed);
 const PostPagina = lazy(TELAS.PostPagina);
 const Postar = lazy(TELAS.Postar);
@@ -56,7 +58,7 @@ const Legal = lazy(TELAS.Legal);
 const RecuperarSenha = lazy(TELAS.RecuperarSenha);
 const ComoPontuar = lazy(TELAS.ComoPontuar);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
-const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
+const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => abreEm(inicio, window.location.pathname));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 if (atual && !SEM_MOLDURA.includes(atual[0])) carregarMoldura();
 // Telas logadas prováveis depois do Feed: baixa em segundo plano quando o navegador está ocioso (nunca disputa com a tela atual).
@@ -69,6 +71,7 @@ function baixarTelasLogadas() {
 }
 
 const TITULOS = {
+  '/': 'Divulgue seus posts de tecnologia',
   '/admin/regras': 'Regras do jogo',
   '/admin/resgates': 'Atender resgates',
   '/admin/denuncias': 'Denúncias',
@@ -97,7 +100,7 @@ function tituloDaTela(pathname) {
   if (idPost) return post(idPost)?.titulo || 'Post';
   const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
   if (usuario) return pessoa(usuario)?.nome || 'Perfil';
-  const base = Object.keys(TITULOS).find((k) => pathname.startsWith(k));
+  const base = Object.keys(TITULOS).find((k) => abreEm(k, pathname));
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
@@ -148,7 +151,7 @@ function Teclado() {
   return null;
 }
 
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
 function ForaDoAr() {
@@ -166,12 +169,15 @@ function ForaDoAr() {
 
 export default function App() {
   const { pathname } = useLocation();
-  // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado.
+  // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado. Na página pública (/) não: quem só
+  // está conhecendo o EngajaDev não baixa as telas de dentro.
+  const naPublica = pathname === '/';
   useEffect(() => {
-    baixarTelasLogadas();
-  }, []);
+    if (!naPublica) baixarTelasLogadas();
+  }, [naPublica]);
   // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
   if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
+  const jaEntrou = API && !!EU.usuario; // a raiz (/) é a página pública; quem tem sessão vai ao Feed
   const semConta = API && !EU.usuario; // sem sessão: a página não encontrada abre fora da moldura (sem menu, saldo nem perfil)
   return (
     <>
@@ -180,7 +186,7 @@ export default function App() {
       <Fronteira geral chave={pathname}>
       <Suspense fallback={<Abertura />}>
       <Routes>
-        <Route path="/" element={<Navigate to="/entrar" replace />} />
+        {!jaEntrou ? <Route path="/" element={<Inicio />} /> : <Route path="/" element={<Navigate to="/feed" replace />} />}
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
         <Route path="/confirmar-email" element={<ConfirmarEmail />} />

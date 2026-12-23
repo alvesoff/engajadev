@@ -89,6 +89,14 @@ describe('manifest, robots, sitemap e favicon.ico', () => {
 });
 
 describe('metadados por rota', () => {
+  it('Página pública: título e descrição próprios, na raiz, com indexação liberada', async () => {
+    await abrir('/');
+    expect(document.title).toBe('Divulgue seus posts de tecnologia · EngajaDev');
+    expect(conteudo('meta[name="description"]')).toMatch(/comunidade AceleraDev divulga posts/);
+    expect(document.head.querySelector('link[rel="canonical"]').getAttribute('href')).toMatch(/[^/]\/$/);
+    expect(conteudo('meta[name="robots"]')).toBe('index,follow');
+  });
+
   it('Termos: título, descrição própria, endereço e indexação liberada', async () => {
     await abrir('/termos');
     expect(document.title).toBe('Termos de uso · EngajaDev');
@@ -114,7 +122,7 @@ describe('metadados por rota', () => {
   });
 
   it('só as páginas públicas são indexáveis', () => {
-    expect(['/entrar', '/cadastro', '/termos', '/privacidade'].every(indexavel)).toBe(true);
+    expect(['/', '/entrar', '/cadastro', '/termos', '/privacidade'].every(indexavel)).toBe(true);
     expect(['/feed', '/conta', '/admin/regras', '/p/1'].some(indexavel)).toBe(false);
   });
 });

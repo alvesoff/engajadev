@@ -22,6 +22,9 @@ const resgatar = async (p) => {
 };
 
 export const CENARIOS = [
+  ['inicio', '/'],
+  ['inicio-comentado', '/', clicar('.folha-post button:has-text("Comentar")')],
+  ['inicio-criador', '/', clicar('.placar-publico button:has-text("Criador")')],
   ['login', '/entrar'],
   ['login-erros', '/entrar', clicar('form button[type=submit]')],
   ['login-placar-carregando', '/entrar?estado=carregando'],

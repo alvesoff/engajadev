@@ -30,10 +30,10 @@ function pedirTelaAtual() {
         const arquivos = (inicio, pagina) => [...new Set([...porPagina[pagina], ...(SEM_MOLDURA.includes(inicio) || !porPagina.Moldura ? [] : porPagina.Moldura)])];
         const mapa = Object.fromEntries(DA_ROTA.filter(([, pagina]) => porPagina[pagina]).map(([inicio, pagina]) => [inicio, arquivos(inicio, pagina)]));
         // Arquivo próprio (e não script dentro do HTML): a política de segurança do site (vercel.json) não aceita script inline.
-        const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
+        const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(k==='/'?p===k:p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
         const referencia = this.emitFile({ type: 'asset', name: 'pedir-tela.js', source: codigo });
         const nome = this.getFileName(referencia);
-        // Modo api: toda tela, até a raiz (/ vai para o Login, que está no arquivo de entrada), espera fonte-api.js (sessão e dados)
+        // Modo api: toda tela, até a raiz (/, a página pública), espera fonte-api.js (sessão e dados)
         // antes de desenhar. Pedido no próprio HTML, ele baixa junto com a entrada, e não só depois que a entrada roda.
         const api = Object.values(bundle).find((parte) => parte.type === 'chunk' && parte.isDynamicEntry && /\/src\/fonte-api\.js$/.test(parte.facadeModuleId?.replace(/\\/g, '/') || ''));
         const preCarga = api ? [api.fileName, ...api.imports.filter((f) => !bundle[f]?.isEntry)].map((f) => `    <link rel="modulepreload" href="/${f}" />\n`).join('') : '';

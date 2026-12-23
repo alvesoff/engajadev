@@ -29,7 +29,7 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
+const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
 
 // ---------- Formatos ----------
 
@@ -139,6 +139,16 @@ const esvaziarObjeto = (o) => Object.keys(o).forEach((k) => delete o[k]);
 
 // ---------- Regras ----------
 
+// Pedidos ao mesmo tempo (a abertura e a página pública) dividem a mesma busca.
+let buscandoRegras = null;
+function carregarRegras() {
+  buscandoRegras ||= api('/regras')
+    .then(aplicarRegras)
+    .finally(() => {
+      buscandoRegras = null;
+    });
+  return buscandoRegras;
+}
 function aplicarRegras(r) {
   for (const grupo of ['pontos', 'limites', 'ranking', 'periodo', 'texto']) if (r?.[grupo]) Object.assign(REGRAS[grupo], r[grupo]);
   comTetos(EU.limites);
@@ -417,6 +427,7 @@ Object.assign(servidor, {
     const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
     return { encerradas: r?.encerradas || 0 };
   },
+  carregarRegras,
   carregarCarteira,
   carregarPlacar,
   carregarFeed,
@@ -554,7 +565,7 @@ async function buscarSessao() {
 
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
 async function carregarDados(eu) {
-  const partes = [api('/regras').then(aplicarRegras), carregarPlacar()];
+  const partes = [carregarRegras(), carregarPlacar()];
   if (eu) {
     // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
     partes.push(
@@ -568,7 +579,7 @@ async function carregarDados(eu) {
   comTetos(EU.limites);
 }
 
-// A Login não precisa de dado nenhum para abrir: com a API dormindo (até ~50 s), ela espera a sessão só este tempo e
+// A Login e a página pública (/) não precisam de dado nenhum para abrir: com a API dormindo (até ~50 s), elas esperam a sessão só este tempo e
 // aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed.
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';

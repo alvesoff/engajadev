@@ -5,7 +5,7 @@ import { matchPath, useLocation } from 'react-router-dom';
 import Icone from './componentes/Icone.jsx';
 import { BarraBaixo, MenuTopo } from './componentes/Menus.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
-import { Botao, Esqueleto, Marca } from './componentes/ui.jsx';
+import { Botao, Esqueleto, Marca, MarcaGigante } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
 
 const Carregando = () => (
@@ -15,10 +15,10 @@ const Carregando = () => (
 );
 
 // Campos do formulário de cada tela de entrada (as outras: 1), para o cartão já nascer perto da altura final.
-const CAMPOS = { '/': 2, '/entrar': 2, '/cadastro': 4 };
+const CAMPOS = { '/entrar': 2, '/cadastro': 4 };
 
 function AberturaEntrada({ pathname }) {
-  const irPara = pathname === '/' || pathname === '/entrar' ? ['/cadastro', 'Criar conta'] : ['/entrar', 'Entrar'];
+  const irPara = pathname === '/entrar' ? ['/cadastro', 'Criar conta'] : ['/entrar', 'Entrar'];
   return (
     <PaginaEntrada
       topoDireita={
@@ -40,6 +40,18 @@ function AberturaEntrada({ pathname }) {
         <div className="campo__caixa esqueleto" />
       </div>
     </PaginaEntrada>
+  );
+}
+
+// Página pública (/): só o chão marinho e a marca, sem esqueleto de formulário que ela não tem.
+function AberturaInicio() {
+  return (
+    <main id="conteudo" className="entrada" aria-busy="true" tabIndex={-1}>
+      <div className="entrada__topo">
+        <MarcaGigante compacta />
+      </div>
+      <Carregando />
+    </main>
   );
 }
 
@@ -71,7 +83,8 @@ function AberturaFeed() {
 export default function Abertura() {
   const { pathname } = useLocation();
   const legal = pathname === '/termos' || pathname === '/privacidade';
-  const comConta = pathname !== '/' && COM_CONTA.some((rota) => matchPath(rota, pathname));
+  const comConta = COM_CONTA.some((rota) => matchPath(rota, pathname));
+  if (pathname === '/') return <AberturaInicio />;
   if (!legal && !comConta) return <AberturaEntrada pathname={pathname} />;
   return (
     <>
