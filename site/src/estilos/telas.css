@@ -187,18 +187,9 @@
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
-/* Feed em dois painéis: a fila à esquerda (presa na altura da tela, com rolagem própria) e o post aberto à direita. Abaixo de 768, só a fila */
-.fila { display: flex; flex-direction: column; min-width: 0; }
-.fila :is(.linha-post) { padding-left: var(--lado); }
 .lista-feed { padding: 0; overflow: hidden; }
 .linha-post { display: grid; grid-template-columns: var(--bolinha) minmax(0, 1fr); gap: var(--e-3); padding: var(--e-4) var(--e-5); }
-/* A linha inteira abre o post: o ::after do link do título cobre a linha */
-.linha-post:has(.card-post__link) { position: relative; cursor: pointer; }
 .linha-post .subtitulo.linha-post__titulo { position: static; }
-.linha-post .card-post__link::after { inset: 0; height: auto; transform: none; }
-.linha-post .card-post__link:focus-visible { box-shadow: none !important; outline: none; } /* o título corta (line-clamp): o anel vai para a camada que cobre a linha inteira */
-.linha-post .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--azul-700); outline: var(--anel) solid transparent; } /* por dentro: a fila corta o que passa dela */
-.linha-post:has(.card-post__link):hover { background: var(--azul-50); }
 .linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-0); min-width: 0; }
 .linha-post__meta { font-size: var(--t-legenda); line-height: var(--a-legenda); }
 .linha-post .linha-post__autor { display: inline; font-weight: var(--p-semi); color: var(--texto); }
@@ -207,17 +198,10 @@
 .linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
 .linha-post .linha-post__titulo { font-size: var(--t-corpo); }
 .linha-post__falta { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
-/* Post Destaque no alto da fila: cartão marinho (capa-post, como na página do post) com o título na letra de placar.
-   Aberto ao lado, ganha a mesma faixa das linhas, em ciano. Sem destaque, só uma linha de apoio. */
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
 .bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
-.engajar { padding: 0; }
-.engajar__cabeca, .engajar__tarefa { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-4) var(--e-5); border-bottom: var(--linha) solid var(--borda); }
-.engajar__cabeca { flex-wrap: wrap; justify-content: space-between; }
-.engajar__tarefa:nth-last-child(2) { padding-bottom: var(--e-3); border: 0; } /* Comentar: o campo vem logo embaixo */
-.engajar__curtir[aria-pressed="true"] .ic { color: var(--curtir); fill: var(--curtir); }
 
 /* --- Detalhe do post --- */
 .cartao-link { display: flex; overflow: hidden; border: var(--linha) solid var(--borda); border-radius: var(--r-botao); background: var(--superficie); color: var(--texto); text-decoration: none; }
@@ -431,11 +415,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-caixa__campo { flex: 1; min-width: 0; min-height: var(--area-texto); border: 0; resize: vertical; background: transparent; font-size: var(--t-corpo); line-height: var(--a-corpo); color: var(--texto); }
 .comentar-caixa__campo::placeholder, .comentar-barra__campo::placeholder { color: var(--texto-dica); }
 .comentar-caixa__campo:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
-/* no painel do feed o contorno fica só no campo, e o rodapé embaixo dele */
-.engajar .comentar-caixa { padding: 0 var(--e-5) var(--e-5); border: 0; border-radius: 0; background: none; box-shadow: none; }
-.engajar .comentar-caixa__miolo { padding: var(--e-3); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-campo); }
-.engajar .comentar-caixa__miolo:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
-.engajar .comentar-caixa--erro .comentar-caixa__miolo { border-color: var(--erro); }
 .comentar-caixa__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
 .comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--superficie); border-top: var(--linha) solid var(--borda); }
 .comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }
