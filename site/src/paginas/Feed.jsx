@@ -12,12 +12,10 @@ import { POSTS, PLATAFORMAS, REGRAS, DESTAQUE, postDestaque, post as acharPost, 
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 
+// Todas as redes de PLATAFORMAS: no modo api, fonte-api.js junta as que o backend reconhece antes de esta tela carregar.
 const FILTROS = [
   { valor: 'todas', nome: 'Todas as redes' },
-  { valor: 'linkedin', nome: 'LinkedIn' },
-  { valor: 'devto', nome: 'Dev.to' },
-  { valor: 'instagram', nome: 'Instagram' },
-  { valor: 'x', nome: 'X' },
+  ...[...new Set(['linkedin', 'devto', 'instagram', 'x', ...Object.keys(PLATAFORMAS)])].map((id) => ({ valor: id, nome: PLATAFORMAS[id].nome })),
 ];
 
 // A largura mínima dos dois painéis fica em tokens.css, junto do breakpoint que o CSS usa.

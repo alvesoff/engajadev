@@ -17,7 +17,7 @@ Object.assign(PLATAFORMAS, {
   medium: { nome: 'Medium', sigla: 'M', classe: 'plataforma__logo--escuro' },
   github: { nome: 'GitHub', sigla: 'GH', classe: 'plataforma__logo--escuro' },
   tabnews: { nome: 'TabNews', sigla: 'TN', classe: 'plataforma__logo--escuro' },
-  outra: { nome: 'Link', sigla: '↗', classe: 'plataforma__logo--escuro' },
+  outra: { nome: 'Blog ou site', sigla: '↗', classe: 'plataforma__logo--escuro' },
 });
 const REDES = [
   ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
@@ -33,9 +33,23 @@ const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-s
 
 // ---------- Formatos ----------
 
+// O link dentro do que foi colado: o mesmo de acharLink, em backend/src/redes.js (os testes comparam os dois), e mais o link
+// sem http(s) no meio do texto ("veja linkedin.com/posts/ana").
+function acharLink(bruto) {
+  const texto = String(bruto ?? '').trim();
+  let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
+  if (!link && /\s/.test(texto)) link = texto.match(/(?:^|[\s(])((?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"“”«»]+)/i)?.[1];
+  if (!link) return texto;
+  for (;;) {
+    const fim = link.at(-1);
+    const sobra = /[.,;:!?…'’*]/.test(fim) || (fim === ')' && !link.includes('(')) || (fim === ']' && !link.includes('['));
+    if (!sobra) return link;
+    link = link.slice(0, -1);
+  }
+}
 // Link como a pessoa colou: sem http(s) ganha https:// (o backend exige o esquema).
 const comEsquema = (texto) => {
-  const t = String(texto || '').trim();
+  const t = acharLink(texto);
   return /^https?:\/\//i.test(t) ? t : `https://${t}`;
 };
 const semEsquema = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
@@ -467,6 +481,7 @@ Object.assign(servidor, {
     await carregarCarteira().catch(() => {});
     return r;
   },
+  acharLink,
   redeDoLink(texto) {
     const t = String(texto || '').trim();
     if (!t) return null;
