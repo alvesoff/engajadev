@@ -1,5 +1,5 @@
 // Resgate de prêmios: o prêmio mais perto do saldo num bilhete grande; os outros em ingressos, na largura toda.
-import { useState, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo, LinhasAcao } from '../componentes/ui.jsx';
 import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, formatarCurto, plural, umOuVarios } from '../dados.js';
@@ -151,7 +151,7 @@ const COMO_RESGATAR = [
 ];
 
 export default function Premios() {
-  const { saldo, gastar, avisar } = useEstado();
+  const { saldo, gastar, avisar, sincronizar } = useEstado();
   const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios());
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
@@ -168,6 +168,23 @@ export default function Premios() {
   useLayoutEffect(() => {
     if (API && fase === 'pronto') setResgates([...RESGATES]);
   }, [fase]);
+  // Meus resgates busca de novo ao entrar na aba: a equipe pode ter entregue ou cancelado um pedido com esta tela aberta
+  // (o saldo volta junto, se um foi cancelado). A lista que já estava na tela fica até a nova chegar.
+  const [desatualizados, setDesatualizados] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+  const verResgates = aba === 'resgates' && fase === 'pronto';
+  useEffect(() => {
+    if (!API || !verResgates) return undefined;
+    let vivo = true;
+    sincronizar().then((chegou) => {
+      if (!vivo) return;
+      if (chegou) setResgates([...RESGATES]);
+      setDesatualizados(!chegou);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [verResgates, tentativa, sincronizar]);
   const carregado = fase === 'pronto' || fase === 'vazio' || comecando;
   const semCatalogo = comecando || (carregado && PREMIOS.length === 0);
   // sem useMemo: PREMIOS muda por dentro quando o catálogo recarrega, e a lista tem de sair igual ao que chegou
@@ -273,6 +290,14 @@ export default function Premios() {
         </Modal>
       )}</>}>
 
+          {verResgates && desatualizados && (
+            <Alerta tipo="aviso">
+              Não deu para atualizar os resgates agora: o status pode ter mudado.{' '}
+              <button type="button" className="link-toque" onClick={() => setTentativa((n) => n + 1)}>
+                Tentar de novo
+              </button>
+            </Alerta>
+          )}
           {aba === 'catalogo' ? (
             <>
               {/* sem prêmio nenhum, não há o que filtrar nem buscar */}

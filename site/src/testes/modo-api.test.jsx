@@ -337,6 +337,29 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Adesivo' })).toBeTruthy();
   });
 
+  it('Meus resgates busca de novo ao entrar na aba: o status e o saldo mudam sem recarregar a página; se a busca falha, avisa', async () => {
+    rotas['GET /api/carteira'] = carteira({ saldo: 10, resgates: [RESGATE] });
+    await abrirTela('/premios');
+    await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
+    // a equipe cancelou o pedido com a tela aberta: os pontos voltaram
+    rotas['GET /api/carteira'] = carteira({ saldo: 25, resgates: [{ ...RESGATE, status: 'cancelado' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    const lista = screen.getByRole('region', { name: 'Meus resgates' });
+    expect(await within(lista).findByText('Cancelado', {}, ESPERA)).toBeTruthy();
+    expect(within(lista).queryByText('Pedido feito')).toBeNull();
+    expect(await screen.findByRole('link', { name: /saldo 25/i }, ESPERA)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Catálogo' }));
+    rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    expect(await screen.findByText(/o status pode ter mudado/, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Cancelado')).toBeTruthy();
+    rotas['GET /api/carteira'] = carteira({ saldo: 25, resgates: [{ ...RESGATE, status: 'entregue' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('Entregue', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/o status pode ter mudado/)).toBeNull();
+  });
+
   it('Meus resgates: se a carteira falha, não diz que a pessoa não resgatou; quando ela volta, o pedido aparece', async () => {
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
     await abrirTela('/premios');

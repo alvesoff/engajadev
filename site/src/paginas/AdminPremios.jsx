@@ -123,7 +123,9 @@ export default soAdmin(function AdminPremios() {
   const [aberto, setAberto] = useState(null); // 'novo' ou o prêmio em edição
   const lista = fase === 'vazio' ? [] : dados || [];
   const noAr = lista.filter((p) => p.ativo).length;
+  const [feitas, setFeitas] = useState(0);
   const salvo = (p) => {
+    setFeitas((n) => n + 1);
     const novo = aberto === 'novo';
     setAberto(null);
     avisar(novo ? `${p.nome} criado` : `${p.nome} atualizado`);
@@ -137,6 +139,7 @@ export default soAdmin(function AdminPremios() {
   return (
     <PaginaAdmin
       secao="premios"
+      versao={feitas}
       titulo="Cuidar dos prêmios"
       apoio={fase === 'pronto' && lista.length ? `${plural(noAr, 'prêmio', 'prêmios')} no catálogo${noAr < lista.length ? ` · ${lista.length - noAr} fora` : ''}` : 'O que a comunidade pode trocar por pontos.'}
       acoes={lista.length > 0 && criar}

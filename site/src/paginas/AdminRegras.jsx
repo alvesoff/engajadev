@@ -128,30 +128,32 @@ const CABECA = {
   apoio: 'Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar.',
 };
 
-// Conta ao vivo (v3): o teto de pontos de um dia é a soma dos dois tetos; muda enquanto você edita, e o termo editado acende.
+// Teto de um dia: a soma dos dois tetos, uma linha para cada um. Muda enquanto você edita, e a linha editada acende.
+// Teto 0 = sem limite (regra do backend): aí a soma também não tem limite.
 const ENG = 'limites.pontosDiariosEngajador';
 const CRI = 'limites.pontosDiariosCriador';
-function Equacao({ rascunho, base }) {
+function TetoDoDia({ rascunho, base }) {
   const n = (k) => Math.max(0, Number(rascunho[k]) || 0);
-  const termo = (k, nome) => (
-    <span className={`equacao__termo ${rascunho[k] !== base[k] ? 'equacao__termo--mudou' : ''}`.trim()}>
-      <b>{formatar(n(k))}</b>
-      <span>{nome}</span>
-    </span>
-  );
+  const pontos = (v) => (v ? `${formatar(v)} pts` : 'sem limite');
+  const linhas = [
+    [ENG, 'Curtindo e comentando', n(ENG), rascunho[ENG] !== base[ENG]],
+    [CRI, 'Recebendo nos posts', n(CRI), rascunho[CRI] !== base[CRI]],
+    ['total', 'Teto num dia', n(ENG) && n(CRI) && n(ENG) + n(CRI), true],
+  ];
   return (
-    <p className="equacao" aria-label={`Teto de pontos num dia: ${formatar(n(ENG) + n(CRI))}`}>
-      {termo(ENG, 'curtindo e comentando')}
-      <span className="equacao__op" aria-hidden="true">+</span>
-      {termo(CRI, 'recebendo nos posts')}
-      <span className="equacao__resultado">
-        <span className="equacao__op" aria-hidden="true">=</span>
-        <span className="equacao__termo equacao__termo--total">
-          <b>{formatar(n(ENG) + n(CRI))}</b>
-          <span>teto de pontos num dia</span>
-        </span>
-      </span>
-    </p>
+    <section className="card card--azul teto-dia" aria-labelledby="teto-dia">
+      <h2 className="sr-only" id="teto-dia">
+        Teto de pontos num dia
+      </h2>
+      <dl className="resumo-resgate">
+        {linhas.map(([k, nome, valor, acesa]) => (
+          <div key={k}>
+            <dt>{nome}</dt>
+            <dd className={acesa ? 'pts teto-dia__acesa' : 'pts'}>{pontos(valor)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -194,6 +196,7 @@ function Formulario({ salvasIniciais, faixas }) {
   const [salvas, setSalvas] = useState(salvasIniciais);
   const [rascunho, setRascunho] = useState(() => paraRascunho(salvasIniciais));
   const [confirmando, setConfirmando] = useState(false);
+  const [aplicadas, setAplicadas] = useState(0);
   const base = paraRascunho(salvas);
   // A validação roda a cada tecla: valor inválido mostra o erro no campo, não entra no resumo e trava o Aplicar.
   const erros = validar(rascunho, faixas);
@@ -222,6 +225,7 @@ function Formulario({ salvasIniciais, faixas }) {
         setSalvas(novas);
         setRascunho(paraRascunho(novas));
         setConfirmando(false);
+        setAplicadas((n) => n + 1);
         avisar(`Regras aplicadas · ${plural(Object.keys(corpo).length, 'mudança', 'mudanças')}`);
       },
       API ? servidor.salvarRegrasAdmin(corpo) : undefined,
@@ -262,9 +266,11 @@ function Formulario({ salvasIniciais, faixas }) {
   );
 
   return (
-    <PaginaAdmin {...CABECA} acoes={<Equacao rascunho={rascunho} base={base} />}
+    <PaginaAdmin {...CABECA} versao={aplicadas}
         rotuloLateral="Resumo" lateral={<>
-          <section className="card pilha" aria-labelledby="resumo-mudancas">
+          <TetoDoDia rascunho={rascunho} base={base} />
+          {/* lista comprida rola dentro do card: a ação embaixo dela nunca sai da tela */}
+          <section className="card pilha resumo-mudancas" aria-labelledby="resumo-mudancas" tabIndex={mudancas.length > 3 ? 0 : undefined}>
             <h2 className="rotulo" id="resumo-mudancas">
               Mudanças não aplicadas
             </h2>
@@ -278,8 +284,22 @@ function Formulario({ salvasIniciais, faixas }) {
                 {nErros === 1 ? 'Um valor tem erro e não entra' : `${nErros} valores têm erro e não entram`} no resumo. Corrija para poder aplicar.
               </p>
             )}
+            <p className="legenda">Vale a partir da confirmação e não mexe em pontos já ganhos.</p>
           </section>
-          <Alerta tipo="info">Toda mudança vale a partir da confirmação e não mexe em pontos já ganhos.</Alerta>
+          {/* computador largo: fica na lateral, embaixo do resumo. Abaixo de 1280: presa no pé da tela enquanto há mudança; sem mudança, no fim da página */}
+          <div className={`acoes-form barra-aplicar ${alteradas.length ? '' : 'barra-aplicar--parada'}`.trim()}>
+            <p className="barra-aplicar__estado" role="status">
+              {estadoBarra}
+            </p>
+            <div className="barra-aplicar__botoes">
+              <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
+                Desfazer
+              </Botao>
+              <Botao tipo="primario" type="submit" form="form-regras" icone="check" disabled={!podeAplicar}>
+                Revisar e aplicar
+              </Botao>
+            </div>
+          </div>
         </>} depois={<>{confirmando && (
         <Modal titulo="Aplicar as novas regras?" onFechar={() => setConfirmando(false)}>
           <div className="pilha">
@@ -300,7 +320,8 @@ function Formulario({ salvasIniciais, faixas }) {
         </Modal>
       )}</>}>
 <form
-          className="pilha pilha--g form-regras"
+          className="pilha pilha--g"
+          id="form-regras"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -331,20 +352,6 @@ function Formulario({ salvasIniciais, faixas }) {
               <Chips rotulo="Dia do reset semanal" opcoes={DIAS_SEMANA.map((d) => ({ valor: d, nome: d }))} valor={rascunho[DIA]} onChange={(d) => setRascunho({ ...rascunho, [DIA]: d })} />
             </fieldset>
           </section>
-          {/* barra fixa no pé: o "Revisar e aplicar" fica à mão de qualquer campo, sem rolar até o fim */}
-          <div className="acoes-form barra-aplicar">
-            <p className="barra-aplicar__estado" role="status">
-              {estadoBarra}
-            </p>
-            <div className="barra-aplicar__botoes">
-              <Botao tipo="texto" icone="esquerda" onClick={desfazer} disabled={alteradas.length === 0}>
-                Desfazer
-              </Botao>
-              <Botao tipo="primario" type="submit" icone="check" disabled={!podeAplicar}>
-                Revisar e aplicar
-              </Botao>
-            </div>
-          </div>
         </form>
 </PaginaAdmin>
   );

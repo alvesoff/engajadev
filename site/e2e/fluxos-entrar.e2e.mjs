@@ -148,6 +148,7 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
 
     await aparelhoA.goto(`${amb.site}/conta`);
     await visivel(aparelhoA.getByText('1 aparelho conectado além deste.'));
+    await aparelhoA.getByRole('button', { name: 'Trocar senha' }).click(); // abre os campos
     await aparelhoA.getByLabel('Senha atual').fill(p.senha);
     await aparelhoA.getByLabel('Senha nova', { exact: true }).fill('senha-nova-apar-1');
     await aparelhoA.getByLabel('Repita a senha nova').fill('senha-nova-apar-1');
