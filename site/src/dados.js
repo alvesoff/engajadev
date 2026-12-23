@@ -308,7 +308,7 @@ export function tabelaRegras() {
     { acao: 'curtidaRecebida', icone: 'coracao', nome: 'Receber uma curtida', pts: p.curtidaRecebida, limite: 'num post seu' },
     { acao: 'comentarioRecebido', icone: 'comentario', nome: 'Receber um comentário', pts: p.comentarioRecebido, limite: 'num post seu' },
   ];
-  if (p.publicarPost > 0) linhas.push({ acao: 'publicar', icone: 'link', nome: 'Postar um link', pts: p.publicarPost, limite: `até ${l.postsPorDia} por dia` });
+  if (p.publicarPost > 0) linhas.push({ acao: 'publicar', icone: 'link', nome: 'Postar um link', pts: p.publicarPost, limite: l.postsPorDia ? `até ${l.postsPorDia} por dia` : 'sem limite por dia' });
   return linhas;
 }
 // "Até 30 pts por dia engajando e 60 pts recebendo." (os tetos diários do backend; 0 = sem teto)

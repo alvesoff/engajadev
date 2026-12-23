@@ -624,11 +624,19 @@ function useArrastarFolha(ref, puxador, onFechar) {
   const [arrasto, setArrasto] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const fechar = () => {
+    let pediu = false;
+    // onFechar devolve false quando a gaveta fica (rascunho a confirmar, envio no meio): a folha volta ao lugar
+    const fim = () => {
+      if (pediu) return;
+      pediu = true;
+      if (onFechar() !== false) return;
+      setSaindo(false);
+      setArrasto(0);
+    };
     const semMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (semMovimento) return onFechar();
+    if (semMovimento) return fim();
     setSaindo(true);
     const el = ref.current;
-    const fim = () => onFechar();
     el?.addEventListener('transitionend', fim, { once: true });
     setTimeout(fim, 400); // se a transição não disparar (aba de fundo)
   };

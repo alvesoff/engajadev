@@ -308,9 +308,10 @@ body { background: var(--granulado), var(--fundo); }
 
 /* --- Barra inferior (celular) --- */
 .barra-baixo { position: fixed; left: var(--e-3); right: var(--e-3); bottom: calc(var(--e-3) + var(--borda-segura)); z-index: var(--z-topo); background: var(--pontilhado), var(--chao); border-radius: var(--r-total); box-shadow: var(--sombra-flutuante); padding: 0 var(--e-2); } /* barra que flutua, redonda, no marinho (v3) */
-/* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário */
+/* teclado aberto (campo de texto focado numa tela de toque): a barra sai e devolve a altura dela ao formulário.
+   Nas Regras do Admin ela fica: quando voltasse, empurraria o "Revisar e aplicar" no meio do toque */
 @media (--tela-de-toque) and (--bp-ate-desktop) {
-  body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
+  body:not(:has(.barra-aplicar)):has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
   body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) :is(.avisos, .aviso-servidor) { bottom: calc(var(--e-4) + var(--teclado)); }
 }
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); max-width: var(--largura-barra); margin: 0 auto; }

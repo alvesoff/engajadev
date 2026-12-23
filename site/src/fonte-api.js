@@ -483,6 +483,7 @@ async function procurarResgate(premioId, chave) {
 
 Object.assign(servidor, {
   recomecar(rota) {
+    servidor.recomecando = true; // quem recarrega é o site: a tela com rascunho não pergunta de novo
     window.location.assign(rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
