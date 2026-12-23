@@ -808,9 +808,28 @@ describe('Modo api · notificações', () => {
     rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA.slice(0, 2), proximo: 8, naoLidas: 3 }];
     rotas['GET /api/notificacoes?antes=8'] = [200, { notificacoes: LISTA.slice(1, 4), proximo: null, naoLidas: 3 }];
     await abrirTela('/notificacoes');
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais notificações' }, ESPERA));
+    const botao = await screen.findByRole('button', { name: 'Ver mais notificações' }, ESPERA);
+    botao.focus();
+    fireEvent.click(botao);
     await waitFor(() => expect(links()).toHaveLength(4), ESPERA);
     expect(screen.queryByRole('button', { name: 'Ver mais notificações' })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(links()[2]), ESPERA); // o botão sumiu: a leitura segue na primeira que chegou
+  });
+
+  it('"Ver mais" que falha: o botão fica, a falha é dita logo embaixo e tentar de novo traz o resto', async () => {
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA.slice(0, 2), proximo: 8, naoLidas: 3 }];
+    rotas['GET /api/notificacoes?antes=8'] = [500, { erro: 'Algo deu errado no servidor.' }];
+    await abrirTela('/notificacoes');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais notificações' }, ESPERA));
+    const falha = await screen.findByRole('alert', {}, ESPERA);
+    const botao = screen.getByRole('button', { name: 'Ver mais notificações' });
+    expect(falha.textContent).toBe('Não deu para carregar mais notificações. Tente de novo.');
+    expect(botao.getAttribute('aria-describedby')).toBe(falha.id);
+    expect(links()).toHaveLength(2);
+    rotas['GET /api/notificacoes?antes=8'] = [200, { notificacoes: LISTA.slice(2, 4), proximo: null, naoLidas: 3 }];
+    fireEvent.click(botao);
+    await waitFor(() => expect(links()).toHaveLength(4), ESPERA);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('abrir uma marca como lida no servidor (a já lida, não) e o sino mostra o que sobrou', async () => {
