@@ -6,6 +6,8 @@ import { Botao, Vazio } from '../componentes/ui.jsx';
 import { EU, comPts, plural } from '../dados.js';
 import { ListaNotificacoes, MarcarTodas } from '../componentes/Notificacoes.jsx';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import '../estilos/pessoas-preto.css';
+import '../estilos/avisos-preto.css';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 
 export default function Notificacoes() {
@@ -33,8 +35,8 @@ export default function Notificacoes() {
   const vazia = fase === 'vazio' || (fase === 'pronto' && !notificacoes.length);
   const comLista = fase === 'pronto' && !vazia;
   return (
-    <PaginaConteudo titulo="Notificações" idTitulo="titulo-notificacoes"
-        apoio={comLista ? (naoLidas ? `${plural(naoLidas, 'não lida', 'não lidas')}.` : 'Tudo lido por aqui.') : undefined}
+    <PaginaConteudo classe="em-preto avisos-preto" titulo="Notificações" idTitulo="titulo-notificacoes"
+        apoio={comLista ? (naoLidas ? plural(naoLidas, 'não lida', 'não lidas') : 'Tudo lido por aqui') : undefined}
         acoes={comLista && <MarcarTodas focar="titulo-notificacoes" />} voltar={<Voltar />}>
       {vazia ? (
         <Vazio
@@ -54,7 +56,7 @@ export default function Notificacoes() {
           />
         </Vazio>
       ) : (
-        <section className="card pilha notificacoes-pagina" aria-label="Lista de notificações" ref={lista}>
+        <section className="pilha notificacoes-pagina" aria-label="Lista de notificações" ref={lista}>
           <ListaNotificacoes fase={fase} onTentar={tentar} nivel={2} />
           {comLista && maisNotificacoes && (
             <div className="pilha pilha--p notificacoes-pagina__mais">

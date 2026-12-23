@@ -92,19 +92,26 @@ const TITULOS = {
   '/redefinir-senha': 'Criar senha nova',
 };
 
+// /u/:usuario/seguidores e /u/:usuario/seguindo: a lista abre por cima do perfil.
+const LISTA_DO_PERFIL = /^(\/u\/[^/]+)\/(seguidores|seguindo)\/?$/;
+
 // Título da aba de cada tela: o do post e o nome da pessoa nas telas que mostram um só.
 function tituloDaTela(pathname) {
   const idPost = pathname.match(/^\/(?:feed\/)?p\/([^/]+)/)?.[1];
   if (idPost) return post(idPost)?.titulo || 'Post';
   const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
-  if (usuario) return pessoa(usuario)?.nome || 'Perfil';
+  if (usuario) {
+    const nome = pessoa(usuario)?.nome || 'Perfil';
+    const lista = pathname.match(LISTA_DO_PERFIL)?.[2];
+    return lista ? `${lista === 'seguidores' ? 'Seguidores' : 'Seguindo'} · ${nome}` : nome;
+  }
   const base = Object.keys(TITULOS).find((k) => pathname.startsWith(k));
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
 // Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
-// tela não lê a troca do título num SPA). A gaveta do feed não conta como troca, nem ao abrir nem ao fechar; a carga da página
-// não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
+// tela não lê a troca do título num SPA). A gaveta do feed e as listas de seguir sobre o perfil não contam como troca, nem ao
+// abrir nem ao fechar; a carga da página não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
 function AoNavegar() {
   const { pathname } = useLocation();
   const anterior = useRef(null);
@@ -116,6 +123,8 @@ function AoNavegar() {
     anterior.current = pathname;
     const gaveta = (p) => p?.startsWith('/feed/p/');
     if (gaveta(pathname)) return;
+    const perfil = (p) => p?.match(LISTA_DO_PERFIL)?.[1] || p;
+    if (de !== null && de !== pathname && perfil(de) === perfil(pathname)) return;
     window.scrollTo(0, 0);
     if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
   }, [pathname]);
@@ -210,6 +219,8 @@ export default function App() {
           <Route path="/p/:id" element={<PostPagina />} />
           <Route path="/postar" element={<Postar />} />
           <Route path="/u/:usuario" element={<Perfil />} />
+          <Route path="/u/:usuario/seguidores" element={<Perfil />} />
+          <Route path="/u/:usuario/seguindo" element={<Perfil />} />
           <Route path="/placar" element={<Rankings />} />
           <Route path="/notificacoes" element={<Notificacoes />} />
         <Route path="/rankings" element={<Navigate to="/placar" replace />} />

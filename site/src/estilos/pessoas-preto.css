@@ -1,0 +1,60 @@
+/* Telas de pessoas em preto: botões, listas e linhas de aviso (perfil e notificações têm o seu arquivo). A moldura e as cores são as do site (preto.css e tokens.css). */
+
+:root:has(.em-preto) .gaveta__cabeca .btn--icone { margin-right: calc((var(--toque) - var(--ic)) / -2); } /* o desenho do ícone termina na margem da tela */
+:root:has(.em-preto) :is(.topo, .btn--seguir-r) .ic--preto:not(.ic--p) { stroke: currentColor; stroke-width: var(--traco-ic); }
+/* o ícone cheio aparece no item aberto e no coração curtido */
+.ic--troca path + path, :is([aria-current="page"], [aria-pressed="true"]) > .ic--troca path:first-child { display: none; }
+:is([aria-current="page"], [aria-pressed="true"]) > .ic--troca path + path { display: inline; }
+.em-preto.pagina { max-width: calc(var(--largura-coluna) + var(--e-4) * 2); padding-inline: var(--e-4); }
+.em-preto .estado { max-width: none; padding: var(--e-10) 0; border: 0; background: none; }
+
+/* --- Botões: azul escuro para agir, cinza para o que já está feito --- */
+:root:has(.em-preto) .btn--primario { background: var(--botao); color: var(--texto); }
+:root:has(.em-preto) .btn--primario:is(:hover, :active) { background: var(--botao-hover); }
+:root:has(.em-preto) :is(.btn--primario, .btn--secundario) { min-height: var(--toque); border-radius: var(--r-preto); font-weight: var(--p-semi); }
+:root:has(.em-preto) .btn--secundario { background: var(--botao-quieto); border-color: transparent; color: var(--texto); }
+:root:has(.em-preto) .btn--secundario:is(:hover, :active) { background: var(--botao-quieto); border-color: var(--borda-campo); }
+:root:has(.em-preto) .btn--icone { background: none; border-color: transparent; color: var(--texto); }
+:root:has(.em-preto) .btn--icone:active { background: var(--borda); }
+.em-preto .btn--seguir-g { width: 100%; }
+/* na lista o botão aparece com 34 e responde em 44 */
+:root:has(.em-preto) .lista-pessoas .btn--seguir { position: relative; isolation: isolate; padding-inline: var(--e-3); border: 0; background: none; color: var(--texto); font-size: var(--t-legenda); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
+:root:has(.em-preto) .lista-pessoas .btn--seguindo::before { background: var(--botao-quieto); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir:active::before { background: var(--botao-hover); }
+
+/* --- Listas e menu: folha preta com a linha em cima --- */
+:root:has(.em-preto) .gaveta { background: var(--fundo); border-top: var(--linha) solid var(--borda); }
+@media (--bp-tablet) { :root:has(.em-preto) .gaveta--janela { border: var(--linha) solid var(--borda); } }
+:root:has(.em-preto) .gaveta--janela .gaveta__corpo { padding-top: 0; }
+:root:has(.em-preto) .lista-pessoas .pessoa__nome { font-weight: var(--p-semi); line-height: var(--a-subtitulo); }
+.gaveta .lista-pessoas > li + li { position: relative; border: 0; }
+.gaveta .lista-pessoas > li + li::before { content: ''; position: absolute; top: 0; right: 0; left: calc(var(--av) + var(--e-3)); height: var(--linha); background: var(--borda); } /* a linha começa no nome, não na foto */
+
+/* --- Avisos, na tela e no painel do computador: uma frase por pessoa, com a hora no fim dela --- */
+:root:has(.em-preto) .notif { position: relative; min-height: var(--linha-aviso); margin-inline: calc(var(--e-4) * -1); padding: var(--e-3) var(--e-4); border-radius: 0; background: none; }
+:root:has(.em-preto) .lista-notif { gap: 0; }
+:root:has(.em-preto) .notif:is(:hover, :active) { background: var(--superficie-2); }
+:root:has(.em-preto) .notif__tipo { display: none; } /* a frase já diz o que foi */
+:root:has(.em-preto) .notif > .pilha { display: block; line-height: var(--a-aviso); }
+:root:has(.em-preto) .notif :is(.notif__texto, .notif__nome, .notif__post, .legenda) { display: inline; font-size: inherit; line-height: inherit; font-weight: var(--p-corpo); overflow-wrap: anywhere; }
+:root:has(.em-preto) .notif .notif__nome { font-weight: var(--p-semi); }
+:root:has(.em-preto) .notif__nome::after { content: ' '; }
+:root:has(.em-preto) .notif .legenda { white-space: nowrap; color: var(--texto-2); }
+:root:has(.em-preto) .notif .legenda::before { content: ' '; }
+:root:has(.em-preto) .notif__ponto { position: absolute; top: calc(50% - var(--ponto-novo) / 2); left: var(--ponto-novo); width: var(--ponto-novo); height: var(--ponto-novo); background: var(--novidade); }
+:root:has(.em-preto) .notif__figura { margin: 0; }
+
+/* seguir de volta: botão redondo no fim da linha, fora do link dela */
+:root:has(.em-preto) li:has(> .btn--seguir-r) { position: relative; }
+:root:has(.em-preto) li:has(> .btn--seguir-r) .notif { padding-right: calc(var(--e-4) + var(--toque) + var(--e-3)); }
+:root:has(.em-preto) .btn--seguir-r { position: absolute; top: calc(50% - var(--toque) / 2); right: 0; width: var(--toque); min-width: 0; padding: 0; border: 0; border-radius: var(--r-total); background: var(--botao); }
+:root:has(.em-preto) .btn--seguir-r .ic { width: var(--postar-ic); height: var(--postar-ic); }
+:root:has(.em-preto) .btn--seguir-r.btn--seguindo { background: none; box-shadow: inset 0 0 0 var(--linha) var(--borda); color: var(--texto-2); }
+
+/* painel do computador: abre embaixo do cabeçalho, com os mesmos títulos e linhas da tela */
+:root:has(.em-preto) .painel-notif { top: calc(100% + var(--e-5)); background: var(--fundo); }
+:root:has(.em-preto) .painel-notif__lista { margin-inline: calc(var(--e-4) * -1); padding-inline: var(--e-4); }
+:root:has(.em-preto) .painel-notif .rotulo { font-size: var(--t-corpo); font-weight: var(--p-forte); letter-spacing: 0; color: var(--texto); }
+:root:has(.em-preto) .painel-notif .btn--texto { padding-inline: 0; font-size: var(--t-legenda); font-weight: var(--p-semi); text-decoration: none; }
+:root:has(.em-preto) .painel-notif__cabeca .btn--texto .ic { display: none; }

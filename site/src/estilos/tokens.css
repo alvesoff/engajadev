@@ -205,13 +205,16 @@
   --folga-campo: 24px;      /* espaço acima e abaixo de um campo focado ao rolar até ele (topo e barra de baixo não cobrem) */
   --barra-aplicar: 120px;   /* altura da barra fixa "Revisar e aplicar" do Admin (com folga): o campo focado rola para cima dela */
   --altura-tela-carregando: 100dvh; /* espaço da tela enquanto o arquivo dela chega: a barra de rolagem não some e volta (CLS) */
-  --largura-numero: 152px;  /* coluna mínima de um número de destaque (cabe 1.234.567 no Número 32) */
   --largura-coluna-estado: 168px; /* coluna da tabela de estados dos botões (/padrao) */
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
+  --altura-janela: 560px;       /* janela com lista (Seguidores e Seguindo): altura fixa, para não pular quando a lista cresce */
+  --largura-seguir: 112px;      /* botão de seguir na lista e no perfil: cabe "Seguindo", para a troca do texto não mudar a largura */
+  --largura-seguir-g: 148px;
+  --altura-linha-pessoa: 64px;  /* linha de pessoa numa lista: avatar 44 e o respiro */
   --largura-aviso: 420px;
   --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do texto na lista do Admin */
@@ -277,4 +280,11 @@
   --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--texto);
   /* forma de app: canto único, topo e barra de baixo mais baixos, título de tela no tamanho do conteúdo */
   --r-card: 16px; --r-folha: var(--r-card); --topo: 52px; --barra-baixo: 62px; --t-titulo-pagina: clamp(28px, calc(2vw + 20px), 44px); --t-secao: 22px; --p-subtitulo: 600; --p-forte: 600; --a-corpo: 1.45; --card-respiro: 0px; --traco: 1.5; --ic-app: 26px; --postar: 46px; --vao-barra: 26px; --chao-barra: linear-gradient(transparent, var(--fundo) 40px); --linha-barra: rgba(163, 173, 189, .16);
+}
+
+/* ---------- Pessoas (perfil, seguidores, seguindo e avisos): só as medidas delas; as cores são as do bloco de cima ---------- */
+:root:has(.em-preto) {
+  --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
+  --ic: 26px; --traco-ic: 5; --postar-ic: 22px; --foto: 84px; --av: 44px; --ponto-novo: 6px; --linha-aviso: 68px;
+  --t-nome: 22px; --t-tela: 28px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px; --largura-coluna: 560px;
 }

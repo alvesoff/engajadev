@@ -1,18 +1,23 @@
 // Notificações do sino: a lista (agrupada por Hoje, Ontem e Antes), o painel do desktop e o botão do sino.
 // No desktop o sino abre um painel; no celular o sino leva à tela /notificacoes (com Voltar).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import { Preto } from './icones-pretos.js';
 import { Avatar, Botao, Carregando, Vazio, Erro, useCamada } from './ui.jsx';
 import { pessoa, plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
+
+// Quem começou a seguir você: dá para seguir de volta dali mesmo. Arquivo à parte, baixado só com o aviso na tela.
+const BotaoSeguir = lazy(() => import('./Seguir.jsx'));
 
 // Um ícone e uma cor por tipo. Notificação de pessoa: avatar + selinho do tipo.
 // Notificação do sistema: o ícone grande JÁ é o do tipo (na cor do tipo), sem selinho.
 export const TIPOS_NOTIFICACAO = {
   comentario: { icone: 'comentario', nome: 'Comentário', classe: '', quadro: '' },
   curtida: { icone: 'coracao', nome: 'Curtida', classe: 'notif__tipo--curtir', quadro: 'icone-quadro--curtir' },
+  seguidor: { icone: 'perfil', nome: 'Novo seguidor', classe: '', quadro: '' },
   pontos: { icone: 'raio', nome: 'Pontos ganhos', classe: 'notif__tipo--ok', quadro: 'icone-quadro--ok' },
   placar: { icone: 'sobe', nome: 'Subiu no Placar', classe: 'notif__tipo--ciano', quadro: 'icone-quadro--ciano' },
   premio: { icone: 'premio', nome: 'Prêmio liberado', classe: '', quadro: '' },
@@ -45,6 +50,7 @@ function TextoNotificacao({ nome, texto }) {
 }
 
 export function ItemNotificacao({ n, onAbrir }) {
+  const preto = useContext(Preto);
   const tipo = TIPOS_NOTIFICACAO[n.tipo];
   const p = n.quem ? pessoa(n.quem) : null;
   return (
@@ -73,6 +79,11 @@ export function ItemNotificacao({ n, onAbrir }) {
         </span>
         {!n.lida && <span className="notif__ponto" aria-hidden="true" />}
       </Link>
+      {preto && n.tipo === 'seguidor' && p && (
+        <Suspense fallback={null}>
+          <BotaoSeguir pessoa={p} redondo />
+        </Suspense>
+      )}
     </li>
   );
 }
@@ -90,7 +101,7 @@ export function ListaNotificacoes({ fase = 'pronto', onTentar, onAbrir, limite, 
   if (fase === 'carregando') return <Carregando texto="Carregando notificações" blocos={1} />;
   if (fase === 'erro') return <Erro titulo="Não deu para carregar as notificações" onTentar={onTentar} />;
   if (fase === 'vazio' || notificacoes.length === 0)
-    return <Vazio icone="sino" titulo="Nenhuma notificação por aqui" texto="Quando alguém curtir ou comentar seus posts, você fica sabendo aqui." />;
+    return <Vazio icone="sino" titulo="Nenhuma notificação por aqui" texto="Quando alguém curtir ou comentar seus posts ou seguir você, aparece aqui." />;
   return (
     <div className="pilha">
       {GRUPOS.map((g) => {

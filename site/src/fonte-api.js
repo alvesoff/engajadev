@@ -446,7 +446,25 @@ function carregarPost(id, { soPost = false } = {}) {
   return postsCarregando.get(id);
 }
 
+// Quantas vezes a pessoa seguiu ou deixou de seguir (na saída e na volta do pedido). Uma leitura que estava a caminho nesse
+// meio-tempo pode ser de antes: o que ela diz sobre seguir não troca o que a tela já mostra.
+let mexeuEmSeguir = 0;
+let seguirACaminho = 0;
+const leituraVale = (desde) => desde === mexeuEmSeguir && !seguirACaminho;
+function acertarSeguir(p, dados, desde) {
+  if (p.sigo === undefined || leituraVale(desde)) Object.assign(p, dados);
+}
+// Uma página de quem segue a pessoa (lista = 'seguidores') ou de quem ela segue ('seguindo'); antes = o cursor da página anterior.
+async function carregarSeguir(usuario, lista, antes) {
+  const desde = mexeuEmSeguir;
+  const r = await api(`/usuarios/${encodeURIComponent(usuario)}/${lista}?limite=20${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`);
+  for (const x of r.pessoas) acertarSeguir(garantirPessoa(x), { sigo: x.sigo }, desde);
+  if (leituraVale(desde)) (ehEu(usuario) ? EU : PESSOAS[usuario])[lista] = r.total;
+  return { pessoas: r.pessoas.map((x) => x.usuario), proximo: r.proximo };
+}
+
 async function carregarPerfil(usuario) {
+  const desde = mexeuEmSeguir;
   let r;
   try {
     r = await api(`/usuarios/${encodeURIComponent(usuario)}`);
@@ -466,6 +484,8 @@ async function carregarPerfil(usuario) {
     engajador: lugar(r.posicoes.semana.engajador),
     criador: lugar(r.posicoes.semana.criador),
   });
+  // Site e API são publicados em tempos diferentes: a API sem esta parte não manda nada disto, e a tela esconde o botão e os números.
+  acertarSeguir(p, { sigo: r.sigo, seguidores: r.numeros.seguidores, seguindo: r.numeros.seguindo }, desde);
   if (p === EU) EU.lugar = EU.engajador?.lugar;
   // Posição no Top geral só quando o placar geral já foi carregado (o perfil devolve um lugar por papel).
   const lista = r.posts.map(guardarPost);
@@ -480,16 +500,21 @@ async function carregarPerfil(usuario) {
 const NOTIFICACAO = {
   curtida: (n) => ({ tipo: 'curtida', texto: `${n.pessoas > 1 ? `e mais ${plural(n.pessoas - 1, 'pessoa', 'pessoas')} curtiram` : 'curtiu'} seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
   comentario: (n) => ({ tipo: 'comentario', texto: `comentou no seu post “${n.post.titulo}”`, para: `/p/${n.post.id}` }),
+  seguidor: (n) => ({ tipo: 'seguidor', texto: 'começou a seguir você', para: `/u/${n.quem.usuario}` }),
   resgate: (n) => ({ tipo: 'resgate', texto: `Seu pedido “${n.resgate.premio}” foi ${n.resgate.status === 'cancelado' ? 'cancelado e os pontos voltaram' : 'entregue'}`, para: '/premios' }),
   // Leva aos Termos: é lá que está o que não pode.
   post_removido: (n) => ({ tipo: 'removido', texto: `A equipe removeu seu post “${n.post.titulo}”`, para: '/termos' }),
 };
-function notificacaoDe(n) {
-  if (n.quem) garantirPessoa(n.quem);
+function notificacaoDe(n, desde) {
+  if (n.quem) {
+    const p = garantirPessoa(n.quem);
+    if (typeof n.quem.sigo === 'boolean') acertarSeguir(p, { sigo: n.quem.sigo }, desde); // para seguir de volta dali mesmo
+  }
   return { id: n.id, ...NOTIFICACAO[n.tipo](n), quem: n.quem?.usuario ?? null, quando: quandoComentario(n.criadoEm), grupo: ['Hoje', 'Ontem'][Math.max(0, diasAtras(n.criadoEm))] ?? 'Antes', lida: n.lida };
 }
 // Uma página (20, da mais nova para a mais antiga). antes = o `proximo` da página anterior.
 async function buscarNotificacoes(antes) {
+  const desde = mexeuEmSeguir;
   const r = await api(`/notificacoes${antes ? `?antes=${antes}` : ''}`).catch((e) => {
     // Site e API são publicados em tempos diferentes: enquanto a API ainda não tem a rota, é como não ter notificação.
     if (e.status === 404) return { notificacoes: [], proximo: null, naoLidas: 0 };
@@ -497,7 +522,7 @@ async function buscarNotificacoes(antes) {
   });
   acertarRelogio(); // a aba pode estar aberta há horas: "há 5 min" conta de agora
   // Tipo que este site ainda não conhece (a API nova entrou antes) fica de fora em vez de quebrar a lista.
-  return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map(notificacaoDe), proximo: r.proximo, naoLidas: r.naoLidas };
+  return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map((n) => notificacaoDe(n, desde)), proximo: r.proximo, naoLidas: r.naoLidas };
 }
 
 // ---------- Ações ----------
@@ -638,6 +663,17 @@ Object.assign(servidor, {
   carregarPost,
   carregarComentarios,
   carregarPerfil,
+  carregarSeguir,
+  async seguir(usuario, marcar) {
+    mexeuEmSeguir += 1;
+    seguirACaminho += 1;
+    try {
+      return await api(`/usuarios/${encodeURIComponent(usuario)}/seguir`, { metodo: marcar ? 'POST' : 'DELETE' });
+    } finally {
+      mexeuEmSeguir += 1;
+      seguirACaminho -= 1;
+    }
+  },
   async carregarPremios() {
     await Promise.all([carregarCatalogo(), carregarCarteira()]);
   },
