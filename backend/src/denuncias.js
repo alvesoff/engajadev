@@ -36,8 +36,9 @@ export async function denunciar(ctx, usuario, post, corpo) {
 
 async function gravarDenuncia(ctx, usuario, post, motivo, detalhe) {
   await travarPessoas(ctx.db, usuario.id);
-  if (await ctx.db.get('SELECT 1 FROM denuncias WHERE post_id = ? AND usuario_id = ?', [post.id, usuario.id])) {
-    throw erro(409, 'Você já denunciou este post. A moderação vai analisar.');
+  const anterior = await ctx.db.get('SELECT resultado FROM denuncias WHERE post_id = ? AND usuario_id = ?', [post.id, usuario.id]);
+  if (anterior) {
+    throw erro(409, `Você já denunciou este post. ${anterior.resultado === 'mantido' ? 'A moderação já conferiu e decidiu manter o post.' : 'A moderação vai analisar.'}`);
   }
   const r = ctx.regras();
   const maximo = r.limites.denunciasPorDia;

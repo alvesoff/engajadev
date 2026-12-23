@@ -187,14 +187,30 @@ const TEXTO_EXTRATO = {
   comentario_recebido: (t) => ({ tipo: 'recebido', icone: 'comentario', texto: t ? `Seu post “${t}” recebeu um comentário` : 'Seu post recebeu um comentário', meta: 'Comentário recebido' }),
   publicar: (t) => ({ tipo: 'post', texto: t ? `Publicou “${t}”` : 'Publicou um post', meta: 'Post publicado' }),
 };
-function aplicarExtrato(lancamentos) {
+const PAGINA_EXTRATO = 30; // o padrão do backend: com menos que isso, o extrato está inteiro
+// O extrato junta tudo o que mexe no saldo, do mais novo ao mais antigo: os lançamentos, os resgates (o cancelado sai e
+// volta) e o aviso do post removido pela moderação (o backend não guarda quantos pontos eram: pts null). soCarteira = não é
+// atividade da pessoa no Perfil.
+function aplicarExtrato({ extrato, resgates, removidos = [] }) {
+  const resgate = (id, quando, texto, meta, pts) => ({ id, quando, soCarteira: true, tipo: 'resgate', icone: 'premio', texto, meta, pts });
+  const outros = [
+    ...resgates.map((r) => resgate(`r${r.id}`, r.criadoEm, `Resgatou ${r.premio.nome}`, 'Resgate', -r.custo)),
+    ...resgates.filter((r) => r.status === 'cancelado').map((r) => resgate(`c${r.id}`, r.atualizadoEm, `Resgate de ${r.premio.nome} cancelado`, 'Pontos de volta', r.custo)),
+    ...removidos.map((p) => ({ id: `p${p.id}`, quando: p.removidoEm, soCarteira: true, tipo: 'recebido', icone: 'lixeira', texto: `Seu post “${p.titulo}” foi removido pela moderação`, meta: 'Os pontos que ele rendeu saíram do saldo', pts: null })),
+  ];
+  // Com o extrato cortado, um resgate mais antigo que o último lançamento da lista apareceria fora do lugar.
+  servidor.extratoCortado = extrato.length >= PAGINA_EXTRATO;
+  const desde = servidor.extratoCortado ? extrato.at(-1).criadoEm : 0;
+  const linhas = [
+    ...extrato.map((l) => ({ ...(TEXTO_EXTRATO[l.tipo] || TEXTO_EXTRATO.publicar)(l.post?.titulo), id: l.id, post: l.post ? String(l.post.id) : undefined, quando: l.criadoEm, pts: l.pontos })),
+    ...outros.filter((o) => o.quando >= desde),
+  ].sort((a, b) => b.quando - a.quando);
   const dias = new Map();
-  for (const l of lancamentos) {
-    const base = (TEXTO_EXTRATO[l.tipo] || TEXTO_EXTRATO.publicar)(l.post?.titulo);
-    const n = Math.max(0, diasAtras(l.criadoEm));
+  for (const { quando, ...l } of linhas) {
+    const n = Math.max(0, diasAtras(quando));
     const dia = n === 0 ? `Hoje · ${diaCurto(0)}` : n === 1 ? `Ontem · ${diaCurto(1)}` : diaCurto(n);
     if (!dias.has(dia)) dias.set(dia, []);
-    dias.get(dia).push({ ...base, id: l.id, post: l.post ? String(l.post.id) : undefined, meta: `${base.meta} · ${horaDe(l.criadoEm)}`, pts: l.pontos });
+    dias.get(dia).push({ ...l, meta: `${l.meta} · ${horaDe(quando)}` });
   }
   esvaziarLista(EXTRATO);
   for (const [dia, itens] of dias) EXTRATO.push({ dia, itens, total: itens.reduce((s, i) => s + i.pts, 0) });
@@ -202,7 +218,7 @@ function aplicarExtrato(lancamentos) {
 const STATUS_RESGATE = { pendente: 'Pedido feito', entregue: 'Entregue', cancelado: 'Cancelado' };
 function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
-  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte });
+  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte, criadoEm: r.criadoEm });
 }
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
@@ -230,7 +246,8 @@ async function carregarCarteira() {
   if (vez < contaNaTela) return numeros; // resposta atrasada: a tela já tem uma mais nova
   contaNaTela = vez;
   acertarRelogio();
-  aplicarExtrato(c.extrato);
+  servidor.contaDe = Date.now(); // de quando são os números da tela (estado.jsx troca na virada do dia)
+  aplicarExtrato(c);
   aplicarResgates(c.resgates);
   numeros = numerosConta(c);
   servidor.aoCarregarConta?.(numeros);
@@ -522,9 +539,9 @@ Object.assign(servidor, {
   carregarComentarios,
   carregarPerfil,
   async carregarPremios() {
-    const [r] = await Promise.all([api('/premios'), carregarCarteira()]);
-    aplicarPremios(r.premios);
+    await Promise.all([carregarCatalogo(), carregarCarteira()]);
   },
+  carregarCatalogo,
   async curtir(id, marcar) {
     const r = await api(`/posts/${encodeURIComponent(id)}/curtida`, { metodo: marcar ? 'POST' : 'DELETE' });
     const post = guardarPost(r.post);
@@ -579,12 +596,14 @@ Object.assign(servidor, {
     const corpo = { custo, chave, ...(postId ? { postId: Number(postId) } : {}) };
     const enviar = () => api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo }).then((r) => r?.resgate && r);
     const r = await enviarConferindo(enviar, () => procurarResgate(premioId, chave));
+    const catalogo = carregarCatalogo().catch(() => {}); // pode ter sido o último do estoque
     if (!r.conferido) {
       await carregarCarteira().catch(() => {
         EU.saldo = r.saldo;
         servidor.aoCarregarConta?.({ saldo: r.saldo });
       });
     }
+    await catalogo;
     return r;
   },
   acharLink,
@@ -631,6 +650,9 @@ function aplicarEu(eu) {
   });
 }
 
+async function carregarCatalogo() {
+  aplicarPremios((await api('/premios')).premios);
+}
 function aplicarPremios(premios) {
   esvaziarLista(PREMIOS);
   for (const p of premios) {
@@ -689,7 +711,7 @@ async function carregarDados(eu) {
     // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
     partes.push(
       carregarFeed().then(() => Promise.all([carregarCarteira(), carregarPerfil(eu.usuario)])),
-      api('/premios').then((r) => aplicarPremios(r.premios)),
+      carregarCatalogo(),
     );
   }
   const resultados = await Promise.allSettled(partes);

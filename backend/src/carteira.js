@@ -40,6 +40,22 @@ export async function resumoCarteira(ctx, usuarioId) {
   };
 }
 
+/**
+ * Posts da pessoa que a moderação removeu e em que outra pessoa curtiu ou comentou: os pontos que eles deram ao autor
+ * saíram do livro-razão na remoção (rotas/posts.js). A Carteira avisa, para o saldo menor não parecer erro.
+ */
+export async function postsRemovidos(ctx, usuarioId) {
+  const linhas = await ctx.db.all(
+    `SELECT id, titulo, removido_em FROM posts p
+     WHERE usuario_id = @id AND removido_motivo = 'moderacao'
+       AND (EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.ativa = 1 AND c.usuario_id <> @id)
+         OR EXISTS (SELECT 1 FROM comentarios c WHERE c.post_id = p.id AND c.usuario_id <> @id))
+     ORDER BY removido_em DESC LIMIT 50`,
+    { id: usuarioId },
+  );
+  return linhas.map((p) => ({ id: p.id, titulo: p.titulo, removidoEm: p.removido_em }));
+}
+
 /** Extrato: os lançamentos mais recentes primeiro, paginado pelo id ("antes"). */
 export async function extrato(ctx, usuarioId, { antes, limite = 30 } = {}) {
   const linhas = await ctx.db.all(
