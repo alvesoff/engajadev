@@ -182,6 +182,9 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     emailPendente: await emailPendente(u.id),
   });
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
+  // Quem criou a senha nova pelo link do e-mail (recuperar.js) provou que a conta é dela: as tentativas erradas com aquele
+  // e-mail deixam de contar. O limite da rede continua.
+  ctx.liberarEntrada = (email) => limiteEmail.limpar(`email:${email.toLowerCase()}`);
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
   // Tentativas desta rede que ainda estão conferindo a senha: contam no limite, mas ainda não são erros.
   const entrandoPorIp = new Map();

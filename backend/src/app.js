@@ -16,7 +16,7 @@ import { rotasAuditoria } from './rotas/auditoria.js';
 import { rotasNotificacoes } from './rotas/notificacoes.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
-import { lerListaDeAdmins, sincronizarAdmins } from './admins.js';
+import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
@@ -157,6 +157,7 @@ export async function criarApp({
     contato: contato || null,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
+    chaveDosResumos: chaveDosResumos(segredoProxy),
     avisando: new Set(), // notificações sendo gravadas depois da resposta (src/notificacoes.js)
     limpeza: { proxima: 0 }, // quando as notificações vencidas podem ser apagadas de novo
   };
@@ -164,7 +165,7 @@ export async function criarApp({
   let idsAdmin = new Set();
   ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && emailsAdmin.has(String(u.email).toLowerCase()));
   ctx.sincronizarAdmins = async () => {
-    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora());
+    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora(), ctx.chaveDosResumos);
     idsAdmin = ids;
     return avisos;
   };
