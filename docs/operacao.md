@@ -44,22 +44,24 @@ Retenção da Render é curta (algumas horas ou dias, conforme o plano): se prec
 Sintoma: `https://<site>/api/saude` não responde ou dá erro 5xx; deploy marcado como **Failed** na Render.
 
 1. Render > `engajadev-api` > **Events** (qual deploy falhou) e **Logs** (a causa).
-2. Procure a mensagem:
+2. Procure a mensagem. Cada passo da partida deixa uma linha `"evento":"partida"` (`configuração`, `porta`, `banco`, `migrations`, `aplicação`) com quanto levou: o que falta na lista é onde ela parou. Se não sobe, a API escreve `[erro] a API não subiu: <motivo> [passo: …]` e sai com erro, e a Render tenta de novo.
+   - `a partida passou do prazo de 50 s`: o passo citado não terminou. Em `banco` ou `migrations`, veja o painel do banco (migration em andamento tem prazo próprio, de 10 minutos).
+   - `outra conexão segura a trava das migrations`: outra subida ou uma consulta longa está no meio do caminho. A próxima tentativa costuma resolver; se repetir, reinicie o banco no painel.
    - `[configuração] …`: falta variável. Em produção a API exige `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (com pelo menos 32 caracteres). Corrija em **Environment** e faça **Manual Deploy**.
-   - `Não deu para aplicar as migrations` ou erro de SQL: veja [Se a migration falha](#se-a-migration-falha).
-   - Erro de conexão com o banco (`ECONNREFUSED`, `password authentication failed`, `ENOTFOUND`): confira se `engajadev-banco` está **Available** e se `DATABASE_URL` ainda é a do banco (veja [Se o Postgres grátis expirar](#se-o-postgres-grátis-expirar)).
+   - Erro de SQL no passo `migrations`: veja [Se a migration falha](#se-a-migration-falha).
+   - Erro de conexão com o banco (`o banco não aceitou a conexão (ECONNREFUSED)`, `(ENOTFOUND)`, `o banco recusou a senha`): confira se `engajadev-banco` está **Available** e se `DATABASE_URL` ainda é a do banco (veja [Se o Postgres grátis expirar](#se-o-postgres-grátis-expirar)).
    - `npm ci` falhou no build: o `package-lock.json` não bate com o `package.json`; corrija no repositório.
 3. Se foi o último deploy que quebrou e a causa não é óbvia: **Events** > deploy anterior que funcionava > **Rollback**. Depois corrija no código com calma.
 4. Depois de subir: abra `/api/saude` (deve responder `{"ok":true,"versao":"…"}` com o commit esperado) e rode a [fumaça](#rodar-a-fumaça).
-5. `/api/saude` responde `503` com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
+5. `/api/saude` responde `503` com "O servidor está iniciando": a API ainda está na partida; se passar de 50 s ela sai com erro e o motivo no log. Com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
 6. Site responde 403 em `/api/...` mas a API está ok: o `PROXY_SEGREDO` está diferente nos dois lados ([trocar o PROXY_SEGREDO](#trocar-o-proxy_segredo)).
 7. API grátis "fora do ar" logo depois de ficar parada: ela dorme; espere até um minuto no primeiro acesso.
 
 ## Se a migration falha
 
-As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas não rodam juntas) e todas as pendentes rodam juntas numa única transação: se uma falhar, **nenhuma fica aplicada** e a API não sobe. Assim o banco continua consistente.
+As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas não rodam juntas; a trava ocupada é tentada 6 vezes, e com o banco em dia ela nem é pedida) e todas as pendentes rodam juntas numa única transação: se uma falhar, **nenhuma fica aplicada** e a API não sobe. Assim o banco continua consistente.
 
-1. Leia no log a migration que falhou e a mensagem do Postgres (`Não deu para aplicar as migrations: …`).
+1. Leia no log a migration que falhou e a mensagem do Postgres (`a API não subiu: … [passo: migrations`).
 2. Reproduza fora da produção: rode `npm run migrar` (em `backend/`) contra um banco de teste novo (`PGLITE_DIR` vazio, sem `DATABASE_URL`) e depois contra uma cópia restaurada do backup (veja [Restaurar um backup](#restaurar-um-backup)).
 3. Corrija **criando uma migration nova** ou ajustando a que ainda não foi aplicada em produção. Nunca edite uma migration que já rodou em produção.
 4. Faça push; o deploy tenta de novo. Se precisar voltar o código, use **Rollback** na Render: o banco continua no estado anterior às migrations pendentes.

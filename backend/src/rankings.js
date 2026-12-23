@@ -1,3 +1,4 @@
+import { TRABALHO_LONGO } from './db.js';
 import { janela } from './tempo.js';
 
 export const PERIODOS = ['semana', 'geral'];
@@ -49,7 +50,7 @@ async function resumoDaSemana(ctx, { inicio, fim }) {
     await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA_SEMANA})`);
     const deNovo = await tx.get('SELECT 1 AS ok FROM placar_semana_janela WHERE id = 1 AND inicio = @inicio AND fim = @fim', { inicio, fim });
     if (!deNovo) await tx.get('SELECT placar_semana_montar(@inicio::bigint, @fim::bigint)', { inicio, fim });
-  });
+  }, TRABALHO_LONGO);
 }
 
 /**
