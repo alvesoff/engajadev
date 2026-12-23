@@ -515,6 +515,8 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     expect(within(bloco).getByText('77 curtidas · 18 comentários')).toBeTruthy();
     expect(within(bloco).getByRole('link', { name: /7 atalhos do vs code/i }).getAttribute('href')).toBe('/feed/p/atalhos-vscode');
     expect(within(bloco).getByText('Falta comentar · +3 pts')).toBeTruthy();
+    // há o que fazer: a ação é a pílula cheia; aberto ao lado, ela fica só em texto (o botão cheio é o do painel)
+    expect(within(bloco).getByText('Falta comentar · +3 pts').className).toMatch(/post-destaque__acao--cheia/);
     // a semana começa na segunda: o post de "há 1 semana", com mais pontos que outros, não entra
     expect(within(bloco).queryByText(/rode só os testes afetados/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Todos 11' }));
@@ -536,7 +538,8 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
       expect(new Set(ids).size).toBe(ids.length);
     }
     // em "Mais engajados" o primeiro é o destaque: é ele que abre no painel
-    expect(container.querySelector('.post-destaque .linha-post--aberto')).toBeTruthy();
+    expect(container.querySelector('.post-destaque.linha-post--aberto')).toBeTruthy();
+    expect(container.querySelector('.post-destaque__acao--cheia')).toBeNull();
   });
 
   it('a contagem do destaque muda junto com a curtida feita no painel ao lado', async () => {
