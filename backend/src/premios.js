@@ -4,7 +4,7 @@
  * Resgatar não mexe no livro-razão de pontos, então rankings e limites diários não mudam.
  */
 import { erro, paraId } from './erros.js';
-import { transacao, travarPessoas } from './db.js';
+import { transacao, travarQuemAge } from './db.js';
 import { auditar } from './auditoria.js';
 
 const DIA = 86_400_000;
@@ -47,7 +47,7 @@ export function resgatar(contexto, usuario, premioId, { postId, chave = null, cu
   if (chave !== null && !(typeof chave === 'string' && CHAVE.test(chave))) throw erro(400, 'Pedido de resgate inválido. Recarregue a página e tente de novo.', { campo: 'chave' });
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
-    await travarPessoas(db, usuario.id);
+    await travarQuemAge(db, usuario.id);
     // Com a pessoa travada, o pedido repetido espera o primeiro terminar e encontra o resgate dele.
     const feito = chave && (await db.get('SELECT id, premio_id FROM resgates WHERE usuario_id = ? AND chave = ?', [usuario.id, chave]));
     if (feito) {

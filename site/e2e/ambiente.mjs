@@ -120,7 +120,7 @@ export async function subir() {
     REGRAS_PATH: arquivoRegras,
     LOG_PEDIDOS: '0',
     NODE_ENV: 'development',
-    ADMIN_EMAILS: 'anadev@exemplo.com',
+    ADMIN_EMAILS: 'anadev@exemplo.com=@ana_dev',
     // O limite geral por IP (300 leituras/min) é para quem martela a API; aqui todos os testes saem do mesmo IP.
     LIMITE_API_LEITURAS_POR_MIN: '100000',
     LIMITE_API_ESCRITAS_POR_MIN: '100000',

@@ -1,6 +1,6 @@
 # Blueprint da Render: a API do EngajaDev e o banco Postgres.
 # Na Render: New > Blueprint > este repositório e a branch. Ela cria os dois e liga o DATABASE_URL sozinha.
-# Depois de criar, preencha ADMIN_EMAILS no painel (fica de fora daqui de propósito).
+# Depois de criar, preencha ADMIN_EMAILS no painel com o e-mail e o @ da conta, ex.: dona@exemplo.com=@dona (fica de fora daqui de propósito).
 databases:
   - name: engajadev-banco
     databaseName: engajadev

@@ -50,7 +50,7 @@ O `DATABASE_URL` da Render é o endereço interno e não precisa de SSL. Se um d
 | `DATABASE_URL` | endereço interno do Postgres | a Render, pelo `render.yaml` |
 | `TRUST_PROXY` | `2` (Vercel + balanceador da Render) | `render.yaml` |
 | `PROXY_SEGREDO` | gerado pela Render (segredo) | a Render, pelo `render.yaml` |
-| `ADMIN_EMAILS` | e-mails de quem administra, depois de criarem a conta | você, no painel da Render |
+| `ADMIN_EMAILS` | e-mail e @ de quem administra (`dona@exemplo.com=@dona`), depois de criarem a conta | você, no painel da Render |
 | `SITE_URL` | endereço principal do site, com `https://` (ex.: `https://seu-dominio.com.br`): links e remetente dos e-mails | você, no painel da Render |
 | `RESEND_API_KEY` | chave da API do Resend (segredo) | você, no painel da Render |
 | `EMAIL_REMETENTE` | vazia: vale `EngajaDev <nao-responda@seu-dominio>`, com o domínio de `SITE_URL` sem o `www`. Preencha só para mandar de outro endereço | opcional, no painel da Render |
@@ -102,13 +102,27 @@ Só `/entrar`, `/cadastro`, `/termos` e `/privacidade` (e o início). Todas as o
 
 ## Quem administra (`ADMIN_EMAILS`)
 
-O admin só vale para conta que **já existia** quando o e-mail entrou na lista. Se a lista fosse definida antes da conta, quem cadastrasse aquele e-mail primeiro viraria admin; por isso a API não concede nada a e-mail sem conta. O fluxo é este:
+Cada item da lista é o **e-mail e o @ da conta** que vai administrar: `dona@exemplo.com=@dona`. Vários itens vão separados por vírgula: `dona@exemplo.com=@dona,ana@exemplo.com=@ana_dev`.
 
-1. Quem vai administrar **cria a conta** no site (cadastro normal).
-2. Na Render, em `engajadev-api` > **Environment**, põe o e-mail em `ADMIN_EMAILS` (vários, separados por vírgula) e faz o **Deploy**. Ao subir, a API grava no banco a concessão de admin para cada conta que tem um e-mail da lista.
-3. **Tirar** um e-mail da lista e fazer o Deploy revoga o admin daquela conta. O admin também some se a conta trocar de e-mail para fora da lista.
+O @ é obrigatório para dar um acesso novo, porque o cadastro ainda não confirma o e-mail. Além disso, a conta precisa **já existir** quando o e-mail entra na lista. O fluxo é este:
 
-Se a API subir com e-mail da lista sem conta, ela escreve **uma linha** no log: `ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy)`, com os e-mails mascarados (`d***@e***.com`). Quem se cadastrar com esse e-mail depois **não** vira admin, nem em deploys seguintes. Se isso aconteceu (conta criada com a lista já posta), tire o e-mail da lista, faça o Deploy, confira que a conta é de quem deve ser e ponha o e-mail de volta com outro Deploy.
+1. Quem vai administrar **cria a conta** no site (cadastro normal), entra nela e confere o próprio @ em **Meu perfil**. Peça o @ direto à pessoa.
+2. Na Render, em `engajadev-api` > **Environment**, ponha `e-mail=@usuario` em `ADMIN_EMAILS` e faça o **Deploy**. Ao subir, a API grava no banco a concessão de admin da conta que tem esse e-mail **e** esse @.
+3. **Tirar** um item da lista e fazer o Deploy revoga o admin daquela conta. O admin também some se a conta trocar de e-mail para fora da lista.
+
+**Quem já é admin não perde o acesso.** A conta que já tem a concessão continua admin enquanto o e-mail dela estiver na lista, com ou sem o @. Vale completar o item com o @ mesmo assim: se não for o da conta, a API avisa no log. Se um item sair da lista, voltar conta como acesso novo e pede o @.
+
+Se algum item precisar de atenção, a API escreve **uma linha** no log ao subir. Ela diz a posição do item na lista, sem mostrar e-mail nem @: `ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): item 2 (falta o @ da conta)`.
+
+| No log | O que fazer |
+|---|---|
+| `não há conta com este e-mail` | Confira se o e-mail foi digitado certo. Se a conta ainda não existe, tire o item, faça o Deploy, crie a conta e só então ponha o item de volta, com outro Deploy |
+| `falta o @ da conta` | Complete o item com `=@usuario` e faça o Deploy |
+| `o @ não é o da conta com este e-mail` | Confira o @ com a pessoa. Se ele está certo, a conta com esse e-mail é outra: não dê o acesso antes de saber de quem ela é |
+| `a conta foi criada depois de o e-mail entrar na lista` | Tire o item, faça o Deploy, confira que a conta é de quem deve ser e ponha o item de volta com outro Deploy |
+| `continua admin, mas a conta tem outro @` | Confira de quem é a conta. Se foi só erro de digitação, corrija o @; se a conta não é da pessoa certa, tire o item e faça o Deploy |
+
+Quando o site tiver domínio próprio e mandar e-mail, a confirmação do e-mail por link pode substituir o @.
 
 ## E-mail (Resend)
 

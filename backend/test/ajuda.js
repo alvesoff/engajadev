@@ -41,7 +41,8 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     limites,
     regras: regrasTeste,
     arquivoRegras,
-    admins,
+    // Quem o teste põe só pelo e-mail administra com a conta que pessoa() cria: o @ é o começo do e-mail.
+    admins: admins?.map((a) => (a.includes('=') ? a : `${a}=@${a.split('@')[0]}`)),
     avisar,
     email,
     siteUrl: 'https://engajadev.exemplo/',
@@ -146,6 +147,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     base,
     avisos,
     emails,
+    app,
     transporteEmail: email,
     relogio,
     cliente,

@@ -14,6 +14,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import pg from 'pg';
+import { naoConectado } from './erros.js';
 import { migrar } from './migracoes.js';
 
 // BIGINT (20) e NUMERIC (1700, resultado de SUM de BIGINT) voltam como número do JS.
@@ -192,7 +193,18 @@ export function transacao(db, fn) {
  */
 export async function travarPessoas(tx, ...ids) {
   const unicos = [...new Set(ids.filter((id) => id != null).map(Number))].sort((a, b) => a - b);
-  for (const id of unicos) await tx.get('SELECT id FROM usuarios WHERE id = ? FOR NO KEY UPDATE', [id]);
+  const travadas = [];
+  for (const id of unicos) travadas.push(await tx.get('SELECT id, excluido_em FROM usuarios WHERE id = ? FOR NO KEY UPDATE', [id]));
+  return travadas.filter(Boolean);
+}
+
+/**
+ * Trava quem está agindo (e as outras pessoas da ação) e confere que a conta dela ainda existe: o pedido pode ter começado
+ * antes de a conta ser excluída, e nada mais pode ser gravado nela.
+ */
+export async function travarQuemAge(tx, usuarioId, ...outras) {
+  const eu = (await travarPessoas(tx, usuarioId, ...outras)).find((p) => p.id === Number(usuarioId));
+  if (!eu || eu.excluido_em) throw naoConectado();
 }
 
 /**
