@@ -34,10 +34,11 @@ const ehRastreio = (nome, rede) => {
 /**
  * O link dentro do que foi colado. O aplicativo do celular compartilha o link com texto antes, depois e em outras linhas
  * ("Confira este post: https://lnkd.in/abc Vale a leitura!"): vale o primeiro link, até o primeiro espaço, sem a pontuação
- * da frase no fim. Sem http(s) no texto, devolve o texto como veio.
+ * da frase no fim. Colado sozinho, o link fica inteiro. Sem http(s) no texto, devolve o texto como veio.
  */
 export function acharLink(bruto) {
   const texto = String(bruto ?? '').trim();
+  if (/^https?:\/\/\w\S*$/i.test(texto)) return texto; // só o link: nada a tirar (o ! de /wiki/Yahoo! faz parte dele)
   let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
   if (!link) return texto;
   for (;;) {

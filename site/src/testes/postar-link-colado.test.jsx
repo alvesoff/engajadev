@@ -93,6 +93,32 @@ describe('Postar: link colado com texto junto', () => {
     expect(enviados).toEqual([{ url: LINK, titulo: 'Filas no Node', descricao: '' }]);
   });
 
+  it('link sozinho fica inteiro, igual ao backend; no fim de uma frase, o ponto sai', async () => {
+    const servidor = await abrir('/postar');
+    for (const colado of ['https://en.wikipedia.org/wiki/Yahoo!', 'https://en.wikipedia.org/wiki/Yahoo.', 'https://en.wikipedia.org/wiki/Yahoo*', "https://en.wikipedia.org/wiki/Yahoo'"]) {
+      expect(servidor.acharLink(colado)).toBe(colado);
+      expect(analisarLink(colado).url).toBe(colado);
+    }
+    expect(servidor.acharLink('Leia https://lnkd.in/a.')).toBe('https://lnkd.in/a');
+    // e é o link inteiro que vai para o servidor
+    fireEvent.change(await campo(), { target: { value: 'https://en.wikipedia.org/wiki/Yahoo!' } });
+    fireEvent.click(conferir());
+    fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Yahoo' } });
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    await vi.waitFor(() => expect(enviados.map((e) => e.url)).toEqual(['https://en.wikipedia.org/wiki/Yahoo!']));
+  });
+
+  it('site comum: "Blog ou site" no Postar e "Link reconhecido" na etapa 3 do Cadastro, que não muda', async () => {
+    await abrir('/postar');
+    fireEvent.change(await campo(), { target: { value: 'https://blog.ana.dev/filas' } });
+    expect(screen.getByText(/^Blog ou site reconhecido · link público\./)).toBeTruthy();
+    cleanup();
+    await abrir('/cadastro?etapa=3');
+    fireEvent.change(await screen.findByLabelText(/^Link do/, {}, ESPERA), { target: { value: 'https://blog.ana.dev/filas' } });
+    expect(screen.getByText('Link reconhecido · link público.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Blog ou site');
+  });
+
   it('link sem https no meio do texto também vale', async () => {
     const servidor = await abrir('/postar');
     expect(servidor.redeDoLink('veja linkedin.com/posts/ana_1 agora').id).toBe('linkedin');

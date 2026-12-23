@@ -15,7 +15,7 @@ import { servidor } from '../fonte.js';
 // Todas as redes de PLATAFORMAS: no modo api, fonte-api.js junta as que o backend reconhece antes de esta tela carregar.
 const FILTROS = [
   { valor: 'todas', nome: 'Todas as redes' },
-  ...[...new Set(['linkedin', 'devto', 'instagram', 'x', ...Object.keys(PLATAFORMAS)])].map((id) => ({ valor: id, nome: PLATAFORMAS[id].nome })),
+  ...[...new Set(['linkedin', 'devto', 'instagram', 'x', ...Object.keys(PLATAFORMAS)])].map((id) => ({ valor: id, nome: PLATAFORMAS[id].nomeLongo || PLATAFORMAS[id].nome })),
 ];
 
 // A largura mínima dos dois painéis fica em tokens.css, junto do breakpoint que o CSS usa.

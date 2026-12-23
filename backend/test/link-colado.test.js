@@ -24,6 +24,15 @@ describe('link colado com texto junto', () => {
   test('o parêntese que faz parte do endereço fica', () => {
     assert.equal(analisarLink('https://pt.wikipedia.org/wiki/Node_(rede)').url, 'https://pt.wikipedia.org/wiki/Node_(rede)');
   });
+  test('colado sozinho, o link fica inteiro: o último sinal faz parte do endereço', () => {
+    for (const fim of ['Yahoo!', 'Yahoo.', 'Yahoo*', "Yahoo'"]) {
+      const { url } = analisarLink(`  https://en.wikipedia.org/wiki/${fim}\n`);
+      assert.equal(url, `https://en.wikipedia.org/wiki/${fim}`);
+    }
+  });
+  test('no meio de uma frase, o ponto do fim continua saindo', () => {
+    assert.equal(analisarLink('Leia https://lnkd.in/a.').url, 'https://lnkd.in/a');
+  });
   test('com dois links, vale o primeiro', () => {
     assert.equal(analisarLink('https://dev.to/ana/filas e também https://x.com/ana/status/1').url, 'https://dev.to/ana/filas');
   });

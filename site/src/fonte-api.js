@@ -17,7 +17,7 @@ Object.assign(PLATAFORMAS, {
   medium: { nome: 'Medium', sigla: 'M', classe: 'plataforma__logo--escuro' },
   github: { nome: 'GitHub', sigla: 'GH', classe: 'plataforma__logo--escuro' },
   tabnews: { nome: 'TabNews', sigla: 'TN', classe: 'plataforma__logo--escuro' },
-  outra: { nome: 'Blog ou site', sigla: '↗', classe: 'plataforma__logo--escuro' },
+  outra: { nome: 'Link', nomeLongo: 'Blog ou site', sigla: '↗', classe: 'plataforma__logo--escuro' },
 });
 const REDES = [
   ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],
@@ -37,6 +37,7 @@ const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-s
 // sem http(s) no meio do texto ("veja linkedin.com/posts/ana").
 function acharLink(bruto) {
   const texto = String(bruto ?? '').trim();
+  if (/^https?:\/\/\w\S*$/i.test(texto)) return texto; // só o link: nada a tirar (o ! de /wiki/Yahoo! faz parte dele)
   let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
   if (!link && /\s/.test(texto)) link = texto.match(/(?:^|[\s(])((?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"“”«»]+)/i)?.[1];
   if (!link) return texto;

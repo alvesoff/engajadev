@@ -27,7 +27,8 @@ export default function Postar() {
   const publicando = envio.enviando;
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
   const [feito, setFeito] = useState(false);
-  const rede = reconhecerLink(link);
+  const reconhecida = reconhecerLink(link);
+  const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
   // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
   // que o leitor de tela lê. O efeito roda depois que a tela nova já está montada.
   const [focoNoTitulo, setFocoNoTitulo] = useState(0);
