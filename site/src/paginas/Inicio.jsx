@@ -3,11 +3,11 @@
 // de quem engaja de um lado e o de quem escreveu do outro, e o visitante marca os pontos. O resto da página segue daí: a
 // tabela dos dois lados, o pódio e o recibo do saldo.
 // Todo número de regra sai de REGRAS (dados.js; no modo api, GET /api/regras). Pessoas, posts e contas do dia são
-// inventados e levam o selo "Exemplo". Nada de prêmio, número de usuários ou depoimento: o que não existe não aparece.
+// inventados e levam o selo "Exemplo". Nada de prêmio com nome, número de usuários ou depoimento: o que não existe não aparece.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Avatar, Botao, MarcaGigante, NumeroSobe, Segmentado, Selo, useVisto } from '../componentes/ui.jsx';
+import { Avatar, Botao, MarcaGigante, NumeroSobe, Plataforma, Segmentado, Selo, useVisto } from '../componentes/ui.jsx';
 import { REGRAS, comPts, formatar, plural, resetSemanal } from '../dados.js';
 import { servidor } from '../fonte.js';
 import '../estilos/publica.css';
@@ -20,6 +20,11 @@ const COMENTARIO = 'Passei por isso no mês passado. Separar os testes lentos do
 const PODIOS = {
   engajador: [[DAVI, 96], [IARA, 81], [LIVIA, 64]],
   criador: [[LIVIA, 148], [DAVI, 103], [IARA, 77]],
+};
+const COLADO = {
+  link: 'linkedin.com/posts/davimoura/migracao',
+  titulo: 'Como migrei o banco sem tirar o site do ar',
+  descricao: 'O passo a passo que usei e o que deu errado no primeiro ensaio.',
 };
 const DIA = { curtidas: 4, comentarios: 3, curtidasRecebidas: 6, comentariosRecebidos: 4 };
 
@@ -49,22 +54,29 @@ function Lado({ lado, quem, pts, porque, vez }) {
   );
 }
 
+// Começa em 0 a 0: o primeiro clique já marca. Descurtir devolve os pontos, como no site; comentário publicado fica, então o
+// botão passa a recomeçar o exemplo.
 function PostDeExemplo() {
   const { pontos: p } = REGRAS;
-  const [curtiu, setCurtiu] = useState(true);
+  const [curtiu, setCurtiu] = useState(false);
   const [comentou, setComentou] = useState(false);
   const [vez, setVez] = useState(0);
-  const mudar = (fn) => () => {
-    fn((v) => !v);
-    setVez((n) => n + 1);
+  const curtir = () => {
+    setCurtiu(!curtiu);
+    setVez(vez + 1);
+  };
+  const comentar = () => {
+    if (comentou) setCurtiu(false);
+    setComentou(!comentou);
+    setVez(vez + 1);
   };
   const meus = (curtiu ? p.curtir : 0) + (comentou ? p.comentar : 0);
   const dela = (curtiu ? p.curtidaRecebida : 0) + (comentou ? p.comentarioRecebido : 0);
   const feito = [curtiu && 'curtir', comentou && 'comentar'].filter(Boolean).join(' e ');
-  const recebido = [curtiu && 'a curtida', comentou && 'o comentário'].filter(Boolean).join(' e ');
+  const recebido = [curtiu && 'curtida', comentou && 'comentário'].filter(Boolean).join(' e ');
   return (
     <section className="lados" aria-label="Exemplo: um post e os pontos dos dois lados">
-      <article className="folha-post">
+      <div className="folha-post">
         <div className="folha-post__topo">
           <Avatar pessoa={LIVIA} />
           <span className="cresce">
@@ -74,8 +86,12 @@ function PostDeExemplo() {
           <Selo tipo="info">Exemplo</Selo>
         </div>
         <h2 className="folha-post__titulo">Testes que não quebram a cada refatoração</h2>
+      </div>
+      <Lado lado="voce" quem="Você" pts={meus} porque={feito ? `por ${feito}` : 'curta ou comente'} vez={`v${vez}`} />
+      <Lado lado="autora" quem="Lívia" pts={dela} porque={recebido ? `por ${recebido}` : 'ainda sem pontos'} vez={`l${vez}`} />
+      <div className="folha-post folha-post--acoes">
         <div className="folha-post__acao">
-          <button type="button" className="acao-pts" aria-pressed={curtiu} onClick={mudar(setCurtiu)}>
+          <button type="button" className="acao-pts" aria-pressed={curtiu} onClick={curtir}>
             <Icone nome="coracao" />
             Curtir
           </button>
@@ -88,16 +104,14 @@ function PostDeExemplo() {
             <span className="sr-only">{comentou ? 'Seu comentário: ' : 'Comentário pronto para enviar: '}</span>
             {COMENTARIO}
           </p>
-          <Botao tipo={comentou ? 'secundario' : 'primario'} onClick={mudar(setComentou)}>
-            {comentou ? 'Desfazer' : 'Comentar'}
+          <Botao tipo={comentou ? 'secundario' : 'primario'} onClick={comentar}>
+            {comentou ? 'Recomeçar' : 'Comentar'}
           </Botao>
           <p className="legenda">
             <span className="junto">{comPts(p.comentar)} para você,</span> <span className="junto">{comPts(p.comentarioRecebido)} para Lívia</span>
           </p>
         </div>
-      </article>
-      <Lado lado="voce" quem="Você" pts={meus} porque={feito ? `por ${feito}` : 'curta ou comente o post'} vez={`v${vez}`} />
-      <Lado lado="autora" quem="Lívia" pts={dela} porque={recebido ? `por receber ${recebido}` : 'espera alguém engajar'} vez={`l${vez}`} />
+      </div>
       <p className="sr-only" role="status">
         {vez > 0 && `Você tem ${comPts(meus)} e Lívia tem ${comPts(dela)}.`}
       </p>
@@ -114,15 +128,12 @@ function Abertura() {
         </h1>
         <div className="abertura__apoio">
           <p className="abertura__texto">
-            No EngajaDev, a comunidade AceleraDev publica links dos próprios posts, curte e comenta os dos colegas. Isso rende pontos para
-            você e para quem escreveu, até um máximo por dia.
+            No EngajaDev, a comunidade AceleraDev publica links dos próprios posts. Curtir e comentar os dos colegas rende pontos para quem fez
+            e para quem escreveu, até um máximo por dia.
           </p>
           <div className="linha">
             <Botao tipo="primario" para="/cadastro">
               Criar conta
-            </Botao>
-            <Botao tipo="texto" para="/entrar">
-              Já tenho conta
             </Botao>
           </div>
         </div>
@@ -148,21 +159,39 @@ function Publicar() {
         </p>
       </div>
       <div className="publicar__cena">
-        <p className="publicar__link">
-          <Icone nome="link" />
-          <span>dev.to/liviarocha/testes</span>
-        </p>
-        <div className="card publicar__post">
-          <div className="linha">
-            <Avatar pessoa={LIVIA} />
-            <span className="cresce">
-              <span className="pessoa__nome">{LIVIA.nome}</span>
-              <span className="pessoa__meta pessoa__meta-linha">Dev.to, agora</span>
-            </span>
+        <div className="publicar__folha">
+          <dl className="publicar__campos">
+            <div>
+              <dt>Link</dt>
+              <dd className="publicar__link">
+                {COLADO.link} <Plataforma id="linkedin" />
+              </dd>
+            </div>
+            {[['Título', COLADO.titulo], ['Descrição curta', COLADO.descricao]].map(([nome, valor]) => (
+              <div key={nome}>
+                <dt>{nome}</dt>
+                <dd>{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="card publicar__feed">
+          <div className="linha entre">
+            <h3 className="rotulo">No feed</h3>
             <Selo tipo="info">Exemplo</Selo>
           </div>
-          <p className="subtitulo">Testes que não quebram a cada refatoração</p>
-          <p className="legenda">O que eu testo, o que deixei de testar e por quê.</p>
+          {[[DAVI, 'LinkedIn', 'agora', COLADO.titulo, COLADO.descricao], [LIVIA, 'Dev.to', 'há 2 h', 'Testes que não quebram a cada refatoração']].map(([quem, rede, quando, titulo, descricao]) => (
+            <div key={titulo} className="publicar__post">
+              <Avatar pessoa={quem} />
+              <div>
+                <p className="legenda">
+                  {quem.nome}, {rede}, {quando}
+                </p>
+                <p className="publicar__titulo">{titulo}</p>
+                {descricao && <p className="legenda">{descricao}</p>}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -283,13 +312,17 @@ function Placar() {
 
 /* ---------- Saldo e prêmios ---------- */
 function Saldo() {
-  const { pontos: p } = REGRAS;
+  const { pontos: p, limites: l } = REGRAS;
   const linhas = [
     [`${DIA.curtidas} posts curtidos`, DIA.curtidas * p.curtir],
     [`${DIA.comentarios} comentários feitos`, DIA.comentarios * p.comentar],
     [`${DIA.curtidasRecebidas} curtidas recebidas`, DIA.curtidasRecebidas * p.curtidaRecebida],
     [`${DIA.comentariosRecebidos} comentários recebidos`, DIA.comentariosRecebidos * p.comentarioRecebido],
   ];
+  // Cada lado para no máximo do dia (0 = sem teto): o que passar aparece descontado, e o total nunca contradiz a tabela.
+  const passou = (feito, maximo) => (maximo ? Math.max(0, feito - maximo) : 0);
+  const fora = passou(linhas[0][1] + linhas[1][1], l.pontosDiariosEngajador) + passou(linhas[2][1] + linhas[3][1], l.pontosDiariosCriador);
+  const total = linhas.reduce((s, [, n]) => s + n, 0) - fora;
   return (
     <section className="conteiner saldo-publico" aria-labelledby="saldo-titulo">
       <div className="card recibo saldo-publico__recibo">
@@ -304,20 +337,26 @@ function Saldo() {
               <span className="extrato__pts">+{formatar(pts)}</span>
             </li>
           ))}
+          {fora > 0 && (
+            <li>
+              <span>Acima do máximo do dia</span>
+              <span className="extrato__pts saldo-publico__fora">−{formatar(fora)}</span>
+            </li>
+          )}
         </ul>
         <p className="saldo-publico__total">
           <span>Entra no saldo</span>
-          <b>{comPts(linhas.reduce((s, [, n]) => s + n, 0))}</b>
+          <b>{comPts(total)}</b>
         </p>
       </div>
       <div className="pilha saldo-publico__texto">
         <h2 className="titulo" id="saldo-titulo">
-          O placar zera, o saldo fica
+          O saldo não zera com o placar
         </h2>
         <p className="apoio">Os mesmos pontos entram na sua carteira, e a virada da semana não mexe neles.</p>
         <p className="apoio">
-          O saldo serve para resgatar prêmios. Cada prêmio do catálogo tem um preço em pontos: quando o seu saldo chega nele, você pede o resgate e o
-          valor sai da carteira. Sua posição no placar continua a mesma.
+          É com o saldo que se resgata um prêmio quando há algum no catálogo; enquanto não há, os pontos ficam guardados. O valor do resgate sai
+          da carteira, e a sua posição no placar continua a mesma.
         </p>
       </div>
     </section>
@@ -345,14 +384,9 @@ export default function Inicio() {
       <header className="chao-publico">
         <div className="conteiner publica__topo">
           <MarcaGigante compacta />
-          <nav className="linha" aria-label="Conta">
-            <Botao tipo="texto" para="/entrar">
-              Entrar
-            </Botao>
-            <Botao tipo="secundario" para="/cadastro" classe="publica__criar">
-              Criar conta
-            </Botao>
-          </nav>
+          <Botao tipo="texto" para="/entrar">
+            Entrar
+          </Botao>
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { MARCADOR, contatoPublico, enderecoPublico } from './endereco-do-site.js';
 import { DA_ROTA, SEM_MOLDURA } from './src/rotas-telas.js';
+import { CHAVE_JA_ENTROU } from './src/ja-entrou.js';
 
 // Modo exemplo (padrão): dados de exemplo locais, sem backend. Modo api (VITE_FONTE=api, npm run dev:api / build:api):
 // as telas conversam com o backend em /api, que o servidor do Vite repassa para ENGAJADEV_API.
@@ -30,7 +31,7 @@ function pedirTelaAtual() {
         const arquivos = (inicio, pagina) => [...new Set([...porPagina[pagina], ...(SEM_MOLDURA.includes(inicio) || !porPagina.Moldura ? [] : porPagina.Moldura)])];
         const mapa = Object.fromEntries(DA_ROTA.filter(([, pagina]) => porPagina[pagina]).map(([inicio, pagina]) => [inicio, arquivos(inicio, pagina)]));
         // Arquivo próprio (e não script dentro do HTML): a política de segurança do site (vercel.json) não aceita script inline.
-        const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;for(var k in m)if(k==='/'?p===k:p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
+        const codigo = `(function(){var m=${JSON.stringify(mapa)},p=location.pathname;try{if(p==='/'&&localStorage.getItem('${CHAVE_JA_ENTROU}')==='1')p='/feed'}catch(e){}for(var k in m)if(k==='/'?p===k:p.indexOf(k)===0){m[k].forEach(function(h){var l=document.createElement('link');l.rel='modulepreload';l.href=h;document.head.appendChild(l)});break}})()`;
         const referencia = this.emitFile({ type: 'asset', name: 'pedir-tela.js', source: codigo });
         const nome = this.getFileName(referencia);
         // Modo api: toda tela, até a raiz (/, a página pública), espera fonte-api.js (sessão e dados)

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { EU, pessoa, post } from './dados.js';
 import { DA_ROTA, SEM_MOLDURA, abreEm } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
+import { telaEsperada } from './ja-entrou.js';
 import { API, servidor } from './fonte.js';
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
@@ -58,7 +59,7 @@ const Legal = lazy(TELAS.Legal);
 const RecuperarSenha = lazy(TELAS.RecuperarSenha);
 const ComoPontuar = lazy(TELAS.ComoPontuar);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
-const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => abreEm(inicio, window.location.pathname));
+const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => abreEm(inicio, telaEsperada(window.location.pathname)));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 if (atual && !SEM_MOLDURA.includes(atual[0])) carregarMoldura();
 // Telas logadas prováveis depois do Feed: baixa em segundo plano quando o navegador está ocioso (nunca disputa com a tela atual).
@@ -151,7 +152,9 @@ function Teclado() {
   return null;
 }
 
-const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
+// Abrem mesmo com o servidor fora do ar. A raiz (/) não está aqui: nela o aviso só aparece para quem já entrou neste
+// navegador (fonte-api.js só marca foraDoAr nesse caso); para os outros é a página pública.
+const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
 function ForaDoAr() {

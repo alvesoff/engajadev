@@ -6,6 +6,7 @@ import { api } from './api.js';
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
+import { jaEntrouAqui, lembrarEntrada } from './ja-entrou.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe,
@@ -354,10 +355,12 @@ Object.assign(servidor, {
   },
   async entrar(email, senha) {
     await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } });
+    lembrarEntrada(true);
   },
   // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
   async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
     const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
+    lembrarEntrada(true);
     aplicarEu(eu);
     return eu;
   },
@@ -371,6 +374,7 @@ Object.assign(servidor, {
   async sair() {
     try {
       await api('/auth/sair', { metodo: 'POST' });
+      lembrarEntrada(false);
     } finally {
       servidor.recomecar('/entrar');
     }
@@ -417,6 +421,7 @@ Object.assign(servidor, {
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
   async excluirConta({ senha }) {
     await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+    lembrarEntrada(false);
     servidor.recomecar('/entrar?conta=excluida');
   },
   async aparelhos() {
@@ -555,9 +560,14 @@ function limparExemplo() {
 async function buscarSessao() {
   try {
     const eu = await api('/auth/eu');
-    return eu?.usuario ? { eu } : { eu: null, semResposta: true };
+    if (!eu?.usuario) return { eu: null, semResposta: true };
+    lembrarEntrada(true);
+    return { eu };
   } catch (e) {
-    if (e.status === 401) return { eu: null };
+    if (e.status === 401) {
+      lembrarEntrada(false); // sessão vencida ou encerrada em outro aparelho
+      return { eu: null };
+    }
     servidor.falhaInicial = e;
     return { eu: null, semResposta: true };
   }
@@ -579,8 +589,10 @@ async function carregarDados(eu) {
   comTetos(EU.limites);
 }
 
-// A Login e a página pública (/) não precisam de dado nenhum para abrir: com a API dormindo (até ~50 s), elas esperam a sessão só este tempo e
+// A Login não precisa de dado nenhum para abrir: com a API dormindo (até ~50 s), ela espera a sessão só este tempo e
 // aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed.
+// Na raiz (/), quem já entrou neste navegador (ja-entrou.js) espera a sessão pelo tempo que for, na casca do Feed; quem
+// nunca entrou vê a página pública na hora, sem esperar a API.
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
 
@@ -590,7 +602,8 @@ export default async function iniciar() {
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();
-  const limite = ehLogin(caminho) && new Promise((ok) => setTimeout(ok, ESPERA_LOGIN_MS));
+  const esperaConta = caminho === '/' && jaEntrouAqui(); // lido antes de a resposta da sessão mexer no sinal
+  const limite = ehLogin(caminho) && !esperaConta && new Promise((ok) => setTimeout(ok, caminho === '/' ? 0 : ESPERA_LOGIN_MS));
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {
@@ -602,7 +615,7 @@ export default async function iniciar() {
   }
   const { eu, semResposta = false } = resposta;
   // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
-  servidor.foraDoAr = semResposta && !publica;
+  servidor.foraDoAr = semResposta && (!publica || esperaConta);
   // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
   const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
   if (!eu && pedeConta && !semResposta) window.history.replaceState(null, '', '/entrar');

@@ -40,16 +40,21 @@ describe('Página pública', () => {
     expect(document.querySelectorAll('h1')).toHaveLength(1);
   });
 
-  it('curtir e comentar no exemplo marca ponto para você e para quem escreveu, e desfazer tira', async () => {
+  it('o exemplo começa em 0 a 0; curtir e comentar marcam ponto dos dois lados, e recomeçar zera', async () => {
     await abrir();
+    expect([placar('voce'), placar('autora')]).toEqual(['0 pts', '0 pts']);
+    fireEvent.click(screen.getByRole('button', { name: 'Curtir', pressed: false }));
     expect([placar('voce'), placar('autora')]).toEqual(['1 pt', '1 pt']);
     fireEvent.click(screen.getByRole('button', { name: 'Comentar' }));
     expect([placar('voce'), placar('autora')]).toEqual(['4 pts', '3 pts']);
     expect(screen.getByText('Você tem 4 pts e Lívia tem 3 pts.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Curtir', pressed: true }));
     expect([placar('voce'), placar('autora')]).toEqual(['3 pts', '2 pts']);
-    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    // comentário publicado não se desfaz: o botão recomeça o exemplo inteiro
+    fireEvent.click(screen.getByRole('button', { name: 'Curtir', pressed: false }));
+    fireEvent.click(screen.getByRole('button', { name: 'Recomeçar' }));
     expect([placar('voce'), placar('autora')]).toEqual(['0 pts', '0 pts']);
+    expect(screen.getByRole('button', { name: 'Curtir', pressed: false })).toBeTruthy();
   });
 
   it('tabela, tetos e recibo saem de REGRAS', async () => {
@@ -71,7 +76,26 @@ describe('Página pública', () => {
     expect(primeiro()).toMatch(/Davi Moura/);
     fireEvent.click(screen.getByRole('button', { name: 'Criador' }));
     expect(primeiro()).toMatch(/Lívia Rocha/);
-    for (const bloco of ['.folha-post', '.publicar__post', '.placar-publico', '.saldo-publico__recibo']) expect(document.querySelector(`${bloco} .selo`)?.textContent, bloco).toBe('Exemplo');
+    for (const bloco of ['.folha-post', '.publicar__feed', '.placar-publico', '.saldo-publico__recibo']) expect(document.querySelector(`${bloco} .selo`)?.textContent, bloco).toBe('Exemplo');
+  });
+
+  it('o recibo para no máximo do dia de cada lado, como diz a tabela', async () => {
+    Object.assign(REGRAS.pontos, { comentar: 20 });
+    await abrir();
+    // 4 + 60 engajando (máximo 30) e 6 + 8 recebendo (máximo 60)
+    expect(screen.getByText('Acima do máximo do dia').parentElement.textContent).toBe('Acima do máximo do dia−34');
+    expect(document.querySelector('.saldo-publico__total').textContent).toBe('Entra no saldo44 pts');
+  });
+
+  it('o texto do saldo vale com e sem prêmio no catálogo', async () => {
+    await abrir();
+    expect(document.querySelector('.saldo-publico__texto').textContent).toMatch(/quando há algum no catálogo; enquanto não há, os pontos ficam guardados/);
+  });
+
+  it('o topo só tem Entrar; Criar conta fica na abertura e no fecho', async () => {
+    await abrir();
+    expect(within(document.querySelector('.publica__topo')).getAllByRole('link').map((a) => a.textContent.trim()).filter((t) => /conta|Entrar/.test(t))).toEqual(['Entrar']);
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })).toHaveLength(2);
   });
 
   it('não cita prêmio, número de usuários nem depoimento', async () => {

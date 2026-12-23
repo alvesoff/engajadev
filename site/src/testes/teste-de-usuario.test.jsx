@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { armazenamento } from './armazenamento.js';
 
 const ESPERA = { timeout: 3000 };
 const AGORA = Date.now();
@@ -189,6 +190,16 @@ describe('Item 4 · servidor fora do ar', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /Divulgue seus posts de tecnologia/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
     expect(screen.queryByText(/servidor está fora do ar/i)).toBeNull();
+  });
+
+  it('na raiz /, quem já entrou neste navegador vê o aviso de fora do ar, não a apresentação', async () => {
+    vi.stubGlobal('localStorage', armazenamento({ 'engajadev:ja-entrou': '1' }));
+    rotas['GET /api/auth/eu'] = 'cair';
+    await abrirTela('/');
+    expect(await screen.findByRole('heading', { level: 1, name: /servidor está fora do ar/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
+    expect(document.querySelector('.publica')).toBeNull();
+    expect(localStorage.getItem('engajadev:ja-entrou')).toBe('1');
   });
 
   it('o login continua abrindo com o servidor fora do ar', async () => {

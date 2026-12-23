@@ -55,7 +55,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
-| `/` | Página pública de apresentação, para quem não entrou (quem já entrou vai ao Feed): um post de exemplo que marca pontos dos dois lados, como publicar, quanto vale cada ação, o placar da semana e o saldo. Os números de regra vêm de `REGRAS`; pessoas e contas levam o selo Exemplo. CSS em `estilos/publica.css` | — |
+| `/` | Página pública de apresentação, para quem não entrou (quem já entrou vai ao Feed): um post de exemplo que marca pontos dos dois lados, como publicar, quanto vale cada ação, o placar da semana e o saldo. Os números de regra vêm de `REGRAS`; pessoas e contas levam o selo Exemplo. No modo api, quem já entrou neste navegador (sinal em `ja-entrou.js`) espera a sessão na casca do Feed, e vê o aviso de fora do ar se a API falhar; quem nunca entrou vê a página sem esperar a API. CSS em `estilos/publica.css` | — |
 | `/entrar` | Login (marca Batimento, a mesma do resto do app) com o placar da semana sempre visível: `?estado=carregando`, `vazio` ou `erro` mostram os outros estados | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |

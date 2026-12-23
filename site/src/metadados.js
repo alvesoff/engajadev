@@ -8,7 +8,7 @@ const DESCRICAO_PADRAO = 'EngajaDev: divulgue seus posts de tecnologia, engaje n
 export const PAGINAS_PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
 
 const DESCRICOES = {
-  '/': 'No EngajaDev, a comunidade AceleraDev divulga posts de tecnologia. Curtir e comentar rende pontos para quem engaja e para quem escreve, com placar da semana e prêmios.',
+  '/': 'No EngajaDev, a comunidade AceleraDev divulga posts de tecnologia. Curtir e comentar rende pontos para quem engaja e para quem escreve, com um placar novo toda semana.',
   '/entrar': 'Entre no EngajaDev para divulgar seus posts de tecnologia, engajar nos posts da comunidade e subir no placar da semana.',
   '/cadastro': 'Crie sua conta no EngajaDev: poste seus links de tecnologia, ganhe pontos engajando e suba no placar da semana.',
   '/termos': 'Termos de uso do EngajaDev: como funcionam os posts, os pontos, o placar e os prêmios.',

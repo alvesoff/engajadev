@@ -7,6 +7,7 @@ import { BarraBaixo, MenuTopo } from './componentes/Menus.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
 import { Botao, Esqueleto, Marca, MarcaGigante } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
+import { telaEsperada } from './ja-entrou.js';
 
 const Carregando = () => (
   <p className="sr-only" role="status">
@@ -81,7 +82,7 @@ function AberturaFeed() {
 }
 
 export default function Abertura() {
-  const { pathname } = useLocation();
+  const pathname = telaEsperada(useLocation().pathname); // na raiz, quem já entrou aqui espera na casca do Feed
   const legal = pathname === '/termos' || pathname === '/privacidade';
   const comConta = COM_CONTA.some((rota) => matchPath(rota, pathname));
   if (pathname === '/') return <AberturaInicio />;
