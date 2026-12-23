@@ -3,7 +3,8 @@
    Este é o ÚNICO arquivo com valores soltos (cores, tamanhos, sombras,
    breakpoints). Todo o resto do CSS só usa var(--...) e @media (--...).
    Base: Tela de Login ("Login - Escolhido" no Penpot), linha Oceano
-   Profundo, marca Batimento duas cores, só tema claro.
+   Profundo, marca Batimento duas cores. Dois temas: o claro, em :root, e o escuro,
+   no fim do arquivo. Qual vale: tema-do-site.js (o único interruptor).
    Forma (desde o estilo ProLine): telas de entrada brancas e enxutas,
    botões em pílula, campos de canto 14, menu lateral no desktop largo
    com a tela num painel branco recuado. As cores continuam as mesmas.
@@ -51,9 +52,11 @@
   --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
   --borda-controle: var(--borda-campo); /* contorno de chip, botão de ícone e ação de contorno (curtir/comentar): o mesmo 3:1 do campo, para parecer clicável */
   --trilho: var(--azul-150);  /* trilho da barra de progresso: 1,56:1 no branco; o preenchimento (ciano-700 a azul-700) fica com 3,16:1 ou mais sobre ele */
-  --superficie: var(--branco);
+  --superficie: var(--branco); /* cartão, campo, botão de contorno, gaveta e modal */
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
+  --realce: var(--azul-100); /* fundo de selo informativo, linha aberta e item marcado */
+  --sobre-acao: var(--branco); /* letra e ícone em cima do azul-700, do erro e do sucesso cheios */
 
   /* ---------- Cores · sentido ---------- */
   --sucesso: #13704a;       --sucesso-fundo: #e3f4ea; --sucesso-borda: #b7e0c8; --sucesso-texto: #0c4a31; /* pontos ganhos */
@@ -221,3 +224,31 @@
   --curva: cubic-bezier(.2, .8, .2, 1); /* curva das transições (botões, menu) */
 }
 @media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
+
+/* ---------- Escuro ----------
+   Família do marinho da marca, sem preto puro. Só trocam as cores que mudam de papel: o marinho do topo, dos cabeçalhos e dos cartões
+   de destaque (--chao), a turquesa clara e os avatares são os mesmos nos dois temas. Entrar, Cadastro e senha (.entrada) não mudam.
+   Ação e link (--azul-700) viram a turquesa, com letra marinho em cima (--sobre-acao).
+   Contraste no cartão, com o pior fundo (--realce) entre parênteses: texto 14,1 (8,9), texto-2 9,3 (5,8), texto-3 7,4 (4,6),
+   ação 7,5 (4,7), erro 7,7 (4,8), contorno de campo 5 (3,1). Letra sobre a ação: 8,4. */
+:root[data-tema="escuro"]:not(:has(.entrada)) {
+  color-scheme: dark;
+  --fundo: #071226;
+  --superficie: #10233f;
+  --superficie-2: #1b3054;
+  --realce: #1d4378;
+  --texto: #eef3fb; --texto-2: #bcc8dc; --texto-3: #a3b3cd; --texto-dica: var(--texto-3);
+  --borda: #2f4a75; --borda-campo: #7f93b5; --trilho: var(--borda); --esqueleto: #223a61;
+  --azul-900: #3fbac2; --azul-700: #4fc4cd; --azul-600: #7ad5dc; --azul-150: var(--borda); --azul-50: #172a4a;
+  --ciano-700: #4fd1c5;
+  --sobre-acao: var(--azul-950);
+  --sucesso: #7fdcae; --sucesso-fundo: #12342f; --sucesso-borda: #2a6b56; --sucesso-texto: #b5efd2;
+  --erro: #ff9a92; --erro-fundo: #3a1c28; --erro-borda: #8a3b45; --erro-texto: #ffc4bf;
+  --aviso: #f2c46d; --aviso-fundo: #33290f; --aviso-borda: #8a6a22; --aviso-texto: #ffe1a3;
+  --curtir: #ff7a80;
+  --veu: rgba(3, 8, 18, .72); --anel-foco: rgba(79, 196, 205, .3); --anel-erro: rgba(255, 154, 146, .25);
+  --granulado: radial-gradient(rgba(156, 192, 245, .06) 1px, transparent 1.5px) 0 0 / 22px 22px;
+  --sombra-card: 0 0 0 1px var(--borda);
+  --sombra-flutuante: 0 0 0 1px var(--borda), 0 24px 60px rgba(2, 6, 14, .6);
+  --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
+}

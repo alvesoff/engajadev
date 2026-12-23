@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { TEMA, TEMAS, comTema } from '../../tema-do-site.js';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { PAGINAS_PUBLICAS, aplicarMetadados, indexavel } from '../metadados.js';
@@ -33,7 +34,7 @@ const conteudo = (seletor) => document.head.querySelector(seletor)?.getAttribute
 
 describe('index.html', () => {
   it('traz título, descrição, theme-color e Open Graph do site', () => {
-    for (const trecho of ['<title>EngajaDev</title>', 'name="description"', 'name="theme-color" content="#123c7a"', 'property="og:title"', 'property="og:description"', 'property="og:image"', 'property="og:type"', 'name="twitter:card"']) {
+    for (const trecho of ['<title>EngajaDev</title>', 'name="description"', 'name="theme-color" content="__TEMA_BARRA__"', 'name="color-scheme" content="__TEMA_ESQUEMA__"', 'data-tema="__TEMA__"', 'property="og:title"', 'property="og:description"', 'property="og:image"', 'property="og:type"', 'name="twitter:card"']) {
       expect(html).toContain(trecho);
     }
   });
@@ -59,10 +60,10 @@ describe('index.html', () => {
 
 describe('manifest, robots, sitemap e favicon.ico', () => {
   it('o manifest tem nome, início, cores e ícones que existem', () => {
-    const m = JSON.parse(ler('public', 'manifest.webmanifest'));
+    const m = JSON.parse(comTema(ler('public', 'manifest.webmanifest')));
     expect(m.name).toBe('EngajaDev');
     expect(m.start_url).toBe('/feed');
-    expect(m.theme_color).toBe('#123c7a');
+    expect([m.theme_color, m.background_color]).toEqual([TEMAS[TEMA].barra, TEMAS[TEMA].fundo]);
     for (const i of m.icons) expect(existe('public', i.src.slice(1)), i.src).toBe(true);
     expect(m.icons.some((i) => i.sizes === '192x192')).toBe(true);
     expect(m.icons.some((i) => i.sizes === '512x512')).toBe(true);

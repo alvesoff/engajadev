@@ -61,7 +61,7 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
   });
 
   it('a barra fica presa no pé da tela, acima do menu de baixo, e diz quantas mudanças há', async () => {
-    const telas = css('telas.css');
+    const telas = css('admin-regras.css');
     const barra = regra(telas, '.barra-aplicar');
     expect(barra).toMatch(/position: sticky/);
     expect(barra).toMatch(/bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-3\)\)/);

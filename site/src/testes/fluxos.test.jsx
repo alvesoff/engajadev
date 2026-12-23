@@ -1011,7 +1011,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
   const lerCss = async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    return ['componentes.css', 'telas.css', 'tokens.css', 'padrao.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
+    return ['componentes.css', 'telas.css', 'admin-regras.css', 'tokens.css', 'padrao.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
   };
 
   it('sem arco no card azul e sem tokens desses enfeites', async () => {
@@ -1155,7 +1155,7 @@ describe('Admin em uma coluna (vistoria do lote 3)', () => {
   it('a partir de 1280 resumo e ação ficam presos na lateral; abaixo, teto em cima e resumo antes da barra; rótulo sem faixa fica no meio do campo', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8').replace(/\s+/g, ' ');
+    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/admin-regras.css'), 'utf8').replace(/\s+/g, ' ');
     expect(telas).toContain('@media (--bp-ate-largo) { .admin-regras .modelo__lateral { display: contents; } .teto-dia { order: -1; } }');
     expect(telas).toContain('@media (--bp-largo) { .admin-regras .modelo__lateral { position: sticky;');
     const comp = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
