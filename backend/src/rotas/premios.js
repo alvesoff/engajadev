@@ -2,8 +2,9 @@ import { Router } from 'express';
 import { erro, paraId } from '../erros.js';
 import { transacao } from '../db.js';
 import { auditar } from '../auditoria.js';
+import { notificar } from '../notificacoes.js';
 import { exigirLogin, exigirAdmin } from './auth.js';
-import { premioPublico, resgatar, listarResgates, mudarStatus, validarPremio, STATUS } from '../premios.js';
+import { premioPublico, criarPremio, resgatar, listarResgates, mudarStatus, validarPremio, STATUS } from '../premios.js';
 
 export function rotasPremios(ctx) {
   const r = Router();
@@ -16,8 +17,8 @@ export function rotasPremios(ctx) {
   });
 
   r.post('/premios/:id/resgatar', exigirLogin, async (req, res) => {
-    const resultado = await resgatar(ctx, req.usuario, req.params.id, { postId: req.body?.postId });
-    res.status(201).json(resultado);
+    const resultado = await resgatar(ctx, req.usuario, req.params.id, { postId: req.body?.postId, chave: req.body?.chave, custo: req.body?.custo });
+    res.status(resultado.repetido ? 200 : 201).json(resultado);
   });
 
   // ---- admin ----
@@ -27,17 +28,9 @@ export function rotasPremios(ctx) {
 
   r.post('/admin/premios', admin, async (req, res) => {
     const p = validarPremio(req.body ?? {});
-    const novo = await transacao(ctx.db, async (db) => {
-      const criado = await db.get(
-        `INSERT INTO premios (nome, descricao, custo, estoque, tipo, dias_destaque, ativo, criado_em)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-        [p.nome, p.descricao, p.custo, p.estoque, p.tipo, p.diasDestaque, p.ativo ? 1 : 0, ctx.agora()],
-      );
-      await auditar({ ...ctx, db }, req.usuario, 'premio_criado', { alvoId: criado.id });
-      return criado;
-    });
-    ctx.registrarAcao(req, 'premio_criado');
-    res.status(201).json(premioPublico(novo));
+    const { premio, repetido } = await criarPremio(ctx, p, req.usuario);
+    if (!repetido) ctx.registrarAcao(req, 'premio_criado');
+    res.status(repetido ? 200 : 201).json(premioPublico(premio));
   });
 
   r.put('/admin/premios/:id', admin, async (req, res) => {
@@ -69,6 +62,7 @@ export function rotasPremios(ctx) {
     const resgate = await mudarStatus(ctx, req.params.id, req.body?.status, req.usuario);
     ctx.registrarAcao(req, `resgate_${resgate.status}`);
     res.json(resgate);
+    notificar(ctx, { para: resgate.usuario.id, por: req.usuario.id, tipo: 'resgate', refId: resgate.id });
   });
 
   return r;

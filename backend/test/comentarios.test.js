@@ -4,6 +4,65 @@ import { criarAmbiente } from './ajuda.js';
 import { abrirBanco } from '../src/db.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 
+describe('comentar de novo depois de ficar sem resposta', () => {
+  const TEXTO = 'Comentário caprichado sobre o post, com detalhes.';
+  test('devolve o comentário já gravado e os pontos dele; sem repetindoHa, o mesmo texto vale outra vez', async () => {
+    const amb = await criarAmbiente({ regras: { limites: { cooldownSegundos: 10 } } });
+    try {
+      const ana = await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia');
+      const id = await amb.postar(ana);
+      const comentar = (extra, quem = bia) => quem.post(`/api/posts/${id}/comentarios`, { texto: TEXTO, ...extra });
+      const total = async () => (await amb.cliente().get(`/api/posts/${id}/comentarios`)).body.total;
+
+      // a primeira resposta se perdeu; a pessoa repete antes do fim da espera entre ações, e dois pedidos chegam juntos
+      const primeiro = await comentar();
+      assert.equal(primeiro.status, 201);
+      amb.relogio.avancar(5000);
+      for (const r of await Promise.all([comentar({ repetindoHa: 5000 }), comentar({ repetindoHa: 5000 })])) {
+        assert.equal(r.status, 200, r.texto);
+        assert.deepEqual(r.body, { ...primeiro.body, repetido: true });
+        assert.deepEqual(r.body.pontos, { engajador: 3, criador: 2 });
+      }
+      assert.equal(await total(), 1);
+      assert.equal((await bia.get('/api/carteira')).body.saldo, 3);
+      await amb.avisos();
+      assert.equal((await ana.get('/api/notificacoes')).body.notificacoes.length, 1); // e o sino toca uma vez
+
+      // o pedido que nunca chegou: grava agora. Outra pessoa com o mesmo texto não é repetição
+      const caio = await amb.pessoa('caio');
+      assert.equal((await comentar({ repetindoHa: 5000 }, caio)).status, 201);
+      // valor que não dá para ler não vira repetição
+      assert.equal((await comentar({ repetindoHa: 'x' })).status, 429);
+
+      // o mesmo texto, mais tarde: sem repetindoHa é outro comentário, e o antigo não conta como repetição de agora
+      amb.relogio.avancar(10 * 60_000);
+      assert.equal((await comentar()).status, 201);
+      amb.relogio.avancar(10 * 60_000);
+      assert.equal((await comentar({ repetindoHa: 1000 })).status, 201);
+      assert.equal(await total(), 4);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('dois pedidos iguais ao mesmo tempo, o segundo como repetição: um comentário', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const ana = await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia');
+      const id = await amb.postar(ana);
+      const repetir = () => bia.post(`/api/posts/${id}/comentarios`, { texto: TEXTO, repetindoHa: 100 });
+      const r = await Promise.all(Array.from({ length: 6 }, repetir));
+      assert.deepEqual(r.map((x) => x.status).sort(), [200, 200, 200, 200, 200, 201]);
+      assert.equal(new Set(r.map((x) => x.body.comentario.id)).size, 1);
+      assert.equal((await bia.get('/api/carteira')).body.saldo, 3);
+    } finally {
+      await amb.fechar();
+    }
+  });
+});
+
 describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', () => {
   let amb, ana, bia, visita, post, outro, vazio;
   const ler = async (id, query = '') => {
@@ -91,7 +150,11 @@ describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', ()
     assert.deepEqual(textos(segunda), ['c3', 'c2']);
     assert.equal(segunda.total, 5);
     const deNovo = await ler(outro, '?limite=1');
-    assert.deepEqual(deNovo.comentarios[0], novo.body.comentario, 'o comentário novo abre a primeira página');
+    const { pontuou, ...publico } = novo.body.comentario;
+    assert.equal(pontuou, false, 'o autor dos comentários deste teste já tinha comentado no post');
+    assert.deepEqual(deNovo.comentarios[0], publico, 'o comentário novo abre a primeira página, e quem visita não vê se pontuou');
+    const deBia = await bia.get(`/api/posts/${outro}/comentarios?limite=1`);
+    assert.deepEqual(deBia.body.comentarios[0], novo.body.comentario, 'quem escreveu vê o mesmo que recebeu ao comentar');
   });
 
   test('o total é o mesmo do post; ?comentarios=0 traz só o post e sem ele a resposta de antes continua igual', async () => {

@@ -4,9 +4,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Avatar, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import MenuConta from '../componentes/MenuConta.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
+import { useRascunho } from '../sessao.js';
 
 const NOME_MIN = 2;
 const NOME_MAX = 60;
@@ -54,8 +56,6 @@ function useAcao() {
     try {
       return { ok: true, valor: await fazer() };
     } catch (erro) {
-      // sessão vencida ou encerrada em outro aparelho: volta para a entrada, como o resto do site
-      if (erro?.status === 401 && API) servidor.recomecar?.('/entrar');
       return { ok: false, erro };
     } finally {
       emVoo.current = false;
@@ -122,8 +122,8 @@ function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
 }
 
 function CartaoPerfil() {
-  const [nome, setNome] = useState(EU.nome || '');
-  const [bio, setBio] = useState(EU.bio || '');
+  const [nome, setNome] = useRascunho('conta:nome', EU.nome || '');
+  const [bio, setBio] = useRascunho('conta:bio', EU.bio || '');
   const [erros, setErros] = useState({});
   const [resultado, setResultado] = useState(null); // { tipo: 'ok' | 'erro', texto }
   const { enviando, executar } = useAcao();
@@ -220,6 +220,7 @@ function CartaoEmail() {
   const trava = useRef(false);
   const ids = { emailNovo: 'conta-email-novo', senhaAtual: 'conta-email-senha' };
   const cancelando = useAcao();
+  const [naoCancelou, setNaoCancelou] = useState('');
   const { aberta, botao } = useTroca({
     primeiroCampo: ids.emailNovo,
     rotulo: 'Trocar e-mail',
@@ -236,11 +237,13 @@ function CartaoEmail() {
 
   // Cancelar a troca pendente: o link mandado ao e-mail novo deixa de valer (se não foi você que pediu).
   const cancelar = async () => {
+    setNaoCancelou('');
     const r = await cancelando.executar(() => acoesConta().cancelarTrocaEmail());
+    if (r.ignorado) return; // o segundo clique: quem responde é o primeiro
     if (r.ok) {
       setPendente(null);
       setResultado({ tipo: 'ok', texto: 'Troca cancelada. O link enviado ao e-mail novo não vale mais.' });
-    } else setResultado({ tipo: 'erro', texto: r.erro.message });
+    } else setNaoCancelou(r.erro.message); // a troca continua pendente, com o botão para tentar de novo
   };
 
   const trocar = async (e) => {
@@ -302,6 +305,7 @@ function CartaoEmail() {
           </div>
         </Alerta>
       )}
+      {pendente && !resultado && naoCancelou && <Alerta tipo="erro">{naoCancelou}</Alerta>}
       {!aberta && resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
       {aberta && (
         <form className="pilha pilha--g" onSubmit={trocar} noValidate>
@@ -658,6 +662,7 @@ export default function Conta() {
   const [versao, setVersao] = useState(0);
   return (
     <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" apoio="Seu nome, seu e-mail, sua senha e onde você está conectado." voltar={<Voltar />}>
+      <MenuConta naConta />
       <div className="conta">
         <IndicePagina rotulo="Seções da conta" secoes={SECOES} />
         <div className="pilha pilha--g">

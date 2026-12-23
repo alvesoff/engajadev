@@ -1,4 +1,5 @@
-// Termos de uso e Política de privacidade: telas públicas (abrem sem conta), ligadas pelo Cadastro e pelos rodapés.
+// Termos de uso e Política de privacidade: telas públicas (abrem sem conta), ligadas pelo Cadastro, pelo rodapé das telas de entrada e, para
+// quem já entrou, pelo menu da conta (MenuConta).
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
 // A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
 // Os pontos ainda em aberto (idade mínima, contato, responsável pelos dados e prazo de exclusão) e a data ficam em
@@ -6,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
+import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { ATUALIZADO, CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
@@ -53,7 +55,7 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
       </a>
       <header className="topo">
         <div className="conteiner topo__barra">
-          <Marca para="/entrar" />
+          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} />
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
@@ -82,11 +84,14 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
           </div>
         </PaginaConteudo>
       </main>
-      <footer className="rodape">
-        <div className="conteiner">
-          <span>Iniciativa independente · comunidade AceleraDev</span>
-        </div>
-      </footer>
+      {/* só para visitante: as telas de quem está logado não têm rodapé (o modo exemplo mostra a do visitante) */}
+      {!(API && EU.usuario) && (
+        <footer className="rodape">
+          <div className="conteiner">
+            <span>Iniciativa independente · comunidade AceleraDev</span>
+          </div>
+        </footer>
+      )}
     </>
   );
 }

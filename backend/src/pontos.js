@@ -8,6 +8,7 @@
  * - comentar vale mais que curtir (nos valores padrão);
  * - curtir ou comentar o próprio post não pontua;
  * - comentário curto demais não pontua, e só os primeiros N comentários por post pontuam;
+ * - quem apagou um comentário que pontuou não pontua mais comentando no mesmo post;
  * - limite de posts por dia.
  */
 import { erro } from './erros.js';
@@ -57,7 +58,8 @@ export async function conferirCooldown(ctx, usuarioId) {
   const { ultima } = await ctx.db.get(
     `SELECT MAX(t) AS ultima FROM (
        SELECT MAX(criado_em) AS t FROM curtidas WHERE usuario_id = @id
-       UNION ALL SELECT MAX(criado_em) FROM comentarios WHERE usuario_id = @id) AS ultimas`,
+       UNION ALL SELECT MAX(criado_em) FROM comentarios WHERE usuario_id = @id
+       UNION ALL SELECT MAX(criado_em) FROM comentarios_apagados WHERE usuario_id = @id) AS ultimas`,
     { id: usuarioId },
   );
   const passou = ctx.agora() - (ultima ?? -Infinity);
@@ -70,14 +72,19 @@ export async function conferirCooldown(ctx, usuarioId) {
   }
 }
 
+/** Quantos posts a pessoa publicou hoje. O removido também conta: apagar não abre vaga. */
+export async function postsDeHoje(ctx, usuarioId) {
+  const hoje = inicioDoDia(ctx.agora(), ctx.regras().periodo.fusoHorarioMinutos);
+  const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM posts WHERE usuario_id = ? AND criado_em >= ?', [usuarioId, hoje]);
+  return n;
+}
+
 /** Limite de posts por dia. */
 export async function conferirLimitePosts(ctx, usuarioId) {
   const r = ctx.regras();
   const limite = Number(r.limites.postsPorDia) || 0;
   if (!limite) return;
-  const hoje = inicioDoDia(ctx.agora(), r.periodo.fusoHorarioMinutos);
-  const { n } = await ctx.db.get('SELECT COUNT(*) AS n FROM posts WHERE usuario_id = ? AND criado_em >= ?', [usuarioId, hoje]);
-  if (n >= limite) {
+  if ((await postsDeHoje(ctx, usuarioId)) >= limite) {
     throw erro(429, `Você já divulgou ${limite} ${limite === 1 ? 'post' : 'posts'} hoje. Volte amanhã!`, { motivo: 'limite_posts' });
   }
 }
@@ -111,6 +118,10 @@ export async function pontuarComentario(ctx, { comentario, post }) {
   if (comentario.usuario_id === post.usuario_id) return { engajador: 0, criador: 0, motivo: 'proprio_post' };
   const minimo = Number(r.limites.comentarioMinCaracteres) || 0;
   if (comentario.texto.length < minimo) return { engajador: 0, criador: 0, motivo: 'comentario_curto' };
+  // Apagar e comentar de novo não rende outra vez, seja qual for o limite por post.
+  if (await ctx.db.get('SELECT 1 FROM comentarios_apagados WHERE usuario_id = ? AND post_id = ? AND pontuou = 1', [comentario.usuario_id, post.id])) {
+    return { engajador: 0, criador: 0, motivo: 'limite_comentarios_post' };
+  }
   const maxPorPost = Number(r.limites.comentariosPontuadosPorPost) || 0;
   if (maxPorPost) {
     const { n } = await ctx.db.get(
@@ -131,6 +142,13 @@ export async function pontuarComentario(ctx, { comentario, post }) {
         pontos: r.pontos.comentarioRecebido,
       });
   return resultado(eng, cri);
+}
+
+/** Os pontos que um comentário já gravado rendeu (0 se não pontuou). */
+export async function pontosDoComentario(ctx, comentarioId) {
+  const linhas = await ctx.db.all(`SELECT papel, SUM(pontos)::int AS pontos FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = ? GROUP BY papel`, [comentarioId]);
+  const de = (papel) => linhas.find((l) => l.papel === papel)?.pontos ?? 0;
+  return { engajador: de('engajador'), criador: de('criador') };
 }
 
 /** Publicar um post (0 pontos por padrão). */

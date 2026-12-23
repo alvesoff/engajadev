@@ -8,6 +8,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { abrirBanco, transacao } from '../src/db.js';
+import { apagarResgates } from '../src/premios.js';
 import { limparTexto } from '../src/registro.js';
 
 export const PREFIXOS = ['fumaca_', 'e2e_', 'print_'];
@@ -22,14 +23,18 @@ const USO = `Uso: DATABASE_URL='<endereço do banco>' node scripts/limpar-contas
 const NOS_PREFIXOS = `(${PREFIXOS.map(() => 'starts_with(lower(u.usuario), ?)').join(' OR ')})`;
 
 // O que sai, na ordem de apagar. O que não está aqui (e venha a ser criado) sai pelo ON DELETE CASCADE de usuarios.
+// notificacoes não tem chave estrangeira: as destas contas param de aparecer e a API apaga em até 30 dias.
 const DOS_POSTS = 'post_id IN (SELECT id FROM posts WHERE usuario_id = ANY(@ids::int[]))';
 const DA_PESSOA = 'usuario_id = ANY(@ids::int[])';
 const DEPENDENTES = [
   ['curtidas', `${DA_PESSOA} OR ${DOS_POSTS}`],
+  ['denuncias_comentarios', `${DA_PESSOA} OR comentario_id IN (SELECT id FROM comentarios WHERE ${DA_PESSOA} OR ${DOS_POSTS})`],
   ['comentarios', `${DA_PESSOA} OR ${DOS_POSTS}`],
+  ['comentarios_apagados', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['denuncias', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['resgates', DA_PESSOA],
   ['lancamentos', DA_PESSOA],
+  ['posts_removidos', DA_PESSOA],
   ['tokens_conta', DA_PESSOA],
   ['sessoes', DA_PESSOA],
   ['posts', DA_PESSOA],
@@ -72,17 +77,10 @@ export async function limparContasDeTeste(db, { confirmar = false, incluirEmails
 
     const params = { ids: contas.map((c) => c.id) };
     const totais = {};
-    if (confirmar && contas.length) {
-      // Prêmio pendente não vai ser entregue a ninguém: o estoque volta (como em excluir conta).
-      await tx.run(
-        `UPDATE premios SET estoque = estoque + r.n
-           FROM (SELECT premio_id, COUNT(*) AS n FROM resgates WHERE ${DA_PESSOA} AND status = 'pendente' GROUP BY premio_id) r
-          WHERE premios.id = r.premio_id AND premios.estoque IS NOT NULL`,
-        params,
-      );
-    }
     for (const [tabela, onde] of DEPENDENTES) {
-      totais[tabela] = confirmar
+      // Prêmio pendente não vai ser entregue a ninguém: o estoque volta (como em excluir conta).
+      if (confirmar && tabela === 'resgates') totais[tabela] = await apagarResgates(tx, params.ids);
+      else totais[tabela] = confirmar
         ? (await tx.run(`DELETE FROM ${tabela} WHERE ${onde}`, params)).changes
         : (await tx.get(`SELECT COUNT(*) AS n FROM ${tabela} WHERE ${onde}`, params)).n;
     }
@@ -98,9 +96,12 @@ const ROTULOS = {
   posts: 'posts',
   curtidas: 'curtidas (feitas por elas ou nos posts delas)',
   comentarios: 'comentários (feitos por elas ou nos posts delas)',
+  comentarios_apagados: 'registros de comentários apagados (delas ou nos posts delas)',
   denuncias: 'denúncias (feitas por elas ou nos posts delas)',
+  denuncias_comentarios: 'denúncias de comentários (feitas por elas ou dos comentários que saem)',
   resgates: 'resgates de prêmios',
   lancamentos: 'lançamentos de pontos',
+  posts_removidos: 'registros de pontos guardados de posts removidos',
   tokens_conta: 'links de conta por e-mail',
   sessoes: 'sessões',
 };

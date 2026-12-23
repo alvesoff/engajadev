@@ -47,6 +47,29 @@ describe('feed e posts', () => {
     await visivel(page.getByRole('heading', { name: 'Perfil não encontrado' }));
   });
 
+  test('perfil de quem tem poucos pontos (fora do Top geral) abre pelo toque no feed e pelo endereço', async (t) => {
+    const autora = pessoaNova('novata');
+    const outra = await abrir(t);
+    await criarContaNoFeed(outra, amb.site, autora);
+    const r = await outra.request.post(`${amb.api}/api/posts`, { data: { url: `https://dev.to/${autora.usuario}/primeiro`, titulo: `Primeiro post de ${autora.usuario}` } });
+    assert.equal(r.status(), 201, await r.text());
+
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('visita'));
+    const conferir = async () => {
+      await visivel(page.getByRole('heading', { level: 1, name: autora.nome }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Pontos' }).getByText('0', { exact: true }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Posts' }).getByText('1', { exact: true }));
+      assert.equal(await page.getByText('Não deu para abrir esta página').count(), 0);
+    };
+    await page.goto(`${amb.site}/u/${autora.usuario}`);
+    await conferir();
+    await page.goto(`${amb.site}/feed`);
+    await page.locator(`a[href="/u/${autora.usuario}"]`).first().click();
+    await page.waitForURL(`**/u/${autora.usuario}`);
+    await conferir();
+  });
+
   test('postar link em 2 passos publica no feed; o mesmo link (com variantes) é recusado', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('post');
@@ -192,6 +215,77 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
 
   });
 
+  test('resgate com a resposta perdida: cobra uma vez só, e a tela diz a verdade antes de deixar repetir', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('perdida'));
+    await page.goto(`${amb.site}/p/3`);
+    await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
+    await visivel(page.getByText('Saldo 20'));
+    await page.goto(`${amb.site}/premios`);
+    await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
+    // o servidor recebe e cobra, e a internet cai antes da resposta
+    let pedidos = 0;
+    await page.route('**/api/premios/*/resgatar', async (rota) => {
+      pedidos += 1;
+      await rota.fetch();
+      await page.route('**/api/carteira', (r) => r.abort());
+      await rota.abort();
+    });
+    const modal = page.getByRole('dialog');
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(modal.getByText(/não sabemos se o resgate foi feito/));
+    await page.unroute('**/api/carteira');
+    await modal.getByRole('button', { name: 'Conferir' }).click();
+    await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
+    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
+    assert.equal(pedidos, 1);
+    await page.goto(`${amb.site}/premios`);
+    await page.getByRole('button', { name: 'Meus resgates' }).click();
+    assert.equal(await page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
+  });
+
+  test('resgate que chega ao servidor depois de a tela desistir: sair, recarregar e confirmar de novo não cobra outra vez', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('atrasada'));
+    for (const [post, saldo] of [[3, 20], [2, 40]]) {
+      await page.goto(`${amb.site}/p/${post}`);
+      await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
+      await visivel(page.getByText(`Saldo ${saldo}`));
+    }
+    await page.goto(`${amb.site}/premios`);
+    const abrirPremio = () => page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
+    const modal = page.getByRole('dialog');
+    // a conexão cai: o pedido fica preso no caminho e só chega à API mais tarde
+    let atrasado;
+    const enviados = [];
+    page.on('request', (r) => r.url().endsWith('/resgatar') && enviados.push(r.postDataJSON().chave));
+    await page.route('**/api/premios/*/resgatar', async (rota) => {
+      atrasado = rota.request();
+      await rota.abort();
+    });
+    await abrirPremio();
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(modal.getByText(/conferimos: nenhum ponto saiu do seu saldo/));
+    await page.unroute('**/api/premios/*/resgatar');
+    // recarrega e abre de novo: ainda não chegou. Chega agora, e a pessoa confirma outra vez
+    await page.reload();
+    await abrirPremio();
+    await visivel(modal.getByText(/conferimos: nenhum ponto saiu do seu saldo/));
+    const chegou = await page.request.post(atrasado.url(), { data: atrasado.postDataJSON(), headers: { origin: amb.site } });
+    assert.equal(chegou.status(), 201);
+    await modal.getByRole('button', { name: 'Tentar de novo' }).click();
+    await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
+    await visivel(page.getByRole('link', { name: /^Saldo 25 pontos/ }));
+    assert.equal(enviados.length, 2);
+    assert.equal(enviados[0], enviados[1], 'a mesma chave');
+    // querer outro de verdade é outro pedido
+    await modal.getByRole('button', { name: 'Continuar' }).click();
+    await abrirPremio();
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(page.getByRole('link', { name: /^Saldo 10 pontos/ }));
+    assert.notEqual(enviados[2], enviados[0]);
+  });
+
   test('resgate de prêmio desconta os pontos uma vez só', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('premio'));
@@ -224,5 +318,32 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     // e a carteira mostra o saldo certo depois de recarregar
     await page.goto(`${amb.site}/carteira`);
     await visivel(page.getByText('Saldo 5'));
+  });
+});
+
+describe('notificações', () => {
+  test('curtida e comentário de outra pessoa acendem o sino de quem postou; desfazer a curtida tira a dela', async (t) => {
+    const [autora, leitora] = [await abrir(t), await abrir(t)];
+    const [p, q] = [pessoaNova('autora'), pessoaNova('leitora')];
+    await criarContaNoFeed(autora, amb.site, p);
+    await criarContaNoFeed(leitora, amb.site, q);
+    const chamar = (page, metodo, caminho, corpo) =>
+      page.evaluate(async ([m, c, b]) => (await fetch(`/api${c}`, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) })).json(), [metodo, caminho, corpo]);
+    const { post } = await chamar(autora, 'POST', '/posts', { url: `https://dev.to/${p.usuario}/sino`, titulo: 'O sino toca' });
+    await chamar(leitora, 'POST', `/posts/${post.id}/curtida`);
+    await chamar(leitora, 'POST', `/posts/${post.id}/comentarios`, { texto: 'Gostei muito do passo a passo.' });
+
+    await autora.reload();
+    await autora.getByRole('button', { name: 'Notificações: 2 novas' }).click();
+    const painel = autora.getByRole('dialog', { name: 'Notificações' });
+    await visivel(painel.getByText('curtiu seu post “O sino toca”'));
+    await chamar(leitora, 'DELETE', `/posts/${post.id}/curtida`);
+    await painel.getByRole('link', { name: 'Ver todas' }).click();
+    await visivel(autora.getByText('1 não lida.'));
+    assert.equal(await autora.getByText('curtiu seu post “O sino toca”').count(), 0);
+
+    await autora.getByRole('link', { name: /comentou no seu post “O sino toca”/ }).click();
+    await autora.waitForURL(`**/p/${post.id}`);
+    await visivel(autora.getByRole('button', { name: 'Notificações', exact: true }));
   });
 });

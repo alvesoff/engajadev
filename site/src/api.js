@@ -33,11 +33,21 @@ function terminouEspera() {
   if (regiao) mostrarAviso('');
 }
 
-export async function api(caminho, { metodo = 'GET', corpo } = {}) {
+// quieto = pedido que a pessoa não fez (a contagem do sino): não mostra o aviso do servidor acordando.
+// Sessão vencida (401), num lugar só para todas as telas: fonte-api.js confere com o servidor, guarda o que a pessoa escrevia
+// e leva ao Entrar. Aí o pedido não responde mais (a página vai ser trocada), e nenhuma tela mostra um erro no caminho.
+// Fora daqui ficam os dois pedidos em que 401 é resposta normal: a senha errada e o "quem está conectado".
+const SEM_SESSAO = ['/auth/entrar', '/auth/eu'];
+let aoPerderSessao = null;
+export const ouvirSessaoVencida = (ouvinte) => {
+  aoPerderSessao = ouvinte;
+};
+
+export async function api(caminho, { metodo = 'GET', corpo, quieto = false } = {}) {
   let res;
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
-  comecouEspera();
+  if (!quieto) comecouEspera();
   try {
     res = await fetch(`/api${caminho}`, {
       method: metodo,
@@ -58,7 +68,7 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
     );
   } finally {
     clearTimeout(limite);
-    terminouEspera();
+    if (!quieto) terminouEspera();
   }
   let dados = null;
   try {
@@ -67,11 +77,34 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
   } catch {
     dados = null;
   }
+  if (res.status === 401 && aoPerderSessao && !SEM_SESSAO.includes(caminho) && (await aoPerderSessao())) return new Promise(() => {});
   if (!res.ok) {
     const mensagem = dados?.erro ?? 'O servidor não respondeu como esperado. Tente de novo em instantes.';
     throw Object.assign(new Error(mensagem), { status: res.status, campo: dados?.campo, dados });
   }
   return dados;
+}
+
+// Envio que não dá para repetir às cegas (resgatar, atender um resgate): sem resposta (conexão, prazo, erro no meio do
+// caminho) não se sabe se o servidor fez. Antes de deixar a pessoa repetir, confere. conferir() devolve o que o servidor
+// tem desse envio, ou null se ele não aconteceu. O erro sai com incerto: true só quando nem conferir deu.
+export async function enviarConferindo(enviar, conferir) {
+  try {
+    return (await enviar()) || (await conferirEnvio(conferir));
+  } catch (e) {
+    if (e.conferido || e.incerto || (e.status > 0 && e.status < 500)) throw e; // já conferido, ou o servidor recusou
+    return conferirEnvio(conferir);
+  }
+}
+export async function conferirEnvio(conferir) {
+  let feito;
+  try {
+    feito = await conferir();
+  } catch {
+    throw Object.assign(new Error('Sem resposta do servidor.'), { status: 0, incerto: true });
+  }
+  if (!feito) throw Object.assign(new Error('O envio não chegou ao servidor.'), { status: 0, conferido: true });
+  return feito;
 }
 
 // Por que uma curtida ou comentário não pontuou (o "motivo" que o backend devolve). O modo exemplo usa os mesmos textos.

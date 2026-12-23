@@ -4,12 +4,13 @@
  * Resgatar não mexe no livro-razão de pontos, então rankings e limites diários não mudam.
  */
 import { erro, paraId } from './erros.js';
-import { transacao, travarPessoas } from './db.js';
+import { transacao, travarQuemAge } from './db.js';
 import { auditar } from './auditoria.js';
 
 const DIA = 86_400_000;
 export const TIPOS_PREMIO = ['brinde', 'destaque'];
 export const STATUS = ['pendente', 'entregue', 'cancelado'];
+const CHAVE = /^[\w-]{8,100}$/;
 
 export const premioPublico = (p) => ({
   id: p.id,
@@ -21,6 +22,38 @@ export const premioPublico = (p) => ({
   diasDestaque: p.dias_destaque,
   ativo: Boolean(p.ativo),
 });
+
+// Quanto tempo um pedido de criar igual ao anterior conta como o mesmo pedido, e o número fixo da trava de quem cria.
+const MESMO_PEDIDO = 10 * 60_000;
+const TRAVA_CRIAR = 7_340_023;
+
+/**
+ * Cria o prêmio. O mesmo pedido de novo (a resposta se perdeu e a pessoa tentou outra vez, dois toques) devolve o que já
+ * foi criado, com `repetido: true`: igual em tudo e criado há menos de 10 minutos. A trava faz o segundo esperar o primeiro.
+ * No estoque conta o que já saiu em resgates, para um resgate no meio não esconder a repetição.
+ */
+export async function criarPremio(ctx, p, admin) {
+  return transacao(ctx.db, async (db) => {
+    await db.get(`SELECT pg_advisory_xact_lock(${TRAVA_CRIAR})`);
+    const agora = ctx.agora();
+    const igual = await db.get(
+      `SELECT * FROM premios p
+       WHERE nome = ? AND descricao = ? AND custo = ? AND tipo = ? AND ativo = ? AND criado_em > ?
+         AND dias_destaque IS NOT DISTINCT FROM ?::bigint
+         AND estoque + (SELECT COUNT(*) FROM resgates r WHERE r.premio_id = p.id AND r.status <> 'cancelado') IS NOT DISTINCT FROM ?::bigint
+       ORDER BY id DESC LIMIT 1`,
+      [p.nome, p.descricao, p.custo, p.tipo, p.ativo ? 1 : 0, agora - MESMO_PEDIDO, p.diasDestaque, p.estoque],
+    );
+    if (igual) return { premio: igual, repetido: true };
+    const criado = await db.get(
+      `INSERT INTO premios (nome, descricao, custo, estoque, tipo, dias_destaque, ativo, criado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      [p.nome, p.descricao, p.custo, p.estoque, p.tipo, p.diasDestaque, p.ativo ? 1 : 0, agora],
+    );
+    await auditar({ ...ctx, db }, admin, 'premio_criado', { alvoId: criado.id });
+    return { premio: criado, repetido: false };
+  });
+}
 
 /** Total já gasto em resgates (pendentes e entregues; cancelados voltam para o saldo). */
 export async function totalResgatado(ctx, usuarioId) {
@@ -36,13 +69,30 @@ async function saldoAtual(ctx, usuarioId) {
 /**
  * Troca pontos por um prêmio. Tudo numa transação só, com a conta da pessoa travada até o fim:
  * confere o saldo, baixa o estoque e grava o resgate. Assim os mesmos pontos não são gastos duas vezes.
+ *
+ * chave: o nome único que o site dá a cada tentativa. O mesmo pedido de novo (a resposta se perdeu, dois toques) devolve
+ * o resgate já feito, com `repetido: true`, sem cobrar outra vez.
+ * custo: o preço que a pessoa viu na tela. Se o prêmio mudou de preço no meio, recusa em vez de cobrar outro valor.
+ * Os dois são opcionais: o site antigo não manda.
  */
-export function resgatar(contexto, usuario, premioId, { postId } = {}) {
+export function resgatar(contexto, usuario, premioId, { postId, chave = null, custo = null } = {}) {
+  if (chave !== null && !(typeof chave === 'string' && CHAVE.test(chave))) throw erro(400, 'Pedido de resgate inválido. Recarregue a página e tente de novo.', { campo: 'chave' });
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
-    await travarPessoas(db, usuario.id);
+    await travarQuemAge(db, usuario.id);
+    // Com a pessoa travada, o pedido repetido espera o primeiro terminar e encontra o resgate dele.
+    const feito = chave && (await db.get('SELECT id, premio_id FROM resgates WHERE usuario_id = ? AND chave = ?', [usuario.id, chave]));
+    if (feito) {
+      if (feito.premio_id !== paraId(premioId)) throw erro(409, 'Este pedido já foi usado em outro prêmio. Recarregue a página e tente de novo.');
+      return { resgate: await buscarResgate(ctx, feito.id), saldo: await saldoAtual(ctx, usuario.id), repetido: true };
+    }
     const premio = await db.get('SELECT * FROM premios WHERE id = ?', [paraId(premioId)]);
     if (!premio || !premio.ativo) throw erro(404, 'Prêmio não encontrado.');
+
+    if (custo !== null && Number(custo) !== premio.custo) {
+      const agora = `${premio.custo} ${premio.custo === 1 ? 'ponto' : 'pontos'}`;
+      throw erro(409, `O preço mudou: agora ${premio.custo === 1 ? 'é' : 'são'} ${agora}. Confira antes de confirmar.`, { campo: 'custo', custo: premio.custo });
+    }
 
     let post = null;
     if (premio.tipo === 'destaque') {
@@ -74,9 +124,9 @@ export function resgatar(contexto, usuario, premioId, { postId } = {}) {
     const status = premio.tipo === 'destaque' ? 'entregue' : 'pendente';
     const destaqueAte = premio.tipo === 'destaque' ? agora + premio.dias_destaque * DIA : null;
     const { rows } = await db.run(
-      `INSERT INTO resgates (usuario_id, premio_id, custo, status, post_id, destaque_ate, criado_em, atualizado_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      [usuario.id, premio.id, premio.custo, status, post?.id ?? null, destaqueAte, agora, agora],
+      `INSERT INTO resgates (usuario_id, premio_id, custo, status, post_id, destaque_ate, criado_em, atualizado_em, chave)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      [usuario.id, premio.id, premio.custo, status, post?.id ?? null, destaqueAte, agora, agora, chave],
     );
     return { resgate: await buscarResgate(ctx, rows[0].id), saldo: saldo - premio.custo };
   });
@@ -106,6 +156,8 @@ function resgatePublico(r, { comEmail = false } = {}) {
       usuario: r.usuario_usuario,
       ...(comEmail ? { email: r.usuario_email } : {}),
     },
+    // só para a própria pessoa: o site confere por ela se a tentativa dele foi feita
+    ...(comEmail ? {} : { chave: r.chave }),
   };
 }
 
@@ -146,12 +198,29 @@ export async function listarResgates(ctx, { status, antes, limite } = {}) {
   return { resgates, proximo: status && linhas.length > max ? resgates.at(-1).id : null, pendentes: n };
 }
 
+/**
+ * Apaga os resgates destas pessoas (a conta vai sair) e devolve ao estoque os que estavam pendentes: ninguém vai entregá-los.
+ * Apagar vem primeiro: a linha que o admin está atendendo espera por ele e volta com a situação final, então o que ele acabou de
+ * cancelar ou entregar não conta outra vez. Resgate antes de prêmio, e os prêmios pelo id, é a mesma ordem de mudarStatus: não
+ * há impasse. Rode com as pessoas travadas. Devolve quantos resgates saíram.
+ */
+export async function apagarResgates(tx, pessoas) {
+  const { rows, changes } = await tx.run('DELETE FROM resgates WHERE usuario_id = ANY(?::int[]) RETURNING premio_id, status', [pessoas]);
+  const voltam = new Map();
+  for (const r of rows) if (r.status === 'pendente') voltam.set(r.premio_id, (voltam.get(r.premio_id) ?? 0) + 1);
+  for (const [premio, quantos] of [...voltam].sort(([a], [b]) => a - b)) {
+    await tx.run('UPDATE premios SET estoque = estoque + ? WHERE id = ? AND estoque IS NOT NULL', [quantos, premio]);
+  }
+  return changes;
+}
+
 /** Admin marca como entregue ou cancela. Só sai de "pendente"; cancelar devolve os pontos e o estoque uma vez só. */
 export async function mudarStatus(contexto, id, novo, admin) {
   if (!['entregue', 'cancelado'].includes(novo)) throw erro(400, 'Status inválido. Use "entregue" ou "cancelado".');
   return transacao(contexto.db, async (db) => {
     const ctx = { ...contexto, db };
-    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes.
+    // FOR UPDATE: dois cliques em "cancelar" ao mesmo tempo não devolvem os pontos e o estoque duas vezes, nem quando a pessoa
+    // exclui a conta no mesmo instante (apagarResgates). Primeiro o resgate, depois o prêmio.
     const r = await db.get('SELECT * FROM resgates WHERE id = ? FOR UPDATE', [paraId(id)]);
     if (!r) throw erro(404, 'Resgate não encontrado.');
     if (r.status !== 'pendente') throw erro(409, `Este resgate já está ${r.status === 'entregue' ? 'entregue' : 'cancelado'}.`);

@@ -26,6 +26,7 @@ A API escreve **uma linha JSON por pedido** na saída padrão, que a Render guar
 - Erro inesperado (5xx) ganha uma linha `"evento":"erro"` com o mesmo `id`, o nome do erro e a **pilha** (`pilha`). E-mails, endereços de banco (`postgres://usuário:senha@…`) e valores longos que parecem token são trocados por `[e-mail-removido]`, `[endereço-removido]` e `[valor-removido]`. Mesmo assim, não cole a pilha em lugar público.
 - Se a hospedagem já mandou um `X-Request-Id` simples (letras, números, `.`, `_`, `-`, de 8 a 64 caracteres), a API o aproveita; senão cria um novo.
 - Cada ação de admin que muda algo ganha uma linha `"evento":"admin"` com o `id` do pedido e a `acao` (ex.: `resgate_entregue`). Quem fez e em que registro ficam só no banco, na tabela `admin_acoes`, e aparecem em `GET /api/admin/auditoria`.
+- Notificação do sino que não deu para gravar ou limpar ganha uma linha `"evento":"notificacao"`, com o erro e a pilha. A ação da pessoa (curtir, comentar...) valeu; só o aviso se perdeu.
 - `LOG_PEDIDOS=0` desliga as linhas de pedido e de admin (as de erro continuam).
 
 ### Ver os logs na Render
@@ -76,7 +77,7 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
   1. Crie um banco novo (plano pago) na Render, ou **New > Blueprint** de novo.
   2. Se houver backup, restaure ([abaixo](#restaurar-um-backup)).
   3. Confira que `DATABASE_URL` da `engajadev-api` aponta para o banco novo, faça **Manual Deploy** (as migrations recriam o esquema) e rode a fumaça.
-  4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
+  4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail e o @ dela na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
 
 ## Trocar o PROXY_SEGREDO
 
@@ -87,6 +88,7 @@ Troque quando o segredo vazar (apareceu em log, chat, print) ou quando alguém q
 3. Vercel > projeto > **Settings** > **Environment Variables** > `ENGAJADEV_PROXY_SEGREDO` = o mesmo valor > **Redeploy** do site (a variável só vale num deploy novo).
 4. Entre os passos 2 e 3 o site responde 403 nas chamadas à API. Faça os dois em sequência rápida, de preferência num horário calmo.
 5. Confira: `https://<site>/api/regras` responde as regras, e a [fumaça](#rodar-a-fumaça) passa. Se a fumaça falhar já no cadastro (e `/api/saude` estiver ok), os dois lados ainda estão diferentes.
+6. Trocar o segredo também invalida os resumos dos e-mails de admin que excluíram a conta ([excluir conta](excluir-conta.md)). Ninguém ganha acesso com isso, porque um acesso novo pede também o @. Mesmo assim, tire do `ADMIN_EMAILS` o e-mail de quem já excluiu a conta.
 
 ## Rodar a fumaça
 
