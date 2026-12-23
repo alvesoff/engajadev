@@ -597,18 +597,21 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--tela-de-toque) and (--bp-ate-desktop) { body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-aplicar { bottom: calc(var(--e-3) + var(--teclado)); } }
 @media (--bp-desktop) { .barra-aplicar { bottom: var(--e-4); } }
 @media (--bp-desktop) and (--bp-ate-largo) { html:has(.barra-aplicar) { scroll-padding-bottom: var(--barra-aplicar); } }
-@media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar)); } }
+@media (--bp-ate-desktop) { html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--barra-aplicar) + var(--teclado)); } }
+.tabela-regras .campo { scroll-margin-bottom: var(--e-6); } /* a frase do erro, embaixo do campo no celular, para com folga acima da barra */
 @media (--bp-largo) {
   .admin-regras .modelo__lateral { position: sticky; top: calc(var(--topo) + var(--e-6)); max-height: calc(100dvh - var(--topo) - var(--e-6) * 2); }
-  /* resumo e ação formam um cartão só: em cima o que mudou, embaixo os botões. A contagem já está na lista: aqui, só para leitor de tela */
-  .resumo-mudancas { overflow: auto; border-end-start-radius: 0; border-end-end-radius: 0; }
-  .barra-aplicar { flex: none; margin-top: calc(var(--e-6) * -1); padding: var(--e-4) var(--card-respiro); border-color: transparent; border-top-color: var(--borda); border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: var(--sombra-card); }
-  .barra-aplicar__estado { position: absolute; clip-path: inset(50%); }
+  /* resumo e ação formam um cartão só: em cima o que mudou, embaixo os botões. A contagem já está na lista: aqui, só para leitor de tela. O erro aparece: a barra está sempre à vista */
+  .resumo-mudancas { overflow: auto; margin-bottom: calc(var(--e-6) * -1); border-end-start-radius: 0; border-end-end-radius: 0; }
+  .barra-aplicar { flex: none; padding: var(--e-4) var(--card-respiro); border-color: transparent; border-top-color: var(--borda); border-start-start-radius: 0; border-start-end-radius: 0; box-shadow: var(--sombra-card); }
+  .barra-aplicar--erro { row-gap: var(--e-1); padding-block: var(--e-3); } /* mais baixa: em 720 de altura não cobre o título do resumo */
+  .barra-aplicar:not(.barra-aplicar--erro) .barra-aplicar__estado { position: absolute; clip-path: inset(50%); }
 }
 .barra-aplicar--parada { position: static; } /* sem mudança, não há o que aplicar: a barra espera no fim da página e não cobre campo */
 @media (--bp-janela-baixa) { .admin-regras .modelo__lateral { position: static; max-height: none; } }
 @media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
 .barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
+.barra-aplicar--erro .barra-aplicar__estado { color: var(--erro); }
 .barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
 @media (--bp-celular) { .barra-aplicar { padding-inline-start: var(--e-4); } }
 @media (--bp-celular), (--bp-largo) {

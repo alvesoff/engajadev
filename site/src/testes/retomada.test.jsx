@@ -1,6 +1,6 @@
 // Itens da auditoria de design que não dependiam de decisão (retomada do item 149): um bloco por item.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
+import { act, render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -81,6 +81,25 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(aplicar.disabled).toBe(false);
     fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '0' } }); // menos que curtir (2): erro
     expect(status.textContent).toBe('Um valor tem erro: corrija para aplicar');
+    // com erro, a frase aparece na própria barra (no computador largo, sem erro, ela é só do leitor de tela) e só nela
+    expect(barraEl.className).toMatch(/barra-aplicar--erro/);
+    expect(telas).toMatch(/\.barra-aplicar:not\(\.barra-aplicar--erro\) \.barra-aplicar__estado \{ position: absolute;/);
+    expect(document.querySelector('.resumo-mudancas').textContent).not.toMatch(/erro/);
+    // o foco num campo com erro traz a frase dele para a parte visível da tela; num campo certo, não rola
+    const rolou = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function rolar(opcoes) {
+      rolou.push([this.querySelector('input')?.id, opcoes.block]);
+    };
+    try {
+      act(() => screen.getByLabelText('Curtir um post').focus());
+      expect(rolou).toEqual([]);
+      act(() => screen.getByLabelText('Comentar um post').focus());
+      expect(rolou).toEqual([['regra-pontos.comentar', 'nearest']]);
+    } finally {
+      if (original) Element.prototype.scrollIntoView = original;
+      else delete Element.prototype.scrollIntoView;
+    }
     expect(aplicar.disabled).toBe(true);
     fireEvent.click(within(barraEl).getByRole('button', { name: 'Desfazer' }));
     expect(status.textContent).toBe('Nenhuma mudança');

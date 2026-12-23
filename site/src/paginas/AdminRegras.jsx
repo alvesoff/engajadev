@@ -190,6 +190,10 @@ export default soAdmin(function AdminRegras() {
   );
 });
 
+function mostrarErroEmFoco() {
+  document.activeElement?.closest('#form-regras .campo--erro')?.scrollIntoView?.({ block: 'nearest' });
+}
+
 function Formulario({ salvasIniciais, faixas }) {
   const { avisar } = useEstado();
   const envio = useEnvio();
@@ -233,6 +237,17 @@ function Formulario({ salvasIniciais, faixas }) {
   };
   const desfazer = () => setRascunho(base);
   const nErros = Object.keys(erros).length;
+  // Campo em foco com erro: a frase dele sobe para cima da barra de ações quando o foco chega, quando o erro surge
+  // enquanto se digita e quando o teclado do celular abre (o navegador só garante o campo, não a frase).
+  const textoErros = Object.values(erros).join();
+  useEffect(mostrarErroEmFoco, [textoErros]);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    // no quadro seguinte, com --teclado já atualizado; com zoom de pinça, não rola
+    const aoAbrirTeclado = () => vv.scale <= 1.01 && requestAnimationFrame(mostrarErroEmFoco);
+    vv?.addEventListener('resize', aoAbrirTeclado);
+    return () => vv?.removeEventListener('resize', aoAbrirTeclado);
+  }, []);
   const estadoBarra = temErro
     ? `${umOuVarios(nErros, 'Um valor tem erro', `${nErros} valores têm erro`)}: corrija para aplicar`
     : mudancas.length
@@ -273,12 +288,6 @@ function Formulario({ salvasIniciais, faixas }) {
             <h2 className="rotulo" id="resumo-mudancas">
               Mudanças não aplicadas
             </h2>
-            {/* antes da lista: numa janela baixa a barra de ações pode cobrir o fim do cartão, nunca o erro */}
-            {temErro && (
-              <p className="campo__ajuda campo__ajuda--erro">
-                {nErros === 1 ? 'Um valor tem erro e não entra' : `${nErros} valores têm erro e não entram`} no resumo. Corrija para poder aplicar.
-              </p>
-            )}
             {mudancas.length === 0 ? (
               <p className="legenda">Nenhuma. Edite um valor válido para ver o resumo aqui.</p>
             ) : (
@@ -287,7 +296,8 @@ function Formulario({ salvasIniciais, faixas }) {
             <p className="legenda">Vale a partir da confirmação e não mexe em pontos já ganhos.</p>
           </section>
           {/* computador largo: fica na lateral, embaixo do resumo. Abaixo de 1280: presa no pé da tela enquanto há mudança; sem mudança, no fim da página */}
-          <div className={`acoes-form barra-aplicar ${alteradas.length ? '' : 'barra-aplicar--parada'}`.trim()}>
+          {/* a frase do erro mora na barra, que está sempre à vista: em janela baixa ela cobriria a frase no resumo */}
+          <div className={`acoes-form barra-aplicar ${alteradas.length ? '' : 'barra-aplicar--parada'} ${temErro ? 'barra-aplicar--erro' : ''}`.trim()}>
             <p className="barra-aplicar__estado" role="status">
               {estadoBarra}
             </p>
@@ -324,6 +334,7 @@ function Formulario({ salvasIniciais, faixas }) {
           className="pilha pilha--g"
           id="form-regras"
           noValidate
+          onFocus={(e) => e.target.matches('input') && mostrarErroEmFoco()}
           onSubmit={(e) => {
             e.preventDefault();
             revisar();
