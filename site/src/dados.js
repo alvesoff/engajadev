@@ -6,6 +6,7 @@ const SEM_EXEMPLO = import.meta.env.VITE_FONTE === 'api';
 import capaBuild from './exemplos/build.svg';
 import capaAtalhos from './exemplos/atalhos.svg';
 import capaContrato from './exemplos/contrato.svg';
+import { FEED_SIMPLES, REDES_SIMPLES } from './exemplos/feed-simples.js';
 
 export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voce', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, limites: { engajador: 0, criador: 0, posts: 0 } } : {
   usuario: 'anasouza',
@@ -61,6 +62,17 @@ export const POSTS = SEM_EXEMPLO ? [] : [
   { id: 'revisar-pr', autor: 'anasouza', plataforma: 'linkedin', quando: 'há 2 dias', hora: '09:05', titulo: 'Como revisar PR sem travar o time', resumo: 'Revisão em blocos pequenos, combinados claros e o que deixar para o linter.', url: 'linkedin.com/posts/anasouza/revisar-pr', curtidas: 24, comentarios: 5, previa: { titulo: 'Como revisar PR sem travar o time', descricao: 'Revisão em blocos pequenos e o que deixar para o linter.', imagem: null, site: 'LinkedIn' } },
   { id: 'sql-dashboards', autor: 'julianaprado', plataforma: 'linkedin', quando: 'há 2 dias', hora: '16:20', titulo: 'SQL que não mente: dashboards honestos', resumo: 'Três consultas que pareciam certas e contavam outra história.', url: 'linkedin.com/posts/julianaprado/sql', curtidas: 26, comentarios: 7 },
 ];
+
+// Feed simples: os seis posts de exemplo entram na lista (ou trocam o de mesmo id) e o Feed mostra só eles.
+if (!SEM_EXEMPLO) {
+  Object.assign(PLATAFORMAS, REDES_SIMPLES);
+  for (const p of FEED_SIMPLES) {
+    const i = POSTS.findIndex((x) => x.id === p.id);
+    if (i < 0) POSTS.push(p);
+    else POSTS[i] = p;
+  }
+}
+export const postsDoFeed = () => (SEM_EXEMPLO ? POSTS : FEED_SIMPLES);
 
 export const COMENTARIOS = SEM_EXEMPLO ? {} : {
   'build-monorepo': [
@@ -515,7 +527,12 @@ export function frasePlacar(lista) {
 // contam, como nos pontos; a contagem mostrada continua a real. Sem nada de outra pessoa na semana, não há destaque.
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
 // No Feed, ?destaque=nenhum mostra o vazio.
-export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
+export const DESTAQUE = { id: null, motivo: 'semana', falhou: false, ids: [] };
+// Fileira de destaques do Feed. No modo exemplo são os primeiros dos seis posts; ?destaques=1 ou ?destaques=0 mostra a fileira com um
+// só e a tela sem nenhum.
+export function destaquesDoFeed(quantos = 5) {
+  return SEM_EXEMPLO ? DESTAQUE.ids.map(post).filter(Boolean) : FEED_SIMPLES.slice(0, quantos);
+}
 // Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
 function engajamentoDeOutros(p) {
   const quem = (u) => (u === 'eu' ? EU.usuario : u);

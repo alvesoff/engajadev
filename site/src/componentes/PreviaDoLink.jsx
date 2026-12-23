@@ -24,20 +24,25 @@ export function mesmoTexto(a, b) {
   return curto === longo || (curto.length >= 20 && longo.startsWith(curto));
 }
 
+// A prévia deste post tem imagem para mostrar? (sem imagem, ou com uma que não abriu, vale a capa)
+export const temImagem = (post) => !!post.previa?.imagem?.url && !falharam.has(post.previa.imagem.url);
+
+// noFeed: a prévia grande do Feed simples. Não é link (tocar duas vezes curte; quem abre o original é o botão da linha de ações),
+// não repete o texto da página e avisa quando a imagem não abre (aoFalhar), para o título voltar para a capa.
 // post: { url, titulo, resumo, plataforma, previa }. aberto = o post está aberto, com o título e a descrição logo acima: a prévia
 // não repete nenhum dos dois e diz "Abrir no LinkedIn" (na fila, só o ícone aparece; o texto fica para o leitor de tela).
-export default function PreviaDoLink({ post, aberto = false, children }) {
+export default function PreviaDoLink({ post, aberto = false, noFeed = false, aoFalhar, children }) {
   const [, refazer] = useState(0);
   const { titulo, descricao, imagem } = post.previa || {};
   const rede = PLATAFORMAS[post.plataforma];
   const dominio = dominioDe(post.url);
   const outra = post.plataforma === 'outra'; // site sem sigla aqui: a primeira letra do domínio
   const sigla = outra ? dominio[0]?.toUpperCase() : rede.sigla;
-  const comImagem = !!imagem?.url && !falharam.has(imagem.url);
-  const outroTitulo = titulo && !mesmoTexto(titulo, post.titulo);
-  const outraDescricao = descricao && !(aberto && mesmoTexto(descricao, post.resumo));
+  const comImagem = temImagem(post);
+  const outroTitulo = !noFeed && titulo && !mesmoTexto(titulo, post.titulo);
+  const outraDescricao = !noFeed && descricao && !(aberto && mesmoTexto(descricao, post.resumo));
   return (
-    <div className={`previa-link ${comImagem ? 'previa-link--imagem' : ''}`.trim()}>
+    <div className={`previa-link ${comImagem ? 'previa-link--imagem' : ''} ${noFeed ? 'previa-link--feed' : ''}`.trim()}>
       {comImagem ? (
         <img
           className="previa-link__imagem"
@@ -50,6 +55,7 @@ export default function PreviaDoLink({ post, aberto = false, children }) {
           onError={() => {
             falharam.add(imagem.url);
             refazer((n) => n + 1);
+            aoFalhar?.();
           }}
         />
       ) : (
@@ -64,6 +70,16 @@ export default function PreviaDoLink({ post, aberto = false, children }) {
           {outraDescricao && <p className="previa-link__descricao">{descricao}</p>}
         </div>
       )}
+      {noFeed ? (
+        !comImagem && (
+          <div className="previa-link__origem">
+            <span className={`plataforma__logo ${rede.classe}`} aria-hidden="true">
+              {sigla}
+            </span>
+            <span className="previa-link__dominio">{dominio}</span>
+          </div>
+        )
+      ) : (
       <a className="previa-link__original" href={`https://${post.url}`} target="_blank" rel="noreferrer" title={post.url}>
         <span className={`plataforma__logo ${rede.classe}`} aria-hidden="true">
           {sigla}
@@ -75,6 +91,7 @@ export default function PreviaDoLink({ post, aberto = false, children }) {
         </span>
         <Icone nome="externo" />
       </a>
+      )}
     </div>
   );
 }

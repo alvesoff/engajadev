@@ -259,6 +259,10 @@ async function carregarFeed() {
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
   if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
+  // Fileira de destaques do Feed: os comprados que estão valendo (vêm junto com o feed) e o da semana, sem repetir.
+  const comprados = (r.destaques || []).map(guardarPost);
+  for (const p of comprados) if (!lista.some((x) => x.id === p.id)) lista.push(p);
+  DESTAQUE.ids = [...new Set([...comprados, destaque].filter(Boolean).map((p) => p.id))];
   Object.assign(DESTAQUE, { id: destaque?.id ?? null, motivo: d.destaque?.motivo ?? 'semana', falhou: !!d.falhou });
   ordenarPosts();
   EU.curtidos = lista.filter((p) => p.curtiu).map((p) => p.id);

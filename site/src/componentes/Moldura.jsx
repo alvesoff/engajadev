@@ -5,7 +5,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { Marca, Avatar } from './ui.jsx';
 import { Sino } from './Notificacoes.jsx';
-import { BarraBaixo, MenuTopo } from './Menus.jsx';
+import { BarraBaixo, MenuIcones, MenuTopo } from './Menus.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
 import { API, servidor } from '../fonte.js';
@@ -46,6 +46,26 @@ export function Topo() {
           <Sino />
           <Link to={`/u/${EU.usuario}`} className="avatar-link" aria-label={`Meu perfil, ${EU.iniciais}`}>
             <Avatar pessoa={{ ...EU, eu: true }} />
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// Cabeçalho do Feed simples: a marca à esquerda e, à direita, o coração que abre o histórico de curtidas (a tela de notificações).
+// O saldo está na Carteira; o perfil, na barra; a entrada do Admin, no cabeçalho das outras telas.
+function TopoSimples() {
+  const { naoLidas } = useEstado();
+  return (
+    <header className="topo">
+      <div className="conteiner topo__barra">
+        <Marca para="/feed" />
+        <MenuIcones noTopo />
+        <div className="topo__direita">
+          <Link to="/notificacoes" className="topo__coracao" title="Curtidas e novidades" aria-label={`Curtidas e novidades${naoLidas ? `, ${plural(naoLidas, 'nova', 'novas')}` : ''}`}>
+            <Icone nome="coracao" />
+            {naoLidas > 0 && <span className="ponto-novo" />}
           </Link>
         </div>
       </div>
@@ -118,12 +138,13 @@ export function Avisos() {
 
 export default function Moldura() {
   const { pathname } = useLocation();
+  const noFeed = pathname.startsWith('/feed');
   return (
     <>
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <Topo />
+      {noFeed ? <TopoSimples /> : <Topo />}
       <main id="conteudo" className="com-barra" tabIndex={-1}>
         {API && EU.termosPendente && (
           <Suspense fallback={null}>
@@ -135,9 +156,9 @@ export default function Moldura() {
             <Outlet />
           </Suspense>
         </Fronteira> {/* o topo e a barra de baixo ficam enquanto a tela carrega o próprio arquivo */}
-        <Rodape />
+        {!noFeed && <Rodape />} {/* o Feed é só a lista; Termos, Privacidade e Sair ficam no pé das outras telas */}
       </main>
-      <BarraBaixo />
+      {noFeed ? <MenuIcones /> : <BarraBaixo />}
       <Avisos />
     </>
   );

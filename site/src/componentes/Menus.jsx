@@ -35,6 +35,21 @@ export function MenuTopo() {
   );
 }
 
+// Feed simples: os mesmos cinco caminhos da barra de baixo, só com ícone. O nome fica para o leitor de tela e na dica do mouse.
+// No celular é a barra de baixo; no computador, o menu do topo.
+export function MenuIcones({ noTopo = false }) {
+  const itens = itensBaixo().map((i) => (
+    <NavLink key={i.para} to={i.para} className={i.classe} aria-label={i.nome} title={i.nome}>
+      <Icone nome={i.icone} />
+    </NavLink>
+  ));
+  return (
+    <nav className={`${noTopo ? 'menu' : 'barra-baixo'} so-icones`} aria-label="Menu principal">
+      {noTopo ? itens : <ul>{itens.map((i) => <li key={i.key}>{i}</li>)}</ul>}
+    </nav>
+  );
+}
+
 export function BarraBaixo() {
   const { pathname } = useLocation();
   return (
