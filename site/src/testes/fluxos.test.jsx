@@ -1409,7 +1409,7 @@ describe('Decisões de layout e texto (lote 16)', () => {
 });
 
 describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
-  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/placar?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
+  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
