@@ -425,3 +425,49 @@ test('curtidas ao mesmo tempo no mesmo post dividem uma linha só', soReal, asyn
     await amb.fechar();
   }
 });
+
+describe('junto com a chave da tentativa de resgate (migration 21)', () => {
+  test('a 13 entra num banco que já tem a 21, com dados, sem mexer em nada', async () => {
+    const db = await abrirBanco({ migrar: false });
+    try {
+      const sem13 = MIGRACOES.filter((m) => m.versao !== 13);
+      assert.ok(sem13.some((m) => m.versao === 21));
+      await migrar(db, sem13);
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana', 'ana', 'ana@ex.com', 'x', 1), ('Bia', 'bia', 'bia@ex.com', 'x', 1)");
+      await db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, 'https://dev.to/a', 'A', 'devto', 1)");
+      await db.run('INSERT INTO curtidas (post_id, usuario_id, criado_em) VALUES (1, 2, 2)');
+      await db.run("INSERT INTO premios (nome, tipo, custo, criado_em) VALUES ('Caneca', 'brinde', 4, 1)");
+      await db.run("INSERT INTO resgates (usuario_id, premio_id, custo, status, criado_em, atualizado_em, chave) VALUES (1, 1, 4, 'pendente', 3, 3, 'tentativa-1'), (1, 1, 4, 'pendente', 4, 4, NULL)");
+      const tudo = async () => Promise.all(['usuarios', 'posts', 'curtidas', 'premios', 'resgates'].map((t) => db.all(`SELECT * FROM ${t} ORDER BY id`)));
+      const antes = await tudo();
+      assert.deepEqual(await migrar(db), [13]);
+      assert.deepEqual(await migrar(db), [], 'na próxima subida não roda nada');
+      assert.deepEqual(await tudo(), antes);
+      assert.equal((await db.get('SELECT COUNT(*) AS n FROM notificacoes')).n, 0);
+      assert.deepEqual((await db.all('SELECT versao FROM migracoes ORDER BY versao')).map((l) => l.versao), MIGRACOES.map((m) => m.versao));
+      await assert.rejects(() => db.run("INSERT INTO resgates (usuario_id, premio_id, custo, status, criado_em, atualizado_em, chave) VALUES (1, 1, 4, 'pendente', 5, 5, 'tentativa-1')"), 'a chave continua única');
+    } finally {
+      await db.fechar();
+    }
+  });
+
+  test('o pedido repetido com a mesma chave não cobra nem avisa duas vezes; a entrega avisa uma vez', () =>
+    com(async ({ amb, chefe, ana, bia, caio, curtir, agir }) => {
+      const caneca = await agir(chefe, 'post', '/api/admin/premios', { nome: 'Caneca', custo: 1 });
+      for (const c of [bia, caio]) await curtir(c);
+      await agir(ana, 'post', '/api/notificacoes/lidas', { ate: (await lista(ana)).notificacoes[0].id });
+      const pedir = () => agir(ana, 'post', `/api/premios/${caneca.id}/resgatar`, { chave: 'tentativa-da-ana', custo: 1 });
+      const [a, b] = [await pedir(), await pedir()];
+      assert.equal(b.repetido, true);
+      assert.equal(b.resgate.id, a.resgate.id);
+      assert.equal(b.saldo, a.saldo);
+      assert.equal(await naoLidas(ana), 0, 'pedir não é aviso: quem pediu já sabe');
+      await agir(chefe, 'put', `/api/admin/resgates/${a.resgate.id}`, { status: 'entregue' });
+      const { notificacoes, naoLidas: n } = await lista(ana);
+      assert.equal(n, 1);
+      assert.deepEqual(notificacoes.filter((x) => x.tipo === 'resgate').map((x) => x.resgate), [{ status: 'entregue', premio: 'Caneca' }]);
+      assert.equal((await pedir()).resgate.status, 'entregue', 'conferir depois mostra o pedido de agora');
+      await amb.avisos();
+      assert.equal(await naoLidas(ana), 1);
+    }));
+});

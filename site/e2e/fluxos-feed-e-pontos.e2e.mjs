@@ -47,6 +47,29 @@ describe('feed e posts', () => {
     await visivel(page.getByRole('heading', { name: 'Perfil não encontrado' }));
   });
 
+  test('perfil de quem tem poucos pontos (fora do Top geral) abre pelo toque no feed e pelo endereço', async (t) => {
+    const autora = pessoaNova('novata');
+    const outra = await abrir(t);
+    await criarContaNoFeed(outra, amb.site, autora);
+    const r = await outra.request.post(`${amb.api}/api/posts`, { data: { url: `https://dev.to/${autora.usuario}/primeiro`, titulo: `Primeiro post de ${autora.usuario}` } });
+    assert.equal(r.status(), 201, await r.text());
+
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('visita'));
+    const conferir = async () => {
+      await visivel(page.getByRole('heading', { level: 1, name: autora.nome }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Pontos' }).getByText('0', { exact: true }));
+      await visivel(page.locator('.numeros div').filter({ hasText: 'Posts' }).getByText('1', { exact: true }));
+      assert.equal(await page.getByText('Não deu para abrir esta página').count(), 0);
+    };
+    await page.goto(`${amb.site}/u/${autora.usuario}`);
+    await conferir();
+    await page.goto(`${amb.site}/feed`);
+    await page.locator(`a[href="/u/${autora.usuario}"]`).first().click();
+    await page.waitForURL(`**/u/${autora.usuario}`);
+    await conferir();
+  });
+
   test('postar link em 2 passos publica no feed; o mesmo link (com variantes) é recusado', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('post');
@@ -190,6 +213,35 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await page.getByRole('button', { name: 'Top geral' }).click();
     await visivel(page.getByText('Ana Souza').first());
 
+  });
+
+  test('resgate com a resposta perdida: cobra uma vez só, e a tela diz a verdade antes de deixar repetir', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('perdida'));
+    await page.goto(`${amb.site}/p/3`);
+    await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
+    await visivel(page.getByText('Saldo 20'));
+    await page.goto(`${amb.site}/premios`);
+    await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
+    // o servidor recebe e cobra, e a internet cai antes da resposta
+    let pedidos = 0;
+    await page.route('**/api/premios/*/resgatar', async (rota) => {
+      pedidos += 1;
+      await rota.fetch();
+      await page.route('**/api/carteira', (r) => r.abort());
+      await rota.abort();
+    });
+    const modal = page.getByRole('dialog');
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(modal.getByText(/não sabemos se o resgate foi feito/));
+    await page.unroute('**/api/carteira');
+    await modal.getByRole('button', { name: 'Conferir' }).click();
+    await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
+    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
+    assert.equal(pedidos, 1);
+    await page.goto(`${amb.site}/premios`);
+    await page.getByRole('button', { name: 'Meus resgates' }).click();
+    assert.equal(await page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
   });
 
   test('resgate de prêmio desconta os pontos uma vez só', async (t) => {

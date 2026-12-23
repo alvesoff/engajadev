@@ -75,6 +75,28 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false } = {
   return dados;
 }
 
+// Envio que não dá para repetir às cegas (resgatar, atender um resgate): sem resposta (conexão, prazo, erro no meio do
+// caminho) não se sabe se o servidor fez. Antes de deixar a pessoa repetir, confere. conferir() devolve o que o servidor
+// tem desse envio, ou null se ele não aconteceu. O erro sai com incerto: true só quando nem conferir deu.
+export async function enviarConferindo(enviar, conferir) {
+  try {
+    return (await enviar()) || (await conferirEnvio(conferir));
+  } catch (e) {
+    if (e.conferido || e.incerto || (e.status > 0 && e.status < 500)) throw e; // já conferido, ou o servidor recusou
+    return conferirEnvio(conferir);
+  }
+}
+export async function conferirEnvio(conferir) {
+  let feito;
+  try {
+    feito = await conferir();
+  } catch {
+    throw Object.assign(new Error('Sem resposta do servidor.'), { status: 0, incerto: true });
+  }
+  if (!feito) throw Object.assign(new Error('O envio não chegou ao servidor.'), { status: 0, conferido: true });
+  return feito;
+}
+
 // Por que uma curtida ou comentário não pontuou (o "motivo" que o backend devolve). O modo exemplo usa os mesmos textos.
 export const MOTIVOS = {
   proprio_post: 'Engajar no próprio post não pontua.',

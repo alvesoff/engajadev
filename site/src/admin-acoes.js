@@ -1,16 +1,22 @@
 // Ações das telas de administrador (prêmios, resgates e denúncias). Só as telas de /admin baixam este arquivo.
 // Modo api: as rotas do "Mapa de telas de admin e moderação" (backend/README.md); quem confere se a pessoa é admin é o servidor.
 // Modo exemplo: as mesmas respostas, montadas com os dados de exemplo e guardadas só na memória da página.
-import { api } from './api.js';
+import { api, conferirEnvio, enviarConferindo } from './api.js';
 import { API } from './fonte.js';
 import { AGORA, EU, PESSOAS, POSTS, PREMIOS } from './dados.js';
 import { esperaRede } from './estado.jsx';
 import { MOTIVOS_DENUNCIA } from './post-acoes.js';
 
+// O resgate, se ele já está nessa situação: a página que começa nele tem só ele (a lista vai do mais novo ao mais antigo).
+const atendido = async (id, status) => {
+  const { resgates } = await api(`/admin/resgates?status=${status}&limite=1&antes=${id + 1}`);
+  return resgates.find((r) => r.id === id) || null;
+};
 const doServidor = {
   // status: pendente, entregue ou cancelado. antes = o "proximo" da página anterior.
   resgates: ({ status, antes, limite = 20 }) => api(`/admin/resgates?status=${status}&limite=${limite}${antes ? `&antes=${antes}` : ''}`),
-  atender: (id, status) => api(`/admin/resgates/${id}`, { metodo: 'PUT', corpo: { status } }),
+  atender: (id, status) => enviarConferindo(() => api(`/admin/resgates/${id}`, { metodo: 'PUT', corpo: { status } }), () => atendido(id, status)),
+  conferirAtendido: (id, status) => conferirEnvio(() => atendido(id, status)),
   premios: async () => (await api('/admin/premios')).premios,
   criarPremio: (corpo) => api('/admin/premios', { metodo: 'POST', corpo }),
   // corpo = só o que mudou (o estoque da tela pode estar velho: alguém pode ter resgatado no meio)

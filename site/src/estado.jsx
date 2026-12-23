@@ -19,6 +19,7 @@ const CONFERIR_SINO_MS = 5 * 60_000;
 const REDE_LENTA = 4000;
 export const REDE_NORMAL = 900;
 const DEMORA = 1500;
+const ESPERA_CONTA = 5000;
 const jaFalhou = new Set();
 const modoRede = () => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('rede'));
 // null = sem espera (aplica na hora); senão uma promessa que resolve (enviou) ou rejeita (falhou)
@@ -38,10 +39,10 @@ export function esperaRede(chave) {
 // Envio de um formulário (comentar, publicar, resgatar): 'parado' | 'enviando' | 'falhou'; demorou = passou de DEMORA ms.
 // O que a pessoa digitou fica no formulário até o envio dar certo. espera = promessa do envio (modo api: a chamada ao
 // servidor); aplicar recebe o que ela devolveu. recusado = a mensagem do servidor quando ele recusou (ex.: link repetido);
-// sem ela, a falha é de conexão.
+// sem ela, a falha é de conexão. incerto = a conexão falhou e não deu para saber se o servidor fez (enviarConferindo, em api.js).
 export function useEnvio() {
   const [fase, setFase] = useState('parado');
-  const [recusado, setRecusado] = useState(null);
+  const [erro, setErro] = useState(null);
   const [demorou, setDemorou] = useState(false);
   const vivo = useRef(true);
   useEffect(() => {
@@ -51,7 +52,7 @@ export function useEnvio() {
     };
   }, []);
   const enviar = useCallback((chave, aplicar, espera = esperaRede(chave)) => {
-    setRecusado(null);
+    setErro(null);
     if (!espera) {
       setFase('parado');
       aplicar();
@@ -73,16 +74,16 @@ export function useEnvio() {
         if (!vivo.current) return;
         setFase('falhou');
         setDemorou(false);
-        setRecusado(e?.status ? e : null);
+        setErro(e);
       },
     );
   }, []);
   const limpar = useCallback(() => {
     setFase('parado');
     setDemorou(false);
-    setRecusado(null);
+    setErro(null);
   }, []);
-  return { enviando: fase === 'enviando', falhou: fase === 'falhou', recusado, demorou, enviar, limpar };
+  return { enviando: fase === 'enviando', falhou: fase === 'falhou', recusado: erro?.status ? erro : null, incerto: !!erro?.incerto, demorou, enviar, limpar };
 }
 
 // Curtidas e comentários que já pontuaram antes (modo exemplo), tirados do extrato. O backend guarda isso por curtida;
@@ -90,7 +91,7 @@ export function useEnvio() {
 const itensExtrato = () => EXTRATO.flatMap((d, n) => d.itens.map((i) => ({ ...i, hoje: n === 0 })));
 
 export function ProvedorEstado({ children }) {
-  const [saldo, setSaldo] = useState(EU.saldo);
+  const [saldo, setSaldo] = useState(EU.saldo); // null (modo api) = o servidor ainda não disse: a tela mostra "—", nunca 0
   // Saldo = total para gastar. Semana e hoje = pontos ganhos no período (o placar usa a semana).
   const [semana, setSemana] = useState(EU.semana);
   const [hoje, setHoje] = useState(EU.hoje);
@@ -108,21 +109,42 @@ export function ProvedorEstado({ children }) {
       setLimites((l) => ({ ...l, engajador: l.engajador + pts }));
     }
   }, []);
-  // Modo api: depois de cada ação, os números da conta voltam do servidor (ele é quem sabe quanto pontuou de verdade).
+  // Modo api: os números da conta são sempre os da última resposta do servidor, venha ela da abertura, de uma tela
+  // (Carteira, Prêmios) ou de uma ação. versaoConta muda junto: os resgates e o extrato (dados.js) também são novos.
+  const [versaoConta, setVersaoConta] = useState(0);
   // Devolve true quando os números chegaram (os resgates e o extrato vêm junto) e false se a conexão falhou.
   const sincronizar = useCallback(() => {
     if (!API) return Promise.resolve(true);
     return servidor.conta().then(
-      (c) => {
-        setSaldo(c.saldo);
-        setSemana(c.semana);
-        setHoje(c.hoje);
-        setLimites((l) => ({ ...l, ...c.limites }));
-        return true;
-      },
+      () => true,
       () => false,
     );
   }, []);
+  // Quem volta para a aba (ou para a internet) vê o saldo de agora: pontos chegam e resgates são cancelados com o site
+  // aberto. Só nesses momentos, e nunca duas vezes em ESPERA_CONTA ms: não fica perguntando ao servidor.
+  useEffect(() => {
+    if (!API) return undefined;
+    servidor.aoCarregarConta = (c) => {
+      setSaldo(c.saldo);
+      if (c.semana !== undefined) setSemana(c.semana);
+      if (c.hoje !== undefined) setHoje(c.hoje);
+      if (c.limites) setLimites((l) => ({ ...l, ...c.limites }));
+      setVersaoConta((n) => n + 1);
+    };
+    const voltou = () => {
+      if (document.visibilityState === 'hidden' || !EU.usuario || Date.now() - (servidor.contaPedidaEm || 0) < ESPERA_CONTA) return;
+      sincronizar();
+    };
+    document.addEventListener('visibilitychange', voltou);
+    window.addEventListener('focus', voltou);
+    window.addEventListener('online', voltou);
+    return () => {
+      servidor.aoCarregarConta = null;
+      document.removeEventListener('visibilitychange', voltou);
+      window.removeEventListener('focus', voltou);
+      window.removeEventListener('online', voltou);
+    };
+  }, [sincronizar]);
   // posts com o coração marcado (modo exemplo: as curtidas do extrato; modo api: o que o servidor diz)
   const [curtidos, setCurtidos] = useState(
     () => new Set(EU.curtidos || itensExtrato().filter((i) => i.tipo === 'curtida').map((i) => i.post)),
@@ -385,13 +407,10 @@ export function ProvedorEstado({ children }) {
     [pontosEngajando, ganhou, avisarPontos, sincronizar],
   );
 
-  const gastar = useCallback(
-    (pts) => {
-      setSaldo((s) => s - pts);
-      sincronizar();
-    },
-    [sincronizar],
-  );
+  // Modo exemplo: o resgate sai do saldo aqui. No modo api, servidor.resgatar já trouxe o saldo novo.
+  const gastar = useCallback((pts) => {
+    if (!API) setSaldo((s) => s - pts);
+  }, []);
   // Post publicado: conta no limite de posts do dia. Publicar rende REGRAS.pontos.publicarPost (0 no padrão do backend).
   const postar = useCallback(() => {
     setLimites((l) => ({ ...l, posts: l.posts + 1 }));
@@ -405,8 +424,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar }),
-    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar],
+    () => ({ notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar }),
+    [notificacoes, naoLidas, maisNotificacoes, carregarNotificacoes, conferirNaoLidas, marcarLida, marcarTodas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
