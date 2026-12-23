@@ -328,12 +328,13 @@
 .atividade li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 
 /* --- Ranking --- */
-.podio-card { display: flex; flex-direction: column; gap: var(--e-6); background: var(--degrade-marca); } /* marinho, como a vitrine da entrada */
+.podio-card { display: flex; flex-direction: column; gap: var(--e-6); background: var(--pontilhado), var(--chao); } /* o chão marinho das telas */
 .podio-card__assinatura, .ds-assinatura--azul { color: var(--assinatura-azul); }
 .podio-card__assinatura { margin-left: auto; }
 .podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); align-items: end; text-align: center; }
 .podio__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
 .podio__lugar .subtitulo { overflow-wrap: anywhere; }
+@media (--bp-celular) { .podio__pts--longo { font-size: var(--t-numero-longo); overflow-wrap: normal; } .podio__pts--longo small { display: block; margin: 0; } } /* três colunas estreitas: 1.234.567 numa linha só, com o "pts" embaixo */
 .podio__coroa { color: var(--ciano-400); }
 .podio__avatar { position: relative; margin-bottom: var(--e-1); }
 .podio__degrau { width: 100%; margin-top: var(--e-2); display: grid; place-items: center; border-radius: var(--r-mini) var(--r-mini) 0 0; background: var(--azul-700); color: var(--branco); font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); } /* degrau liso, sem vidro; os pontos usam o .numero (letra de placar) */
@@ -342,6 +343,23 @@
 .podio__lugar--1 .podio__degrau { height: var(--degrau-1); transition-delay: calc(var(--sobe-atraso) * 2); }
 .podio__lugar--2 .podio__degrau { height: var(--degrau-2); transition-delay: var(--sobe-atraso); }
 .podio__lugar--3 .podio__degrau { height: var(--degrau-3); }
+.podio__lugar--1 .podio__degrau { background: var(--ciano-300); color: var(--azul-950); } /* o 1º é o destaque da tela: degrau ciano, avatar e pontos maiores */
+.podio__lugar--1 .numero { color: var(--ciano-400); }
+/* lugar sem ninguém: só o contorno, esperando quem chegar */
+.podio__lugar--livre .subtitulo { color: var(--azul-300); }
+.podio__lugar--livre:not(.podio__lugar--1) .podio__degrau { background: var(--vidro); color: var(--azul-300); } /* sem ninguém ainda: degrau cheio em tom suave; o do 1º continua ciano */
+.podio__lugar--1.podio__lugar--livre .subtitulo { color: var(--branco); }
+.podio-card__texto { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--e-4); }
+.podio-card .apoio { text-wrap: balance; }
+.podio-card .btn--primario { background: var(--ciano-300); color: var(--azul-950); }
+.podio-card .btn--primario:hover { background: var(--ciano-400); }
+@media (--bp-medio) {
+  .podio__lugar--1 .avatar { --tam: calc(var(--av-g) * 1.5); font-size: var(--t-titulo); }
+  .podio__lugar--1 .numero:not(.podio__pts--longo) { font-size: var(--t-numero-g); }
+  .podio-card--livre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .podio-card--livre > .podio-card__topo { grid-column: 1 / -1; }
+  .podio-card--livre > .podio-card__texto { padding-bottom: var(--e-8); }
+}
 .lista-ranking { display: flex; flex-direction: column; gap: var(--e-1); }
 .linha-ranking__miolo { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
 a.linha-ranking__miolo:hover { background: var(--fundo); }
@@ -358,8 +376,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-ranking--perto .linha-ranking--eu .linha-ranking__miolo { box-shadow: none; }
 .linha-ranking .legenda { display: none; }
 @media (--bp-tablet) { .linha-ranking .legenda { display: block; } }
-.contagem { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); }
-.contagem__bloco { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-1); padding-left: var(--e-3); border-left: var(--linha) solid var(--borda); } /* como os números do perfil: linha fina à esquerda, sem caixinha por número */
 
 /* --- Prêmios --- */
 .busca-premio { width: 100%; }
@@ -530,18 +546,16 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-tablet) { .detalhe-gaveta { padding: var(--e-6) var(--e-8) 0; } }
 
 /* Placar final (Penpot "Ranking - final") */
-.podio-card .podio-card__tipo .segmentado { background: var(--branco); }
-.podio-card .podio-card__tipo .segmentado button { color: var(--texto-2); }
-.podio-card .podio-card__tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
+.podio-card .segmentado { background: var(--branco); }
+.podio-card .segmentado button { color: var(--texto-2); }
+.podio-card .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
 @media (--bp-ate-desktop) {
-  .cabecalho-pagina .segmentado { display: flex; width: 100%; }
+  :is(.cabecalho-pagina, .podio-card) .segmentado { display: flex; width: 100%; }
 }
 @media (--bp-celular) {
   .placar-lista.card { padding: 0; border: 0; background: transparent; box-shadow: none; }
 }
 .podio-card { padding-bottom: 0; } /* os degraus encostam no pé do card, como no Penpot */
-.placar-tipo .segmentado { background: var(--branco); border: var(--linha) solid var(--borda); }
-.placar-tipo .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--branco); }
 .linha-ranking .legenda.so-celular { display: block; }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
 /* /padrao · estados dos botões: 5 colunas com rótulo (Normal, Hover, Pressionado, Desabilitado, Carregando) */

@@ -302,11 +302,39 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     rotas['GET /api/regras'] = [200, { ...REGRAS_API, ranking: { limiarTopGeral: 25, tamanho: 50 } }];
     for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');
-    expect(await screen.findByText('Ninguém pontuou ainda esta semana', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/^Ninguém pontuou ainda esta semana\. Curtir vale /)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ir para o feed' }).getAttribute('href')).toBe('/feed');
+    // o Criador vazio leva a postar: é o que abre o pódio dele
+    fireEvent.click(screen.getByRole('button', { name: 'Criador' }));
+    expect(screen.getByText(/^Ninguém pontuou ainda esta semana com os próprios posts\./)).toBeTruthy();
+    expect(within(document.querySelector('.podio-card')).getByRole('link', { name: 'Postar link' }).getAttribute('href')).toBe('/postar');
     fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
-    expect(await screen.findByText('Ninguém entrou no Top geral ainda', {}, ESPERA)).toBeTruthy();
-    expect(screen.getByText(/^Entra quem junta 25\spts curtindo e comentando, ou 25\spts com os próprios posts/)).toBeTruthy();
+    expect(screen.getByText(/^Ninguém entrou no Top geral ainda\. Entra quem junta 25\spts curtindo e comentando, ou 25\spts com os próprios posts/)).toBeTruthy();
     expect(screen.queryByText(/esta semana|zerou na segunda/)).toBeNull();
+  });
+
+  it('Placar vazio: os três degraus, sem ninguém de exemplo e sem posição', async () => {
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    await abrirTela('/placar');
+    await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
+    expect([...document.querySelectorAll('.podio__lugar--livre .nome-pessoa')].map((e) => e.textContent)).toEqual(['2º lugar: ninguém ainda', '1º lugar: Pode ser você', '3º lugar: ninguém ainda']);
+    expect(document.querySelector('.podio-card a[href^="/u/"], .podio :is(.numero, .avatar)')).toBeNull();
+    expect(document.querySelector('.podio-card').textContent).not.toMatch(/livre/i);
+    expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
+  });
+
+  it.each([1, 2])('Placar com %i no pódio: quem pontuou aparece e os outros lugares mostram só o degrau', async (n) => {
+    const pessoas = [{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }];
+    rotas['GET /api/rankings?periodo=semana&tipo=engajador'] = [200, ranking(pessoas.slice(0, n))];
+    await abrirTela('/placar');
+    await screen.findByText('1º lugar:', { exact: false, selector: '.sr-only' }, ESPERA);
+    await screen.findAllByText('Bruno QA', {}, ESPERA);
+    expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
+    expect(document.querySelectorAll('.podio__lugar--livre')).toHaveLength(3 - n);
+    expect(document.querySelector('.podio__lugar--1').textContent).toContain('Bruno QA');
+    expect(screen.queryByText('O 1º lugar pode ser seu')).toBeNull();
+    expect(document.querySelector('.placar-lista')).toBeNull();
   });
 
   it('catálogo sem prêmios: diz que não foram publicados, sem filtros nem busca', async () => {

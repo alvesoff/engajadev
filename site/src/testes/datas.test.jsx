@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { AGORA, diaCurto, diaDaSemana, fraseReset, segundosAteReset, REGRAS, resetSemanal } from '../dados.js';
+import { AGORA, diaCurto, diaDaSemana, fraseReset, segundosAteReset, tempoQueFalta, REGRAS, resetSemanal } from '../dados.js';
 
 afterEach(cleanup);
 
@@ -38,6 +38,23 @@ describe('Um dia só nos dados de exemplo', () => {
     expect(fim.getHours()).toBe(0);
     expect(fim.getMinutes()).toBe(0);
     expect(segundosAteReset()).toBeGreaterThan(0);
+  });
+});
+
+describe('Quanto falta para a semana zerar', () => {
+  it.each([
+    [0, '0h 00min'],
+    [9 * 60 + 5, '9h 05min'],
+    [23 * 60 + 59, '23h 59min'],
+    [24 * 60, '1 dia'],
+    [25 * 60 + 40, '1 dia e 1h'],
+    [48 * 60 + 59, '2 dias'],
+    [109 * 60 + 32, '4 dias e 13h'],
+  ])('%i minutos viram "%s"', (minutos, texto) => expect(tempoQueFalta(minutos)).toBe(texto));
+
+  it('o selo do Placar usa esse texto', async () => {
+    const { findByText } = abrir('/placar');
+    expect((await findByText(/^\s*Zera em/, {}, { timeout: 3000 })).textContent).toContain(`Zera em ${tempoQueFalta(Math.floor(segundosAteReset() / 60))}`);
   });
 });
 
