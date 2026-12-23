@@ -11,16 +11,16 @@ import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
 import { notificar } from '../notificacoes.js';
 import { esquecerCurtida, tirarPontosDoPost } from '../remocoes.js';
-import { previaDoPost } from '../previas.js';
+import { COLUNAS_DA_PREVIA, JUNTAR_PREVIA, previaDoPost } from '../previas.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 const SELECT_POST = `
   SELECT p.*, u.nome AS autor_nome, u.usuario AS autor_usuario,
-    pr.titulo AS previa_titulo, pr.descricao AS previa_descricao,
+    ${COLUNAS_DA_PREVIA},
     EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu,
     EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou
-  FROM posts p JOIN usuarios u ON u.id = p.usuario_id LEFT JOIN previas pr ON pr.post_id = p.id`;
+  FROM posts p JOIN usuarios u ON u.id = p.usuario_id ${JUNTAR_PREVIA}`;
 
 export function postPublico(ctx, p) {
   return {
@@ -59,7 +59,9 @@ export async function listarPosts(ctx, { eu = 0, rede, autorId, antes, limite = 
     params.antes = paraId(antes);
   }
   const sql = `${SELECT_POST} WHERE ${where.join(' AND ')} ORDER BY p.id DESC LIMIT @limite`;
-  return (await ctx.db.all(sql, params)).map((p) => postPublico(ctx, p));
+  const linhas = await ctx.db.all(sql, params);
+  ctx.previas.atualizar(linhas);
+  return linhas.map((p) => postPublico(ctx, p));
 }
 
 /**
@@ -81,6 +83,7 @@ async function buscarPost(ctx, id, eu = 0) {
   const p = await ctx.db.get(`${SELECT_POST} WHERE p.id = @id`, { id: paraId(id), eu });
   if (!p) throw erro(404, 'Post não encontrado.');
   if (p.removido_em) throw erro(404, 'Este post foi removido.');
+  ctx.previas.atualizar([p]);
   return p;
 }
 
@@ -264,12 +267,7 @@ export function rotasPosts(ctx) {
     });
     // Prévia: só a que o próprio servidor buscou (o que vier no corpo é ignorado). O post já está publicado: se algo
     // falhar daqui em diante, ele só fica sem a prévia. O repetido já passou por aqui.
-    if (ctx.previaNoAr && !resultado.repetido) {
-      const semPrevia = (e) => ctx.registrarFalhaDaPrevia(req, e);
-      const falta = await ctx.previas.usarGuardada(resultado.post).catch(semPrevia);
-      // Publicou antes de a prévia chegar: busca depois da resposta, sem segurar ninguém.
-      if (falta) setImmediate(() => ctx.previas.completar(resultado.post).catch(semPrevia));
-    }
+    if (ctx.previaNoAr && !resultado.repetido) await ctx.previas.aoPublicar(resultado.post).catch((e) => ctx.registrarFalha('previa', e));
     res.status(resultado.repetido ? 200 : 201).json({ post: postPublico(ctx, await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos, ...(resultado.repetido && { repetido: true }) });
   });
 

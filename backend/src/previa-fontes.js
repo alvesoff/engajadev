@@ -9,8 +9,8 @@
 const MIN = 60_000;
 const HORA = 60 * MIN;
 
-/** Nome de cada rede no cartão. As outras mostram o domínio do link. */
-const SITES = { linkedin: 'LinkedIn', instagram: 'Instagram', devto: 'Dev.to', x: 'X', youtube: 'YouTube', medium: 'Medium', github: 'GitHub', tabnews: 'TabNews' };
+/** Domínio de cada rede na capa, mesmo que o link seja o curto (lnkd.in, youtu.be). As outras mostram o domínio do link. */
+const SITES = { linkedin: 'linkedin.com', instagram: 'instagram.com', devto: 'dev.to', x: 'x.com', youtube: 'youtube.com', medium: 'medium.com', github: 'github.com', tabnews: 'tabnews.com.br' };
 
 export function siteDoLink(url, rede) {
   if (Object.hasOwn(SITES, rede)) return SITES[rede];
@@ -143,7 +143,25 @@ const comUrl = (base, alvo) => `${base}${encodeURIComponent(alvo)}`;
  * buscar), `ler(json)` tira título e descrição da resposta e `limite` diz quantos pedidos fazemos por janela, abaixo do
  * que a rede aceita (`porPessoa`: quantos deles uma pessoa só pode gastar). `recusaCom403`: ali o 403 quer dizer que a rede recusou o servidor. Nas outras é só um post
  * fechado (vídeo privado, por exemplo), e não pode parar a busca de todo mundo.
+ *
+ * `imagens(json, u)`: endereços fixos da capa, já no tamanho reduzido que a própria rede oferece, na ordem em que se tenta.
+ * `raiz(u)`: no GitHub, de onde sai a lista de arquivos do repositório. A duração do vídeo não vem em nenhuma API sem chave.
  */
+const NUMERO = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
+/** Capa do Dev.to: só a que está no servidor de imagens deles, pedida em JPEG com 960 px de largura. */
+const CAPA_DEVTO = /^https:\/\/media2\.dev\.to\/dynamic\/image\/[^/?#]+\/(https%3A%2F%2F[\w%.~-]{1,600})$/;
+const ARQUIVOS_MAX = 6;
+
+/** Os primeiros arquivos da raiz: pastas primeiro, e os que começam com ponto (configuração) depois dos outros. */
+export function primeirosArquivos(lista) {
+  const ordem = (a) => (a.pasta ? 0 : 2) + (a.nome.startsWith('.') ? 1 : 0);
+  return lista
+    .map((a) => ({ nome: textoPuro(a?.name, 80), pasta: a?.type === 'dir' }))
+    .filter((a) => a.nome)
+    .sort((a, b) => ordem(a) - ordem(b)) // o sort mantém a ordem do GitHub dentro de cada grupo
+    .slice(0, ARQUIVOS_MAX);
+}
+
 export const FONTES = {
   youtube: {
     limite: { maximo: 60, janelaMs: MIN },
@@ -155,6 +173,11 @@ export const FONTES = {
       return casa(/^[\w-]{11}$/, id) ? comUrl('https://www.youtube.com/oembed?format=json&url=', `https://www.youtube.com/watch?v=${id}`) : null;
     },
     ler: (d) => ({ titulo: d.title }),
+    // Nem todo vídeo tem a capa grande. A outra é pequena, mas não tem as tarjas pretas da hqdefault.
+    imagens(_d, u) {
+      const id = new URL(this.endereco(u)).searchParams.get('url').slice(-11);
+      return ['maxresdefault', 'mqdefault'].map((nome) => `https://i.ytimg.com/vi/${id}/${nome}.jpg`);
+    },
   },
   devto: {
     limite: { maximo: 20, janelaMs: MIN },
@@ -163,10 +186,15 @@ export const FONTES = {
       return u.hostname === 'dev.to' && p.length === 2 && casa(/^[\w-]{1,50}$/, p[0]) && casa(/^[a-z0-9-]{1,200}$/i, p[1]) ? `https://dev.to/api/articles/${p[0]}/${p[1]}` : null;
     },
     ler: (d) => ({ titulo: d.title, descricao: d.description }),
+    imagens(d) {
+      const capa = typeof d.cover_image === 'string' && CAPA_DEVTO.exec(d.cover_image);
+      return capa ? [`https://media2.dev.to/dynamic/image/width=960,format=jpeg,quality=75/${capa[1]}`] : [];
+    },
   },
   github: {
-    // A API sem chave aceita 60 por hora por IP, e o IP de saída da hospedagem é dividido com outros sites.
-    limite: { maximo: 40, porPessoa: 8, janelaMs: HORA },
+    // A API sem chave aceita 60 pedidos por hora por IP, e o IP de saída da hospedagem é dividido com outros sites.
+    // Um repositório gasta dois: os dados dele e a lista de arquivos.
+    limite: { maximo: 25, porPessoa: 5, janelaMs: HORA },
     recusaCom403: true,
     endereco(u) {
       const [dono, repo, tipo, numero, ...resto] = partes(u);
@@ -175,7 +203,16 @@ export const FONTES = {
       if (tipo === undefined) return base;
       return (tipo === 'issues' || tipo === 'pull') && casa(/^\d{1,9}$/, numero) ? `${base}/issues/${numero}` : null;
     },
-    ler: (d) => (typeof d.full_name === 'string' ? { titulo: d.full_name, descricao: d.description } : { titulo: d.title }),
+    raiz(u) {
+      const base = this.endereco(u);
+      return base && !base.includes('/issues/') ? `${base}/contents/` : null;
+    },
+    ler(d) {
+      const nome = textoPuro(d.full_name, 140);
+      if (!nome) return { titulo: d.title };
+      const repositorio = { nome, linguagem: textoPuro(d.language, 40), estrelas: NUMERO(d.stargazers_count), forks: NUMERO(d.forks_count), arquivos: [] };
+      return { titulo: nome, descricao: d.description, repositorio };
+    },
   },
   tabnews: {
     limite: { maximo: 30, janelaMs: MIN },

@@ -6,7 +6,7 @@ import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
 import { rotasConta } from './rotas/conta.js';
 import { rotasPosts } from './rotas/posts.js';
-import { rotasPrevia } from './rotas/previa.js';
+import { rotasImagensDaPrevia, rotasPrevia } from './rotas/previa.js';
 import { rotasRankings } from './rotas/rankings.js';
 import { rotasCarteira } from './rotas/carteira.js';
 import { rotasUsuarios } from './rotas/usuarios.js';
@@ -212,13 +212,13 @@ export async function criarApp({
   };
   // Falha de algo que não pode derrubar o pedido (notificação): vai para o log, sem dado pessoal, e o pedido segue.
   ctx.registrarFalha = registro.falha;
-  ctx.registrarFalhaDaPrevia = (req, e) => registro.erro(req, e, 200);
   ctx.previas = criarPrevias({
     ...previa,
     // Desligada, ninguém tem como buscar: nenhum pedido sai, seja qual for a configuração.
     buscar: previaNoAr ? previa?.buscar : undefined,
     db,
     agora,
+    aoFalhar: (e) => registro.falha('previa', e),
     // Só a rede e o resultado: o link pode ter dado de quem o colou.
     anotar: (rede, resultado) => {
       if (registrar) registro.linha('info', { evento: 'previa', rede, resultado });
@@ -236,6 +236,7 @@ export async function criarApp({
     }
   });
   if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
+  if (previaNoAr) app.use('/api/previa/imagens', rotasImagensDaPrevia(ctx));
   const limitesDaApi = limitesGerais({ agora, ...limitesApi });
   app.use('/api', limitesDaApi.porRede);
 

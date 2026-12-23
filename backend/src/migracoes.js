@@ -666,7 +666,7 @@ CREATE TABLE IF NOT EXISTS previas (
   tentativas INTEGER NOT NULL DEFAULT 0,
   buscada_em BIGINT NOT NULL
 );
--- Imagem já reduzida, separada para o feed não carregar os bytes. Vazia por enquanto: nenhuma rede tem imagem ainda.
+-- Imagem já reduzida, separada para o feed não carregar os bytes.
 CREATE TABLE IF NOT EXISTS previa_imagens (
   nome TEXT PRIMARY KEY,
   post_id INTEGER NOT NULL UNIQUE REFERENCES previas(post_id) ON DELETE CASCADE,
@@ -693,7 +693,20 @@ DROP TRIGGER IF EXISTS posts_removido_sem_previa ON posts;
 DROP FUNCTION IF EXISTS previas_apagar_do_post();
 DROP TABLE IF EXISTS previa_imagens;
 DROP TABLE IF EXISTS previas;
-DELETE FROM migracoes WHERE versao = 19;
+DELETE FROM migracoes WHERE versao IN (19, 20);
+`,
+  },
+  {
+    versao: 20,
+    nome: 'prévia do link: dados do repositório',
+    sql: `
+-- { nome, linguagem, estrelas, forks, arquivos: [{ nome, pasta }] } do GitHub (src/previas.js). NULL = não é repositório.
+ALTER TABLE previas ADD COLUMN IF NOT EXISTS repositorio JSONB;
+`,
+    // A versão anterior não lê esta coluna: só tire do banco depois de voltar o código.
+    volta: `
+ALTER TABLE previas DROP COLUMN IF EXISTS repositorio;
+DELETE FROM migracoes WHERE versao = 20;
 `,
   },
   {
