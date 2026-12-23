@@ -4,17 +4,19 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { createServer, connect } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { abrirBanco as abrir } from '../src/db.js';
+import { abrirBanco as abrir, TRABALHO_LONGO } from '../src/db.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 import { criarPartida, limparAoSubir, motivoDaFalha } from '../src/partida.js';
+import { criarPorteiro } from '../src/servidor.js';
 import { abrirBanco, bancoComUrl, POSTGRES_REAL } from './postgres.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const TRAVA = 7_340_021;
-const PASSOS = ['configuração', 'banco', 'migrations', 'aplicação', 'porta'];
+const PASSOS = ['configuração', 'porta', 'banco', 'migrations', 'aplicação'];
 const soReal = { skip: POSTGRES_REAL ? false : 'precisa de várias conexões: npm run test:postgres' };
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function ate(condicao, ms, oque) {
@@ -53,6 +55,21 @@ async function subirApi(url, env = {}) {
     if (api.codigo === undefined) p.kill('SIGKILL');
     await ate(() => api.codigo !== undefined, 5_000, 'o processo acabar');
   };
+  /** Um pedido com prazo do próprio teste: { status, ms, corpo }. Silêncio vira status 0. */
+  api.pedir = async (caminho, { ms = 30_000, corpo, cookie } = {}) => {
+    const inicio = Date.now();
+    try {
+      const r = await fetch(api.base + caminho, {
+        method: corpo ? 'POST' : 'GET',
+        headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+        body: corpo && JSON.stringify(corpo),
+        signal: AbortSignal.timeout(ms),
+      });
+      return { status: r.status, corpo: await r.json(), cookie: r.headers.get('set-cookie')?.split(';')[0], ms: Date.now() - inicio };
+    } catch (e) {
+      return { status: 0, erro: e.name, ms: Date.now() - inicio };
+    }
+  };
   api.passos = () => api.log.split('\n').filter((l) => l.includes('"evento":"partida"')).map((l) => JSON.parse(l));
   return api;
 }
@@ -78,34 +95,41 @@ async function preparar({ emDia }) {
   };
 }
 
-/** Um intermediário na frente do banco: atrasa cada resposta ou se cala de vez quando a API manda o texto dado. */
-async function intermediario(url, { atrasoMs = 0, calarEm } = {}) {
+/**
+ * Um intermediário na frente do banco, que atrasa ou engole. `engolir(texto)` olha o que a API manda e devolve 'ida' (nem chega
+ * ao banco), 'volta' (chega, mas a resposta se perde) ou nada; a conexão que engoliu uma vez fica muda para sempre, sem fechar.
+ */
+async function intermediario(url, { atrasoMs = 0, engolir = () => null } = {}) {
   const destino = new URL(url);
   const pontas = new Set();
+  const meio = { engolir, recusar: false };
   const srv = createServer((daApi) => {
     const doBanco = connect(Number(destino.port), destino.hostname);
-    let calado = false;
+    let mudo = null;
     for (const s of [daApi, doBanco]) {
       pontas.add(s);
       s.on('error', () => {});
       s.on('close', () => [daApi, doBanco].forEach((x) => x.destroy()));
     }
     daApi.on('data', (d) => {
-      calado ||= calarEm !== undefined && d.includes(calarEm);
-      if (!calado) doBanco.write(d);
+      mudo ??= meio.engolir(d.toString('latin1')) ?? null;
+      if (mudo === 'volta') {
+        mudo = 'tudo';
+        doBanco.write(d);
+      } else if (!mudo) doBanco.write(d);
     });
-    doBanco.on('data', (d) => setTimeout(() => daApi.writable && daApi.write(d), atrasoMs));
+    doBanco.on('data', (d) => !mudo && setTimeout(() => daApi.writable && daApi.write(d), atrasoMs));
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const endereco = new URL(url);
   endereco.port = String(srv.address().port);
-  return {
+  return Object.assign(meio, {
     url: endereco.href,
     fechar: () => {
       for (const s of pontas) s.destroy();
       return new Promise((ok) => srv.close(ok));
     },
-  };
+  });
 }
 
 /** Nada do endereço do banco nem de e-mail no que a API escreveu. */
@@ -115,18 +139,84 @@ function semSegredo(log, url) {
 }
 
 describe('partida: prazo e registro', () => {
-  test('a transação das migrations tem prazo para esperar trava e para ficar parada', soReal, async () => {
+  test('toda conexão tem prazo, e as migrations têm um maior', soReal, async () => {
     const db = await abrirBanco({ migrar: false });
+    const olhar = async (b) => (await b.get("SELECT current_setting('lock_timeout') AS trava, current_setting('statement_timeout') AS consulta, current_setting('idle_in_transaction_session_timeout') AS parada"));
     try {
-      const visto = {};
-      const olhar = async (tx) => {
-        for (const v of ['lock_timeout', 'idle_in_transaction_session_timeout']) visto[v] = (await tx.get(`SHOW ${v}`))[v];
-      };
-      assert.deepEqual(await migrar(db, [{ versao: 1, nome: 'olhar', rodar: olhar }]), [1]);
-      assert.deepEqual(visto, { lock_timeout: '5s', idle_in_transaction_session_timeout: '30s' });
-      assert.equal((await db.get('SHOW lock_timeout')).lock_timeout, '0', 'o prazo não vale para o resto da API');
+      let nas;
+      await migrar(db, [{ versao: 1, nome: 'olhar', rodar: async (tx) => (nas = await olhar(tx)) }]);
+      assert.deepEqual(nas, { trava: '5s', consulta: '10min', parada: '15s' });
+      assert.deepEqual(await olhar(db), { trava: '5s', consulta: '15s', parada: '15s' });
+      assert.deepEqual(await db.transacao(olhar, TRABALHO_LONGO), { trava: '1min', consulta: '5min', parada: '15s' });
     } finally {
       await db.fechar();
+    }
+  });
+
+  test('o prazo de consulta corta a consulta comum, mas não a migration nem o trabalho longo', soReal, async () => {
+    const banco = await bancoComUrl();
+    process.env.DATABASE_CONSULTA_MS = '300';
+    const db = await abrir({ url: banco.url, migrar: false });
+    try {
+      const demorada = 'SELECT pg_sleep(1)';
+      await assert.rejects(db.get(demorada), { code: '57014' });
+      await assert.rejects(db.transacao((tx) => tx.get(demorada)), { code: '57014' });
+      assert.equal((await db.get('SELECT 1 AS ok')).ok, 1, 'a conexão continua boa');
+      assert.deepEqual(await migrar(db, [{ versao: 1, nome: 'demorada', sql: demorada }]), [1]);
+      await db.transacao((tx) => tx.get(demorada), TRABALHO_LONGO);
+    } finally {
+      delete process.env.DATABASE_CONSULTA_MS;
+      await db.fechar();
+      await banco.fechar();
+    }
+  });
+
+  test('migration andando ganha prazo próprio; depois dela volta a valer o da partida', async () => {
+    const erros = [];
+    let codigo;
+    const partida = criarPartida({ prazoMs: 100, sair: (c) => (codigo = c), escreverErro: (m) => erros.push(m), registro: { linha: () => {} } });
+    await partida.passo('migrations', async () => {
+      partida.prorrogar(1_000);
+      await esperar(300);
+    });
+    assert.equal(codigo, undefined);
+    partida.passo('aplicação', () => new Promise(() => {}));
+    await esperar(250);
+    assert.equal(codigo, 1);
+    assert.match(erros[0], /prazo de 0.1 s \[passo: aplicação/);
+  });
+
+  test('enquanto a API sobe: saúde responde 503 na hora e os outros pedidos esperam por ela, com limite', async () => {
+    for (const fim of ['entregar', 'desistir', 'passar do limite']) {
+      const porteiro = criarPorteiro({ esperaMs: fim === 'passar do limite' ? 150 : 5_000 });
+      const servidor = http.createServer(porteiro.atender);
+      await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+      const base = `http://127.0.0.1:${servidor.address().port}`;
+      try {
+        const saude = await fetch(`${base}/api/saude`);
+        assert.equal(saude.status, 503);
+        assert.equal(saude.headers.get('retry-after'), '5');
+        assert.equal((await saude.json()).ok, false);
+        const esperando = fetch(`${base}/api/posts?x=1`, { method: 'POST', body: 'corpo inteiro' });
+        await esperar(80);
+        if (fim === 'desistir') porteiro.desistir();
+        if (fim === 'entregar') {
+          porteiro.entregar(async (req, res) => {
+            let corpo = '';
+            for await (const d of req) corpo += d;
+            res.end(`${req.method} ${req.url} ${corpo}`);
+          });
+          assert.equal(await (await esperando).text(), 'POST /api/posts?x=1 corpo inteiro');
+          assert.equal((await fetch(`${base}/api/saude`)).status, 200);
+        } else {
+          const r = await esperando;
+          assert.equal(r.status, 503, fim);
+          assert.match((await r.json()).erro, /está iniciando/);
+        }
+      } finally {
+        servidor.closeAllConnections();
+        await new Promise((ok) => servidor.close(ok));
+      }
     }
   });
 
@@ -134,7 +224,7 @@ describe('partida: prazo e registro', () => {
     const linhas = [];
     let soltou = 0;
     const codigo = await new Promise((sair) => {
-      const partida = criarPartida({ prazoMs: 80, sair, soltarBanco: async () => (soltou += 1), escreverErro: (m) => linhas.push(m), registro: { linha: (_n, d) => linhas.push(d.passo) } });
+      const partida = criarPartida({ prazoMs: 80, sair, aoDesistir: async () => (soltou += 1), escreverErro: (m) => linhas.push(m), registro: { linha: (_n, d) => linhas.push(d.passo) } });
       partida.passo('banco', async () => {}).then(() => partida.passo('migrations', () => new Promise(() => {})));
     });
     assert.equal(codigo, 1);
@@ -211,17 +301,23 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     assert.equal((await fetch(`${api.base}/api/saude`)).status, 200);
     const passos = api.passos();
     assert.deepEqual(passos.map((p) => p.passo), PASSOS, 'uma linha por passo, na ordem');
-    assert.deepEqual(passos[2].aplicadas, []);
+    assert.deepEqual(passos[3].aplicadas, []);
     semSegredo(api.log, banco.url);
   });
 
   cenario('trava presa e migrations por aplicar: avisa, tenta de novo e aplica quando a trava é solta', { emDia: false }, async (banco, subir) => {
     await prender(banco);
     const api = await subir(banco.url);
+    await ate(() => api.passos().length >= 3, 10_000, 'o banco conectar');
+    const saude = await api.pedir('/api/saude');
+    assert.equal(saude.status, 503);
+    assert.ok(saude.ms < 1_000, 'com a API subindo, a saúde responde na hora');
+    const quemChegou = api.pedir('/api/premios');
     await ate(() => api.log.includes('nova tentativa 1/5'), 12_000, () => `o aviso da trava\n${api.log}`);
     await banco.outra.query(`SELECT pg_advisory_unlock(${TRAVA})`);
     await api.noAr();
-    assert.deepEqual(api.passos()[2].aplicadas, MIGRACOES.map((m) => m.versao));
+    assert.equal((await quemChegou).status, 200, 'quem chegou antes foi atendido');
+    assert.deepEqual(api.passos()[3].aplicadas, MIGRACOES.map((m) => m.versao));
   });
 
   cenario('trava que nunca é solta: a migração desiste com o motivo', { emDia: false }, async (banco) => {
@@ -230,7 +326,7 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     const avisos = [];
     try {
       const prazo = esperar(8_000).then(() => assert.fail('continua esperando a trava'));
-      await assert.rejects(Promise.race([migrar(db, MIGRACOES, { esperaTravaMs: 200, tentativas: 3, pausaMs: 20, avisar: (m) => avisos.push(m) }), prazo]), (e) => motivoDaFalha(e) === 'outra conexão está segurando a trava do banco (55P03)');
+      await assert.rejects(Promise.race([migrar(db, MIGRACOES, { esperaTravaMs: 200, tentativas: 3, pausaMs: 20, avisar: (m) => avisos.push(m) }), prazo]), { message: 'outra conexão segura a trava das migrations há tempo demais' });
       assert.equal(avisos.length, 2);
     } finally {
       await db.encerrar(0);
@@ -253,11 +349,11 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     await api.noAr(20_000);
     const passos = api.passos();
     assert.deepEqual(passos.map((p) => p.passo), PASSOS);
-    assert.ok(passos[1].ms >= 200, 'a linha do passo mostra onde o tempo foi');
+    assert.ok(passos[2].ms >= 200, 'a linha do passo mostra onde o tempo foi');
   });
 
   cenario('banco que se cala no meio da migração: sai no prazo e diz em que passo parou', { emDia: false }, async (banco, subir, porNoMeio) => {
-    const mudo = await porNoMeio({ calarEm: 'pg_advisory' });
+    const mudo = await porNoMeio({ engolir: (t) => (t.includes('pg_advisory') ? 'ida' : null) });
     const api = await subir(mudo.url, { PARTIDA_PRAZO_SEGUNDOS: '3' });
     await api.sair(15_000);
     assert.equal(api.codigo, 1);
@@ -284,6 +380,51 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     assert.equal(api.codigo, 1);
     assert.match(api.log, /a API não subiu: o banco recusou a senha \(28P01\) \[passo: banco/);
     semSegredo(api.log, errada.href);
+  });
+
+  cenario('com a API no ar, o banco emudece: a saúde diz isso em segundos, nada fica sem resposta e tudo volta sozinho', { emDia: true }, async (banco, subir, porNoMeio) => {
+    const meio = await porNoMeio();
+    const api = await subir(meio.url, { DATABASE_CONSULTA_MS: '1000', DATABASE_ESPERA_MS: '3000' });
+    await api.noAr();
+    meio.engolir = () => 'ida';
+    const [saude, feed, premios] = await Promise.all([api.pedir('/api/saude'), api.pedir('/api/posts'), api.pedir('/api/premios')]);
+    assert.equal(saude.status, 503);
+    assert.ok(saude.ms < 4_500, `a saúde levou ${saude.ms} ms`);
+    for (const r of [feed, premios]) assert.equal(r.status, 503, JSON.stringify(r));
+    meio.engolir = () => null;
+    assert.equal((await api.pedir('/api/premios')).status, 200, 'as conexões mudas foram trocadas');
+    assert.equal((await api.pedir('/api/saude')).status, 200);
+    assert.equal(api.codigo, undefined);
+  });
+
+  cenario('a resposta do COMMIT se perde: 503, e repetir o pedido não publica nem cobra de novo', { emDia: true }, async (banco, subir, porNoMeio) => {
+    const meio = await porNoMeio();
+    const api = await subir(meio.url, { DATABASE_CONSULTA_MS: '500' });
+    await api.noAr();
+    const conta = await api.pedir('/api/auth/cadastro', { corpo: { nome: 'Ana', usuario: 'ana', email: 'ana@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true } });
+    assert.equal(conta.status, 201);
+    const { cookie } = conta;
+    await banco.outra.query("INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, criado_em) VALUES ($1, 'curtida_recebida', 'criador', 10, 1)", [conta.corpo.id]);
+    await banco.outra.query("INSERT INTO premios (nome, custo, estoque, tipo, criado_em) VALUES ('Caneca', 4, 5, 'brinde', 1)");
+    const perderCommit = () => {
+      let perdeu = false;
+      meio.engolir = (t) => (!perdeu && t.includes('COMMIT') ? ((perdeu = true), 'volta') : null);
+    };
+    const quantos = async (tabela) => Number((await banco.outra.query(`SELECT COUNT(*) AS n FROM ${tabela}`)).rows[0].n);
+
+    const post = { url: 'https://dev.to/ana/filas', titulo: 'Filas' };
+    perderCommit();
+    assert.equal((await api.pedir('/api/posts', { corpo: post, cookie })).status, 503);
+    assert.equal(await quantos('posts'), 1, 'o COMMIT chegou ao banco');
+    const denovo = await api.pedir('/api/posts', { corpo: post, cookie });
+    assert.equal(await quantos('posts'), 1);
+    assert.deepEqual([denovo.status, denovo.corpo.repetido], [200, true], JSON.stringify(denovo));
+
+    const resgate = { chave: 'tentativa-0001', custo: 4 };
+    perderCommit();
+    assert.equal((await api.pedir('/api/premios/1/resgatar', { corpo: resgate, cookie })).status, 503);
+    assert.equal((await api.pedir('/api/premios/1/resgatar', { corpo: resgate, cookie })).status, 200, 'devolve o que já foi feito');
+    assert.equal(await quantos('resgates'), 1);
   });
 
   cenario('SIGTERM no meio da partida, esperando a trava: sai e a conexão some do banco', { emDia: false }, async (banco, subir) => {

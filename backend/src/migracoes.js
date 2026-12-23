@@ -5,6 +5,7 @@
  *
  * Datas e horas são milissegundos desde 1970 (BIGINT), como o resto do código usa.
  */
+import { FalhaNaPartida } from './erros.js';
 import { analisarLink } from './redes.js';
 
 /**
@@ -622,8 +623,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS resgates_chave ON resgates (usuario_id, chave)
 const TRAVA = 7_340_021;
 /** Quanto cada tentativa espera por uma trava (a das migrations ou a de uma tabela em uso) antes de desistir. */
 const ESPERA_DA_TRAVA_MS = 5_000;
-/** Parada no meio da transação por mais que isto, a conexão é encerrada pelo banco e solta a trava. */
-const PARADA_MAX_MS = 30_000;
+/** Prazo das migrations depois de conseguir a trava: índice novo em tabela grande demora, e cortar no meio faria a API tentar para sempre. */
+export const PRAZO_DAS_MIGRATIONS_MS = 10 * 60_000;
 const TRAVA_OCUPADA = '55P03';
 
 /** As migrations da lista que o banco ainda não tem. */
@@ -644,7 +645,7 @@ async function pendentes(db, lista) {
 }
 
 /** Aplica, com a trava, as que ainda faltam: enquanto esta esperava, outra instância pode ter aplicado todas. */
-const aplicar = (db, lista, esperaTravaMs) =>
+const aplicar = (db, lista, esperaTravaMs, aoComecar) =>
   db.transacao(async (tx) => {
     await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA})`);
     await tx.exec(`CREATE TABLE IF NOT EXISTS migracoes (
@@ -653,26 +654,30 @@ const aplicar = (db, lista, esperaTravaMs) =>
       aplicada_em BIGINT NOT NULL
     )`);
     const aplicadas = [];
-    for (const m of await pendentes(tx, lista)) {
+    const faltam = await pendentes(tx, lista);
+    if (faltam.length) aoComecar(faltam.map((m) => m.versao));
+    for (const m of faltam) {
       if (m.sql) await tx.exec(m.sql);
       if (m.rodar) await m.rodar(tx);
       await tx.run('INSERT INTO migracoes (versao, nome, aplicada_em) VALUES (?, ?, ?)', [m.versao, m.nome, Date.now()]);
       aplicadas.push(m.versao);
     }
     return aplicadas;
-  }, { trava: esperaTravaMs, parada: PARADA_MAX_MS });
+  }, { trava: esperaTravaMs, consulta: PRAZO_DAS_MIGRATIONS_MS });
 
 /**
  * Aplica as migrations que faltam. Devolve as versões aplicadas agora. Com o banco em dia, nem pede a trava.
- * Com a trava ocupada, tenta de novo algumas vezes e então falha (55P03): nunca espera sem fim.
+ * Com a trava ocupada, tenta de novo algumas vezes e então falha: nunca espera sem fim.
+ * `aoComecar(versoes)` é chamada com a trava na mão, antes da primeira.
  */
-export async function migrar(db, lista = MIGRACOES, { esperaTravaMs = ESPERA_DA_TRAVA_MS, tentativas = 6, pausaMs = 1_000, avisar = console.warn } = {}) {
+export async function migrar(db, lista = MIGRACOES, { esperaTravaMs = ESPERA_DA_TRAVA_MS, tentativas = 6, pausaMs = 1_000, avisar = console.warn, aoComecar = () => {} } = {}) {
   for (let i = 1; ; i += 1) {
     if (!(await pendentes(db, lista)).length) return [];
     try {
-      return await aplicar(db, lista, esperaTravaMs);
+      return await aplicar(db, lista, esperaTravaMs, aoComecar);
     } catch (e) {
-      if (e?.code !== TRAVA_OCUPADA || i >= tentativas) throw e;
+      if (e?.code !== TRAVA_OCUPADA) throw e;
+      if (i >= tentativas) throw new FalhaNaPartida('outra conexão segura a trava das migrations há tempo demais');
       avisar(`[banco] outra conexão segura a trava das migrations; nova tentativa ${i}/${tentativas - 1} em ${pausaMs / 1000} s`);
       await new Promise((ok) => setTimeout(ok, pausaMs));
     }

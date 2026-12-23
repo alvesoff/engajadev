@@ -20,7 +20,10 @@ import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.j
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { terminouEm } from './partida.js';
 
+/** Quanto o /api/saude espera o banco. */
+const SAUDE_MS = 3_000;
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
 export const CABECALHO_PROXY = 'x-engajadev-proxy';
@@ -202,13 +205,12 @@ export async function criarApp({
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
+  // Responde sempre em poucos segundos: com o banco mudo, a hospedagem precisa ouvir "sem banco", não silêncio.
   app.get('/api/saude', async (_req, res) => {
-    try {
-      await db.get('SELECT 1 AS ok');
-      res.json(versao ? { ok: true, versao } : { ok: true });
-    } catch {
-      res.status(503).json({ ok: false, erro: 'Sem conexão com o banco.' });
-    }
+    let banco = false;
+    await terminouEm(db.get('SELECT 1 AS ok').then(() => (banco = true)), SAUDE_MS);
+    if (banco) return res.json(versao ? { ok: true, versao } : { ok: true });
+    return res.status(503).json({ ok: false, erro: 'Sem conexão com o banco.' });
   });
   if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
   const limitesDaApi = limitesGerais({ agora, ...limitesApi });

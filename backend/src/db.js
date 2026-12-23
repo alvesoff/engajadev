@@ -103,9 +103,11 @@ async function abrirPglite(pasta) {
   return banco;
 }
 
-/** O banco não respondeu (fora do ar, reiniciando ou sem conexão livre a tempo): a API responde 503, não 500. */
-const SEM_BANCO = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '53300', '08000', '08001', '08003', '08006']);
-const MENSAGENS_SEM_BANCO = /timeout exceeded when trying to connect|Connection terminated|not queryable/;
+/** O banco não respondeu (fora do ar, reiniciando, sem conexão livre a tempo, ou além de um dos prazos abaixo): a API responde 503, não 500. */
+const SEM_BANCO = new Set(['ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '53300', '55P03', '57014', '25P03', '08000', '08001', '08003', '08006']);
+const MENSAGENS_SEM_BANCO = /timeout exceeded when trying to connect|Connection terminated|not queryable|Query read timeout/;
+/** A consulta passou do prazo sem resposta: a conexão pode estar morta, e nada mais vai por ela. */
+const semResposta = (e) => e?.message === 'Query read timeout';
 export const semBanco = (e) => SEM_BANCO.has(e?.code) || (!e?.code && MENSAGENS_SEM_BANCO.test(e?.message ?? ''));
 
 /** O Postgres desfez a transação por conflito com outra (deadlock ou serialização): rodar de novo resolve. */
@@ -114,18 +116,33 @@ const TENTATIVAS = 4;
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /**
- * Prazos opcionais de uma transação, em ms: `trava` = espera por uma trava, `consulta` = duração de cada consulta, `parada` =
- * tempo sem mandar nada (passou, o banco encerra a conexão e solta as travas, mesmo que o processo não responda mais).
- * Só no Postgres de verdade: o PGlite tem uma conexão só, que ninguém mais disputa.
+ * Prazos que o banco cobra de cada conexão, em ms: `trava` = espera por uma trava, `consulta` = duração de cada consulta,
+ * `parada` = transação aberta sem mandar nada (passou, o banco encerra a conexão e solta as travas, mesmo que o processo não
+ * responda mais). Uma transação pode trocar os dela. Só no Postgres de verdade: o PGlite tem uma conexão só.
  */
 const PRAZOS = { trava: 'lock_timeout', consulta: 'statement_timeout', parada: 'idle_in_transaction_session_timeout' };
+const TRAVA_MS = 5_000;
+const CONSULTA_MS = 15_000;
+const PARADA_MS = 15_000;
+/** Quanto a API espera a mais que o banco: se ele responde, é ele quem cancela, e a conexão continua boa. */
+const FOLGA_MS = 5_000;
+/** Para o que precisa terminar mesmo demorando (excluir conta, refazer o placar): terceiro argumento de `transacao`. */
+export const TRABALHO_LONGO = { trava: 60_000, consulta: 5 * 60_000 };
 
 function abrirPg(url) {
+  const consultaMs = Number(process.env.DATABASE_CONSULTA_MS) || CONSULTA_MS;
   const pool = new pg.Pool({
     connectionString: url,
     max: Number(process.env.DATABASE_POOL_MAX) || 10,
     // Sem prazo, um banco fora do ar deixaria os pedidos pendurados para sempre à espera de conexão.
     connectionTimeoutMillis: Number(process.env.DATABASE_ESPERA_MS) || 10_000,
+    [PRAZOS.trava]: TRAVA_MS,
+    [PRAZOS.consulta]: consultaMs,
+    [PRAZOS.parada]: PARADA_MS,
+    // O prazo do lado de cá: sem ele, uma conexão que a rede matou sem avisar deixaria o pedido pendurado para sempre.
+    query_timeout: consultaMs + FOLGA_MS,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
     types: { getTypeParser: (oid, formato) => PARSERS[oid] ?? pg.types.getTypeParser(oid, formato) },
   });
   pool.on('error', (e) => console.error(`[banco] conexão perdida: ${e.message}`));
@@ -161,8 +178,7 @@ function abrirPg(url) {
     }
     return false;
   }
-  const executar = (cliente) => (texto, params) => cliente.query(texto, params);
-  async function umaVez(fn, prazos) {
+  async function umaVez(fn, prazos = {}) {
     const cliente = await pool.connect();
     // Fora da fila do pool ninguém escuta o erro desta conexão: sem isto, o banco derrubar a conexão no meio de uma
     // transação derrubaria a API inteira. A consulta em andamento falha e o erro segue por ela.
@@ -172,15 +188,16 @@ function abrirPg(url) {
     };
     cliente.on('error', aoQuebrar);
     try {
-      await cliente.query('BEGIN');
-      const limites = Object.entries(PRAZOS).filter(([nome]) => prazos?.[nome]);
-      if (limites.length) await cliente.query(limites.map(([nome, ajuste]) => `SET LOCAL ${ajuste} = ${Number(prazos[nome])}`).join('; '));
-      const tx = criarBanco(executar(cliente), { exec: (sql) => cliente.query(sql), transacao: (f) => f(tx), fechar: () => {} });
+      const trocados = Object.entries(prazos).map(([nome, ms]) => `SET LOCAL ${PRAZOS[nome]} = ${Number(ms)}`);
+      await cliente.query(['BEGIN', ...trocados].join('; '));
+      const consultar = (text, values) => cliente.query({ text, values, query_timeout: (prazos.consulta ?? consultaMs) + FOLGA_MS });
+      const tx = criarBanco(consultar, { exec: (sql) => consultar(sql), transacao: (f) => f(tx), fechar: () => {} });
       const r = await fn(tx);
-      await cliente.query('COMMIT');
+      await consultar('COMMIT');
       return r;
     } catch (e) {
-      await cliente.query('ROLLBACK').catch((falha) => {
+      if (semResposta(e)) quebrada = e;
+      else await cliente.query('ROLLBACK').catch((falha) => {
         quebrada ??= falha;
       });
       throw e;
@@ -189,7 +206,7 @@ function abrirPg(url) {
       cliente.removeListener('error', aoQuebrar);
     }
   }
-  const banco = criarBanco(executar(pool), {
+  const banco = criarBanco((texto, params) => pool.query(texto, params), {
     exec: (sql) => pool.query(sql),
     // fn pode rodar mais de uma vez (conflito com outra transação): dentro dela, só consultas ao banco.
     async transacao(fn, prazos) {
@@ -217,13 +234,20 @@ function abrirPg(url) {
  */
 export async function abrirBanco({ url, pasta = null, migrar: aplicar = true } = {}) {
   const banco = url ? abrirPg(url) : await abrirPglite(pasta);
-  if (aplicar) await migrar(banco);
+  if (aplicar) {
+    try {
+      await migrar(banco);
+    } catch (e) {
+      await banco.fechar().catch(() => {}); // quem tentar de novo abre outro
+      throw e;
+    }
+  }
   return banco;
 }
 
 /** Roda fn dentro de uma transação: ou grava tudo, ou nada. fn recebe o banco da transação. */
-export function transacao(db, fn) {
-  return db.transacao(fn);
+export function transacao(db, fn, prazos) {
+  return db.transacao(fn, prazos);
 }
 
 /**

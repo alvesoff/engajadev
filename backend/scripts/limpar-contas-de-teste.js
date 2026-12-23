@@ -7,7 +7,7 @@
 // Não aplica migrations e nunca mostra o endereço do banco nem o e-mail das contas. Detalhes em docs/operacao.md.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { abrirBanco, transacao } from '../src/db.js';
+import { abrirBanco, transacao, TRABALHO_LONGO } from '../src/db.js';
 import { apagarResgates } from '../src/premios.js';
 import { limparTexto } from '../src/registro.js';
 
@@ -89,7 +89,7 @@ export async function limparContasDeTeste(db, { confirmar = false, incluirEmails
       if (changes !== contas.length) throw new Error(`Era para apagar ${contas.length} contas, mas seriam ${changes}. Nada foi apagado.`);
     }
     return { contas, protegidas, emailsReais, totais };
-  });
+  }, TRABALHO_LONGO);
 }
 
 const ROTULOS = {
