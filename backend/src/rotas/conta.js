@@ -17,6 +17,7 @@ const MIN = 60_000;
  * - sessões, links de e-mail, concessão de admin, curtidas, comentários, denúncias feitas e o extrato de pontos são apagados;
  * - os posts saem do ar (como quando a própria pessoa remove), sem título nem descrição; o link continua bloqueado
  *   para ninguém ganhar pontos repostando o mesmo post;
+ * - a prévia do link de cada post é apagada pelo banco, junto com a remoção do post (gatilho da migration 19);
  * - resgates pendentes são cancelados (o estoque volta) e todos os resgates somem junto com a carteira;
  * - os pontos que OUTRAS pessoas ganharam com curtidas, comentários ou posts dela continuam: foram ganhos de verdade.
  */
@@ -96,6 +97,7 @@ export function rotasConta(ctx, { tentativas = 5, janelaMs = 15 * MIN } = {}) {
     const { nome, usuario, email } = req.usuario;
     await excluirConta(ctx, req.usuario);
     ctx.cache.limpar();
+    ctx.previas.limpar();
     res.setHeader('Set-Cookie', cookieDeSaida());
     res.status(204).end();
     // Avisa o e-mail antigo depois da resposta (quem tomou a conta não apaga o aviso).

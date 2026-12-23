@@ -18,8 +18,8 @@ Auditoria do backend (Render) e do site (Vercel). Os testes que seguram cada ite
 | Segredos | Só por variável de ambiente (`DATABASE_URL`, `PROXY_SEGREDO`, `RESEND_API_KEY`, `ADMIN_EMAILS`...); em produção a API não sobe sem `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (32+ caracteres). Tokens de sessão e de link ficam no banco só como sha256 |
 | Admin | `ADMIN_EMAILS` (sem diferenciar maiúsculas) só vale para conta já existente (ver abaixo); as rotas `/api/admin/*` e a remoção por moderação exigem login e admin (403 para as outras pessoas) |
 | XSS | O site é React (sem `dangerouslySetInnerHTML`/`innerHTML`); título, bio e comentário são texto e só saem em JSON. CSP do site: `script-src 'self'` |
-| Link do post | Só `http:`/`https:` (o resto, como `javascript:` e `data:`, é recusado na API); o site ainda monta o link como `https://` + endereço sem esquema |
-| SSRF | A API **não busca** o link do post (não há prévia no servidor), então não há SSRF |
+| Link do post | Só `http:`/`https:` (o resto, como `javascript:` e `data:`, é recusado na API); o site ainda monta o link como `https://` + endereço sem esquema. Link com IP escrito (em qualquer forma) ou nome de rede interna (`.local`, `.internal`...) também é recusado |
+| SSRF | A API **nunca abre o link do post**. Para a prévia, ela tira do link o código do post, confere o formato e monta um endereço fixo da API pública da rede (só `www.youtube.com`, `publish.x.com`, `dev.to`, `api.github.com` e `www.tabnews.com.br`). Não segue redirecionamento, não manda cookie nem dado de quem pediu, lê até 512 KB já descompactados em até 4 s, e tem limite por pessoa, por rede e de pedidos ao mesmo tempo. O texto recebido vira texto puro com tamanho limitado, e o log guarda só a rede e o resultado. `PREVIA_BUSCA=0` desliga |
 
 ## Riscos que ficaram (não corrigidos aqui)
 

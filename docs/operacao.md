@@ -26,6 +26,7 @@ A API escreve **uma linha JSON por pedido** na saída padrão, que a Render guar
 - Erro inesperado (5xx) ganha uma linha `"evento":"erro"` com o mesmo `id`, o nome do erro e a **pilha** (`pilha`). E-mails, endereços de banco (`postgres://usuário:senha@…`) e valores longos que parecem token são trocados por `[e-mail-removido]`, `[endereço-removido]` e `[valor-removido]`. Mesmo assim, não cole a pilha em lugar público.
 - Se a hospedagem já mandou um `X-Request-Id` simples (letras, números, `.`, `_`, `-`, de 8 a 64 caracteres), a API o aproveita; senão cria um novo.
 - Cada ação de admin que muda algo ganha uma linha `"evento":"admin"` com o `id` do pedido e a `acao` (ex.: `resgate_entregue`). Quem fez e em que registro ficam só no banco, na tabela `admin_acoes`, e aparecem em `GET /api/admin/auditoria`.
+- Cada busca de prévia de link ganha uma linha `"evento":"previa"` com a `rede` e o `resultado` (`ok`, `tempo`, `status_404`, `limite_rede`, `pausa`...), nunca o link. Muitos `status_403` ou `status_429` seguidos: a rede está recusando o servidor; os posts continuam saindo, só sem o título da rede.
 - `LOG_PEDIDOS=0` desliga as linhas de pedido e de admin (as de erro continuam).
 
 ### Ver os logs na Render

@@ -8,14 +8,16 @@ import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
+import { previaDoPost } from '../previas.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 const SELECT_POST = `
   SELECT p.*, u.nome AS autor_nome, u.usuario AS autor_usuario,
+    pr.titulo AS previa_titulo, pr.descricao AS previa_descricao,
     EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu,
     EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou
-  FROM posts p JOIN usuarios u ON u.id = p.usuario_id`;
+  FROM posts p JOIN usuarios u ON u.id = p.usuario_id LEFT JOIN previas pr ON pr.post_id = p.id`;
 
 export function postPublico(p) {
   return {
@@ -31,6 +33,7 @@ export function postPublico(p) {
     comentarios: p.n_comentarios,
     curtiu: Boolean(p.curtiu),
     comentou: Boolean(p.comentou),
+    previa: previaDoPost(p),
   };
 }
 
@@ -171,8 +174,14 @@ export function rotasPosts(ctx) {
       );
       if (!rows.length) throw linkRepetido();
       const post = rows[0];
-      return { id: post.id, pontos: await pontuarPublicacao(t, { post }) };
+      return { id: post.id, post, pontos: await pontuarPublicacao(t, { post }) };
     });
+    // Prévia: só a que o próprio servidor buscou (o que vier no corpo é ignorado). O post já está publicado: se algo
+    // falhar daqui em diante, ele só fica sem a prévia.
+    const semPrevia = (e) => ctx.registrarFalhaDaPrevia(req, e);
+    const falta = await ctx.previas.usarGuardada(resultado.post).catch(semPrevia);
+    // Publicou antes de a prévia chegar: busca depois da resposta, sem segurar ninguém.
+    if (falta) setImmediate(() => ctx.previas.completar(resultado.post).catch(semPrevia));
     res.status(201).json({ post: postPublico(await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos });
   });
 
@@ -306,6 +315,7 @@ export function rotasPosts(ctx) {
       auditado = true;
       return (await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ?', [post.id, post.usuario_id])).changes;
     });
+    ctx.previas.limpar();
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
   });

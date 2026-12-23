@@ -524,6 +524,44 @@ CREATE TABLE IF NOT EXISTS admin_acoes (
 CREATE INDEX IF NOT EXISTS resgates_status ON resgates (status, id DESC);
 `,
   },
+  {
+    // 13 a 18 estão em outras branches. Um número que falta entra depois sem problema: migrar() aplica todo número da
+    // lista que ainda não está no banco, mesmo menor que o último aplicado.
+    versao: 19,
+    nome: 'prévia do link',
+    sql: `
+-- Prévia do link de cada post (src/previas.js): o que a própria rede informou. O título e a descrição que a pessoa
+-- escreveu continuam em posts. Só tabelas novas: a versão anterior da API funciona com este banco sem saber delas.
+CREATE TABLE IF NOT EXISTS previas (
+  post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+  titulo TEXT,
+  descricao TEXT,
+  -- Para buscar de novo aos poucos os posts antigos e os que falharam.
+  tentativas INTEGER NOT NULL DEFAULT 0,
+  buscada_em BIGINT NOT NULL
+);
+-- Imagem já reduzida, separada para o feed não carregar os bytes. Vazia por enquanto: nenhuma rede tem imagem ainda.
+CREATE TABLE IF NOT EXISTS previa_imagens (
+  nome TEXT PRIMARY KEY,
+  post_id INTEGER NOT NULL UNIQUE REFERENCES previas(post_id) ON DELETE CASCADE,
+  dados BYTEA NOT NULL,
+  largura INTEGER NOT NULL,
+  altura INTEGER NOT NULL
+);
+
+-- Post que sai do ar (removido, ou de conta excluída) perde a prévia e a imagem na mesma hora. No banco, e não na API,
+-- para valer em todo caminho que remove um post, inclusive o da versão anterior.
+CREATE OR REPLACE FUNCTION previas_apagar_do_post() RETURNS trigger AS $f$
+BEGIN
+  DELETE FROM previas WHERE post_id = NEW.id;
+  RETURN NULL;
+END
+$f$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS posts_removido_sem_previa ON posts;
+CREATE TRIGGER posts_removido_sem_previa AFTER UPDATE OF removido_em ON posts
+  FOR EACH ROW WHEN (NEW.removido_em IS NOT NULL) EXECUTE FUNCTION previas_apagar_do_post();
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

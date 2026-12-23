@@ -6,6 +6,7 @@ import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
 import { rotasConta } from './rotas/conta.js';
 import { rotasPosts } from './rotas/posts.js';
+import { rotasPrevia } from './rotas/previa.js';
 import { rotasRankings } from './rotas/rankings.js';
 import { rotasCarteira } from './rotas/carteira.js';
 import { rotasUsuarios } from './rotas/usuarios.js';
@@ -19,6 +20,7 @@ import { sincronizarAdmins, mascararEmail } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
+import { criarPrevias } from './previas.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -117,6 +119,7 @@ function protegerApi(req, res, next) {
  * @param {number} [opcoes.cacheRankingMs] por quantos ms o placar e a posição no placar ficam guardados (0 = sem cache)
  * @param {object} [opcoes.limitesApi] limite geral por pessoa conectada, ou por IP de quem não está
  *   { leiturasPorMin, escritasPorMin }; o IP inteiro tem 5 vezes isso
+ * @param {object} [opcoes.previa] busca da prévia dos links { buscar } (src/previas.js). Sem ela, nada sai para a internet
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
  */
@@ -139,6 +142,7 @@ export async function criarApp({
   cacheRankingMs = 0,
   versao,
   contato,
+  previa,
 } = {}) {
   const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
   const ctx = {
@@ -174,6 +178,16 @@ export async function criarApp({
   ctx.registrarAcao = (req, acao) => {
     if (registrar) registro.linha('info', { evento: 'admin', id: req.id, acao });
   };
+  ctx.registrarFalhaDaPrevia = (req, e) => registro.erro(req, e, 200);
+  ctx.previas = criarPrevias({
+    ...previa,
+    db,
+    agora,
+    // Só a rede e o resultado: o link pode ter dado de quem o colou.
+    anotar: (rede, resultado) => {
+      if (registrar) registro.linha('info', { evento: 'previa', rede, resultado });
+    },
+  });
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -197,6 +211,7 @@ export async function criarApp({
   app.use('/api/auth', rotasRecuperar(ctx, limitesEmail));
   app.use('/api/conta', rotasConta(ctx, limites?.exclusao));
   app.use('/api/posts', rotasPosts(ctx));
+  app.use('/api/previa', rotasPrevia(ctx));
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));
   app.use('/api/usuarios', rotasUsuarios(ctx));
