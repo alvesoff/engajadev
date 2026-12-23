@@ -122,7 +122,7 @@ describe('Feed e detalhe', () => {
     expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
     fireEvent.click(within(gaveta).getByRole('button', { name: /abrir em página inteira/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /como cortei 40%/i }, ESPERA)).toBeTruthy();
-    expect(screen.getAllByText(/pontos deste post/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/gerados neste post/i)).toBeTruthy();
   });
 
   it('curtir soma 1 ponto no saldo do topo', async () => {
@@ -627,12 +627,12 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
     expect(screen.queryByText(/não carregaram/i)).toBeNull();
   });
 
-  it('a prévia do Postar link é a mesma linha do feed, sem nada clicável', async () => {
+  it('a prévia do Postar link é o cartão do link da página do post, sem nada clicável', async () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     await screen.findByText(/filas no node sem dor de cabeça/i, {}, ESPERA);
     const previa = container.querySelector('.previa');
-    expect(previa.querySelector('.linha-post')).toBeTruthy();
+    expect(previa.querySelector('.cartao-link').textContent).toMatch(/filas no node sem dor de cabeça.*linkedin\.com/i);
     expect(previa.querySelectorAll('a, button').length).toBe(0);
   });
 
@@ -787,23 +787,30 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
     expect(within(gaveta).getByRole('button', { name: /^curtir,/i })).toBeTruthy();
     expect(within(gaveta).getByRole('heading', { name: /comentários/i })).toBeTruthy();
-    expect(within(gaveta).queryByText(/pontos deste post/i)).toBeNull();
+    expect(within(gaveta).queryByText(/gerados neste post/i)).toBeNull();
     expect(within(gaveta).queryByText(/seus limites|limites de hoje/i)).toBeNull();
     expect(gaveta.querySelector('aside')).toBeNull();
   });
 
-  it('a página inteira mantém a lateral com Pontos deste post', async () => {
-    abrir('/p/build-monorepo');
-    expect(await screen.findByText(/pontos deste post/i, {}, ESPERA)).toBeTruthy();
+  it('a página inteira diz os pontos do post numa linha, sem a lateral nem os limites de hoje (que moram na Carteira)', async () => {
+    const { container } = abrir('/p/build-monorepo');
+    expect((await screen.findByText(/gerados neste post/i, {}, ESPERA)).textContent).toBe('84 pts gerados neste post');
+    expect(screen.queryByText(/limites de hoje/i)).toBeNull();
+    expect(container.querySelector('aside')).toBeNull();
   });
 
-  it('a rede aparece uma vez só no detalhe: no link original, sem selo no canto nem no topo da gaveta', async () => {
+  it('a rede aparece uma vez só no detalhe: no cartão do link, sem selo no canto nem no topo da gaveta', async () => {
     const { container } = abrir('/feed/p/build-monorepo');
     const gaveta = await screen.findByRole('dialog', {}, ESPERA);
     expect(gaveta.querySelector('.cabeca-post .plataforma')).toBeNull();
     expect(within(gaveta).queryByText(/post · linkedin/i)).toBeNull();
-    expect(within(gaveta).getByText('Link original')).toBeTruthy();
-    expect(container.querySelector('.link-original__url').getAttribute('title')).toBe('linkedin.com/posts/biaramos/build-monorepo');
+    // o cartão inteiro abre o link em outra aba, e o nome dele diz isso; sem ícone de seta
+    const cartao = within(gaveta).getByRole('link', { name: /^Abrir em outra aba, no LinkedIn: Como cortei 40%/ });
+    expect(cartao.className).toBe('cartao-link');
+    expect(cartao.getAttribute('target')).toBe('_blank');
+    expect(cartao.getAttribute('href')).toBe('https://linkedin.com/posts/biaramos/build-monorepo');
+    expect(cartao.querySelectorAll('svg')).toHaveLength(1);
+    expect(container.querySelector('.cartao-link__site').textContent).toBe('linkedin.com');
   });
 
   it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
@@ -897,7 +904,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     fireEvent.click(await colarLink());
     expect(screen.getByDisplayValue(/filas no node/i)).toBeTruthy();
     expect(screen.getByLabelText(/^descrição curta/i)).toBeTruthy();
-    expect(container.querySelector('.previa .linha-post')).toBeTruthy();
+    expect(container.querySelector('.previa .cartao-link')).toBeTruthy();
     expect(screen.queryByLabelText('Link do post')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(screen.getByRole('button', { name: /publicando/i })).toBeTruthy();
@@ -959,7 +966,7 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
     expect(screen.getByText(/o limite zera à meia-noite/i)).toBeTruthy();
-    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
+    expect(screen.queryByText(/cole o link público do seu post/i)).toBeNull();
   });
 
   it('o campo desativado tem visual próprio no Design System (só tokens)', async () => {
@@ -1212,7 +1219,7 @@ describe('Postar sem repetição (lote 10)', () => {
   it('as redes aceitas aparecem uma vez (na ajuda do campo) e o +10 não se repete no subtítulo', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent.match(/LinkedIn, Instagram, Dev\.to ou X/g)).toHaveLength(1);
+    expect(container.textContent.match(/LinkedIn, Instagram, YouTube, GitHub ou outra rede/g)).toHaveLength(1);
     expect(screen.queryByText(/antes de publicar/i)).toBeNull();
     cleanup();
     const conferir = abrir('/postar?estado=conferir');
@@ -1272,7 +1279,6 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
 
   it('os ajustes de celular estreito existem', () => {
     const telas = ler('telas.css');
-    expect(telas).toMatch(/@media \(--bp-passos-compactos\) \{ \.pontos-post__topo \{ flex-direction: column;/);
     expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column-reverse;/);
     expect(ler('componentes.css')).toMatch(/@media \(--bp-passos-compactos\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
   });
@@ -1450,11 +1456,11 @@ describe('Decisões de layout e texto (lote 16)', () => {
     for (const li of itens) expect(li.textContent).not.toMatch(/Você/);
   });
 
-  it('Detalhe: sem o card "Quem postou"; posts e posição ficam junto do autor no topo', async () => {
+  it('Detalhe: sem o card "Quem postou"; junto do autor, só a rede e quando', async () => {
     const { container } = abrir('/p/build-monorepo');
     await screen.findByRole('heading', { level: 1, name: /Como cortei/ }, ESPERA);
     expect(screen.queryByRole('heading', { name: 'Quem postou' })).toBeNull();
-    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toMatch(/38 posts · 1º no Top geral/);
+    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toBe('Bia RamosLinkedIn, há 2 h');
     expect(screen.queryByRole('link', { name: /Ver perfil/ })).toBeNull();
   });
 
@@ -1550,11 +1556,11 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/seja a primeira pessoa a comentar/i, {}, ESPERA);
     expect(screen.getAllByRole('button', { name: 'Comentar, 0 comentários' }).length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/[1-9]\d* × 3 pts/);
-    // o convite é uma linha junto do campo, sem cartão de vazio; a caixa de comentar vem antes dos pontos do post
+    // o convite é uma linha junto do campo, sem cartão de vazio; os pontos do post vêm antes, junto dele
     expect(container.querySelector('.comentarios-bloco .estado')).toBeNull();
     const campo = container.querySelector('.comentar-caixa');
     const pontos = container.querySelector('.detalhe-post .pontos-post');
-    expect(campo.compareDocumentPosition(pontos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pontos.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Prêmios vazio é uma busca sem resultado; Limpar filtros traz o catálogo', async () => {

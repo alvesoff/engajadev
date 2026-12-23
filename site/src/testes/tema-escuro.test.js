@@ -73,17 +73,20 @@ describe.each(['claro', 'escuro'])('Contraste das cores no %s', (tema) => {
   });
 });
 
-describe('Preto e azul escuro', () => {
+describe('Preto, com azul escuro só no cabeçalho, na barra e nos botões', () => {
   const canais = (nome) => [1, 3, 5].map((i) => parseInt(cor('escuro', nome).slice(i, i + 2), 16));
 
-  it('o fundo é preto, e cartões, capas, cabeçalho e iniciais são azul escuro', () => {
-    expect(cor('escuro', 'fundo')).toBe('#000000');
-    for (const nome of ['chao', 'superficie', 'superficie-2', 'realce', 'capa', 'rede', 'rede-rosa', 'rede-escuro', ...[1, 2, 3, 4, 5, 6].map((n) => `av-${n}`)]) {
-      const [r, g, b] = canais(nome);
-      expect(b, nome).toBeGreaterThan(g);
-      expect(g, nome).toBeGreaterThan(r);
-      expect(luz(cor('escuro', nome)), nome).toBeLessThan(0.2);
-    }
+  it('fundo, listas, cartões e capas são pretos; a superfície 2 e a linha fina são cinza quase preto', () => {
+    for (const nome of ['fundo', 'chao', 'capa', 'superficie']) expect(cor('escuro', nome), nome).toBe('#000000');
+    expect(cor('escuro', 'superficie-2')).toBe('#0c0e12');
+    expect(cor('escuro', 'borda')).toBe('#20242c');
+  });
+
+  it('o azul escuro é o do cabeçalho, da barra e dos botões, e a letra do botão tem 4,5:1', () => {
+    expect(cor('escuro', 'azul-950')).toBe('#0a1a33');
+    expect(cor('escuro', 'acao')).toBe('#163a70');
+    for (const f of ['acao', 'acao-hover', 'acao-ativa']) expect(contraste(cor('escuro', 'sobre-botao'), cor('escuro', f)), f).toBeGreaterThanOrEqual(4.5);
+    for (const f of ['azul-950', 'borda']) for (const t of ['texto', 'texto-2']) expect(contraste(cor('escuro', t), cor('escuro', f)), `${t} em ${f}`).toBeGreaterThanOrEqual(4.5);
   });
 
   it('a turquesa fica só no logo e no Postar, e o vermelho só no erro e na bolinha de aviso', () => {
@@ -91,12 +94,13 @@ describe('Preto e azul escuro', () => {
     const vermelho = [cor('escuro', 'erro'), cor('escuro', 'novidade')];
     const hex = Object.keys(paleta.escuro).map((n) => n.slice(2)).filter((n) => /^(#|var\()/.test(paleta.escuro[`--${n}`]));
     expect(hex.filter((n) => turquesa.includes(cor('escuro', n)))).toEqual(['ciano-300', 'postar-ativo', 'marca-dev']);
-    expect(hex.filter((n) => vermelho.includes(cor('escuro', n))).sort()).toEqual(['aviso-erro', 'erro', 'novidade']);
+    expect(hex.filter((n) => vermelho.includes(cor('escuro', n))).sort()).toEqual(['aviso-erro', 'erro', 'erro-borda', 'novidade']);
   });
 
-  it('iniciais e capas têm letra branca com 4,5:1, e as iniciais são seis tons diferentes', () => {
-    const av = [1, 2, 3, 4, 5, 6].map((n) => cor('escuro', `av-${n}`));
-    expect(new Set(av).size).toBe(6);
-    for (const c of [...av, cor('escuro', 'capa'), cor('escuro', 'rede')]) expect(contraste(cor('escuro', 'branco'), c), c).toBeGreaterThanOrEqual(4.5);
+  it('nenhuma cor por rede nem por pessoa: todas são o mesmo cinza neutro', () => {
+    const tons = ['rede', 'rede-rosa', 'rede-escuro', ...[1, 2, 3, 4, 5, 6].map((n) => `av-${n}`)];
+    expect(new Set(tons.map((n) => cor('escuro', n)))).toEqual(new Set([cor('escuro', 'borda')]));
+    const [r, g, b] = canais('borda');
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(16);
   });
 });

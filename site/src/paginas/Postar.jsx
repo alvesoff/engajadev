@@ -124,7 +124,7 @@ export default function Postar() {
 
   if (feito) {
     return (
-      <PaginaPassos idTitulo="titulo-postar" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa rede={rede} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos idTitulo="titulo-postar" titulo="Seu post está no feed" apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa forma rede={rede} link={link} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               {ganho > 0 && (
@@ -160,6 +160,7 @@ export default function Postar() {
       previa={
         <PreviaLateral
           rede={rede}
+          link={link}
           titulo={titulo}
           resumo={resumo}
           carregando={carregandoPrevia}
@@ -192,7 +193,7 @@ export default function Postar() {
               ok={!!rede}
               ajuda={
                 bloqueio ? undefined /* travado: o aviso acima já diz quando libera */
-                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
+                  : rede ? `${rede.nome} reconhecido · link público.${carregandoPrevia ? '' : ' Prévia pronta.'}` : 'Cole o link público do seu post: LinkedIn, Instagram, YouTube, GitHub ou outra rede.'
               }
               acao={
                 !bloqueio && (
@@ -241,12 +242,12 @@ export default function Postar() {
 
 // Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
 // Pontos de quem posta (regras do backend): o que o post recebe de curtidas e comentários, até o teto diário de criador.
-function PreviaLateral({ rede, titulo, resumo, carregando, limites, textoVazio }) {
+function PreviaLateral({ rede, link, titulo, resumo, carregando, limites, textoVazio }) {
   const { pontos: p, limites: l } = REGRAS;
   return (
         <>
           <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
-          <Previa rede={rede} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} forma />
+          <Previa rede={rede} link={link} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} forma />
           {/* uma faixa só: o que o post rende e quantos ainda cabem hoje */}
           <div className="card faixa-postar">
             <div className="pilha pilha--p">

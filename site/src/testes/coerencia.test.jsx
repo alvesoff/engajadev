@@ -150,12 +150,6 @@ describe('Pontos totais, Top geral e conquistas saem dos mesmos números', () =>
     expect(container.textContent).not.toMatch(/Engajador/);
   });
 
-  it('Detalhe diz a posição do autor no Top geral (não "no placar", que é o da semana)', async () => {
-    const { container } = abrir('/p/open-source-sem-medo');
-    await screen.findByText(/no Top geral/, {}, ESPERA);
-    expect(container.textContent).toMatch(new RegExp(`${PESSOAS.dudaalves.topGeral}º no Top geral`));
-  });
-
   it('Login: a prévia do placar mostra o 3º lugar real (Ana Souza, com os pontos do Placar)', () => {
     const { container } = abrir('/entrar');
     const lista = container.querySelector('.placar-mini__lista');

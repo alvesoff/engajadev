@@ -12,7 +12,7 @@ const KB = 1024;
 const LIMITES = {
   entrada: 120 * KB, // JS que toda tela baixa (React, rotas, moldura, Login e telas logadas; separar estas pesava mais no celular)
   tela: 19 * KB, // maior arquivo de uma tela (hoje o /padrao, com 18,2 KB desde que mostra o anel e os adesivos da v3)
-  css: 18 * KB, // CSS de entrada, que toda tela baixa. 23/12/2026, estados vazios com conteúdo (ingresso por preencher, pódio livre): de 17 para 18 KB; 18/12/2026, visual v3: de 14 para 17 KB
+  css: 20 * KB, // CSS de entrada, que toda tela baixa. 23/12/2026, tema em preto (preto.css, a forma das telas de dentro): de 18 para 20 KB; 23/12/2026, estados vazios com conteúdo (ingresso por preencher, pódio livre): de 17 para 18 KB; 18/12/2026, visual v3: de 14 para 17 KB
   cssTela: 2 * KB, // CSS que só uma tela baixa (23/12/2026: o da /padrao, 1,4 KB, saiu da entrada)
   primeiraCarga: 136 * KB, // JS de entrada + CSS (18/12/2026, visual v3: de 135 para 136 KB)
   fontes: 175 * KB, // woff2 já vem comprimido: conta o tamanho do arquivo

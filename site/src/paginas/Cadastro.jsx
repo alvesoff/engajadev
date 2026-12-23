@@ -175,7 +175,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
       <div className="linha">
-        <Avatar pessoa={{ iniciais: iniciaisDe(dados.nome), eu: true }} tamanho="g" />
+        <Avatar pessoa={{ iniciais: iniciaisDe(dados.nome), eu: true }} tamanho="g" iniciais />
         <div className="pilha pilha--p cresce">
           <p className="subtitulo">{dados.nome || 'Seu nome'}</p>
           <p className="legenda">A foto pode vir depois. Até lá, usamos suas iniciais.</p>

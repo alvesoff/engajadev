@@ -119,6 +119,23 @@ describe('Postar: link colado com texto junto', () => {
     expect(document.body.textContent).not.toContain('Blog ou site');
   });
 
+  it('a prévia mostra a marca e o site certos: cada rede com a sua, e o ícone de link em blog e site', async () => {
+    await abrir('/postar');
+    const marcas = new Set();
+    for (const [link, site, nome] of [
+      ['https://www.linkedin.com/posts/ana', 'linkedin.com', 'LinkedIn'],
+      ['https://www.youtube.com/watch?v=1', 'youtube.com', 'YouTube'],
+      ['https://github.com/ana/filas', 'github.com', 'GitHub'],
+      ['https://blog.ana.dev/filas', 'blog.ana.dev', 'blog.ana.dev'],
+    ]) {
+      fireEvent.change(await campo(), { target: { value: link } });
+      await vi.waitFor(() => expect(document.querySelector('.previa .cartao-link__site')?.textContent).toBe(site));
+      expect(document.querySelector('.previa .pessoa__meta').textContent).toBe(`${nome}, agora`);
+      marcas.add(document.querySelector('.previa .cartao-link__rede svg').innerHTML);
+    }
+    expect(marcas.size).toBe(4);
+  });
+
   it('link sem https no meio do texto também vale', async () => {
     const servidor = await abrir('/postar');
     expect(servidor.redeDoLink('veja linkedin.com/posts/ana_1 agora').id).toBe('linkedin');

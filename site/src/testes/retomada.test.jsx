@@ -113,7 +113,7 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
       expect(eu[0].textContent).toMatch(/Você/);
       expect(linhas.indexOf(eu[0])).toBe(2);
     }
-    expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(2); // lateral (desde 1280) e abaixo do pódio
+    expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(1); // só na lateral (desde 1280): no celular repetia o pódio e a lista logo abaixo
   });
 
   it('"Perto de você" não corta nomes: " pts" some no celular, como na lista, e o nome quebra em 2 linhas', async () => {

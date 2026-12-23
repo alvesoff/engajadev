@@ -112,11 +112,16 @@ function nomeDaRede(id) {
   return PLATAFORMAS[id]?.nome || id;
 }
 
+// "linkedin.com" de "https://www.linkedin.com/posts/ana".
+const siteDo = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0].toLowerCase();
+// De onde é o post: a rede ou, em blog e site ("outra"), o endereço dele.
+const deOnde = (post) => (post.plataforma === 'outra' ? siteDo(post.url) || nomeDaRede('outra') : nomeDaRede(post.plataforma));
+
 // O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
 // previa = o mesmo cartão sem abrir nada (Postar).
 export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo, previa = false }) {
   const Caixa = previa ? 'div' : 'a';
-  const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir no ${nomeDaRede(post.plataforma)}, em outra aba: ${post.titulo}` };
+  const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${deOnde(post)}: ${post.titulo}` };
   return (
     <Caixa className="cartao-link" {...(previa ? {} : abrir)}>
       <span className="cartao-link__rede">
@@ -127,7 +132,7 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo, previa =
           {post.titulo}
         </Titulo>
         <span className="cartao-link__site" title={post.url}>
-          {post.url.split('/')[0]}
+          {siteDo(post.url)}
         </span>
       </span>
     </Caixa>
@@ -480,7 +485,7 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
     <div className="cabeca-post">
-      <Pessoa pessoa={autor} meta={`${nomeDaRede(post.plataforma)}, ${post.quando}`} />
+      <Pessoa pessoa={autor} meta={`${deOnde(post)}, ${post.quando}`} />
       <CartaoLink post={post} comoTitulo={comoTitulo} idTitulo={idTitulo} />
       {post.resumo && <p className={`cabeca-post__resumo ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>}
       <div className="linha linha--p">
@@ -576,10 +581,8 @@ function FormaDoPost({ autor, buscando }) {
   );
 }
 
-const SITE_DA_REDE = { linkedin: 'linkedin.com', instagram: 'instagram.com', devto: 'dev.to', x: 'x.com' };
-
 // forma (Postar): o post como na tela inicial, com o cartão do link; sem link ainda, a forma dele no lugar do aviso com ícone.
-export function Previa({ forma = false, rede, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
+export function Previa({ forma = false, rede, link, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
   if (carregando) {
     return (
       <div className="card lista-feed previa" role="status">
@@ -604,8 +607,8 @@ export function Previa({ forma = false, rede, titulo, resumo, carregando, autor 
   if (forma) {
     return (
       <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
-        <Pessoa pessoa={autor} meta={`${nomeDaRede(rede.id)}, agora`} link={false} />
-        <CartaoLink post={{ ...post, url: SITE_DA_REDE[rede.id] || '' }} comoTitulo="h3" previa />
+        <Pessoa pessoa={autor} meta={`${deOnde({ ...post, url: link })}, agora`} link={false} />
+        <CartaoLink post={{ ...post, url: link }} comoTitulo="h3" previa />
         {post.resumo && <p>{post.resumo}</p>}
       </div>
     );

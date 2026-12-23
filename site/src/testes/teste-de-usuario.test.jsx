@@ -78,14 +78,13 @@ afterEach(() => {
 });
 
 describe('Item 1 · página do post', () => {
-  it('post de quem está no Top geral abre em /p/:id (a linha de posts só aparece se o número é conhecido)', async () => {
+  it('post de quem está no Top geral abre em /p/:id sem número inventado', async () => {
     await abrirTela('/p/7');
     expect(await screen.findByRole('heading', { level: 1, name: 'Testes que não quebram' }, ESPERA)).toBeTruthy();
-    expect(screen.getByText(/1º no Top geral/)).toBeTruthy();
     expect(screen.queryByText(/undefined|NaN/)).toBeNull();
   });
 
-  it('a linha de ranking tem a mesma forma em todo post: sem contagem de posts, nem no post da própria pessoa', async () => {
+  it('junto do autor, só a rede e quando: sem contagem de posts nem posição, nem no post da própria pessoa', async () => {
     const POST_8 = { ...POST_7, id: 8, url: 'https://dev.to/anadev/filas', titulo: 'Filas no Node', autor: autor(1, 'Ana Dev', 'anadev') };
     rotas['GET /api/posts/8?comentarios=0'] = [200, { post: POST_8 }];
     rotas['GET /api/posts/8/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
@@ -93,10 +92,10 @@ describe('Item 1 · página do post', () => {
     for (const rota of ['/p/7', '/p/8']) {
       await abrirTela(rota);
       await screen.findByRole('heading', { level: 1 }, ESPERA);
-      // A tela de carregando também tem h1: espera a linha de ranking aparecer (a tela do post vem em arquivo próprio).
-      const seletor = 'article .cabeca-post .pessoa__meta-linha:last-child';
+      // A tela de carregando também tem h1: espera a linha do autor aparecer (a tela do post vem em arquivo próprio).
+      const seletor = 'article .cabeca-post .pessoa__meta';
       await waitFor(() => expect(document.querySelector(seletor), rota).toBeTruthy(), ESPERA);
-      expect(document.querySelector(seletor).textContent, rota).toMatch(/^\d+º no Top geral$/);
+      expect(document.querySelector('article .cabeca-post .pessoa').textContent, rota).not.toMatch(/Top geral|posts/);
       cleanup();
     }
   });

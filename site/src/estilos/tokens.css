@@ -66,7 +66,6 @@
   --aviso-hover: var(--azul-900); /* botão do aviso escuro ao passar o mouse */
   --ligado: var(--azul-950);    /* chip ligado e botão escuro, com --sobre-acao em cima */
   --balao-seu: var(--chao);     /* balão do seu comentário */
-  --curtidas: var(--azul-700);  /* série das curtidas no anel do post, ao lado do ciano dos comentários */
   --destaque-chao: var(--ciano-300); /* botão, anel e barra sobre o marinho */
   --postar-ativo: #4fd1c5;      /* + do Postar sob o dedo */
   --marca-dev: var(--ciano-700); /* "Dev" e a seta do logo fora do marinho */
@@ -265,7 +264,7 @@
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
   --marca-dev: var(--ciano-300); --anel-destaque: var(--texto); --estrela: var(--texto); --assinatura-azul: var(--texto-2);
   --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda); --novidade: #e5484d;
-  --curtir: var(--texto); --curtidas: var(--texto-2); --curtido-fundo: transparent; --curtido-borda: transparent; --desceu: var(--texto-2);
+  --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent; --desceu: var(--texto-2);
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
   --sobre-avatar: var(--texto-2); --adesivo: var(--borda); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);
   --sucesso: var(--texto); --sucesso-fundo: var(--superficie-2); --sucesso-borda: var(--borda); --sucesso-texto: var(--texto);
@@ -277,5 +276,5 @@
   --sombra-card: none; --sombra-botao: none; --sombra-leve: none; --sombra-flutuante: 0 0 0 1px var(--borda);
   --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--texto);
   /* forma de app: canto único, topo e barra de baixo mais baixos, título de tela no tamanho do conteúdo */
-  --r-card: 16px; --r-folha: var(--r-card); --topo: 52px; --barra-baixo: 62px; --t-titulo-pagina: clamp(28px, calc(2vw + 20px), 44px); --t-post: 31px; --t-secao: 22px; --p-subtitulo: 600; --p-forte: 600; --a-corpo: 1.45; --card-respiro: 0px; --traco: 1.5; --ic-app: 26px; --postar: 46px; --vao-barra: 26px; --chao-barra: linear-gradient(transparent, var(--fundo) 40px); --linha-barra: rgba(163, 173, 189, .16);
+  --r-card: 16px; --r-folha: var(--r-card); --topo: 52px; --barra-baixo: 62px; --t-titulo-pagina: clamp(28px, calc(2vw + 20px), 44px); --t-secao: 22px; --p-subtitulo: 600; --p-forte: 600; --a-corpo: 1.45; --card-respiro: 0px; --traco: 1.5; --ic-app: 26px; --postar: 46px; --vao-barra: 26px; --chao-barra: linear-gradient(transparent, var(--fundo) 40px); --linha-barra: rgba(163, 173, 189, .16);
 }
