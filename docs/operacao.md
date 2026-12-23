@@ -95,6 +95,7 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
 
 - **Voltar só o código** (Rollback na Render) basta. A versão anterior funciona com as tabelas `previas` e `previa_imagens` no banco: não lê nem mostra nada delas, e um post removido nesse meio-tempo perde a prévia do mesmo jeito.
 - **Tirar as tabelas do banco** só depois de voltar o código, porque a versão nova não funciona sem elas. Rode o SQL de `volta`, na migration 19 de `backend/src/migracoes.js`, numa transação: ele leva a 20 junto. Só as prévias se perdem; os posts não mudam. Vale com ou sem a migration 22 (seguir pessoas) no banco. Na próxima subida, a versão nova cria tudo de novo, vazio, e busca as prévias aos poucos.
+- **Na subida**, a 19 precisa da tabela `posts` por um instante. Se ela estiver em uso, a API desiste em 1 segundo, deixa os outros pedidos passarem e tenta de novo a cada 2 segundos, até 10 vezes. Se não conseguir, a versão nova não sobe, nada muda no banco e a versão que está no ar continua atendendo: faça o Deploy de novo.
 - **Só parar as buscas**, sem voltar nada: `PREVIA_BUSCA=0` na Render. O feed continua com as prévias já guardadas.
 
 ## Voltar a migration 23 (foto de perfil)
