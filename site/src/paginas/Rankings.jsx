@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, ComoGanhar, useVisto, NumeroSobe } from '../componentes/ui.jsx';
-import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { RANKING, RANKING_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -59,7 +59,7 @@ function textoLivre(tipo) {
   return `Ninguém pontuou ainda esta semana. Curtir vale ${comPts(curtir)} e comentar, ${comPts(comentar)}.`;
 }
 
-// Quanto falta para a semana zerar: horas e minutos. Só troca de valor (e redesenha a tela) quando o minuto muda.
+// Quanto falta para a semana zerar. Só troca de valor (e redesenha a tela) quando o minuto muda.
 function useContagem() {
   const [inicio] = useState(() => ({ seg: segundosAteReset(), em: Date.now() }));
   const [min, setMin] = useState(Math.floor(inicio.seg / 60));
@@ -67,7 +67,7 @@ function useContagem() {
     const t = setInterval(() => setMin(Math.max(0, Math.floor((inicio.seg - (Date.now() - inicio.em) / 1000) / 60))), 1000);
     return () => clearInterval(t);
   }, [inicio]);
-  return `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}min`;
+  return tempoQueFalta(min);
 }
 
 function LinhaRanking({ u, pos, tipo }) {

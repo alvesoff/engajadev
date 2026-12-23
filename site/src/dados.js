@@ -171,6 +171,12 @@ export function segundosAteReset() {
   return Math.round((fim - AGORA) / 1000);
 }
 // "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
+// Quanto falta, a partir dos minutos: "9h 32min"; de 24 h em diante, dias e horas: "4 dias e 13h".
+export function tempoQueFalta(minutos) {
+  const h = Math.floor(minutos / 60);
+  if (h < 24) return `${h}h ${String(minutos % 60).padStart(2, '0')}min`;
+  return plural(Math.floor(h / 24), 'dia', 'dias') + (h % 24 ? ` e ${h % 24}h` : '');
+}
 export function fraseReset() {
   const { dia, hora, fuso } = resetSemanal();
   const amanha = DIAS_LONGOS[(AGORA.getDay() + 1) % 7];
