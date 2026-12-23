@@ -516,6 +516,9 @@ export function frasePlacar(lista) {
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
 // No Feed, ?destaque=nenhum mostra o vazio.
 export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
+// Modo api: os posts de hoje de outras pessoas e em quantos você já curtiu e comentou, contados pelo servidor (o feed vem em
+// páginas). posts null = o servidor não disse: a tela conta o que tem.
+export const ENGAJAR_HOJE = { posts: null, engajados: 0 };
 // Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
 function engajamentoDeOutros(p) {
   const quem = (u) => (u === 'eu' ? EU.usuario : u);

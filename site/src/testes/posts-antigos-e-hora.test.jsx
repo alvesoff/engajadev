@@ -11,6 +11,8 @@ const BIA = { id: 2, nome: 'Bia Dev', usuario: 'biadev' };
 const REPETIDO = 'Este link já foi divulgado no EngajaDev.';
 let salvos; // do mais novo para o mais antigo, como no banco
 let removidos;
+let engajados; // ids com curtida e comentário da Ana
+let semContagem; // a API de antes, que não manda engajarHoje
 let pedidos;
 let perderResposta;
 let falharEm; // trecho do pedido em que a conexão cai
@@ -21,10 +23,10 @@ const post = (id, extra = {}) => ({
   autor: BIA, curtidas: id, comentarios: 0, curtiu: false, comentou: false, ...extra,
 });
 
-function publicar({ url, titulo }) {
+function publicar({ url, titulo, descricao }) {
   const ja = salvos.find((p) => p.url === url);
-  if (ja) return ja.autor.id === EU.id && ja.titulo === titulo ? [200, { post: ja, pontos: { engajador: 0, criador: 0 } }] : [409, { erro: REPETIDO, campo: 'url' }];
-  salvos.unshift(post(1000 + salvos.length, { url, titulo, autor: EU, criadoEm: Date.now() }));
+  if (ja) return ja.autor.id === EU.id && ja.titulo === titulo ? [200, { post: ja, pontos: { engajador: 0, criador: 0 }, repetido: true }] : [409, { erro: REPETIDO, campo: 'url' }];
+  salvos.unshift(post(1000 + salvos.length, { url, titulo, descricao, autor: EU, criadoEm: Date.now() }));
   if (perderResposta) {
     perderResposta = false;
     throw new TypeError('Failed to fetch');
@@ -32,15 +34,23 @@ function publicar({ url, titulo }) {
   return [201, { post: salvos[0], pontos: { engajador: 0, criador: 0 } }];
 }
 
+const contagem = () => (semContagem ? {} : { engajarHoje: { posts: salvos.filter((p) => p.autor !== EU).length, engajados: engajados.size } });
 function responder(url, init) {
   const { pathname, searchParams: q } = new URL(url, 'http://site');
   if (pathname === '/api/auth/eu') return [200, EU];
   if (pathname === '/api/posts' && init.method === 'POST') return publicar(JSON.parse(init.body));
+  if (pathname === '/api/carteira') return [200, { saldo: 0, semana: 0, totalGanho: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], resgates: [], ...contagem() }];
+  const alvo = salvos.find((p) => pathname.startsWith(`/api/posts/${p.id}/`) || pathname === `/api/posts/${p.id}`);
+  if (alvo && init.method === 'PUT') return [200, { post: Object.assign(alvo, JSON.parse(init.body)) }];
+  if (alvo && init.method === 'POST' && pathname.endsWith('/curtida')) {
+    engajados.add(alvo.id); // o comentário dela já estava lá
+    return [200, { post: Object.assign(alvo, { curtiu: true, curtidas: alvo.curtidas + 1 }), pontos: { engajador: 1, criador: 0 } }];
+  }
   const noAr = salvos.filter((p) => !removidos.has(p.id));
   if (pathname === '/api/posts') {
     const achados = noAr.filter((p) => (!q.get('antes') || p.id < Number(q.get('antes'))) && (!q.get('rede') || p.rede === q.get('rede')));
     const posts = achados.slice(0, Number(q.get('limite')));
-    return [200, { posts, proximo: achados.length > posts.length ? posts.at(-1).id : null, destaques: [] }];
+    return [200, { posts, proximo: achados.length > posts.length ? posts.at(-1).id : null, destaques: [], ...(!q.get('antes') && contagem()) }];
   }
   if (pathname === '/api/posts/destaque') return [200, { destaque: null }];
   const comentarios = pathname.match(/^\/api\/posts\/(\d+)\/comentarios$/);
@@ -75,6 +85,8 @@ async function abrir(rota) {
 beforeEach(() => {
   salvos = [];
   removidos = new Set();
+  engajados = new Set();
+  semContagem = false;
   pedidos = [];
   perderResposta = false;
   segurar = null;
@@ -131,6 +143,51 @@ describe('Postar', () => {
     expect(screen.queryByText(REPETIDO)).toBeNull();
     expect(salvos).toHaveLength(1);
     expect(POSTS.filter((p) => p.titulo === 'Resposta perdida')).toHaveLength(1);
+  });
+});
+
+describe('Postar: mesmo link e mesmo título, outra descrição', () => {
+  const repetir = async () => {
+    salvos = [post(7, { url: 'https://dev.to/ana/sete', titulo: 'Sete dicas', descricao: 'A de antes', autor: EU })];
+    await abrir('/postar');
+    fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'https://dev.to/ana/sete' } });
+    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Sete dicas' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^descrição/i }), { target: { value: 'A de agora' } });
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    await screen.findByRole('heading', { name: 'Esse post já estava publicado' }, ESPERA);
+  };
+
+  it('diz que já estava publicado, com a descrição de antes, e o atalho edita com a de agora', async () => {
+    await repetir();
+    expect(screen.getByText(/O post continua com a descrição de antes/)).toBeTruthy();
+    expect(screen.getByText('A de antes')).toBeTruthy();
+    expect(screen.queryByText('Post publicado no feed')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar o post' }));
+    await screen.findByRole('heading', { name: 'Edite o seu post' });
+    expect(screen.getByRole('textbox', { name: /^descrição/i }).value).toBe('A de agora');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('heading', { name: 'Post atualizado' }, ESPERA);
+    expect(salvos).toHaveLength(1);
+    expect(salvos[0].descricao).toBe('A de agora');
+    fireEvent.click(screen.getByRole('button', { name: 'Postar outro' }));
+    expect(screen.getByRole('heading', { name: 'Cole o link do seu post' })).toBeTruthy();
+  });
+
+  it('salvar falha: avisa, guarda o texto e tenta de novo; Cancelar não muda o post', async () => {
+    await repetir();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar o post' }));
+    falharEm = '/api/posts/7';
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByText(/^Não deu para salvar: a conexão falhou/, {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await screen.findByRole('heading', { name: 'Esse post já estava publicado' });
+    expect(salvos[0].descricao).toBe('A de antes');
+    falharEm = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Editar o post' }));
+    expect(screen.queryByText(/^Não deu para salvar/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await screen.findByRole('heading', { name: 'Post atualizado' }, ESPERA);
   });
 });
 
@@ -249,6 +306,31 @@ describe('Feed: ver mais posts', () => {
     await screen.findByRole('link', { name: 'Só este do GitHub' }, ESPERA);
     fireEvent.change(screen.getByLabelText('Filtrar por rede'), { target: { value: 'medium' } });
     await screen.findByText(/^Ninguém postou do Medium/, {}, ESPERA);
+  });
+});
+
+describe('Feed: "Você engajou em X de N posts de hoje"', () => {
+  const deHoje = (n) => muitos(n).map((p) => ({ ...p, criadoEm: Date.now() - 1000, comentou: true }));
+  const frase = (x, n) => screen.findByText(new RegExp(`^Você engajou em ${x} de ${n} posts de hoje\\.`), {}, ESPERA);
+
+  it('com mais de 50 no dia, vale o número do servidor, e uma curtida nova já conta', async () => {
+    tela(true);
+    salvos = deHoje(120);
+    engajados = new Set([1, 2, 3]); // fora dos 50 carregados
+    await abrir('/feed');
+    await frase(3, 120);
+    expect(document.querySelectorAll('.fila__progresso span')).toHaveLength(50);
+    expect(document.querySelectorAll('.fila__feito')).toHaveLength(1);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Post aberto' })).getByRole('button', { name: /curtir/i }));
+    await frase(4, 120);
+  });
+
+  it('com a API de antes, conta os que estão na tela', async () => {
+    tela(true);
+    semContagem = true;
+    salvos = deHoje(5);
+    await abrir('/feed');
+    await frase(0, 5);
   });
 });
 

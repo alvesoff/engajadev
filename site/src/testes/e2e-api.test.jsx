@@ -43,7 +43,7 @@ describe.skipIf(!SITE)('Ponta a ponta com o backend (site → proxy do Vite → 
     const { dados } = await carregar('/feed');
     expect(window.location.pathname).toBe('/entrar');
     expect(dados.POSTS).toHaveLength(0);
-    // o placar chega depois da tela: /entrar não espera por ele
+    // a tela de entrar abre sem esperar o placar (ele chega depois, com o pódio em "carregando"): aqui também se espera ele chegar
     await vi.waitFor(() => expect(dados.RANKING.semana.engajador.length).toBeGreaterThan(0), { timeout: 5000 });
     expect(dados.PESSOAS.biaramos).toBeUndefined();
   });

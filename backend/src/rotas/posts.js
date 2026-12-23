@@ -4,6 +4,7 @@ import { transacao, travarQuemAge } from '../db.js';
 import { analisarLink, chaveDoPost, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
 import { pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
+import { inicioDoDia } from '../tempo.js';
 import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
@@ -56,6 +57,21 @@ export async function listarPosts(ctx, { eu = 0, rede, autorId, antes, limite = 
   }
   const sql = `${SELECT_POST} WHERE ${where.join(' AND ')} ORDER BY p.id DESC LIMIT @limite`;
   return (await ctx.db.all(sql, params)).map(postPublico);
+}
+
+/**
+ * "Para engajar hoje": quantos posts de outras pessoas entraram hoje (no ar, de todas as redes) e em quantos deles a pessoa
+ * já curtiu e comentou. O feed vem em páginas: o site não tem como contar sozinho.
+ */
+export async function engajarHoje(ctx, eu) {
+  const { posts, engajados } = await ctx.db.get(
+    `SELECT COUNT(*) AS posts, COUNT(*) FILTER (WHERE
+         EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1)
+         AND EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu)) AS engajados
+       FROM posts p WHERE p.removido_em IS NULL AND p.criado_em >= @hoje AND p.usuario_id <> @eu`,
+    { eu, hoje: inicioDoDia(ctx.agora(), ctx.regras().periodo.fusoHorarioMinutos) },
+  );
+  return { posts: Number(posts), engajados: Number(engajados) };
 }
 
 async function buscarPost(ctx, id, eu = 0) {
@@ -169,7 +185,8 @@ export function rotasPosts(ctx) {
         }
       }
     }
-    res.json({ posts, proximo: achados.length > limite ? posts.at(-1).id : null, destaques });
+    const hoje = eu && !req.query.antes ? { engajarHoje: await engajarHoje(ctx, eu) } : {};
+    res.json({ posts, proximo: achados.length > limite ? posts.at(-1).id : null, destaques, ...hoje });
   });
 
   /**
@@ -207,7 +224,7 @@ export function rotasPosts(ctx) {
   /**
    * O link já divulgado. Quem publicou pode cair aqui sem ter errado: o post foi salvo e a resposta se perdeu no caminho.
    * Se o post é da própria pessoa, está no ar e tem o mesmo título, é o mesmo envio: devolve esse post, sem pontuar nem
-   * contar no limite outra vez. Qualquer outro caso é link repetido (409).
+   * contar no limite outra vez, e a resposta diz repetido: true. Qualquer outro caso é link repetido (409).
    */
   const jaPublicado = (post, eu, titulo) => {
     const meu = post?.usuario_id === eu && !post.removido_em;
@@ -242,7 +259,7 @@ export function rotasPosts(ctx) {
       const post = rows[0];
       return { id: post.id, pontos: await pontuarPublicacao(t, { post }) };
     });
-    res.status(resultado.repetido ? 200 : 201).json({ post: postPublico(await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos });
+    res.status(resultado.repetido ? 200 : 201).json({ post: postPublico(await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos, ...(resultado.repetido && { repetido: true }) });
   });
 
   /** O post com todos os comentários. Com ?comentarios=0 vem só o post: os comentários saem em páginas na rota abaixo. */

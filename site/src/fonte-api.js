@@ -10,7 +10,7 @@ import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTex
 import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
-  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
+  AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, ENGAJAR_HOJE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
@@ -223,6 +223,7 @@ function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
   for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte, criadoEm: r.criadoEm });
 }
+const aplicarEngajarHoje = (h) => Object.assign(ENGAJAR_HOJE, { posts: h?.posts ?? null, engajados: h?.engajados ?? 0 });
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
   // os posts de hoje são os do limite do servidor (o removido conta). A API anterior não manda: vale a conta do feed.
@@ -252,6 +253,7 @@ async function carregarCarteira() {
   servidor.contaDe = Date.now(); // de quando são os números da tela (estado.jsx troca na virada do dia)
   aplicarExtrato(c);
   aplicarResgates(c.resgates);
+  aplicarEngajarHoje(c.engajarHoje);
   numeros = numerosConta(c);
   servidor.aoCarregarConta?.(numeros);
   return numeros;
@@ -335,6 +337,7 @@ async function carregarFeed() {
   esvaziarLista(POSTS);
   POSTS.push(...abertos);
   const lista = r.posts.map(guardarPost);
+  aplicarEngajarHoje(r.engajarHoje);
   Object.assign(paginas, { proximo: r.proximo ?? null, redes: {}, vez: paginas.vez + 1 });
   paginas.pedidos.clear();
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
@@ -669,7 +672,13 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     ordenarPosts();
     avisarPosts([post]);
-    return { post, pontos: r.pontos };
+    return { post, pontos: r.pontos, repetido: !!r.repetido };
+  },
+  async editarPost(id, { titulo, descricao }) {
+    const post = guardarPost((await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: { titulo, descricao } })).post);
+    ordenarPosts();
+    avisarPosts([post]);
+    return post;
   },
   // O post volta com a contagem e o "você comentou" já sem o comentário.
   async apagarComentario(postId, id) {
