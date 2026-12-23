@@ -1,19 +1,34 @@
 /**
  * Envio de e-mail com transporte trocável (EMAIL_TRANSPORTE):
- * - resend: a API do Resend (padrão em produção). Precisa de RESEND_API_KEY e EMAIL_REMETENTE.
+ * - resend: a API do Resend (padrão em produção). Precisa de RESEND_API_KEY e de um remetente (src/ambiente.js).
  * - console: escreve o e-mail no log, sem enviar (padrão no desenvolvimento).
  * - memoria: guarda os e-mails numa lista (testes).
  * Trocar de serviço é escrever outro transporte com a mesma função enviar({ para, assunto, texto, html }).
  */
 
+import { identidadeDoAmbiente } from './ambiente.js';
+import { limparTexto } from './registro.js';
+
 const LIMITE_RESEND_MS = 10_000;
+
+/**
+ * Único ponto que escreve no log uma falha de e-mail: código, tipo e motivo, numa linha só. O motivo vem de fora
+ * (Resend, banco) e às vezes cita o endereço de quem ia receber: todo pedaço de texto com @ sai inteiro.
+ * O corte de tamanho vem depois da limpeza, para não deixar meio e-mail no fim da linha.
+ * @param {string} oque completa "não deu para ..." (ex.: "enviar o link de senha nova")
+ */
+export function registrarFalhaDeEmail(oque, e, escrever = console.error) {
+  const codigo = typeof e?.code === 'string' && /^\w{1,40}$/.test(e.code) ? `${e.code}: ` : '';
+  const motivo = limparTexto(String(e?.message ?? e).replace(/\S*(?:@|%40)\S*/gi, '[e-mail-removido]').replace(/\s+/g, ' '), 300);
+  escrever(`[e-mail] não deu para ${oque}: ${codigo}${motivo}`);
+}
 
 export function transporteResend({ chave, remetente, fetch: buscar = globalThis.fetch, limiteMs = LIMITE_RESEND_MS }) {
   return {
     nome: 'resend',
     async enviar({ para, assunto, texto, html }) {
       if (!chave) throw new Error('RESEND_API_KEY não foi definida');
-      if (!remetente) throw new Error('EMAIL_REMETENTE não foi definido');
+      if (!remetente) throw new Error('sem remetente: defina SITE_URL com o domínio próprio ou EMAIL_REMETENTE');
       const r = await buscar('https://api.resend.com/emails', {
         method: 'POST',
         headers: { authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
@@ -27,9 +42,13 @@ export function transporteResend({ chave, remetente, fetch: buscar = globalThis.
         throw new Error(`não deu para falar com o Resend (${codigo})`);
       });
       if (!r.ok) {
-        // O Resend explica o motivo (ex.: domínio do remetente não verificado) no corpo; vai para o log, nunca para a tela.
-        const motivo = await r.json().then((j) => String(j?.message ?? '').slice(0, 200)).catch(() => '');
-        throw new Error(`Resend respondeu ${r.status}${motivo ? `: ${motivo}` : ''}`);
+        // O Resend explica o motivo (ex.: domínio do remetente não verificado) no corpo; vai para o log (registrarFalhaDeEmail), nunca para a tela.
+        // Sem a chave, mesmo que a resposta repita o que recebeu (ex.: chave colada no campo do remetente).
+        const semChave = (t) => t.replaceAll(chave, '[chave]').replace(/\bre_\w+/g, '[chave]');
+        const corpo = await r.json().catch(() => null);
+        const tipo = /^\w{1,60}$/.test(corpo?.name ?? '') ? ` (${corpo.name})` : '';
+        const motivo = semChave(String(corpo?.message ?? '').slice(0, 2000));
+        throw new Error(`Resend respondeu ${r.status}${tipo}${motivo ? `: ${motivo}` : ''}`);
       }
     },
   };
@@ -68,11 +87,12 @@ export function transporteIndisponivel(motivo) {
 /** Escolhe o transporte pelas variáveis de ambiente. */
 export function transporteDoAmbiente(env) {
   const tipo = env.EMAIL_TRANSPORTE || (env.NODE_ENV === 'production' ? 'resend' : 'console');
+  const { siteUrl, remetente, chaveResend } = identidadeDoAmbiente(env);
   // Sem SITE_URL os links dos e-mails apontariam para localhost: não envia nada até o endereço ser definido.
-  if (env.NODE_ENV === 'production' && tipo === 'resend' && !env.SITE_URL) {
+  if (env.NODE_ENV === 'production' && tipo === 'resend' && !siteUrl) {
     return transporteIndisponivel('SITE_URL não foi definida: o e-mail não é enviado para não levar um link para localhost');
   }
-  if (tipo === 'resend') return transporteResend({ chave: env.RESEND_API_KEY, remetente: env.EMAIL_REMETENTE });
+  if (tipo === 'resend') return transporteResend({ chave: chaveResend, remetente });
   if (tipo === 'console') return transporteConsole();
   throw new Error(`EMAIL_TRANSPORTE desconhecido: ${tipo}`);
 }

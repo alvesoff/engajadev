@@ -1,6 +1,6 @@
 // Vercel: repassa /api/* para a API na Render, no mesmo endereço do site.
 // Assim o cookie da sessão é do próprio site (sem cookie de terceiros, que os navegadores bloqueiam)
-// e a API não precisa de CORS. O endereço da API vem da variável ENGAJADEV_API_URL (ex.: https://engajadev-api.onrender.com).
+// e a API não precisa de CORS. O endereço da API vem da variável ENGAJADEV_API_URL (ex.: https://<sua-api>.onrender.com).
 // Todo pedido repassado leva o segredo ENGAJADEV_PROXY_SEGREDO (o mesmo PROXY_SEGREDO da API): a API recusa quem a
 // chama direto, sem passar pelo site (quem fizesse isso poderia inventar o IP e burlar os limites por IP).
 // Só roda na Vercel: no desenvolvimento quem repassa /api é o proxy do Vite (vite.config.js).

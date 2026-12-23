@@ -119,6 +119,21 @@ describe('Modo api · sessão e entrar', () => {
     expect(dados.NOTIFICACOES).toHaveLength(0);
   });
 
+  it('sem sessão, endereço que não existe mostra a 404 com Entrar, sem ir para o login nem mostrar a moldura', async () => {
+    rotas = respostasPadrao({ logado: false });
+    await abrirTela('/nada-aqui');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Essa página não existe' }, ESPERA)).toBeTruthy();
+    expect(window.location.pathname).toBe('/nada-aqui');
+    expect(within(document.getElementById('conteudo')).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
+    expect(document.querySelector('.topo, .barra-baixo')).toBeNull();
+  });
+
+  it('com sessão, a 404 continua dentro da moldura e leva ao feed', async () => {
+    await abrirTela('/nada-aqui');
+    expect(await screen.findByRole('link', { name: 'Ir para o feed' }, ESPERA)).toBeTruthy();
+    expect(document.querySelector('.topo')).toBeTruthy();
+  });
+
   it('entrar manda e-mail e senha para POST /api/auth/entrar e recarrega no feed', async () => {
     rotas = respostasPadrao({ logado: false });
     rotas['POST /api/auth/entrar'] = [200, EU_API];
@@ -171,7 +186,8 @@ describe('Modo api · feed, curtir e postar', () => {
   it('Post Destaque: vem de GET /api/posts/destaque, não se repete na lista e a contagem acompanha a curtida', async () => {
     rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
-    rotas['GET /api/posts/7'] = [200, { post: POST_7, comentarios: [] }];
+    rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
+    rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 1, proximo: null }];
     window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
     try {
       await abrirTela('/feed/p/7');
@@ -262,7 +278,8 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     await abrirTela('/premios');
     expect(await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA)).toBeTruthy();
     expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Nenhum prêmio encontrado')).toBeNull();
     expect(screen.queryByText('Não deu para carregar o catálogo')).toBeNull();
     expect(n).toBe(3);
   });
@@ -288,7 +305,7 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     await abrirTela('/premios');
     await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
     window.dispatchEvent(new Event('online'));
-    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
   });
 });
 
@@ -304,6 +321,199 @@ describe('Modo api · catálogo de prêmios', () => {
     expect(pedidos).toBe(2);
     expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
     expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
+  });
+});
+
+describe('Modo api · vazios dizem o que está vazio', () => {
+  const carteira = (extra) => [200, { saldo: 0, totalGanho: 0, resgatado: 0, porPapel: { engajador: 0, criador: 0 }, semana: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], proximo: null, resgates: [], ...extra }];
+  const perfil = (usuario) => [200, { usuario, pontos: { total: 0, semana: 0, porPapel: { engajador: 0, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [] }];
+  const RESGATE = { id: 5, premio: { id: 1, nome: 'Adesivo' }, custo: 100, status: 'pendente' };
+
+  it('Top geral vazio fala do mínimo de pontos das regras, e o da semana fala da semana', async () => {
+    rotas['GET /api/regras'] = [200, { ...REGRAS_API, ranking: { limiarTopGeral: 25, tamanho: 50 } }];
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    await abrirTela('/placar');
+    expect(await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/^Ninguém pontuou ainda esta semana\. Curtir vale /)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ir para o feed' }).getAttribute('href')).toBe('/feed');
+    // o Criador vazio leva a postar: é o que abre o pódio dele
+    fireEvent.click(screen.getByRole('button', { name: 'Criador' }));
+    expect(screen.getByText(/^Ninguém pontuou ainda esta semana com os próprios posts\./)).toBeTruthy();
+    expect(within(document.querySelector('.podio-card')).getByRole('link', { name: 'Postar link' }).getAttribute('href')).toBe('/postar');
+    fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
+    expect(screen.getByText(/^Ninguém entrou no Top geral ainda\. Entra quem junta 25\spts curtindo e comentando, ou 25\spts com os próprios posts/)).toBeTruthy();
+    expect(screen.queryByText(/esta semana|zerou na segunda/)).toBeNull();
+  });
+
+  it('Placar vazio: os três degraus, sem ninguém de exemplo e sem posição', async () => {
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    await abrirTela('/placar');
+    await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
+    expect([...document.querySelectorAll('.podio__lugar--livre .nome-pessoa')].map((e) => e.textContent)).toEqual(['2º lugar: ninguém ainda', '1º lugar: Pode ser você', '3º lugar: ninguém ainda']);
+    expect(document.querySelector('.podio-card a[href^="/u/"], .podio :is(.numero, .avatar)')).toBeNull();
+    expect(document.querySelector('.podio-card').textContent).not.toMatch(/livre/i);
+    expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
+  });
+
+  it.each([1, 2])('Placar com %i no pódio: quem pontuou aparece e os outros lugares mostram só o degrau', async (n) => {
+    const pessoas = [{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }];
+    rotas['GET /api/rankings?periodo=semana&tipo=engajador'] = [200, ranking(pessoas.slice(0, n))];
+    await abrirTela('/placar');
+    await screen.findByText('1º lugar:', { exact: false, selector: '.sr-only' }, ESPERA);
+    await screen.findAllByText('Bruno QA', {}, ESPERA);
+    expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
+    expect(document.querySelectorAll('.podio__lugar--livre')).toHaveLength(3 - n);
+    expect(document.querySelector('.podio__lugar--1').textContent).toContain('Bruno QA');
+    expect(screen.queryByText('O 1º lugar pode ser seu')).toBeNull();
+    expect(document.querySelector('.placar-lista')).toBeNull();
+  });
+
+  it('catálogo sem prêmios: diz que não foram publicados, sem filtros nem busca', async () => {
+    rotas['GET /api/premios'] = [200, { premios: [] }];
+    await abrirTela('/premios');
+    expect(await screen.findByText('Os prêmios ainda não foram publicados', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Nenhum prêmio encontrado')).toBeNull();
+    expect(screen.queryByLabelText(/buscar prêmio/i)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/0 prêmios/);
+    expect(screen.getByRole('link', { name: 'Ganhar pontos' }).getAttribute('href')).toBe('/feed');
+  });
+
+  it('catálogo com prêmios e busca sem resultado continua falando da busca', async () => {
+    await abrirTela('/premios');
+    await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
+    fireEvent.change(screen.getByLabelText(/buscar prêmio/i), { target: { value: 'nada disso' } });
+    expect(screen.getByText('Nenhum prêmio encontrado')).toBeTruthy();
+    expect(screen.queryByText('Os prêmios ainda não foram publicados')).toBeNull();
+  });
+
+  it('Meus resgates sem pedidos tem texto e volta ao catálogo; "Últimos resgates" não aparece vazio', async () => {
+    await abrirTela('/premios');
+    await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
+    expect(screen.queryByText('Últimos resgates')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    expect(screen.getByText('Você ainda não resgatou')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver catálogo' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Adesivo' })).toBeTruthy();
+  });
+
+  it('Meus resgates: se a carteira falha, não diz que a pessoa não resgatou; quando ela volta, o pedido aparece', async () => {
+    rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    await abrirTela('/premios');
+    await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    expect(screen.getByText('Não deu para carregar seus resgates')).toBeTruthy();
+    expect(screen.queryByText('Você ainda não resgatou')).toBeNull();
+    rotas['GET /api/carteira'] = carteira({ resgates: [RESGATE] });
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    const lista = await screen.findByRole('region', { name: 'Meus resgates' }, ESPERA);
+    expect(within(lista).getByText('Adesivo')).toBeTruthy();
+    expect(within(lista).getByText('Pedido feito')).toBeTruthy();
+  });
+
+  it('Carteira: filtro sem resultado não diz que o extrato está vazio, e "Ver tudo" traz os lançamentos', async () => {
+    await abrirTela('/carteira');
+    await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Comentários' }));
+    expect(screen.getByText('Nenhum lançamento recente neste filtro')).toBeTruthy();
+    expect(screen.queryByText('Seu extrato está vazio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver tudo' }));
+    expect(screen.getByText(/Curtiu “Testes que não quebram”/)).toBeTruthy();
+  });
+
+  it('Carteira sem nenhum lançamento: recibo por preencher com os pontos das regras, sem filtros e sem repetir o "Como ganhar pontos"', async () => {
+    rotas['GET /api/carteira'] = carteira();
+    await abrirTela('/carteira');
+    await screen.findByText('Seu extrato está vazio', {}, ESPERA);
+    expect(screen.queryByRole('group', { name: 'Filtrar extrato' })).toBeNull();
+    const recibo = screen.getByRole('list', { name: 'Ainda não aconteceu' });
+    expect(within(recibo).getAllByRole('listitem').map((li) => li.querySelector('.selo--pts').textContent)).toEqual(['+2', '+5', '+1', '+2']);
+    expect(screen.queryByRole('heading', { name: 'Como ganhar pontos' })).toBeNull();
+  });
+
+  it('Carteira com poucos lançamentos: "Como ganhar pontos" fica embaixo do extrato, e o próximo prêmio vem do catálogo', async () => {
+    await abrirTela('/carteira');
+    const titulo = await screen.findByRole('heading', { name: 'Como ganhar pontos' }, ESPERA);
+    expect(titulo.closest('.modelo__principal')).toBeTruthy();
+    expect(screen.getByText('Próximo prêmio')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Progresso até Adesivo: 9 de 100' })).toBeTruthy();
+  });
+
+  it('Carteira abre mesmo se o catálogo falhar, só sem o próximo prêmio', async () => {
+    rotas['GET /api/premios'] = [502, { erro: 'fora do ar' }];
+    await abrirTela('/carteira');
+    expect(await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Próximo prêmio')).toBeNull();
+  });
+
+  it('Prêmios: se todos cabem no saldo, o destaque é o mais caro, com Resgatar; esgotado nunca é destaque', async () => {
+    const premio = (id, nome, custo, estoque = null) => ({ id, nome, descricao: '', custo, estoque, tipo: 'brinde', diasDestaque: null, ativo: true });
+    rotas['GET /api/carteira'] = carteira({ saldo: 200 });
+    rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100), premio(2, 'Caneca', 150), premio(3, 'Moletom', 300, 0)] }];
+    await abrirTela('/premios');
+    const destaque = await screen.findByRole('region', { name: 'Caneca' }, ESPERA);
+    expect(within(destaque).getByRole('button', { name: 'Resgatar Caneca' })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Caneca' })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: /^Também cabem no seu saldo/ })).toBeTruthy();
+  });
+
+  it('Prêmios: esgotado não tem Resgatar nem entra na conta do que já dá para resgatar, mesmo com saldo de sobra', async () => {
+    const premio = (id, nome, custo, estoque = null) => ({ id, nome, descricao: '', custo, estoque, tipo: 'brinde', diasDestaque: null, ativo: true });
+    rotas['GET /api/carteira'] = carteira({ saldo: 200 });
+    rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100, 0), premio(2, 'Caneca', 150, 3), premio(3, 'Moletom', 300, 0)] }];
+    await abrirTela('/premios');
+    expect(await screen.findByText(/3 prêmios no catálogo · você já pode resgatar 1$/, {}, ESPERA)).toBeTruthy();
+    expect((await screen.findAllByRole('button', { name: /^Resgatar/ }, ESPERA)).map((b) => b.getAttribute('aria-label'))).toEqual(['Resgatar Caneca']);
+    expect(screen.queryByRole('heading', { name: /cabem no seu saldo|Faltam mais pontos/ })).toBeNull();
+    const esgotados = screen.getByRole('region', { name: /^Esgotados/ });
+    expect(within(esgotados).getAllByRole('listitem').map((li) => li.querySelector('.card-premio__travado').textContent.trim())).toEqual(['Esgotado', 'Esgotado']);
+    cleanup();
+    rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100, 0)] }];
+    await abrirTela('/premios');
+    expect(await screen.findByText(/1 prêmio no catálogo · ainda não dá para resgatar nenhum/, {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('region', { name: /^Esgotados/ }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Resgatar/ })).toBeNull();
+  });
+
+  it('Atividade vazia tem texto: no próprio perfil e no de outra pessoa', async () => {
+    rotas['GET /api/carteira'] = carteira();
+    rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
+    rotas['GET /api/usuarios/leo'] = perfil({ ...EU_API, id: 9, nome: 'Leo Dias', usuario: 'leo' });
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    await abrirTela('/u/anadev');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Nada rendeu pontos ainda', {}, ESPERA)).toBeTruthy();
+    cleanup();
+    await abrirTela('/u/leo');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Nenhuma atividade para mostrar', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/^Quando Leo postar/)).toBeTruthy();
+    expect(document.querySelector('ul.atividade')).toBeNull();
+  });
+
+  it('se só o extrato falha, o próprio perfil abre e a Atividade diz que não carregou', async () => {
+    rotas['GET /api/carteira'] = carteira();
+    rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
+    await carregar({ rota: '/u/anadev' });
+    rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Não deu para carregar sua atividade', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Nada rendeu pontos ainda')).toBeNull();
+    expect(screen.queryByText('Não deu para carregar o perfil')).toBeNull();
+  });
+
+  it('Atividade do próprio perfil usa o extrato de agora, e não o do começo da sessão', async () => {
+    const comLancamento = rotas['GET /api/carteira'];
+    rotas['GET /api/carteira'] = carteira();
+    await carregar({ rota: '/u/anadev' });
+    rotas['GET /api/carteira'] = comLancamento;
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA)).toBeTruthy();
   });
 });
 

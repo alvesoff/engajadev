@@ -28,6 +28,14 @@ describe('Vercel: /api vai para a API', () => {
     }
   });
 
+  it('trocar o domínio do site não muda o repasse: o destino sai só da variável', () => {
+    process.env.ENGAJADEV_API_URL = 'https://api.exemplo';
+    for (const site of ['https://exemplo.com.br', 'https://www.exemplo.com.br', 'https://outro.exemplo']) {
+      const r = middleware(new Request(`${site}/api/regras`));
+      expect(r.headers.get('x-middleware-rewrite'), site).toBe('https://api.exemplo/api/regras');
+    }
+  });
+
   it('sem a variável, responde 503 com a mensagem em português', async () => {
     delete process.env.ENGAJADEV_API_URL;
     const r = middleware(new Request('https://engajadev.vercel.app/api/auth/eu'));

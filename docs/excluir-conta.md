@@ -26,6 +26,10 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 | Perfil público `/api/usuarios/<@usuário>` | 404 |
 | Entrar e "Esqueci a senha" | A conta excluída não entra (401) e não recebe e-mail de recuperação |
 
+## Cópias de segurança
+
+A exclusão tira os dados do banco na hora, mas não das cópias já feitas. **Nada apaga as cópias sozinho.** O prazo de até 30 dias da Política de privacidade depende de duas tarefas feitas à mão, descritas em `docs/operacao.md`: [apagar as cópias antigas](operacao.md#apagar-as-cópias-antigas), toda semana, e [repetir as exclusões](operacao.md#repetir-as-exclusões-depois-de-restaurar), sempre que uma cópia for restaurada.
+
 ## Quem é admin
 
 Pode excluir a própria conta como qualquer pessoa, e a concessão de admin é apagada junto.

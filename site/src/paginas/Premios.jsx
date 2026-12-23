@@ -1,9 +1,8 @@
-// Resgate de prêmios: Layout 1 "Vitrine em grade" com a carteira lateral do Layout 2.
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+// Resgate de prêmios: o prêmio mais perto do saldo num bilhete grande; os outros em ingressos, na largura toda.
+import { useState, useLayoutEffect } from 'react';
 import Icone from '../componentes/Icone.jsx';
-import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
-import { PREMIOS, RESGATES, formatar, plural, umOuVarios } from '../dados.js';
+import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo, LinhasAcao } from '../componentes/ui.jsx';
+import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, formatarCurto, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 import { API, servidor } from '../fonte.js';
@@ -12,8 +11,11 @@ import { API, servidor } from '../fonte.js';
 const premioDo = (r) => PREMIOS.find((x) => x.id === r.premio) || { nome: r.nome, descricao: '', icone: 'premio' };
 const CATEGORIAS = ['Todos', 'Brindes', 'Experiências', 'Cursos', 'Destaques'].map((c) => ({ valor: c, nome: c }));
 
+const semEstoque = (p) => p.selo === 'Esgotado'; // modo api: estoque 0
+
 function CardPremio({ premio, saldo, onResgatar }) {
-  const falta = premio.pts - saldo;
+  const acabou = semEstoque(premio);
+  const falta = acabou ? 0 : premio.pts - saldo;
   return (
     <li className="card card-premio">
       <div className={`card-premio__imagem card-premio__imagem--${premio.tipo === 'Brindes' ? 'azul' : 'ciano'}`} aria-hidden="true">
@@ -23,18 +25,18 @@ function CardPremio({ premio, saldo, onResgatar }) {
         <h2 className="subtitulo">{premio.nome}</h2>
         <p className="legenda">{premio.descricao}</p>
       </div>
-      {/* a barra tem lugar em todo card (vazio quando já dá para resgatar): o pé fica na mesma altura em toda a fileira */}
-      {falta > 0 ? (
-        <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />
-      ) : (
-        <div className="progresso card-premio__barra-vaga" aria-hidden="true" />
-      )}
-      {/* preço e ação na mesma linha: "Resgatar" (secundário, para a grade não virar uma fileira de primários iguais) quando o saldo cobre; senão, o que falta, sem cara de botão */}
+      {/* a barra só existe no grupo do que ainda falta: dentro de um grupo, ou todos têm ou nenhum tem */}
+      {falta > 0 && <Progresso valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`} />}
+      {/* preço e ação na mesma linha: "Resgatar" (secundário, para a grade não virar uma fileira de primários iguais) quando o saldo cobre; senão, o que falta ou "Esgotado", sem cara de botão */}
       <div className="card-premio__pe">
         <span className="card-premio__preco">
           {formatar(premio.pts)} <span className="card-premio__unidade">pts</span>
         </span>
-        {falta > 0 ? (
+        {acabou ? (
+          <span className="card-premio__travado">
+            <Icone nome="cadeado" classe="ic--p" /> {premio.selo}
+          </span>
+        ) : falta > 0 ? (
           <span className="card-premio__travado" role="img" aria-label={`${premio.nome}: ${umOuVarios(falta, 'falta', 'faltam')} ${plural(falta, 'ponto', 'pontos')}`}>
             <Icone nome="cadeado" classe="ic--p" />
             <span aria-hidden="true">
@@ -48,68 +50,112 @@ function CardPremio({ premio, saldo, onResgatar }) {
             Resgatar
           </Botao>
         )}
-        {/* a linha do selo existe em todos os cards (vazia quando não há selo): o rodapé tem a mesma altura em toda a fileira */}
-        {premio.selo ? (
-          <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>
-        ) : (
-          <span className="selo card-premio__selo card-premio__selo--vaga" aria-hidden="true">&nbsp;</span>
-        )}
+        {/* o selo fica colado sobre o picote: não ocupa linha, e o pé tem a mesma altura em toda a fileira */}
+        {premio.selo && !acabou && <span className="selo selo--aviso card-premio__selo">{premio.selo}</span>}
       </div>
     </li>
   );
 }
 
-function CarteiraLateral({ saldo, resgates }) {
-  const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
+// O mais perto do saldo: o mais barato que ainda falta; se todos já cabem, o mais caro deles. Esgotado não vira destaque.
+function maisPerto(lista, saldo) {
+  const ordem = lista.filter((p) => !semEstoque(p)).sort((a, b) => a.pts - b.pts);
+  return ordem.find((p) => p.pts > saldo) || ordem.at(-1);
+}
+
+function PremioPerto({ premio, saldo, onResgatar }) {
+  const falta = premio.pts - saldo;
   return (
-    <>
-      <section className="card pilha" aria-labelledby="saldo-lateral">
-        <h2 className="rotulo" id="saldo-lateral">
-          Seu saldo
+    <section className="card card--azul bilhete bilhete--premio" aria-labelledby="premio-perto">
+      <div className="pilha">
+        <span className="card-premio__imagem" aria-hidden="true">
+          <Icone nome={premio.icone} classe="ic--premio" />
+        </span>
+        <p className="rotulo rotulo--claro">{falta > 0 ? 'O mais perto do seu saldo' : 'O maior que cabe no seu saldo'}</p>
+        <h2 className="bilhete__nome" id="premio-perto">
+          {premio.nome}
         </h2>
-        <div className="saldo-anel">
-          <Anel tamanho="g" valor={saldo} max={proximo ? proximo.pts : saldo || 1} rotulo={proximo ? `Progresso até ${proximo.nome}` : 'Saldo'}>
-            <span className="anel__numero">{formatar(saldo)}</span> <span className="anel__legenda">pts no saldo</span>
-          </Anel>
+        <p className="apoio">{premio.descricao}</p>
+        {premio.selo && <span className="selo selo--aviso">{premio.selo}</span>}
+      </div>
+      <div className="estado__lado">
+        <Anel tamanho="g" valor={saldo} max={premio.pts} rotulo={`Progresso até ${premio.nome}: ${formatar(saldo)} de ${formatar(premio.pts)}`}>
+          <span className="anel__numero">{formatarCurto(saldo)}</span> <span className="anel__legenda">de {formatarCurto(premio.pts)} pts</span>
+        </Anel>
+        <div className="pilha">
+          <p className="numero">{falta > 0 ? `${umOuVarios(falta, 'Falta', 'Faltam')} ${comPts(falta)}` : 'Pronto para resgatar'}</p>
+          {falta > 0 && REGRAS.pontos.comentar > 0 && <p className="apoio">{bastamComentarios(falta)}</p>}
+          {falta > 0 ? (
+            <Botao para="/feed">Ganhar pontos</Botao>
+          ) : (
+            <Botao onClick={() => onResgatar(premio)} aria-label={`Resgatar ${premio.nome}`}>
+              Resgatar
+            </Botao>
+          )}
         </div>
-        {proximo && (
-          <div className="pilha pilha--p separador">
-            <span className="rotulo">Próximo prêmio</span>
-            <span className="subtitulo">{proximo.nome}</span>
-            <span className="rotulo rotulo--neutro">
-              {formatar(saldo)} de {formatar(proximo.pts)} · {umOuVarios(proximo.pts - saldo, 'falta', 'faltam')} {formatar(proximo.pts - saldo)}
-            </span>
-          </div>
-        )}
-      </section>
-      <section className="card pilha" aria-labelledby="ultimos">
+      </div>
+    </section>
+  );
+}
+
+function UltimosResgates({ resgates, onVerTodos }) {
+  return (
+    <section className="card pilha" aria-labelledby="ultimos">
+      <div className="linha entre">
         <h2 className="rotulo" id="ultimos">
           Últimos resgates
         </h2>
-        <ul className="lista-div lista-resgates">
-          {resgates.map((r, i) => {
-            const p = premioDo(r);
-            return (
-              <li key={i}>
-                <span className="icone-quadro">
-                  <Icone nome={p.icone} />
-                </span>
-                <span className="pilha pilha--junta cresce">
-                  <span className="pessoa__nome">{p.nome}</span>
-                  <span className="selo selo--info">{r.status}</span>
-                </span>
-                <span className="pts">−{formatar(r.pts)}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <Link to="/carteira" className="btn btn--texto">
-          <Icone nome="historico" /> Ver histórico completo
-        </Link>
-      </section>
+        <Botao tipo="texto" icone="historico" onClick={onVerTodos}>
+          Ver todos os resgates
+        </Botao>
+      </div>
+      <ul className="grade-premios lista-resgates">
+        {resgates.slice(0, 3).map((r, i) => {
+          const p = premioDo(r);
+          return (
+            <li key={i}>
+              <span className="icone-quadro">
+                <Icone nome={p.icone} />
+              </span>
+              <span className="pilha pilha--junta cresce">
+                <span className="pessoa__nome">{p.nome}</span>
+                <span className="selo selo--info">{r.status}</span>
+              </span>
+              <span className="pts">−{formatar(r.pts)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// Catálogo ainda fechado: o que já está guardado e quanto dá para juntar por dia, com os tetos das regras.
+function SaldoGuardado({ saldo }) {
+  const { pontosDiariosEngajador: engajando, pontosDiariosCriador: recebendo } = REGRAS.limites;
+  const teto = (n) => (n > 0 ? `até ${comPts(n)} por dia` : 'sem teto por dia');
+  return (
+    <>
+      <p className="rotulo">Já guardado no seu saldo</p>
+      <p className="numero numero--g">
+        {formatar(saldo)}
+        <small>pts</small>
+      </p>
+      <LinhasAcao
+        itens={[
+          { nome: 'Curtindo e comentando', icone: 'raio', legenda: teto(engajando) },
+          { nome: 'Com o que seus posts recebem', icone: 'link', legenda: teto(recebendo) },
+        ]}
+      />
     </>
   );
 }
+
+const COMO_RESGATAR = [
+  { nome: 'Escolha um prêmio que cabe no saldo', icone: 'premio', legenda: 'o catálogo mostra quanto falta para os outros' },
+  { nome: 'Confirme o resgate', icone: 'carteira', legenda: 'o custo sai do saldo; sua posição no placar não muda' },
+  { nome: 'Acompanhe o pedido aqui', icone: 'email', legenda: 'a equipe combina a entrega pelo e-mail da sua conta' },
+];
 
 export default function Premios() {
   const { saldo, gastar, avisar } = useEstado();
@@ -120,12 +166,26 @@ export default function Premios() {
   const [busca, setBusca] = useState(fase === 'vazio' ? 'teclado mecânico' : '');
   const [escolhido, setEscolhido] = useState(null);
   const [concluido, setConcluido] = useState(null);
-  const [resgates, setResgates] = useState(() => [...RESGATES]);
+  // ?estado=sem-premios = site começando: catálogo sem nenhum prêmio e conta sem nenhum resgate.
+  const comecando = fase === 'sem-premios';
+  const [resgates, setResgates] = useState(() => (comecando ? [] : [...RESGATES]));
   const envio = useEnvio();
 
+  // modo api: PREMIOS e RESGATES são preenchidos quando a carga termina, depois da primeira montagem (por isso a fase aqui)
+  useLayoutEffect(() => {
+    if (API && fase === 'pronto') setResgates([...RESGATES]);
+  }, [fase]);
+  const carregado = fase === 'pronto' || fase === 'vazio' || comecando;
+  const semCatalogo = comecando || (carregado && PREMIOS.length === 0);
   // sem useMemo: PREMIOS muda por dentro quando o catálogo recarrega, e a lista tem de sair igual ao que chegou
   const lista = PREMIOS.filter((p) => (categoria === 'Todos' || p.tipo === categoria) && p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
-  const podem = PREMIOS.filter((p) => p.pts <= saldo).length;
+  const perto = maisPerto(lista, saldo);
+  const abrirEscolha = (p) => {
+    envio.limpar();
+    setEscolhido(p);
+  };
+  const grupoDe = (p) => (semEstoque(p) ? 2 : p.pts > saldo ? 1 : 0); // cabe no saldo, ainda falta, esgotado
+  const podem = PREMIOS.filter((p) => p.pts <= saldo && !semEstoque(p)).length;
 
   // o saldo só sai quando o resgate é confirmado; se a conexão falha, nada é descontado e dá para tentar de novo
   const confirmar = () => {
@@ -155,7 +215,7 @@ export default function Premios() {
   return (
     <PaginaLista titulo="Troque seus pontos por prêmios"
         voltar={<Voltar para="/carteira" classe="so-ate-desktop">Voltar à Carteira</Voltar>}
-        apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}
+        apoio={semCatalogo || PREMIOS.length === 0 ? 'Os pontos do seu saldo valem prêmios.' : `${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}
         acoes={
           <Segmentado
             rotulo="Ver"
@@ -166,7 +226,7 @@ export default function Premios() {
               { valor: 'resgates', nome: 'Meus resgates' },
             ]}
           />
-        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} />} depois={<>{escolhido && (
+        } depois={<>{escolhido && (
         <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={fecharEscolha}>
           <div className="pilha pilha--g">
             <p className="apoio">{escolhido.descricao}</p>
@@ -204,7 +264,7 @@ export default function Premios() {
         <Modal titulo="Resgate confirmado" onFechar={() => setConcluido(null)}>
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
-              <strong>{concluido.nome}</strong> está a caminho. Você recebe um e-mail com os próximos passos.
+              Pedido de <strong>{concluido.nome}</strong> feito. A equipe combina a entrega pelo e-mail da sua conta.
             </Alerta>
             <p className="apoio">
               Saldo agora: <strong>{formatar(saldo)} pts</strong>.
@@ -223,21 +283,28 @@ export default function Premios() {
 
           {aba === 'catalogo' ? (
             <>
-              <div className="barra-feed barra-premios">
-                <Chips opcoes={CATEGORIAS} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
+              {/* sem prêmio nenhum, não há o que filtrar nem buscar */}
+              {!semCatalogo && <div className="barra-feed barra-premios">
+                <Chips opcoes={CATEGORIAS.filter((c) => c.valor === 'Todos' || PREMIOS.some((p) => p.tipo === c.valor))} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
                 <div className="busca-premio">
                   <Campo rotulo="Buscar prêmio" icone="busca" type="search" placeholder="Caneca, mentoria…" value={busca} onChange={(e) => setBusca(e.target.value)} />
                 </div>
-              </div>
+              </div>}
               {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
               {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" onTentar={tentar} reconectando={reconectando} />}
-              {(fase === 'vazio' || fase === 'pronto') && lista.length === 0 && (
+              {semCatalogo && (
+                <Vazio icone="premio" titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir." acao={<Botao tipo="primario" para="/feed">Ganhar pontos</Botao>}>
+                  <SaldoGuardado saldo={saldo} />
+                </Vazio>
+              )}
+              {carregado && !semCatalogo && lista.length === 0 && (
                 <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
               )}
-              {(fase === 'vazio' || fase === 'pronto') && lista.length > 0 && (
+              {carregado && !semCatalogo && lista.length > 0 && (
                 <>
-                  {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta */}
-                  {[lista.filter((p) => p.pts <= saldo), lista.filter((p) => p.pts > saldo)].map((grupo, g) =>
+                  {perto && <PremioPerto premio={perto} saldo={saldo} onResgatar={abrirEscolha} />}
+                  {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta, e o esgotado fica no fim. O do bilhete não se repete */}
+                  {[0, 1, 2].map((g) => lista.filter((p) => p !== perto && grupoDe(p) === g)).map((grupo, g) =>
                     grupo.length === 0 ? null : (
                       <section key={g} className="pilha pilha--g" aria-labelledby={`grupo-premios-${g}`}>
                         {g === 1 && (
@@ -248,11 +315,11 @@ export default function Premios() {
                           </p>
                         )}
                         <h2 className="subtitulo grupo-premios" id={`grupo-premios-${g}`}>
-                          {g === 0 ? 'Cabem no seu saldo' : 'Ainda faltam pontos'} <span className="destaque">{grupo.length}</span>
+                          {g === 2 ? 'Esgotados' : g === 1 ? 'Faltam mais pontos' : perto?.pts <= saldo ? 'Também cabem no seu saldo' : 'Cabem no seu saldo'} <span className="destaque">{grupo.length}</span>
                         </h2>
                         <ul className="grade-premios">
                           {grupo.map((p) => (
-                            <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={(x) => { envio.limpar(); setEscolhido(x); }} />
+                            <CardPremio key={p.id} premio={p} saldo={saldo} onResgatar={abrirEscolha} />
                           ))}
                         </ul>
                       </section>
@@ -260,7 +327,19 @@ export default function Premios() {
                   )}
                 </>
               )}
+              {carregado && !semCatalogo && resgates.length > 0 && <UltimosResgates resgates={resgates} onVerTodos={() => setAba('resgates')} />}
             </>
+          ) : resgates.length === 0 ? (
+            // só diz que não há resgate depois que o servidor respondeu
+            fase === 'carregando' ? (
+              <Carregando texto="Carregando seus resgates" blocos={1} />
+            ) : fase === 'erro' ? (
+              <Erro titulo="Não deu para carregar seus resgates" onTentar={tentar} reconectando={reconectando} />
+            ) : (
+              <Vazio icone="premio" titulo="Você ainda não resgatou" texto="Quando você trocar pontos por um prêmio, o pedido aparece aqui." acao={<Botao tipo="secundario" onClick={() => setAba('catalogo')}>Ver catálogo</Botao>}>
+                <LinhasAcao rotulo="Como funciona" itens={COMO_RESGATAR} />
+              </Vazio>
+            )
           ) : (
             <section className="card" aria-label="Meus resgates">
               <ul className="lista-div lista-resgates">

@@ -2,14 +2,16 @@
 // Cada valor entra no meio de uma frase pronta, mais abaixo neste arquivo (a frase está no comentário). Troque o texto
 // entre aspas inteiro, com os parênteses, e não ponha ponto final: a frase já tem.
 // O passo a passo está em docs/lancamento.md, passo 6.
+import { CONTATO_EMAIL } from './contato.js';
 
-// Termos, "Quem pode usar"; Privacidade, "Seus direitos": Idade mínima para criar conta: ___.
-// PROPOSTA, falta aprovar. Aprovada, tire o "(proposta)".
-export const IDADE_MINIMA = '18 anos (proposta)';
+// Termos, "Quem pode usar"; Privacidade, "Se você tem 16 ou 17 anos": Idade mínima para criar conta: ___.
+// Se mudar, reveja também as frases que falam de 16 e 17 anos, nos dois textos.
+export const IDADE_MINIMA = '16 anos';
 
 // Termos, "Contato": Dúvidas sobre estes termos: ___.
 // Privacidade, "Seus direitos": Como pedir: ___.
-export const CANAL_DE_CONTATO = '(canal de contato a definir)';
+// O e-mail não se escreve aqui: preencha VITE_CONTATO_EMAIL na Vercel. O texto entre aspas só aparece sem ela.
+export const CANAL_DE_CONTATO = CONTATO_EMAIL || '(canal de contato a definir)';
 
 // Quem responde pelo EngajaDev e pelos dados (pessoa ou empresa). Termos, "O que é o EngajaDev"; Privacidade, "Quem cuida dos seus dados".
 export const RESPONSAVEL_PELOS_DADOS = '(responsável a definir)';
@@ -23,8 +25,8 @@ export const ENCARREGADO = '(encarregado a definir)';
 export const FORO = '(foro a definir)';
 
 // Privacidade, "Por quanto tempo": Prazo de exclusão das cópias depois que a conta é apagada: ___.
-// PROPOSTA, falta aprovar. Só vale se as cópias manuais do banco forem descartadas em até 30 dias (docs/operacao.md).
-export const PRAZO_DE_EXCLUSAO = 'até 30 dias (proposta)';
+// Nada apaga as cópias sozinho: o prazo só vale com a limpeza semanal de docs/operacao.md, "Apagar as cópias antigas".
+export const PRAZO_DE_EXCLUSAO = 'até 30 dias';
 
 // Data no fim das duas páginas. Mude junto com TERMOS_VERSAO em backend/src/termos.js (o mesmo dia, no formato 2026-12-18).
 // Ao publicar o texto final as duas mudam, e todo mundo precisa aceitar de novo.
@@ -41,7 +43,9 @@ export const TERMOS = [
   ]],
   ['Quem pode usar', [
     `Idade mínima para criar conta: ${IDADE_MINIMA}.`,
-    'Ao aceitar estes termos, você declara que tem essa idade.',
+    'Ao aceitar estes termos, você declara que tem essa idade. O site não pede a data de nascimento.',
+    'Se você tem 16 ou 17 anos, leia estes termos e a Política de privacidade com a sua mãe, o seu pai ou outro responsável legal. Só crie a conta e só troque pontos por prêmio se essa pessoa concordar. Isso não vale para quem é emancipado.',
+    'Quem tem menos de 16 anos não pode ter conta. Se a equipe souber de uma conta assim, escreve para o e-mail dela e, se a idade não for comprovada, exclui a conta. Não é automático: uma pessoa confere. Para avisar de um caso, use o contato no fim da página.',
   ]],
   ['Sua conta', [
     'Cada pessoa tem uma conta só. Use um e-mail seu e que funcione: é por ele que você troca a senha esquecida e combina a entrega de prêmios.',
@@ -62,10 +66,10 @@ export const TERMOS = [
   ['Denúncia e moderação', [
     'Quem tem conta pode denunciar o post de outra pessoa, no botão Denunciar. A denúncia não tira o post do ar sozinha: uma pessoa da equipe olha e decide. Só quem administra vê quem denunciou.',
     'A equipe pode remover o post que quebrar estas regras. Quem postou perde os pontos que ganhou com ele e, se já gastou, o saldo pode ficar negativo. Quem curtiu ou comentou mantém os seus.',
-    'O site ainda não avisa quem postou nem quem denunciou sobre a decisão. Para saber o motivo, pedir uma nova análise ou denunciar um comentário, um perfil ou algo contra a lei, use o contato no fim da página. Para isso não precisa ter conta. O site ainda não tem como devolver um post ao ar: se a equipe errou, ela combina a solução com você.',
+    'O site ainda não avisa quem postou nem quem denunciou sobre a decisão. Para saber o motivo, pedir uma nova análise ou denunciar um comentário, um perfil, algo contra a lei ou que faça mal a uma criança ou adolescente, use o contato no fim da página. Para isso não precisa ter conta. O site ainda não tem como devolver um post ao ar: se a equipe errou, ela combina a solução com você.',
   ]],
   ['Suspensão', [
-    'Hoje o EngajaDev não suspende contas. Quando alguém quebra as regras, a equipe remove o post, e a pessoa perde os pontos que ganhou com ele.',
+    'Hoje o EngajaDev não suspende contas. Quando alguém quebra as regras, a equipe remove o post, e a pessoa perde os pontos que ganhou com ele. A exceção é a conta de quem tem menos de 16 anos, explicada em "Quem pode usar".',
     'Se um dia houver suspensão, ela vai estar explicada aqui antes de começar a valer.',
   ]],
   ['Pontos', [
@@ -76,6 +80,7 @@ export const TERMOS = [
     'Você troca pontos pelos prêmios da página Prêmios, pelo preço em pontos que aparece lá e enquanto houver estoque. Não há sorteio.',
     'Há dois tipos. O destaque põe um post seu no espaço de destaque do feed, por até os dias informados. O espaço mostra um post por vez: se houver mais de um, aparece o que termina por último. O brinde é entregue pela equipe, que combina a entrega pelo e-mail da sua conta.',
     'Depois de trocar, você não consegue cancelar pelo site. A equipe pode cancelar um brinde que ainda não entregou, e os pontos voltam para você. Os pontos gastos num destaque não voltam, nem se o post for removido.',
+    'Se você tem 16 ou 17 anos, a equipe pode pedir que o seu responsável confirme por e-mail antes de entregar um brinde.',
   ]],
   ['Links e funcionamento', [
     'Os links levam a sites de outras pessoas, com regras próprias. O EngajaDev pode ficar fora do ar às vezes, para manutenção ou por falha.',
@@ -104,7 +109,7 @@ export const PRIVACIDADE = [
     'O que você faz: posts (endereço do link, título e descrição), curtidas, comentários, pontos e prêmios trocados, com data e hora. Servem para montar o feed, o placar e a carteira e para entregar prêmios. A curtida que você desfaz sai da contagem, mas o registro fica.',
     'Denúncias que você faz: o post, o motivo e o detalhe que escrever. Servem para a moderação.',
     'Endereço IP: serve para barrar excesso de pedidos, de tentativas de senha e de cadastros. O nosso programa conta por até uma hora, só na memória do servidor. Depois, o IP sai na próxima vez que esse limite for usado ou quando o servidor reinicia. O nosso programa não grava o IP no banco de dados nem nos registros que escreve. O e-mail digitado para entrar ou recuperar a senha passa por um limite parecido.',
-    'Registros técnicos: hora, tipo e código do pedido, parte do site usada, resultado, tempo de resposta e detalhes de erro. Servem para achar falhas. O nosso programa não escreve neles o seu nome nem o seu IP. Um aviso de falha no envio de e-mail pode trazer o endereço.',
+    'Registros técnicos: hora, tipo e código do pedido, parte do site usada, resultado, tempo de resposta e detalhes de erro. Servem para achar falhas. O nosso programa não escreve neles o seu nome nem o seu IP, e tira o endereço dos avisos de falha no envio de e-mail.',
     'Administração: quem administra tem as suas ações registradas (quem, o quê e quando). Serve para conferir o trabalho da equipe.',
     'Contato: o que você escrever para a gente e o seu e-mail, para responder.',
     'O cadastro não pede telefone, endereço, documento, data de nascimento nem localização. Se você trocar pontos por um brinde, a equipe pode pedir por e-mail o endereço ou o telefone, só para fazer a entrega.',
@@ -143,14 +148,20 @@ export const PRIVACIDADE = [
     'Quando você exclui a conta, saem na hora do banco de dados: nome, nome de usuário, e-mail, bio, senha, aceite dos termos, sessões, links de acesso, curtidas, comentários, denúncias que você fez, pontos e prêmios. Os seus posts saem do ar, sem título nem descrição. Mandamos um último e-mail para avisar.',
     'O que continua guardado: o endereço dos links que você postou, a rede, as datas e se o post foi removido por você ou pela equipe, para ninguém pontuar de novo com o mesmo link; as denúncias que outras pessoas fizeram desses posts; um número no lugar da conta, com as datas de criação e de exclusão; e, se você administrava o site, o registro dessas ações. O e-mail na lista de quem administra sai quando a equipe o tira de lá. O endereço do link pode ter o seu nome ou nome de usuário. Se tiver, fale com a gente.',
     'Também continuam os pontos que outras pessoas ganharam com os seus posts, curtidas e comentários, e os comentários que elas fizeram nos seus posts.',
-    `Cópias de segurança feitas antes da exclusão, e esses registros, ainda podem ter os seus dados. Prazo de exclusão das cópias depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`,
+    `Cópias de segurança feitas antes da exclusão, e esses registros, ainda podem ter os seus dados. A equipe apaga as cópias antigas à mão e, se precisar usar uma delas, exclui a sua conta de novo. Prazo de exclusão das cópias depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`,
+  ]],
+  ['Se você tem 16 ou 17 anos', [
+    `Idade mínima para criar conta: ${IDADE_MINIMA}. O EngajaDev não é para crianças nem para adolescentes mais novos que isso.`,
+    'Leia esta página com a sua mãe, o seu pai ou outro responsável legal. Os seus dados são os mesmos de qualquer conta, usados só para o que está aqui e no seu melhor interesse (LGPD, art. 14).',
+    'O seu perfil também é público: o que está em "O que fica público" aparece para qualquer pessoa na internet. O site ainda não tem perfil fechado nem ferramenta para o responsável acompanhar a conta. No nome, você pode usar só o primeiro nome ou um apelido. Não escreva na bio, nos posts nem nos comentários o seu telefone, endereço, escola ou outro dado que ajude alguém a achar você.',
+    'Não mostramos anúncios nem usamos os seus dados para escolher propaganda para você.',
+    'O seu responsável também pode tirar dúvidas e pedir para ver, corrigir ou apagar os seus dados, pelo contato em "Seus direitos". Podemos pedir uma prova de que é o responsável.',
   ]],
   ['Seus direitos', [
     'Pela LGPD (art. 18), você pode, de graça: saber se usamos seus dados, ver e receber uma cópia, corrigir, levar para outro serviço, pedir para apagar, bloquear ou tornar anônimo o que for desnecessário ou irregular, saber com quem compartilhamos, se opor a um uso e reclamar à ANPD ou a um órgão de defesa do consumidor.',
     'No site você já pode mudar o nome e a bio, trocar o e-mail e excluir a conta, em Minha conta. Os outros pedidos são respondidos por uma pessoa.',
     `Como pedir: ${CANAL_DE_CONTATO}. A cópia completa dos dados sai em até 15 dias (LGPD, art. 19). Podemos pedir uma confirmação de que a conta é sua.`,
     'Os pontos, o placar e os limites são calculados automaticamente, pelas regras de Como pontuar. Você pode perguntar como a conta foi feita ou pedir uma revisão pelo mesmo contato.',
-    `O EngajaDev não é para crianças e adolescentes. Idade mínima para criar conta: ${IDADE_MINIMA}.`,
   ]],
   ['Mudanças nesta política', [
     'Quando esta política mudar, a data no fim da página muda, e o site mostra um aviso para você ler e aceitar a versão nova.',

@@ -70,7 +70,7 @@ São três variáveis, em dois painéis. Todas com `https://`, sem caminho e sem
 | `ENGAJADEV_API_URL` | Vercel > **Settings** > **Environment Variables** | o endereço da **API na Render**, como `https://engajadev-api.onrender.com` |
 
 - [ ] Preencha `SITE_URL`, salve e faça o deploy da API. Ela monta os links dos e-mails. Sem ela nenhum e-mail com link sai; com `http://`, com caminho no fim ou sem o `https://`, a API não sobe.
-- [ ] Preencha `VITE_SITE_URL`. Ela é lida na hora do build e define `canonical`, `sitemap.xml`, `robots.txt` e a imagem de compartilhamento.
+- [ ] Preencha `VITE_SITE_URL`. Marque os ambientes **Production** e **Preview**. Ela é lida na hora do build e define `canonical`, `sitemap.xml`, `robots.txt` e a imagem de compartilhamento. Sem `https://`, com `localhost` ou com caminho no fim, o build para com o motivo no log e o site publicado continua o anterior. Vazia, o build não para: vale o domínio que a Vercel informa ou, sem ele, o endereço atual do site (`ENDERECO_PADRAO` em [`site/endereco-do-site.js`](../site/endereco-do-site.js)). Não é preciso commit ([Trocar de domínio](deploy.md#trocar-de-domínio)).
 - [ ] Confira `ENGAJADEV_API_URL`. **Ela não muda com o domínio próprio**: continua apontando para a Render, nunca para o endereço do site.
 - [ ] Confira que `ENGAJADEV_PROXY_SEGREDO` (Vercel) tem o mesmo valor de `PROXY_SEGREDO` (Render).
 - [ ] Faça um **Redeploy** do site na Vercel: variável nova só vale em deploy novo.
@@ -93,38 +93,39 @@ Sem este passo, "Esqueci a senha" e a troca de e-mail não funcionam.
 - [ ] Crie uma chave de API com permissão **só de envio** (*Sending access*).
 - [ ] Na Render, em `engajadev-api` > **Environment**, preencha:
   - `RESEND_API_KEY`: a chave;
-  - `EMAIL_REMETENTE`: `EngajaDev <nao-responda@seu-dominio.com.br>`, no **mesmo domínio verificado**;
-  - `CONTATO_EMAIL` (opcional, recomendado): um e-mail que a equipe lê. Ele aparece no aviso de e-mail trocado, para quem não pediu a troca.
+  - `CONTATO_EMAIL` (opcional, recomendado): um e-mail que a equipe lê. Ele aparece nos avisos de e-mail trocado e de conta excluída, para quem não pediu.
+- [ ] Na Vercel, preencha `VITE_CONTATO_EMAIL` com o mesmo e-mail e faça um **Redeploy**: ele aparece nos Termos e na Privacidade.
+- [ ] Deixe `EMAIL_REMETENTE` vazia: o remetente é `EngajaDev <nao-responda@seu-dominio.com.br>`, com o domínio de `SITE_URL` sem o `www`, que tem de ser o verificado no Resend. Preencha só se verificar outro domínio.
 - [ ] Não defina `EMAIL_TRANSPORTE=console`: em produção a API não sobe com esse valor.
 - [ ] Salve e faça o deploy da API.
 
-**Confira:** o log da subida não tem `[configuração]` falando de `RESEND_API_KEY`, `EMAIL_REMETENTE` ou `SITE_URL`. O teste do envio fica no passo 9.
+**Confira:** o log da subida não tem `[configuração]` falando de `RESEND_API_KEY`, `EMAIL_REMETENTE`, `CONTATO_EMAIL`, `SITE_URL` ou remetente. O teste do envio fica no passo 9.
 
 ## 6. Termos e privacidade
 
-As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trechos "(a definir)" ou "(proposta)". Isso precisa sair antes de abrir o cadastro ao público.
+As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trechos "(a definir)". Isso precisa sair antes de abrir o cadastro ao público.
 
 O texto das duas páginas, os pontos em aberto e a data ficam num arquivo só, [`site/src/textos-legais.js`](../site/src/textos-legais.js). Cada valor entra no meio de uma frase pronta (o comentário acima dele mostra qual). Troque o texto entre aspas inteiro, com os parênteses, e sem ponto final.
 
 | Nome no arquivo | O que escrever | Onde aparece |
 | --- | --- | --- |
-| `IDADE_MINIMA` | idade mínima para criar conta (proposta: 18 anos) | Termos, "Quem pode usar"; Privacidade, "Seus direitos" |
-| `CANAL_DE_CONTATO` | por onde falar com a equipe (um valor para as duas páginas) | Termos, "Contato"; Privacidade, "Seus direitos" |
+| `IDADE_MINIMA` | nada: 16 anos, já aprovada | Termos, "Quem pode usar"; Privacidade, "Se você tem 16 ou 17 anos" |
+| `CANAL_DE_CONTATO` | nada: o e-mail vem de `VITE_CONTATO_EMAIL`, na Vercel (passo 5) | Termos, "Contato"; Privacidade, "Seus direitos" |
 | `RESPONSAVEL_PELOS_DADOS` | nome da pessoa ou empresa que responde pelo site e pelos dados | Termos, "O que é o EngajaDev"; Privacidade, "Quem cuida dos seus dados" |
 | `DOCUMENTO_DO_RESPONSAVEL` | CNPJ ou CPF, com a sigla antes do número | junto do responsável, nas duas páginas |
 | `ENDERECO_DO_RESPONSAVEL` | endereço | junto do responsável, nas duas páginas |
 | `ENCARREGADO` | encarregado pelos dados (DPO) | Privacidade, "Quem cuida dos seus dados" |
 | `FORO` | cidade e estado do foro | Termos, "Lei e foro" |
-| `PRAZO_DE_EXCLUSAO` | prazo para os dados saírem das cópias de segurança e dos registros dos serviços depois que a conta é apagada (proposta: até 30 dias; só vale se as cópias manuais do banco forem descartadas nesse prazo) | Privacidade, "Por quanto tempo" |
+| `PRAZO_DE_EXCLUSAO` | nada: até 30 dias, já aprovado. Só vale com a [limpeza semanal das cópias](operacao.md#apagar-as-cópias-antigas), que é feita à mão | Privacidade, "Por quanto tempo" |
 | `ATUALIZADO` | data da mudança, como `18 de dezembro de 2026` | fim das duas páginas |
 
-- [ ] Preencha os pontos em aberto e aprove (ou troque) as duas propostas em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
+- [ ] Preencha os outros pontos em aberto em [`site/src/textos-legais.js`](../site/src/textos-legais.js).
 - [ ] Passe o texto por uma revisão jurídica. O texto fica no mesmo arquivo, nas listas `TERMOS` e `PRIVACIDADE`, e só promete o que o código cumpre: ao mudar uma frase, confira se o site faz o que ela diz.
 - [ ] Só depois da revisão, tire o aviso: a linha `<Alerta tipo="aviso">Texto provisório...` em `Legal.jsx` e a conferência dela em [`site/src/testes/termos-e-marca.test.jsx`](../site/src/testes/termos-e-marca.test.jsx).
 - [ ] Atualize `ATUALIZADO` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente.
 - [ ] Rode `npm test` na pasta `site` e na pasta `backend`.
 
-**Confira:** as duas páginas no ar não têm mais "(a definir)", "(proposta)" nem "Texto provisório".
+**Confira:** as duas páginas no ar não têm mais "(a definir)" nem "Texto provisório".
 
 ## 7. Quem administra (`ADMIN_EMAILS`)
 
@@ -148,6 +149,8 @@ No plano pago a Render permite voltar a um ponto dos últimos dias (`engajadev-b
 - [ ] [Guarde o arquivo](operacao.md#onde-guardar) fora deste computador, em pasta de acesso restrito. Ele tem e-mails e dados das contas.
 - [ ] [Restaure](operacao.md#restaurar-um-backup) num banco **novo e vazio**, nunca no de produção.
 - [ ] Defina quem faz a cópia, em que dia e onde guarda. O recomendado é todo dia.
+- [ ] Defina quem [apaga as cópias antigas](operacao.md#apagar-as-cópias-antigas) toda semana. Nada faz isso sozinho, e a Política de privacidade diz que os dados de uma conta excluída saem das cópias em até 30 dias.
+- [ ] Gere a [lista de contas excluídas](operacao.md#repetir-as-exclusões-depois-de-restaurar) junto com cada cópia.
 - [ ] Tire o seu IP da lista de acesso do banco.
 
 **Confira:** a restauração termina com `Backup restaurado.` e os mesmos números da linha `No banco:`.

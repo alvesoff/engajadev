@@ -123,7 +123,7 @@ export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloForm
   );
 }
 
-// d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Notificações, página não encontrada).
+// d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Minha conta, Termos, Privacidade).
 export function PaginaConteudo({ voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
   return (
     <>

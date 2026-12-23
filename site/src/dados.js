@@ -171,6 +171,12 @@ export function segundosAteReset() {
   return Math.round((fim - AGORA) / 1000);
 }
 // "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
+// Quanto falta, a partir dos minutos: "9h 32min"; de 24 h em diante, dias e horas: "4 dias e 13h".
+export function tempoQueFalta(minutos) {
+  const h = Math.floor(minutos / 60);
+  if (h < 24) return `${h}h ${String(minutos % 60).padStart(2, '0')}min`;
+  return plural(Math.floor(h / 24), 'dia', 'dias') + (h % 24 ? ` e ${h % 24}h` : '');
+}
 export function fraseReset() {
   const { dia, hora, fuso } = resetSemanal();
   const amanha = DIAS_LONGOS[(AGORA.getDay() + 1) % 7];
@@ -360,6 +366,47 @@ if (!SEM_EXEMPLO && typeof window !== 'undefined') EU.admin = window.location.pa
 // Modo de textos longos (auditoria de estouro): com ?longos no endereço, os exemplos viram textos bem maiores,
 // em português e em inglês (nome de 40+ letras, título de 120, mensagem de 200, 1.234.567 pts, link sem espaço).
 // ?placar=lider (vistoria): no Placar você lidera, com 40 pts à frente do 2º, para ver o card "Sua posição" de quem lidera.
+// Os primeiros comentários de cada post (os mais antigos): completam a lista até o total que o post mostra, para as páginas
+// de "Ver mais comentários" terem o que trazer. Chegaram de 3 em 3 minutos logo depois do post.
+if (!SEM_EXEMPLO) {
+  const TEXTOS = [
+    'Mandei o link no canal do time. Já tem gente testando.',
+    'Tem o código em algum repositório? Queria ver o exemplo inteiro.',
+    'Li no ônibus e já anotei duas coisas para tentar amanhã.',
+    'Aqui deu certo na segunda tentativa. Na primeira esqueci uma variável de ambiente.',
+    'Gostei que você contou o que deu errado também.',
+    'Isso vale para projeto pequeno ou só compensa com time grande?',
+    'Passei uma tarde inteira nesse problema na semana passada.',
+    'Qual versão do Node você está usando?',
+    'Faz uma continuação com o antes e o depois!',
+    'Discordo de um ponto só: aqui o caminho mais simples deu menos trabalho.',
+    'Salvei para a próxima reunião de arquitetura.',
+    'Comecei a usar hoje cedo e já senti diferença.',
+    'Dá para fazer o mesmo no Windows ou precisa do WSL?',
+    'Explicação direta, sem enrolar. Valeu!',
+    'Fiz parecido no estágio e aprendi bastante.',
+    'Quanto tempo levou para o time se acostumar?',
+    'Faltou o link da documentação. Consegue colocar?',
+  ];
+  const quandoFoi = (min) => {
+    if (min < 60) return `há ${min} min`;
+    if (min < 1440) return `há ${Math.floor(min / 60)} h`;
+    const d = new Date(AGORA.getTime() - min * 60000);
+    const dias = Math.round((new Date(AGORA).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+    const [semana, data] = diaCurto(dias).split(', ');
+    return dias < 7 ? `${dias === 1 ? 'ontem' : semana}, ${d.toTimeString().slice(0, 5)}` : data;
+  };
+  POSTS.forEach((p, i) => {
+    const lista = (COMENTARIOS[p.id] ||= []);
+    const quem = Object.keys(PESSOAS).filter((u) => u !== p.autor);
+    const idade = idadeMin(p.quando, p.hora);
+    for (let falta = p.comentarios - lista.length; falta > 0; falta--) {
+      lista.push({ autor: quem[(falta + i) % quem.length], quando: quandoFoi(idade - falta * 3), texto: TEXTOS[(falta + i * 5) % TEXTOS.length] });
+    }
+    lista.forEach((c, n) => Object.assign(c, { id: `${p.id}-${n + 1}` }));
+  });
+}
+
 export const EXEMPLO_LIDER = !SEM_EXEMPLO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('placar') === 'lider';
 export const TEXTOS_LONGOS = !SEM_EXEMPLO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('longos');
 export const ERRO_LONGO = SEM_EXEMPLO ? '' :
@@ -460,19 +507,28 @@ export function frasePlacar(lista) {
 }
 
 // Post Destaque do Feed (o mesmo critério do backend, GET /api/posts/destaque): primeiro o prêmio "Post em destaque"
-// ainda no prazo; senão, o post publicado nesta semana do Placar com mais curtidas + comentários (empate: mais
-// comentários, depois o publicado primeiro). Sem nenhuma curtida ou comentário na semana, não há destaque.
+// ainda no prazo; senão, o post publicado nesta semana do Placar com mais curtidas + comentários de outras
+// pessoas (empate: mais comentários delas, depois o publicado primeiro). Curtida e comentário do próprio autor não
+// contam, como nos pontos; a contagem mostrada continua a real. Sem nada de outra pessoa na semana, não há destaque.
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
 // No Feed, ?destaque=nenhum mostra o vazio.
 export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
+// Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
+function engajamentoDeOutros(p) {
+  const quem = (u) => (u === 'eu' ? EU.usuario : u);
+  const autor = quem(p.autor);
+  const curtiu = autor === EU.usuario && EXTRATO.some((d) => d.itens.some((i) => i.tipo === 'curtida' && i.post === p.id));
+  const comentou = (COMENTARIOS[p.id] || []).filter((c) => quem(c.autor) === autor).length;
+  return { curtidas: p.curtidas - (curtiu ? 1 : 0), comentarios: p.comentarios - comentou };
+}
 export function postDestaque() {
   if (SEM_EXEMPLO) return DESTAQUE.id ? { post: post(DESTAQUE.id), motivo: DESTAQUE.motivo } : null;
   const desde = (7 * 86400 - segundosAteReset()) / 60; // minutos desde o começo da semana
-  const total = (p) => p.curtidas + p.comentarios;
-  const [melhor] = POSTS.filter((p) => idadeMin(p.quando, p.hora) <= desde && total(p) > 0).sort(
-    (a, b) => total(b) - total(a) || b.comentarios - a.comentarios || idadeMin(b.quando, b.hora) - idadeMin(a.quando, a.hora),
-  );
-  return melhor ? { post: melhor, motivo: 'semana' } : null;
+  const total = (l) => l.outros.curtidas + l.outros.comentarios;
+  const [melhor] = POSTS.map((p) => ({ p, idade: idadeMin(p.quando, p.hora), outros: engajamentoDeOutros(p) }))
+    .filter((l) => l.idade <= desde && total(l) > 0)
+    .sort((a, b) => total(b) - total(a) || b.outros.comentarios - a.outros.comentarios || b.idade - a.idade);
+  return melhor ? { post: melhor.p, motivo: 'semana' } : null;
 }
 
 // Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),

@@ -1,5 +1,5 @@
 // Detalhe do post em página inteira ("Detalhe do post - final" no Penpot): post e comentários + coluna de pontos.
-// Posts e posição de quem postou ficam junto do autor, no topo. No celular: post, card compacto de pontos, comentários e limites.
+// Posts e posição de quem postou ficam junto do autor, no topo. No celular: post, comentários, card compacto de pontos e limites.
 import { useParams } from 'react-router-dom';
 import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
 import { CabecaPost, Comentarios, PontosPost, LimitesHoje } from '../componentes/Post.jsx';
@@ -57,11 +57,11 @@ export default function PostPagina() {
               <article className="card capa-post">
                 <CabecaPost post={p} comoTitulo="h1" comAutor semComentarios={fase === 'vazio'} />
               </article>
-              <div className="so-ate-desktop">
-                <PontosPost post={p} semComentarios={fase === 'vazio'} />
-              </div>
               <div className="card">
                 <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
+              </div>
+              <div className="so-ate-desktop">
+                <PontosPost post={p} semComentarios={fase === 'vazio'} />
               </div>
             </>
           )}

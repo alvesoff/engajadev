@@ -156,6 +156,39 @@ describe('páginas e servidor', () => {
     await page.waitForURL('**/feed');
   });
 
+  test('sem conta, endereço que não existe mostra a 404 (não o login) e leva a Entrar', async (t) => {
+    const page = await abrir(t);
+    await page.goto(`${amb.site}/essa-rota-nao-existe`);
+    await visivel(page.getByRole('heading', { name: 'Essa página não existe' }));
+    assert.ok(page.url().endsWith('/essa-rota-nao-existe'), 'não manda para o login');
+    await page.locator('#conteudo').getByRole('link', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL('**/entrar');
+    // tela que existe e pede conta continua levando ao login
+    await page.goto(`${amb.site}/carteira`);
+    await page.waitForURL('**/entrar');
+  });
+
+  test('servidor acordando: a casca da página e o aviso aparecem enquanto a API não responde', async (t) => {
+    const page = await abrir(t);
+    let soltar;
+    const acordou = new Promise((r) => (soltar = r));
+    await page.route('**/api/auth/eu', async (rota) => {
+      await acordou;
+      await rota.continue();
+    });
+    await page.goto(`${amb.site}/cadastro`);
+    await visivel(page.locator('.entrada__topo'));
+    await visivel(page.locator('.form-entrada .esqueleto').first());
+    const aviso = page.locator('.aviso-servidor');
+    await visivel(aviso);
+    // discreto: não cobre a marca
+    const [caixa, marca] = [await aviso.boundingBox(), await page.locator('.entrada__topo').boundingBox()];
+    assert.ok(caixa.y > marca.y + marca.height, 'o aviso não cobre o cabeçalho');
+    soltar();
+    await visivel(page.getByLabel('E-mail'));
+    await aviso.waitFor({ state: 'hidden' });
+  });
+
   test('post que não existe não quebra a tela', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('p404'));

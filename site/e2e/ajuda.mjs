@@ -44,6 +44,9 @@ export function pessoaNova(prefixo = 'teste') {
   return { nome: `Pessoa ${prefixo} ${sufixo}`, usuario: `${prefixo}_${sufixo}`.slice(0, 20), email: `${prefixo}.${sufixo}@teste.com`, senha: 'senha-teste-123' };
 }
 
+/** A casca de abertura (aria-busy, menus inertes) já deu lugar à tela de verdade. */
+const telaPronta = (page) => page.locator('#conteudo:not([aria-busy])').waitFor();
+
 /** Cadastro pela tela, até a conta existir (etapas 1 e 2). Termina na etapa do primeiro post. */
 export async function criarConta(page, site, p, { aceitar = true } = {}) {
   await page.goto(`${site}/cadastro`);
@@ -64,6 +67,7 @@ export async function criarContaNoFeed(page, site, p) {
   await criarConta(page, site, p);
   await page.getByRole('button', { name: 'Pular e ir para o feed' }).click();
   await page.waitForURL('**/feed');
+  await telaPronta(page);
 }
 
 export async function entrar(page, site, email, senha = SENHA_EXEMPLO) {
@@ -72,6 +76,7 @@ export async function entrar(page, site, email, senha = SENHA_EXEMPLO) {
   await page.getByLabel('Senha', { exact: true }).fill(senha);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await page.waitForURL('**/feed');
+  await telaPronta(page);
 }
 
 /** Espera o backend "mandar" o e-mail (transporte de log) e devolve o link dele. */
