@@ -53,8 +53,9 @@ export function acharLink(bruto) {
 /**
  * Confere e arruma o link (o que veio colado junto com ele sai: acharLink). Devolve { url, rede } ou null se não for um link válido.
  * O link sai sempre do mesmo jeito, para o mesmo post não entrar duas vezes:
- * https, host em minúsculas e sem "www.", sem porta padrão, sem barra no fim, sem #âncora,
- * sem parâmetros de rastreio (utm_*, fbclid...) e com os outros parâmetros em ordem.
+ * https, host em minúsculas, sem porta padrão, sem barra no fim, sem #âncora, sem parâmetros de rastreio (utm_*, fbclid...)
+ * e com os outros parâmetros em ordem. Nas redes conhecidas sai também o "www."; em site comum ele fica, porque há blog que
+ * só abre com www (com e sem www continua sendo o mesmo post: chaveDoPost).
  */
 export function analisarLink(bruto) {
   let u;
@@ -72,12 +73,69 @@ export function analisarLink(bruto) {
   const rede = REDES.find(([, re]) => re.test(host))?.[0] ?? 'outra';
 
   u.protocol = 'https:';
-  u.hostname = host;
-  u.port = '';
-  u.hash = '';
+  if (rede === 'outra') {
+    u.hostname = u.hostname.replace(/\.$/, '');
+    // site.dev:8443 e app.dev/#/post/1: a porta e a rota depois do # fazem parte do endereço
+    if (!/^#!?\/./.test(u.hash)) u.hash = '';
+  } else {
+    u.hostname = host;
+    u.port = '';
+    u.hash = '';
+  }
   const params = [...u.searchParams].filter(([nome]) => !ehRastreio(nome, rede));
   params.sort(([a, va], [b, vb]) => (a < b ? -1 : a > b ? 1 : va < vb ? -1 : va > vb ? 1 : 0));
   u.search = new URLSearchParams(params).toString();
   if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, '') || '/';
   return { url: u.toString(), rede };
+}
+
+/**
+ * Como reconhecer o mesmo post em mais de um endereço: { chave, trecho } ou null (só o link igual é repetido).
+ * Ex.: youtu.be/ID, /shorts/ID e /watch?v=ID; /posts/...-activity-ID-abcd e /feed/update/urn:li:activity:ID; x.com e
+ * twitter.com; blog com e sem www. `chave` é igual em todos os endereços do post; `trecho` é o pedaço que aparece em
+ * qualquer um deles (é por ele que a busca no banco acha os candidatos).
+ * Só vale o endereço inteiro no formato que a rede usa para um post. Na dúvida é null: barrar o post de alguém por engano
+ * é pior do que deixar passar um repetido. Link curto (lnkd.in) não diz qual é o post, e o servidor não o abre.
+ */
+export function chaveDoPost(url, rede) {
+  let u;
+  let caminho;
+  try {
+    u = new URL(url);
+    caminho = decodeURIComponent(u.pathname).replace(/\/+$/, '');
+  } catch {
+    return null; // endereço inválido ou com % solto
+  }
+  const host = u.hostname.replace(/^www\./, '');
+  const com = (tipo, trecho) => (trecho ? { chave: `${rede}:${tipo}:${trecho}`, trecho } : null);
+
+  if (rede === 'linkedin' && /^(?:[a-z]{2}\.|m\.)?linkedin\.com$/.test(host)) {
+    // O número do post tem 19 dígitos e vem no fim, antes do código de 4 letras. No meio, "share-2024" é texto do título.
+    const post = caminho.match(/^\/posts\/[^/]+-(activity|share|ugcPost)-(\d{19})-[\w-]{4}$/i) ?? caminho.match(/^\/feed\/update\/urn:li:(activity|share|ugcPost):(\d{19})$/i);
+    if (post) return com(post[1].toLowerCase(), post[2]);
+    // br.linkedin.com e linkedin.com mostram o mesmo artigo
+    return com('artigo', u.pathname.match(/^\/pulse\/([^/]+)\/*$/)?.[1]);
+  }
+  if (rede === 'x' && /^(?:mobile\.|m\.)?(?:x|twitter)\.com$/.test(host)) {
+    return com('post', caminho.match(/^\/(?:i\/web|\w+)\/status(?:es)?\/(\d+)(?:\/(?:photo|video)\/\d+)?$/)?.[1]);
+  }
+  if (rede === 'instagram' && /^(?:m\.)?instagram\.com$/.test(host)) {
+    // /reels/audio/123 é uma música, e /share/p/abc tem outro código, que não é o do post
+    const post = caminho.match(/^(?:\/([\w.]+))?\/(?:p|reel|reels|tv)\/([\w-]{8,})$/);
+    return post && post[1] !== 'share' ? com('post', post[2]) : null;
+  }
+  if (rede === 'youtube') {
+    // Com list= o link pode ser da playlist, e não do vídeo.
+    if (u.searchParams.has('list')) return null;
+    const curto = host === 'youtu.be';
+    if (!curto && !/^(?:m\.|music\.)?youtube\.com$/.test(host)) return null;
+    const id = curto ? caminho.slice(1) : caminho === '/watch' ? u.searchParams.get('v') : caminho.match(/^\/(?:shorts|live|embed)\/([^/]+)$/)?.[1];
+    // Código de vídeo tem 11 letras; estas duas palavras também têm, mas são a transmissão de um canal e uma playlist.
+    return /^[\w-]{11}$/.test(id ?? '') && id !== 'live_stream' && id !== 'videoseries' ? com('video', id) : null;
+  }
+  // medium.com/@ana/titulo-1a2b3c4d5e6f, ana.medium.com/titulo-1a2b3c4d5e6f e medium.com/p/1a2b3c4d5e6f
+  if (rede === 'medium') return caminho.includes('/list/') ? null : com('texto', caminho.match(/(?:-|^\/p\/)([0-9a-f]{12})$/)?.[1]);
+  // O www fica no link salvo (há blog que só abre com ele), mas com e sem www é o mesmo post.
+  if (rede === 'outra') return com('site', url.replace(/^https?:\/\/(?:www\.)?/, ''));
+  return null;
 }
