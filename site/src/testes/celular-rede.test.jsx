@@ -35,7 +35,7 @@ describe('Comentar com falha e com rede lenta', () => {
     fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
     expect(screen.getByRole('button', { name: /enviando/i })).toBeTruthy();
     expect(campo.readOnly).toBe(true);
-    await screen.findByText(/não deu para enviar: a conexão falhou/i, {}, ESPERA);
+    await screen.findByText(/a conexão falhou antes da resposta\. seu comentário continua aqui/i, {}, ESPERA);
     expect(campo.value).toBe(COMENTARIO);
     expect(campo.readOnly).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));

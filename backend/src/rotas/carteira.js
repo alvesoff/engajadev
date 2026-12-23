@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { exigirLogin } from './auth.js';
-import { resumoCarteira, extrato } from '../carteira.js';
+import { resumoCarteira, extrato, postsRemovidos } from '../carteira.js';
 import { resgatesDe } from '../premios.js';
 
 export function rotasCarteira(ctx) {
@@ -12,6 +12,7 @@ export function rotasCarteira(ctx) {
       extrato: itens,
       proximo: itens.length ? itens.at(-1).id : null,
       resgates: await resgatesDe(ctx, req.usuario.id),
+      removidos: await postsRemovidos(ctx, req.usuario.id),
     });
   });
   return r;

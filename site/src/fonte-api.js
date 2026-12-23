@@ -138,6 +138,7 @@ function guardarPost(b) {
     comentarios: b.comentarios,
     curtiu: !!b.curtiu,
     comentou: !!b.comentou,
+    pontosGerados: b.pontosGerados, // só a página do post pede; nas listas não vem
     criadoEm: b.criadoEm,
   };
   const i = POSTS.findIndex((p) => p.id === post.id);
@@ -189,14 +190,30 @@ const TEXTO_EXTRATO = {
   comentario_recebido: (t) => ({ tipo: 'recebido', icone: 'comentario', texto: t ? `Seu post “${t}” recebeu um comentário` : 'Seu post recebeu um comentário', meta: 'Comentário recebido' }),
   publicar: (t) => ({ tipo: 'post', texto: t ? `Publicou “${t}”` : 'Publicou um post', meta: 'Post publicado' }),
 };
-function aplicarExtrato(lancamentos) {
+const PAGINA_EXTRATO = 30; // o padrão do backend: com menos que isso, o extrato está inteiro
+// O extrato junta tudo o que mexe no saldo, do mais novo ao mais antigo: os lançamentos, os resgates (o cancelado sai e
+// volta) e o aviso do post removido pela moderação (o backend não guarda quantos pontos eram: pts null). soCarteira = não é
+// atividade da pessoa no Perfil.
+function aplicarExtrato({ extrato, resgates, removidos = [] }) {
+  const resgate = (id, quando, texto, meta, pts) => ({ id, quando, soCarteira: true, tipo: 'resgate', icone: 'premio', texto, meta, pts });
+  const outros = [
+    ...resgates.map((r) => resgate(`r${r.id}`, r.criadoEm, `Resgatou ${r.premio.nome}`, 'Resgate', -r.custo)),
+    ...resgates.filter((r) => r.status === 'cancelado').map((r) => resgate(`c${r.id}`, r.atualizadoEm, `Resgate de ${r.premio.nome} cancelado`, 'Pontos de volta', r.custo)),
+    ...removidos.map((p) => ({ id: `p${p.id}`, quando: p.removidoEm, soCarteira: true, tipo: 'recebido', icone: 'lixeira', texto: `Seu post “${p.titulo}” foi removido pela moderação`, meta: 'Os pontos que ele rendeu saíram do saldo', pts: null })),
+  ];
+  // Com o extrato cortado, um resgate mais antigo que o último lançamento da lista apareceria fora do lugar.
+  servidor.extratoCortado = extrato.length >= PAGINA_EXTRATO;
+  const desde = servidor.extratoCortado ? extrato.at(-1).criadoEm : 0;
+  const linhas = [
+    ...extrato.map((l) => ({ ...(TEXTO_EXTRATO[l.tipo] || TEXTO_EXTRATO.publicar)(l.post?.titulo), id: l.id, post: l.post ? String(l.post.id) : undefined, quando: l.criadoEm, pts: l.pontos })),
+    ...outros.filter((o) => o.quando >= desde),
+  ].sort((a, b) => b.quando - a.quando);
   const dias = new Map();
-  for (const l of lancamentos) {
-    const base = (TEXTO_EXTRATO[l.tipo] || TEXTO_EXTRATO.publicar)(l.post?.titulo);
-    const n = Math.max(0, diasAtras(l.criadoEm));
+  for (const { quando, ...l } of linhas) {
+    const n = Math.max(0, diasAtras(quando));
     const dia = n === 0 ? `Hoje · ${diaCurto(0)}` : n === 1 ? `Ontem · ${diaCurto(1)}` : diaCurto(n);
     if (!dias.has(dia)) dias.set(dia, []);
-    dias.get(dia).push({ ...base, id: l.id, post: l.post ? String(l.post.id) : undefined, meta: `${base.meta} · ${horaDe(l.criadoEm)}`, pts: l.pontos });
+    dias.get(dia).push({ ...l, meta: `${l.meta} · ${horaDe(quando)}` });
   }
   esvaziarLista(EXTRATO);
   for (const [dia, itens] of dias) EXTRATO.push({ dia, itens, total: itens.reduce((s, i) => s + i.pts, 0) });
@@ -204,11 +221,12 @@ function aplicarExtrato(lancamentos) {
 const STATUS_RESGATE = { pendente: 'Pedido feito', entregue: 'Entregue', cancelado: 'Cancelado' };
 function aplicarResgates(resgates) {
   esvaziarLista(RESGATES);
-  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte });
+  for (const r of resgates) RESGATES.push({ id: String(r.id), premio: String(r.premio.id), nome: r.premio.nome, pts: r.custo, status: STATUS_RESGATE[r.status] || r.status, chave: r.chave, post: r.post, destaqueAte: r.destaqueAte, criadoEm: r.criadoEm });
 }
 // Números da conta: vão para EU e para o estado do site (estado.jsx ouve por aoCarregarConta), venha o pedido de onde vier.
 function numerosConta(c) {
-  const hojePosts = POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
+  // os posts de hoje são os do limite do servidor (o removido conta). A API anterior não manda: vale a conta do feed.
+  const hojePosts = c.hoje.posts ?? POSTS.filter((p) => ehEu(p.autor) && p.criadoEm && diasAtras(p.criadoEm) === 0).length;
   Object.assign(EU, { saldo: c.saldo, semana: c.semana, hoje: c.hoje.engajador + c.hoje.criador, pontos: c.totalGanho, pontosTotais: c.totalGanho });
   Object.assign(EU.limites, { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts });
   return { saldo: EU.saldo, semana: EU.semana, hoje: EU.hoje, limites: { engajador: c.hoje.engajador, criador: c.hoje.criador, posts: hojePosts } };
@@ -231,7 +249,8 @@ async function carregarCarteira() {
   if (vez < contaNaTela) return numeros; // resposta atrasada: a tela já tem uma mais nova
   contaNaTela = vez;
   acertarRelogio(); // "Hoje" do extrato e os posts de hoje, depois da meia-noite
-  aplicarExtrato(c.extrato);
+  servidor.contaDe = Date.now(); // de quando são os números da tela (estado.jsx troca na virada do dia)
+  aplicarExtrato(c);
   aplicarResgates(c.resgates);
   numeros = numerosConta(c);
   servidor.aoCarregarConta?.(numeros);
@@ -253,14 +272,23 @@ function carregarPlacar() {
     });
   return buscandoPlacar;
 }
+// O Top geral, com os dois papéis já somados pelo servidor. A API anterior recusa tipo=total com 400: enquanto ela não é
+// trocada, o placar abre com a soma das duas listas dela.
+const topGeral = () =>
+  api('/rankings?periodo=geral&tipo=total').catch(async (e) => {
+    if (e.status !== 400) throw e;
+    const listas = await Promise.all(['engajador', 'criador'].map((t) => api(`/rankings?periodo=geral&tipo=${t}`)));
+    const somas = new Map();
+    for (const l of listas.flatMap((r) => r.pessoas)) somas.set(l.usuario, { ...l, pontos: l.pontos + (somas.get(l.usuario)?.pontos || 0) });
+    return { pessoas: [...somas.values()].sort((a, b) => b.pontos - a.pontos).map((l, i) => ({ ...l, posicao: i + 1 })) };
+  });
 async function buscarPlacar() {
-  const [se, sc, ge, gc] = await Promise.all([
+  const [se, sc, geral] = await Promise.all([
     api('/rankings?periodo=semana&tipo=engajador'),
     api('/rankings?periodo=semana&tipo=criador'),
-    api('/rankings?periodo=geral&tipo=engajador'),
-    api('/rankings?periodo=geral&tipo=criador'),
+    topGeral(),
   ]);
-  if (![se, sc, ge, gc].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
+  if (![se, sc, geral].every((r) => Array.isArray(r?.pessoas))) throw new Error('Resposta sem as pessoas do placar.');
   for (const p of Object.values(PESSOAS)) Object.assign(p, { engajador: null, criador: null });
   EU.engajador = null;
   EU.criador = null;
@@ -277,17 +305,14 @@ async function buscarPlacar() {
   EU.lugar = EU.engajador?.lugar;
   // O backend não manda quantas pessoas pontuaram na semana: o placar mostra quantas estão na lista.
   RANKING.pontuaram = undefined;
-  // Top geral: o backend separa engajador e criador (cada um com o mínimo de REGRAS.ranking.limiarTopGeral).
-  // O site mostra uma lista só: soma os dois placares de cada pessoa (quem aparece só em um entra com ele).
-  const geral = new Map();
-  for (const l of [...ge.pessoas, ...gc.pessoas]) geral.set(l.usuario, { l, pts: (geral.get(l.usuario)?.pts || 0) + l.pontos });
+  // Top geral: os dois papéis somados pelo servidor, já com o mínimo de REGRAS.ranking.limiarTopGeral.
   esvaziarLista(RANKING_GERAL);
-  [...geral.values()].sort((a, b) => b.pts - a.pts).forEach(({ l, pts }, i) => {
+  for (const l of geral.pessoas) {
     const p = garantirPessoa(l);
-    p.topGeral = i + 1;
-    if (p !== EU) p.pontos = pts;
+    p.topGeral = l.posicao;
+    if (p !== EU) p.pontos = l.pontos;
     RANKING_GERAL.push(p === EU ? 'eu' : l.usuario);
-  });
+  }
   if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
 }
 
@@ -369,6 +394,7 @@ function esquecerPost(id) {
   if (DESTAQUE.id === String(id)) DESTAQUE.id = null;
 }
 
+const semResposta = new Map(); // comentários enviados sem resposta: post e texto → quando foi a primeira tentativa
 const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
@@ -466,7 +492,7 @@ async function buscarNotificacoes(antes) {
     if (e.status === 404) return { notificacoes: [], proximo: null, naoLidas: 0 };
     throw e;
   });
-  AGORA.setTime(Date.now()); // a aba pode estar aberta há horas: "há 5 min" conta de agora
+  acertarRelogio(); // a aba pode estar aberta há horas: "há 5 min" conta de agora
   // Tipo que este site ainda não conhece (a API nova entrou antes) fica de fora em vez de quebrar a lista.
   return { lista: r.notificacoes.filter((n) => NOTIFICACAO[n.tipo]).map(notificacaoDe), proximo: r.proximo, naoLidas: r.naoLidas };
 }
@@ -482,10 +508,13 @@ async function procurarResgate(premioId, chave) {
   return r ? { resgate: r, saldo: EU.saldo, conferido: true } : null;
 }
 
+// A tela do link que trouxe alguém sem sessão (o post que mandaram): em vez do feed, quem entra ou cria a conta vai para ela.
+let telaPedida = null;
+
 Object.assign(servidor, {
   recomecar(rota) {
     servidor.recomecando = true; // é o site que recarrega: ninguém precisa confirmar que quer sair da página
-    window.location.assign(rota);
+    window.location.assign((rota === '/feed' && telaPedida) || rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
   async versaoTermos() {
@@ -584,6 +613,7 @@ Object.assign(servidor, {
     const r = await api('/auth/sair-dos-outros', { metodo: 'POST' });
     return { encerradas: r?.encerradas || 0 };
   },
+  acertarRelogio,
   buscarNotificacoes,
   async contarNaoLidas() {
     return (await api('/notificacoes/nao-lidas', { quieto: true })).naoLidas;
@@ -606,17 +636,32 @@ Object.assign(servidor, {
   carregarComentarios,
   carregarPerfil,
   async carregarPremios() {
-    const [r] = await Promise.all([api('/premios'), carregarCarteira()]);
-    aplicarPremios(r.premios);
+    await Promise.all([carregarCatalogo(), carregarCarteira()]);
   },
+  carregarCatalogo,
   async curtir(id, marcar) {
     const r = await api(`/posts/${encodeURIComponent(id)}/curtida`, { metodo: marcar ? 'POST' : 'DELETE' });
     const post = guardarPost(r.post);
-    return { curtidas: post.curtidas, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
+    return { curtidas: post.curtidas, pontosGerados: post.pontosGerados, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
   },
+  // Se a resposta se perdeu, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando (repetindoHa): se
+  // já foi gravado, volta o que está lá, e não outro igual.
   async comentar(id, texto) {
-    const r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto } });
-    (COMENTARIOS[id] ||= []).unshift(comentarioDe(r.comentario));
+    const envio = `${id} ${texto}`;
+    const desde = semResposta.get(envio);
+    const inicio = desde ?? Date.now();
+    let r;
+    try {
+      r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto, repetindoHa: desde && Date.now() - desde } });
+    } catch (e) {
+      if (!e.status || e.status >= 500) semResposta.set(envio, inicio);
+      throw e;
+    }
+    semResposta.delete(envio);
+    const novo = comentarioDe(r.comentario);
+    // Repetido que já estava na página de comentários: a contagem da tela já o tem.
+    r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
+    COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
     return r;
   },
   async postar({ url, titulo, descricao }) {
@@ -660,12 +705,14 @@ Object.assign(servidor, {
       if (e.status && e.status < 500) await carregarCarteira().catch(() => {});
       throw e;
     });
+    const catalogo = carregarCatalogo().catch(() => {}); // pode ter sido o último do estoque
     if (!r.conferido) {
       await carregarCarteira().catch(() => {
         EU.saldo = r.saldo;
         servidor.aoCarregarConta?.({ saldo: r.saldo });
       });
     }
+    await catalogo;
     return r;
   },
   acharLink,
@@ -713,6 +760,9 @@ function aplicarEu(eu) {
   });
 }
 
+async function carregarCatalogo() {
+  aplicarPremios((await api('/premios')).premios);
+}
 function aplicarPremios(premios) {
   esvaziarLista(PREMIOS);
   for (const p of premios) {
@@ -831,7 +881,7 @@ async function carregarDados(eu) {
     // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
     partes.push(
       carregarFeed().then(() => Promise.all([carregarCarteira(), carregarPerfil(eu.usuario)])),
-      api('/premios').then((r) => aplicarPremios(r.premios)),
+      carregarCatalogo(),
     );
   }
   const resultados = await Promise.allSettled(partes);
@@ -867,6 +917,7 @@ export default async function iniciar() {
   const { eu, semResposta = false } = resposta;
   // Servidor fora do ar não é sessão vencida: a pessoa fica onde está, com aviso, e continua logada (o cookie não é tocado).
   servidor.foraDoAr = semResposta && !publica;
+  if (servidor.foraDoAr) return; // o aviso não precisa dos dados: esperar por eles dobrava o tempo até ele aparecer
   // Só as telas que pedem conta levam ao login: endereço que não existe mostra a página não encontrada (App.jsx).
   const pedeConta = COM_CONTA.some((rota) => matchPath(rota, caminho));
   if (!eu && pedeConta && !semResposta) {
@@ -882,4 +933,5 @@ export default async function iniciar() {
   }
   const dados = carregarDados(eu);
   if (!ehLogin(window.location.pathname)) await dados;
+  if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;
 }

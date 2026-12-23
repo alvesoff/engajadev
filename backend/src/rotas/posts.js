@@ -3,7 +3,7 @@ import { erro, paraId } from '../erros.js';
 import { transacao, travarQuemAge } from '../db.js';
 import { analisarLink, chaveDoPost, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
-import { pontuarCurtida, pontuarComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
+import { pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
 import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
@@ -66,6 +66,22 @@ async function buscarPost(ctx, id, eu = 0) {
 }
 
 /**
+ * Quanto o post rendeu a quem curtiu e a quem comentou, somado do livro-razão. Não é a contagem vezes o valor da regra:
+ * comentário curto ou repetido, engajamento do próprio autor e o que passou do teto do dia não rendem.
+ */
+async function pontosGerados(ctx, postId) {
+  return ctx.db.get(
+    `SELECT COALESCE(SUM(CASE WHEN tipo = 'curtir' THEN pontos END), 0) AS curtidas,
+            COALESCE(SUM(CASE WHEN tipo = 'comentar' THEN pontos END), 0) AS comentarios
+       FROM lancamentos WHERE post_id = ?`,
+    [postId],
+  );
+}
+
+/** O post como a página dele mostra: com os pontos que gerou (as listas não trazem). */
+const comPontos = async (ctx, p) => ({ ...postPublico(p), pontosGerados: await pontosGerados(ctx, p.id) });
+
+/**
  * Confere de novo, com o autor já travado, se o post continua no ar. A remoção trava o autor antes de marcar o post:
  * sem isto, uma ação que leu o post antes e esperou a vez daria pontos ao autor de um post já removido.
  */
@@ -83,6 +99,24 @@ const comentarioPublico = (c) => ({
   autor: { id: c.usuario_id, nome: c.nome, usuario: c.usuario },
   ...(typeof c.pontuou === 'boolean' && { pontuou: c.pontuou }),
 });
+
+// Folga para o caminho do pedido repetido: a API que estava dormindo pode levar quase um minuto para responder.
+const FOLGA_REPETIDO = 2 * 60_000;
+/**
+ * O comentário que o site está repetindo, se ele já foi gravado. repetindoHa = há quantos ms o site mandou este mesmo
+ * texto e ficou sem resposta: só o que foi gravado de lá para cá é repetição. Sem ele, comentar duas vezes o mesmo texto
+ * continua valendo. Quem chama já travou a pessoa: se o primeiro pedido ainda está gravando, este esperou por ele.
+ */
+async function comentarioRepetido(ctx, { post, usuarioId, conteudo, repetindoHa }) {
+  if (typeof repetindoHa !== 'number' || !(repetindoHa >= 0)) return null;
+  const desde = Math.floor(ctx.agora() - Math.min(repetindoHa, 86_400_000) - FOLGA_REPETIDO);
+  return ctx.db.get('SELECT * FROM comentarios WHERE post_id = ? AND usuario_id = ? AND texto = ? AND criado_em >= ? ORDER BY id DESC LIMIT 1', [
+    post.id,
+    usuarioId,
+    conteudo,
+    desde,
+  ]);
+}
 
 /**
  * Uma página dos comentários de um post, do mais novo para o mais antigo.
@@ -214,13 +248,14 @@ export function rotasPosts(ctx) {
   /** O post com todos os comentários. Com ?comentarios=0 vem só o post: os comentários saem em páginas na rota abaixo. */
   r.get('/:id', async (req, res) => {
     const p = await buscarPost(ctx, req.params.id, req.usuario?.id ?? 0);
-    if (req.query.comentarios === '0') return res.json({ post: postPublico(p) });
+    const post = await comPontos(ctx, p);
+    if (req.query.comentarios === '0') return res.json({ post });
     const comentarios = await ctx.db.all(
       `SELECT c.*, u.nome, u.usuario FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
        WHERE c.post_id = ? ORDER BY c.id`,
       [p.id],
     );
-    res.json({ post: postPublico(p), comentarios: comentarios.map(comentarioPublico) });
+    res.json({ post, comentarios: comentarios.map(comentarioPublico) });
   });
 
   r.get('/:id/comentarios', async (req, res) => {
@@ -251,7 +286,7 @@ export function rotasPosts(ctx) {
       nova = rows[0];
       return pontuarCurtida(t, { curtida: nova, post });
     });
-    res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)), pontos });
+    res.json({ post: await comPontos(ctx, await buscarPost(ctx, post.id, req.usuario.id)), pontos });
     if (nova) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'curtida', postId: post.id, em: nova.criado_em });
   });
 
@@ -268,7 +303,7 @@ export function rotasPosts(ctx) {
       await estornar(t, 'curtida', curtida.id);
       await esquecerCurtida(t, post, curtida.id);
     });
-    res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
+    res.json({ post: await comPontos(ctx, await buscarPost(ctx, post.id, req.usuario.id)) });
   });
 
   r.post('/:id/comentarios', exigirLogin, async (req, res) => {
@@ -282,6 +317,8 @@ export function rotasPosts(ctx) {
     const resultado = await emTransacao(async (t) => {
       await travarQuemAge(t.db, req.usuario.id, post.usuario_id);
       await conferirNoAr(t, post.id);
+      const repetido = await comentarioRepetido(t, { post, usuarioId: req.usuario.id, conteudo, repetindoHa: req.body?.repetindoHa });
+      if (repetido) return { comentario: repetido, pontos: await pontosDoComentario(t, repetido.id), repetido: true };
       await conferirCooldown(t, req.usuario.id);
       const { rows } = await t.db.run('INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?) RETURNING *', [
         post.id,
@@ -293,7 +330,7 @@ export function rotasPosts(ctx) {
       return { comentario, pontos: await pontuarComentario(t, { comentario, post }) };
     });
     const c = resultado.comentario;
-    res.status(201).json({
+    res.status(resultado.repetido ? 200 : 201).json({
       comentario: comentarioPublico({
         ...c,
         nome: req.usuario.nome,
@@ -301,8 +338,10 @@ export function rotasPosts(ctx) {
         pontuou: resultado.pontos.engajador + resultado.pontos.criador > 0,
       }),
       pontos: resultado.pontos,
+      pontosGerados: await pontosGerados(ctx, post.id),
+      ...(resultado.repetido && { repetido: true }),
     });
-    notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
+    if (!resultado.repetido) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });
   });
 
   /**
@@ -359,7 +398,7 @@ export function rotasPosts(ctx) {
       await auditar(t, req.usuario, 'comentario_removido', { alvoId: id });
     });
     if (!autor) ctx.registrarAcao(req, 'comentario_removido');
-    res.json({ motivo: autor ? 'autor' : 'moderacao', post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
+    res.json({ motivo: autor ? 'autor' : 'moderacao', post: await comPontos(ctx, await buscarPost(ctx, post.id, req.usuario.id)) });
   });
 
   /**

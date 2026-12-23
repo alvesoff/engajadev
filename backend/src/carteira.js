@@ -1,4 +1,5 @@
 import { inicioDoDia, janela } from './tempo.js';
+import { postsDeHoje } from './pontos.js';
 import { totalResgatado } from './premios.js';
 import { paraId } from './erros.js';
 
@@ -35,8 +36,27 @@ export async function resumoCarteira(ctx, usuarioId) {
     resgatado,
     porPapel: { engajador: l.total_engajador, criador: l.total_criador },
     semana: l.semana,
-    hoje: { engajador: l.hoje_engajador, criador: l.hoje_criador },
+    hoje: { engajador: l.hoje_engajador, criador: l.hoje_criador, posts: await postsDeHoje(ctx, usuarioId) },
   };
+}
+
+/**
+ * Posts da pessoa que a moderação removeu e que tinham dado pontos a ela: esses pontos saíram do livro-razão na remoção e
+ * ficam guardados (src/remocoes.js). A Carteira avisa, para o saldo menor não parecer erro; o post devolvido sai da lista.
+ * Remoção antiga, sem os pontos guardados: vale o post em que outra pessoa curtiu ou comentou.
+ */
+export async function postsRemovidos(ctx, usuarioId) {
+  const linhas = await ctx.db.all(
+    `SELECT p.id, p.titulo, p.removido_em FROM posts p
+       LEFT JOIN posts_removidos g ON g.post_id = p.id AND g.removido_em = p.removido_em
+     WHERE p.usuario_id = @id AND p.removido_motivo = 'moderacao'
+       AND CASE WHEN g.post_id IS NOT NULL THEN jsonb_array_length(g.lancamentos) > 0
+           ELSE EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.ativa = 1 AND c.usuario_id <> @id)
+             OR EXISTS (SELECT 1 FROM comentarios c WHERE c.post_id = p.id AND c.usuario_id <> @id) END
+     ORDER BY p.removido_em DESC LIMIT 50`,
+    { id: usuarioId },
+  );
+  return linhas.map((p) => ({ id: p.id, titulo: p.titulo, removidoEm: p.removido_em }));
 }
 
 /** Extrato: os lançamentos mais recentes primeiro, paginado pelo id ("antes"). */

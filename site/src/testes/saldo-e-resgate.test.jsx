@@ -17,8 +17,8 @@ const REGRAS_API = {
 
 let rotas;
 let chamadas;
-let banco; // { saldo, resgates }: o que o servidor tem
-const carteira = () => [200, { saldo: banco.saldo, totalGanho: 18, resgatado: 0, semana: 9, hoje: { engajador: 2, criador: 1 }, extrato: [], proximo: null, resgates: banco.resgates }];
+let banco; // { saldo, resgates, extrato, removidos }: o que o servidor tem
+const carteira = () => [200, { saldo: banco.saldo, totalGanho: 18, resgatado: 0, semana: 9, hoje: { engajador: 2, criador: 1 }, extrato: banco.extrato || [], proximo: null, resgates: banco.resgates, removidos: banco.removidos }];
 const semRede = () => {
   throw new TypeError('Failed to fetch');
 };
@@ -43,7 +43,7 @@ beforeEach(() => {
     'GET /api/premios': () => [200, { premios: [CANECA] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 18 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }],
   };
-  for (const p of ['semana', 'geral']) for (const t of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${p}&tipo=${t}`] = [200, { pessoas: [] }];
+  for (const p of ['semana', 'geral']) for (const t of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${p}&tipo=${t}`] = [200, { pessoas: [] }];
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
     const chave = `${init.method || 'GET'} ${url}`;
     const corpo = init.body ? JSON.parse(init.body) : undefined;
@@ -470,5 +470,109 @@ describe('Admin: marcar como entregue com a resposta perdida', () => {
     rotas[PUT] = [200, { ...PEDIDO, status: 'entregue' }];
     tocar('Tentar de novo');
     expect(await screen.findByText('Caneca entregue', {}, ESPERA)).toBeTruthy();
+  });
+});
+
+const ANTES = Date.now() - 60_000;
+const lancamento = (id, pontos, criadoEm = ANTES) => ({ id, tipo: 'curtir', papel: 'engajador', pontos, criadoEm, post: { id: 7, titulo: 'Filas no Node' } });
+const pedido = (id, status, extra) => ({ id, premio: { id: 1, nome: 'Caneca' }, custo: 4, status, criadoEm: ANTES + 1000, atualizadoEm: ANTES + 2000, ...extra });
+
+describe('Extrato e Meus resgates', () => {
+  const pontos = () => [...document.querySelectorAll('.extrato__item .extrato__pts')].map((e) => Number(e.textContent.replace('−', '-')));
+
+  it('o extrato mostra os resgates: a soma é o saldo, e o cancelado sai e volta', async () => {
+    banco = { saldo: 6, extrato: [lancamento(1, 10)], resgates: [pedido(2, 'pendente'), pedido(1, 'cancelado')] };
+    await abrir('/carteira');
+    expect(await screen.findByText('Resgate de Caneca cancelado', {}, ESPERA)).toBeTruthy();
+    expect(screen.getAllByText('Resgatou Caneca')).toHaveLength(2);
+    expect(pontos().reduce((s, n) => s + n, 0)).toBe(6);
+    expect(document.querySelector('.extrato__dia .extrato__pts').textContent).toBe('+6 pts');
+    fireEvent.click(screen.getByRole('button', { name: 'Resgates' }));
+    expect(pontos().sort()).toEqual([-4, -4, 4]);
+    expect(document.querySelector('.extrato__dia .extrato__pts').textContent).toBe('−4 pts');
+    expect(screen.queryByText(/lançamentos mais recentes/)).toBeNull();
+  });
+
+  it('com o extrato cortado, diz isso e deixa de fora o resgate mais antigo que a lista', async () => {
+    banco = { saldo: 6, extrato: Array.from({ length: 30 }, (_, i) => lancamento(60 - i, 1, ANTES - i)), resgates: [pedido(1, 'entregue', { nome: 'x', criadoEm: ANTES - 864e5 * 9 })] };
+    await abrir('/carteira');
+    expect(await screen.findByText(/Os mais antigos também contam no seu saldo/, {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Resgatou Caneca')).toBeNull();
+  });
+
+  it('Meus resgates tem data, e o cancelado não aparece como desconto', async () => {
+    const quando = new Date(2026, 11, 20, 9, 5).getTime();
+    banco.resgates = [pedido(2, 'pendente', { criadoEm: quando }), pedido(1, 'cancelado', { criadoEm: quando })];
+    await abrir('/premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Meus resgates' }, ESPERA));
+    const itens = within(screen.getByRole('region', { name: 'Meus resgates' })).getAllByRole('listitem');
+    expect(itens[0].textContent).toMatch(/Pedido em 20 de dez\., 09:05.*−4 pts/);
+    expect(itens[1].textContent).toMatch(/Cancelado.*4 pts de volta/);
+    expect(itens[1].textContent).not.toContain('−');
+  });
+});
+
+describe('Post removido pela moderação', () => {
+  it('a Carteira diz que os pontos do post removido saíram; o Perfil não conta isso como atividade', async () => {
+    banco.removidos = [{ id: 5, titulo: 'Meu post', removidoEm: ANTES }];
+    banco.extrato = [lancamento(1, 2)];
+    await abrir('/carteira');
+    const item = (await screen.findByText('Seu post “Meu post” foi removido pela moderação', {}, ESPERA)).closest('li');
+    expect(item.textContent).toContain('Os pontos que ele rendeu saíram do saldo');
+    expect(item.querySelector('.extrato__pts')).toBeNull();
+    cleanup();
+    await abrir('/u/anadev');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Curtiu “Filas no Node”', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/removido pela moderação/)).toBeNull();
+  });
+});
+
+describe('Prêmio que acabou', () => {
+  const acabou = [409, { erro: 'Este prêmio acabou. Escolha outro.' }];
+  it('depois do aviso, o catálogo mostra Esgotado e não oferece repetir', async () => {
+    rotas[RESGATAR] = acabou;
+    await abrirCaneca();
+    rotas['GET /api/premios'] = [200, { premios: [{ ...CANECA, estoque: 0 }] }];
+    tocar('Confirmar resgate');
+    expect(await modal().findByText('Este prêmio acabou. Escolha outro.', {}, ESPERA)).toBeTruthy();
+    expect(modal().queryByRole('button', { name: /Tentar de novo|Confirmar/ })).toBeNull();
+    tocar('Voltar ao catálogo');
+    expect(screen.getByText('Esgotado')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Resgatar Caneca' })).toBeNull();
+  });
+
+  it('quem leva o último vê Esgotado logo depois', async () => {
+    rotas[RESGATAR] = (corpo) => ((rotas['GET /api/premios'] = [200, { premios: [{ ...CANECA, estoque: 0 }] }]), cobrar(corpo));
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA);
+    fireEvent.click(modal().getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText('Esgotado')).toBeTruthy();
+  });
+
+  it('catálogo vazio: a tela explica que os prêmios não foram publicados e que os pontos ficam guardados', async () => {
+    rotas['GET /api/premios'] = [200, { premios: [] }];
+    await abrir('/premios');
+    expect(await screen.findByRole('heading', { name: 'Os prêmios ainda não foram publicados' }, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/pontos ficam guardados no saldo/)).toBeTruthy();
+  });
+});
+
+describe('Virada do dia com o site aberto', () => {
+  it('depois da meia-noite de Brasília, os limites de hoje zeram com um pedido só', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: Date.UTC(2026, 11, 24, 2, 58) }); // 23:58
+    let hoje = { engajador: 40, criador: 1 };
+    rotas['GET /api/carteira'] = () => [200, { ...carteira()[1], hoje }];
+    await abrir('/carteira');
+    expect(await screen.findByText('40/40', {}, ESPERA)).toBeTruthy();
+    const antes = pedidos('GET /api/carteira').length;
+    await act(async () => void vi.advanceTimersByTime(60_000));
+    expect(pedidos('GET /api/carteira')).toHaveLength(antes); // ainda é o mesmo dia
+    hoje = { engajador: 0, criador: 0 };
+    await act(async () => void vi.advanceTimersByTime(2 * 60_000));
+    expect(await screen.findByText('0/40', {}, ESPERA)).toBeTruthy();
+    await act(async () => void vi.advanceTimersByTime(10 * 60_000));
+    expect(pedidos('GET /api/carteira')).toHaveLength(antes + 1);
   });
 });

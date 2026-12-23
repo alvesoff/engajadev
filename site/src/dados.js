@@ -158,17 +158,16 @@ export const diaCurto = (n = 0) => {
   const d = diasAtras(n);
   return `${DIAS_CURTOS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]}`;
 };
-// "domingo" (n dias atrás)
-export const diaDaSemana = (n = 0) => DIAS_LONGOS[diasAtras(n).getDay()];
-// Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), no relógio de quem vê a tela.
-export function segundosAteReset() {
-  const alvo = REGRAS.periodo.inicioSemanaDia;
-  const fim = new Date(AGORA);
-  fim.setHours(REGRAS.periodo.inicioSemanaHora, 0, 0, 0);
-  let dias = (alvo - AGORA.getDay() + 7) % 7;
-  if (dias === 0 && fim <= AGORA) dias = 7;
-  fim.setDate(fim.getDate() + dias);
-  return Math.round((fim - AGORA) / 1000);
+// A hora no fuso das regras (o do servidor), para ler com getUTC*: o placar vira na mesma hora para todo mundo, esteja o
+// aparelho no fuso que for. Os dados de exemplo são escritos no horário de quem vê, e ficam nele.
+const noFusoDasRegras = (ms) => new Date(ms + (SEM_EXEMPLO ? REGRAS.periodo.fusoHorarioMinutos : -AGORA.getTimezoneOffset()) * 60000);
+const hojeNasRegras = () => noFusoDasRegras(AGORA.getTime()).getUTCDay();
+// Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), contados de "agora" (ms).
+export function segundosAteReset(agora = AGORA.getTime()) {
+  const l = noFusoDasRegras(agora);
+  const dias = (REGRAS.periodo.inicioSemanaDia - l.getUTCDay() + 7) % 7;
+  const falta = Math.round((Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + dias, REGRAS.periodo.inicioSemanaHora) - l) / 1000);
+  return falta > 0 ? falta : falta + 7 * 86400;
 }
 // "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
 // Quanto falta, a partir dos minutos: "9h 32min"; de 24 h em diante, dias e horas: "4 dias e 13h".
@@ -179,9 +178,9 @@ export function tempoQueFalta(minutos) {
 }
 export function fraseReset() {
   const { dia, hora, fuso } = resetSemanal();
-  const amanha = DIAS_LONGOS[(AGORA.getDay() + 1) % 7];
+  const amanha = DIAS_LONGOS[(hojeNasRegras() + 1) % 7];
   const quando = amanha === dia && hora === '00:00' ? 'zera à meia-noite' : `zera ${dia} às ${hora}`;
-  return `Hoje, ${diaDaSemana()} · ${quando} (${fuso})`;
+  return `Hoje, ${DIAS_LONGOS[hojeNasRegras()]} · ${quando} (${fuso})`;
 }
 
 export const EXTRATO = SEM_EXEMPLO ? [] : [
@@ -221,7 +220,11 @@ export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python',
 
 export function pessoa(usuario) {
   if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
-  return PESSOAS[usuario];
+  if (PESSOAS[usuario] || !usuario) return PESSOAS[usuario];
+  // endereço digitado com outras maiúsculas (/u/AnaDev): o @ é o mesmo, como no servidor
+  const igual = (u) => u.toLowerCase() === usuario.toLowerCase();
+  if (igual(EU.usuario)) return { ...EU, eu: true };
+  return PESSOAS[Object.keys(PESSOAS).find(igual)];
 }
 
 export function post(id) {

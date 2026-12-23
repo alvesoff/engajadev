@@ -266,7 +266,7 @@ export default function Feed() {
   const [rede, setRede] = useState('todas');
   const [escolhida, setAba] = useState(null);
   const [params] = useSearchParams();
-  const fechar = useCallback(() => navegar('/feed'), [navegar]);
+  const fechar = useCallback(() => navegar('/feed', { replace: true }), [navegar]); // replace: o Voltar do navegador não reabre a gaveta
 
   const pronto = fase !== 'carregando' && fase !== 'erro';
   // modo api: POSTS guarda também os posts abertos pelo id e os dos perfis; na lista entram só os das páginas já trazidas

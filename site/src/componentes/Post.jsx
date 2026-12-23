@@ -206,7 +206,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   ) : envio.falhou ? (
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
-      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'Não deu para enviar: a conexão falhou. Seu comentário continua aqui; é só tentar de novo.'}</span>
+      <span>{envio.recusado ? `${envio.recusado.message} Seu comentário continua aqui.` : 'A conexão falhou antes da resposta. Seu comentário continua aqui; pode tentar de novo, ele não sai repetido.'}</span>
     </p>
   ) : (
     envio.enviando &&
@@ -547,9 +547,11 @@ export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, 
 export function PontosPost({ post, semComentarios = false }) {
   const { totais } = useEstado();
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
-  const pc = t.comentarios * REGRAS.pontos.comentar;
-  const pcur = t.curtidas * REGRAS.pontos.curtir;
-  const total = pcur + pc;
+  // Modo api: o que o servidor somou. A contagem vezes a regra daria pontos a comentário curto, repetido ou do próprio autor.
+  // Enquanto ele não disse, "—" no lugar do número.
+  const { comentarios: pc, curtidas: pcur } = API ? t.pontosGerados || {} : { comentarios: t.comentarios * REGRAS.pontos.comentar, curtidas: t.curtidas * REGRAS.pontos.curtir };
+  const total = pc === undefined ? undefined : pcur + pc;
+  const ptsOuTraco = (n) => (n === undefined ? '—' : comPts(n));
   const idTitulo = useId();
   return (
     <section className="card pontos-post" aria-labelledby={idTitulo}>
@@ -559,19 +561,19 @@ export function PontosPost({ post, semComentarios = false }) {
       <div className="pontos-post__topo">
         {/* anel duplo (v3): por fora, a parte dos comentários; por dentro, a das curtidas; no miolo, o total */}
         <div className="anel-duplo">
-          <Anel tamanho="g" valor={pc} max={total || 1} rotulo="Pontos de comentários" />
-          <Anel valor={pcur} max={total || 1} rotulo="Pontos de curtidas">
-            <span className="anel__numero">{formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
+          <Anel tamanho="g" valor={pc || 0} max={total || 1} rotulo="Pontos de comentários" />
+          <Anel valor={pcur || 0} max={total || 1} rotulo="Pontos de curtidas">
+            <span className="anel__numero">{total === undefined ? '—' : formatar(total)}</span> <span className="anel__legenda">pts gerados</span>
           </Anel>
         </div>
         <dl className="pontos-post__resumo so-ate-desktop">
           <div>
             <dt>{plural(t.comentarios, 'comentário', 'comentários')}</dt>
-            <dd className="pts">{comPts(pc)} · ×{REGRAS.pontos.comentar}</dd>
+            <dd className="pts">{ptsOuTraco(pc)}{!API && ` · ×${REGRAS.pontos.comentar}`}</dd>
           </div>
           <div>
             <dt>{plural(t.curtidas, 'curtida', 'curtidas')}</dt>
-            <dd className="pts">{comPts(pcur)} · ×{REGRAS.pontos.curtir}</dd>
+            <dd className="pts">{ptsOuTraco(pcur)}{!API && ` · ×${REGRAS.pontos.curtir}`}</dd>
           </div>
         </dl>
       </div>
@@ -579,13 +581,13 @@ export function PontosPost({ post, semComentarios = false }) {
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome pontos-post__chave">Comentários</span>
-            <span className="pts">{formatar(t.comentarios)} × {comPts(REGRAS.pontos.comentar)} = {formatar(pc)}</span>
+            <span className="pts">{API ? ptsOuTraco(pc) : `${formatar(t.comentarios)} × ${comPts(REGRAS.pontos.comentar)} = ${formatar(pc)}`}</span>
           </div>
         </div>
         <div className="pilha pilha--p">
           <div className="linha entre">
             <span className="pessoa__nome pontos-post__chave pontos-post__chave--curtidas">Curtidas</span>
-            <span className="pts">{formatar(t.curtidas)} × {comPts(REGRAS.pontos.curtir)} = {formatar(pcur)}</span>
+            <span className="pts">{API ? ptsOuTraco(pcur) : `${formatar(t.curtidas)} × ${comPts(REGRAS.pontos.curtir)} = ${formatar(pcur)}`}</span>
           </div>
         </div>
       </div>

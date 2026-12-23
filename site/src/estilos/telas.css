@@ -487,6 +487,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-celular) { .bilhete .anel--g { width: var(--anel-m); height: var(--anel-m); } .bilhete .anel--g .anel__numero { font-size: var(--t-fila); } } /* o que falta e a ação cabem ao lado do anel */
 @media (--bp-medio) { .bilhete { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .extrato__pts { font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; color: var(--sucesso); }
+.extrato__pts--saida { color: var(--texto); }
 .recibo .lista-div > li + li { border-top-style: dashed; }
 .extrato__dia { padding-bottom: var(--e-2); border-bottom: var(--linha) solid var(--borda); }
 /* Recibo (v3): o extrato é um papel com a borda serrilhada em cima e embaixo, que se imprime de cima para baixo */
