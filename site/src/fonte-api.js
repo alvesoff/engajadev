@@ -7,6 +7,7 @@ import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
+import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
@@ -40,7 +41,7 @@ function acharLink(bruto) {
   const texto = String(bruto ?? '').trim();
   if (/^https?:\/\/\w\S*$/i.test(texto)) return texto; // só o link: nada a tirar (o ! de /wiki/Yahoo! faz parte dele)
   let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
-  if (!link && /\s/.test(texto)) link = texto.match(/(?:^|[\s(])((?:[\w-]+\.)+[a-z]{2,}\/[^\s<>"“”«»]+)/i)?.[1];
+  if (!link && /\s/.test(texto)) link = texto.match(/(?:^|[\s(])((?:[\w-]+\.)+[a-z]{2,}(?::\d+)?\/[^\s<>"“”«»]+)/i)?.[1];
   if (!link) return texto;
   for (;;) {
     const fim = link.at(-1);
@@ -436,6 +437,7 @@ Object.assign(servidor, {
     saida ||= api('/auth/sair', { metodo: 'POST' }).then(
       () => {
         esquecerConta();
+        limparTentativas();
         servidor.recomecar('/entrar');
         return true;
       },
@@ -490,6 +492,7 @@ Object.assign(servidor, {
   async excluirConta({ senha }) {
     await api('/conta', { metodo: 'DELETE', corpo: { senha } });
     esquecerConta();
+    limparTentativas();
     servidor.recomecar('/entrar?conta=excluida');
   },
   async aparelhos() {
@@ -562,7 +565,11 @@ Object.assign(servidor, {
     if (!resgatesAntes.has(chave)) resgatesAntes.set(chave, new Set(RESGATES.map((x) => x.id)));
     const corpo = { custo, chave, ...(postId ? { postId: Number(postId) } : {}) };
     const enviar = () => api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo }).then((r) => r?.resgate && r);
-    const r = await enviarConferindo(enviar, () => procurarResgate(premioId, chave));
+    const r = await enviarConferindo(enviar, () => procurarResgate(premioId, chave)).catch(async (e) => {
+      // recusado (o saldo não cobre, por exemplo): o saldo que estava na tela era antigo. Sem resposta, conferir já buscou.
+      if (e.status && e.status < 500) await carregarCarteira().catch(() => {});
+      throw e;
+    });
     if (!r.conferido) {
       await carregarCarteira().catch(() => {
         EU.saldo = r.saldo;

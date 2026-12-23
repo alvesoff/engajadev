@@ -29,6 +29,10 @@ export default function Postar() {
   const [resumo, setResumo] = useRascunho(rascunho('resumo'), conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
   const envio = useEnvio();
   const publicando = envio.enviando;
+  // Recusa que não muda repetindo (link repetido, título inválido, limite do dia): sem "Tentar de novo", que só vale para
+  // conexão, erro do servidor e pedido rápido demais.
+  const { status, dados } = envio.recusado || {};
+  const tentarDeNovo = envio.falhou && (!status || status >= 500 || (status === 429 && dados?.motivo !== 'limite_posts'));
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
@@ -232,8 +236,8 @@ export default function Postar() {
               <Botao tipo="texto" icone="esquerda" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
                 Passo anterior
               </Botao>
-              <Botao tipo="primario" icone={envio.falhou ? 'recarregar' : 'raio'} onClick={publicar} carregando={publicando}>
-                {publicando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
+              <Botao tipo="primario" icone={tentarDeNovo ? 'recarregar' : 'raio'} onClick={publicar} carregando={publicando}>
+                {publicando ? 'Publicando' : tentarDeNovo ? 'Tentar de novo' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
               </Botao>
             </div>
           </>
