@@ -18,6 +18,8 @@ Outra porta: `SITE_PORT=5420 npm run dev`.
 npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
 ```
 
+O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xml` e `robots.txt`) vem de `VITE_SITE_URL`; sem ela, do domínio que a Vercel informa; sem os dois, do `ENDERECO_PADRAO` de [`endereco-do-site.js`](endereco-do-site.js), que é o site atual. Nenhuma variável é obrigatória, mas `VITE_SITE_URL` preenchida errado (`http://`, `localhost`, IP ou caminho no fim) para o build com o motivo. Para trocar o domínio, preencha `VITE_SITE_URL` na Vercel e `SITE_URL` na Render ([Trocar de domínio](../docs/deploy.md#trocar-de-domínio)). O e-mail de contato dos Termos e da Privacidade vem de `VITE_CONTATO_EMAIL`, também opcional ([`src/contato.js`](src/contato.js)).
+
 | Comando | O que faz |
 | --- | --- |
 | `npm run tokens` | Procura cor (hex, rgb) ou tamanho (px, rem, em) fora de `src/estilos/tokens.css` |
@@ -40,6 +42,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `teclado` | fluxos principais só com o teclado |
 | `fluxos-entrar` | cadastro, entrar e sair, Esqueci a senha, termos e vários aparelhos |
 | `fluxos-feed-e-pontos` | feed, posts, perfil, curtir, comentar, placar, carteira e prêmios |
+| `fluxos-comentarios` | comentários do post em páginas (página, painel e gaveta), falha da página seguinte e salto de tela |
 | `fluxos-denunciar-e-administrar` | denunciar post e telas de administrador: denúncias, prêmios e resgates |
 | `fluxos-conta-e-servidor` | Minha conta, mudar e-mail, páginas de erro e API fora do ar |
 
@@ -77,7 +80,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 
 As telas de `/admin` só aparecem e só funcionam para quem está em `ADMIN_EMAILS` (modo api): para essas pessoas o topo ganha o botão **Admin** e os posts ganham **Remover post**. No modo exemplo elas abrem pelo endereço, e `?admin` em qualquer tela mostra o que quem administra vê (ex.: `/feed?admin`). **Denunciar** aparece nos posts dos outros, para todo mundo.
 
-Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`).
+Os estados aparecem pelo endereço: `?estado=carregando`, `?estado=vazio` ou `?estado=erro` (ex.: `/feed?estado=erro`). A primeira página de comentários de um post tem os dela: `?comentarios=carregando` e `?comentarios=erro` (ex.: `/p/build-monorepo?comentarios=erro`).
 Em Prêmios há também `/premios?estado=sem-premios`: catálogo sem nenhum prêmio e conta sem nenhum resgate.
 
 ## Design System

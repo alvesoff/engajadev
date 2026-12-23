@@ -94,15 +94,22 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
 });
 
 describe('Comentários: contagem e lista nunca se contradizem', () => {
-  it.each(POSTS.filter((p) => p.comentarios > 0).map((p) => [p.id]))('%s tem comentários listados', (id) => {
-    expect((COMENTARIOS[id] || []).length).toBeGreaterThan(0);
+  it.each(POSTS.filter((p) => p.comentarios > 0).map((p) => [p.id]))('%s tem todos os comentários que conta, do mais novo para o mais antigo e nenhum antes do post', (id) => {
+    const p = POSTS.find((x) => x.id === id);
+    const lista = COMENTARIOS[id];
+    expect(lista).toHaveLength(p.comentarios);
+    expect(new Set(lista.map((c) => c.id)).size).toBe(lista.length);
+    expect(new Set(lista.map((c) => c.texto)).size).toBe(lista.length);
+    const idades = lista.map((c) => idadeMin(...c.quando.split(', '))).filter((n) => n < Number.MAX_SAFE_INTEGER);
+    expect(idades).toEqual([...idades].sort((a, b) => a - b));
+    expect(Math.max(0, ...idades)).toBeLessThanOrEqual(idadeMin(p.quando, p.hora));
   });
 
-  it('Detalhe de um post que não é o do monorepo lista os comentários em vez de "Ninguém comentou ainda"', async () => {
+  it('Detalhe de um post que não é o do monorepo lista os comentários em vez de "Seja a primeira pessoa a comentar"', async () => {
     abrir('/p/filas-sem-dor');
-    await screen.findByText(/Os 3 mais recentes/, {}, ESPERA);
-    expect(screen.queryByText('Ninguém comentou ainda')).toBeNull();
-    expect(screen.getByText(/Os 3 mais recentes/)).toBeTruthy();
+    await screen.findByText('Mais recentes primeiro', {}, ESPERA); // os 4 cabem na primeira página
+    expect(screen.queryByText(/Seja a primeira pessoa a comentar/)).toBeNull();
+    expect(document.querySelectorAll('.comentario')).toHaveLength(4);
   });
 });
 
