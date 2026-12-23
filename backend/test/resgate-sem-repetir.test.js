@@ -169,7 +169,7 @@ test('migração 21: só acrescenta, e o resgate gravado pela versão anterior c
         [1, 1, 4, 'pendente', null, null, 1, 1],
       );
     await antigo();
-    assert.deepEqual(await migrar(db), [21]);
+    assert.deepEqual(await migrar(db, MIGRACOES.filter((m) => m.versao <= 21)), [21]);
     await antigo();
     await antigo();
     assert.deepEqual(await db.all('SELECT custo, chave FROM resgates ORDER BY id'), Array(3).fill({ custo: 4, chave: null }));
