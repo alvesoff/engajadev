@@ -56,8 +56,7 @@ export default function Postar() {
 
   // O que a página do link preencheu. Só entra em campo vazio, e sai se o link mudar; o que a pessoa escreveu nunca é trocado.
   const daPagina = useRef({});
-  const busca = useBuscaPrevia((previa, daRede) => {
-    if (!entregaTitulo(daRede)) return;
+  const busca = useBuscaPrevia((previa) => {
     const veio = { titulo: caber(previa.titulo, REGRAS.texto.tituloMax), resumo: caber(previa.descricao, REGRAS.texto.descricaoMax) };
     daPagina.current = veio;
     setTitulo((v) => (v.trim() ? v : veio.titulo));
@@ -83,7 +82,7 @@ export default function Postar() {
     ? API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'
     : /^(www\.)?lnkd\.in\//i.test(semEsquema(link))
       ? `${reconhecido}, com link encurtado. Se puder, cole o link completo do post; assim também dá para publicar.`
-      : `${reconhecido} · link público. ${busca.buscando ? 'Buscando a prévia…' : busca.previa?.titulo ? 'Prévia pronta.' : 'No próximo passo, você escreve o título.'}`;
+      : `${reconhecido} · ${busca.buscando ? 'buscando a prévia…' : busca.previa?.titulo ? 'prévia pronta.' : 'no próximo passo, você escreve o título.'}`;
   // sempre uma frase embaixo do título: o formulário não muda de altura quando a busca termina
   const ajudaTitulo = !entregaTitulo(rede)
     ? `O ${rede?.nome} não entrega o título pelo link: escreva o seu aqui.`
