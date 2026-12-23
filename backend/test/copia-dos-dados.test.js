@@ -71,6 +71,12 @@ async function montar(opcoes = {}) {
   const removido = await amb.postar(ana, { titulo: 'Post tirado do ar' });
   const postBia = await amb.postar(bia, { titulo: 'Título público da Bia', descricao: 'Descrição SEGREDO-DA-BIA', url: 'https://dev.to/SEGREDO-DA-BIA/post' });
   const outroBia = await amb.postar(bia, { titulo: 'Outro título da Bia' });
+  await amb.db.run(
+    `INSERT INTO previas (post_id, titulo, descricao, repositorio, tentativas, buscada_em)
+     VALUES (?, 'Prévia da Ana', 'O que a rede informou', '{"nome":"ana/fila"}', 1, ?), (?, 'Prévia SEGREDO-DA-BIA', NULL, NULL, 1, ?)`,
+    [postAna, amb.relogio.agora, postBia, amb.relogio.agora],
+  );
+  amb.relogio.avancar(61_000);
   await ok(ana.put(`/api/posts/${postAna}`, { titulo: 'Post da Ana editado', descricao: 'Descrição da Ana' }));
   await ok(ana.post(`/api/posts/${postBia}/curtida`));
   await ok(ana.post(`/api/posts/${outroBia}/curtida`));

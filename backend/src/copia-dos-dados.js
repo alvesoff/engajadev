@@ -67,6 +67,13 @@ export const TABELAS = {
     },
     fora: { usuario_id: E_A_PESSOA, removido_por: 'Aponta para quem da equipe removeu. O arquivo diz só se foi a pessoa ou a moderação.' },
   },
+  // O que a rede informou sobre os posts da pessoa: título, descrição e, no GitHub, os dados do repositório.
+  previas: {
+    onde: 'EXISTS (SELECT 1 FROM posts p WHERE p.id = t.post_id AND p.usuario_id = @id)',
+    ordem: 't.post_id DESC',
+    copia: { post_id: ['post', TITULO_DO_POST], titulo: 'titulo', descricao: 'descricao', repositorio: ['repositorio', 't.repositorio'], buscada_em: 'buscadaEm' },
+    fora: { tentativas: 'Controle interno: quantas vezes o servidor tentou buscar a prévia.' },
+  },
   comentarios: {
     onde: 't.usuario_id = @id',
     ordem: 't.id DESC',
@@ -231,6 +238,7 @@ export const TABELAS = {
 
 /** Tabelas que não entram na cópia, com o motivo. */
 export const FORA_DA_COPIA = {
+  previa_imagens: 'É a capa que a própria rede mostra para qualquer pessoa. O endereço do post, que leva a ela, já vai em posts.',
   premios: 'É o catálogo, igual para todo mundo. O nome do prêmio que a pessoa trocou vai em resgates.',
   placar_geral: 'É um resumo calculado de lancamentos, que vai inteiro na cópia.',
   placar_semana: 'É um resumo calculado de lancamentos, que vai inteiro na cópia.',
@@ -312,6 +320,7 @@ export async function copiaDosDados(ctx, usuario, sessaoHash) {
       email,
       aceiteDosTermos: { versao: termosVersao, aceitoEm: termosAceitosEm },
       posts: await ler('posts'),
+      previasDosPosts: await ler('previas'),
       comentarios: await ler('comentarios'),
       comentariosApagados: await ler('comentarios_apagados'),
       curtidas: await ler('curtidas'),

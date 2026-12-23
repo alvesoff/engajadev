@@ -6,6 +6,7 @@ import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
 import { rotasConta } from './rotas/conta.js';
 import { rotasPosts } from './rotas/posts.js';
+import { rotasImagensDaPrevia, rotasPrevia } from './rotas/previa.js';
 import { rotasRankings } from './rotas/rankings.js';
 import { rotasCarteira } from './rotas/carteira.js';
 import { rotasUsuarios } from './rotas/usuarios.js';
@@ -24,6 +25,7 @@ import { semBanco } from './db.js';
 import { varrerDenunciasDePerfil } from './denuncias.js';
 import { varrerFotos } from './fotos.js';
 import { SEGUIR_NO_AR, varrerSeguir } from './seguir.js';
+import { criarPrevias, PREVIA_NO_AR } from './previas.js';
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Cabeçalho que o middleware da Vercel põe em todo pedido que repassa para a API (site/middleware.js). */
@@ -145,6 +147,8 @@ function protegerApi(req, res, next) {
  *   { leiturasPorMin, escritasPorMin }; o IP inteiro tem 5 vezes isso
  * @param {string} [opcoes.segredoProxy] se definido, a API só responde a pedidos com este segredo no cabeçalho
  *   x-engajadev-proxy (posto pelo middleware da Vercel). /api/saude fica de fora (a hospedagem chama direto).
+ * @param {object} [opcoes.previa] prévia do link: { buscar, ...limites } (src/previas.js). Sem `buscar` nada sai para a internet
+ * @param {boolean} [opcoes.previaNoAr] liga a prévia do link (usado nos testes)
  */
 export async function criarApp({
   db,
@@ -167,6 +171,8 @@ export async function criarApp({
   versao,
   contato,
   seguirNoAr = SEGUIR_NO_AR,
+  previa,
+  previaNoAr = PREVIA_NO_AR,
 } = {}) {
   const listaAdmins = lerListaDeAdmins(admins);
   const emailsAdmin = new Set(listaAdmins.map((l) => l.email));
@@ -177,6 +183,7 @@ export async function criarApp({
     siteUrl: siteUrl.replace(/\/+$/, ''),
     contato: contato || null,
     seguirNoAr,
+    previaNoAr,
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
     chaveDosResumos: chaveDosResumos(segredoProxy),
@@ -210,6 +217,18 @@ export async function criarApp({
   };
   // Falha de algo que não pode derrubar o pedido (notificação): vai para o log, sem dado pessoal, e o pedido segue.
   ctx.registrarFalha = registro.falha;
+  ctx.previas = criarPrevias({
+    ...previa,
+    // Desligada, ninguém tem como buscar: nenhum pedido sai, seja qual for a configuração.
+    buscar: previaNoAr ? previa?.buscar : undefined,
+    db,
+    agora,
+    aoFalhar: (e) => registro.falha('previa', e),
+    // Só a rede e o resultado: o link pode ter dado de quem o colou.
+    anotar: (rede, resultado) => {
+      if (registrar) registro.linha('info', { evento: 'previa', rede, resultado });
+    },
+  });
   app.use('/api', protegerApi);
 
   // Saúde da API (para a hospedagem saber se está no ar): confere também o banco.
@@ -223,6 +242,7 @@ export async function criarApp({
   });
   if (segredoProxy) app.use('/api', exigirProxy(segredoProxy));
   app.use('/api/fotos', rotaDasFotos(ctx, limitesFotos));
+  if (previaNoAr) app.use('/api/previa/imagens', rotasImagensDaPrevia(ctx));
   const limitesDaApi = limitesGerais({ agora, ...limitesApi });
   app.use('/api', limitesDaApi.porRede);
 
@@ -237,6 +257,7 @@ export async function criarApp({
   app.use('/api/conta/foto', rotasDaMinhaFoto(ctx, limitesFotos));
   app.use('/api/conta', rotasConta(ctx, limites?.exclusao));
   app.use('/api/posts', rotasPosts(ctx));
+  if (previaNoAr) app.use('/api/previa', rotasPrevia(ctx));
   app.use('/api/rankings', rotasRankings(ctx));
   app.use('/api/carteira', rotasCarteira(ctx));
   app.use('/api/usuarios', rotasUsuarios(ctx));

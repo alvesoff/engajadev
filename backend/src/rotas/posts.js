@@ -12,17 +12,19 @@ import { auditar } from '../auditoria.js';
 import { notificar } from '../notificacoes.js';
 import { esquecerCurtida, tirarPontosDoPost } from '../remocoes.js';
 import { FOTO, fotosDe } from '../fotos.js';
+import { COLUNAS_DA_PREVIA, JUNTAR_PREVIA, previaDoPost } from '../previas.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
 const SELECT_POST = `
   SELECT p.*, u.nome AS autor_nome, u.usuario AS autor_usuario,
+    ${COLUNAS_DA_PREVIA},
     EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu,
     ${FOTO('p.usuario_id')} AS autor_foto,
     EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou
-  FROM posts p JOIN usuarios u ON u.id = p.usuario_id`;
+  FROM posts p JOIN usuarios u ON u.id = p.usuario_id ${JUNTAR_PREVIA}`;
 
-export function postPublico(p) {
+export function postPublico(ctx, p) {
   return {
     id: p.id,
     url: p.url,
@@ -36,6 +38,7 @@ export function postPublico(p) {
     comentarios: p.n_comentarios,
     curtiu: Boolean(p.curtiu),
     comentou: Boolean(p.comentou),
+    ...(ctx.previaNoAr && { previa: previaDoPost(p) }),
   };
 }
 
@@ -58,7 +61,9 @@ export async function listarPosts(ctx, { eu = 0, rede, autorId, antes, limite = 
     params.antes = paraId(antes);
   }
   const sql = `${SELECT_POST} WHERE ${where.join(' AND ')} ORDER BY p.id DESC LIMIT @limite`;
-  return (await ctx.db.all(sql, params)).map(postPublico);
+  const linhas = await ctx.db.all(sql, params);
+  ctx.previas.atualizar(linhas);
+  return linhas.map((p) => postPublico(ctx, p));
 }
 
 /**
@@ -80,6 +85,7 @@ async function buscarPost(ctx, id, eu = 0) {
   const p = await ctx.db.get(`${SELECT_POST} WHERE p.id = @id`, { id: paraId(id), eu });
   if (!p) throw erro(404, 'Post não encontrado.');
   if (p.removido_em) throw erro(404, 'Este post foi removido.');
+  ctx.previas.atualizar([p]);
   return p;
 }
 
@@ -97,7 +103,7 @@ async function pontosGerados(ctx, postId) {
 }
 
 /** O post como a página dele mostra: com os pontos que gerou (as listas não trazem). */
-const comPontos = async (ctx, p) => ({ ...postPublico(p), pontosGerados: await pontosGerados(ctx, p.id) });
+const comPontos = async (ctx, p) => ({ ...postPublico(ctx, p), pontosGerados: await pontosGerados(ctx, p.id) });
 
 /**
  * Confere de novo, com o autor já travado, se o post continua no ar. A remoção trava o autor antes de marcar o post:
@@ -183,7 +189,7 @@ export function rotasPosts(ctx) {
         );
         for (const { post_id: id, ate } of em) {
           const p = porId.get(id);
-          if (p && (!rede || p.rede === rede)) destaques.push({ ...postPublico(p), destaqueAte: ate });
+          if (p && (!rede || p.rede === rede)) destaques.push({ ...postPublico(ctx, p), destaqueAte: ate });
         }
       }
     }
@@ -198,7 +204,7 @@ export function rotasPosts(ctx) {
   r.get('/destaque', async (req, res) => {
     const escolhido = await escolherDestaque(ctx);
     const p = escolhido && (await ctx.db.get(`${SELECT_POST} WHERE p.id = @id AND p.removido_em IS NULL`, { id: escolhido.id, eu: req.usuario?.id ?? 0 }));
-    res.json({ destaque: p ? { ...postPublico(p), motivo: escolhido.motivo, destaqueAte: escolhido.ate } : null });
+    res.json({ destaque: p ? { ...postPublico(ctx, p), motivo: escolhido.motivo, destaqueAte: escolhido.ate } : null });
   });
 
   /** Confere título e descrição (ao publicar e ao editar). */
@@ -259,9 +265,12 @@ export function rotasPosts(ctx) {
       );
       if (!rows.length) return jaPublicado(await jaDivulgado(t.db, link, chave), req.usuario.id, titulo);
       const post = rows[0];
-      return { id: post.id, pontos: await pontuarPublicacao(t, { post }) };
+      return { id: post.id, post, pontos: await pontuarPublicacao(t, { post }) };
     });
-    res.status(resultado.repetido ? 200 : 201).json({ post: postPublico(await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos, ...(resultado.repetido && { repetido: true }) });
+    // Prévia: só a que o próprio servidor buscou (o que vier no corpo é ignorado). O post já está publicado: se algo
+    // falhar daqui em diante, ele só fica sem a prévia. O repetido já passou por aqui.
+    if (ctx.previaNoAr && !resultado.repetido) await ctx.previas.aoPublicar(resultado.post).catch((e) => ctx.registrarFalha('previa', e));
+    res.status(resultado.repetido ? 200 : 201).json({ post: postPublico(ctx, await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos, ...(resultado.repetido && { repetido: true }) });
   });
 
   /** O post com todos os comentários. Com ?comentarios=0 vem só o post: os comentários saem em páginas na rota abaixo. */
@@ -383,7 +392,7 @@ export function rotasPosts(ctx) {
     if (titulo !== post.titulo || descricao !== post.descricao) {
       await ctx.db.run('UPDATE posts SET titulo = ?, descricao = ?, editado_em = ? WHERE id = ? AND removido_em IS NULL', [titulo, descricao, ctx.agora(), post.id]);
     }
-    res.json({ post: postPublico(await buscarPost(ctx, post.id, req.usuario.id)) });
+    res.json({ post: postPublico(ctx, await buscarPost(ctx, post.id, req.usuario.id)) });
   });
 
   /**
@@ -456,6 +465,7 @@ export function rotasPosts(ctx) {
       auditado = true;
       return tirarPontosDoPost(t, post);
     });
+    ctx.previas.limpar();
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
     if (auditado) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'post_removido', postId: post.id });
