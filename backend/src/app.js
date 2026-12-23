@@ -15,7 +15,7 @@ import { rotasDenuncias } from './rotas/denuncias.js';
 import { rotasAuditoria } from './rotas/auditoria.js';
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
-import { sincronizarAdmins, mascararEmail } from './admins.js';
+import { lerListaDeAdmins, sincronizarAdmins } from './admins.js';
 import { criarContadorJanela } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
@@ -146,7 +146,8 @@ export async function criarApp({
   versao,
   contato,
 } = {}) {
-  const listaAdmins = admins.map((e) => String(e).trim().toLowerCase()).filter(Boolean);
+  const listaAdmins = lerListaDeAdmins(admins);
+  const emailsAdmin = new Set(listaAdmins.map((l) => l.email));
   const ctx = {
     db,
     agora,
@@ -156,18 +157,16 @@ export async function criarApp({
     regras: criarLeitorRegras({ arquivo: arquivoRegras, db, extra: regras }),
     cache: criarCache({ ttlMs: cacheRankingMs, agora }),
   };
-  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot, para conta que já existia.
+  // Admin = conta com concessão gravada no banco E e-mail ainda na lista. A concessão só nasce no boot (veja admins.js).
   let idsAdmin = new Set();
-  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && listaAdmins.includes(String(u.email).toLowerCase()));
+  ctx.ehAdmin = (u) => Boolean(u && idsAdmin.has(u.id) && emailsAdmin.has(String(u.email).toLowerCase()));
   ctx.sincronizarAdmins = async () => {
-    const { ids, pendentes } = await sincronizarAdmins(db, listaAdmins, agora());
+    const { ids, avisos } = await sincronizarAdmins(db, listaAdmins, agora());
     idsAdmin = ids;
-    return pendentes;
+    return avisos;
   };
-  const pendentes = await ctx.sincronizarAdmins();
-  if (pendentes.length) {
-    avisar('ADMIN_EMAILS tem e-mail sem conta: cadastre-se primeiro e reinicie a API (Deploy). Sem conta: ' + pendentes.map(mascararEmail).join(', '));
-  }
+  const avisosAdmin = await ctx.sincronizarAdmins();
+  if (avisosAdmin.length) avisar(`ADMIN_EMAILS precisa de atenção (docs/deploy.md, "Quem administra"): ${avisosAdmin.join(', ')}`);
   await ctx.regras.recarregar();
 
   const app = express();

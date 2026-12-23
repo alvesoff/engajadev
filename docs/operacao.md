@@ -76,7 +76,7 @@ O banco do plano grátis da Render **é suspenso 30 dias depois de criado e apag
   1. Crie um banco novo (plano pago) na Render, ou **New > Blueprint** de novo.
   2. Se houver backup, restaure ([abaixo](#restaurar-um-backup)).
   3. Confira que `DATABASE_URL` da `engajadev-api` aponta para o banco novo, faça **Manual Deploy** (as migrations recriam o esquema) e rode a fumaça.
-  4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
+  4. Cadastre-se de novo e refaça o `ADMIN_EMAILS` (conta primeiro, depois o e-mail e o @ dela na lista e Deploy: veja [deploy.md](deploy.md#quem-administra-admin_emails)).
 
 ## Trocar o PROXY_SEGREDO
 

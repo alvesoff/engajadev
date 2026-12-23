@@ -20,7 +20,7 @@ describe('driver pg contra um Postgres pela rede', () => {
     banco = await bancoComUrl();
     process.env.DATABASE_POOL_MAX = '1';
     db = await abrirBanco({ url: banco.url });
-    app = await criarApp({ db, admins: ['chefe@exemplo.com'], regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
+    app = await criarApp({ db, admins: ['chefe@exemplo.com=@chefe'], regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
     api = await new Promise((ok) => {
       const s = app.listen(0, '127.0.0.1', () => ok(s));
     });

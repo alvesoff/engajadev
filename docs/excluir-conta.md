@@ -30,9 +30,9 @@ A linha da pessoa em `usuarios` **fica**, mas sem nada pessoal: é uma conta "ex
 
 Pode excluir a própria conta como qualquer pessoa, e a concessão de admin é apagada junto.
 
-> **Atenção: o único admin não consegue excluir a conta.** A API recusa (409, "Você é a única pessoa admin…") e nada muda. Isso evita deixar o sistema sem admin. Para sair, primeiro dê o acesso a outra pessoa: ela cria a conta, entra no `ADMIN_EMAILS` (Render) e o operador faz o **Deploy**; só então o primeiro admin exclui a conta.
+> **Atenção: o único admin não consegue excluir a conta.** A API recusa (409, "Você é a única pessoa admin…") e nada muda. Isso evita deixar o sistema sem admin. Para sair, primeiro dê o acesso a outra pessoa: ela cria a conta, o e-mail e o @ dela entram no `ADMIN_EMAILS` (Render) e o operador faz o **Deploy**; só então o primeiro admin exclui a conta.
 >
-> Se mesmo assim ficar sem admin (por exemplo, a conta foi excluída direto no banco, ou o e-mail saiu do `ADMIN_EMAILS`), o sistema fica **sem admin até o operador recriar a conta, pôr o e-mail de volta no `ADMIN_EMAILS` e fazer Deploy**. A concessão só vale para conta que já existia quando o e-mail entrou na lista (veja `docs/deploy.md`, "Quem administra").
+> Se mesmo assim ficar sem admin (por exemplo, a conta foi excluída direto no banco, ou o e-mail saiu do `ADMIN_EMAILS`), o sistema fica **sem admin até o operador recriar a conta, pôr o e-mail e o @ dela no `ADMIN_EMAILS` e fazer Deploy**. A concessão só vale para a conta com esse e-mail e esse @, que já existia quando o e-mail entrou na lista (veja `docs/deploy.md`, "Quem administra").
 
 ## No site
 
