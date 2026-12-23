@@ -227,6 +227,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .estado--vazio { max-width: var(--largura-vazio); padding-block: var(--e-6); }
 .estado__corpo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--e-3); min-width: 0; }
 @media (--bp-tablet) { .estado--vazio { flex-direction: row; gap: var(--e-5); } }
+.form-entrada .estado--vazio { flex-direction: column; gap: var(--e-3); max-width: none; padding-block: var(--e-10); } /* a prévia do Cadastro fica como foi aprovada */
 /* Vazio com conteúdo ao lado: um ingresso por preencher, com o picote dos prêmios. A ação fica no canhoto azul */
 .estado--ingresso { display: grid; align-items: stretch; gap: 0; padding: 0; }
 .estado--ingresso .estado__corpo { gap: var(--e-4); padding: var(--e-8) var(--card-respiro); background: var(--pontilhado), var(--azul-100); border-radius: inherit; }
