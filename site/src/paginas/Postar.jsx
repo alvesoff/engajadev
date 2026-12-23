@@ -33,8 +33,10 @@ export default function Postar() {
   const [resumo, setResumo] = useState(conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
   const envio = useEnvio();
   const publicando = envio.enviando;
+  const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
   const [feito, setFeito] = useState(false);
-  const rede = reconhecerLink(link);
+  const reconhecida = reconhecerLink(link);
+  const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
   // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
   // que o leitor de tela lê. O efeito roda depois que a tela nova já está montada.
   const [focoNoTitulo, setFocoNoTitulo] = useState(0);
@@ -61,7 +63,12 @@ export default function Postar() {
     setTitulo((v) => (v.trim() ? v : veio.titulo));
     setResumo((v) => (v.trim() ? v : veio.resumo));
   });
-  const preencher = (valor) => {
+  const preencher = (colado) => {
+    // modo api: o texto que o aplicativo manda junto do link sai do campo, e fica só o link
+    // (só quando há mesmo texto junto: em quem digita, o campo não muda sozinho)
+    const comTexto = API && (/\s/.test(colado.trim()) || /^(?!https?:\/\/).+https?:\/\//i.test(colado.trim()));
+    const achado = comTexto ? servidor.acharLink(colado) : colado;
+    const valor = reconhecerLink(achado) ? achado : colado;
     setLink(valor);
     setTocado(true);
     if (valor.trim() === link.trim()) return;
@@ -99,10 +106,14 @@ export default function Postar() {
 
   const publicar = () => {
     setTocado(true);
-    if (titulo.trim().length < 3 || publicando) return;
+    if (titulo.trim().length < 3 || publicando || saiu.current) return;
     busca.parar(); // o que está nos campos é o que vai: uma prévia atrasada não muda mais nada
     // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha (ou link repetido, no modo api), link, título e descrição
     // ficam como estão
+    const espera = API ? servidor.postar({ url: link, titulo: titulo.trim(), descricao: resumo.trim() }) : esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL));
+    saiu.current = true;
+    const terminou = () => { saiu.current = false; };
+    espera.then(terminou, terminou);
     envio.enviar(
       'postar',
       () => {
@@ -111,7 +122,7 @@ export default function Postar() {
         postar();
         avisar('Post publicado no feed', ganho || null);
       },
-      API ? servidor.postar({ url: link, titulo: titulo.trim(), descricao: resumo.trim() }) : esperaRede('postar') || new Promise((ok) => setTimeout(ok, REDE_NORMAL)),
+      espera,
     );
   };
 
@@ -202,6 +213,13 @@ export default function Postar() {
               disabled={!!bloqueio}
               onChange={(e) => preencher(e.target.value)}
               onBlur={() => setTocado(true)}
+              // O campo de link apaga as quebras de linha e emenda o texto no link: aqui o texto ainda está inteiro.
+              onPaste={(e) => {
+                const texto = e.clipboardData?.getData('text') || '';
+                if (!API || !/\s/.test(texto.trim()) || !reconhecerLink(texto)) return;
+                e.preventDefault();
+                preencher(texto);
+              }}
               erro={erroLink}
               ok={!!rede}
               ajuda={bloqueio ? undefined /* travado: o aviso acima já diz quando libera */ : ajudaLink}

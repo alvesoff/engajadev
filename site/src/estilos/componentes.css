@@ -320,15 +320,11 @@ body { background: var(--granulado), var(--fundo); }
 .barra-baixo a[aria-current="page"] .ic { background: var(--branco); color: var(--azul-950); }
 .barra-baixo a.barra-baixo__postar .ic { background: var(--ciano-300); color: var(--azul-950); border-radius: var(--r-acao); } /* também na tela do Postar (aria-current): o fundo claro da aba ativa deixava o + branco sem contraste */
 @media (--bp-desktop) { .barra-baixo { display: none; } }
-.com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); }
-/* tela curta (404, vazios, erro): o rodapé fica no pé da janela, não no meio dela. O ::before é um espaço que cresce entre
-   a tela e o rodapé (order 1 e 2); a distância mínima continua a margem do rodapé */
-.com-barra { display: flex; flex-direction: column; min-height: calc(100dvh - var(--topo) - var(--linha)); }
-.com-barra::before { content: ''; flex: 1 0 0; order: 1; }
-.com-barra > .rodape { order: 2; }
-@media (--bp-desktop) { .com-barra { padding-bottom: 0; } }
+.com-barra { padding-bottom: calc(var(--barra-baixo) + var(--borda-segura) + var(--e-10)); } /* o último conteúdo para acima da barra */
+@media (--bp-desktop) { .com-barra { padding-bottom: var(--e-12); } }
+.com-barra:has(> .modelo--paineis) { padding-bottom: 0; } /* Feed: os painéis vão até o pé da janela, com o respiro dentro deles */
 
-/* --- Rodapé --- */
+/* --- Rodapé (Termos e Privacidade, para quem não entrou) --- */
 .rodape { margin-top: var(--e-12); padding: var(--e-3) 0; border-top: var(--linha) solid var(--borda); font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }
 .rodape .conteiner { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); flex-wrap: wrap; }
 
@@ -435,7 +431,7 @@ body { background: var(--granulado), var(--fundo); }
 body { overflow-wrap: break-word; }
 p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legenda, .apoio, .rotulo { overflow-wrap: anywhere; }
 .pilha > *, .linha > *, .modelo__grade > *, .modelo-passos__grade > * { min-width: 0; }
-.linha > .btn--texto { min-width: var(--toque); } /* botão de texto curto (o Sair do rodapé) continua com 44 de largura clicável dentro de .linha */
+.linha > .btn--texto { min-width: var(--toque); } /* botão de texto curto (Ver placar) continua com 44 de largura clicável dentro de .linha */
 /* Topo: com números grandes, o resumo "· Semana … · 3º" encolhe com reticências; o saldo, o sino e o avatar ficam sempre na tela. */
 .topo__direita { min-width: 0; flex-shrink: 1; }
 /* Botão de ícone: quadrado e sem encolher, mesmo dentro de .linha (vem depois da regra geral de propósito) */

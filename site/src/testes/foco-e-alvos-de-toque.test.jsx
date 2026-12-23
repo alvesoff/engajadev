@@ -212,10 +212,16 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     expect(regra(css('componentes.css'), '.gaveta--leve .gaveta__corpo')).toMatch(/scroll-padding-bottom: calc\(var\(--altura-campo\) \+ var\(--e-8\) \* 2\);/);
   });
 
-  it('Sair, Colar, Entrar e o avatar do topo têm 44 de largura clicável', () => {
+  it('os botões do menu da conta (Sair e os outros três) têm 44 de altura e a largura do próprio texto, no mínimo', () => {
+    expect(css('tokens.css')).toMatch(/--altura-secundario: (?:4[4-9]|[5-9]\d)px;|--altura-secundario: var\(--toque\);/);
+    expect(regra(css('componentes.css'), '.btn--secundario')).toMatch(/min-height: var\(--altura-secundario\); padding: 0 var\(--e-5\);/);
+    expect(regra(css('telas.css'), '.menu-conta')).toMatch(/repeat\(2, minmax\(max-content, 1fr\)\)/);
+  });
+
+  it('Ver placar, Colar, Entrar e o avatar do topo têm 44 de largura clicável', () => {
     const componentes = css('componentes.css');
     expect(regra(componentes, '.btn--texto')).toMatch(/min-width: var\(--toque\);/);
-    // o Sair fica dentro de .linha, onde .linha > * zera o min-width: a regra mais específica devolve os 44
+    // o Ver placar fica dentro de .linha, onde .linha > * zera o min-width: a regra mais específica devolve os 44
     expect(regra(componentes, '.linha > .btn--texto')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(componentes, '.campo__acao')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(css('telas.css'), '.troca-entrada .link-toque')).toMatch(/min-width: var\(--toque\);/);

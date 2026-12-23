@@ -9,6 +9,7 @@ import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } 
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
+import MenuConta from '../componentes/MenuConta.jsx';
 import { ListaNotificacoes, MarcarTodas, TIPOS_NOTIFICACAO } from '../componentes/Notificacoes.jsx';
 import { LinhaPost, PostDestaque, CabecaPost, PontosPost, LimitesHoje, Comentarios, Previa } from '../componentes/Post.jsx';
 import PreviaDoLink from '../componentes/PreviaDoLink.jsx';
@@ -157,13 +158,12 @@ const INDICE = [
 // Moldura do app: estes componentes não se repetem num exemplo porque já estão nesta própria página
 // (a /padrao abre dentro da Moldura). O teste de cobertura da /padrao confere que cada um é mesmo da Moldura.
 const NA_MOLDURA = [
-  ['Moldura', 'A moldura das telas logadas: topo, conteúdo, rodapé, barra de baixo e avisos. Esta página abre dentro dela.'],
+  ['Moldura', 'A moldura das telas logadas: topo, conteúdo, barra de baixo e avisos. Esta página abre dentro dela.'],
   ['Topo', 'Topo do app: marca, menu, saldo, sino e avatar. Faixa no topo até 1279; coluna lateral a partir de 1280.'],
   ['MenuTopo', 'Menu do topo (a partir de 1080): Feed, Postar, Placar, Prêmios e Carteira. O da tela aberta fica marcado.'],
   ['Sino', 'Sino do topo com o ponto vermelho das não lidas; abre o painel no desktop e leva a /notificacoes no celular.'],
   ['PainelNotificacoes', 'Painel que abre do sino no desktop (as 5 mais novas e "Ver todas"). Toque no sino do topo para ver.'],
   ['BarraBaixo', 'Barra de baixo do celular (abaixo de 1080): Feed, Placar, Postar, Carteira, Perfil. Some com o teclado aberto.'],
-  ['Rodape', 'Rodapé de todas as telas logadas. É o rodapé desta página.'],
   ['Avisos', 'Aviso (toast) de baixo: 1 por vez. Os botões "Mostrar aviso" e "Mostrar aviso de falha" da seção 10 abrem os dois estados.'],
 ];
 
@@ -192,7 +192,7 @@ const MODELOS = [
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Chamada, formulário e pódio lado a lado a partir de 900, com o pódio da altura do formulário e o pulso embaixo. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A vitrine azul mostra a frase e a trilha das etapas.'],
-  ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (484 px, começando na linha do logo; 384 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; no alto da lista, o Post Destaque num cartão marinho; no fim, quanto ainda dá para ganhar hoje e por onde seguir; à direita, o post aberto. Sem nenhum post, a tela toda é o ingresso com o caminho do primeiro post. Abaixo de 768, só a fila, e o post abre na gaveta.'],
+  ['Feed', 'Dois painéis', 'Fila "Para engajar hoje" (484 px, começando na linha do logo; 384 abaixo de 1080) com o progresso do dia, as abas Hoje, Todos e Mais engajados e o filtro por rede; no alto da lista, o Post Destaque num cartão marinho; no fim de Hoje, "Ver mais" abre os dos outros dias; à direita, o post aberto. Sem nenhum post, a tela toda é o ingresso com o caminho do primeiro post. Abaixo de 768, só a fila, e o post abre na gaveta.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, com "Como ganhar pontos" embaixo dele quando há poucos lançamentos; 32 px entre colunas.'],
@@ -609,7 +609,8 @@ function PadraoCompleto() {
             <Icone nome="carteira" /> Carteira
           </a>
         </nav>
-        <p className="legenda">Desktop: Feed, Postar, Placar, Prêmios, Carteira. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira.</p>
+        <p className="legenda">Desktop: Feed, Postar, Placar, Prêmios, Carteira. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira. Menu da conta: no alto do próprio Perfil e de Minha conta.</p>
+        <MenuConta />
         <div className="ds-tabela" role="table" aria-label="Moldura do app">
           {NA_MOLDURA.map(([nome, uso]) => (
             <div key={nome} className="ds-tabela__linha" role="row">

@@ -40,6 +40,7 @@ const CAMINHOS = {
   alerta: 'M12 3 2 21h20zM12 10v5M12 18h.01',
   recarregar: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   historico: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2',
+  sair: 'M10 4H5v16h5M9 12h12M17 8l4 4-4 4',
   grade: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   atividade: 'M3 12h4l3-8 4 16 3-8h4',
   bandeira: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',

@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, titulo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, sair, saldo, titulo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -59,8 +59,7 @@ describe('cadastro, entrar e sair', () => {
     await page.reload();
     await visivel(page.getByRole('heading', { name: 'Para engajar hoje' }));
 
-    await page.getByRole('link', { name: 'Sair' }).click();
-    await page.waitForURL('**/entrar');
+    await sair(page); // pelo Perfil
     await page.goto(`${amb.site}/carteira`);
     await page.waitForURL('**/entrar');
     await visivel(page.getByRole('heading', { name: 'Entrar' }));

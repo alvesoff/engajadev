@@ -1,4 +1,4 @@
-// Moldura das telas logadas: menu do topo (1080 a 1279) ou lateral (1280+), barra inferior (celular), rodapé e avisos.
+// Moldura das telas logadas: menu do topo (1080 a 1279) ou lateral (1280+), barra inferior (celular) e avisos. Sem rodapé: o que era dele fica no MenuConta.
 import { Suspense, lazy } from 'react';
 import Fronteira from './Fronteira.jsx';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { Sino } from './Notificacoes.jsx';
 import { BarraBaixo, MenuIcones, MenuTopo } from './Menus.jsx';
 import { useEstado, useNumerosConta } from '../estado.jsx';
 import { EU, formatar, formatarCurto, comPts, plural } from '../dados.js';
-import { API, servidor } from '../fonte.js';
+import { API } from '../fonte.js';
 
 // Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
 const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
@@ -73,39 +73,6 @@ function TopoSimples() {
   );
 }
 
-export function Rodape() {
-  return (
-    <footer className="rodape">
-      <div className="conteiner">
-        <span>Iniciativa independente · comunidade AceleraDev</span>
-        <span className="linha linha--p">
-          <Link to="/conta" className="btn btn--texto">
-            Minha conta
-          </Link>
-          <Link to="/termos" className="btn btn--texto">
-            Termos
-          </Link>
-          <Link to="/privacidade" className="btn btn--texto">
-            Privacidade
-          </Link>
-          {/* modo api: encerra a sessão no servidor e volta ao login do zero */}
-          <Link
-            to="/entrar"
-            className="btn btn--texto"
-            onClick={(e) => {
-              if (!API) return;
-              e.preventDefault();
-              servidor.sair();
-            }}
-          >
-            Sair
-          </Link>
-        </span>
-      </div>
-    </footer>
-  );
-}
-
 // Aviso de falha (erro): ícone de alerta e, quando dá para repetir, o botão "Tentar de novo" dentro do aviso.
 export function Avisos() {
   const { avisos, fecharAviso } = useEstado();
@@ -156,7 +123,6 @@ export default function Moldura() {
             <Outlet />
           </Suspense>
         </Fronteira> {/* o topo e a barra de baixo ficam enquanto a tela carrega o próprio arquivo */}
-        {!noFeed && <Rodape />} {/* o Feed é só a lista; Termos, Privacidade e Sair ficam no pé das outras telas */}
       </main>
       {noFeed ? <MenuIcones /> : <BarraBaixo />}
       <Avisos />
