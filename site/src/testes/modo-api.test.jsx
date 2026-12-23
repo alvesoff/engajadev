@@ -58,19 +58,21 @@ async function carregar({ rota = '/feed' } = {}) {
   const dados = await import('../dados.js');
   return { ...fonte, dados };
 }
-async function abrirTela(rota) {
-  const m = await carregar({ rota });
-  const { ProvedorEstado } = await import('../estado.jsx');
-  const { default: App } = await import('../App.jsx');
-  // a recarga de página (servidor.recomecar) vira uma chamada observável
-  m.servidor.recomecar = vi.fn();
+function montar(rota, { ProvedorEstado }, { default: App }) {
   render(
-    <MemoryRouter initialEntries={[window.location.pathname]}>
+    <MemoryRouter initialEntries={[rota]}>
       <ProvedorEstado>
         <App />
       </ProvedorEstado>
     </MemoryRouter>,
   );
+}
+async function abrirTela(rota) {
+  const m = await carregar({ rota });
+  const [estado, app] = [await import('../estado.jsx'), await import('../App.jsx')];
+  // a recarga de página (servidor.recomecar) vira uma chamada observável
+  m.servidor.recomecar = vi.fn();
+  montar(window.location.pathname, estado, app);
   return m;
 }
 
@@ -725,6 +727,24 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
     await waitFor(() => expect(numero('Pontos')).toBe(String(total)), ESPERA);
     expect(numero('Posts')).toBe('1');
     expect(screen.getByRole('link', { name: 'Grid sem medo' })).toBeTruthy();
+  });
+
+  it('conhecida só por um aviso: depois de ler o aviso, o perfil dela abre sem inventar número', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_8, POST_7], proximo: null, destaques: [] }]; // Leo não está no feed
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: [{ id: 9, tipo: 'curtida', criadoEm: AGORA - 6e4, lida: false, quem: LEO, pessoas: 1, post: { id: 8, titulo: 'Filas no Node' }, resgate: null }], proximo: null, naoLidas: 1 }];
+    let soltar;
+    const espera = new Promise((r) => (soltar = r));
+    rotas['GET /api/usuarios/leo'] = perfilLeo(5);
+    vi.stubGlobal('fetch', vi.fn((url, init) => (url === '/api/usuarios/leo' ? espera.then(() => responder(url, init)) : responder(url, init))));
+    await abrirTela('/notificacoes');
+    expect(await screen.findByText('Leo Dias', {}, ESPERA)).toBeTruthy();
+    cleanup();
+    montar('/u/leo', await import('../estado.jsx'), await import('../App.jsx')); // os mesmos módulos: Leo já é conhecido pelo nome
+    expect(await screen.findByRole('heading', { level: 1, name: 'Leo Dias' }, ESPERA)).toBeTruthy();
+    expect(numero('Pontos')).toBe('');
+    soltar();
+    await waitFor(() => expect(numero('Pontos')).toBe('5'), ESPERA);
+    expect(numero('Posts')).toBe('1');
   });
 
   it('se o perfil não carrega, os números somem e Tentar de novo resolve', async () => {
