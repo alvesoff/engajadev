@@ -16,6 +16,7 @@
 .perfil-topo__bio { display: flex; flex-direction: column; padding-bottom: var(--e-3); line-height: var(--a-aviso); }
 .perfil-topo__placar { display: flex; align-items: center; gap: var(--e-2); min-height: var(--toque); color: var(--texto-2); font-size: var(--t-legenda); text-decoration: none; }
 .perfil-topo__placar:hover { color: var(--texto); }
+.perfil-topo .btn--texto { color: var(--texto-2); font-weight: var(--p-corpo); }
 
 /* Abas: linha fina na largura da tela e um traço branco na aberta */
 .perfil-preto .abas { display: flex; max-width: none; margin-inline: calc(var(--e-4) * -1); padding: 0; gap: 0; border-radius: 0; background: none; border-bottom: var(--linha) solid var(--borda); }

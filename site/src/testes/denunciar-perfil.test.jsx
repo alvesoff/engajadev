@@ -172,7 +172,7 @@ describe('Aviso de denúncia analisada (modo api)', () => {
     const { container } = await abrir('/notificacoes');
     expect(await screen.findByText('Sua denúncia foi analisada. O que você apontou saiu do ar.', {}, ESPERA)).toBeTruthy();
     expect(screen.getByText('Sua denúncia foi analisada. Nada saiu do ar.')).toBeTruthy();
-    expect([...container.querySelectorAll('.notif')].map((a) => a.getAttribute('href'))).toEqual(['/termos', '/termos']);
+    expect([...container.querySelectorAll('.historico__avisos a')].map((a) => a.getAttribute('href'))).toEqual(['/termos', '/termos']);
   });
 });
 

@@ -49,7 +49,8 @@ async function abrirPlacar() {
 const aba = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const semEspacoFixo = (e) => e.textContent.replace(/\u00a0/g, ' ');
 function naTela() {
-  const [cartao] = screen.getAllByRole('region', { name: /^Sua posição ·/ });
+  // são dois cartões, um por largura de tela: só o do computador traz quem está perto
+  const cartao = screen.getAllByRole('region', { name: /^Sua posição ·/ }).find((c) => within(c).queryByRole('list'));
   const perto = [...within(cartao).getByRole('list').children].map((l) => [l.querySelector('.nome-pessoa').textContent, parseInt(l.querySelector('.linha-ranking__pts').textContent, 10)]);
   return { lugar: semEspacoFixo(cartao.querySelector('.numero')), pontos: semEspacoFixo(cartao.querySelector('.subtitulo.num')), frase: semEspacoFixo(cartao.querySelector('p.pessoa__nome')), perto };
 }
