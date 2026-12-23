@@ -32,6 +32,7 @@ const DEPENDENTES = [
   ['denuncias', `${DA_PESSOA} OR ${DOS_POSTS}`],
   ['resgates', DA_PESSOA],
   ['lancamentos', DA_PESSOA],
+  ['posts_removidos', DA_PESSOA],
   ['tokens_conta', DA_PESSOA],
   ['sessoes', DA_PESSOA],
   ['posts', DA_PESSOA],
@@ -105,6 +106,7 @@ const ROTULOS = {
   denuncias_comentarios: 'denúncias de comentários (feitas por elas ou dos comentários que saem)',
   resgates: 'resgates de prêmios',
   lancamentos: 'lançamentos de pontos',
+  posts_removidos: 'registros de pontos guardados de posts removidos',
   tokens_conta: 'links de conta por e-mail',
   sessoes: 'sessões',
 };

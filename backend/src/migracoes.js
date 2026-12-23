@@ -565,6 +565,23 @@ CREATE INDEX IF NOT EXISTS denuncias_comentarios_abertas ON denuncias_comentario
 CREATE INDEX IF NOT EXISTS denuncias_comentarios_usuario ON denuncias_comentarios (usuario_id, criado_em);
 `,
   },
+  {
+    versao: 16,
+    nome: 'pontos guardados de post removido',
+    sql: `
+-- Quando a moderação remove um post, os pontos que o autor ganhou com ele saem de lancamentos e ficam aqui, para voltarem
+-- se o post voltar (src/remocoes.js). Uma linha por post fora do ar; ela sai quando o post volta.
+-- Post removido antes desta migration, ou pela versão antiga da API, não tem linha: volta sem os pontos.
+-- Sem chave estrangeira pelo mesmo motivo da migration 14.
+CREATE TABLE IF NOT EXISTS posts_removidos (
+  post_id INTEGER PRIMARY KEY,
+  usuario_id INTEGER NOT NULL,
+  removido_em BIGINT NOT NULL,
+  -- as linhas de lancamentos como estavam, com o id
+  lancamentos JSONB NOT NULL
+);
+`,
+  },
 ];
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.

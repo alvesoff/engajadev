@@ -3,6 +3,7 @@ import { erro, paraId } from '../erros.js';
 import { transacao } from '../db.js';
 import { auditar } from '../auditoria.js';
 import { exigirLogin, exigirAdmin } from './auth.js';
+import { devolverPost, listarRemovidos } from '../remocoes.js';
 import { denunciar, filaDeComentarios, filaDeDenuncias, motivosDe, resolverDenuncias, MOTIVOS } from '../denuncias.js';
 
 export function rotasDenuncias(ctx) {
@@ -59,6 +60,14 @@ export function rotasDenuncias(ctx) {
     admin,
     manter('comentario', 'comentário', 'denuncias_de_comentario_mantidas', (req) => comentarioNoAr(req.params.comentarioId)),
   );
+
+  // Posts que a moderação tirou do ar, e a volta de um que saiu por engano.
+  r.get('/admin/posts-removidos', admin, async (req, res) => res.json(await listarRemovidos(ctx, req.query)));
+  r.post('/admin/posts/:postId/devolver', admin, async (req, res) => {
+    const feito = await devolverPost(ctx, req.usuario, req.params.postId);
+    ctx.registrarAcao(req, 'post_devolvido');
+    res.json(feito);
+  });
 
   return r;
 }

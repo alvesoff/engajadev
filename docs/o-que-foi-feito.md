@@ -145,6 +145,10 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 - A moderação decide:
   - **Manter:** a denúncia não procede e o post ou comentário fica.
   - **Remover:** usa a mesma remoção da moderação, e o autor perde os pontos ganhos com o post. No comentário, quem comentou perde os pontos que ganhou com ele e quem postou mantém os seus.
+- **Devolver um post removido por engano:** na aba "Posts removidos" de `/admin/denuncias`, quem administra põe o post de volta, com as curtidas e os comentários que tinha.
+  - Os pontos que o autor perdeu voltam no dia em que foram ganhos, sem passar do limite daquele dia. Ninguém pontua duas vezes.
+  - O destaque que ainda valia ganha de volta o tempo em que o post ficou fora do ar, e as denúncias do post fecham como "mantido".
+  - Fica registrado quem devolveu. O post que a própria pessoa apagou não pode ser devolvido, só o que a moderação removeu.
 - **Nada some sozinho** depois de várias denúncias. Um grupo combinado poderia usar isso para derrubar o post ou o comentário de alguém, então quem decide é sempre uma pessoa.
 
 ### Telas (celular e computador)

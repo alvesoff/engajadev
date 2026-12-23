@@ -48,6 +48,7 @@ export async function excluirConta(ctx, usuario) {
       [agora, id],
     );
     await tx.run('DELETE FROM lancamentos WHERE usuario_id = ?', [id]);
+    await tx.run('DELETE FROM posts_removidos WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM placar_geral WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
     // As denúncias abertas dos comentários dela fecham antes de eles saírem.

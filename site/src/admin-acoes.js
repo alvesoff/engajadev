@@ -3,9 +3,9 @@
 // Modo exemplo: as mesmas respostas, montadas com os dados de exemplo e guardadas só na memória da página.
 import { api } from './api.js';
 import { API } from './fonte.js';
-import { AGORA, COMENTARIOS, EU, PESSOAS, POSTS, PREMIOS } from './dados.js';
+import { AGORA, COMENTARIOS, EU, PESSOAS, POSTS, PREMIOS, REGRAS } from './dados.js';
 import { esperaRede } from './estado.jsx';
-import { MOTIVOS_DENUNCIA } from './post-acoes.js';
+import { MOTIVOS_DENUNCIA, removidosDeExemplo } from './post-acoes.js';
 
 const doServidor = {
   // status: pendente, entregue ou cancelado. antes = o "proximo" da página anterior.
@@ -17,6 +17,9 @@ const doServidor = {
   editarPremio: (id, corpo) => api(`/admin/premios/${id}`, { metodo: 'PUT', corpo }),
   denuncias: () => api('/admin/denuncias'),
   manter: (postId) => api(`/admin/denuncias/${postId}/manter`, { metodo: 'POST' }),
+  // os que a moderação tirou do ar; antes = o "proximo" da página anterior
+  removidos: ({ antes, limite = 20 } = {}) => api(`/admin/posts-removidos?limite=${limite}${antes ? `&antes=${antes}` : ''}`),
+  devolver: (postId) => api(`/admin/posts/${postId}/devolver`, { metodo: 'POST' }),
   manterComentario: (id) => api(`/admin/denuncias/comentarios/${id}/manter`, { metodo: 'POST' }),
 };
 
@@ -71,6 +74,18 @@ function deExemplo() {
       denuncias: [denuncia(5, 'spam', 'Escreve a mesma frase em vários posts.')],
     },
   ];
+  const pontosDo = (p) => p.curtidas * REGRAS.pontos.curtidaRecebida + p.comentarios * REGRAS.pontos.comentarioRecebido;
+  removidosDeExemplo.push(
+    {
+      post: { id: 'commits-pequenos', autor: 'pedrocosta', plataforma: 'devto', quando: 'há 4 dias', titulo: 'Commits pequenos, revisões rápidas', resumo: 'Como divido uma tarefa grande em partes que alguém consegue revisar em dez minutos.', url: 'dev.to/pedrocosta/commits-pequenos', curtidas: 14, comentarios: 0 },
+      em: AGORA.getTime() - 26 * HORA,
+    },
+    {
+      post: { id: 'primeiro-dockerfile', autor: 'rafanunes', plataforma: 'linkedin', quando: 'há 3 semanas', titulo: 'Meu primeiro Dockerfile, linha por linha', resumo: 'O que cada instrução faz e o que eu tiraria hoje.', url: 'linkedin.com/posts/rafanunes/dockerfile', curtidas: 9, comentarios: 0 },
+      em: AGORA.getTime() - 17 * 24 * HORA,
+      semPontos: true, // de antes de o site guardar os pontos
+    },
+  );
   // aplica na hora ou depois da rede simulada (?rede=lenta, ?rede=falha)
   const responder = (chave, aplicar) => (esperaRede(chave) || Promise.resolve()).then(aplicar);
   const noCatalogo = (p) => {
@@ -111,6 +126,24 @@ function deExemplo() {
     manter: (postId) =>
       responder(`manter:${postId}`, () => {
         fila = fila.filter((d) => d.post.id !== postId);
+      }),
+    async removidos() {
+      const posts = removidosDeExemplo.map(({ post: p, em, semPontos }) => ({
+        id: p.id,
+        titulo: p.titulo,
+        url: `https://${p.url}`,
+        autor: PESSOAS[p.autor],
+        removidoEm: em,
+        removidoPor: { nome: EU.nome, usuario: EU.usuario },
+        pontos: semPontos ? null : pontosDo(p),
+      }));
+      return { posts, proximo: null };
+    },
+    devolver: (postId) =>
+      responder(`devolver:${postId}`, () => {
+        const [{ post, semPontos }] = removidosDeExemplo.splice(removidosDeExemplo.findIndex((r) => r.post.id === postId), 1);
+        POSTS.push(post);
+        return { devolvido: true, pontos: semPontos ? null : pontosDo(post) };
       }),
     manterComentario: (id) =>
       responder(`manter:${id}`, () => {

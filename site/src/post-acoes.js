@@ -1,6 +1,6 @@
 // Denunciar e remover um post ou um comentário. Modo api: vão ao backend (servidor, de fonte-api.js). Modo exemplo: só na memória da página.
 import { API, servidor } from './fonte.js';
-import { COMENTARIOS, EU, POSTS } from './dados.js';
+import { AGORA, COMENTARIOS, EU, POSTS } from './dados.js';
 import { esperaRede } from './estado.jsx';
 
 // Os motivos do backend (backend/src/denuncias.js), para o modo exemplo. No modo api vêm de GET /api/denuncias/motivos.
@@ -10,6 +10,8 @@ const simular = (chave) => esperaRede(chave) || Promise.resolve();
 const tirarDoExemplo = (postId, id) => {
   if (COMENTARIOS[postId]) COMENTARIOS[postId] = COMENTARIOS[postId].filter((c) => c.id !== id);
 };
+// O que a moderação removeu no modo exemplo, para a aba "Posts removidos" do Admin: { post, em }.
+export const removidosDeExemplo = [];
 const simulado = {
   // o comentário não tem link para conferir
   motivosDenuncia: async (deComentario) => {
@@ -34,7 +36,9 @@ export async function denunciar(id, corpo, comentarioId) {
 export async function removerPost(id) {
   await acoes().removerPost(id);
   const i = POSTS.findIndex((p) => p.id === String(id));
-  if (i >= 0) POSTS.splice(i, 1);
+  if (i < 0) return;
+  const [post] = POSTS.splice(i, 1);
+  if (!API && post.autor !== 'eu' && post.autor !== EU.usuario) removidosDeExemplo.unshift({ post, em: AGORA.getTime() });
 }
 export const apagarComentario = (postId, id) => acoes().apagarComentario(postId, id);
 export const podeRemover = (meu) => meu || !!EU.admin;

@@ -114,6 +114,8 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`) e comentários (`comentarios`) com denúncias abertas, os mais denunciados primeiro (só admin) |
 | `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). Para remover, use `DELETE /api/posts/:id` |
 | `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
+| `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
+| `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin) |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais) |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, e extrato |
@@ -143,6 +145,7 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 | Denunciar post (no post e no feed) | Qualquer pessoa conectada, menos o autor | `GET /api/denuncias/motivos` | `POST /api/posts/:id/denuncias` com `{ "motivo", "detalhe" }` |
 | Denunciar comentário (no pé do balão) | Qualquer pessoa conectada, menos quem comentou | `GET /api/denuncias/motivos?de=comentario` | `POST /api/posts/:id/comentarios/:comentarioId/denuncias` com `{ "motivo", "detalhe" }` |
 | Tratar denúncias | Admin | `GET /api/admin/denuncias` | Post: manter com `POST /api/admin/denuncias/:postId/manter`, remover com `DELETE /api/posts/:id`. Comentário: manter com `POST /api/admin/denuncias/comentarios/:comentarioId/manter`, remover com `DELETE /api/posts/:id/comentarios/:comentarioId`. Remover fecha as denúncias junto |
+| Devolver post removido | Admin | `GET /api/admin/posts-removidos` | `POST /api/admin/posts/:postId/devolver` |
 | Remover post (no post e na fila) | Admin ou o autor | Nada além do post | `DELETE /api/posts/:id` |
 | Histórico de ações | Admin | `GET /api/admin/auditoria` | Nenhuma |
 
@@ -170,11 +173,19 @@ Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/pre
 
 **Remover post**
 - A resposta traz `motivo`: `autor` (a pessoa apagou o próprio, e os pontos ficam) ou `moderacao` (o autor perde os pontos ganhos com o post).
-- Não tem volta, e o link não pode ser divulgado de novo: peça confirmação.
+- O link não pode ser divulgado de novo: peça confirmação. O post que a própria pessoa apagou não volta; o que a moderação removeu pode ser devolvido.
+
+**Devolver post** (`src/remocoes.js`)
+- A resposta é `{ devolvido, pontos }`: quantos pontos voltaram para o autor, ou `null` se o post saiu do ar antes da migration 16, que passou a guardá-los.
+- Os lançamentos do autor voltam com o mesmo id e a mesma hora, então contam no dia e na semana em que foram ganhos. Se depois da remoção ele ganhou mais naquele dia, volta só o que cabe no limite do dia.
+- Curtidas, comentários e os pontos de quem engajou nunca saíram: nada pontua de novo.
+- O destaque que ainda valia na remoção ganha de volta o tempo fora do ar. As denúncias do post passam a `mantido`.
+- `409`: o post já está no ar, foi apagado por quem postou ou é de uma conta excluída. Quem devolveu fica no histórico (`post_devolvido`).
+- Em `posts-removidos`, a página seguinte vem com `antes=<proximo>`, um texto como `1766500000000-12`.
 
 **Histórico**
 - `{ acoes, proximo }`, e cada ação tem `acao`, `alvo` (`{ tipo, id }` ou `null`), `campos`, `adminId` e `criadoEm`. Página seguinte com `antes=<proximo>`.
-- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `post_removido`, `comentario_removido`, `regras_mudadas`.
+- `acao` é uma destas: `premio_criado`, `premio_editado`, `resgate_entregue`, `resgate_cancelado`, `denuncias_mantidas`, `denuncias_de_comentario_mantidas`, `post_removido`, `post_devolvido`, `comentario_removido`, `regras_mudadas`.
 - Guarda só ids e nomes de campo, sem nome, e-mail, título nem detalhe de denúncia. O histórico começa na migration 12: o que foi feito antes não aparece.
 
 ### Comentários em páginas

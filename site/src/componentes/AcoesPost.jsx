@@ -123,9 +123,8 @@ export function RemoverPost({ post, meu = false, nomeAutor, onFechar, onFeito, o
       <p className="pessoa__nome">{post.titulo}</p>
       <p className="legenda">
         {meu
-          ? 'O post sai do feed para todo mundo. Os pontos que você ganhou com ele continuam seus.'
-          : `O post sai do feed para todo mundo e ${nomeAutor} perde os pontos que ganhou com ele. Quem curtiu ou comentou mantém os seus.`}{' '}
-        Não tem volta, e o mesmo link não pode ser postado de novo.
+          ? 'O post sai do feed para todo mundo. Os pontos que você ganhou com ele continuam seus. Não tem volta, e o mesmo link não pode ser postado de novo.'
+          : `O post sai do feed para todo mundo e ${nomeAutor} perde os pontos que ganhou com ele. Quem curtiu ou comentou mantém os seus. Se foi engano, dá para devolver em Admin, Denúncias, Posts removidos.`}
       </p>
     </Confirmar>
   );

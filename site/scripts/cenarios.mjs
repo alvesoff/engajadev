@@ -102,6 +102,11 @@ export const CENARIOS = [
   ['admin-denuncias-erro', '/admin/denuncias?estado=erro'],
   ['admin-denuncias-remover', '/admin/denuncias', clicar('button[aria-label^="Remover post"]')],
   ['admin-denuncias-remover-comentario', '/admin/denuncias', clicar('button[aria-label^="Remover comentário"]')],
+  ['admin-posts-removidos', '/admin/denuncias', clicar('.chips button:nth-child(2)')],
+  ['admin-posts-removidos-devolver', '/admin/denuncias', async (p) => {
+    await clicar('.chips button:nth-child(2)')(p);
+    await clicar('button[aria-label^="Devolver ao feed"]')(p);
+  }],
   ['admin-premios', '/admin/premios'],
   ['admin-premios-vazio', '/admin/premios?estado=vazio'],
   ['admin-premios-erro', '/admin/premios?estado=erro'],

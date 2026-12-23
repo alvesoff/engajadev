@@ -8,6 +8,7 @@ import { idsEmDestaque } from '../premios.js';
 import { resolverDenuncias } from '../denuncias.js';
 import { escolherDestaque } from '../destaque.js';
 import { auditar } from '../auditoria.js';
+import { tirarPontosDoPost } from '../remocoes.js';
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
@@ -221,6 +222,8 @@ export function rotasPosts(ctx) {
     const post = await buscarPost(ctx, req.params.id, req.usuario.id);
     await emTransacao(async (t) => {
       await travarPessoas(t.db, req.usuario.id, post.usuario_id);
+      // Descurtir um post que acabou de sair do ar não acharia os pontos do autor, e eles voltariam com o post.
+      await conferirNoAr(t, post.id);
       const curtida = await t.db.get('SELECT * FROM curtidas WHERE post_id = ? AND usuario_id = ? AND ativa = 1', [post.id, req.usuario.id]);
       if (!curtida) return;
       await t.db.run('UPDATE curtidas SET ativa = 0 WHERE id = ?', [curtida.id]);
@@ -316,7 +319,7 @@ export function rotasPosts(ctx) {
    * Remover um post. Ele some do feed, do perfil e dos destaques, mas a linha fica no banco.
    * - O autor apaga o próprio post: os pontos de todos ficam (foram ganhos de verdade).
    * - O admin remove (spam, link quebrado, fora do tema): os pontos que o AUTOR ganhou com o post
-   *   saem do livro-razão e o link continua bloqueado. Quem curtiu ou comentou agiu de boa-fé e
+   *   saem do livro-razão e o link continua bloqueado. Ficam guardados: o admin pode devolver o post (src/remocoes.js). Quem curtiu ou comentou agiu de boa-fé e
    *   mantém os pontos (e o saldo de ninguém fica negativo por culpa de outra pessoa).
    * Nos dois casos o link continua bloqueado: apagar e divulgar de novo faria todos pontuarem
    * outra vez pelo mesmo post.
@@ -340,7 +343,7 @@ export function rotasPosts(ctx) {
       if (motivo === 'autor') return 0;
       await auditar(t, req.usuario, 'post_removido', { alvoId: post.id });
       auditado = true;
-      return (await t.db.run('DELETE FROM lancamentos WHERE post_id = ? AND usuario_id = ?', [post.id, post.usuario_id])).changes;
+      return tirarPontosDoPost(t, post);
     });
     if (auditado) ctx.registrarAcao(req, 'post_removido');
     res.json({ removido: true, motivo, lancamentosEstornados: estornados });
