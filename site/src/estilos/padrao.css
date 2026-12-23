@@ -25,7 +25,7 @@
 .ds-placar-mini .placar-mini { max-width: var(--largura-lateral); padding: var(--e-6); border-radius: var(--r-folha); background: var(--pontilhado), var(--chao); } /* o pódio da Login, no marinho dele */
 .ds-como-ganhar { max-width: var(--largura-lateral); } /* o card da Carteira, na largura da lateral */
 .ds-raio, .ds-sombra { width: var(--e-16); height: var(--e-16); background: var(--superficie-2); border: var(--linha) solid var(--borda-campo); }
-.ds-sombra { background: var(--branco); border-color: var(--borda); border-radius: var(--r-botao); }
+.ds-sombra { background: var(--superficie); border-color: var(--borda); border-radius: var(--r-botao); }
 .campo--demo-foco .campo__caixa { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }
 .ds-menu { display: flex; margin: 0; flex-wrap: wrap; background: var(--chao); }
 .ds-regras { list-style: decimal; padding-left: var(--e-6); display: flex; flex-direction: column; gap: var(--e-2); }
@@ -43,11 +43,11 @@
 .ds-modelos { display: grid; gap: var(--e-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura-coluna-estado)), 1fr)); }
 .ds-modelo { display: flex; flex-direction: column; gap: var(--e-1); }
 .ds-modelo__esquema { display: grid; gap: var(--e-1); aspect-ratio: 4 / 3; margin-bottom: var(--e-2); padding: var(--e-2); border-radius: var(--r-botao); background: var(--superficie-2); border: var(--linha) solid var(--borda); }
-.ds-modelo__bloco { border-radius: var(--r-secundario); background: var(--branco); border: var(--linha) solid var(--borda); }
-.ds-modelo__bloco--painel { background: var(--azul-700); border-color: var(--azul-700); }
-.ds-modelo__bloco--cabeca, .ds-modelo__bloco--voltar { min-height: var(--e-3); background: var(--azul-100); border-color: var(--azul-100); }
+.ds-modelo__bloco { border-radius: var(--r-secundario); background: var(--superficie); border: var(--linha) solid var(--borda); }
+.ds-modelo__bloco--painel { background: var(--azul-marca); border-color: var(--azul-marca); }
+.ds-modelo__bloco--cabeca, .ds-modelo__bloco--voltar { min-height: var(--e-3); background: var(--realce); border-color: var(--realce); }
 .ds-modelo__bloco--voltar { width: 40%; }
-.ds-modelo__esquema--entrada { grid-template-columns: 1fr 1fr; background: var(--branco); }
+.ds-modelo__esquema--entrada { grid-template-columns: 1fr 1fr; background: var(--superficie); }
 .ds-modelo__esquema--entrada .ds-modelo__bloco--cartao { margin: var(--e-3) var(--e-6); border-style: dashed; }
 .ds-modelo__esquema--entrada .ds-modelo__bloco--painel { margin: var(--e-2); border-radius: var(--r-card); }
 .ds-modelo__esquema--lista { grid-template-columns: 2fr 1fr; grid-template-rows: auto 1fr; }

@@ -139,7 +139,7 @@ describe('Post Destaque: cartão marinho no alto da fila', () => {
   it('título maior que o das linhas, cortado em 3 linhas, e o fundo marinho vale também com o mouse em cima e com o post aberto', () => {
     expect(telas).toMatch(/\.post-destaque__titulo \{[^}]*line-clamp: var\(--linhas-titulo-destaque\)[^}]*font-size: var\(--t-titulo\)/);
     expect(tokens).toMatch(/--linhas-titulo-destaque: 3;/);
-    expect(telas).toMatch(/\.fila__destaque \.post-destaque\.capa-post \{[^}]*var\(--chao\)/);
+    expect(telas).toMatch(/\.fila__destaque \.post-destaque\.capa-post \{[^}]*var\(--capa\)/);
   });
 });
 

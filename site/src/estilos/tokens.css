@@ -28,6 +28,7 @@
 @custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
 
 :root {
+  color-scheme: light; /* caixa de marcar, lista e barra de rolagem do navegador; o escuro troca no fim do arquivo */
   /* ---------- Cores · marca ---------- */
   --azul-950: #0a1a33;   /* texto principal, botão secundário, fim do degradê */
   --azul-900: #172b4f;   /* botão secundário ao passar o mouse */
@@ -57,6 +58,26 @@
   --fundo: var(--azul-50);
   --realce: var(--azul-100); /* fundo de selo informativo, linha aberta e item marcado */
   --sobre-acao: var(--branco); /* letra e ícone em cima do azul-700, do erro e do sucesso cheios */
+  --azul-marca: var(--azul-700); /* cartão azul, linha "Você", degraus e logo: azul com letra branca nos dois temas */
+  --superficie-alta: var(--superficie); /* janela de confirmação: no escuro, um tom acima do cartão */
+  --aviso-erro: var(--erro-borda); /* ícone de falha no aviso escuro */
+  --aba-ativa: var(--superficie); /* aba ligada do segmentado, sobre a trilha */
+  --aviso-hover: var(--azul-900); /* botão do aviso escuro ao passar o mouse */
+  --ligado: var(--azul-950);    /* chip ligado e botão escuro, com --sobre-acao em cima */
+  --balao-seu: var(--chao);     /* balão do seu comentário */
+  --curtidas: var(--azul-700);  /* série das curtidas no anel do post, ao lado do ciano dos comentários */
+  --destaque-chao: var(--ciano-300); /* botão, anel e barra sobre o marinho */
+  --postar-ativo: #4fd1c5;      /* + do Postar sob o dedo */
+  --marca-dev: var(--ciano-700); /* "Dev" e a seta do logo fora do marinho */
+  --capa: var(--chao);          /* capa de um post, igual para toda rede */
+  --anel-destaque: var(--ciano-300); --estrela: var(--ciano-300); /* 1º lugar e post em destaque */
+  --rede: var(--azul-700); --rede-rosa: var(--curtir); --rede-escuro: var(--azul-950); /* selo pequeno da rede */
+  --novidade: var(--curtir);    /* bolinha de aviso */
+  --curtido-fundo: var(--erro-fundo); --curtido-borda: var(--erro-borda); /* botão de curtir ligado */
+  --desceu: var(--erro);        /* seta de quem caiu no placar */
+  --perigo: var(--erro); --perigo-hover: var(--erro-texto); /* botão que apaga ou cancela */
+  --sobre-avatar: var(--azul-950); --adesivo: var(--branco); /* letra das iniciais e dos adesivos; cor do 1º adesivo */
+  --voce: var(--azul-700); --voce-chao: var(--branco); --voce-letra: var(--azul-marca); --contorno-avatar: transparent; /* suas iniciais, no cartão e no marinho */
 
   /* ---------- Cores · sentido ---------- */
   --sucesso: #13704a;       --sucesso-fundo: #e3f4ea; --sucesso-borda: #b7e0c8; --sucesso-texto: #0c4a31; /* pontos ganhos */
@@ -226,29 +247,30 @@
 @media (--bp-medio) { :root { --card-respiro: 32px; --degrau-1: 176px; --degrau-2: 120px; --degrau-3: 80px; } }
 
 /* ---------- Escuro ----------
-   Família do marinho da marca, sem preto puro. Só trocam as cores que mudam de papel: o marinho do topo, dos cabeçalhos e dos cartões
-   de destaque (--chao), a turquesa clara e os avatares são os mesmos nos dois temas. Entrar, Cadastro e senha (.entrada) não mudam.
-   Ação e link (--azul-700) viram a turquesa, com letra marinho em cima (--sobre-acao).
-   Contraste no cartão, com o pior fundo (--realce) entre parênteses: texto 14,1 (8,9), texto-2 9,3 (5,8), texto-3 7,4 (4,6),
-   ação 7,5 (4,7), erro 7,7 (4,8), contorno de campo 5 (3,1). Letra sobre a ação: 8,4. */
+   Preto e azul escuro: fundo preto; cartões, capas, cabeçalho e barra de baixo em azul escuro da marca. Ação, anéis, gráficos e números em
+   azul claro ou branco. A turquesa (--ciano-300) fica só no logo e no Postar; o vermelho, só na bolinha de aviso e em erro de verdade.
+   Entrar, Cadastro e senha (.entrada) não mudam.
+   Contraste no cartão, com o pior fundo (--realce) entre parênteses: texto 15,1 (9,1), texto-2 10,5 (6,3), texto-3 7,5 (4,5),
+   ação 8,7 (5,3), erro 8 (4,8), contorno de campo 4,6. Texto na capa: 10,3. */
 :root[data-tema="escuro"]:not(:has(.entrada)) {
-  color-scheme: dark;
-  --fundo: #071226;
-  --superficie: #10233f;
-  --superficie-2: #1b3054;
-  --realce: #1d4378;
-  --texto: #eef3fb; --texto-2: #bcc8dc; --texto-3: #a3b3cd; --texto-dica: var(--texto-3);
-  --borda: #2f4a75; --borda-campo: #7f93b5; --trilho: var(--borda); --esqueleto: #223a61;
-  --azul-900: #3fbac2; --azul-700: #4fc4cd; --azul-600: #7ad5dc; --azul-150: var(--borda); --azul-50: #172a4a;
-  --ciano-700: #4fd1c5;
-  --sobre-acao: var(--azul-950);
-  --sucesso: #7fdcae; --sucesso-fundo: #12342f; --sucesso-borda: #2a6b56; --sucesso-texto: #b5efd2;
-  --erro: #ff9a92; --erro-fundo: #3a1c28; --erro-borda: #8a3b45; --erro-texto: #ffc4bf;
-  --aviso: #f2c46d; --aviso-fundo: #33290f; --aviso-borda: #8a6a22; --aviso-texto: #ffe1a3;
-  --curtir: #ff7a80;
-  --veu: rgba(3, 8, 18, .72); --anel-foco: rgba(79, 196, 205, .3); --anel-erro: rgba(255, 154, 146, .25);
-  --granulado: radial-gradient(rgba(156, 192, 245, .06) 1px, transparent 1.5px) 0 0 / 22px 22px;
+  color-scheme: dark; -webkit-tap-highlight-color: var(--vidro); /* o toque padrão do navegador some no escuro */
+  --fundo: #000000; --granulado: none;
+  --superficie: #0c1f3f; --superficie-2: #17305a; --superficie-alta: #12284e; --realce: #1d4378; --capa: #163a70; --azul-50: #11284d;
+  --texto: #f3f6fb; --texto-2: #c3d0e6; --texto-3: #9fb1d0; --texto-dica: var(--texto-3);
+  --borda: #26447a; --borda-campo: #7189b5; --trilho: var(--borda); --esqueleto: #1f3b69; --azul-150: var(--borda);
+  --azul-700: #9cc0f5; --azul-600: #bcd4f8; --azul-900: #7fabec; --ciano-700: var(--azul-700); --ciano-400: var(--azul-600); --destaque-chao: var(--azul-700);
+  --sobre-acao: var(--azul-950); --azul-marca: #184588; --aba-ativa: var(--realce); --aviso-hover: var(--superficie-2); --ligado: var(--azul-700); --balao-seu: var(--azul-marca);
+  --marca-dev: var(--ciano-300); --anel-destaque: #5b8fe0; --estrela: var(--branco);
+  --rede: #2a5298; --rede-rosa: var(--rede); --rede-escuro: var(--rede); --novidade: #ff5a5f;
+  --curtir: var(--branco); --curtidas: var(--branco); --curtido-fundo: var(--realce); --curtido-borda: var(--azul-700); --desceu: var(--texto-2);
+  --av-1: #245096; --av-2: #1b3c74; --av-3: #2955a0; --av-4: #1a3566; --av-5: #1f4583; --av-6: #2b5dac;
+  --sobre-avatar: var(--branco); --adesivo: var(--azul-marca); --voce: var(--rede); --voce-chao: var(--rede); --voce-letra: var(--branco); --contorno-avatar: var(--azul-700);
+  --sucesso: var(--azul-600); --sucesso-fundo: #12305c; --sucesso-borda: #2f5596; --sucesso-texto: #dbe7fb;
+  --aviso: #dbe7fb; --aviso-fundo: var(--superficie-2); --aviso-borda: var(--anel-destaque); --aviso-texto: var(--texto);
+  --erro: #ff9a92; --erro-fundo: #2c1620; --erro-borda: #7d3a44; --erro-texto: #ffc4bf; --aviso-erro: var(--erro);
+  --perigo: var(--texto); --perigo-hover: var(--azul-600);
+  --veu: rgba(0, 0, 0, .72); --anel-foco: rgba(156, 192, 245, .3); --anel-erro: rgba(255, 154, 146, .25);
   --sombra-card: 0 0 0 1px var(--borda);
-  --sombra-flutuante: 0 0 0 1px var(--borda), 0 24px 60px rgba(2, 6, 14, .6);
+  --sombra-flutuante: 0 0 0 1px var(--borda), 0 24px 60px rgba(0, 0, 0, .6);
   --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
 }
