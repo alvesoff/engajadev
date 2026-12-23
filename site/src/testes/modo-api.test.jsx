@@ -429,6 +429,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       return within(await screen.findByRole('dialog'));
     };
     const pedidos = () => chamadas.filter((c) => c.chave === 'POST /api/premios/4/resgatar');
+    const TENTATIVA = { custo: 20, chave: expect.any(String) }; // vão em todo resgate; o post, só no de destaque
 
     it('sem escolher não envia; escolhido o post, manda o postId e diz qual post está em destaque', async () => {
       preparar([POST_10, POST_9]);
@@ -444,7 +445,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       expect(modal.queryByRole('alert')).toBeNull();
       fireEvent.click(modal.getByRole('button', { name: 'Confirmar resgate' }));
       const feito = within(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA));
-      expect(pedidos().map((c) => c.corpo)).toEqual([{ postId: 9 }]);
+      expect(pedidos().map((c) => c.corpo)).toEqual([{ ...TENTATIVA, postId: 9 }]);
       expect(feito.getByText('Logs que ajudam').parentElement.textContent).toMatch(/já está em destaque até/);
       expect(feito.queryByText(/combina a entrega/)).toBeNull();
     });
@@ -505,7 +506,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       expect(modal.queryByRole('radio')).toBeNull();
       fireEvent.click(modal.getByRole('button', { name: 'Confirmar resgate' }));
       const feito = within(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA));
-      expect(chamadas.filter((c) => c.chave === 'POST /api/premios/1/resgatar').map((c) => c.corpo)).toEqual([{}]);
+      expect(chamadas.filter((c) => c.chave === 'POST /api/premios/1/resgatar').map((c) => c.corpo)).toEqual([TENTATIVA]);
       expect(feito.getByText(/combina a entrega pelo e-mail/)).toBeTruthy();
       expect(feito.queryByText(/em destaque/)).toBeNull();
     };
@@ -534,10 +535,10 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       const feito = within(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA));
       fireEvent.click(feito.getByRole('button', { name: 'Continuar' }));
       await resgatarCaneca();
-      expect(pedidos().map((c) => c.corpo)).toEqual([{ postId: 9 }]);
+      expect(pedidos().map((c) => c.corpo)).toEqual([{ ...TENTATIVA, postId: 9 }]);
     });
 
-    it('os outros prêmios continuam iguais: sem escolha, sem buscar posts e sem corpo no pedido', async () => {
+    it('os outros prêmios continuam iguais: sem escolha, sem buscar posts e sem post no pedido', async () => {
       preparar([POST_9]);
       rotas['GET /api/premios'] = [200, { premios: [{ ...DESTAQUE, id: 1, nome: 'Adesivo', tipo: 'brinde' }] }];
       rotas['POST /api/premios/1/resgatar'] = [201, { resgate: RESGATE, saldo: 80 }];
@@ -548,7 +549,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       expect(screen.queryByRole('radio')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Confirmar resgate' }));
       expect(await screen.findByText(/combina a entrega pelo e-mail/, {}, ESPERA)).toBeTruthy();
-      expect(chamadas.find((c) => c.chave === 'POST /api/premios/1/resgatar').corpo).toEqual({});
+      expect(chamadas.find((c) => c.chave === 'POST /api/premios/1/resgatar').corpo).toEqual(TENTATIVA);
       expect(chamadas.filter((c) => c.chave === 'GET /api/usuarios/anadev')).toHaveLength(antes);
     });
   });

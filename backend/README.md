@@ -119,7 +119,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/admin/regras` | Cada regra com valor, faixa e de onde veio. Só admin |
 | `PUT` | `/api/admin/regras` | Muda regras: `{ "pontos.curtir": 2 }`. `null` volta ao arquivo ou ao padrão. Só admin |
 | `GET` | `/api/premios` | Catálogo de prêmios ativos (público) |
-| `POST` | `/api/premios/:id/resgatar` | Troca pontos da carteira por um prêmio. Destaque pede `postId` (post seu) |
+| `POST` | `/api/premios/:id/resgatar` | Troca pontos da carteira por um prêmio. Destaque pede `postId` (post seu). `chave` e `custo` são opcionais (veja Prêmios) |
 | `GET` | `/api/admin/premios` | Todos os prêmios, inclusive desativados. Só admin |
 | `POST` | `/api/admin/premios` | Cria prêmio (`nome`, `descricao`, `custo`, `estoque`, `tipo`, `diasDestaque`, `ativo`). Só admin |
 | `PUT` | `/api/admin/premios/:id` | Edita ou desativa um prêmio. Só admin |
@@ -201,6 +201,8 @@ Para a página do post: `GET /api/posts/:id?comentarios=0` e a primeira página 
 - Resgatar desconta da carteira na hora: `saldo = tudo o que ganhou − resgates não cancelados`. Resgatar **não** muda rankings, perfil nem o limite de pontos de hoje.
 - Brinde fica `pendente` até o admin marcar `entregue`. Cancelar devolve os pontos e o estoque uma vez só.
 - Saldo, estoque e resgate são conferidos e gravados juntos, então não dá para gastar os mesmos pontos duas vezes.
+- `chave` é o nome único de cada tentativa (8 a 100 letras, números, `-` ou `_`). O mesmo pedido com a mesma chave devolve `200`, o resgate já feito e `"repetido": true`, sem cobrar de novo. `GET /api/carteira` traz a `chave` de cada resgate, para o site conferir se uma tentativa sem resposta foi feita.
+- `custo` é o preço que a pessoa viu. Se o prêmio mudou de preço, vem `409` com o `custo` de agora e nada é cobrado.
 - O feed traz os posts em destaque à parte (`destaques`), só na primeira página.
 
 ## Tudo configurável

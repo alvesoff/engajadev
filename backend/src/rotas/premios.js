@@ -16,8 +16,8 @@ export function rotasPremios(ctx) {
   });
 
   r.post('/premios/:id/resgatar', exigirLogin, async (req, res) => {
-    const resultado = await resgatar(ctx, req.usuario, req.params.id, { postId: req.body?.postId });
-    res.status(201).json(resultado);
+    const resultado = await resgatar(ctx, req.usuario, req.params.id, { postId: req.body?.postId, chave: req.body?.chave, custo: req.body?.custo });
+    res.status(resultado.repetido ? 200 : 201).json(resultado);
   });
 
   // ---- admin ----

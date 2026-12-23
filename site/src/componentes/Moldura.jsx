@@ -33,13 +33,13 @@ export function Topo() {
           {admin ? (
             <span className="selo selo--info">Admin</span>
           ) : (
-          <Link to="/carteira" className={`saldo-chip ${EU.admin ? 'oculto-ate-desktop' : ''}`.trim()} aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
+          <Link to="/carteira" className={`saldo-chip ${EU.admin ? 'oculto-ate-desktop' : ''}`.trim()} aria-label={saldo === null ? 'Saldo ainda não carregado. Abrir carteira' : `Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
             <span>
               {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}
               <span className={`saldo-chip__palavra ${saldo >= 10000 ? 'oculto-ate-largo' : ''}`.trim()}>Saldo </span>
-              <span className={`pts ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{formatar(saldo)}</span>
-              <span className={`pts ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{formatarCurto(saldo)}</span>
+              <span className={`pts ${saldo >= 10000 ? 'oculto-ate-largo' : 'oculto-ate-desktop'}`}>{saldo === null ? '—' : formatar(saldo)}</span>
+              <span className={`pts ${saldo >= 10000 ? 'so-ate-largo' : 'so-ate-desktop'}`}>{saldo === null ? '—' : formatarCurto(saldo)}</span>
             </span>
           </Link>
           )}

@@ -45,9 +45,10 @@ export default function Carteira() {
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const falta = (v, max) => comPts(Math.max(0, max - v));
   const { pontos: p } = REGRAS;
+  const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem limite: a tela diz que não sabe
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
   const curto = EXTRATO.reduce((n, d) => n + d.itens.length, 0) <= EXTRATO_CURTO;
-  const proximo = PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
+  const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
   // o link "Como ganhar pontos" do Placar no celular traz até /carteira#como-ganhar
   const { hash } = useLocation();
   useEffect(() => {
@@ -82,7 +83,7 @@ export default function Carteira() {
             </Botao>
           </>
         } rotuloLateral="Limites e regras" lateral={<>
-          <section className="card pilha" aria-labelledby="limites">
+          {!semSaldo && <section className="card pilha" aria-labelledby="limites">
             <div className="card__cabeca">
               <h2 className="rotulo" id="limites">
                 Limites de hoje
@@ -103,7 +104,7 @@ export default function Carteira() {
             <p className="legenda linha linha--p">
               <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
             </p>
-          </section>
+          </section>}
           {!vazio && !curto && comoGanhar}
         </>} antes={
         <section className="card card--azul bilhete" aria-labelledby="saldo">
@@ -112,17 +113,17 @@ export default function Carteira() {
               Seu saldo
             </h2>
             <p className="numero numero--g">
-              {formatar(saldo)}
-              <small>pts</small>
+              {semSaldo ? <span aria-hidden="true">—</span> : formatar(saldo)}
+              {!semSaldo && <small>pts</small>}
             </p>
-            <p className="apoio">para trocar por prêmios</p>
+            <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
           </div>
-          <div className="estado__lado">
+          {!semSaldo && <div className="estado__lado">
             <Anel valor={ptsHoje} max={ptsMax || ptsHoje} rotulo={ptsMax ? `Hoje: +${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `Hoje: +${comPts(ptsHoje)}`}>
               <span className="anel__numero">{hoje > 0 ? `+${formatarCurto(hoje)}` : '0'}</span> <span className="anel__legenda">hoje</span>
             </Anel>
             <p className="apoio">{ptsMax ? (ptsHoje < ptsMax ? `Ainda dá para ganhar ${comPts(ptsMax - ptsHoje)} até a meia-noite.` : 'Você chegou ao limite de hoje. Ele zera à meia-noite.') : 'Sem teto de pontos por dia.'}</p>
-          </div>
+          </div>}
           {proximo && (
             <div className="estado__lado">
               <p className="rotulo rotulo--claro">Próximo prêmio</p>

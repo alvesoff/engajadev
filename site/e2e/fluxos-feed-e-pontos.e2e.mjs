@@ -215,6 +215,35 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
 
   });
 
+  test('resgate com a resposta perdida: cobra uma vez só, e a tela diz a verdade antes de deixar repetir', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('perdida'));
+    await page.goto(`${amb.site}/p/3`);
+    await page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ }).click();
+    await visivel(page.getByText('Saldo 20'));
+    await page.goto(`${amb.site}/premios`);
+    await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).click();
+    // o servidor recebe e cobra, e a internet cai antes da resposta
+    let pedidos = 0;
+    await page.route('**/api/premios/*/resgatar', async (rota) => {
+      pedidos += 1;
+      await rota.fetch();
+      await page.route('**/api/carteira', (r) => r.abort());
+      await rota.abort();
+    });
+    const modal = page.getByRole('dialog');
+    await modal.getByRole('button', { name: 'Confirmar resgate' }).click();
+    await visivel(modal.getByText(/não sabemos se o resgate foi feito/));
+    await page.unroute('**/api/carteira');
+    await modal.getByRole('button', { name: 'Conferir' }).click();
+    await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
+    await visivel(page.getByRole('link', { name: /^Saldo 5 pontos/ }));
+    assert.equal(pedidos, 1);
+    await page.goto(`${amb.site}/premios`);
+    await page.getByRole('button', { name: 'Meus resgates' }).click();
+    assert.equal(await page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
+  });
+
   test('resgate de prêmio desconta os pontos uma vez só', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('premio'));
