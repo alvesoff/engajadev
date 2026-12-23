@@ -6,7 +6,8 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { criarAmbiente } from './ajuda.js';
-import { abrirBanco, bancoComUrl } from './postgres.js';
+import { abrirBanco, bancoComUrl, POSTGRES_REAL } from './postgres.js';
+import { abrirBanco as abrirPelaUrl } from '../src/db.js';
 import { analisarLink } from '../src/redes.js';
 import { hostInterno } from '../src/endereco.js';
 import { FONTES, primeirosArquivos, textoPuro, siteDoLink } from '../src/previa-fontes.js';
@@ -904,6 +905,64 @@ describe('migrations 19 e 20: entram depois da 22, voltam e entram de novo', () 
         assert.deepEqual(await migrar(db), []);
       }));
   }
+
+  test('tabela em uso: desfaz tudo e tenta de novo, com limite; outro erro sobe na hora', () =>
+    banco(async (db) => {
+      await migrar(db, sem(19, 20));
+      const antes = await estrutura(db);
+      const falhar = (vezes, code) => ({
+        versao: 99,
+        nome: 'teste',
+        async rodar() {
+          vezes -= 1;
+          if (vezes >= 0) throw Object.assign(new Error('x'), { code });
+        },
+      });
+      let dormiu = 0;
+      const dormir = async () => {
+        dormiu += 1;
+        assert.deepEqual(await estrutura(db), antes, 'entre uma tentativa e outra nada fica no banco');
+      };
+      await assert.rejects(() => migrar(db, [...MIGRACOES, falhar(9, '55P03')], { tentativas: 3, dormir }), /continuou em uso nas 3 tentativas/);
+      assert.equal(dormiu, 2);
+      await assert.rejects(() => migrar(db, [...MIGRACOES, falhar(1, '42601')], { dormir }), { code: '42601' });
+      assert.equal(dormiu, 2);
+      assert.deepEqual(await estrutura(db), antes);
+      assert.deepEqual(await migrar(db, [...MIGRACOES, falhar(2, '55P03')], { dormir }), [19, 20, 99]);
+      assert.equal(dormiu, 4);
+    }));
+
+  test('com um post preso por outra conexão, quem publica espera no máximo a tentativa, e a 19 entra quando ele solta', { skip: POSTGRES_REAL ? false : 'precisa de várias conexões: npm run test:postgres' }, async () => {
+    const { url, fechar } = await bancoComUrl();
+    const db = await abrirPelaUrl({ url, migrar: false });
+    try {
+      await migrar(db, sem(19, 20));
+      await semear(db);
+      let soltar;
+      const presa = db.transacao(async (tx) => {
+        await tx.run("UPDATE posts SET titulo = 'preso' WHERE id = 1");
+        await new Promise((ok) => (soltar = ok));
+      });
+      await ate(() => soltar);
+      let tentou = 0;
+      const subindo = migrar(db, MIGRACOES, { esperaMs: 300, dormir: (ms) => ((tentou += 1), new Promise((ok) => setTimeout(ok, ms))) });
+      let pior = 0;
+      while (tentou < 2) {
+        const inicio = performance.now();
+        await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (2, 2, 'oi', 9)");
+        await db.run("UPDATE posts SET titulo = 'livre' WHERE id = 2");
+        pior = Math.max(pior, performance.now() - inicio);
+        await new Promise((ok) => setTimeout(ok, 20));
+      }
+      assert.ok(pior > 300 && pior < 2500, `a gravação esperou ${Math.round(pior)} ms`);
+      soltar();
+      await presa;
+      assert.deepEqual(await subindo, [19, 20]);
+    } finally {
+      await db.fechar();
+      await fechar();
+    }
+  });
 
   test('antes ou depois da 22, o banco fica igual', async () => {
     const jeitos = [];

@@ -806,10 +806,35 @@ DELETE FROM migracoes WHERE versao = 22;
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.
 const TRAVA = 7_340_021;
 
-/** Aplica as migrations que faltam. Devolve as versões aplicadas agora. */
-export async function migrar(db, lista = MIGRACOES) {
+/**
+ * Quanto uma migration espera por uma tabela em uso. Enquanto ela espera, quem quer gravar nessa tabela espera atrás dela:
+ * com o site no ar, é melhor desistir logo, deixar todo mundo passar e tentar de novo.
+ */
+const ESPERA_DA_TABELA = '1s';
+const EM_USO = '55P03'; // o Postgres desistiu de esperar (lock_timeout)
+
+/**
+ * Aplica as migrations que faltam, todas ou nenhuma. Devolve as versões aplicadas agora.
+ * Tabela em uso: desfaz tudo, espera e tenta de novo. Se não der em `tentativas`, lança erro e a versão nova não sobe: a
+ * que está no ar continua atendendo.
+ */
+export async function migrar(db, lista = MIGRACOES, { tentativas = 10, esperaMs = 2000, dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
+  for (let n = 1; ; n += 1) {
+    try {
+      return await aplicar(db, lista);
+    } catch (e) {
+      if (e?.code !== EM_USO) throw e;
+      if (n >= tentativas) throw new Error(`As migrations não entraram: uma tabela continuou em uso nas ${tentativas} tentativas. Nada mudou no banco; suba de novo daqui a pouco.`, { cause: e });
+      await dormir(esperaMs);
+    }
+  }
+}
+
+function aplicar(db, lista) {
   return db.transacao(async (tx) => {
     await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA})`);
+    // Só depois da trava acima: esperar outra instância terminar as migrations dela é normal e pode demorar mais.
+    await tx.exec(`SET LOCAL lock_timeout = '${ESPERA_DA_TABELA}'`);
     await tx.exec(`CREATE TABLE IF NOT EXISTS migracoes (
       versao INTEGER PRIMARY KEY,
       nome TEXT NOT NULL,
