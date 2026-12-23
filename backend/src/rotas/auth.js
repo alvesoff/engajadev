@@ -5,6 +5,7 @@ import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
+import { registrarFalhaDeEmail } from '../email.js';
 import { emailConfirmarEmailNovo, emailAvisoTrocaPedida, emailAvisoEmailMudou } from '../emails.js';
 // recuperar.js também importa daqui; as duas só se usam dentro das rotas, então a ordem de carga não importa.
 import { limparTokensVelhos, travarDonoDoLink } from './recuperar.js';
@@ -499,7 +500,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         }
       });
       vaga.desfazer();
-      console.error(`[e-mail] não deu para enviar a confirmação do e-mail novo: ${e.message}`);
+      registrarFalhaDeEmail('enviar a confirmação do e-mail novo', e);
       throw erro(502, 'Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.');
     }
     // Avisa já o e-mail atual, com o jeito de cancelar (se foi um invasor, a pessoa descobre antes da troca).
@@ -509,7 +510,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
           emailAvisoTrocaPedida({ para: req.usuario.email, nome: req.usuario.nome, usuario: req.usuario.usuario, emailNovo, siteUrl: ctx.siteUrl }),
 
         )
-        .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail atual da troca: ${e.message}`)),
+        .catch((e) => registrarFalhaDeEmail('avisar o e-mail atual da troca', e)),
     );
     res.json({ ok: true, emailNovo });
   });
@@ -565,7 +566,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
           emailAvisoEmailMudou({ para: antes, nome: u.nome, usuario: u.usuario, emailNovo: u.email, siteUrl: ctx.siteUrl, contato: ctx.contato }),
 
         )
-        .catch((e) => console.error(`[e-mail] não deu para avisar o e-mail antigo: ${e.message}`)),
+        .catch((e) => registrarFalhaDeEmail('avisar o e-mail antigo', e)),
     );
     res.json({ ok: true, email: u.email });
   });
