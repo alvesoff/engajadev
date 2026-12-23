@@ -910,6 +910,28 @@ describe('Modo api · notificações', () => {
   const pedidos = (trecho) => chamadas.filter((c) => c.chave.includes(trecho)).map((c) => c.chave);
   const links = () => within(screen.getByRole('region', { name: 'Lista de notificações' })).getAllByRole('link');
 
+  it('histórico: curtida, comentário e novo seguidor juntos, do mais novo para o mais antigo, cada um levando ao seu lugar', async () => {
+    rotas['GET /api/notificacoes'] = [200, {
+      notificacoes: [
+        notif(12, { tipo: 'seguidor', post: null, quem: { id: 3, nome: 'Carla Dias', usuario: 'carla' } }),
+        notif(11, { tipo: 'comentario' }),
+        notif(10, { tipo: 'curtida', lida: true }),
+      ],
+      proximo: null,
+      naoLidas: 2,
+    }];
+    rotas['POST /api/notificacoes/12/lida'] = [200, { naoLidas: 1 }];
+    await abrirTela('/notificacoes');
+    await screen.findByText('começou a seguir você', {}, ESPERA);
+    expect(links().map((a) => [a.getAttribute('href'), a.querySelector('.notif__texto').textContent])).toEqual([
+      ['/u/carla', 'Novo seguidor, não lida: Carla Diascomeçou a seguir você'],
+      ['/p/8', 'Comentário, não lida: Bruno QAcomentou no seu post “Filas no Node”'],
+      ['/p/8', 'Curtida: Bruno QAcurtiu seu post “Filas no Node”'],
+    ]);
+    fireEvent.click(links()[0]);
+    expect(await screen.findByRole('button', { name: 'Notificações: 1 nova' }, ESPERA)).toBeTruthy();
+  });
+
   it('ao abrir o site, um pedido só: a contagem. Ela acende o sino; trocar de tela logo depois não pergunta de novo', async () => {
     rotas['GET /api/notificacoes/nao-lidas'] = [200, { naoLidas: 1 }];
     await abrirTela('/feed');
