@@ -71,14 +71,14 @@ function Progresso({ carregando, semPosts }) {
   );
 }
 
-// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários, ou o do prêmio "Post em destaque"
-// (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na lista. Sem destaque,
-// só uma linha discreta diz o que aparece aqui.
+// Post Destaque, no alto da fila: o post da semana com mais curtidas + comentários de outras pessoas, ou o do prêmio
+// "Post em destaque" (critério em dados.js e no backend). Vale para qualquer aba e rede, e o post dele não se repete na
+// lista. Sem destaque, só uma linha discreta diz o que aparece aqui.
 function Destaque({ destaque: d, abertoId }) {
   if (!d?.post) {
     return (
       <section className="fila__destaque-vazio" aria-label="Destaque da semana">
-        <p className="legenda">Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.</p>
+        <p className="legenda">Ainda sem destaque. O post desta semana com mais curtidas e comentários de outras pessoas aparece aqui.</p>
       </section>
     );
   }

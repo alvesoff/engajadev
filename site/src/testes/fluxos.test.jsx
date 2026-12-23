@@ -555,7 +555,7 @@ describe('Feed em dois painéis: "Para engajar hoje"', () => {
   it('sem destaque, o bloco diz o que aparece ali; no feed vazio e no erro ele some', async () => {
     abrir('/feed?destaque=nenhum');
     const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    expect(within(bloco).getByText('Ainda sem destaque. O post desta semana com mais curtidas e comentários aparece aqui.')).toBeTruthy();
+    expect(within(bloco).getByText('Ainda sem destaque. O post desta semana com mais curtidas e comentários de outras pessoas aparece aqui.')).toBeTruthy();
     expect(within(bloco).queryByRole('article')).toBeNull();
     cleanup();
     abrir('/feed?estado=vazio');

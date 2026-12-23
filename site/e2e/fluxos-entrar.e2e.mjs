@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, titulo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, linkDoEmail, pessoaNova, saldo, titulo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -64,6 +64,32 @@ describe('cadastro, entrar e sair', () => {
     await page.goto(`${amb.site}/carteira`);
     await page.waitForURL('**/entrar');
     await visivel(page.getByRole('heading', { name: 'Entrar' }));
+  });
+});
+
+// Desenho v3 aprovado: quantos selos de pontos (+1 Curtir um post, ...) ficam em cada linha do Cadastro.
+describe('Cadastro: selos de pontos e altura do passo 2', () => {
+  for (const [width, height, linhas] of [[1920, 1080, [4]], [1440, 900, [3, 1]], [390, 844, [3, 1]]]) {
+    test(`em ${width} os 4 selos ficam em ${linhas.length === 1 ? 'uma linha' : linhas.join(' e ')}`, async (t) => {
+      const page = await abrirAba(amb, t, { viewport: { width, height } });
+      await page.goto(`${amb.site}/cadastro`);
+      await visivel(page.locator('.adesivo').nth(3));
+      await page.evaluate(() => document.fonts.ready);
+      // offsetTop não conta o giro de cada selo: na mesma linha, o valor é igual
+      const topos = await page.locator('.adesivo').evaluateAll((selos) => selos.map((s) => s.offsetTop));
+      assert.deepEqual([...new Set(topos)].map((y) => topos.filter((o) => o === y).length), linhas);
+    });
+  }
+
+  test('passo 2 curto fica no meio da tela, como o passo 1', async (t) => {
+    const page = await abrirAba(amb, t, { viewport: { width: 1920, height: 1080 } });
+    await page.goto(`${amb.site}/cadastro?etapa=2`);
+    await visivel(page.getByLabel('Seu @usuario'));
+    const [acima, abaixo] = await page.evaluate(() => {
+      const [folha, topo, rodape] = ['.form-entrada', '.entrada__topo', '.entrada__rodape'].map((s) => document.querySelector(s).getBoundingClientRect());
+      return [folha.top - topo.bottom, rodape.top - folha.bottom];
+    });
+    assert.ok(Math.abs(acima - abaixo) < 60, `espaço acima ${acima} e abaixo ${abaixo}`);
   });
 });
 
