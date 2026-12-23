@@ -60,7 +60,7 @@
   @media (--bp-ate-desktop) { .avisos, .aviso-servidor { bottom: calc(var(--barra-baixo) + max(var(--vao-barra), var(--borda-segura)) + var(--e-3)); } }
   .modal { padding: var(--e-5); }
   .modal .btn--icone { background: none; border-color: transparent; }
-  .modal__cabeca { align-items: center; }
+  .modal__cabeca { align-items: center; margin-bottom: var(--e-2); }
   .modal__cabeca .btn--icone { margin: calc(var(--e-2) * -1) calc(var(--e-3) * -1) calc(var(--e-2) * -1) 0; } /* o X termina na margem do texto */
   .modal .resumo-resgate, .modal .alerta--info { padding: 0; border: 0; background: none; }
   .modal .alerta--info { color: var(--texto-2); }
