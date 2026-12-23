@@ -1,5 +1,5 @@
 // Resgate de prêmios: Layout 1 "Vitrine em grade" com a carteira lateral do Layout 2.
-import { useState, useMemo } from 'react';
+import { useState, useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, CabecalhoPagina, Campo } from '../componentes/ui.jsx';
@@ -59,8 +59,8 @@ function CardPremio({ premio, saldo, onResgatar }) {
   );
 }
 
-function CarteiraLateral({ saldo, resgates }) {
-  const proximo = PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
+function CarteiraLateral({ saldo, resgates, semCatalogo }) {
+  const proximo = !semCatalogo && PREMIOS.filter((p) => p.pts > saldo).sort((a, b) => a.pts - b.pts)[0];
   return (
     <>
       <section className="card pilha" aria-labelledby="saldo-lateral">
@@ -82,7 +82,8 @@ function CarteiraLateral({ saldo, resgates }) {
           </div>
         )}
       </section>
-      <section className="card pilha" aria-labelledby="ultimos">
+      {/* sem resgate, o cartão ficaria só com o título: ele aparece a partir do primeiro */}
+      {resgates.length > 0 && <section className="card pilha" aria-labelledby="ultimos">
         <h2 className="rotulo" id="ultimos">
           Últimos resgates
         </h2>
@@ -106,7 +107,7 @@ function CarteiraLateral({ saldo, resgates }) {
         <Link to="/carteira" className="btn btn--texto">
           <Icone nome="historico" /> Ver histórico completo
         </Link>
-      </section>
+      </section>}
     </>
   );
 }
@@ -120,13 +121,19 @@ export default function Premios() {
   const [busca, setBusca] = useState(fase === 'vazio' ? 'teclado mecânico' : '');
   const [escolhido, setEscolhido] = useState(null);
   const [concluido, setConcluido] = useState(null);
-  const [resgates, setResgates] = useState(() => [...RESGATES]);
+  // ?estado=sem-premios = site começando: catálogo sem nenhum prêmio e conta sem nenhum resgate.
+  const comecando = fase === 'sem-premios';
+  const [resgates, setResgates] = useState(() => (comecando ? [] : [...RESGATES]));
   const envio = useEnvio();
 
-  const lista = useMemo(
-    () => PREMIOS.filter((p) => (categoria === 'Todos' || p.tipo === categoria) && p.nome.toLowerCase().includes(busca.trim().toLowerCase())),
-    [categoria, busca],
-  );
+  // modo api: PREMIOS e RESGATES são preenchidos quando a carga termina, depois da primeira montagem (por isso a fase aqui)
+  useLayoutEffect(() => {
+    if (API && fase === 'pronto') setResgates([...RESGATES]);
+  }, [fase]);
+  const carregado = fase === 'pronto' || fase === 'vazio' || comecando;
+  const semCatalogo = comecando || (carregado && PREMIOS.length === 0);
+  // sem useMemo: PREMIOS muda por dentro quando o catálogo recarrega, e a lista tem de sair igual ao que chegou
+  const lista = PREMIOS.filter((p) => (categoria === 'Todos' || p.tipo === categoria) && p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
   const podem = PREMIOS.filter((p) => p.pts <= saldo).length;
 
   // o saldo só sai quando o resgate é confirmado; se a conexão falha, nada é descontado e dá para tentar de novo
@@ -157,7 +164,7 @@ export default function Premios() {
   return (
     <PaginaLista titulo="Troque seus pontos por prêmios"
         voltar={<Voltar para="/carteira" classe="so-ate-desktop">Voltar à Carteira</Voltar>}
-        apoio={`${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}
+        apoio={semCatalogo || PREMIOS.length === 0 ? 'Os pontos do seu saldo valem prêmios.' : `${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}
         acoes={
           <Segmentado
             rotulo="Ver"
@@ -168,7 +175,7 @@ export default function Premios() {
               { valor: 'resgates', nome: 'Meus resgates' },
             ]}
           />
-        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} />} depois={<>{escolhido && (
+        } rotuloLateral="Sua carteira" lateral={<CarteiraLateral saldo={saldo} resgates={resgates} semCatalogo={semCatalogo} />} depois={<>{escolhido && (
         <Modal titulo={`Resgatar ${escolhido.nome}?`} onFechar={fecharEscolha}>
           <div className="pilha pilha--g">
             <p className="apoio">{escolhido.descricao}</p>
@@ -225,18 +232,22 @@ export default function Premios() {
 
           {aba === 'catalogo' ? (
             <>
-              <div className="barra-feed barra-premios">
+              {/* sem prêmio nenhum, não há o que filtrar nem buscar */}
+              {!semCatalogo && <div className="barra-feed barra-premios">
                 <Chips opcoes={CATEGORIAS} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
                 <div className="busca-premio">
                   <Campo rotulo="Buscar prêmio" icone="busca" type="search" placeholder="Caneca, mentoria…" value={busca} onChange={(e) => setBusca(e.target.value)} />
                 </div>
-              </div>
+              </div>}
               {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
               {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" onTentar={tentar} reconectando={reconectando} />}
-              {(fase === 'vazio' || fase === 'pronto') && lista.length === 0 && (
+              {semCatalogo && (
+                <Vazio icone="premio" titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir." acao={<Botao tipo="primario" para="/feed">Ganhar pontos</Botao>} />
+              )}
+              {carregado && !semCatalogo && lista.length === 0 && (
                 <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
               )}
-              {(fase === 'vazio' || fase === 'pronto') && lista.length > 0 && (
+              {carregado && !semCatalogo && lista.length > 0 && (
                 <>
                   {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta */}
                   {[lista.filter((p) => p.pts <= saldo), lista.filter((p) => p.pts > saldo)].map((grupo, g) =>
@@ -263,6 +274,15 @@ export default function Premios() {
                 </>
               )}
             </>
+          ) : resgates.length === 0 ? (
+            // só diz que não há resgate depois que o servidor respondeu
+            fase === 'carregando' ? (
+              <Carregando texto="Carregando seus resgates" blocos={1} />
+            ) : fase === 'erro' ? (
+              <Erro titulo="Não deu para carregar seus resgates" onTentar={tentar} reconectando={reconectando} />
+            ) : (
+              <Vazio icone="premio" titulo="Você ainda não resgatou" texto="Quando você trocar pontos por um prêmio, o pedido aparece aqui." acao={<Botao tipo="secundario" onClick={() => setAba('catalogo')}>Ver catálogo</Botao>} />
+            )
           ) : (
             <section className="card" aria-label="Meus resgates">
               <ul className="lista-div lista-resgates">

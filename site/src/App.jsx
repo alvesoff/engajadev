@@ -25,6 +25,9 @@ const TELAS = {
   Cadastro: () => import('./paginas/Cadastro.jsx'),
   Padrao: () => import('./paginas/Padrao.jsx'),
   AdminRegras: () => import('./paginas/AdminRegras.jsx'),
+  AdminResgates: () => import('./paginas/AdminResgates.jsx'),
+  AdminDenuncias: () => import('./paginas/AdminDenuncias.jsx'),
+  AdminPremios: () => import('./paginas/AdminPremios.jsx'),
   Conta: () => import('./paginas/Conta.jsx'),
   ConfirmarEmail: () => import('./paginas/ConfirmarEmail.jsx'),
   NaoEncontrada: () => import('./paginas/NaoEncontrada.jsx'),
@@ -43,6 +46,9 @@ const Carteira = lazy(TELAS.Carteira);
 const Cadastro = lazy(TELAS.Cadastro);
 const Padrao = lazy(TELAS.Padrao);
 const AdminRegras = lazy(TELAS.AdminRegras);
+const AdminResgates = lazy(TELAS.AdminResgates);
+const AdminDenuncias = lazy(TELAS.AdminDenuncias);
+const AdminPremios = lazy(TELAS.AdminPremios);
 const Conta = lazy(TELAS.Conta);
 const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
 const NaoEncontrada = lazy(TELAS.NaoEncontrada);
@@ -63,6 +69,10 @@ function baixarTelasLogadas() {
 }
 
 const TITULOS = {
+  '/admin/regras': 'Regras do jogo',
+  '/admin/resgates': 'Atender resgates',
+  '/admin/denuncias': 'Denúncias',
+  '/admin/premios': 'Cuidar dos prêmios',
   '/entrar': 'Entrar',
   '/cadastro': 'Criar conta',
   '/confirmar-email': 'Confirmar e-mail',
@@ -87,7 +97,6 @@ function tituloDaTela(pathname) {
   if (idPost) return post(idPost)?.titulo || 'Post';
   const usuario = pathname.match(/^\/u\/([^/]+)/)?.[1];
   if (usuario) return pessoa(usuario)?.nome || 'Perfil';
-  if (pathname.startsWith('/admin/regras')) return 'Regras do jogo';
   const base = Object.keys(TITULOS).find((k) => pathname.startsWith(k));
   return base ? TITULOS[base] : 'Página não encontrada';
 }
@@ -193,6 +202,10 @@ export default function App() {
           <Route path="/conta" element={<Conta />} />
           <Route path="/como-pontuar" element={<ComoPontuar />} />
           <Route path="/padrao" element={<Padrao />} />
+          <Route path="/admin" element={<Navigate to="/admin/resgates" replace />} />
+          <Route path="/admin/resgates" element={<AdminResgates />} />
+          <Route path="/admin/denuncias" element={<AdminDenuncias />} />
+          <Route path="/admin/premios" element={<AdminPremios />} />
           <Route path="/admin/regras" element={<AdminRegras />} />
           {!semConta && <Route path="*" element={<NaoEncontrada />} />}
         </Route>

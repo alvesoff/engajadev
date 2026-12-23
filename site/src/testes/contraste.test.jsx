@@ -187,7 +187,8 @@ describe('Estado vazio e de erro como card normal', () => {
     }
   });
   it('nenhum vazio com borda tracejada; dentro de outro card, sem sombra; card que é só o vazio, sem moldura', () => {
-    expect(todo).not.toMatch(/\.estado[^{]*\{[^}]*dashed/);
+    // o picote do vazio com conteúdo (.estado__lado) divide o cartão por dentro: não é a moldura dele
+    expect(todo.replace(/\.estado__lado \{[^}]*\}/g, '')).not.toMatch(/\.estado[^{]*\{[^}]*dashed/);
     expect(regra(".card .estado")).toMatch(/box-shadow: none;/);
     expect(regra(".fila__lista .estado, .card > .estado")).toMatch(/border: 0;/);
   });

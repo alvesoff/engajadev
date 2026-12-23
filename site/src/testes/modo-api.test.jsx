@@ -277,7 +277,8 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     await abrirTela('/premios');
     expect(await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA)).toBeTruthy();
     expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
-    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Nenhum prêmio encontrado')).toBeNull();
     expect(screen.queryByText('Não deu para carregar o catálogo')).toBeNull();
     expect(n).toBe(3);
   });
@@ -303,7 +304,141 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     await abrirTela('/premios');
     await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
     window.dispatchEvent(new Event('online'));
-    expect(await screen.findByText('Adesivo', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Modo api · vazios dizem o que está vazio', () => {
+  const carteira = (extra) => [200, { saldo: 0, totalGanho: 0, resgatado: 0, porPapel: { engajador: 0, criador: 0 }, semana: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], proximo: null, resgates: [], ...extra }];
+  const perfil = (usuario) => [200, { usuario, pontos: { total: 0, semana: 0, porPapel: { engajador: 0, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [] }];
+  const RESGATE = { id: 5, premio: { id: 1, nome: 'Adesivo' }, custo: 100, status: 'pendente' };
+
+  it('Top geral vazio fala do mínimo de pontos das regras, e o da semana fala da semana', async () => {
+    rotas['GET /api/regras'] = [200, { ...REGRAS_API, ranking: { limiarTopGeral: 25, tamanho: 50 } }];
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    await abrirTela('/placar');
+    expect(await screen.findByText('Ninguém pontuou ainda esta semana', {}, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
+    expect(await screen.findByText('Ninguém entrou no Top geral ainda', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/^Entra quem junta 25\spts curtindo e comentando, ou 25\spts com os próprios posts/)).toBeTruthy();
+    expect(screen.queryByText(/esta semana|zerou na segunda/)).toBeNull();
+  });
+
+  it('catálogo sem prêmios: diz que não foram publicados, sem filtros nem busca', async () => {
+    rotas['GET /api/premios'] = [200, { premios: [] }];
+    await abrirTela('/premios');
+    expect(await screen.findByText('Os prêmios ainda não foram publicados', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Nenhum prêmio encontrado')).toBeNull();
+    expect(screen.queryByLabelText(/buscar prêmio/i)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/0 prêmios/);
+    expect(screen.getByRole('link', { name: 'Ganhar pontos' }).getAttribute('href')).toBe('/feed');
+  });
+
+  it('catálogo com prêmios e busca sem resultado continua falando da busca', async () => {
+    await abrirTela('/premios');
+    await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
+    fireEvent.change(screen.getByLabelText(/buscar prêmio/i), { target: { value: 'nada disso' } });
+    expect(screen.getByText('Nenhum prêmio encontrado')).toBeTruthy();
+    expect(screen.queryByText('Os prêmios ainda não foram publicados')).toBeNull();
+  });
+
+  it('Meus resgates sem pedidos tem texto e volta ao catálogo; "Últimos resgates" não aparece vazio', async () => {
+    await abrirTela('/premios');
+    await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
+    expect(screen.queryByText('Últimos resgates')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    expect(screen.getByText('Você ainda não resgatou')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver catálogo' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Adesivo' })).toBeTruthy();
+  });
+
+  it('Meus resgates: se a carteira falha, não diz que a pessoa não resgatou; quando ela volta, o pedido aparece', async () => {
+    rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    await abrirTela('/premios');
+    await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    expect(screen.getByText('Não deu para carregar seus resgates')).toBeTruthy();
+    expect(screen.queryByText('Você ainda não resgatou')).toBeNull();
+    rotas['GET /api/carteira'] = carteira({ resgates: [RESGATE] });
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    const lista = await screen.findByRole('region', { name: 'Meus resgates' }, ESPERA);
+    expect(within(lista).getByText('Adesivo')).toBeTruthy();
+    expect(within(lista).getByText('Pedido feito')).toBeTruthy();
+  });
+
+  it('Carteira: filtro sem resultado não diz que o extrato está vazio, e "Ver tudo" traz os lançamentos', async () => {
+    await abrirTela('/carteira');
+    await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Comentários' }));
+    expect(screen.getByText('Nenhum lançamento recente neste filtro')).toBeTruthy();
+    expect(screen.queryByText('Seu extrato está vazio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver tudo' }));
+    expect(screen.getByText(/Curtiu “Testes que não quebram”/)).toBeTruthy();
+  });
+
+  it('Carteira sem nenhum lançamento: o extrato está vazio em qualquer filtro', async () => {
+    rotas['GET /api/carteira'] = carteira();
+    await abrirTela('/carteira');
+    await screen.findByText('Seu extrato está vazio', {}, ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Comentários' }));
+    expect(screen.getByText('Seu extrato está vazio')).toBeTruthy();
+  });
+
+  it('Atividade vazia tem texto: no próprio perfil e no de outra pessoa', async () => {
+    rotas['GET /api/carteira'] = carteira();
+    rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
+    rotas['GET /api/usuarios/leo'] = perfil({ ...EU_API, id: 9, nome: 'Leo Dias', usuario: 'leo' });
+    for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
+    await abrirTela('/u/anadev');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Nada rendeu pontos ainda', {}, ESPERA)).toBeTruthy();
+    cleanup();
+    await abrirTela('/u/leo');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Nenhuma atividade para mostrar', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText(/^Quando Leo postar/)).toBeTruthy();
+    expect(document.querySelector('ul.atividade')).toBeNull();
+  });
+
+  it('se só o extrato falha, o próprio perfil abre e a Atividade diz que não carregou', async () => {
+    rotas['GET /api/carteira'] = carteira();
+    rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
+    await carregar({ rota: '/u/anadev' });
+    rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText('Não deu para carregar sua atividade', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Nada rendeu pontos ainda')).toBeNull();
+    expect(screen.queryByText('Não deu para carregar o perfil')).toBeNull();
+  });
+
+  it('Atividade do próprio perfil usa o extrato de agora, e não o do começo da sessão', async () => {
+    const comLancamento = rotas['GET /api/carteira'];
+    rotas['GET /api/carteira'] = carteira();
+    await carregar({ rota: '/u/anadev' });
+    rotas['GET /api/carteira'] = comLancamento;
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { default: App } = await import('../App.jsx');
+    render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
+    expect(await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA)).toBeTruthy();
+  });
+});
+
+describe('Modo api · catálogo de prêmios', () => {
+  it('prêmio que saiu do catálogo some de /premios quando a tela recarrega', async () => {
+    const [, { premios: [adesivo] }] = rotas['GET /api/premios'];
+    const caneca = { ...adesivo, id: 2, nome: 'Caneca' };
+    // a abertura do site ainda traz a caneca; a recarga da tela já vem sem ela
+    let pedidos = 0;
+    rotas['GET /api/premios'] = () => [200, { premios: pedidos++ === 0 ? [adesivo, caneca] : [adesivo] }];
+    const { dados } = await abrirTela('/premios');
+    expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
+    expect(pedidos).toBe(2);
+    expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
+    expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
   });
 });
 

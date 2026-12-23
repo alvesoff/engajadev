@@ -16,17 +16,24 @@ const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
 export function Topo() {
   const { saldo } = useNumerosConta();
   // No Admin o topo não mostra os pontos de quem administra: mostra que é o Admin.
-  const admin = useLocation().pathname.startsWith('/admin');
+  const admin = useLocation().pathname.startsWith('/admin') && (!API || EU.admin);
   return (
     <header className="topo">
       <div className="conteiner topo__barra">
         <Marca para="/feed" />
         <MenuTopo />
         <div className="topo__direita">
+          {/* a entrada do Admin: só para quem administra (no celular fica no lugar do saldo, que está na Carteira, na barra de baixo) */}
+          {EU.admin && !admin && (
+            <Link to="/admin/resgates" className="saldo-chip" aria-label="Admin: resgates, denúncias, prêmios e regras">
+              <Icone nome="grade" classe="ic--p" />
+              Admin
+            </Link>
+          )}
           {admin ? (
             <span className="selo selo--info">Admin</span>
           ) : (
-          <Link to="/carteira" className="saldo-chip" aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
+          <Link to="/carteira" className={`saldo-chip ${EU.admin ? 'oculto-ate-desktop' : ''}`.trim()} aria-label={`Saldo ${plural(saldo, 'ponto', 'pontos')}. Abrir carteira`}>
             <Icone nome="placar" classe="ic--p" />
             <span>
               {/* Saldo de 5 dígitos ou mais: forma curta ("1,2 mi") até 1279 px, onde o menu do topo deixa pouco espaço. */}

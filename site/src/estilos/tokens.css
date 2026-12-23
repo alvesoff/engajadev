@@ -12,6 +12,7 @@
 /* ---------- Breakpoints ---------- */
 @custom-media --bp-mini (max-width: 359px);    /* celular pequeno (320 a 359) */
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
+@custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-entrada (min-width: 900px); /* Entrar e Criar conta: formulário no meio e desenhos dos lados */
@@ -65,7 +66,6 @@
 
   /* ---------- Cores · transparências ---------- */
   --veu: rgba(10, 26, 51, .45);              /* fundo atrás da gaveta e do modal */
-  --topo-fundo: rgba(255, 255, 255, .95);    /* menu do topo */
   --vidro: rgba(255, 255, 255, .08);         /* selos sobre azul */
   --vidro-borda: rgba(227, 236, 250, .45);
   --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
@@ -185,6 +185,7 @@
   --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
   --largura-aviso: 420px;
+  --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do card de prêmio */
   --largura-notif: 400px;    /* painel de notificações que abre do sino (desktop) */
   --largura-pagina-estreita: 720px; /* telas de lista simples (Notificações) */

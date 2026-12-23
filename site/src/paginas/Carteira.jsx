@@ -99,7 +99,10 @@ export default function Carteira() {
           {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} solto />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} reconectando={reconectando} />}
           {(fase === 'pronto' || fase === 'vazio') &&
-            (dias.length === 0 ? (
+            // o servidor manda só os lançamentos mais recentes: o texto não afirma nada sobre os antigos
+            (dias.length === 0 && fase === 'pronto' && EXTRATO.length > 0 ? (
+              <Vazio icone="busca" titulo="Nenhum lançamento recente neste filtro" texto="Há outros lançamentos no seu extrato. Veja todos ou escolha outro filtro." acao={<Botao tipo="secundario" onClick={() => setFiltro('tudo')}>Ver tudo</Botao>} />
+            ) : dias.length === 0 ? (
               <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
             ) : (
               dias.map((d) => (

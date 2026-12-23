@@ -59,11 +59,14 @@ export const CENARIOS = [
   ['placar', '/placar'],
   ['placar-erro', '/placar?estado=erro'],
   ['placar-vazio', '/placar?estado=vazio'],
+  ['placar-geral-vazio', '/placar?estado=vazio', clicar('button:has-text("Top geral") >> visible=true')],
   ['placar-criador', '/placar', clicar('button:has-text("Criador") >> visible=true')],
   ['placar-geral', '/placar', clicar('button:has-text("Top geral") >> visible=true')],
   ['placar-lider', '/placar?placar=lider'],
   ['premios', '/premios'],
   ['premios-vazio', '/premios?estado=vazio'],
+  ['premios-sem-catalogo', '/premios?estado=sem-premios'],
+  ['premios-sem-resgates', '/premios?estado=sem-premios', clicar('button:has-text("Meus resgates") >> visible=true')],
   ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
   ['carteira', '/carteira'],
   ['carteira-carregando', '/carteira?estado=carregando'],
@@ -78,6 +81,39 @@ export const CENARIOS = [
   ['admin', '/admin/regras'],
   ['admin-erros', '/admin/regras', preencher([['[id="regra-pontos.comentar"]', '0'], ['[id="regra-periodo.inicioSemanaHora"]', '25']])],
   ['admin-confirmar', '/admin/regras', preencher([['[id="regra-limites.postsPorDia"]', '6']], 'button:has-text("Revisar e aplicar")')],
+  ['admin-resgates', '/admin/resgates'],
+  ['admin-resgates-carregando', '/admin/resgates?estado=carregando'],
+  ['admin-resgates-vazio', '/admin/resgates?estado=vazio'],
+  ['admin-resgates-erro', '/admin/resgates?estado=erro'],
+  ['admin-resgates-entregues', '/admin/resgates', clicar('.chips button:nth-child(2)')],
+  ['admin-resgates-confirmar', '/admin/resgates', clicar('button[aria-label^="Cancelar o resgate"]')],
+  ['admin-resgates-falha', '/admin/resgates?rede=falha', depois(async (p) => {
+    await clicar('button[aria-label^="Marcar como entregue"]')(p);
+    await clicar('.modal .btn--primario')(p);
+  }, 1200)],
+  ['admin-denuncias', '/admin/denuncias'],
+  ['admin-denuncias-vazio', '/admin/denuncias?estado=vazio'],
+  ['admin-denuncias-erro', '/admin/denuncias?estado=erro'],
+  ['admin-denuncias-remover', '/admin/denuncias', clicar('button[aria-label^="Remover post"]')],
+  ['admin-premios', '/admin/premios'],
+  ['admin-premios-vazio', '/admin/premios?estado=vazio'],
+  ['admin-premios-erro', '/admin/premios?estado=erro'],
+  ['admin-premios-editar', '/admin/premios', clicar('button[aria-label^="Editar"]')],
+  ['admin-premios-criar-erros', '/admin/premios', async (p) => {
+    await clicar('button:has-text("Criar prêmio")')(p);
+    await clicar('.gaveta button:has-text("Post em destaque")')(p);
+    await clicar('.gaveta .btn--primario')(p);
+  }],
+  // quem administra: o botão Admin no topo e "Remover post" no post
+  ['feed-de-quem-administra', '/feed?admin'],
+  ['detalhe-de-quem-administra', '/p/build-monorepo?admin'],
+  ['denunciar', '/p/build-monorepo', clicar('button:has-text("Denunciar")')],
+  ['denunciar-erros', '/p/build-monorepo', async (p) => {
+    await clicar('button:has-text("Denunciar")')(p);
+    await clicar('.modal .btn--primario')(p);
+  }],
+  ['denunciar-na-gaveta', '/feed/p/build-monorepo', clicar('button:has-text("Denunciar") >> visible=true')],
+  ['remover-post', '/p/build-monorepo?admin', clicar('button:has-text("Remover post")')],
   ['padrao', '/padrao'],
   ['nao-encontrada', '/essa-pagina-nao-existe'],
   ['termos', '/termos'],
@@ -111,5 +147,8 @@ export const COERENCIA_VAZIO = {
   'placar-vazio': [[/\d+º/, 'posição num placar vazio'], [/Faltam \d+/, '"faltam X pts" num placar vazio']],
   'premios-vazio': [[/^Busca: $/m, '"Nenhum prêmio encontrado" com a busca vazia']],
   'carteira-vazio': [[/\b[1-9]\d*\/20\b/, 'curtidas de hoje com extrato vazio'], [/\b[1-9]\d*\/10\b/, 'comentários de hoje com extrato vazio'], [/\+[1-9][\d.]* hoje/, 'ganho de hoje com extrato vazio'], [/\+[1-9][\d.]* de \+/, 'pontos de hoje com extrato vazio'], [/Saldo [1-9]/, 'saldo com extrato vazio'], [/^[1-9][\d.]*\s*pts$/m, 'saldo com extrato vazio']],
+  'admin-resgates-vazio': [[/[1-9]\d* ?resgates? por atender/, 'total por atender com a fila vazia']],
+  'admin-denuncias-vazio': [[/[1-9]\d* ?posts? para conferir/, 'total para conferir com a fila vazia']],
+  'admin-premios-vazio': [[/[1-9]\d* prêmios? no catálogo/, 'prêmios contados no vazio']],
   'notificacoes-vazio': [[/[1-9]\d* não lidas?/, 'contagem de não lidas sem notificação'], [/Marcar todas/, '"Marcar todas" sem notificação']],
 };

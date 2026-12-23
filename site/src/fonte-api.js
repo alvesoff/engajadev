@@ -427,6 +427,16 @@ Object.assign(servidor, {
     avisarPosts([post]);
     return { post, pontos: r.pontos };
   },
+  // Moderação no post (backend/src/rotas/denuncias.js e posts.js)
+  async motivosDenuncia() {
+    return (await api('/denuncias/motivos')).motivos;
+  },
+  async denunciar(id, corpo) {
+    await api(`/posts/${encodeURIComponent(id)}/denuncias`, { metodo: 'POST', corpo });
+  },
+  async removerPost(id) {
+    await api(`/posts/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
+  },
   async resgatar(premioId) {
     const r = await api(`/premios/${encodeURIComponent(premioId)}/resgatar`, { metodo: 'POST', corpo: {} });
     await carregarCarteira().catch(() => {});

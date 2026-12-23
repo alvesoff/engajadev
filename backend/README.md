@@ -129,7 +129,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 
 ## Mapa de telas de admin e moderação
 
-Que rota cada tela do site chama. Todas já existem na API; o site publicado ainda só tem a tela de regras.
+Que rota cada tela do site chama. Todas já existem na API. No site: `/admin/premios`, `/admin/resgates`, `/admin/denuncias` e `/admin/regras`; Denunciar e Remover ficam no próprio post. Só o histórico de ações ainda não tem tela.
 
 **Quem pode:** `GET /api/auth/eu` devolve `admin: true` ou `false`. Use só para mostrar ou esconder o menu. Quem decide é a API, em todo pedido: sem sessão, `401`; com sessão de quem não é admin, `403`. Vale para toda rota `/api/admin/...` e para remover post de outra pessoa.
 
