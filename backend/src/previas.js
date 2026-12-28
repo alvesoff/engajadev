@@ -55,6 +55,11 @@ const PADRAO = {
   tentarDeNovoMs: HORA,
   /** Estrelas e forks mudam: o repositório que alguém está vendo é lido de novo depois disto. */
   repositorioMs: 24 * HORA,
+  /**
+   * Quanto as capas de todos os posts podem somar no banco. O grátis da Render tem 1 GB, e a Render suspende o banco que
+   * passa do limite: o site inteiro pararia por causa de capas. No teto, o post novo sai sem capa e o resto não muda.
+   */
+  capasMaxBytes: 400 * 1024 * 1024,
 };
 
 const TITULO_MAX = 200;
@@ -199,12 +204,17 @@ export const previaDoPost = (p) =>
     repositorio: p.previa_repositorio,
   });
 
+/** Quanto as capas guardadas somam. O tamanho está ao lado de cada uma: a conta não abre as imagens. */
+const SOMA_DAS_CAPAS = 'SELECT COALESCE(SUM(octet_length(dados)), 0)::float8 AS bytes FROM previa_imagens';
+const TRAVA_DAS_CAPAS = 7_340_022; // uma capa por vez confere o teto e entra: juntas, elas passariam dele
+
 /**
  * Guarda a prévia de um post que está no ar. O FOR UPDATE espera uma remoção em andamento e olha de novo: a prévia de
  * um post que acabou de ser removido não volta para o banco. `falta`: ainda há o que buscar (capa ou arquivos).
+ * Devolve false se a capa ficou de fora porque passaria do teto `capasMaxBytes`; o texto é guardado do mesmo jeito.
  */
-async function salvarPrevia(db, postId, { titulo, descricao, repositorio, semArquivos }, { imagem, falta, agora }) {
-  await transacao(db, async (tx) => {
+async function salvarPrevia(db, postId, { titulo, descricao, repositorio, semArquivos }, { imagem, falta, agora, capasMaxBytes }) {
+  return transacao(db, async (tx) => {
     const { rows } = await tx.run(
       `INSERT INTO previas (post_id, titulo, descricao, repositorio, tentativas, buscada_em)
        SELECT id, @titulo::text, @descricao::text, @repositorio::text::jsonb, @falta::int, @agora::bigint FROM posts WHERE id = @post AND removido_em IS NULL FOR UPDATE
@@ -215,12 +225,16 @@ async function salvarPrevia(db, postId, { titulo, descricao, repositorio, semArq
        RETURNING post_id`,
       { titulo, descricao, repositorio: repositorio ? JSON.stringify(repositorio) : null, falta: falta ? 1 : 0, semArquivos: semArquivos ? 1 : 0, agora, post: postId },
     );
-    if (!rows.length || !imagem) return;
+    if (!rows.length || !imagem) return true;
+    await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA_DAS_CAPAS})`);
+    const { bytes } = await tx.get(`${SOMA_DAS_CAPAS} WHERE post_id <> ?`, [postId]);
+    if (bytes + imagem.dados.length > capasMaxBytes) return false;
     await tx.run(
       `INSERT INTO previa_imagens (nome, post_id, dados, largura, altura) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (post_id) DO UPDATE SET nome = EXCLUDED.nome, dados = EXCLUDED.dados, largura = EXCLUDED.largura, altura = EXCLUDED.altura`,
       [`${randomBytes(16).toString('base64url')}.jpg`, postId, imagem.dados, imagem.largura, imagem.altura],
     );
+    return true;
   });
 }
 
@@ -372,8 +386,11 @@ export function criarPrevias({ db, agora, buscar, anotar = () => {}, aoFalhar = 
     const achado = await achar(post, enderecoDaPrevia(post), pessoaId);
     if (achado === 'recusou') return; // nada foi perguntado sobre este post: a próxima visita tenta de novo
     if (achado === 'falhou') return void (await contarFalha(db, post.id, agora()));
-    const imagem = await acharImagem(post.rede, achado.imagens);
-    await salvarPrevia(db, post.id, achado, { imagem, falta: imagem === undefined || achado.semArquivos, agora: agora() });
+    // Sem espaço para mais capas, nem baixa: o post fica completo sem ela, e não é tentado de novo.
+    const cheio = achado.imagens.length > 0 && (await db.get(SOMA_DAS_CAPAS)).bytes >= c.capasMaxBytes;
+    const imagem = cheio ? null : await acharImagem(post.rede, achado.imagens);
+    const coube = await salvarPrevia(db, post.id, achado, { imagem, falta: imagem === undefined || achado.semArquivos, agora: agora(), capasMaxBytes: c.capasMaxBytes });
+    if (cheio || !coube) anotar(post.rede, 'imagem_sem_espaco');
   }
   function andarFila() {
     while (fazendo.size < c.filaSimultaneos && fila.size) {

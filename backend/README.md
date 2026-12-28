@@ -69,7 +69,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `RANKING_CACHE_SEGUNDOS` | `10` | Por quantos segundos a API guarda o placar e a posição no placar na memória. `0` desliga (o placar atualiza na hora, mas cada visita soma de novo) |
 | `PARTIDA_PRAZO_SEGUNDOS` | `50` | Prazo para a API subir (banco, migrations e porta). Passou disso, ela diz em que passo parou e sai com erro, para a hospedagem subir de novo |
 | `LOG_PEDIDOS` | ligado | Uma linha JSON por pedido (id, método, rota, status e duração; sem query, corpo, cookie nem e-mail). `0` desliga. Toda resposta traz o id em `X-Request-Id` |
-| `PREVIA_BUSCA` | ligada em produção, desligada fora | Só vale com `PREVIA_NO_AR` ligada em [src/previas.js](src/previas.js), hoje **desligada**. O servidor busca o título do link colado nas APIs públicas de YouTube, Dev.to, GitHub e TabNews. `0` desliga (os posts saem só com o nome do site), `1` liga |
+| `PREVIA_BUSCA` | ligada em produção, desligada fora | Busca da prévia do link: o servidor pede às APIs públicas de YouTube, Dev.to, GitHub e TabNews o título, a descrição, a capa e os dados do repositório ([src/previas.js](src/previas.js)). `0` desliga (o que já foi guardado continua aparecendo; post novo sai só com o nome do site), `1` liga |
 
 Os textos dos e-mails (senha nova, confirmar e-mail novo, os dois avisos de troca de e-mail e o de conta excluída) ficam em `src/emails.js`. `npm run email:preview` grava cada um (HTML e texto puro) numa pasta temporária e mostra o endereço do `index.html` para abrir no navegador; não envia nada.
 
