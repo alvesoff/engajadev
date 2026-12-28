@@ -9,7 +9,9 @@ import { juntarNaLista, lerLista } from '../scripts/lista-de-excluidas.js';
 import { executar, pareceProducao, relatorio, repetirExclusoes } from '../scripts/repetir-exclusoes.js';
 import { abrirBanco } from '../src/db.js';
 import { criarAmbiente, HORA, QUINTA_MEIO_DIA } from './ajuda.js';
+import { FOTOS } from './fotos-de-teste.js';
 import { bancoComUrl } from './postgres.js';
+import { FICA, sobrasDaConta } from './sobras-da-conta.js';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/repetir-exclusoes.js', import.meta.url));
 let pasta;
@@ -64,6 +66,15 @@ describe('repetir as exclusões (scripts/repetir-exclusoes.js)', () => {
       const postBia = await amb.postar(bia);
       assert.equal((await ana.post(`/api/posts/${postBia}/curtida`)).status, 200);
       assert.equal((await bia.post(`/api/posts/${postAna}/curtida`)).status, 200);
+      // O que nasceu depois da exclusão de conta: foto, seguir dos dois lados, denúncia de perfil dos dois lados, prévia e capa.
+      for (const [quem, outra, post] of [[ana, 'bia', postAna], [bia, 'ana', postBia]]) {
+        assert.equal((await quem.put('/api/conta/foto', { pequena: FOTOS[192], grande: FOTOS[320] })).status, 200);
+        assert.equal((await quem.post(`/api/usuarios/${outra}/seguir`)).status, 200);
+        assert.equal((await quem.post(`/api/usuarios/${outra}/denuncias`, { motivo: 'spam' })).status, 201);
+        await db.run("INSERT INTO previas (post_id, titulo, buscada_em) VALUES (?, 'Prévia', 1)", [post]);
+        await db.run("INSERT INTO previa_imagens (nome, post_id, dados, largura, altura) VALUES (?, ?, 'capa', 1, 1)", [`${post}.jpg`, post]);
+      }
+      const daBia = () => sobrasDaConta(db, bia.id, ['bia@exemplo.com']);
       const pontosBia = await amb.pontosDe(bia.id);
       const quando = QUINTA_MEIO_DIA + HORA;
       const { criado_em: criada } = await db.get('SELECT criado_em FROM usuarios WHERE id = ?', [ana.id]);
@@ -84,6 +95,9 @@ describe('repetir as exclusões (scripts/repetir-exclusoes.js)', () => {
       const u = await db.get('SELECT nome, email, senha_hash, excluido_em FROM usuarios WHERE id = ?', [ana.id]);
       assert.match(u.email, new RegExp(`^excluida-${ana.id}-.+@excluida\\.invalid$`));
       assert.deepEqual({ ...u, email: '' }, { nome: 'Conta excluída', email: '', senha_hash: '!', excluido_em: quando });
+      assert.deepEqual(await sobrasDaConta(db, ana.id, ['ana@exemplo.com']), FICA);
+      const ficouDaBia = await daBia();
+      for (const parte of ['fotos_perfil.usuario_id', 'prévia de post dela', 'capa de post dela', 'post dela no ar', 'usuarios: bia@exemplo.com']) assert.ok(ficouDaBia.includes(parte), parte);
       assert.equal((await ana.get('/api/auth/eu')).status, 401);
       assert.equal((await bia.get(`/api/posts/${postAna}`)).status, 404);
       assert.deepEqual((await usuarios()).filter((x) => x.id !== ana.id), antes.filter((x) => x.id !== ana.id));

@@ -13,8 +13,11 @@ import { fazerBackup } from '../scripts/backup.js';
 import { restaurar } from '../scripts/restaurar.js';
 import { criarApp } from '../src/app.js';
 import { abrirBanco } from '../src/db.js';
-import { MIGRACOES } from '../src/migracoes.js';
+import { MIGRACOES, migrar } from '../src/migracoes.js';
+import { terminarAvisos } from '../src/notificacoes.js';
 import { semear } from '../src/semear.js';
+import { FOTOS } from './fotos-de-teste.js';
+import { FICA, sobrasDaConta } from './sobras-da-conta.js';
 
 const exe = process.platform === 'win32' ? '.exe' : '';
 const DEBIAN = '/usr/lib/postgresql';
@@ -71,6 +74,50 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
     return r;
   });
   const rodarRestauracao = (banco, confirmar = true) => restaurar({ env: { ...env, DATABASE_URL: url(banco) }, arquivo, confirmar });
+
+  /** O Dev.to de mentira: todo artigo tem título e capa. */
+  const devto = async (endereco) =>
+    String(endereco).includes('/api/articles/')
+      ? new Response(JSON.stringify({ title: 'Artigo', description: 'Resumo', cover_image: 'https://media2.dev.to/dynamic/image/width=1000/https%3A%2F%2Fa.com%2Fx.png' }), { headers: { 'content-type': 'application/json' } })
+      : new Response(Buffer.from(FOTOS[320], 'base64'), { headers: { 'content-type': 'image/jpeg' } });
+
+  /** Usa o site pela API, como uma pessoa. */
+  async function noSite(banco, fn) {
+    const db = await abrirBanco({ url: url(banco) });
+    const app = await criarApp({ db, avisar: () => {}, email: { enviar: async () => {} }, previa: { buscar: devto }, regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
+    const servidor = await new Promise((ok) => {
+      const s = app.listen(0, '127.0.0.1', () => ok(s));
+    });
+    const pedir = async (metodo, caminho, corpo, cookie = '') => {
+      const res = await fetch(`http://127.0.0.1:${servidor.address().port}${caminho}`, { method: metodo, headers: { 'content-type': 'application/json', cookie }, body: corpo && JSON.stringify(corpo) });
+      const texto = await res.text();
+      return { status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0], corpo: texto ? JSON.parse(texto) : null };
+    };
+    try {
+      return await fn(pedir, db);
+    } finally {
+      await new Promise((ok) => servidor.close(ok));
+      await terminarAvisos(app.locals.ctx);
+      await db.fechar();
+    }
+  }
+  const entrar = (pedir, nome) => pedir('POST', '/api/auth/entrar', { email: `${nome}@exemplo.com`, senha: 'senha-forte-123' });
+  async function excluirNoSite(banco, nomes) {
+    await noSite(banco, async (pedir) => {
+      for (const nome of nomes) {
+        const { cookie } = await entrar(pedir, nome);
+        assert.equal((await pedir('DELETE', '/api/conta', { senha: 'senha-forte-123' }, cookie)).status, 204);
+      }
+    });
+  }
+  /** Roda o scripts/repetir-exclusoes.js de verdade e devolve o que ele escreveu. */
+  function repetirExclusoes(banco, lista, { args = [], codigo = 0 } = {}) {
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/repetir-exclusoes.js', import.meta.url)), lista, ...args], { env: { ...env, DATABASE_URL: url(banco) }, encoding: 'utf8' });
+    const saida = r.stdout + r.stderr;
+    assert.equal(r.status, codigo, saida);
+    for (const s of [SENHA, encodeURIComponent(SENHA), '127.0.0.1', String(porta), 'dona', 'exemplo.com']) assert.ok(!saida.includes(s), saida);
+    return saida;
+  }
 
   before(async () => {
     pasta = mkdtempSync(join(tmpdir(), 'engajadev-ensaio-'));
@@ -173,37 +220,13 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
       assert.equal(r.codigo, 0, r.mensagem);
       return r.mensagem;
     };
-    /** Usa o site pela API, como uma pessoa. */
-    const noSite = async (fn) => {
-      const db = await abrirBanco({ url: url('ensaio') });
-      const app = await criarApp({ db, avisar: () => {}, email: { enviar: async () => {} }, regras: { limites: { cooldownSegundos: 0, cadastrosPorIpHora: 0 } } });
-      const servidor = await new Promise((ok) => {
-        const s = app.listen(0, '127.0.0.1', () => ok(s));
-      });
-      const pedir = async (metodo, caminho, corpo, cookie = '') => {
-        const res = await fetch(`http://127.0.0.1:${servidor.address().port}${caminho}`, { method: metodo, headers: { 'content-type': 'application/json', cookie }, body: corpo && JSON.stringify(corpo) });
-        const texto = await res.text();
-        return { status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0], corpo: texto ? JSON.parse(texto) : null };
-      };
-      try {
-        return await fn(pedir);
-      } finally {
-        await new Promise((ok) => servidor.close(ok));
-        await db.fechar();
-      }
-    };
-    const entrar = async (pedir, nome) => {
-      const r = await pedir('POST', '/api/auth/entrar', { email: `${nome}@exemplo.com`, senha: 'senha-forte-123' });
-      return r;
-    };
-
-    // 1. Criar: três contas que curtem e comentam umas nas outras.
+    // 1. Criar: três contas que curtem, comentam, se seguem e se denunciam, com foto, prévia do link, capa e avisos.
     const ids = {};
-    await noSite(async (pedir) => {
+    await noSite('ensaio', async (pedir, db) => {
       const cookies = {};
       const posts = {};
       for (const nome of ['ana', 'bia', 'caio']) {
-        const r = await pedir('POST', '/api/auth/cadastro', { nome, usuario: nome, email: `${nome}@exemplo.com`, senha: 'senha-forte-123', aceitouTermos: true });
+        const r = await pedir('POST', '/api/auth/cadastro', { nome: `Pessoa ${nome}`, usuario: nome, email: `${nome}@exemplo.com`, senha: 'senha-forte-123', aceitouTermos: true });
         assert.equal(r.status, 201);
         ids[nome] = r.corpo.id;
         cookies[nome] = r.cookie;
@@ -213,19 +236,34 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
         if (quem === dono) continue;
         assert.equal((await pedir('POST', `/api/posts/${posts[dono]}/curtida`, {}, cookies[quem])).status, 200);
         assert.equal((await pedir('POST', `/api/posts/${posts[dono]}/comentarios`, { texto: 'Comentário caprichado, com detalhes.' }, cookies[quem])).status, 201);
+        assert.equal((await pedir('POST', `/api/usuarios/${dono}/seguir`, {}, cookies[quem])).status, 200);
+        assert.equal((await pedir('POST', `/api/usuarios/${dono}/denuncias`, { motivo: 'spam', detalhe: `Dito por Pessoa ${quem}` }, cookies[quem])).status, 201);
       }
+      for (const nome of ['ana', 'bia', 'caio']) {
+        assert.equal((await pedir('PUT', '/api/conta/foto', { pequena: FOTOS[192], grande: FOTOS[320] }, cookies[nome])).status, 200);
+        await db.run("INSERT INTO notificacoes (usuario_id, tipo, criado_em) VALUES (?, 'denuncia_com_remocao', ?)", [ids[nome], Date.now()]);
+      }
+      for (let i = 0; i < 200 && (await db.get('SELECT COUNT(*) AS n FROM previa_imagens')).n < 3; i++) await new Promise((ok) => setTimeout(ok, 25));
       assert.equal((await pedir('GET', '/api/rankings?periodo=semana&tipo=engajador', undefined, cookies.ana)).status, 200);
     });
+
+    // Se alguma destas partes estivesse vazia, o ensaio não provaria nada.
+    const DELA = ['fotos_perfil.usuario_id', 'seguidores.seguidor_id', 'seguidores.seguido_id', 'seguir_numeros.usuario_id', 'denuncias_perfis.usuario_id', 'denuncias_perfis.perfil_id', 'notificacoes.usuario_id',
+      'prévia de post dela', 'capa de post dela', 'aviso de que ela seguiu alguém', 'denúncia aberta contra o perfil dela'];
+    const sobras = (nome) => comBanco('ensaio', (db) => sobrasDaConta(db, ids[nome], [`${nome}@exemplo.com`, `Pessoa ${nome}`]));
+    const conferirInteiras = async () => {
+      for (const nome of ['ana', 'caio']) {
+        const tem = await sobras(nome);
+        for (const parte of DELA) assert.ok(tem.includes(parte), `${nome}: ${parte}`);
+      }
+    };
+    await conferirInteiras();
 
     // 2. Copiar. 3. Excluir duas contas pelo site. Depois, a cópia do estado atual, que atualiza a lista.
     const ontem = new Date(Date.now() - 86_400_000);
     assert.match(copiar(ontem), /Contas excluídas na lista: 0/);
-    await noSite(async (pedir) => {
-      for (const nome of ['ana', 'caio']) {
-        const { cookie } = await entrar(pedir, nome);
-        assert.equal((await pedir('DELETE', '/api/conta', { senha: 'senha-forte-123' }, cookie)).status, 204);
-      }
-    });
+    await excluirNoSite('ensaio', ['ana', 'caio']);
+    for (const nome of ['ana', 'caio']) assert.deepEqual(await sobras(nome), FICA, nome);
     // O e-mail neutro de cada conta excluída tem uma parte sorteada, diferente a cada exclusão.
     const semSorteio = (r) => ({ ...r, usuarios: r.usuarios.map((l) => l.replace(/(excluida-\d+)-[0-9a-f-]{36}@/, '$1@')) });
     const excluidas = semSorteio(await retrato('ensaio'));
@@ -239,28 +277,63 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
     const volta = restaurar({ env: { ...env, DATABASE_URL: url('ensaio') }, arquivo: join(copias, copiaDeOntem), confirmar: true });
     assert.equal(volta.codigo, 0, volta.mensagem);
     assert.match(volta.mensagem, /repetir-exclusoes\.js/);
-    await comBanco('ensaio', async (db) => {
-      assert.equal((await db.get("SELECT COUNT(*) AS n FROM usuarios WHERE email IN ('ana@exemplo.com', 'caio@exemplo.com')")).n, 2);
-    });
+    await conferirInteiras();
 
     // 5. Repetir a exclusão, pelo comando de verdade.
-    const repetir = (...args) => {
-      const r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/repetir-exclusoes.js', import.meta.url)), lista, ...args], { env: { ...env, DATABASE_URL: url('ensaio') }, encoding: 'utf8' });
-      const saida = r.stdout + r.stderr;
-      assert.equal(r.status, 0, saida);
-      for (const s of [SENHA, encodeURIComponent(SENHA), '127.0.0.1', String(porta), 'dona', 'exemplo.com']) assert.ok(!saida.includes(s), saida);
-      return saida;
-    };
+    const repetir = (...args) => repetirExclusoes('ensaio', lista, { args });
     assert.match(repetir(), /Seriam excluídas de novo: 2/);
     assert.match(repetir('--confirmar'), new RegExp(`Excluídas de novo: 2\\n  conta ${ids.ana}\\n  conta ${ids.caio}\\n`));
     // Tabela por tabela, o banco é o mesmo de antes de restaurar: nem sobrou dado das duas, nem saiu nada da Bia.
     assert.deepEqual(semSorteio(await retrato('ensaio')), excluidas);
+    for (const nome of ['ana', 'caio']) assert.deepEqual(await sobras(nome), FICA, nome);
     assert.match(repetir('--confirmar'), /Excluídas de novo: 0/);
     assert.deepEqual(semSorteio(await retrato('ensaio')), excluidas);
-    await noSite(async (pedir) => {
+    await noSite('ensaio', async (pedir) => {
       assert.equal((await entrar(pedir, 'ana')).status, 401);
       assert.equal((await entrar(pedir, 'caio')).status, 401);
       assert.equal((await entrar(pedir, 'bia')).status, 200);
     });
+  });
+
+  test('cópia de antes do Feed Retrato: só entra num banco novo, pede as migrations, e quem excluiu a conta depois não volta', async () => {
+    const ANTES = MIGRACOES.filter((m) => m.versao <= 16 || m.versao === 21); // o que estava no ar antes da foto, da prévia e do seguir
+    await comBanco('postgres', async (db) => {
+      for (const b of ['no_ar', 'novo_no_ar']) await db.exec(`CREATE DATABASE ${b}`);
+    });
+    await comBanco('no_ar', async (db) => {
+      await migrar(db, ANTES);
+      await semear(db);
+    });
+    const copias = join(pasta, 'copias de antes');
+    const copiar = (agora) => fazerBackup({ env: { ...env, DATABASE_URL: url('no_ar') }, pasta: copias, agora });
+    const antiga = copiar(new Date(Date.now() - 86_400_000));
+    assert.equal(antiga.codigo, 0, antiga.mensagem);
+    assert.match(antiga.mensagem, /migration 21\./);
+    const [arquivoAntigo] = readdirSync(copias).sort();
+
+    // A versão nova sobe, a pessoa ganha foto e seguidora, e exclui a conta.
+    const { id, email, nome } = await comBanco('no_ar', (db) => db.get("SELECT id, email, nome FROM usuarios WHERE usuario = 'ana_dev'"));
+    const apelido = email.split('@')[0];
+    await noSite('no_ar', async (pedir) => {
+      const { cookie } = await entrar(pedir, apelido);
+      assert.equal((await pedir('PUT', '/api/conta/foto', { pequena: FOTOS[192], grande: FOTOS[320] }, cookie)).status, 200);
+      assert.equal((await pedir('POST', '/api/usuarios/brunolima/seguir', {}, cookie)).status, 200);
+    });
+    await excluirNoSite('no_ar', [apelido]);
+    assert.match(copiar(new Date()).mensagem, /Contas excluídas na lista: 1/);
+    const lista = join(copias, 'excluidas.json');
+
+    const restaurarEm = (banco) => restaurar({ env: { ...env, DATABASE_URL: url(banco) }, arquivo: join(copias, arquivoAntigo), confirmar: true });
+    const recusada = restaurarEm('no_ar');
+    assert.equal(recusada.codigo, 1);
+    assert.match(recusada.mensagem, /fotos_perfil.*banco novo e vazio/);
+    assert.equal(restaurarEm('novo_no_ar').codigo, 0);
+    const sobras = () => comBanco('novo_no_ar', (db) => sobrasDaConta(db, id, [email, nome]));
+    assert.match(repetirExclusoes('novo_no_ar', lista, { args: ['--confirmar'], codigo: 1 }), /npm run migrar/);
+    await (await abrirBanco({ url: url('novo_no_ar') })).fechar(); // o mesmo que npm run migrar
+    assert.ok((await sobras()).includes(`usuarios: ${email}`), 'voltou inteira com a cópia');
+    assert.match(repetirExclusoes('novo_no_ar', lista, { args: ['--confirmar'] }), new RegExp(`Excluídas de novo: 1\\n  conta ${id}\\n`));
+    assert.deepEqual(await sobras(), ['posts.usuario_id']);
+    await noSite('novo_no_ar', async (pedir) => assert.equal((await entrar(pedir, apelido)).status, 401));
   });
 });
