@@ -82,13 +82,14 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
     expect(screen.queryByText(`+${EU.hoje} pts`)).toBeNull();
   });
 
-  it('Feed: os posts curtidos no extrato já aparecem na fila como curtidos', async () => {
-    abrir('/feed?destaque=nenhum'); // só a fila: o Post Destaque tira um dos posts da lista
-    fireEvent.click(await screen.findByRole('button', { name: /^todos \d/i }, ESPERA));
+  it('Feed: os posts curtidos no extrato já aparecem curtidos', async () => {
+    abrir('/feed');
+    await screen.findAllByRole('article', {}, ESPERA);
     for (const d of EXTRATO)
       for (const i of d.itens.filter((x) => x.tipo === 'curtida')) {
-        const linha = screen.getByRole('heading', { name: POSTS.find((p) => p.id === i.post).titulo }).closest('article');
-        expect(within(linha).getByText(/falta comentar|curtiu e comentou/i)).toBeTruthy();
+        const { titulo } = POSTS.find((p) => p.id === i.post);
+        const post = screen.getAllByRole('article').find((a) => a.getAttribute('aria-label').includes(titulo));
+        expect(within(post).getByRole('button', { name: /^Curtir o post/ }).getAttribute('aria-pressed'), titulo).toBe('true');
       }
   });
 });
@@ -174,13 +175,6 @@ describe('Estados de toque e lateral de 768 a 1279 (CSS)', () => {
 });
 
 describe('Feed e foco (lote 19)', () => {
-  it('posts de outros dias mostram a própria hora, não a hora do agora', async () => {
-    const { container } = abrir('/feed');
-    fireEvent.click(await screen.findByRole('button', { name: /^todos \d/i }, ESPERA));
-    expect(container.textContent).toMatch(/LinkedIn · 11:40/);
-    expect(container.textContent).not.toMatch(/· 14:27/);
-  });
-
   it('a fileira de chips tem folga para o anel de foco (5 px) e o segmentado usa o anel por dentro', () => {
     const c = css('componentes.css');
     expect(c).toMatch(/\.chips \{ padding: var\(--e-2\); margin: calc\(var\(--e-1\) - var\(--e-2\)\) calc\(var\(--e-0\) - var\(--e-2\)\); \}/);

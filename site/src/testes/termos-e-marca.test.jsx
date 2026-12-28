@@ -1,7 +1,7 @@
 // Vistoria de dezembro/2026: Termos de uso e Política de privacidade existem (antes os links levavam de volta ao
 // Cadastro) e o produto tem uma marca só, a logo aprovada (Batimento duas cores).
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -73,8 +73,9 @@ describe('Termos de uso e Política de privacidade', () => {
   it('o menu da conta (quem entrou) e o rodapé das telas de entrada levam aos dois documentos', async () => {
     for (const rota of ['/u/anasouza', '/conta']) {
       abrir(rota);
-      const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
-      expect(within(menu).getByRole('link', { name: 'Termos' }).getAttribute('href')).toBe('/termos');
+      if (rota !== '/conta') fireEvent.click(await screen.findByRole('button', { name: 'Menu da conta' }, ESPERA));
+      const menu = rota === '/conta' ? await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA) : await screen.findByRole('dialog', { name: 'Menu da conta' }, ESPERA);
+      expect(within(menu).getByRole('link', { name: /^\s*Termos/ }).getAttribute('href')).toBe('/termos');
       expect(within(menu).getByRole('link', { name: 'Privacidade' }).getAttribute('href')).toBe('/privacidade');
       cleanup();
     }
@@ -86,8 +87,8 @@ describe('Termos de uso e Política de privacidade', () => {
 });
 
 describe('Uma marca só: Batimento duas cores', () => {
-  it('Login e Cadastro mostram a mesma marca do cabeçalho do app (o desenho do Batimento)', async () => {
-    for (const rota of ['/entrar', '/cadastro', '/feed']) {
+  it('Login e Cadastro mostram o desenho do Batimento; o cabeçalho do app, só o nome, nas mesmas duas cores', async () => {
+    for (const rota of ['/entrar', '/cadastro']) {
       const { container } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       const icones = container.querySelectorAll('svg.marca__icone');
@@ -99,6 +100,10 @@ describe('Uma marca só: Batimento duas cores', () => {
       expect(container.querySelector('.marca-a, .marca__quadro, .marca__pulso')).toBeNull();
       cleanup();
     }
+    abrir('/feed');
+    const marca = within(await screen.findByRole('banner', {}, ESPERA)).getByRole('link', { name: /^EngajaDev/ });
+    expect(marca.querySelector('svg')).toBeNull();
+    expect([...marca.querySelectorAll('.marca__engaja, .marca__dev')].map((x) => x.textContent)).toEqual(['Engaja', 'Dev']);
   });
 
   it('o ícone do site (aba e tela inicial) é o Batimento, sem metadados soltos', () => {

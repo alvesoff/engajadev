@@ -106,11 +106,10 @@ export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, 
   );
 }
 
-// Botão só de ícone: sempre quadrado e nunca espremido. tamanho="g" quando fica ao lado de um botão primário
-// (mesma altura dele); o padrão tem a altura do secundário e do alvo de toque.
-export function BotaoIcone({ icone, rotulo, tamanho, ...resto }) {
+// Botão só de ícone: sempre quadrado, do tamanho do alvo de toque, e nunca espremido.
+export function BotaoIcone({ icone, rotulo, ...resto }) {
   return (
-    <button type="button" className={`btn btn--icone${tamanho === 'g' ? ' btn--icone-g' : ''}`} aria-label={rotulo} title={rotulo} {...resto}>
+    <button type="button" className="btn btn--icone" aria-label={rotulo} title={rotulo} {...resto}>
       <Icone nome={icone} />
     </button>
   );

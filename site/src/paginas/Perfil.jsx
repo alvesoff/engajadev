@@ -288,7 +288,7 @@ export default function Perfil() {
           {fase !== 'erro' && !chegando && <LinhaPlacar p={p} criador={criador} />}
         </div>
         {eu ? (
-          <Botao tipo="primario" classe="btn--bloco" para="/conta">
+          <Botao tipo={semPosts ? 'secundario' : 'primario'} classe="btn--bloco" para="/conta">
             Editar perfil
           </Botao>
         ) : (

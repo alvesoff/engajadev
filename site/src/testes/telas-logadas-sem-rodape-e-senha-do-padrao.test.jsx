@@ -33,16 +33,18 @@ describe('telas de quem está logado: sem rodapé, com o menu da conta no Perfil
     expect(screen.queryByText(/Iniciativa independente/)).toBeNull();
   });
 
-  it('a barra de baixo, em qualquer tela, leva ao próprio Perfil, que tem Minha conta, Termos, Privacidade e Sair antes dos posts', async () => {
+  it('a barra de baixo, em qualquer tela, leva ao próprio Perfil, que tem Minha conta, Termos, Privacidade e Sair no botão de menu, antes dos posts', async () => {
     const { container } = abrir('/feed');
     const barra = [...container.querySelectorAll('.barra-baixo a')].find((a) => a.textContent === 'Perfil');
     fireEvent.click(barra);
-    const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
-    expect(within(menu).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Minha conta', '/conta'], ['Termos', '/termos'], ['Privacidade', '/privacidade'], ['Sair', '/entrar']]);
-    expect(menu.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const botao = await screen.findByRole('button', { name: 'Menu da conta' }, ESPERA);
+    expect(botao.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(botao);
+    const menu = await screen.findByRole('dialog', { name: 'Menu da conta' }, ESPERA);
+    expect(within(menu).getAllByRole('link').map((a) => [a.textContent.trim(), a.getAttribute('href')])).toEqual([['Minha conta', '/conta'], ['Termos de uso', '/termos'], ['Privacidade', '/privacidade'], ['Sair', '/entrar']]);
   });
 
-  it('Minha conta tem o mesmo menu, com a volta ao perfil no lugar dela mesma', async () => {
+  it('Minha conta tem os mesmos destinos à vista, com a volta ao perfil no lugar dela mesma', async () => {
     abrir('/conta');
     const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
     expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Meu perfil', 'Termos', 'Privacidade', 'Sair']);
@@ -51,12 +53,14 @@ describe('telas de quem está logado: sem rodapé, com o menu da conta no Perfil
   it('o perfil de outra pessoa não mostra o menu da conta', async () => {
     abrir('/u/biaramos');
     await screen.findByRole('heading', { level: 1, name: 'Bia Ramos' }, ESPERA);
+    expect(screen.queryByRole('button', { name: 'Menu da conta' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Sua conta' })).toBeNull();
   });
 
   it('Sair, no menu da conta, leva ao login', async () => {
     abrir('/u/anasouza');
-    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA)).getByRole('link', { name: 'Sair' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Menu da conta' }, ESPERA));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Menu da conta' }, ESPERA)).getByRole('link', { name: 'Sair' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Entrar' }, ESPERA)).toBeTruthy();
   });
 
@@ -68,12 +72,11 @@ describe('telas de quem está logado: sem rodapé, com o menu da conta no Perfil
     }
   });
 
-  it('o fim da tela: acima da barra de baixo no celular, 48 px no computador, e o Feed até o pé da janela', () => {
-    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-    expect(componentes).toMatch(/\.com-barra \{ padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-10\)\); \}/);
-    expect(componentes).toMatch(/@media \(--bp-desktop\) \{ \.com-barra \{ padding-bottom: var\(--e-12\); \} \}/);
-    expect(componentes).toMatch(/\.com-barra:has\(> \.modelo--paineis\) \{ padding-bottom: 0; \}/);
-    expect(telas).toMatch(/@media \(--bp-ate-desktop\) \{ \.fila__lista, \.leitura \{ padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-10\)\);/);
+  it('o fim da tela para acima da barra de baixo, que agora existe em toda largura, também no computador', () => {
+    const tokens = fs.readFileSync(path.resolve(__dirname, '../estilos/tokens.css'), 'utf8');
+    expect(componentes).toMatch(/\.com-barra \{ padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--vao-barra\) \+ var\(--folga-barra\)\); \}/);
+    expect(componentes.match(/\.com-barra\b[^{]*\{[^}]*padding-bottom/g)).toHaveLength(1); // nenhuma largura desfaz
+    expect(tokens).toMatch(/--vao-barra: max\(14px, var\(--borda-segura\)\)/); // e a barra de gestos do iPhone entra na conta
   });
 });
 

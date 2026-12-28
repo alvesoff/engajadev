@@ -24,6 +24,7 @@ function useHistorico() {
   useEffect(() => {
     let vivo = true;
     if (forcada && !tentativa) {
+      if (forcada === 'vazio') carregarHistorico(); // sem nada na lista, a bolinha também some
       setEstado({ fase: forcada === 'erro' ? 'erro' : forcada === 'vazio' ? 'pronto' : 'carregando', dados: VAZIO });
       return undefined;
     }

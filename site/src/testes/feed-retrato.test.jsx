@@ -39,6 +39,7 @@ describe('a capa do post', () => {
 
   it('imagem pequena ou que não abriu dá lugar ao retrato; retrato que não abriu, ao pedaço do texto', () => {
     expect(partesDoPost(de(comFoto, { ...imagem, imagemLargura: 120 }), nada)).toMatchObject({ retrato: comFoto.fotoGrande });
+    expect(partesDoPost(de(comFoto, { ...imagem, imagemLargura: 320 }), nada)).toMatchObject({ retrato: comFoto.fotoGrande }); // vídeo sem capa grande no YouTube
     expect(partesDoPost(de(comFoto, imagem), new Set([imagem.imagem])).retrato).toBe(comFoto.fotoGrande);
     const semNenhuma = partesDoPost(de(comFoto, { ...imagem, descricao: 'Começo do texto.' }), new Set([imagem.imagem, comFoto.fotoGrande]));
     expect(semNenhuma).toMatchObject({ retrato: null, trecho: 'Começo do texto.' });

@@ -80,10 +80,14 @@ describe('Escala de tokens', () => {
   const pasta = path.resolve(__dirname, '../estilos');
   const css = fs.readdirSync(pasta).filter((f) => f.endsWith('.css') && f !== 'tokens.css').map((f) => fs.readFileSync(path.join(pasta, f), 'utf8')).join('\n');
 
-  it('todo tamanho de letra vem da escala (var(--t-*)), sem calc, em ou px soltos', () => {
-    const tamanhos = [...css.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
-    expect(tamanhos.length).toBeGreaterThan(0);
-    for (const t of tamanhos) expect(t).toMatch(/^(var\(--t-[a-z0-9-]+\)|inherit)$/);
+  it('todo tamanho de letra vem da escala (var(--t-*)), sem calc, em ou px soltos; só na capa do Feed ele acompanha a largura dela', () => {
+    const tamanhos = (texto) => [...texto.matchAll(/font-size:\s*([^;}]+)/g)].map((m) => m[1].trim());
+    const feed = fs.readFileSync(path.join(pasta, 'feed.css'), 'utf8');
+    expect(tamanhos(css.replace(feed, '')).length).toBeGreaterThan(0);
+    for (const t of tamanhos(css.replace(feed, ''))) expect(t).toMatch(/^(var\(--t-[a-z0-9-]+\)|inherit)$/);
+    // a capa é uma imagem: o texto dela cresce junto (cqi), e onde poderia ficar pequeno tem um mínimo da escala
+    expect(tamanhos(feed).length).toBeGreaterThan(0);
+    for (const t of tamanhos(feed)) expect(t).toMatch(/^(var\(--t-[a-z0-9-]+\)|[\d.]+cqi)$/);
   });
 
   it('azul-suave foi fundido no azul-300 (um tom só)', () => {
@@ -127,19 +131,13 @@ describe('Palavra nunca quebra no meio', () => {
   });
 });
 
-describe('Post Destaque: cartão marinho no alto da fila', () => {
-  const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+describe('Texto sobre o marinho do cabeçalho e da barra', () => {
   it.each([
-    ['branco', 'azul-950', 'título, autor e ação sem pílula'],
-    ['chao-texto', 'azul-950', 'rede, hora e contagem'],
-    ['ciano-300', 'azul-950', 'nome do bloco, faixa de aberto e, invertido, o texto da pílula'],
+    ['branco', 'azul-950', 'nome, ícones e título'],
+    ['chao-texto', 'azul-950', 'texto de apoio'],
+    ['ciano-300', 'azul-950', 'final do nome da marca e Postar'],
   ])('--%s sobre --%s tem no mínimo 4,5:1 (%s)', (texto, fundo) => {
     expect(contraste(valor(texto), valor(fundo))).toBeGreaterThanOrEqual(4.5);
-  });
-  it('título maior que o das linhas, cortado em 3 linhas, e o fundo marinho vale também com o mouse em cima e com o post aberto', () => {
-    expect(telas).toMatch(/\.post-destaque__titulo \{[^}]*line-clamp: var\(--linhas-titulo-destaque\)[^}]*font-size: var\(--t-titulo\)/);
-    expect(tokens).toMatch(/--linhas-titulo-destaque: 3;/);
-    expect(telas).toMatch(/\.fila__destaque \.post-destaque\.capa-post \{[^}]*var\(--capa\)/);
   });
 });
 
@@ -165,7 +163,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(todo).not.toMatch(/text-transform:\s*uppercase/);
   });
 
-  it.each(['.rotulo', '.btn--escuro', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape', '.saldo-chip'])('%s usa Barlow, não mono', (sel) => {
+  it.each(['.rotulo', '.btn--escuro', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape'])('%s usa Barlow, não mono', (sel) => {
     const r = regra(sel);
     expect(r).toMatch(/font-family: var\(--fonte\);/);
   });
@@ -206,6 +204,6 @@ describe('Estado vazio e de erro como card normal', () => {
     // o picote do vazio com conteúdo (.estado__lado) divide o cartão por dentro: não é a moldura dele
     expect(todo.replace(/\.estado__lado \{[^}]*\}/g, '')).not.toMatch(/\.estado[^{]*\{[^}]*dashed/);
     expect(regra(".card .estado")).toMatch(/box-shadow: none;/);
-    expect(regra(".fila__lista .estado, .card > .estado")).toMatch(/border: 0;/);
+    expect(regra(".card > .estado")).toMatch(/border: 0;/);
   });
 });

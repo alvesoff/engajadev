@@ -1,11 +1,11 @@
 // Regras de texto e números: placar em ordem, frase do que falta, pontos formatados, nome e título em até 2 linhas.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import fs from 'node:fs';
+import { render, cleanup, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { placarDaSemana, frasePlacar, comPts, formatar, plural, umOuVarios, bastamComentarios, RANKING, PONTOS_SEMANA } from '../dados.js';
+import { placarDaSemana, frasePlacar, comPts, formatar, plural, umOuVarios, bastamComentarios, EU, POSTS, RANKING, PONTOS_SEMANA } from '../dados.js';
 import App from '../App.jsx';
-import { ItemNotificacao } from '../componentes/Notificacoes.jsx';
 
 afterEach(cleanup);
 
@@ -73,23 +73,24 @@ describe('Singular e plural', () => {
   });
 });
 
-describe('Notificação com título longo', () => {
-  it('separa quem fez (até 2 linhas) do que fez com o título do post (até 2 linhas), com o texto inteiro no title', () => {
+describe('Histórico com título longo', () => {
+  it('o título do post aparece inteiro, quebrando a linha em vez de cortar', async () => {
     const titulo = 'Understanding internationalization-ready accessibility patterns for enterprise-grade TypeScript component libraries today';
-    const n = { id: 'x', tipo: 'comentario', quem: 'biaramos', texto: `comentou no seu post “${titulo}”`, quando: 'agora', lida: false, para: '/p/x' };
-    const { container } = render(
-      <MemoryRouter>
+    const post = POSTS.find((p) => p.autor === EU.usuario);
+    const antes = post.titulo;
+    post.titulo = titulo;
+    render(
+      <MemoryRouter initialEntries={['/notificacoes']}>
         <ProvedorEstado>
-          <ul>
-            <ItemNotificacao n={n} onAbrir={() => {}} />
-          </ul>
+          <App />
         </ProvedorEstado>
       </MemoryRouter>,
     );
-    const post = container.querySelector('.notif__post');
-    expect(container.querySelector('.notif__nome').getAttribute('title')).toBe('Bia Ramos');
-    expect(post.textContent).toMatch(/^comentou no seu post “/);
-    expect(post.textContent).toBe(`comentou no seu post “${titulo}”`);
-    expect(post.getAttribute('title')).toBe(titulo);
+    const h3 = await screen.findByRole('heading', { level: 3, name: titulo }, { timeout: 3000 });
+    post.titulo = antes;
+    expect(h3.closest('a').getAttribute('href')).toBe(`/p/${post.id}`);
+    const css = fs.readFileSync('src/estilos/historico.css', 'utf8');
+    expect(css).toMatch(/\.meu-post__titulo \{[^}]*overflow-wrap: anywhere/);
+    expect(css).not.toMatch(/line-clamp|text-overflow/);
   });
 });

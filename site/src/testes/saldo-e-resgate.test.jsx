@@ -75,17 +75,20 @@ const pedidos = (chave) => chamadas.filter((c) => c.chave === chave);
 const RESGATAR = 'POST /api/premios/1/resgatar';
 const modal = () => within(screen.getByRole('dialog'));
 const tocar = (nome) => fireEvent.click(modal().getByRole('button', { name: nome }));
-const topo = (nome) => screen.findByRole('link', { name: nome }, ESPERA);
+// O saldo que a pessoa vê: em Prêmios, no bilhete do alto ("18 de 4 pts"); na Carteira, no número grande.
+const saldoEmPremios = (n) => waitFor(() => expect(document.querySelector('.bilhete--premio .legenda').textContent).toMatch(new RegExp(`^${n} de `)), ESPERA);
+const saldoNaCarteira = (n) => waitFor(() => expect(document.querySelector('.bilhete .numero').textContent).toBe(`${n}pts`), ESPERA);
+const barra = (nome) => fireEvent.click(within(document.querySelector('.barra-baixo')).getByText(nome).closest('a'));
 async function abrirCaneca() {
   await abrir('/premios');
   fireEvent.click(await screen.findByRole('button', { name: 'Resgatar Caneca' }, ESPERA));
 }
 
 describe('Do aviso de brinde aos Prêmios', () => {
-  it('o aviso abre Prêmios com o saldo devolvido, e um resgate com a resposta perdida se confere sem mexer no sino', async () => {
+  it('o aviso abre Prêmios com o saldo devolvido, e um resgate com a resposta perdida se confere sem mexer no coração', async () => {
     const aviso = (id, status) => ({ id, tipo: 'resgate', criadoEm: Date.now() - 6e4, lida: false, quem: null, pessoas: 0, post: null, resgate: { status, premio: 'Caneca' } });
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: [aviso(9, 'cancelado'), aviso(8, 'entregue')], proximo: null, naoLidas: 2 }];
-    rotas['POST /api/notificacoes/9/lida'] = [200, { naoLidas: 1 }];
+    rotas['GET /api/historico'] = [200, { seguidores: [], posts: [], avisos: [aviso(9, 'cancelado'), aviso(8, 'entregue')], naoLidas: 2, ate: 9 }];
+    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 1 }];
     rotas[RESGATAR] = (corpo) => (cobrar(corpo), semRede());
     banco.saldo = 14;
     await abrir('/notificacoes');
@@ -93,12 +96,12 @@ describe('Do aviso de brinde aos Prêmios', () => {
     banco.saldo = 18; // o cancelamento devolveu os pontos com o site aberto
     fireEvent.click(linha);
     fireEvent.click(await screen.findByRole('button', { name: 'Resgatar Caneca' }, ESPERA));
-    expect(await topo(/^Saldo 18 pontos/)).toBeTruthy();
+    await saldoEmPremios(18);
     tocar('Confirmar resgate');
     expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
     expect(pedidos(RESGATAR)).toHaveLength(1);
-    expect(await topo(/^Saldo 14 pontos/)).toBeTruthy();
-    expect(document.querySelector('.sino__botao').getAttribute('aria-label')).toBe('Notificações: 1 nova');
+    await saldoEmPremios(14);
+    expect(document.querySelector('.coracao__botao').getAttribute('aria-label')).toBe('Histórico: 1 novidade');
   });
 });
 
@@ -110,7 +113,7 @@ describe('Resgate com a resposta perdida', () => {
     expect(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA)).toBeTruthy();
     expect(pedidos(RESGATAR)).toHaveLength(1);
     expect(banco).toMatchObject({ saldo: 14, resgates: [{ id: 1 }] });
-    expect(await topo(/^Saldo 14 pontos/)).toBeTruthy();
+    await saldoEmPremios(14);
   });
 
   it('sem conseguir conferir, diz que não sabe e o botão só confere; quando a rede volta, aparece o resgate feito', async () => {
@@ -272,7 +275,7 @@ describe('O pedido que chega atrasado não cobra duas vezes', () => {
     tocar('Confirmar resgate');
     await waitFor(() => expect(banco.resgates).toHaveLength(2), ESPERA);
     expect(new Set(chaves()).size).toBe(2);
-    expect(await topo(/^Saldo 10 pontos/)).toBeTruthy();
+    await saldoEmPremios(10);
   });
 
   it('saiu da conta e entrou de novo antes de o pedido chegar: ao abrir o prêmio, avisa que ele já foi pedido', async () => {
@@ -330,7 +333,7 @@ describe('O pedido que chega atrasado não cobra duas vezes', () => {
     banco.saldo = 2; // resgatado no celular, com esta tela aberta
     tocar('Confirmar resgate');
     expect(await modal().findByText('Faltam 2 pontos para este prêmio.', {}, ESPERA)).toBeTruthy();
-    expect(await topo(/^Saldo 2 pontos/)).toBeTruthy();
+    await saldoEmPremios(2);
     expect(modal().getByText('Seu saldo').nextSibling.textContent).toBe('2 pts');
     expect(window.sessionStorage).toHaveLength(0);
   });
@@ -396,14 +399,16 @@ describe('Preço que mudou entre abrir e confirmar', () => {
 });
 
 describe('Saldo com o site aberto', () => {
-  it.each(['/carteira', '/premios'])('abrir %s busca o saldo de agora, também no topo', async (rota) => {
+  it.each([['Carteira', saldoNaCarteira], ['Prêmios', saldoEmPremios]])('abrir %s busca o saldo de agora', async (nome, saldo) => {
     await abrir('/notificacoes');
-    expect(await topo(/^Saldo 18 pontos/)).toBeTruthy();
-    banco.saldo = 25;
-    const link = [...document.querySelectorAll('a')].find((a) => a.getAttribute('href') === rota);
-    fireEvent.click(link);
-    expect(await topo(/^Saldo 25 pontos/)).toBeTruthy();
-    if (rota === '/carteira') expect(document.querySelector('.bilhete .numero').textContent).toBe('25pts');
+    if (nome === 'Prêmios') {
+      barra('Carteira'); // no celular, Prêmios abre pela Carteira
+      await saldoNaCarteira(18);
+    }
+    banco.saldo = 25; // mudou no servidor com o site aberto
+    if (nome === 'Carteira') barra('Carteira');
+    else fireEvent.click(screen.getByRole('link', { name: 'Ver prêmios' }));
+    await saldo(25);
   });
 
   it('voltar para a aba atualiza o saldo e Meus resgates (o Admin cancelou); trocar de aba várias vezes não repete o pedido', async () => {
@@ -419,42 +424,40 @@ describe('Saldo com o site aberto', () => {
     vi.spyOn(Date, 'now').mockReturnValue(agora + 10_000);
     for (let i = 0; i < 5; i += 1) await voltar();
     vi.mocked(Date.now).mockRestore();
-    expect(await topo(/^Saldo 18 pontos/)).toBeTruthy();
+    await saldoEmPremios(18);
     expect(await screen.findByText('Cancelado', {}, ESPERA)).toBeTruthy();
     expect(pedidos('GET /api/carteira')).toHaveLength(antes + 1);
   });
 });
 
 describe('Saldo que não carregou', () => {
-  it('a internet falhou ao abrir: nem o topo nem a Carteira mostram 0; quando carrega, os dois se acertam', async () => {
+  it('a internet falhou ao abrir: a Carteira não mostra 0; quando carrega, o número aparece', async () => {
     rotas['GET /api/carteira'] = semRede;
     const { container } = await abrir('/carteira');
-    expect(await topo('Saldo ainda não carregado. Abrir carteira')).toBeTruthy();
     expect(await screen.findByText(/Não deu para carregar seu saldo/, {}, ESPERA)).toBeTruthy();
-    expect(container.querySelector('.topo .saldo-chip').textContent).not.toMatch(/\d/);
     expect(container.querySelector('.bilhete').textContent).not.toMatch(/\d/);
     expect(screen.queryByText('Limites de hoje')).toBeNull();
     rotas['GET /api/carteira'] = carteira;
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
-    expect(await topo(/^Saldo 18 pontos/)).toBeTruthy();
-    expect(container.querySelector('.bilhete .numero').textContent).toBe('18pts');
+    await saldoNaCarteira(18);
     expect(screen.getByText('Limites de hoje')).toBeTruthy();
   });
 
-  it('em outra tela, o saldo aparece quando a internet volta', async () => {
+  it('em outra tela, o saldo é buscado de novo quando a internet volta', async () => {
     rotas['GET /api/carteira'] = semRede;
     await abrir('/notificacoes');
-    expect(await topo('Saldo ainda não carregado. Abrir carteira')).toBeTruthy();
+    const antes = pedidos('GET /api/carteira').length;
     rotas['GET /api/carteira'] = carteira;
     fireEvent(window, new Event('online'));
-    expect(await topo(/^Saldo 18 pontos/)).toBeTruthy();
+    await waitFor(() => expect(pedidos('GET /api/carteira').length).toBeGreaterThan(antes), ESPERA);
+    barra('Carteira');
+    await saldoNaCarteira(18);
   });
 
   it('quem tem 0 de verdade continua vendo 0', async () => {
     banco.saldo = 0;
-    const { container } = await abrir('/carteira');
-    expect(await topo(/^Saldo 0 pontos/)).toBeTruthy();
-    expect(container.querySelector('.bilhete .numero').textContent).toBe('0pts');
+    await abrir('/carteira');
+    await saldoNaCarteira(0);
   });
 });
 

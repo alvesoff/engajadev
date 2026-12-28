@@ -9,7 +9,9 @@ import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } 
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
-import MenuConta from '../componentes/MenuConta.jsx';
+import MenuConta, { MenuPerfil } from '../componentes/MenuConta.jsx';
+import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
+import '../estilos/perfil-preto.css';
 import { AzulDoRetrato, Capa, partesDoPost } from '../componentes/Capa.jsx';
 import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
@@ -282,6 +284,7 @@ function PadraoCompleto() {
   const [modal, setModal] = useState(false);
   const [curtido, setCurtido] = useState(false);
   const [gavetaPost, setGavetaPost] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   return (
     <PaginaConteudo rotulo="Design System · EngajaDev"
@@ -451,11 +454,8 @@ function PadraoCompleto() {
             <BotaoIcone icone="compartilhar" rotulo="Copiar link" />
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Só ícone · grande, ao lado do primário</span>
-            <div className="linha linha--p">
-              <BotaoIcone icone="compartilhar" rotulo="Copiar link (grande)" tamanho="g" />
-              <BotaoSeguir pessoa={PESSOAS.biaramos} grande />
-            </div>
+            <span className="rotulo rotulo--neutro">Seguir, no perfil</span>
+            <BotaoSeguir pessoa={PESSOAS.biaramos} grande />
           </div>
         </div>
         <div className="ds-estados-botao" role="table" aria-label="Estados dos botões">
@@ -611,6 +611,13 @@ function PadraoCompleto() {
         </nav>
         <p className="legenda">Desktop: Feed, Postar, Placar, Prêmios, Carteira. Celular (barra de baixo): Feed, Placar, Postar, Carteira, Perfil; Prêmios abre pela Carteira. Menu da conta: no alto do próprio Perfil e de Minha conta.</p>
         <MenuConta />
+        <div>
+          <BotaoIcone icone="menu" rotulo="Menu da conta" aria-haspopup="dialog" onClick={() => setMenu(true)} />
+          {menu && <MenuPerfil onFechar={() => setMenu(false)} onCopiar={() => setMenu(false)} />}
+        </div>
+        <div className="card">
+          <FotoDePerfil />
+        </div>
         <div className="ds-tabela" role="table" aria-label="Moldura do app">
           {NA_MOLDURA.map(([nome, uso]) => (
             <div key={nome} className="ds-tabela__linha" role="row">

@@ -558,14 +558,14 @@ describe('Entrar e Cadastro com a sessão aberta', () => {
   it.each(['/entrar', '/cadastro', '/cadastro?etapa=2'])('%s vai ao Feed', async (rota) => {
     await abrir(rota);
     expect(window.location.pathname + window.location.search).toBe('/feed');
-    expect(await screen.findByRole('heading', { name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Feed' }, ESPERA)).toBeTruthy();
   });
 
   it.each(['/entrar', '/cadastro'])('%s, por um link dentro do site, também', async (rota) => {
     await abrir('/termos');
     await screen.findByRole('heading', { level: 1, name: 'Termos de uso' }, ESPERA);
     act(() => navegar(rota));
-    expect(await screen.findByRole('heading', { name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Feed' }, ESPERA)).toBeTruthy();
   });
 
   it('quem acabou de criar a conta segue nas etapas 2 e 3 do Cadastro', async () => {

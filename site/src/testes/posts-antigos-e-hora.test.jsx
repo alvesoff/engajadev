@@ -11,8 +11,6 @@ const BIA = { id: 2, nome: 'Bia Dev', usuario: 'biadev' };
 const REPETIDO = 'Este link já foi divulgado no EngajaDev.';
 let salvos; // do mais novo para o mais antigo, como no banco
 let removidos;
-let engajados; // ids com curtida e comentário da Ana
-let semContagem; // a API de antes, que não manda engajarHoje
 let pedidos;
 let perderResposta;
 let falharEm; // trecho do pedido em que a conexão cai
@@ -34,23 +32,21 @@ function publicar({ url, titulo, descricao }) {
   return [201, { post: salvos[0], pontos: { engajador: 0, criador: 0 } }];
 }
 
-const contagem = () => (semContagem ? {} : { engajarHoje: { posts: salvos.filter((p) => p.autor !== EU).length, engajados: engajados.size } });
 function responder(url, init) {
   const { pathname, searchParams: q } = new URL(url, 'http://site');
   if (pathname === '/api/auth/eu') return [200, EU];
   if (pathname === '/api/posts' && init.method === 'POST') return publicar(JSON.parse(init.body));
-  if (pathname === '/api/carteira') return [200, { saldo: 0, semana: 0, totalGanho: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], resgates: [], ...contagem() }];
+  if (pathname === '/api/carteira') return [200, { saldo: 0, semana: 0, totalGanho: 0, hoje: { engajador: 0, criador: 0 }, extrato: [], resgates: [] }];
   const alvo = salvos.find((p) => pathname.startsWith(`/api/posts/${p.id}/`) || pathname === `/api/posts/${p.id}`);
   if (alvo && init.method === 'PUT') return [200, { post: Object.assign(alvo, JSON.parse(init.body)) }];
   if (alvo && init.method === 'POST' && pathname.endsWith('/curtida')) {
-    engajados.add(alvo.id); // o comentário dela já estava lá
     return [200, { post: Object.assign(alvo, { curtiu: true, curtidas: alvo.curtidas + 1 }), pontos: { engajador: 1, criador: 0 } }];
   }
   const noAr = salvos.filter((p) => !removidos.has(p.id));
   if (pathname === '/api/posts') {
     const achados = noAr.filter((p) => (!q.get('antes') || p.id < Number(q.get('antes'))) && (!q.get('rede') || p.rede === q.get('rede')));
     const posts = achados.slice(0, Number(q.get('limite')));
-    return [200, { posts, proximo: achados.length > posts.length ? posts.at(-1).id : null, destaques: [], ...(!q.get('antes') && contagem()) }];
+    return [200, { posts, proximo: achados.length > posts.length ? posts.at(-1).id : null, destaques: [] }];
   }
   if (pathname === '/api/posts/destaque') return [200, { destaque: null }];
   const comentarios = pathname.match(/^\/api\/posts\/(\d+)\/comentarios$/);
@@ -85,8 +81,6 @@ async function abrir(rota) {
 beforeEach(() => {
   salvos = [];
   removidos = new Set();
-  engajados = new Set();
-  semContagem = false;
   pedidos = [];
   perderResposta = false;
   segurar = null;
@@ -208,129 +202,76 @@ describe('post antigo pelo id', () => {
   });
 });
 
-// jsdom não tem matchMedia: 'computador' = cabem os dois painéis; 'celular' = só a fila, e o post abre na gaveta.
-const tela = (computador) => vi.stubGlobal('matchMedia', () => ({ matches: computador, addEventListener() {}, removeEventListener() {} }));
-
 describe('Feed: post antigo no endereço', () => {
-  const painel = () => screen.findByRole('region', { name: 'Post aberto' }, ESPERA);
+  const gaveta = (nome) => screen.findByRole('dialog', { name: nome }, ESPERA);
 
-  it('no computador, o painel abre o post do endereço, e ele não entra na fila fora do lugar', async () => {
-    tela(true);
+  it('a gaveta abre o post do endereço, e ele não entra na lista fora do lugar', async () => {
     salvos = muitos(120);
     await abrir('/feed/p/3');
-    expect((await within(await painel()).findByRole('heading', { name: 'Post 3' }, ESPERA)).tagName).toBe('H2');
-    expect(within(screen.getByRole('region', { name: 'Posts para engajar' })).queryByRole('link', { name: 'Post 3' })).toBeNull();
-  });
-
-  it('no celular, a gaveta abre o post do endereço', async () => {
-    tela(false);
-    salvos = muitos(120);
-    await abrir('/feed/p/3');
-    await screen.findByRole('dialog', { name: 'Post: Post 3' }, ESPERA);
+    await gaveta('Post: Post 3');
+    await waitFor(() => expect(document.querySelectorAll('.posts > .post')).toHaveLength(50), ESPERA);
+    expect(document.querySelector('.posts > .post[aria-label^="Post 3,"]')).toBeNull();
   });
 
   it('tocar num post antigo no perfil abre esse post', async () => {
-    tela(true);
     salvos = [...muitos(60).map((p) => ({ ...p, id: p.id + 100, titulo: `Novo ${p.id}`, autor: EU })), post(4)];
     await abrir('/u/biadev');
     fireEvent.click(await screen.findByRole('link', { name: 'Post 4' }, ESPERA));
-    await within(await painel()).findByRole('heading', { name: 'Post 4' }, ESPERA);
-    await waitFor(() => expect(document.querySelectorAll('.linha-post').length).toBeGreaterThan(10), ESPERA);
-    expect(within(await painel()).queryByRole('heading', { name: 'Post 4' })).not.toBeNull();
+    await gaveta('Post: Post 4');
   });
 
-  it.each([['computador', true], ['celular', false]])('no %s, post que saiu do ar: diz que não existe mais, e nunca abre outro', async (_, computador) => {
-    tela(computador);
+  it('post que saiu do ar: diz que não existe mais, e nunca abre outro', async () => {
     salvos = muitos(5);
     removidos.add(3);
     await abrir('/feed/p/3');
     await screen.findByText('Esse post não existe mais', {}, ESPERA);
-    expect(document.querySelector('#leitura-titulo')).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /^Post: / })).toBeNull();
   });
 
   it('se a busca do post falha, "Tentar de novo" abre o post', async () => {
-    tela(true);
     salvos = muitos(120);
     falharEm = '/posts/3?';
     await abrir('/feed/p/3');
-    await screen.findByText('Não deu para abrir o post', {}, ESPERA);
+    const aberta = await screen.findByRole('dialog', {}, ESPERA);
+    await within(aberta).findByText('Não deu para abrir o post', {}, ESPERA);
     falharEm = null;
-    fireEvent.click(within(await painel()).getByRole('button', { name: 'Tentar de novo' }));
-    await within(await painel()).findByRole('heading', { name: 'Post 3' }, ESPERA);
+    fireEvent.click(within(aberta).getByRole('button', { name: 'Tentar de novo' }));
+    await gaveta('Post: Post 3');
   });
 });
 
 describe('Feed: ver mais posts', () => {
-  const aba = (nome) => screen.findByRole('button', { name: nome }, ESPERA);
-  const naFila = () => document.querySelectorAll('.lista-feed__posts li[data-id]').length;
+  const noFeed = () => document.querySelectorAll('.posts > .post').length;
   const botao = () => screen.queryByRole('button', { name: 'Ver mais posts' });
 
   it('vai até o último post; o foco segue no primeiro que chegou, e no fim o botão some', async () => {
-    tela(true);
     salvos = muitos(120);
     await abrir('/feed');
-    fireEvent.click(await aba(/^Todos 50\+$/));
-    expect(naFila()).toBe(50);
+    await waitFor(() => expect(noFeed()).toBe(50), ESPERA);
     botao().focus();
     fireEvent.click(botao());
-    await waitFor(() => expect(naFila()).toBe(100), ESPERA);
-    await waitFor(() => expect(document.activeElement.textContent).toBe('Post 70'), ESPERA);
+    await waitFor(() => expect(noFeed()).toBe(100), ESPERA);
+    await waitFor(() => expect(document.activeElement.closest('.post')?.getAttribute('aria-label')).toMatch(/^Post 70,/), ESPERA);
     fireEvent.click(botao());
-    await waitFor(() => expect(naFila()).toBe(120), ESPERA);
+    await waitFor(() => expect(noFeed()).toBe(120), ESPERA);
     expect(botao()).toBeNull();
-    await aba(/^Todos 120$/);
+    expect(screen.queryByText(/fim da lista/i)).toBeNull();
   });
 
-  it('se falha, avisa embaixo do botão e deixa tentar de novo', async () => {
-    tela(true);
+  it('se falha, avisa, deixa tentar de novo e não perde o foco', async () => {
     salvos = muitos(60);
     await abrir('/feed');
-    fireEvent.click(await aba(/^Todos 50\+$/));
+    await waitFor(() => expect(noFeed()).toBe(50), ESPERA);
     falharEm = 'antes=';
+    botao().focus();
     fireEvent.click(botao());
-    await screen.findByText('Não deu para carregar mais posts. Tente de novo.', {}, ESPERA);
-    expect(naFila()).toBe(50);
+    expect((await screen.findByRole('alert', {}, ESPERA)).textContent).toBe('Não deu para carregar mais posts.');
+    expect(noFeed()).toBe(50);
+    const deNovo = screen.getByRole('button', { name: 'Tentar de novo' });
+    await waitFor(() => expect(document.activeElement).toBe(deNovo), ESPERA);
     falharEm = null;
-    fireEvent.click(botao());
-    await waitFor(() => expect(naFila()).toBe(60), ESPERA);
-  });
-
-  it('rede que só tem posts antigos: busca antes de dizer que ninguém postou', async () => {
-    tela(true);
-    salvos = [...muitos(80), post(0, { rede: 'github', titulo: 'Só este do GitHub' })];
-    await abrir('/feed');
-    await aba(/^Todos 50\+$/);
-    fireEvent.change(screen.getByLabelText('Filtrar por rede'), { target: { value: 'github' } });
-    await aba(/^Todos 1$/);
-    fireEvent.click(await aba(/^Todos 1$/));
-    await screen.findByRole('link', { name: 'Só este do GitHub' }, ESPERA);
-    fireEvent.change(screen.getByLabelText('Filtrar por rede'), { target: { value: 'medium' } });
-    await screen.findByText(/^Ninguém postou do Medium/, {}, ESPERA);
-  });
-});
-
-describe('Feed: "Você engajou em X de N posts de hoje"', () => {
-  const deHoje = (n) => muitos(n).map((p) => ({ ...p, criadoEm: Date.now() - 1000, comentou: true }));
-  const frase = (x, n) => screen.findByText(new RegExp(`^Você engajou em ${x} de ${n} posts de hoje\\.`), {}, ESPERA);
-
-  it('com mais de 50 no dia, vale o número do servidor, e uma curtida nova já conta', async () => {
-    tela(true);
-    salvos = deHoje(120);
-    engajados = new Set([1, 2, 3]); // fora dos 50 carregados
-    await abrir('/feed');
-    await frase(3, 120);
-    expect(document.querySelectorAll('.fila__progresso span')).toHaveLength(50);
-    expect(document.querySelectorAll('.fila__feito')).toHaveLength(1);
-    fireEvent.click(within(screen.getByRole('region', { name: 'Post aberto' })).getByRole('button', { name: /curtir/i }));
-    await frase(4, 120);
-  });
-
-  it('com a API de antes, conta os que estão na tela', async () => {
-    tela(true);
-    semContagem = true;
-    salvos = deHoje(5);
-    await abrir('/feed');
-    await frase(0, 5);
+    fireEvent.click(deNovo);
+    await waitFor(() => expect(noFeed()).toBe(60), ESPERA);
   });
 });
 
@@ -350,18 +291,6 @@ describe('carregar mais', () => {
     pedidos = [];
     expect(await servidor.carregarMaisPosts()).toEqual({ novos: 0, temMais: false });
     expect(pedidos).toEqual([]);
-  });
-
-  it('com o filtro de uma rede traz só os dela, e o feed todo continua de onde parou', async () => {
-    salvos = muitos(220);
-    const { servidor, POSTS } = await carregar('/feed');
-    const daRede = () => POSTS.filter((p) => p.plataforma === 'devto').length;
-    expect(await servidor.carregarMaisPosts('devto')).toEqual({ novos: 50, temMais: true });
-    expect(daRede()).toBe(75);
-    expect(await servidor.carregarMaisPosts('devto')).toEqual({ novos: 35, temMais: false });
-    expect([daRede(), servidor.temMaisPosts('devto'), servidor.temMaisPosts()]).toEqual([110, false, true]);
-    while (servidor.temMaisPosts()) await servidor.carregarMaisPosts();
-    expect(POSTS.map((p) => p.id)).toEqual(salvos.map((p) => String(p.id)));
   });
 
   it('se a página falha, dá para pedir de novo; se o feed recarrega no meio, ela não entra', async () => {

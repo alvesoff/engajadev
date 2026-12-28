@@ -82,13 +82,17 @@ afterEach(() => {
 });
 
 describe('Quem vê o Admin (modo api)', () => {
-  it('quem administra vê o botão Admin no topo; quem não administra, não', async () => {
-    await abrir('/feed');
-    expect((await screen.findByRole('link', { name: /^Admin/ }, ESPERA)).getAttribute('href')).toBe('/admin/resgates');
+  it('quem administra vê o Admin no menu da conta; quem não administra, não', async () => {
+    const menu = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Menu da conta' }, ESPERA));
+      return screen.findByRole('dialog', { name: 'Menu da conta' }, ESPERA);
+    };
+    await abrir('/u/anadev');
+    expect(within(await menu()).getByRole('link', { name: 'Admin' }).getAttribute('href')).toBe('/admin/resgates');
     cleanup();
     preparar({ ...EU_API, admin: false });
-    await abrir('/feed');
-    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    await abrir('/u/anadev');
+    expect(within(await menu()).getByRole('link', { name: 'Sair' })).toBeTruthy();
     expect(document.querySelector('a[href^="/admin"]')).toBeNull();
   });
 
@@ -473,7 +477,7 @@ describe('Denunciar e remover no post (modo api)', () => {
     rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_7], proximo: null }];
     clicar('Remover post', modal());
     expect(await screen.findByText('Post removido')).toBeTruthy();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Para engajar hoje' }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feed' }, ESPERA)).toBeTruthy();
     await waitFor(() => expect(screen.queryByText('Filas no Node')).toBeNull());
   });
 });
