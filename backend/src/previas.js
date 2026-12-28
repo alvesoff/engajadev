@@ -57,7 +57,8 @@ const PADRAO = {
   repositorioMs: 24 * HORA,
   /**
    * Quanto as capas de todos os posts podem somar no banco. O grátis da Render tem 1 GB, e a Render suspende o banco que
-   * passa do limite: o site inteiro pararia por causa de capas. No teto, o post novo sai sem capa e o resto não muda.
+   * passa do limite: o site inteiro pararia por causa de capas. Quando não cabe mais uma do tamanho máximo, o post novo sai sem
+   * capa e o resto não muda.
    */
   capasMaxBytes: 400 * 1024 * 1024,
 };
@@ -382,15 +383,23 @@ export function criarPrevias({ db, agora, buscar, anotar = () => {}, aoFalhar = 
   // Posts cuja prévia é buscada depois da resposta. Quem publicou agora passa na frente.
   const fila = new Map(); // id -> { post, pessoaId }
   const fazendo = new Set();
+  let capasACaminho = 0; // cada uma já ocupa o espaço de uma do tamanho máximo, até entrar no banco
   async function completarUm({ post, pessoaId }) {
     const achado = await achar(post, enderecoDaPrevia(post), pessoaId);
     if (achado === 'recusou') return; // nada foi perguntado sobre este post: a próxima visita tenta de novo
     if (achado === 'falhou') return void (await contarFalha(db, post.id, agora()));
-    // Sem espaço para mais capas, nem baixa: o post fica completo sem ela, e não é tentado de novo.
-    const cheio = achado.imagens.length > 0 && (await db.get(SOMA_DAS_CAPAS)).bytes >= c.capasMaxBytes;
-    const imagem = cheio ? null : await acharImagem(post.rede, achado.imagens);
-    const coube = await salvarPrevia(db, post.id, achado, { imagem, falta: imagem === undefined || achado.semArquivos, agora: agora(), capasMaxBytes: c.capasMaxBytes });
-    if (cheio || !coube) anotar(post.rede, 'imagem_sem_espaco');
+    const temCapa = achado.imagens.length > 0;
+    if (temCapa) capasACaminho += 1;
+    const reservado = capasACaminho * c.maxBytesImagem;
+    try {
+      // Só baixa a capa que com certeza cabe. Sem espaço, o post fica completo sem ela, e não é tentado de novo.
+      const cheio = temCapa && (await db.get(SOMA_DAS_CAPAS)).bytes + reservado > c.capasMaxBytes;
+      const imagem = cheio ? null : await acharImagem(post.rede, achado.imagens);
+      const coube = await salvarPrevia(db, post.id, achado, { imagem, falta: imagem === undefined || achado.semArquivos, agora: agora(), capasMaxBytes: c.capasMaxBytes });
+      if (cheio || !coube) anotar(post.rede, 'imagem_sem_espaco');
+    } finally {
+      if (temCapa) capasACaminho -= 1;
+    }
   }
   function andarFila() {
     while (fazendo.size < c.filaSimultaneos && fila.size) {

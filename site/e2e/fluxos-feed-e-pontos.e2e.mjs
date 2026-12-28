@@ -55,8 +55,8 @@ describe('feed e posts', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('visita'));
     const conferir = async () => {
       await visivel(page.getByRole('heading', { level: 1, name: autora.nome }));
-      await visivel(page.locator('.numeros div').filter({ hasText: 'Pontos' }).getByText('0', { exact: true }));
-      await visivel(page.locator('.numeros div').filter({ hasText: 'Posts' }).getByText('1', { exact: true }));
+      await visivel(page.getByRole('link', { name: '0 pontos', exact: true }));
+      await visivel(page.getByRole('list', { name: 'Números do perfil' }).getByText('1 post', { exact: true }));
       assert.equal(await page.getByText('Não deu para abrir esta página').count(), 0);
     };
     await page.goto(`${amb.site}/u/${autora.usuario}`);

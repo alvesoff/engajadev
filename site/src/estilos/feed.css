@@ -36,9 +36,13 @@
 .capa__rosto img { width: 100%; height: 100%; object-fit: cover; filter: url(#azul-do-retrato); }
 .capa--longo .capa__rosto { --luz: linear-gradient(var(--fundo) 50%, transparent); right: -8%; bottom: 34%; width: 80%; }
 
-/* sem foto boa: um pedaço do texto ou os arquivos do repositório, saindo pela borda */
-.capa__folha { position: absolute; z-index: -1; inset: 19cqi -24% 0 59%; padding: 4.3cqi 0 0 4.3cqi; overflow: hidden; border-radius: var(--e-4) 0 0 0; background: var(--capa-folha); color: var(--capa-folha-texto); line-height: 1.5; -webkit-mask: linear-gradient(var(--fundo) 55%, transparent); mask: linear-gradient(var(--fundo) 55%, transparent); }
-.capa--longo .capa__folha { left: 38%; bottom: 44%; }
+/* sem foto boa: um pedaço do texto ou os arquivos do repositório, saindo pela borda. A folha nunca passa por trás do nome: a primeira
+   linha da grade tem a altura do nome, ou 19cqi (::before) se ele for menor, e a folha se mede pela segunda */
+.capa--com-folha { display: grid; grid-template: auto 1fr / 100%; }
+.capa--com-folha::before { content: ''; height: 19cqi; }
+.capa--com-folha::before, .capa--com-folha .capa__quem { grid-area: 1 / 1; place-self: start; }
+.capa__folha { position: absolute; z-index: -1; grid-row: 2; inset: 0 -24% 0 59%; padding: 4.3cqi 0 0 4.3cqi; overflow: hidden; border-radius: var(--e-4) 0 0 0; background: var(--capa-folha); color: var(--capa-folha-texto); line-height: 1.5; -webkit-mask: linear-gradient(var(--fundo) 55%, transparent); mask: linear-gradient(var(--fundo) 55%, transparent); }
+.capa--longo .capa__folha { left: 38%; bottom: 45.19cqi; } /* acaba antes do título */
 .capa__arquivo { display: flex; align-items: center; gap: var(--e-2); padding: var(--e-1) 0; border-bottom: var(--linha) solid var(--marinho-3); white-space: nowrap; }
 .capa__quadros { position: absolute; z-index: -1; inset: 0 auto 0 0; width: 78%; height: 100%; fill: var(--quadros); -webkit-mask: linear-gradient(90deg, var(--fundo) 45%, transparent 92%); mask: linear-gradient(90deg, var(--fundo) 45%, transparent 92%); }
 .capa__duracao { position: absolute; right: var(--e-3); bottom: var(--e-3); padding: 0 var(--e-2); border-radius: var(--r-mini); background: var(--veu); font-weight: var(--p-semi); }
@@ -75,7 +79,8 @@
   .capa__corpo { text-wrap: balance; }
   .capa__rosto { right: -6%; width: auto; aspect-ratio: 1.17; } /* a foto acompanha a altura da capa: o rosto aparece igual em toda largura */
   .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; }
-  .capa__folha { inset: 13.7cqi -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: var(--t-folha); }
+  .capa--com-folha::before { height: 13.7cqi; }
+  .capa__folha { inset: 0 -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: var(--t-folha); }
   .capa--longo .capa__folha { left: 66%; bottom: 0; }
   .capa__arquivo { gap: var(--e-3); padding: 1.1cqi 0; }
 

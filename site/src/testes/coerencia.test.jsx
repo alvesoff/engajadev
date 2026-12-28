@@ -175,6 +175,24 @@ describe('Estados de toque e lateral de 768 a 1279 (CSS)', () => {
 });
 
 describe('Feed e foco (lote 19)', () => {
+  it('posts de outros dias mostram o próprio dia, nunca a hora do agora, e a hora de cada um decide a ordem', async () => {
+    abrir('/feed');
+    const posts = await screen.findAllByRole('article', {}, ESPERA);
+    const achar = (titulo) => posts.findIndex((a) => a.getAttribute('aria-label').includes(titulo));
+    const deOutroDia = [
+      ['Primeira contribuição open source, sem medo', 'LinkedIn, ontem'],
+      ['SQL que não mente: dashboards honestos', 'LinkedIn, há 2 dias'], // 16:20
+      ['Como revisar PR sem travar o time', 'LinkedIn, há 2 dias'], // 09:05
+      ['Turborepo ou Nx? O que aprendi migrando dois times', 'LinkedIn, há 3 dias'],
+      ['Rode só os testes afetados no CI', 'Dev.to, há 1 semana'],
+    ];
+    for (const [titulo, onde] of deOutroDia) expect(posts[achar(titulo)].querySelector('.capa__onde').textContent).toBe(onde);
+    const lugares = deOutroDia.map(([titulo]) => achar(titulo));
+    expect(lugares).toEqual([...lugares].sort((a, b) => a - b));
+    const agora = `${AGORA.getHours()}:${String(AGORA.getMinutes()).padStart(2, '0')}`;
+    for (const p of posts) expect(p.querySelector('.capa__onde').textContent).not.toContain(agora);
+  });
+
   it('a fileira de chips tem folga para o anel de foco (5 px) e o segmentado usa o anel por dentro', () => {
     const c = css('componentes.css');
     expect(c).toMatch(/\.chips \{ padding: var\(--e-2\); margin: calc\(var\(--e-1\) - var\(--e-2\)\) calc\(var\(--e-0\) - var\(--e-2\)\); \}/);
