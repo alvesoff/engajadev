@@ -217,7 +217,7 @@ Quem exclui a conta continua nas cópias feitas antes. A meta é que esses dados
 6. Apague também os bancos com dados de verdade que sobraram: os de ensaio (`dropdb -U postgres ensaio`) e os antigos na Render.
 7. Anote a data e quem fez.
 
-- Antes de tudo, o comando lê a cópia mais nova inteira com o `pg_restore`, sem gravar em banco nenhum. Se ela estiver cortada ou com os dados estragados, ou se não houver `pg_restore` neste computador, ele para e **nada é apagado**: uma cópia antiga pode ser a única boa. Faça um backup novo e rode de novo.
+- Antes de tudo, o comando lê a cópia mais nova inteira com o `pg_restore`, sem gravar em banco nenhum. Se ela estiver cortada ou com os dados estragados, se não tiver **nenhuma conta** (backup feito do banco errado ou de um banco vazio), ou se não houver `pg_restore` neste computador, ele para e **nada é apagado**: uma cópia antiga pode ser a única boa. Faça um backup novo e rode de novo.
 - Sai a cópia com **mais de 14 dias** pela data do nome, incluindo a que ficou pela metade (`.parcial`). A mais nova sempre fica, mesmo velha; nesse caso o comando pede um backup novo. Se ela sumir no meio da limpeza, o resto fica.
 - Ele só mexe no que o nosso backup gerou, direto na pasta informada: não entra em subpasta nem segue atalho.
 - `Data estranha no nome` para tudo sem apagar nada. Confira o relógio do computador e o arquivo citado.

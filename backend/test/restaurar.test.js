@@ -238,6 +238,27 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
     assert.deepEqual(readdirSync(copias), [nova.slice(copias.length + 1)]);
   });
 
+  test('limpar as cópias antigas: se a mais nova é de um banco sem contas, nada sai', async () => {
+    await comBanco('postgres', async (db) => {
+      for (const b of ['vazio', 'sem_contas']) await db.exec(`CREATE DATABASE ${b}`);
+    });
+    await (await abrirBanco({ url: url('sem_contas') })).fechar(); // as tabelas existem, mas ninguém se cadastrou
+    const velha = nomeDoArquivo(new Date(Date.now() - 20 * 86_400_000));
+    for (const banco of ['vazio', 'sem_contas']) {
+      const copias = join(pasta, `copias de ${banco}`);
+      mkdirSync(copias);
+      writeFileSync(join(copias, velha), readFileSync(arquivo));
+      assert.match(fazerBackup({ env: { ...env, DATABASE_URL: url(banco) }, pasta: copias }).mensagem, /^Backup pronto/, banco);
+      const antes = readdirSync(copias).sort();
+      for (const args of [[], ['--confirmar']]) {
+        const r = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/limpar-copias-antigas.js', import.meta.url)), copias, ...args], { env, encoding: 'utf8' });
+        assert.deepEqual(readdirSync(copias).sort(), antes, `${banco}: apagou uma cópia boa`);
+        assert.equal(r.status, 1, banco);
+        assert.match(r.stderr, /^Nada foi apagado\. Não dá para confiar na cópia mais nova, .*: ela não tem nenhuma conta/, banco);
+      }
+    }
+  });
+
   test('o backup em bash atualiza o excluidas.json igual ao do Node, sem perder quem já estava na lista', { skip: temBash ? false : 'sem o bash' }, async () => {
     await comBanco('postgres', (db) => db.exec('CREATE DATABASE em_bash'));
     const pastas = { node: join(pasta, 'lista do node'), bash: join(pasta, 'lista do bash') };

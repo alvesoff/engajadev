@@ -3,7 +3,8 @@
 //       node scripts/limpar-copias-antigas.js <pasta> --confirmar  mostra o que vai apagar e apaga de verdade
 // Só mexe em arquivo com o nome e o formato do scripts/backup.js, direto na pasta: não entra em subpasta nem segue atalho.
 // A idade vem da data do nome (UTC), não da data do arquivo, que muda quando ele é copiado.
-// Nunca apaga a cópia mais nova, e para se ela sumir no meio. Se ela não estiver inteira, ou se alguma data for estranha, para sem apagar nada.
+// Nunca apaga a cópia mais nova, e para se ela sumir no meio. Se ela não estiver inteira ou não tiver nenhuma conta, ou se
+// alguma data for estranha, para sem apagar nada.
 // Precisa do pg_restore, que confere a cópia mais nova. Detalhes em docs/operacao.md.
 import { spawnSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync, unlinkSync } from 'node:fs';
@@ -20,6 +21,8 @@ const INICIO = Date.UTC(2026, 0, 1);
 const NOME = /^engajadev-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.dump(\.parcial)?$/;
 const PARECIDO = /^engajadev.*\d|\.dump/i;
 const ASSINATURA = 'PGDMP'; // começo de todo arquivo do pg_dump no formato custom
+// A tabela das contas com pelo menos uma linha: sem nenhuma, o pg_restore escreve o "\." do fim logo depois do COPY.
+const COM_CONTA = /^COPY public\.usuarios \(.*\) FROM stdin;\r?\n(?!\\\.)./m;
 
 const USO = `Uso: node scripts/limpar-copias-antigas.js <pasta> [--confirmar]
   sem --confirmar só mostra o que apagaria`;
@@ -52,12 +55,18 @@ function temFormatoDeCopia(caminho) {
 /**
  * Lê a cópia inteira com o pg_restore, sem gravar em banco nenhum. Devolve o que há de errado, ou null se ela está boa.
  * O `pg_restore --list` não basta: a lista fica no começo do arquivo, e ele aceita uma cópia cortada no meio dos dados.
+ * Inteira também não basta: a cópia de um banco vazio (endereço trocado, banco recém-criado) é perfeita e não salva ninguém.
  */
 export function defeitoDaCopia(caminho, env = process.env) {
   const ambiente = ambientePg(env, {});
   if (!temComando('pg_restore', ambiente)) return 'não achei o pg_restore neste computador para conferir; ele vem com o cliente do Postgres';
   const r = spawnSync('pg_restore', ['--file=-', caminho], { env: ambiente, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
-  return r.status === 0 ? null : (r.stderr || r.error?.message || 'o pg_restore parou no meio').trim().split(/\r?\n/)[0];
+  if (r.status !== 0) return (r.stderr || r.error?.message || 'o pg_restore parou no meio').trim().split(/\r?\n/)[0];
+  // Basta o começo da tabela: se ela passar do maxBuffer, o Node para o pg_restore e entrega o que já leu.
+  const contas = spawnSync('pg_restore', ['--data-only', '--schema=public', '--table=usuarios', '--file=-', caminho], {
+    env: ambiente, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', maxBuffer: 1024 * 1024,
+  });
+  return COM_CONTA.test(contas.stdout ?? '') ? null : 'ela não tem nenhuma conta (a tabela usuarios falta ou está vazia)';
 }
 
 /**
@@ -142,7 +151,7 @@ export function executar({ args = [], agora = Date.now(), apagar = unlinkSync, m
   }
 
   const linhas = [`Pasta: ${raiz}`];
-  linhas.push(maisNova ? `Cópia mais nova, inteira, que sempre fica: ${idade(maisNova, agora)}` : 'Nenhuma cópia completa do nosso backup nesta pasta.');
+  linhas.push(maisNova ? `Cópia mais nova, inteira e com contas, que sempre fica: ${idade(maisNova, agora)}` : 'Nenhuma cópia completa do nosso backup nesta pasta.');
   if (recentes.length) linhas.push(`Ficam também, com até ${DIAS} dias: ${recentes.length}`);
   const lista = confirmar ? apagadas : antigas;
   linhas.push(`${confirmar ? 'Apagadas' : 'Seriam apagadas'}, com mais de ${DIAS} dias: ${lista.length}`);
