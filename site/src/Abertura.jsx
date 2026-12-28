@@ -47,8 +47,11 @@ function AberturaEntrada({ pathname }) {
 
 const AberturaFeed = () => (
   <div className="posts" aria-hidden="true">
-    <div className="capa esqueleto" />
-    <Esqueleto linhas={2} />
+    {/* .post: a capa se mede por ele, e já nasce da altura da que vem */}
+    <div className="post">
+      <div className="capa esqueleto" />
+      <Esqueleto linhas={2} />
+    </div>
   </div>
 );
 
