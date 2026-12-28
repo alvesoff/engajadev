@@ -58,12 +58,12 @@ function Seguir({ quem }) {
 
 function Seguidor({ quem, quando }) {
   const p = pessoa(quem);
-  const [falhou, setFalhou] = useState(false);
-  const foto = !falhou && p.fotoGrande;
+  const [falhas, setFalhas] = useState([]);
+  const foto = [p.fotoGrande, p.foto].find((f) => f && !falhas.includes(f)); // quem enviou uma foto pequena só tem a do avatar
   return (
     <li>
       <Link className="historico__pessoa" to={`/u/${p.usuario}`}>
-        <span className="historico__foto">{foto ? <img src={foto} alt="" onError={() => setFalhou(true)} /> : p.foto ? <Avatar pessoa={p} /> : <Icone nome="app-perfil" />}</span>
+        <span className="historico__foto">{foto ? <img src={foto} alt="" onError={() => setFalhas((f) => [...f, foto])} /> : <Icone nome="app-perfil" />}</span>
         <span className="historico__nome">
           <b>{p.nome}</b>
           <span className="historico__quando">{quando}</span>

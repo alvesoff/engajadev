@@ -16,6 +16,7 @@
   /* --- Página: o conteúdo começa logo embaixo do cabeçalho --- */
   .pagina { gap: var(--e-4); padding-top: var(--e-4); }
   .pagina:has(> .modelo__voltar) { padding-top: var(--e-1); }
+  @media (--bp-desktop) { .pagina:has(> .modelo__voltar.so-ate-desktop) { padding-top: var(--e-4); } } /* sem o Voltar, o título começa onde começa o das outras telas */
   .modelo__voltar { margin-bottom: calc(var(--e-2) * -1); }
   .pessoa__meta { font-weight: var(--p-corpo); line-height: var(--a-subtitulo); }
   .avatar--voce { color: var(--voce-letra); }
