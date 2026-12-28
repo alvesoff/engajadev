@@ -79,6 +79,29 @@ describe('cadastro', () => {
     assert.equal(r.body.campo, 'usuario');
   });
 
+  test('@usuário reservado (nome que todo objeto do JavaScript já tem) dá 409, em qualquer caixa e com @', async () => {
+    const reservados = Object.getOwnPropertyNames(Object.prototype).filter((n) => /^\w{3,20}$/.test(n));
+    for (const n of ['constructor', '__proto__', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf']) assert.ok(reservados.includes(n), n);
+    for (const usuario of reservados.flatMap((n) => [n, n.toLowerCase(), `@${n.toUpperCase()}`])) {
+      const r = await amb.cliente().post('/api/auth/cadastro', { ...ANA, usuario, email: 'reservado@exemplo.com' });
+      assert.equal(r.status, 409, usuario);
+      assert.equal(r.body.erro, 'Este @usuário já está em uso. Escolha outro.');
+      assert.equal(r.body.campo, 'usuario');
+    }
+    assert.equal(await amb.db.get('SELECT id FROM usuarios WHERE email = ?', ['reservado@exemplo.com']), undefined);
+    const parecido = await amb.cliente().post('/api/auth/cadastro', { ...ANA, usuario: 'constructor_', email: 'parecido@exemplo.com' });
+    assert.equal(parecido.status, 201, 'só o nome exato é reservado');
+  });
+
+  test('quem já tem conta com um @ reservado continua entrando', async () => {
+    await amb.db.run("UPDATE usuarios SET usuario = 'constructor' WHERE usuario = 'constructor_'");
+    const c = amb.cliente();
+    const r = await c.post('/api/auth/entrar', { email: 'parecido@exemplo.com', senha: ANA.senha });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.usuario, 'constructor');
+    assert.equal((await c.get('/api/auth/eu')).status, 200);
+  });
+
   const casos = [
     [{ nome: '' }, 'nome', 'Informe seu nome.'],
     [{ nome: 'A' }, 'nome', 'O nome deve ter de 2 a 60 caracteres.'],
