@@ -29,6 +29,12 @@ const HORA = 60 * MIN;
 export const VALIDADE_EMAIL_NOVO_MS = 24 * HORA;
 const LINK_EMAIL_INVALIDO = 'Este link não vale mais: ele já foi usado, foi trocado por um mais novo ou passou de 24 horas. Peça a troca de novo.';
 
+/**
+ * Nomes que todo objeto do JavaScript já tem (constructor, __proto__, toString...), em minúsculas. Como @usuário, um deles
+ * confunde quem guarda dados por @. Só o cadastro recusa: quem já tem conta continua entrando.
+ */
+const RESERVADOS = new Set(Object.getOwnPropertyNames(Object.prototype).map((n) => n.toLowerCase()));
+
 /** Confere o formato do e-mail (já sem espaços e em minúsculas). */
 function validarEmail(email, campo) {
   if (!email) throw erro(400, 'Informe seu e-mail.', { campo });
@@ -240,6 +246,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
   r.post('/cadastro', async (req, res) => {
     const { nome, usuario, email, senha } = validarCadastro(req.body);
+    if (RESERVADOS.has(usuario.toLowerCase())) throw jaExisteMsg('usuario');
     let devolver;
     try {
       devolver = reservarCadastro(req.ip);

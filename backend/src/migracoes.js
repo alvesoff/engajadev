@@ -5,6 +5,7 @@
  *
  * Datas e horas são milissegundos desde 1970 (BIGINT), como o resto do código usa.
  */
+import { FalhaNaPartida } from './erros.js';
 import { analisarLink } from './redes.js';
 
 /**
@@ -827,59 +828,82 @@ DELETE FROM migracoes WHERE versao = 23;
 
 // Número fixo da trava: duas instâncias subindo juntas não aplicam a mesma migration duas vezes.
 const TRAVA = 7_340_021;
-
+/** Quanto cada tentativa espera pela trava das migrations: outra instância terminando as dela é normal e demora. */
+const ESPERA_DA_TRAVA_MS = 5_000;
 /**
  * Quanto uma migration espera por uma tabela em uso. Enquanto ela espera, quem quer gravar nessa tabela espera atrás dela:
  * com o site no ar, é melhor desistir logo, deixar todo mundo passar e tentar de novo.
  */
 const ESPERA_DA_TABELA = '1s';
-const EM_USO = '55P03'; // o Postgres desistiu de esperar (lock_timeout)
+const NA_TRAVA = { tentativas: 6, pausaMs: 1_000 };
+const NA_TABELA = { tentativas: 10, pausaMs: 2_000 };
+/** Prazo das migrations depois de conseguir a trava: índice novo em tabela grande demora, e cortar no meio faria a API tentar para sempre. */
+export const PRAZO_DAS_MIGRATIONS_MS = 10 * 60_000;
+const TRAVA_OCUPADA = '55P03'; // o Postgres desistiu de esperar (lock_timeout)
 
-/**
- * Aplica as migrations que faltam, todas ou nenhuma. Devolve as versões aplicadas agora.
- * Tabela em uso: desfaz tudo, espera e tenta de novo. Se não der em `tentativas`, lança erro e a versão nova não sobe: a
- * que está no ar continua atendendo.
- */
-export async function migrar(db, lista = MIGRACOES, { tentativas = 10, esperaMs = 2000, dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
-  for (let n = 1; ; n += 1) {
-    try {
-      return await aplicar(db, lista);
-    } catch (e) {
-      if (e?.code !== EM_USO) throw e;
-      if (n >= tentativas) throw new Error(`As migrations não entraram: uma tabela continuou em uso nas ${tentativas} tentativas. Nada mudou no banco; suba de novo daqui a pouco.`, { cause: e });
-      await dormir(esperaMs);
+/** As migrations da lista que o banco ainda não tem. */
+async function pendentes(db, lista) {
+  const { existe } = await db.get("SELECT to_regclass('migracoes') IS NOT NULL AS existe");
+  const feitas = new Map(existe ? (await db.all('SELECT versao, nome FROM migracoes')).map((l) => [l.versao, l.nome]) : []);
+  return lista.filter((m) => {
+    if (!feitas.has(m.versao)) return true;
+    // Mesmo número com outro nome: o banco veio de uma versão antiga do código, com as migrations em outra ordem.
+    if (feitas.get(m.versao) !== m.nome) {
+      throw new Error(
+        `O banco tem a migration ${m.versao} "${feitas.get(m.versao)}", mas o código espera "${m.nome}". ` +
+          'Este banco foi criado por uma versão antiga do código: em desenvolvimento, apague a pasta do banco e suba de novo.',
+      );
     }
-  }
+    return false;
+  });
 }
 
-function aplicar(db, lista) {
-  return db.transacao(async (tx) => {
+/** Aplica, com a trava, as que ainda faltam: enquanto esta esperava, outra instância pode ter aplicado todas. */
+const aplicar = (db, lista, esperaTravaMs, aoComecar) =>
+  db.transacao(async (tx) => {
     await tx.get(`SELECT pg_advisory_xact_lock(${TRAVA})`);
-    // Só depois da trava acima: esperar outra instância terminar as migrations dela é normal e pode demorar mais.
-    await tx.exec(`SET LOCAL lock_timeout = '${ESPERA_DA_TABELA}'`);
     await tx.exec(`CREATE TABLE IF NOT EXISTS migracoes (
       versao INTEGER PRIMARY KEY,
       nome TEXT NOT NULL,
       aplicada_em BIGINT NOT NULL
     )`);
-    const feitas = new Map((await tx.all('SELECT versao, nome FROM migracoes')).map((l) => [l.versao, l.nome]));
     const aplicadas = [];
-    for (const m of lista) {
-      if (feitas.has(m.versao)) {
-        // Mesmo número com outro nome: o banco veio de uma versão antiga do código, com as migrations em outra ordem.
-        if (feitas.get(m.versao) !== m.nome) {
-          throw new Error(
-            `O banco tem a migration ${m.versao} "${feitas.get(m.versao)}", mas o código espera "${m.nome}". ` +
-              'Este banco foi criado por uma versão antiga do código: em desenvolvimento, apague a pasta do banco e suba de novo.',
-          );
-        }
-        continue;
-      }
+    const faltam = await pendentes(tx, lista);
+    if (faltam.length) aoComecar(faltam.map((m) => m.versao));
+    await tx.exec(`SET LOCAL lock_timeout = '${ESPERA_DA_TABELA}'`);
+    for (const m of faltam) {
       if (m.sql) await tx.exec(m.sql);
       if (m.rodar) await m.rodar(tx);
       await tx.run('INSERT INTO migracoes (versao, nome, aplicada_em) VALUES (?, ?, ?)', [m.versao, m.nome, Date.now()]);
       aplicadas.push(m.versao);
     }
     return aplicadas;
-  });
+  }, { trava: esperaTravaMs, consulta: PRAZO_DAS_MIGRATIONS_MS });
+
+/**
+ * Aplica as migrations que faltam, todas ou nenhuma. Devolve as versões aplicadas agora. Com o banco em dia, nem pede a trava.
+ * Com a trava ou uma tabela ocupada, desfaz tudo, espera e tenta de novo algumas vezes; então falha: nunca espera sem fim, e a
+ * versão que está no ar continua atendendo.
+ * `aoComecar(versoes)` é chamada com a trava na mão, antes da primeira, a cada tentativa. `tentativas` e `pausaMs` trocam os
+ * de NA_TRAVA e NA_TABELA.
+ */
+export async function migrar(db, lista = MIGRACOES, { esperaTravaMs = ESPERA_DA_TRAVA_MS, avisar = console.warn, aoComecar = () => {}, dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)), ...limites } = {}) {
+  for (let i = 1; ; i += 1) {
+    if (!(await pendentes(db, lista)).length) return [];
+    let comTrava = false;
+    try {
+      return await aplicar(db, lista, esperaTravaMs, (versoes) => {
+        comTrava = true;
+        aoComecar(versoes);
+      });
+    } catch (e) {
+      if (e?.code !== TRAVA_OCUPADA) throw e;
+      const { tentativas, pausaMs } = { ...(comTrava ? NA_TABELA : NA_TRAVA), ...limites };
+      if (i >= tentativas) {
+        throw new FalhaNaPartida(comTrava ? `uma tabela continuou em uso nas ${tentativas} tentativas das migrations; nada mudou no banco` : 'outra conexão segura a trava das migrations há tempo demais');
+      }
+      avisar(`[banco] ${comTrava ? 'uma tabela está em uso e as migrations esperam' : 'outra conexão segura a trava das migrations'}; nova tentativa ${i}/${tentativas - 1} em ${pausaMs / 1000} s`);
+      await dormir(pausaMs);
+    }
+  }
 }

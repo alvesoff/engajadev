@@ -19,3 +19,6 @@ export function paraId(valor) {
   const n = Number(valor);
   return Number.isInteger(n) && n > 0 && n <= 2_147_483_647 ? n : 0;
 }
+
+/** A API não subiu, com um texto feito para o registro: sai sem a pilha (src/partida.js). */
+export class FalhaNaPartida extends Error {}

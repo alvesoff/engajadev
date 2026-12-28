@@ -27,8 +27,8 @@ A API escreve **uma linha JSON por pedido** na saída padrão, que a Render guar
 - Se a hospedagem já mandou um `X-Request-Id` simples (letras, números, `.`, `_`, `-`, de 8 a 64 caracteres), a API o aproveita; senão cria um novo.
 - Cada ação de admin que muda algo ganha uma linha `"evento":"admin"` com o `id` do pedido e a `acao` (ex.: `resgate_entregue`). Quem fez e em que registro ficam só no banco, na tabela `admin_acoes`, e aparecem em `GET /api/admin/auditoria`.
 - Notificação do sino que não deu para gravar ou limpar ganha uma linha `"evento":"notificacao"`, com o erro e a pilha. A ação da pessoa (curtir, comentar...) valeu; só o aviso se perdeu.
-- Cada busca da prévia do link ganha uma linha `"evento":"previa"` com a `rede` e o `resultado` (`ok`, `tempo`, `status_404`, `limite_rede`, `pausa`, `imagem_status_404`, `arquivos_status_403`...), nunca o link. Muitos `status_403` ou `status_429` seguidos: a rede está recusando o servidor; os posts continuam saindo, só sem a prévia nova. O GitHub sem chave aceita 60 pedidos por hora por IP, e o da Render é dividido com outros sites: quando acaba, a busca dele para por 10 minutos e o feed mostra o que já estava guardado. Erro do banco ao guardar uma prévia sai com o mesmo `evento`, em nível `erro`.
-- As capas ficam no banco, na tabela `previa_imagens`: perto de 100 KB por post do YouTube ou do Dev.to, no máximo 600 KB. Para ver quanto ocupam: `SELECT pg_size_pretty(pg_total_relation_size('previa_imagens'))`
+- Cada busca da prévia do link ganha uma linha `"evento":"previa"` com a `rede` e o `resultado` (`ok`, `tempo`, `status_404`, `limite_rede`, `pausa`, `imagem_status_404`, `arquivos_status_403`, `imagem_sem_espaco`...), nunca o link. Muitos `status_403` ou `status_429` seguidos: a rede está recusando o servidor; os posts continuam saindo, só sem a prévia nova. O GitHub sem chave aceita 60 pedidos por hora por IP, e o da Render é dividido com outros sites: quando acaba, a busca dele para por 10 minutos e o feed mostra o que já estava guardado. Erro do banco ao guardar uma prévia sai com o mesmo `evento`, em nível `erro`.
+- As capas ficam no banco, na tabela `previa_imagens`: perto de 100 KB por post do YouTube ou do Dev.to, no máximo 600 KB. Juntas, param em 400 MB (`capasMaxBytes`, em `backend/src/previas.js`), porque a Render suspende o banco que passa do limite do plano. No teto, o post novo sai sem capa e o log mostra `imagem_sem_espaco`; as capas que já estão guardadas continuam. Para ver quanto ocupam: `SELECT pg_size_pretty(pg_total_relation_size('previa_imagens'))`
 - `LOG_PEDIDOS=0` desliga as linhas de pedido e de admin (as de erro continuam).
 
 ### Ver os logs na Render
@@ -46,22 +46,25 @@ Retenção da Render é curta (algumas horas ou dias, conforme o plano): se prec
 Sintoma: `https://<site>/api/saude` não responde ou dá erro 5xx; deploy marcado como **Failed** na Render.
 
 1. Render > `engajadev-api` > **Events** (qual deploy falhou) e **Logs** (a causa).
-2. Procure a mensagem:
+2. Procure a mensagem. Cada passo da partida deixa uma linha `"evento":"partida"` (`configuração`, `porta`, `banco`, `migrations`, `aplicação`) com quanto levou: o que falta na lista é onde ela parou. Se não sobe, a API escreve `[erro] a API não subiu: <motivo> [passo: …]` e sai com erro, e a Render tenta de novo.
+   - `a partida passou do prazo de 50 s`: o passo citado não terminou. Em `banco` ou `migrations`, veja o painel do banco (migration em andamento tem prazo próprio, de 10 minutos).
+   - `outra conexão segura a trava das migrations`: outra subida ou uma consulta longa está no meio do caminho. A próxima tentativa costuma resolver; se repetir, reinicie o banco no painel.
+   - `uma tabela continuou em uso nas 10 tentativas das migrations`: alguém gravava nela o tempo todo. Nada mudou no banco e a versão anterior continua no ar; publique de novo em um horário mais calmo.
    - `[configuração] …`: falta variável. Em produção a API exige `DATABASE_URL`, `TRUST_PROXY` e `PROXY_SEGREDO` (com pelo menos 32 caracteres). Corrija em **Environment** e faça **Manual Deploy**.
-   - `Não deu para aplicar as migrations` ou erro de SQL: veja [Se a migration falha](#se-a-migration-falha).
-   - Erro de conexão com o banco (`ECONNREFUSED`, `password authentication failed`, `ENOTFOUND`): confira se `engajadev-banco` está **Available** e se `DATABASE_URL` ainda é a do banco (veja [Se o Postgres grátis expirar](#se-o-postgres-grátis-expirar)).
+   - Erro de SQL no passo `migrations`: veja [Se a migration falha](#se-a-migration-falha).
+   - Erro de conexão com o banco (`o banco não aceitou a conexão (ECONNREFUSED)`, `(ENOTFOUND)`, `o banco recusou a senha`): confira se `engajadev-banco` está **Available** e se `DATABASE_URL` ainda é a do banco (veja [Se o Postgres grátis expirar](#se-o-postgres-grátis-expirar)).
    - `npm ci` falhou no build: o `package-lock.json` não bate com o `package.json`; corrija no repositório.
 3. Se foi o último deploy que quebrou e a causa não é óbvia: **Events** > deploy anterior que funcionava > **Rollback**. Depois corrija no código com calma.
 4. Depois de subir: abra `/api/saude` (deve responder `{"ok":true,"versao":"…"}` com o commit esperado) e rode a [fumaça](#rodar-a-fumaça).
-5. `/api/saude` responde `503` com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
+5. `/api/saude` responde `503` com "O servidor está iniciando": a API ainda está na partida; se passar de 50 s ela sai com erro e o motivo no log. Com "Sem conexão com o banco": a API está de pé, mas o Postgres não. Veja o painel do banco.
 6. Site responde 403 em `/api/...` mas a API está ok: o `PROXY_SEGREDO` está diferente nos dois lados ([trocar o PROXY_SEGREDO](#trocar-o-proxy_segredo)).
 7. API grátis "fora do ar" logo depois de ficar parada: ela dorme; espere até um minuto no primeiro acesso.
 
 ## Se a migration falha
 
-As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas não rodam juntas) e todas as pendentes rodam juntas numa única transação: se uma falhar, **nenhuma fica aplicada** e a API não sobe. Assim o banco continua consistente.
+As migrations rodam sozinhas quando a API sobe (com trava, então duas subidas não rodam juntas; a trava ocupada é tentada 6 vezes, e com o banco em dia ela nem é pedida) e todas as pendentes rodam juntas numa única transação: se uma falhar, **nenhuma fica aplicada** e a API não sobe. Assim o banco continua consistente.
 
-1. Leia no log a migration que falhou e a mensagem do Postgres (`Não deu para aplicar as migrations: …`).
+1. Leia no log a migration que falhou e a mensagem do Postgres (`a API não subiu: … [passo: migrations`).
 2. Reproduza fora da produção: rode `npm run migrar` (em `backend/`) contra um banco de teste novo (`PGLITE_DIR` vazio, sem `DATABASE_URL`) e depois contra uma cópia restaurada do backup (veja [Restaurar um backup](#restaurar-um-backup)).
 3. Corrija **criando uma migration nova** ou ajustando a que ainda não foi aplicada em produção. Nunca edite uma migration que já rodou em produção.
 4. Faça push; o deploy tenta de novo. Se precisar voltar o código, use **Rollback** na Render: o banco continua no estado anterior às migrations pendentes.
