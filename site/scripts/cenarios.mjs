@@ -125,7 +125,7 @@ export const CENARIOS = [
     await clicar('.chips button:nth-child(2)')(p);
     await clicar('button[aria-label^="Devolver ao feed"]')(p);
   }],
-  ['admin-denuncias-limpar-perfil', '/admin/denuncias', clicar('button[aria-label^="Limpar nome e bio"]')],
+  ['admin-denuncias-limpar-perfil', '/admin/denuncias', clicar('button[aria-label^="Limpar perfil"]')],
   ['admin-premios', '/admin/premios'],
   ['admin-premios-vazio', '/admin/premios?estado=vazio'],
   ['admin-premios-erro', '/admin/premios?estado=erro'],
