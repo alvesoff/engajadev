@@ -211,13 +211,13 @@ Quem exclui a conta continua nas cópias feitas antes. A meta é que esses dados
    node scripts/limpar-copias-antigas.js backups
    ```
 
-3. Confira a lista e rode de novo com `--confirmar` no fim.
+3. Confira a lista e rode de novo com `--confirmar` no fim. Ele mostra a lista outra vez, antes de apagar.
 4. Se aparecer `Não mexi, confira à mão`, olhe esses arquivos: podem ser cópias renomeadas ou baixadas duas vezes. As antigas, apague você.
 5. Esvazie a lixeira e o histórico de versões da pasta, se ela for sincronizada (Drive, OneDrive).
 6. Apague também os bancos com dados de verdade que sobraram: os de ensaio (`dropdb -U postgres ensaio`) e os antigos na Render.
 7. Anote a data e quem fez.
 
-- Sai a cópia com **mais de 14 dias** pela data do nome, incluindo a que ficou pela metade (`.parcial`). A mais nova sempre fica, mesmo velha; nesse caso o comando pede um backup novo.
+- Sai a cópia com **mais de 14 dias** pela data do nome, incluindo a que ficou pela metade (`.parcial`). A mais nova sempre fica, mesmo velha; nesse caso o comando pede um backup novo. Se ela sumir no meio da limpeza, o resto fica.
 - Ele só mexe no que o nosso backup gerou, direto na pasta informada: não entra em subpasta nem segue atalho.
 - `Data estranha no nome` para tudo sem apagar nada. Confira o relógio do computador e o arquivo citado.
 - Código de saída `0` = ok; `1` = falhou; `2` = uso errado.
@@ -275,6 +275,8 @@ Faça sempre que uma cópia for restaurada em produção, com a API ainda suspen
 
 - Sem `--producao` o comando recusa qualquer banco fora deste computador, ou com o nome `engajadev`. Num banco de ensaio local, ele não é preciso.
 - Só sai a conta que está na lista, tem a mesma data de criação e voltou ativa. As regras são as de [excluir conta](excluir-conta.md), com a data da primeira exclusão, e ninguém recebe e-mail.
+- Saem também a foto de perfil, quem a pessoa segue e quem a segue, as prévias e capas dos posts dela, as denúncias de perfil que ela fez e os avisos dela. As denúncias contra o perfil dela são fechadas.
+- Vale também para cópia de antes da foto, da prévia e do seguir: o passo 1 cria as tabelas que faltam.
 - Tudo numa transação: se algo falhar, nada muda. O comando mostra só o número das contas.
 - Código de saída `0` = ok; `1` = falhou; `2` = uso errado ou falta de `--producao`.
 
