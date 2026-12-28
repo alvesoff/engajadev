@@ -134,6 +134,36 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
     assert.ok(existsSync(join(pasta, de(20))) && !existsSync(join(pasta, de(30))));
   });
 
+  test('mostra a lista antes de apagar a primeira', () => {
+    for (const n of [de(0), de(20), de(30)]) criar(n);
+    const antes = nomes();
+    let vista;
+    const r = executar({
+      args: [pasta, '--confirmar'],
+      agora: AGORA,
+      mostrar: (texto) => {
+        assert.deepEqual(nomes(), antes, 'nada saiu ainda');
+        vista = texto;
+      },
+    });
+    assert.equal(r.codigo, 0);
+    assert.match(vista, /^Vão ser apagadas de .*: 2\n/);
+    assert.ok(vista.includes(de(20)) && vista.includes(de(30)) && !vista.includes(de(0)));
+    assert.deepEqual(nomes(), [de(0)]);
+  });
+
+  test('se a cópia mais nova some no meio da limpeza, as outras ficam', () => {
+    for (const n of [de(0), de(20), de(30), de(40)]) criar(n);
+    const apagar = (c) => {
+      rmSync(c);
+      rmSync(join(pasta, de(0)));
+    };
+    const r = executar({ args: [pasta, '--confirmar'], agora: AGORA, apagar });
+    assert.equal(r.codigo, 1);
+    assert.match(r.mensagem, /NÃO deu para apagar: .*a cópia mais nova sumiu/);
+    assert.deepEqual(nomes(), [de(30), de(40)].sort());
+  });
+
   test('uso errado não apaga nada; pela linha de comando, funciona igual', () => {
     for (const args of [[], [pasta, pasta], [pasta, '--confirma'], ['--confirmar'], ['', '--confirmar']]) assert.equal(executar({ args }).codigo, 2, args.join(' '));
     assert.match(executar({ args: [join(base, 'nao-existe'), '--confirmar'] }).mensagem, /A pasta não existe/);
@@ -146,7 +176,9 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
     const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
     assert.match(cli(pasta).stdout, /Seriam apagadas, com mais de 14 dias: 1/);
     assert.deepEqual(nomes(), [velha, hoje].sort());
-    assert.equal(cli(pasta, '--confirmar').status, 0);
+    const apagou = cli(pasta, '--confirmar');
+    assert.equal(apagou.status, 0);
+    assert.match(apagou.stdout, /^Vão ser apagadas[\s\S]*\nApagadas, com mais de 14 dias: 1\n/);
     assert.deepEqual(nomes(), [hoje]);
     assert.equal(cli().status, 2);
   });

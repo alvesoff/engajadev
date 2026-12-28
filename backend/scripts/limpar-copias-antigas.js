@@ -1,9 +1,9 @@
 // Apaga as cópias do banco com mais de 14 dias de uma pasta. Sem isto, os dados de uma conta excluída ficariam nas cópias para sempre.
 // Uso:  node scripts/limpar-copias-antigas.js <pasta>              só mostra o que apagaria
-//       node scripts/limpar-copias-antigas.js <pasta> --confirmar  apaga de verdade
+//       node scripts/limpar-copias-antigas.js <pasta> --confirmar  mostra o que vai apagar e apaga de verdade
 // Só mexe em arquivo com o nome e o formato do scripts/backup.js, direto na pasta: não entra em subpasta nem segue atalho.
 // A idade vem da data do nome (UTC), não da data do arquivo, que muda quando ele é copiado.
-// Nunca apaga a cópia mais nova. Se alguma data for estranha, para sem apagar nada. Detalhes em docs/operacao.md.
+// Nunca apaga a cópia mais nova, e para se ela sumir no meio. Se alguma data for estranha, para sem apagar nada. Detalhes em docs/operacao.md.
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -90,8 +90,8 @@ const idade = (c, agora) => {
   return `${c.nome} (${dias} ${dias === 1 ? 'dia' : 'dias'})`;
 };
 
-/** Roda o comando. Devolve { codigo, mensagem }: 0 = ok, 1 = falhou, 2 = uso errado. */
-export function executar({ args = [], agora = Date.now(), apagar = unlinkSync } = {}) {
+/** Roda o comando. Devolve { codigo, mensagem }: 0 = ok, 1 = falhou, 2 = uso errado. `mostrar` recebe o que vai sair, antes de sair. */
+export function executar({ args = [], agora = Date.now(), apagar = unlinkSync, mostrar = () => {} } = {}) {
   const pastas = args.filter((a) => !a.startsWith('-'));
   if (pastas.length !== 1 || !pastas[0] || args.some((a) => a.startsWith('-') && a !== '--confirmar')) {
     return { codigo: 2, mensagem: `Informe uma pasta e, para apagar, --confirmar. Nada foi apagado.\n${USO}` };
@@ -108,10 +108,12 @@ export function executar({ args = [], agora = Date.now(), apagar = unlinkSync } 
   const apagadas = [];
   const falhas = [];
   if (confirmar) {
+    if (antigas.length) mostrar([`Vão ser apagadas de ${raiz}, com mais de ${DIAS} dias: ${antigas.length}`, ...antigas.map((c) => `  ${idade(c, agora)}`), ''].join('\n'));
     for (const c of antigas) {
       const caminho = join(raiz, c.nome);
       try {
-        // Confere de novo na hora: o arquivo pode ter sido trocado depois da leitura da pasta.
+        // Confere de novo na hora: os arquivos podem ter mudado depois da leitura da pasta. Sem a mais nova, esta pode ser a última.
+        if (maisNova && !temFormatoDeCopia(join(raiz, maisNova.nome))) throw new Error('a cópia mais nova sumiu durante a limpeza');
         if (!temFormatoDeCopia(caminho)) throw new Error('mudou durante a limpeza');
         apagar(caminho);
         apagadas.push(c);
@@ -138,7 +140,7 @@ export function executar({ args = [], agora = Date.now(), apagar = unlinkSync } 
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const r = executar({ args: process.argv.slice(2) });
+  const r = executar({ args: process.argv.slice(2), mostrar: console.log });
   (r.codigo === 0 ? console.log : console.error)(r.mensagem);
   process.exitCode = r.codigo;
 }
