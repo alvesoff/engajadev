@@ -1,7 +1,7 @@
 /* Telas de pessoas em preto: botões, listas e linhas de aviso (perfil e notificações têm o seu arquivo). A moldura e as cores são as do site (preto.css e tokens.css). */
 
 :root:has(.em-preto) .gaveta__cabeca .btn--icone { margin-right: calc((var(--toque) - var(--ic)) / -2); } /* o desenho do ícone termina na margem da tela */
-:is([aria-current="page"], [aria-pressed="true"]) > .em-preto.pagina { max-width: calc(var(--largura-coluna) + var(--e-4) * 2); padding-inline: var(--e-4); }
+.em-preto.pagina { width: min(var(--largura-posts), 100% - var(--e-4) * 2); max-width: none; padding-inline: 0; } /* a largura do Feed */
 .em-preto .estado { max-width: none; padding: var(--e-10) 0; border: 0; background: none; }
 
 /* --- Botões: azul escuro para agir, cinza para o que já está feito --- */

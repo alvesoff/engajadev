@@ -163,6 +163,48 @@ describe('seguir no perfil', () => {
   }
 });
 
+describe('medidas das telas', () => {
+  test('perfil e post aberto na largura do Feed, botões do perfil pequenos ao lado do nome, e um respiro só no Placar, nos Prêmios e na Carteira', async (t) => {
+    const eu = await pessoaNoFeed(t, 'medida', 'computador');
+    const outra = await pessoaNoFeed(t, 'vizinha', 'computador');
+    const { post } = await outra.chamar('POST', '/posts', { url: 'https://exemplo.com/medidas', titulo: 'Medidas da capa' });
+    const { page } = eu;
+    const caixa = async (seletor) => {
+      await visivel(page.locator(seletor).first());
+      return page.locator(seletor).first().boundingBox();
+    };
+    for (const [width, height, coluna] of [[1366, 768, 860], [1440, 900, 920], [1920, 1080, 1040], [390, 844, 370]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`${amb.site}/feed`);
+      const noFeed = await caixa('.capa');
+      assert.equal(Math.round(noFeed.width), coluna, `Feed em ${width}`);
+      await page.goto(`${amb.site}/p/${post.id}`);
+      const noPost = await caixa('.capa');
+      for (const m of ['x', 'width', 'height']) assert.ok(Math.abs(noPost[m] - noFeed[m]) < 1, `capa do post em ${width}, ${m}: ${noPost[m]} e ${noFeed[m]}`);
+      for (const quem of [eu, outra]) {
+        await page.goto(`${amb.site}/u/${quem.p.usuario}`);
+        const nome = await caixa('#nome-perfil');
+        const botao = await caixa('.perfil-topo__acoes .btn');
+        assert.ok(botao.height >= 44, 'o botão tem o alvo de toque');
+        assert.ok(await semRolagemLateral(page), `perfil em ${width} sem rolagem lateral`);
+        if (width === 390) {
+          assert.equal(Math.round(botao.width), 358, 'no celular o botão ocupa a largura');
+          continue;
+        }
+        assert.equal(Math.round((await caixa('.perfil-preto')).width), coluna, `perfil em ${width}`);
+        assert.ok(botao.width < 160, `o botão tem ${botao.width}`);
+        assert.ok(botao.y < nome.y + nome.height && botao.x > nome.x, 'o botão fica ao lado do nome');
+      }
+      if (width === 390) continue;
+      for (const rota of ['placar', 'premios', 'carteira']) {
+        await page.goto(`${amb.site}/${rota}`);
+        const [topo, h1] = [await caixa('header'), await caixa('h1')];
+        assert.equal(Math.round(h1.y - topo.y - topo.height), 24, `${rota} em ${width}`);
+      }
+    }
+  });
+});
+
 describe('foto de quem posta', () => {
   for (const tela of Object.keys(TELAS)) {
     test(`${tela}: entra na capa do Feed para todo mundo, troca e sai quando é removida`, async (t) => {

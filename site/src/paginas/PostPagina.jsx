@@ -1,11 +1,38 @@
-// Detalhe do post em página inteira: o post, a linha de pontos e a conversa.
+// Detalhe do post em página inteira: a capa do Feed (que abre o link original), o texto, a linha de pontos e a conversa.
 import { useParams } from 'react-router-dom';
 import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
 import { CabecaPost, Comentarios, PontosPost } from '../componentes/Post.jsx';
+import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { post as acharPost } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import '../estilos/feed.css';
+
+function PostAberto({ post, semComentarios }) {
+  const [falhou, aoFalhar] = useFalhas();
+  const partes = partesDoPost(post, falhou);
+  // o título aparece uma vez só: embaixo da capa quando ela não o mostra; senão, o h1 é só para o leitor de tela
+  const topo = (
+    <>
+      <Capa post={post} partes={partes} onFalha={aoFalhar} primeira />
+      {partes.tituloEmbaixo ? (
+        <div className="post__texto">
+          <h1>{partes.tituloEmbaixo}</h1>
+        </div>
+      ) : (
+        <h1 className="sr-only">{post.titulo}</h1>
+      )}
+    </>
+  );
+  return (
+    <article className="card capa-post post">
+      <AzulDoRetrato />
+      <CabecaPost post={post} topo={topo} semComentarios={semComentarios} />
+      <PontosPost post={post} semComentarios={semComentarios} />
+    </article>
+  );
+}
 
 export default function PostPagina() {
   const { id } = useParams();
@@ -48,10 +75,7 @@ export default function PostPagina() {
           {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />}
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
-              <article className="card capa-post">
-                <CabecaPost post={p} comoTitulo="h1" semComentarios={fase === 'vazio'} />
-                <PontosPost post={p} semComentarios={fase === 'vazio'} />
-              </article>
+              <PostAberto post={p} semComentarios={fase === 'vazio'} />
               <div className="card">
                 <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
               </div>

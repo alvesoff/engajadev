@@ -48,6 +48,9 @@
 .modelo__voltar { align-self: flex-start; margin-bottom: calc(var(--e-4) * -1); } /* o Voltar fica mais perto do título do que o cabeçalho fica do conteúdo */
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
 .modelo--post { width: min(var(--largura-posts), 100% - var(--e-4) * 2); max-width: none; padding-inline: 0; } /* o Post aberto tem a largura do Feed */
+.modelo--post .post { --alem: max(0px, var(--e-4) - var(--lado-topo)); margin-inline: calc(var(--alem) * -1); border: 0; } /* a capa vai até onde vai a do Feed; o texto fica na margem da página */
+.modelo--post .post > :not(.cabeca-post), .modelo--post .cabeca-post > :not(.capa) { padding-inline: var(--alem); }
+.modelo--post .post__texto + .cabeca-post__resumo { margin-top: calc(var(--e-3) * -1); } /* o texto logo embaixo do título */
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-largo) {
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }

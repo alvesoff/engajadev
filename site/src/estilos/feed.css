@@ -46,7 +46,7 @@
 /* --- Embaixo da capa: no celular, texto à esquerda e ações em coluna à direita --- */
 .post__pe { display: flex; flex-direction: row-reverse; gap: var(--e-3); padding: var(--e-3) var(--e-1) 0 var(--e-2); }
 .post__texto { flex: 1; min-width: 0; padding-top: var(--e-1); }
-.post__texto h2 { margin-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; letter-spacing: 0; text-wrap: pretty; }
+.post__texto :is(h1, h2) { margin-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; letter-spacing: 0; text-wrap: pretty; }
 .post__linha { -webkit-line-clamp: 2; color: var(--capa-texto); }
 .post__acoes, .posts__mais { display: grid; justify-items: center; align-content: start; }
 .post__acao { display: grid; place-items: center; min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-radius: var(--e-3); background: none; color: var(--texto); }
@@ -85,6 +85,6 @@
   .post__curtidas { order: 1; margin: 0 0 0 var(--e-3); }
   .post__curtidas span { position: static; clip-path: none; }
   .post__texto { padding-top: 0; }
-  .post__texto h2 { font-size: var(--t-post-titulo); }
+  .post__texto :is(h1, h2) { font-size: var(--t-post-titulo); }
 }
 .posts > .estado { max-width: none; padding: var(--e-6) var(--e-2); border: 0; background: none; } /* vazio e erro direto no fundo, alinhados com o texto dos posts */

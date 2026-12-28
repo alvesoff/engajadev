@@ -59,6 +59,27 @@ describe('a capa do post', () => {
   });
 });
 
+describe('o post aberto', () => {
+  it('tem a capa do Feed, que abre o link original em outra aba, e não o cartão pequeno', async () => {
+    abrir('/p/filas-sem-misterio');
+    const capa = await screen.findByRole('link', { name: 'Abrir em outra aba, no YouTube: Filas sem mistério' }, ESPERA);
+    expect(capa.className).toBe('capa__link');
+    expect(capa.getAttribute('href')).toBe(`https://${post('filas-sem-misterio').url}`);
+    expect(capa.target).toBe('_blank');
+    expect(document.querySelector('.cartao-link')).toBeNull();
+    expect(document.querySelectorAll('.capa, .capa-post .pessoa')).toHaveLength(1); // quem publicou já está na capa
+  });
+
+  // capa com imagem, com o retrato, com os arquivos do repositório e com um pedaço do texto
+  it.each(['filas-sem-misterio', 'build-monorepo', 'fila-postgres', 'monolito'])('%s: um título principal só, e na tela ele não se repete', async (id) => {
+    abrir(`/p/${id}`);
+    const h1 = await screen.findByRole('heading', { level: 1, name: post(id).titulo }, ESPERA);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const naCapa = document.querySelector('.capa__texto strong')?.textContent;
+    expect(h1.className === 'sr-only').toBe(naCapa === post(id).titulo);
+  });
+});
+
 describe('o Feed Retrato', () => {
   it('a capa abre o link original em outra aba; o nome abre o perfil; o balão abre o post', async () => {
     abrir();

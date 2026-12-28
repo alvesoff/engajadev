@@ -827,7 +827,7 @@ function PadraoCompleto() {
 {gavetaPost && (
         <Gaveta titulo={POSTS[0].titulo} classe="gaveta--leve gaveta--folha" onFechar={() => setGavetaPost(false)} cabeca={<span className="rotulo cresce">Post</span>}>
           <div className="detalhe-gaveta">
-            <CabecaPost post={POSTS[0]} comoTitulo="h2" enxuta onPaginaInteira={() => setGavetaPost(false)} />
+            <CabecaPost post={POSTS[0]} enxuta onPaginaInteira={() => setGavetaPost(false)} />
             <Comentarios post={POSTS[0]} modo="gaveta" />
           </div>
         </Gaveta>

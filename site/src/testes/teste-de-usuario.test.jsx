@@ -92,9 +92,9 @@ describe('Item 1 · página do post', () => {
       await abrirTela(rota);
       await screen.findByRole('heading', { level: 1 }, ESPERA);
       // A tela de carregando também tem h1: espera a linha do autor aparecer (a tela do post vem em arquivo próprio).
-      const seletor = 'article .cabeca-post .pessoa__meta';
+      const seletor = 'article .capa__onde';
       await waitFor(() => expect(document.querySelector(seletor), rota).toBeTruthy(), ESPERA);
-      expect(document.querySelector('article .cabeca-post .pessoa').textContent, rota).not.toMatch(/Top geral|posts/);
+      expect(document.querySelector('article .capa__quem').textContent, rota).not.toMatch(/Top geral|posts/);
       cleanup();
     }
   });

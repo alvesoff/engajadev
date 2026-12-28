@@ -302,5 +302,5 @@
 :root:has(.em-preto) {
   --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
   --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
-  --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px; --largura-coluna: 560px;
+  --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
 }

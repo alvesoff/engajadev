@@ -50,7 +50,7 @@ const deOnde = (post) => (post.plataforma === 'outra' ? siteDo(post.url) || nome
 
 // O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
 // previa = o mesmo cartão sem abrir nada (Postar).
-export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo, previa = false }) {
+export function CartaoLink({ post, comoTitulo: Titulo = 'h2', previa = false }) {
   const Caixa = previa ? 'div' : 'a';
   const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${deOnde(post)}: ${post.titulo}` };
   return (
@@ -59,7 +59,7 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2', idTitulo, previa =
         <IconeRede id={post.plataforma} />
       </span>
       <span className="cartao-link__texto">
-        <Titulo className="titulo" id={idTitulo}>
+        <Titulo className="titulo">
           {post.titulo}
         </Titulo>
         <span className="cartao-link__site" title={post.url}>
@@ -341,17 +341,21 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   );
 }
 
-// Cabeça do post: autor, o cartão do link (com o título), resumo e a linha de ações.
+// Cabeça do post: autor, o cartão do link (com o título), resumo e a linha de ações. topo = o que entra no lugar do autor e do cartão
+// (a página inteira põe a capa do Feed).
 // enxuta = gaveta no celular: resumo em até 3 linhas com reticências e "Página inteira".
-export function CabecaPost({ post, comoTitulo = 'h2', idTitulo, enxuta = false, onPaginaInteira, semComentarios = false }) {
+export function CabecaPost({ post, comoTitulo, topo, enxuta = false, onPaginaInteira, semComentarios = false }) {
   const { curtidos, pendentes, totais, curtir } = useEstado();
-  const autor = pessoa(post.autor);
   const t = totaisVisiveis(totais[post.id], post, semComentarios);
   const focarComentario = () => document.querySelector('.comentar-caixa__campo, .comentar-barra__campo')?.focus();
   return (
     <div className="cabeca-post">
-      <Pessoa pessoa={autor} meta={`${deOnde(post)}, ${post.quando}`} />
-      <CartaoLink post={post} comoTitulo={comoTitulo} idTitulo={idTitulo} />
+      {topo || (
+        <>
+          <Pessoa pessoa={pessoa(post.autor)} meta={`${deOnde(post)}, ${post.quando}`} />
+          <CartaoLink post={post} comoTitulo={comoTitulo} />
+        </>
+      )}
       {post.resumo && <p className={`cabeca-post__resumo ${enxuta ? 'cabeca-post__resumo--enxuta' : ''}`.trim()}>{post.resumo}</p>}
       <div className="linha linha--p">
         <AcaoCurtir total={t.curtidas} curtido={curtidos.has(post.id)} enviando={pendentes.has(post.id)} onClick={() => curtir(post.id)} />

@@ -173,7 +173,7 @@ function GavetaPost({ busca, onFechar }) {
       <div className="detalhe-gaveta">
         {post ? (
           <>
-            <CabecaPost post={post} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
+            <CabecaPost post={post} enxuta onPaginaInteira={paginaInteira} />
             <Comentarios key={post.id} post={post} modo="gaveta" />
           </>
         ) : (

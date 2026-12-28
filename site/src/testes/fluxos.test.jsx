@@ -1203,7 +1203,7 @@ describe('Decisões de layout e texto (lote 16)', () => {
     const { container } = abrir('/p/build-monorepo');
     await screen.findByRole('heading', { level: 1, name: /Como cortei/ }, ESPERA);
     expect(screen.queryByRole('heading', { name: 'Quem postou' })).toBeNull();
-    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toBe('Bia RamosLinkedIn, há 2 h');
+    expect(container.querySelector('article .capa__quem').textContent).toBe('Bia RamosLinkedIn, há 2 h');
     expect(screen.queryByRole('link', { name: /Ver perfil/ })).toBeNull();
   });
 

@@ -287,16 +287,18 @@ export default function Perfil() {
           {/* no erro a posição pode ser antiga: some em vez de mentir */}
           {fase !== 'erro' && !chegando && <LinhaPlacar p={p} criador={criador} />}
         </div>
-        {eu ? (
-          <Botao tipo={semPosts ? 'secundario' : 'primario'} classe="btn--bloco" para="/conta">
-            Editar perfil
-          </Botao>
-        ) : (
-          <>
-            <BotaoSeguir pessoa={p} grande />
-            <DenunciarPerfil key={p.usuario} usuario={p.usuario} />
-          </>
-        )}
+        <div className="perfil-topo__acoes">
+          {eu ? (
+            <Botao tipo={semPosts ? 'secundario' : 'primario'} classe="btn--bloco" para="/conta">
+              Editar perfil
+            </Botao>
+          ) : (
+            <>
+              <BotaoSeguir pessoa={p} grande />
+              <DenunciarPerfil key={p.usuario} usuario={p.usuario} />
+            </>
+          )}
+        </div>
       </section>}>
             <Abas
               idBase="perfil"
