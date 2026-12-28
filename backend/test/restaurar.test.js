@@ -4,12 +4,12 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fazerBackup } from '../scripts/backup.js';
+import { fazerBackup, nomeDoArquivo } from '../scripts/backup.js';
 import { restaurar } from '../scripts/restaurar.js';
 import { criarApp } from '../src/app.js';
 import { abrirBanco } from '../src/db.js';
@@ -27,6 +27,8 @@ const candidatas = [
   ...(existsSync(DEBIAN) ? readdirSync(DEBIAN).sort((a, b) => b - a).map((v) => join(DEBIAN, v, 'bin')) : []),
 ].filter(Boolean);
 const bin = candidatas.find((p) => ['initdb', 'pg_ctl', 'pg_dump', 'pg_restore', 'psql'].every((c) => existsSync(join(p, c + exe))));
+
+const temBash = spawnSync('bash', ['-c', 'echo ok']).stdout?.toString().trim() === 'ok';
 
 describe('restaurar: o que confere antes de mexer no banco', () => {
   const arquivo = resolve('package.json');
@@ -210,6 +212,100 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
     assert.equal(errada.codigo, 1);
     assert.match(errada.mensagem, /Não deu para abrir o banco de destino: .*password authentication failed/s);
     assert.ok(!errada.mensagem.includes('senha-errada'));
+  });
+
+  test('limpar as cópias antigas: com a mais nova cortada ou estragada por dentro nada sai; inteira, as velhas saem', () => {
+    const copias = join(pasta, 'copias para limpar');
+    mkdirSync(copias);
+    const de = (dias) => join(copias, nomeDoArquivo(new Date(Date.now() - dias * 86_400_000)));
+    const [nova, velha] = [de(0), de(20)];
+    const inteira = readFileSync(arquivo);
+    writeFileSync(velha, inteira);
+    const limpar = () => spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/limpar-copias-antigas.js', import.meta.url)), copias, '--confirmar'], { env, encoding: 'utf8' });
+    const trocada = Buffer.from(inteira);
+    trocada[inteira.length - 30] ^= 0xff; // no fim ficam os dados; no começo, a lista e o SQL das tabelas
+    for (const [caso, bytes] of [['sem o último byte', inteira.subarray(0, -1)], ['pela metade', inteira.subarray(0, inteira.length >> 1)], ['com um byte trocado nos dados', trocada]]) {
+      writeFileSync(nova, bytes);
+      const r = limpar();
+      assert.equal(r.status, 1, caso);
+      assert.match(r.stderr, /Nada foi apagado\. Não dá para confiar na cópia mais nova/, caso);
+      assert.equal(readdirSync(copias).length, 2, caso);
+    }
+    writeFileSync(nova, inteira);
+    const r = limpar();
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Apagadas, com mais de 14 dias: 1\n/);
+    assert.deepEqual(readdirSync(copias), [nova.slice(copias.length + 1)]);
+  });
+
+  test('o backup em bash atualiza o excluidas.json igual ao do Node, sem perder quem já estava na lista', { skip: temBash ? false : 'sem o bash' }, async () => {
+    await comBanco('postgres', (db) => db.exec('CREATE DATABASE em_bash'));
+    const pastas = { node: join(pasta, 'lista do node'), bash: join(pasta, 'lista do bash') };
+    for (const p of Object.values(pastas)) mkdirSync(p);
+    const doBash = (p) => (exe ? p.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`) : p);
+    const script = fileURLToPath(new URL('../../scripts/backup-banco.sh', import.meta.url));
+    const rodar = {
+      node: () => fazerBackup({ env: { ...env, DATABASE_URL: url('em_bash') }, pasta: pastas.node }),
+      bash: (banco = 'em_bash') => {
+        const r = spawnSync('bash', [doBash(script), doBash(pastas.bash)], { env: { ...env, DATABASE_URL: url(banco) }, encoding: 'utf8' });
+        return { codigo: r.status, mensagem: r.stdout + r.stderr };
+      },
+    };
+    const ler = (qual) => readFileSync(join(pastas[qual], 'excluidas.json'), 'utf8');
+    /** Roda os dois com a mesma lista na pasta e confere que o arquivo sai igual, byte a byte. */
+    const osDois = (total) => {
+      for (const qual of ['node', 'bash']) {
+        const r = rodar[qual]();
+        assert.equal(r.codigo, 0, r.mensagem);
+        assert.ok(r.mensagem.includes(`Contas excluídas na lista: ${total} (`), r.mensagem);
+        assert.ok(!r.mensagem.includes(SENHA) && !r.mensagem.includes('127.0.0.1'), r.mensagem);
+      }
+      assert.equal(ler('bash'), ler('node'));
+      assert.ok(!readdirSync(pastas.bash).some((n) => n.endsWith('.parcial')));
+    };
+
+    const db = await abrirBanco({ url: url('em_bash') });
+    try {
+      await semear(db);
+      osDois(0);
+      const criadas = await db.all('SELECT id, criado_em FROM usuarios ORDER BY id');
+      const em = Date.now();
+      await db.run('UPDATE usuarios SET excluido_em = ? WHERE id = ?', [em, criadas[2].id]);
+      await db.run('UPDATE usuarios SET excluido_em = ? WHERE id = ?', [em - 5000, criadas[0].id]);
+      osDois(2);
+      // Já na lista, escrita à mão: uma conta que o banco não tem mais, a de cima com outra data e uma repetida. O banco vale mais.
+      const fora = { id: 900, criado_em: 1_790_000_000_000, excluido_em: 1_790_000_500_000 };
+      const aMao = [fora, { ...fora, excluido_em: 1_790_000_600_000 }, { excluido_em: em - 9000, id: criadas[0].id, criado_em: criadas[0].criado_em, nota: 'x' }];
+      for (const p of Object.values(pastas)) writeFileSync(join(p, 'excluidas.json'), `\uFEFF${JSON.stringify(aMao, null, '\t').replace(/\n/g, '\r\n')}`);
+      osDois(3);
+      assert.ok(ler('bash').includes('"id":900,"criado_em":1790000000000,"excluido_em":1790000600000}'));
+
+      // Lista estragada: os dois recusam com erro, a cópia sai e a lista fica como estava.
+      const boa = ler('bash');
+      const antigas = [['{"id":1}', /./], ['', /estragado/], ['[1,', /./], ["[]'); DROP TABLE usuarios; --", /estragado/], ['[] $lista$', /estragado/], ['[{"id":1,"criado_em":5,"excluido_em":9},{"id":2,"criado_em":1790000000,"excluido_em":17}]', /linha 2 da lista/],
+        [`[{"id":1,"criado_em":5,"excluido_em":${em + 3 * 86_400_000}}]`, /linha 1 da lista/], ['[{"id":1.5,"criado_em":5,"excluido_em":9}]', /linha 1 da lista/], ['[null]', /linha 1 da lista/]];
+      for (const [texto, motivo] of antigas) {
+        for (const qual of ['node', 'bash']) {
+          writeFileSync(join(pastas[qual], 'excluidas.json'), texto);
+          const r = rodar[qual]();
+          assert.equal(r.codigo, 1, `${qual}: ${texto}`);
+          assert.match(r.mensagem, /Backup pronto[\s\S]*ATENÇÃO: a lista de contas excluídas/, `${qual}: ${texto}`);
+          if (qual === 'bash') assert.match(r.mensagem, motivo, texto);
+          assert.equal(ler(qual), texto, `${qual} mudou a lista estragada`);
+        }
+      }
+      assert.equal((await db.get('SELECT COUNT(*) AS n FROM usuarios')).n, criadas.length);
+
+      // Sem o banco, nada muda na lista.
+      writeFileSync(join(pastas.bash, 'excluidas.json'), boa);
+      const semBanco = rodar.bash('nao_existe');
+      assert.equal(semBanco.codigo, 1);
+      assert.match(semBanco.mensagem, /O backup falhou[\s\S]*ATENÇÃO/);
+      assert.ok(!semBanco.mensagem.includes(SENHA));
+      assert.equal(ler('bash'), boa);
+    } finally {
+      await db.fechar();
+    }
   });
 
   test('ensaio completo: criar contas, copiar, excluir, restaurar e repetir a exclusão deixa o banco como antes de restaurar', async () => {

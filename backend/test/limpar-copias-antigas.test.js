@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nomeDoArquivo } from '../scripts/backup.js';
-import { dataDoNome, executar } from '../scripts/limpar-copias-antigas.js';
+import { dataDoNome, defeitoDaCopia, executar } from '../scripts/limpar-copias-antigas.js';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/limpar-copias-antigas.js', import.meta.url));
 const DIA = 86_400_000;
@@ -17,8 +17,10 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
   let base;
   let pasta;
   const criar = (nome, conteudo = 'PGDMP dados', onde = pasta) => writeFileSync(join(onde, nome), conteudo);
+  // Os arquivos daqui são de mentira. A conferência de verdade, com o pg_restore, está em restaurar.test.js.
+  const inteira = () => null;
   const nomes = (onde = pasta) => readdirSync(onde).sort();
-  const rodar = (...args) => executar({ args: [pasta, ...args], agora: AGORA });
+  const rodar = (...args) => executar({ args: [pasta, ...args], agora: AGORA, defeito: inteira });
   /** Um atalho, ou false se o Windows não deixar (link de arquivo pede permissão; o de pasta, "junction", não). */
   const atalho = (alvo, nome, tipo) => {
     try {
@@ -99,7 +101,7 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
     assert.match(rodar('--confirmar').mensagem, /Apagadas, com mais de 14 dias: 0/);
     assert.deepEqual(nomes(), antes);
 
-    const porAtalho = executar({ args: [`${join(pasta, de(51))}/`, '--confirmar'], agora: AGORA });
+    const porAtalho = executar({ args: [`${join(pasta, de(51))}/`, '--confirmar'], agora: AGORA, defeito: inteira });
     assert.equal(porAtalho.codigo, 1);
     assert.match(porAtalho.mensagem, /Nada foi apagado\. Isto é um atalho/);
     assert.equal(readFileSync(join(fora, de(50)), 'utf8'), 'PGDMP de fora');
@@ -127,7 +129,7 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
       if (c.endsWith(de(20))) throw Object.assign(new Error('preso'), { code: 'EBUSY' });
       rmSync(c);
     };
-    const r = executar({ args: [pasta, '--confirmar'], agora: AGORA, apagar });
+    const r = executar({ args: [pasta, '--confirmar'], agora: AGORA, defeito: inteira, apagar });
     assert.equal(r.codigo, 1);
     assert.ok(r.mensagem.includes(`NÃO deu para apagar: ${de(20)} (EBUSY)`));
     assert.match(r.mensagem, /Apagadas, com mais de 14 dias: 1\n/);
@@ -141,6 +143,7 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
     const r = executar({
       args: [pasta, '--confirmar'],
       agora: AGORA,
+      defeito: inteira,
       mostrar: (texto) => {
         assert.deepEqual(nomes(), antes, 'nada saiu ainda');
         vista = texto;
@@ -158,13 +161,32 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
       rmSync(c);
       rmSync(join(pasta, de(0)));
     };
-    const r = executar({ args: [pasta, '--confirmar'], agora: AGORA, apagar });
+    const r = executar({ args: [pasta, '--confirmar'], agora: AGORA, defeito: inteira, apagar });
     assert.equal(r.codigo, 1);
     assert.match(r.mensagem, /NÃO deu para apagar: .*a cópia mais nova sumiu/);
     assert.deepEqual(nomes(), [de(30), de(40)].sort());
   });
 
-  test('uso errado não apaga nada; pela linha de comando, funciona igual', () => {
+  test('cópia mais nova estragada, ou que não dá para conferir: para sem apagar nada, com e sem --confirmar', () => {
+    for (const n of [de(0), de(20), de(30), `${de(1)}.parcial`]) criar(n);
+    const antes = nomes();
+    const conferidas = [];
+    const defeito = (c) => {
+      conferidas.push(c);
+      return 'could not read from input file: end of file';
+    };
+    for (const args of [[pasta], [pasta, '--confirmar']]) {
+      const r = executar({ args, agora: AGORA, defeito, apagar: () => assert.fail('apagou'), mostrar: () => assert.fail('não há lista para mostrar') });
+      assert.equal(r.codigo, 1);
+      assert.ok(r.mensagem.startsWith(`Nada foi apagado. Não dá para confiar na cópia mais nova, ${de(0)}: could not read`), r.mensagem);
+      assert.match(r.mensagem, /Faça um backup novo/);
+    }
+    assert.deepEqual(nomes(), antes);
+    assert.ok(conferidas.length === 2 && conferidas.every((c) => c.endsWith(de(0))), 'confere só a mais nova');
+    assert.match(defeitoDaCopia(join(pasta, de(0)), { PATH: '' }), /não achei o pg_restore/);
+  });
+
+  test('uso errado não apaga nada; pela linha de comando, a mais nova é conferida de verdade', () => {
     for (const args of [[], [pasta, pasta], [pasta, '--confirma'], ['--confirmar'], ['', '--confirmar']]) assert.equal(executar({ args }).codigo, 2, args.join(' '));
     assert.match(executar({ args: [join(base, 'nao-existe'), '--confirmar'] }).mensagem, /A pasta não existe/);
     assert.match(executar({ args: [resolve('package.json'), '--confirmar'] }).mensagem, /não é uma pasta/);
@@ -174,12 +196,13 @@ describe('limpar cópias antigas (scripts/limpar-copias-antigas.js)', () => {
     criar(hoje);
     criar(velha);
     const cli = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
-    assert.match(cli(pasta).stdout, /Seriam apagadas, com mais de 14 dias: 1/);
+    // Com ou sem o Postgres neste computador, um arquivo só com o começo certo não passa.
+    for (const args of [[pasta], [pasta, '--confirmar']]) {
+      const r = cli(...args);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /^Nada foi apagado\. Não dá para confiar na cópia mais nova/);
+    }
     assert.deepEqual(nomes(), [velha, hoje].sort());
-    const apagou = cli(pasta, '--confirmar');
-    assert.equal(apagou.status, 0);
-    assert.match(apagou.stdout, /^Vão ser apagadas[\s\S]*\nApagadas, com mais de 14 dias: 1\n/);
-    assert.deepEqual(nomes(), [hoje]);
     assert.equal(cli().status, 2);
   });
 });

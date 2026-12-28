@@ -3,11 +3,13 @@
 //       node scripts/limpar-copias-antigas.js <pasta> --confirmar  mostra o que vai apagar e apaga de verdade
 // Só mexe em arquivo com o nome e o formato do scripts/backup.js, direto na pasta: não entra em subpasta nem segue atalho.
 // A idade vem da data do nome (UTC), não da data do arquivo, que muda quando ele é copiado.
-// Nunca apaga a cópia mais nova, e para se ela sumir no meio. Se alguma data for estranha, para sem apagar nada. Detalhes em docs/operacao.md.
+// Nunca apaga a cópia mais nova, e para se ela sumir no meio. Se ela não estiver inteira, ou se alguma data for estranha, para sem apagar nada.
+// Precisa do pg_restore, que confere a cópia mais nova. Detalhes em docs/operacao.md.
+import { spawnSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { nomeDoArquivo } from './backup.js';
+import { ambientePg, nomeDoArquivo, temComando } from './backup.js';
 
 export const DIAS = 14;
 const HORA = 3_600_000;
@@ -45,6 +47,17 @@ function temFormatoDeCopia(caminho) {
   } finally {
     if (fd !== undefined) closeSync(fd);
   }
+}
+
+/**
+ * Lê a cópia inteira com o pg_restore, sem gravar em banco nenhum. Devolve o que há de errado, ou null se ela está boa.
+ * O `pg_restore --list` não basta: a lista fica no começo do arquivo, e ele aceita uma cópia cortada no meio dos dados.
+ */
+export function defeitoDaCopia(caminho, env = process.env) {
+  const ambiente = ambientePg(env, {});
+  if (!temComando('pg_restore', ambiente)) return 'não achei o pg_restore neste computador para conferir; ele vem com o cliente do Postgres';
+  const r = spawnSync('pg_restore', ['--file=-', caminho], { env: ambiente, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
+  return r.status === 0 ? null : (r.stderr || r.error?.message || 'o pg_restore parou no meio').trim().split(/\r?\n/)[0];
 }
 
 /**
@@ -91,7 +104,7 @@ const idade = (c, agora) => {
 };
 
 /** Roda o comando. Devolve { codigo, mensagem }: 0 = ok, 1 = falhou, 2 = uso errado. `mostrar` recebe o que vai sair, antes de sair. */
-export function executar({ args = [], agora = Date.now(), apagar = unlinkSync, mostrar = () => {} } = {}) {
+export function executar({ args = [], agora = Date.now(), apagar = unlinkSync, mostrar = () => {}, defeito = defeitoDaCopia } = {}) {
   const pastas = args.filter((a) => !a.startsWith('-'));
   if (pastas.length !== 1 || !pastas[0] || args.some((a) => a.startsWith('-') && a !== '--confirmar')) {
     return { codigo: 2, mensagem: `Informe uma pasta e, para apagar, --confirmar. Nada foi apagado.\n${USO}` };
@@ -104,6 +117,11 @@ export function executar({ args = [], agora = Date.now(), apagar = unlinkSync, m
     return { codigo: 1, mensagem: `Nada foi apagado. ${e.message}` };
   }
   const { raiz, maisNova, antigas, recentes, conferir } = achado;
+  // Se a mais nova estiver estragada, uma das antigas pode ser a única que ainda restaura.
+  const problema = maisNova && defeito(join(raiz, maisNova.nome));
+  if (problema) {
+    return { codigo: 1, mensagem: `Nada foi apagado. Não dá para confiar na cópia mais nova, ${maisNova.nome}: ${problema}. Faça um backup novo nesta pasta e rode de novo.` };
+  }
 
   const apagadas = [];
   const falhas = [];
@@ -124,7 +142,7 @@ export function executar({ args = [], agora = Date.now(), apagar = unlinkSync, m
   }
 
   const linhas = [`Pasta: ${raiz}`];
-  linhas.push(maisNova ? `Cópia mais nova, que sempre fica: ${idade(maisNova, agora)}` : 'Nenhuma cópia completa do nosso backup nesta pasta.');
+  linhas.push(maisNova ? `Cópia mais nova, inteira, que sempre fica: ${idade(maisNova, agora)}` : 'Nenhuma cópia completa do nosso backup nesta pasta.');
   if (recentes.length) linhas.push(`Ficam também, com até ${DIAS} dias: ${recentes.length}`);
   const lista = confirmar ? apagadas : antigas;
   linhas.push(`${confirmar ? 'Apagadas' : 'Seriam apagadas'}, com mais de ${DIAS} dias: ${lista.length}`);
