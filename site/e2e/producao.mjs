@@ -56,11 +56,12 @@ async function abrirNavegador() {
 }
 
 const visivel = (l) => l.waitFor({ state: 'visible' });
-// pelo próprio Perfil: avatar do topo no computador, barra de baixo no celular; o Sair fica no menu da conta
+// pelo próprio Perfil, na barra de baixo; o Sair fica no menu da conta
 const sair = async (p) => {
-  await p.getByRole('link', { name: /^(Meu perfil|Perfil$)/ }).filter({ visible: true }).first().click();
+  await p.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Perfil', exact: true }).click();
   await p.waitForURL('**/u/*');
-  await p.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
+  await p.getByRole('button', { name: 'Menu da conta', exact: true }).click();
+  await p.getByRole('dialog', { name: 'Menu da conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
   await p.waitForURL('**/entrar');
 };
 const semRolagemLateral = async (onde) => {

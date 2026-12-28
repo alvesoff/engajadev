@@ -3,7 +3,7 @@
 // próprias contas. Quem administra é a Ana, da semeadura do ambiente (ADMIN_EMAILS em ambiente.mjs). Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, irPeloMenuDaConta, pessoaNova, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -48,7 +48,7 @@ describe('denunciar e administrar', () => {
 
     const admin = await abrir(t);
     await entrar(admin, amb.site, 'anadev@exemplo.com');
-    await admin.getByRole('link', { name: /^Admin/ }).click();
+    await irPeloMenuDaConta(admin, 'Admin');
     await admin.getByRole('navigation', { name: 'Seções do Admin' }).getByRole('link', { name: 'Denúncias' }).click();
     await visivel(admin.getByText('É cópia de outro post.'));
     await admin.getByRole('button', { name: `Manter post: ${nome}` }).click();
@@ -187,7 +187,7 @@ describe('denunciar e administrar', () => {
   test('Regras com mudança não aplicada: o voltar do navegador pergunta antes, e o rascunho continua lá', async (t) => {
     const page = await abrir(t);
     await entrar(page, amb.site, 'anadev@exemplo.com');
-    await page.getByRole('link', { name: /^Admin/ }).click();
+    await irPeloMenuDaConta(page, 'Admin');
     await page.getByRole('navigation', { name: 'Seções do Admin' }).getByRole('link', { name: 'Regras' }).click();
     await page.getByLabel('Posts por dia', { exact: true }).fill('6');
     const pergunta = page.getByRole('dialog', { name: 'Sair sem aplicar as mudanças?' });

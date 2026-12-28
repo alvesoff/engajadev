@@ -4,7 +4,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -288,8 +288,7 @@ describe('páginas e servidor', () => {
     await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
     // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
     await page.route('**/paginas/Conta*', (rota) => rota.abort());
-    await page.getByRole('link', { name: 'Perfil', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Minha conta', exact: true }).click();
+    await irPeloMenuDaConta(page, 'Minha conta');
     await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
     await visivel(page.getByRole('link', { name: 'Voltar' }));
     await page.unroute('**/paginas/Conta*');
