@@ -47,6 +47,7 @@
 @media (--bp-ate-desktop) { .modelo__lateral:not(:has(> :not(.oculto-ate-desktop, .oculto-ate-largo))) { display: none; } }
 .modelo__voltar { align-self: flex-start; margin-bottom: calc(var(--e-4) * -1); } /* o Voltar fica mais perto do título do que o cabeçalho fica do conteúdo */
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
+.modelo--post { width: min(var(--largura-posts), 100% - var(--e-4) * 2); max-width: none; padding-inline: 0; } /* o Post aberto tem a largura do Feed */
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-largo) {
   .modelo__grade { gap: var(--e-8); grid-template-columns: minmax(0, 1fr) var(--largura-lateral); }
