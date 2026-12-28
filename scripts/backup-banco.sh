@@ -32,3 +32,4 @@ mv "$parcial" "$arquivo"
 chmod 600 "$arquivo" 2>/dev/null || true
 
 echo "Backup pronto: $arquivo ($(wc -c <"$arquivo" | tr -d ' ') bytes). Guarde uma cópia fora deste computador."
+echo "Este script não atualiza a lista de contas excluídas (excluidas.json), que a restauração precisa. Rode também, na pasta backend: node scripts/backup.js"

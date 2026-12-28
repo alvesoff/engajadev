@@ -145,6 +145,8 @@ No plano pago a Render permite voltar a um ponto dos últimos dias (`engajadev-b
 - [ ] [Guarde o arquivo](operacao.md#onde-guardar) fora deste computador, em pasta de acesso restrito. Ele tem e-mails e dados das contas.
 - [ ] [Restaure](operacao.md#restaurar-um-backup) num banco **novo e vazio**, nunca no de produção.
 - [ ] Defina quem faz a cópia, em que dia e onde guarda. O recomendado é todo dia.
+- [ ] Defina quem [apaga as cópias antigas](operacao.md#apagar-as-cópias-antigas) toda semana, e quem substitui essa pessoa. Nada faz isso sozinho.
+- [ ] Guarde o `excluidas.json` junto das cópias: depois de restaurar, é com ele que se [repetem as exclusões de conta](operacao.md#repetir-as-exclusões-depois-de-restaurar).
 - [ ] Tire o seu IP da lista de acesso do banco.
 
 **Confira:** a restauração termina com `Backup restaurado.` e os mesmos números da linha `No banco:`.

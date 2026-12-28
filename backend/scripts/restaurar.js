@@ -51,7 +51,7 @@ export function restaurar({ env = process.env, arquivo, confirmar = false } = {}
   if (r.status !== 0) return falha(`A restauração falhou e o destino ficou como estava: ${erroDoComando(r, pg)}`);
   const resumo = resumoDoBanco(ambiente);
   if (!resumo) return falha('O backup foi restaurado, mas não deu para contar os dados. Este arquivo é mesmo do EngajaDev?');
-  return { codigo: 0, mensagem: `Backup restaurado. O banco agora tem: ${resumo}.\nCompare com a linha "No banco:" que apareceu ao gerar o backup.` };
+  return { codigo: 0, mensagem: `Backup restaurado. O banco agora tem: ${resumo}.\nCompare com a linha "No banco:" que apareceu ao gerar o backup.\nFalta um passo: quem excluiu a conta depois desta cópia voltou com ela. Antes de religar a API, rode: node scripts/repetir-exclusoes.js` };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
