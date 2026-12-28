@@ -199,7 +199,7 @@ async function main() {
       await page.getByLabel('E-mail').fill(conta.email);
       await page.getByLabel('Senha', { exact: true }).fill(conta.senha);
       await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-      await page.waitForURL('**/feed');
+      await page.waitForURL((u) => u.pathname !== '/entrar'); // volta para a Carteira, a tela que pediu o login
       await page.goto(`${base}/conta`);
       await page.getByRole('button', { name: 'Excluir minha conta' }).click();
       const dialogo = page.getByRole('dialog');
