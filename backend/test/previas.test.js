@@ -698,25 +698,29 @@ describe('prévia na API', () => {
     }
   });
 
-  test('teto das capas: a que passaria dele fica de fora, o post sai completo sem ela, e o espaço que se abre volta a valer', async () => {
+  test('teto das capas: a que pode passar dele nem é baixada, o post sai completo sem ela, e o espaço que se abre volta a valer', async () => {
     const guardadas = async () => Number((await amb.db.get('SELECT COALESCE(SUM(octet_length(dados)), 0) AS n FROM previa_imagens')).n);
     const antes = await guardadas();
-    const outro = criarPrevias({ db: amb.db, agora: () => amb.relogio.agora, buscar: (u, o) => redes.buscar(u, o), anotar: (rede, r) => anotado.push(r), aoFalhar: (e) => anotado.push(e), capasMaxBytes: antes + 25_000 });
     const anotado = [];
+    const servidor = () => criarPrevias({ db: amb.db, agora: () => amb.relogio.agora, buscar: (u, o) => redes.buscar(u, o), anotar: (rede, r) => anotado.push(r), aoFalhar: (e) => anotado.push(e), maxBytesImagem: 12_000, capasMaxBytes: antes + 25_000 });
+    const outro = servidor();
+    const capasBaixadas = () => redes.pedidos.filter((p) => p.url.endsWith('.jpg')).length;
     let n = 0;
-    const publicar = async () => {
+    const publicar = async (quem = outro) => {
       n += 1;
       const { rows } = await amb.db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (?, ?, 'Teto', 'youtube', 1) RETURNING *", [ana.id, `https://youtu.be/teto000000${n}`]);
-      await outro.aoPublicar(rows[0]);
+      await quem.aoPublicar(rows[0]);
       return rows[0].id;
     };
     const pronta = (id) => ate(async () => (await previaNoBanco(id))?.tentativas === 0);
     youtube({ bytes: 10_000 });
-    // Três ao mesmo tempo, espaço para duas.
+    // Três ao mesmo tempo, espaço para duas: a terceira não é baixada para depois ir fora.
+    redes.zerar();
     const ids = await Promise.all([publicar(), publicar(), publicar()]);
     for (const id of ids) await pronta(id);
     const capas = await Promise.all(ids.map(async (id) => (await previaDe(id)).imagem));
     assert.equal(capas.filter(Boolean).length, 2);
+    assert.equal(capasBaixadas(), 2);
     assert.equal(await guardadas(), antes + 20_000);
     assert.deepEqual(anotado.filter((a) => a !== 'ok'), ['imagem_sem_espaco']);
     const sem = ids[capas.indexOf(null)];
@@ -724,18 +728,24 @@ describe('prévia na API', () => {
     assert.equal((await ana.post(`/api/posts/${sem}/curtida`)).status, 200);
     assert.ok((await amb.cliente().get('/api/posts?limite=50')).body.posts.some((p) => p.id === sem));
 
-    // Cheio de vez: a capa nem é baixada. Trocar a capa de um post não conta a antiga duas vezes.
-    await amb.db.run('UPDATE previa_imagens SET dados = dados || ? WHERE post_id = ?', [Buffer.alloc(5_000), ids[capas.findIndex(Boolean)]]);
+    // Ainda sobram 5 KB, e a maior capa aceita tem 12: nada é baixado.
     redes.zerar();
     const cheio = await publicar();
     await pronta(cheio);
     assert.equal((await previaDe(cheio)).imagem, null);
-    assert.ok(!redes.pedidos.some((p) => p.url.endsWith('.jpg')));
+    assert.equal(capasBaixadas(), 0);
 
     // Um post sai do ar e leva a capa: a próxima cabe.
-    await ana.del(`/api/posts/${ids[capas.findIndex(Boolean)]}`);
+    const comCapa = ids.filter((_id, i) => capas[i]);
+    await ana.del(`/api/posts/${comCapa[0]}`);
     const depois = await publicar();
     await ate(async () => (await previaDe(depois)).imagem);
+    assert.equal(await guardadas(), antes + 20_000);
+
+    // Dois servidores ao mesmo tempo (a troca de versão no ar) não sabem um do outro: a conta na hora de guardar segura o teto.
+    await ana.del(`/api/posts/${comCapa[1]}`);
+    const [doUm, doOutro] = await Promise.all([publicar(), publicar(servidor())]);
+    for (const id of [doUm, doOutro]) await pronta(id);
     assert.equal(await guardadas(), antes + 20_000);
   });
 
