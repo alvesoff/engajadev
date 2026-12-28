@@ -195,7 +195,7 @@ node scripts/limpar-copias-antigas.js backups                                   
 
 Os dois últimos só mudam algo com `--confirmar` no fim.
 
-Para agendar num servidor Linux sem Node, há os equivalentes em bash, que rodam na raiz do repositório: `scripts/backup-banco.sh` e `CONFIRMO_APAGAR=sim scripts/restaurar-banco.sh <arquivo>`, também com o endereço em `DATABASE_URL`. Os arquivos são do mesmo formato, mas o backup em bash não atualiza a lista de contas excluídas: rode também o `backup.js`, no mínimo antes de restaurar.
+Para agendar num servidor Linux sem Node, há os equivalentes em bash, que rodam na raiz do repositório: `scripts/backup-banco.sh` e `CONFIRMO_APAGAR=sim scripts/restaurar-banco.sh <arquivo>`, também com o endereço em `DATABASE_URL`. Os arquivos são do mesmo formato, e o backup em bash também atualiza o `excluidas.json`, a lista de contas excluídas. Ele termina com erro se a cópia ou a lista falhar.
 
 ## Antes de publicar: testar num Postgres de verdade
 
