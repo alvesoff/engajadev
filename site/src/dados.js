@@ -5,6 +5,9 @@
 const SEM_EXEMPLO = import.meta.env.VITE_FONTE === 'api';
 import { FOTOS, comPrevia } from './exemplo-retrato.js';
 
+// Mapa com chave que vem de fora (o @ de uma pessoa, o id de um post): só tem o que foi guardado nele, seja qual for a chave.
+export const mapa = (dados) => Object.assign(Object.create(null), dados);
+
 export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voce', saldo: 0, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, limites: { engajador: 0, criador: 0, posts: 0 } } : {
   usuario: 'anasouza',
   nome: 'Ana Souza',
@@ -27,7 +30,7 @@ export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voc
   limites: { engajador: 10, criador: 5, posts: 1 },
 };
 
-export const PESSOAS = SEM_EXEMPLO ? {} : {
+export const PESSOAS = mapa(SEM_EXEMPLO ? {} : {
   biaramos: { usuario: 'biaramos', nome: 'Bia Ramos', iniciais: 'BR', cor: 1, cidade: 'Recife, PE', desde: 'mar. 2026', bio: 'Dev front-end. Escrevo sobre monorepos, performance e React, sempre com os erros do caminho.', posts: 38, pontos: 12480, engajador: { lugar: 1, pts: 342 }, criador: { lugar: 2, pts: 884 } },
   caiomendes: { usuario: 'caiomendes', nome: 'Caio Mendes', iniciais: 'CM', cor: 2, cidade: 'Porto Alegre, RS', desde: 'abr. 2026', bio: 'Engenheiro de qualidade. Testes, CI e café coado.', posts: 21, pontos: 9310, engajador: { lugar: 2, pts: 330 }, criador: { lugar: 4, pts: 610 } },
   dudaalves: { usuario: 'dudaalves', nome: 'Duda Alves', iniciais: 'DA', cor: 4, cidade: 'Salvador, BA', desde: 'mai. 2026', bio: 'Open source nas horas vagas, back-end no resto do tempo.', posts: 17, pontos: 7020, engajador: { lugar: 4, pts: 296 }, criador: { lugar: 1, pts: 920 } },
@@ -37,7 +40,7 @@ export const PESSOAS = SEM_EXEMPLO ? {} : {
   marcosvieira: { usuario: 'marcosvieira', nome: 'Marcos Vieira', iniciais: 'MV', cor: 5, cidade: 'Goiânia, GO', desde: 'ago. 2026', bio: 'Mobile com Flutter e Kotlin.', posts: 7, pontos: 3020, engajador: { lugar: 8, pts: 233 }, criador: { lugar: 8, pts: 310 } },
   julianaprado: { usuario: 'julianaprado', nome: 'Juliana Prado', iniciais: 'JP', cor: 6, cidade: 'Florianópolis, SC', desde: 'set. 2026', bio: 'Dados, SQL e dashboards honestos.', posts: 6, pontos: 2650, engajador: { lugar: 9, pts: 219 }, criador: { lugar: 7, pts: 344 } },
   pedrocosta: { usuario: 'pedrocosta', nome: 'Pedro Costa', iniciais: 'PC', cor: 4, cidade: 'Manaus, AM', desde: 'set. 2026', bio: 'DevOps aprendendo em público.', posts: 4, pontos: 1980, engajador: { lugar: 10, pts: 204 }, criador: { lugar: 9, pts: 260 } },
-};
+});
 
 export const PLATAFORMAS = {
   linkedin: { nome: 'LinkedIn', sigla: 'in', classe: '' },
@@ -66,7 +69,7 @@ export const POSTS = SEM_EXEMPLO ? [] : [
   { id: 'monolito', autor: 'theolima', plataforma: 'tabnews', quando: 'há 12 h', titulo: 'Voltamos para o monolito', resumo: 'Com as contas de antes e depois.', url: 'tabnews.com.br/theolima/monolito', curtidas: 38, comentarios: 10 },
 ].map(comPrevia);
 
-export const COMENTARIOS = SEM_EXEMPLO ? {} : {
+export const COMENTARIOS = mapa(SEM_EXEMPLO ? {} : {
   'build-monorepo': [
     { autor: 'rafanunes', quando: 'há 5 min', texto: 'Passei pelo mesmo erro de cache invalidado a cada commit. O seu passo a passo resolveu aqui.' },
     { autor: 'theolima', quando: 'há 18 min', texto: 'Quanto do ganho veio do cache e quanto veio de enxugar o pipeline? Daria um ótimo segundo post.' },
@@ -119,7 +122,7 @@ export const COMENTARIOS = SEM_EXEMPLO ? {} : {
     { autor: 'theolima', quando: 'sex, 18:44', texto: 'A segunda consulta me pegou. Vou revisar os nossos painéis.' },
     { autor: 'biaramos', quando: 'sex, 17:10', texto: 'Dashboard honesto devia ser regra. Ótimo post.' },
   ],
-};
+});
 
 export const RANKING = {
   pontuaram: 1284, // quantas pessoas pontuaram na semana (o placar mostra só o topo); no modo api, o tamanho da lista
@@ -130,11 +133,11 @@ export const RANKING = {
 };
 
 // Pontos da semana por placar: lidos de PESSOAS e EU (fonte única; nenhum número repetido à mão).
-const pontosDe = (tipo, meus) => ({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
+const pontosDe = (tipo, meus) => mapa({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
 export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), criador: pontosDe('criador', EU.criadorSemana) };
 
-export const VARIACAO = SEM_EXEMPLO ? {} : { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 };
-export const ACOES_SEMANA = SEM_EXEMPLO ? {} : { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] };
+export const VARIACAO = mapa(SEM_EXEMPLO ? {} : { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 });
+export const ACOES_SEMANA = mapa(SEM_EXEMPLO ? {} : { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] });
 
 export const PREMIOS = SEM_EXEMPLO ? [] : [
   { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650, icone: 'caneca', selo: 'Poucas unidades' },
@@ -465,7 +468,7 @@ RANKING_GERAL.forEach((u, i) => {
 });
 // Os pontos com que essa ordem foi feita, como PONTOS_SEMANA. No modo api vêm na mesma resposta que a ordem: EU.pontos (Carteira)
 // e o total do Perfil chegam em outra hora e podem já ser outros.
-export const PONTOS_GERAL = Object.fromEntries(RANKING_GERAL.map((u) => [u, (u === 'eu' ? EU : PESSOAS[u]).pontos]));
+export const PONTOS_GERAL = mapa(Object.fromEntries(RANKING_GERAL.map((u) => [u, (u === 'eu' ? EU : PESSOAS[u]).pontos])));
 
 // Conquistas de cada pessoa saem dos próprios números (nada marcado à mão):
 // pódio = 1º a 3º no Engajador ou no Criador; sem post não há conquista de post nem lugar de criador.
