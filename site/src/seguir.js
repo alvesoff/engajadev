@@ -4,7 +4,7 @@
 // Modo exemplo: quem segue quem sai de SEGUE, com as mesmas páginas da API e uma espera curta.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { EU, PESSOAS, TEXTOS_LONGOS, pessoa } from './dados.js';
+import { EU, PESSOAS, TEXTOS_LONGOS, mapa, pessoa } from './dados.js';
 import { esperaRede, useEstado } from './estado.jsx';
 import { API, servidor } from './fonte.js';
 
@@ -12,7 +12,7 @@ const ESPERA_EXEMPLO = 450;
 const POR_PAGINA = 5; // no exemplo, menos que os 20 da API, para as páginas aparecerem
 
 // Quem cada um segue, do mais novo para o mais antigo. Pedro ainda não segue ninguém nem tem seguidor.
-const SEGUE = API ? {} : {
+const SEGUE = mapa(API ? {} : {
   anasouza: ['caiomendes', 'rafanunes', 'theolima', 'julianaprado'],
   biaramos: ['dudaalves', 'anasouza', 'caiomendes'],
   caiomendes: ['biaramos', 'anasouza', 'rafanunes'],
@@ -23,7 +23,7 @@ const SEGUE = API ? {} : {
   marcosvieira: ['biaramos', 'liatorres', 'dudaalves'],
   julianaprado: ['anasouza', 'biaramos', 'theolima'],
   pedrocosta: [],
-};
+});
 const quemSegue = (usuario) => Object.keys(SEGUE).filter((u) => SEGUE[u].includes(usuario));
 if (!API) {
   for (const p of [EU, ...Object.values(PESSOAS)]) {
