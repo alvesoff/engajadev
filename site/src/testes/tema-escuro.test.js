@@ -89,12 +89,12 @@ describe('Preto, com azul escuro só no cabeçalho, na barra e nos botões', () 
     for (const f of ['azul-950', 'borda']) for (const t of ['texto', 'texto-2']) expect(contraste(cor('escuro', t), cor('escuro', f)), `${t} em ${f}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('a turquesa fica só no logo e no Postar, e o vermelho só no erro e na bolinha de aviso', () => {
-    const turquesa = [cor('escuro', 'ciano-300'), '#4fd1c5'];
-    const vermelho = [cor('escuro', 'erro'), cor('escuro', 'novidade')];
+  it('a turquesa fica só no logo e no Postar, e o vermelho só no erro', () => {
+    const turquesa = [cor('escuro', 'ciano-300'), '#5cc9d3'];
+    const vermelho = [cor('escuro', 'erro')];
     const hex = Object.keys(paleta.escuro).map((n) => n.slice(2)).filter((n) => /^(#|var\()/.test(paleta.escuro[`--${n}`]));
     expect(hex.filter((n) => turquesa.includes(cor('escuro', n)))).toEqual(['ciano-300', 'postar-ativo', 'marca-dev']);
-    expect(hex.filter((n) => vermelho.includes(cor('escuro', n))).sort()).toEqual(['aviso-erro', 'erro', 'erro-borda', 'novidade']);
+    expect(hex.filter((n) => vermelho.includes(cor('escuro', n))).sort()).toEqual(['aviso-erro', 'erro', 'erro-borda']);
   });
 
   it('nenhuma cor por rede nem por pessoa: todas são o mesmo cinza neutro', () => {

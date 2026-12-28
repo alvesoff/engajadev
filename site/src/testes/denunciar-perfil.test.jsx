@@ -1,4 +1,4 @@
-// Denunciar o perfil de outra pessoa, a fila do Admin (manter, tirar a foto ou limpar o perfil) e o aviso no sino de quem denunciou.
+// Denunciar o perfil de outra pessoa, a fila do Admin (manter, tirar a foto ou limpar o perfil) e o aviso no histórico de quem denunciou.
 // Modo api, com o fetch simulado no formato do backend (backend/src/rotas); no fim, o modo exemplo.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';

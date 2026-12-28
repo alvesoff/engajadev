@@ -264,7 +264,7 @@
 /* ---------- Escuro ----------
    Preto, como o Instagram no modo escuro. Fundo, cartão e folha em preto, separados por uma linha fina; a superfície #0c0e12 só quando precisa.
    O azul escuro aparece pouco: cabeçalho e barra de baixo (--azul-950) e botões (--acao). A turquesa (--ciano-300) fica só no logo e no Postar;
-   o vermelho, só no erro e na bolinha de novidade. O resto é branco e cinza: rede, pessoa, curtida, gráfico e ponto não têm cor própria.
+   o vermelho, só no erro e no contorno de campo com erro. O resto é branco e cinza: rede, pessoa, curtida, gráfico e ponto não têm cor própria.
    Entrar, Cadastro e senha (.entrada) não mudam. A forma das telas (sem caixa, com linha fina) fica em preto.css.
    Contraste no preto, com a superfície e o --realce entre parênteses: texto 19,2 (17,6 e 14,2), apoio 9,2 (8,5 e 6,8), erro 7,6 (7 e 5,6),
    contorno de campo 3,7 (3,5); letra no botão 10,3. */

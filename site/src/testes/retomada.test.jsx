@@ -27,26 +27,26 @@ function abrir(rota) {
 
 afterEach(cleanup);
 
-describe('Feed: linha inteira clicável (F1)', () => {
-  it('o link do título cobre a linha inteira', () => {
-    const telas = css('telas.css');
-    expect(regra(telas, '.linha-post:has(.card-post__link)')).toMatch(/position: relative/);
-    expect(regra(telas, '.linha-post .subtitulo.linha-post__titulo')).toMatch(/position: static/);
-    expect(regra(telas, '.linha-post .card-post__link::after')).toMatch(/inset: 0/);
+describe('Feed: capa inteira clicável (F1)', () => {
+  it('o link cobre a capa inteira', () => {
+    const feed = css('feed.css');
+    expect(regra(feed, '.capa')).toMatch(/position: relative/);
+    expect(regra(feed, '.capa__link')).not.toMatch(/position/); // é a capa, e não o link, que posiciona a camada
+    expect(regra(feed, '.capa__link::after')).toMatch(/position: absolute; inset: 0/);
   });
 
-  it('o anel de foco fica na camada que cobre a linha, não no título que corta (line-clamp)', () => {
-    const telas = css('telas.css');
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible')).toMatch(/box-shadow: none !important/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/box-shadow: inset 0 0 0 var\(--anel\) var\(--azul-700\)/);
+  it('o anel de foco fica na camada que cobre a capa, não no título que corta (line-clamp)', () => {
+    const feed = css('feed.css');
+    expect(regra(feed, '.capa__link:focus-visible')).toMatch(/box-shadow: none !important/);
+    expect(regra(feed, '.capa__link:focus-visible::after')).toMatch(/outline: inherit; box-shadow: inset 0 0 0 var\(--anel\) var\(--texto\)/);
   });
 
-  it('cada linha tem um link só para o post (o resto da linha é o alvo dele)', async () => {
+  it('cada capa tem dois destinos só: o perfil de quem publicou e o link do post', async () => {
     const { container } = abrir('/feed');
     await screen.findAllByRole('article', {}, ESPERA);
-    for (const linha of container.querySelectorAll('.lista-feed__posts .linha-post')) {
-      expect(linha.querySelectorAll('a.card-post__link')).toHaveLength(1);
-    }
+    const capas = container.querySelectorAll('.posts .capa');
+    expect(capas.length).toBeGreaterThan(0);
+    for (const capa of capas) expect([...capa.querySelectorAll('a')].map((a) => a.className)).toEqual(['capa__quem', 'capa__link']);
   });
 });
 
@@ -64,7 +64,7 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     const telas = css('admin-regras.css');
     const barra = regra(telas, '.barra-aplicar');
     expect(barra).toMatch(/position: sticky/);
-    expect(barra).toMatch(/bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--e-3\) \+ var\(--teclado\)\)/);
+    expect(barra).toMatch(/bottom: calc\(var\(--barra-baixo\) \+ var\(--vao-barra\) \+ var\(--e-3\) \+ var\(--teclado\)\)/);
     expect(telas).toMatch(/html:has\(\.barra-aplicar\) \{ scroll-padding-bottom:/);
     abrir('/admin/regras');
     await screen.findByRole('heading', { level: 1, name: 'Regras do jogo' }, ESPERA);

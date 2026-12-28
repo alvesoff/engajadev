@@ -48,8 +48,8 @@ describe('Botões', () => {
     render(<><Botao carregando>Publicando</Botao><Botao bloco carregando>Entrando</Botao></>);
     for (const b of screen.getAllByRole('button')) expect(b.getAttribute('style') || '').toBe('');
   });
-  // na caixa (página), no painel do Feed e na barra (gaveta): 3 lugares, 1 regra só
-  it.each([['pagina', 'caixa'], ['painel', 'painel do feed'], ['gaveta', 'barra']])('Comentar enviando mantém a largura (%s: %s)', async (modo) => {
+  // na caixa (página) e na barra (gaveta): 2 lugares, 1 regra só
+  it.each([['pagina', 'caixa'], ['gaveta', 'barra']])('Comentar enviando mantém a largura (%s: %s)', async (modo) => {
     window.history.replaceState(null, '', '/?rede=lenta');
     const largura = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(146);
     render(<MemoryRouter><ProvedorEstado><Comentarios post={POSTS.find((p) => p.id === 'build-monorepo')} modo={modo} /></ProvedorEstado></MemoryRouter>);

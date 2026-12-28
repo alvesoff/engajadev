@@ -379,8 +379,6 @@ describe('Contraste e alvos de toque', () => {
 });
 
 describe('Feed vazio e com erro, e a prévia do Postar', () => {
-  const linhaDaBia = () => document.querySelector('.fila a[href="/feed/p/build-monorepo"]').closest('article');
-
   it('feed vazio: um só "Postar link" (o do vazio)', async () => {
     abrir('/feed?estado=vazio');
     await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA);
@@ -808,7 +806,6 @@ describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
     const icone = css.indexOf('.btn--icone { flex: none;');
     expect(icone).toBeGreaterThan(geral);
     expect(css).toMatch(/\.btn--icone \{ flex: none; width: var\(--toque\); height: var\(--toque\); min-width: var\(--toque\); \}/);
-    expect(css).toMatch(/\.btn--icone-g \{ width: var\(--altura-primario\); height: var\(--altura-primario\); min-width: var\(--altura-primario\); \}/);
   });
 });
 

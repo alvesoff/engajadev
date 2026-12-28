@@ -113,7 +113,7 @@ describe('Gaveta do feed', () => {
   it('fechar e voltar no navegador não abre a gaveta de novo', async () => {
     const { roteador, caminho } = await abrir('/placar');
     await roteador.navigate('/feed');
-    fireEvent.click(await screen.findByRole('link', { name: 'Testes que não quebram' }, ESPERA));
+    fireEvent.click(await screen.findByRole('link', { name: /^Comentar no post de/ }, ESPERA));
     const gaveta = await screen.findByRole('dialog', {}, ESPERA);
     expect(caminho()).toBe('/feed/p/7');
     fireEvent.click(within(gaveta).getByRole('button', { name: 'Fechar' }));

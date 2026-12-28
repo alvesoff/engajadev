@@ -1,6 +1,6 @@
-// Perfil, Notificações e página não encontrada: o que cada tela mostra quando não há o que listar, e as saídas de cada uma.
+// Perfil, Histórico e página não encontrada: o que cada tela mostra quando não há o que listar, e as saídas de cada uma.
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import { EU } from '../dados.js';
@@ -26,33 +26,33 @@ describe('Perfil sem posts', () => {
     expect(cheios()).not.toContain('Postar link');
   });
 
-  it('com posts no próprio perfil, "Postar link" continua sendo o único botão cheio', async () => {
+  it('com posts no próprio perfil, o único botão cheio é "Editar perfil"', async () => {
     abrir('/u/anasouza');
-    await screen.findByText('Os 2 mais recentes', {}, ESPERA);
-    expect(cheios()).toEqual(['Postar link']);
+    await waitFor(() => expect(document.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
+    expect(cheios()).toEqual(['Editar perfil']);
   });
 
   it('enquanto carrega e no erro, nenhuma posição da semana aparece', async () => {
     abrir('/u/anasouza?estado=carregando');
-    const semana = await screen.findByRole('region', { name: 'Posição na semana' }, ESPERA);
-    expect(semana.textContent).not.toMatch(/\d+º|para entrar/);
+    const topo = (await screen.findByRole('heading', { level: 1, name: EU.nome }, ESPERA)).closest('.perfil-topo');
+    expect(topo.textContent).not.toMatch(/\d+º|ponto/);
     cleanup();
     abrir('/u/anasouza?estado=erro');
     await screen.findByText('Não deu para carregar o perfil', {}, ESPERA);
-    expect(screen.queryByRole('region', { name: 'Posição na semana' })).toBeNull();
+    expect(document.querySelector('.perfil-topo').textContent).not.toMatch(/\d+º|ponto/);
+    cleanup();
+    abrir('/u/anasouza'); // com o perfil carregado, ela aparece
+    expect((await screen.findByRole('link', { name: /pontos/ }, ESPERA)).textContent).toContain(`${EU.lugar}º em Engajador`);
   });
 });
 
-describe('Notificações vazia', () => {
-  it('leva a postar e a três telas, com a posição e o saldo de verdade', async () => {
+describe('Histórico vazio', () => {
+  it('diz o que vai aparecer ali e leva a postar', async () => {
     abrir('/notificacoes?estado=vazio');
-    await screen.findByText('Nenhuma notificação por aqui', {}, ESPERA);
+    await screen.findByText('Nada por aqui ainda', {}, ESPERA);
+    expect(screen.getByText('Quem começar a seguir você, curtir ou comentar seus posts aparece aqui.')).toBeTruthy();
     expect(cheios()).toEqual(['Postar link']);
-    const lista = screen.getByRole('navigation', { name: 'Enquanto isso, acompanhe' });
-    expect(within(lista).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/carteira', '/placar', '/premios']);
-    expect(lista.textContent).toContain(`${EU.lugar}º entre os engajadores`);
-    expect(lista.textContent).toContain(`Você tem ${EU.saldo} pts`);
-    expect(screen.queryByText(/tudo lido/i)).toBeNull();
+    expect(screen.queryByRole('heading', { name: /Começaram a seguir você|Nos seus posts|Avisos/ })).toBeNull();
   });
 });
 

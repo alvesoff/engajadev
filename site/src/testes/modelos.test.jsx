@@ -1,6 +1,6 @@
-// Modelos de página: toda tela usa um dos cinco modelos, e no código (e no celular) a lateral vem depois do principal.
+// Modelos de página: toda tela usa um dos modelos (o Feed e o Histórico têm o próprio), e no código (e no celular) a lateral vem depois do principal.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
@@ -20,7 +20,7 @@ function abrir(rota) {
 const TELAS = [
   ['/entrar', 'entrada'],
   ['/cadastro', 'entrada'],
-  ['/feed', 'modelo--paineis'],
+  ['/feed', 'posts'], // uma coluna de capas, da largura delas
   ['/placar', 'modelo--lista'],
   ['/premios', 'modelo--lista'],
   ['/carteira', 'modelo--lista'],
@@ -31,7 +31,7 @@ const TELAS = [
   ['/postar', 'modelo--passos'],
   ['/p/build-monorepo', 'modelo--conteudo'],
   ['/u/biaramos', 'modelo--conteudo'],
-  ['/notificacoes', 'modelo--conteudo'],
+  ['/notificacoes', 'historico'],
   ['/padrao', 'modelo--conteudo'],
   ['/essa-pagina-nao-existe', 'modelo--conteudo'],
 ];
@@ -53,14 +53,15 @@ describe('Modelos de página', () => {
     }
   });
 
-  it('"Voltar" fica acima do título nas telas de conteúdo que têm para onde voltar', () => {
-    for (const rota of ['/p/build-monorepo', '/notificacoes']) {
-      const { container } = abrir(rota);
-      const voltar = container.querySelector('.modelo__voltar');
-      expect(voltar).not.toBeNull();
-      expect(container.querySelector('.modelo').firstElementChild).toBe(voltar);
-      cleanup();
-    }
+  it('"Voltar" fica acima do título no post; o Histórico fecha no mesmo coração que o abre', () => {
+    const { container } = abrir('/p/build-monorepo');
+    const voltar = container.querySelector('.modelo__voltar');
+    expect(voltar).not.toBeNull();
+    expect(container.querySelector('.modelo').firstElementChild).toBe(voltar);
+    cleanup();
+    abrir('/notificacoes'); // o Histórico não tem "Voltar": o coração do cabeçalho, que o abriu, fecha
+    expect(screen.getByRole('heading', { level: 1, name: 'Histórico' })).toBeTruthy();
+    expect(within(screen.getByRole('banner')).getAllByRole('link', { name: /^Histórico/, hidden: true }).length).toBeGreaterThan(0);
   });
 });
 
@@ -153,15 +154,13 @@ describe('Vistoria do lote', () => {
     return fs.readFileSync(path.resolve(__dirname, arq), 'utf8');
   };
 
-  it('Perfil: os números ficam numa linha embaixo da bio a partir de 768 e em três colunas no celular, sem coluna em pé ao lado', async () => {
+  it('Perfil: posts, seguidores e seguindo numa linha só, antes da bio, que quebra em vez de cortar', async () => {
     const { container } = abrir('/u/biaramos');
-    const bloco = container.querySelector('.perfil__bio-numeros');
-    expect(bloco.firstElementChild.classList.contains('apoio')).toBe(true);
-    expect([...bloco.lastElementChild.querySelectorAll(':scope > div dt')].map((d) => d.textContent)).toEqual(['Posts', 'Seguidores', 'Seguindo', 'Pontos', 'Top geral', 'Conquistas']);
-    const css = (await ler('../estilos/telas.css')) + (await ler('../estilos/seguir.css'));
-    expect(css).toMatch(/\.numeros \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
-    expect(css).toMatch(/@media \(--bp-medio\) \{ \.numeros \{ display: flex; flex-wrap: wrap;/);
-    expect(css).not.toMatch(/\.perfil__bio-numeros \{ flex-direction: row/);
+    const numeros = container.querySelector('.perfil-topo__numeros');
+    expect([...numeros.children].map((li) => li.textContent.replace(/^[\d.,\s]+(mil|mi)?\s*/, ''))).toEqual(['posts', 'seguidores', 'seguindo']);
+    expect(numeros.nextElementSibling.classList.contains('perfil-topo__bio')).toBe(true);
+    expect((await screen.findByRole('link', { name: /pontos/ }, { timeout: 3000 })).getAttribute('href')).toBe('/placar'); // pontos e posição, embaixo da bio
+    expect(await ler('../estilos/perfil-preto.css')).toMatch(/\.perfil-topo__numeros \{ display: flex; flex-wrap: wrap;/);
   });
 
   it('Prêmios: chips numa linha só e a busca ao lado deles no desktop', async () => {
