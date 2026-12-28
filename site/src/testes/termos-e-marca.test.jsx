@@ -70,6 +70,23 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Seus direitos' })).toBeTruthy();
   });
 
+  it('a Política de privacidade fala da foto, de quem segue quem e de todas as redes em que o servidor busca o link', async () => {
+    abrir('/privacidade');
+    await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' }, ESPERA);
+    const secao = (nome) => screen.getByRole('heading', { level: 2, name: nome }).closest('section').textContent;
+    const guardamos = secao('Quais dados guardamos');
+    expect(guardamos).toContain('Foto de perfil, se você quiser enviar uma.');
+    expect(guardamos).toContain('quem você segue');
+    // uma rede nova em FONTES (previa-fontes.js) precisa entrar no texto
+    const NOMES = { youtube: 'YouTube', devto: 'Dev.to', github: 'GitHub', tabnews: 'TabNews' };
+    const { FONTES } = await import('../../../backend/src/previa-fontes.js');
+    for (const rede of Object.keys(FONTES)) expect(guardamos).toContain(NOMES[rede] ?? `(rede sem nome no teste: ${rede})`);
+    const publico = secao('O que fica público');
+    expect(publico).toContain('Sua foto de perfil.');
+    expect(publico).toContain('ela é apagada junto com a conta');
+    expect(publico).toContain('Quem você segue e quem segue você.');
+  });
+
   it('o menu da conta (quem entrou) e o rodapé das telas de entrada levam aos dois documentos', async () => {
     for (const rota of ['/u/anasouza', '/conta']) {
       abrir(rota);
