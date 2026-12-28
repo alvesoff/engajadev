@@ -332,7 +332,7 @@ describe('busca da prévia', () => {
 
   test('capa: só dos servidores de imagem da rede, com endereço montado aqui', () => {
     const u = new URL('https://youtu.be/dQw4w9WgXcQ');
-    assert.deepEqual(FONTES.youtube.imagens({ thumbnail_url: 'https://fora.com/x.jpg' }, u), ['https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg']);
+    assert.deepEqual(FONTES.youtube.imagens({ thumbnail_url: 'https://fora.com/x.jpg' }, u), ['https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg']);
     const capa = (cover_image) => FONTES.devto.imagens({ cover_image, social_image: 'https://media2.dev.to/dynamic/image/width=1/https%3A%2F%2Fa.com%2Fgerada.png' });
     assert.deepEqual(capa('https://media2.dev.to/dynamic/image/width=1000,height=420/https%3A%2F%2Fa.com%2Fx.png'), ['https://media2.dev.to/dynamic/image/width=960,format=jpeg,quality=75/https%3A%2F%2Fa.com%2Fx.png']);
     for (const fora of [
@@ -623,13 +623,12 @@ describe('prévia na API', () => {
     assert.equal(await previaNoBanco(id), undefined);
   });
 
-  /** YouTube de mentira: o título e as capas. `capas` diz o status de cada tamanho. */
-  const youtube = ({ capas = { maxresdefault: 200, mqdefault: 200 }, titulo = 'Filas', bytes } = {}) =>
+  /** YouTube de mentira: o título e as capas. A pequena existe em todo vídeo; `grande` diz o status da outra. */
+  const youtube = ({ grande = 200, titulo = 'Filas', bytes } = {}) =>
     redes.responder((req, res) => {
       if (req.url.startsWith('/oembed')) return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ title: titulo }));
-      const nome = /([a-z]+)\.jpg$/.exec(req.url)?.[1];
-      const [l, a] = nome === 'maxresdefault' ? [1280, 720] : [320, 180];
-      res.writeHead(capas[nome] ?? 404, { 'content-type': 'image/jpeg' }).end(jpeg(l, a, bytes));
+      const ehGrande = req.url.endsWith('/maxresdefault.jpg');
+      res.writeHead(ehGrande ? grande : 200, { 'content-type': 'image/jpeg' }).end(ehGrande ? jpeg(1280, 720, bytes) : jpeg(320, 180, bytes));
     });
   const previaDe = async (id) => (await amb.cliente().get(`/api/posts/${id}`)).body.post.previa;
   const quietas = async () => {
@@ -664,14 +663,13 @@ describe('prévia na API', () => {
     assert.equal((await fetch(amb.base + p.imagem)).status, 404, 'saiu do ar com o post');
   });
 
-  test('capa que não serve: tenta a menor; nenhuma serve, o post fica com o título e a capa é tentada de novo mais tarde', async () => {
-    youtube({ capas: { mqdefault: 200 } });
-    const novo = async (n) => (await ana.post('/api/posts', { url: `https://youtu.be/capa000000${n}`, titulo: `Vídeo ${n}` })).body.post.id;
-    const a = await novo(2);
-    await ate(async () => (await previaDe(a)).imagemLargura === 320);
-    youtube({ capas: {} });
-    const b = await novo(3);
+  test('vídeo sem a capa grande: a pequena não é baixada nem guardada, o post fica com o título e a grande é tentada de novo mais tarde', async () => {
+    youtube({ grande: 404 });
+    redes.zerar();
+    const b = (await ana.post('/api/posts', { url: 'https://youtu.be/capa0000003', titulo: 'Vídeo 3' })).body.post.id;
     await ate(async () => (await previaNoBanco(b))?.tentativas === 1);
+    assert.deepEqual(redes.pedidos.map((p) => p.url).filter((u) => u.endsWith('.jpg')), ['/vi/capa0000003/maxresdefault.jpg']);
+    assert.equal(await amb.db.get('SELECT 1 FROM previa_imagens WHERE post_id = ?', [b]), undefined);
     assert.deepEqual(await previaDe(b), vazia('youtube.com', { titulo: 'Filas' }));
     youtube();
     redes.zerar();

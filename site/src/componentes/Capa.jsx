@@ -38,7 +38,7 @@ for (let i = 0, n = 7; i < 22 * 23; i += 1) {
 }
 
 const LONGO = 60; // daqui em diante o título usa a largura toda no celular e desce um tamanho
-const LARGURA_BOA = 640; // menor que isso (logo, ícone do site, vídeo sem capa grande no YouTube) ficaria borrada na capa
+const LARGURA_BOA = 640; // menor que isso (logo ou ícone do site) ficaria borrada na capa
 
 const duracaoEm = (s) => {
   const [h, m, seg] = [Math.floor(s / 3600), Math.floor(s / 60) % 60, String(s % 60).padStart(2, '0')];
