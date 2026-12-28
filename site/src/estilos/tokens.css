@@ -236,6 +236,7 @@
   /* Feed: a coluna de capas e o texto embaixo delas */
   --largura-posts: min(1040px, 33.34vw + 440px, max(760px, 81vw - 246px)); --largura-historico: 460px; /* 760 até 1240 de janela, 860 em 1366, 920 em 1440 e 1040 de 1800 em diante */
   --vao-posts: 34px;
+  --alem-capa: max(0px, var(--e-4) - var(--lado-topo)); /* Post aberto: quanto a capa passa da margem do texto, para ficar da largura da capa do Feed */
   /* a capa no computador, medida pela largura dela (cqi): cresce mais para os lados (760 × 428 e 1040 × 530) e cede em janela baixa, para a capa, as ações e o título caberem acima da barra */
   --altura-capa: min(56.3cqi, 36.4cqi + 151px, max(50cqi, 100svh - 332px));
   --t-capa: min(6.84cqi, 2.9cqi + 30px); --t-capa-longo: min(5cqi, 2.2cqi + 21px); --t-folha: max(var(--t-corpo), min(2.5cqi, 1.6cqi + 7px));

@@ -8,7 +8,7 @@ const ESPERA = { timeout: 3000 };
 const AGORA = Date.now();
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: AGORA - 864e5 * 30, admin: false };
 const FALA = 'Usei isso ontem no trabalho e deu certo.';
-const NOMES = ['brunoreis', 'constructor', '__proto__']; // o primeiro é um nome comum, para comparar
+const NOMES = ['brunoreis', 'constructor', '__proto__', 'toString']; // o primeiro é um nome comum, para comparar
 
 function respostas(usuario) {
   const quem = { id: 2, nome: 'Bruno Reis', usuario };

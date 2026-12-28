@@ -52,11 +52,25 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     const page = await abrirTela(amb, t, DESKTOP);
     await criarContaNoFeed(page, amb.site, pessoaNova('menu'));
     const menu = page.getByRole('navigation', { name: 'Menu principal' });
-    await menu.first().waitFor({ state: 'attached' });
-    await page.waitForSelector('nav[aria-label="Menu principal"] [aria-current="page"]', { state: 'attached' });
-    await page.getByRole('link', { name: 'Prêmios' }).first().focus();
+    const atual = async () => (await menu.locator('[aria-current="page"]').allTextContents()).map((x) => x.trim());
+    await menu.locator('[aria-current="page"]').waitFor();
+    assert.deepEqual(await atual(), ['Feed']);
+    await menu.getByRole('link', { name: 'Feed', exact: true }).focus();
+    const nomes = ['Feed'];
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      nomes.push(await page.evaluate(() => (document.activeElement.closest('nav[aria-label="Menu principal"]') ? document.activeElement.textContent.trim() : 'fora do menu')));
+    }
+    assert.deepEqual(nomes, ['Feed', 'Placar', 'Postar', 'Carteira', 'Perfil']);
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/carteira');
+    // Prêmios abre pela Carteira, que continua marcada no menu
+    await page.getByRole('link', { name: 'Ver prêmios' }).first().focus();
     await page.keyboard.press('Enter');
     await page.waitForURL('**/premios');
+    await page.getByRole('heading', { level: 1, name: 'Prêmios' }).waitFor();
+    assert.deepEqual(await atual(), ['Carteira']);
   });
 
   test('postar link e curtir só com o teclado', async (t) => {
