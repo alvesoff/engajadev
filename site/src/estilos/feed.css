@@ -1,8 +1,9 @@
 /* O Feed: uma coluna de capas largas, uma embaixo da outra. As medidas da capa são em cqi (a largura dela), para a mesma capa
    encolher inteira numa janela menor, sem cortar nada. */
-.posts { display: grid; gap: var(--vao-posts); width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding-top: var(--e-3); }
-.posts > [role="status"] { display: grid; gap: var(--vao-posts); }
+.posts, .posts > [role="status"] { display: grid; gap: var(--vao-posts); }
+.posts { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding-top: var(--e-3); }
 .post { container-type: inline-size; min-width: 0; }
+.capa, .post__pe { overflow-wrap: anywhere; }
 
 /* --- Capa --- */
 .capa { position: relative; isolation: isolate; display: flex; flex-direction: column; aspect-ratio: 37 / 29; overflow: clip; border-radius: var(--e-6); background: var(--azul-950); color: var(--texto); } /* clip, e não hidden: com título longo a capa cresce */
@@ -11,21 +12,20 @@
 .capa__imagem { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .capa--imagem::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 40%; background: var(--capa-sombra); }
 .capa__quem { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--e-3); align-self: flex-start; max-width: 100%; padding: var(--e-4) var(--e-4) var(--e-2); color: inherit; text-decoration: none; line-height: 1.3; }
-.capa__quem b { display: block; overflow-wrap: anywhere; }
 .capa__onde { display: flex; align-items: center; gap: calc(var(--e-1) + var(--e-0)); color: var(--capa-texto); }
-.origem { flex: none; width: var(--ic-p); height: var(--ic-p); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.origem { width: var(--ic-p); height: var(--ic-p); }
 
 /* o link ocupa a capa toda; o texto fica no pé */
-.capa__link { flex: 1; display: flex; align-items: flex-end; padding: 0 var(--e-4) var(--e-4); color: inherit; text-decoration: none; }
+.capa__link { flex: 1; display: flex; align-items: flex-end; padding: 0 var(--e-4) var(--e-4); border-radius: inherit; color: inherit; text-decoration: none; }
 .capa__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .capa__link:hover::after { box-shadow: inset 0 0 0 var(--linha-forte) var(--texto-2); }
 .capa__link:focus-visible { box-shadow: none !important; }
-.capa__link:focus-visible::after { border-radius: var(--e-6); box-shadow: inset 0 0 0 var(--anel) var(--texto); }
+.capa__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--texto); }
 .capa__texto { width: 59%; min-width: 0; }
-.capa__site { display: block; color: var(--capa-texto); overflow-wrap: anywhere; }
-.capa__texto strong, .capa__corpo { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.capa__texto strong { -webkit-line-clamp: 6; line-clamp: 6; margin-top: var(--e-1); padding-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.84cqi; font-weight: var(--p-extra); line-height: 1.02; text-wrap: balance; }
-.capa__corpo { -webkit-line-clamp: 3; line-clamp: 3; line-height: 1.32; color: var(--capa-texto); }
+.capa__site { display: block; color: var(--capa-texto); }
+.capa__texto strong, .capa__corpo, .post__linha { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.capa__texto strong { -webkit-line-clamp: 6; margin-top: var(--e-1); padding-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.84cqi; font-weight: var(--p-extra); line-height: 1.02; text-wrap: balance; }
+.capa__corpo { -webkit-line-clamp: 3; line-height: 1.32; color: var(--capa-texto); }
 .capa--com-folha .capa__texto { width: 57%; }
 .capa--so-texto .capa__texto { width: 85%; }
 .capa--longo .capa__texto { width: 100%; }
@@ -46,9 +46,9 @@
 /* --- Embaixo da capa: no celular, texto à esquerda e ações em coluna à direita --- */
 .post__pe { display: flex; flex-direction: row-reverse; gap: var(--e-3); padding: var(--e-3) var(--e-1) 0 var(--e-2); }
 .post__texto { flex: 1; min-width: 0; padding-top: var(--e-1); }
-.post__texto h2 { margin-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; letter-spacing: 0; text-wrap: pretty; overflow-wrap: anywhere; }
-.post__linha { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--capa-texto); overflow-wrap: anywhere; }
-.post__acoes { display: grid; justify-items: center; align-content: start; }
+.post__texto h2 { margin-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; letter-spacing: 0; text-wrap: pretty; }
+.post__linha { -webkit-line-clamp: 2; color: var(--capa-texto); }
+.post__acoes, .posts__mais { display: grid; justify-items: center; align-content: start; }
 .post__acao { display: grid; place-items: center; min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-radius: var(--e-3); background: none; color: var(--texto); }
 .post__acao:hover { background: var(--marinho-2); }
 .post__acao .ic { transition: transform var(--rapido) var(--curva); }
@@ -57,24 +57,25 @@
 .post__curtidas span { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); }
 .post--carregando .post__texto { display: grid; gap: var(--e-3); }
 .post--carregando .esqueleto--curta { width: 80%; }
-.posts__mais { display: grid; justify-items: center; gap: var(--e-3); }
+.posts__mais { gap: var(--e-3); }
 .posts__mais > [role="status"] { width: 100%; }
 
 @media (--bp-computador) {
   .posts { padding-top: var(--e-6); }
-  .capa, .capa--imagem, .capa--longo { aspect-ratio: 760 / 428; border-radius: var(--ic-g); }
+  .capa, .post__pe { font-size: var(--t-post); }
+  .capa, .capa--imagem, .capa--longo { aspect-ratio: auto; min-height: var(--altura-capa); border-radius: var(--ic-g); }
+  .capa__imagem { object-position: 50% 25%; }
   .capa__quem { padding: 3.4cqi 3.9cqi var(--e-2); }
   .capa__link { padding: 0 3.9cqi 3.9cqi; }
-  .capa__link:focus-visible::after { border-radius: var(--ic-g); }
   .capa__texto { width: 54%; }
-  .capa__texto strong { margin-block: var(--e-2) var(--e-1); font-size: 6.84cqi; }
+  .capa__texto strong { margin-block: var(--e-2) var(--e-1); font-size: var(--t-capa); }
   .capa--longo .capa__texto { width: 59%; }
   .capa--longo.capa--so-texto .capa__texto { width: 100%; }
-  .capa--longo .capa__texto strong { font-size: 5cqi; line-height: 1.06; }
+  .capa--longo .capa__texto strong { font-size: var(--t-capa-longo); }
   .capa__corpo { text-wrap: balance; }
-  .capa__rosto { right: -6%; width: 66%; }
-  .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; width: 62%; }
-  .capa__folha { inset: 13.7cqi -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: max(var(--t-corpo), 2.5cqi); }
+  .capa__rosto { right: -6%; width: auto; aspect-ratio: 1.17; } /* a foto acompanha a altura da capa: o rosto aparece igual em toda largura */
+  .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; }
+  .capa__folha { inset: 13.7cqi -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: var(--t-folha); }
   .capa--longo .capa__folha { left: 66%; bottom: 0; }
   .capa__arquivo { gap: var(--e-3); padding: 1.1cqi 0; }
 
@@ -84,6 +85,6 @@
   .post__curtidas { order: 1; margin: 0 0 0 var(--e-3); }
   .post__curtidas span { position: static; clip-path: none; }
   .post__texto { padding-top: 0; }
-  .post__texto h2 { font-size: max(var(--t-secao), 4.47cqi); }
+  .post__texto h2 { font-size: var(--t-post-titulo); }
 }
 .posts > .estado { max-width: none; padding: var(--e-6) var(--e-2); border: 0; background: none; } /* vazio e erro direto no fundo, alinhados com o texto dos posts */

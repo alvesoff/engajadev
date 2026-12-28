@@ -15,7 +15,7 @@ export default function PostPagina() {
 
   if (API && !p && fase !== 'pronto') {
     return (
-      <PaginaConteudo voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
+      <PaginaConteudo classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
         {fase === 'erro' ? (
           <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />
         ) : (
@@ -37,7 +37,7 @@ export default function PostPagina() {
   }
 
   return (
-    <PaginaConteudo estreita voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
+    <PaginaConteudo classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
 <div className="pilha pilha--g detalhe-post">
           {fase === 'carregando' && (
             <>
