@@ -1,5 +1,5 @@
-// Backup e restauração do Postgres (scripts/backup-banco.sh e restaurar-banco.sh). Rodam com pg_dump/pg_restore de mentira no PATH:
-// o teste confere o que os scripts pedem a eles, sem precisar de um banco.
+// Backup e restauração do Postgres (scripts/backup-banco.sh e restaurar-banco.sh). Rodam com pg_dump, pg_restore e psql de mentira no PATH:
+// o teste confere o que os scripts pedem a eles, sem precisar de um banco. Com um Postgres de verdade: backend/test/restaurar.test.js.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,6 +25,12 @@ beforeAll(() => {
     { mode: 0o755 },
   );
   fs.writeFileSync(path.join(falsos, 'pg_restore'), '#!/usr/bin/env bash\necho "$@" >> "$FALSO_LOG.restore"\necho "$PGHOST|$PGPORT|$PGUSER|$PGPASSWORD|$PGDATABASE|$PGSSLMODE|${DATABASE_URL:-}" >> "$FALSO_LOG.ambr"\n', { mode: 0o755 });
+  // psql de mentira: guarda os argumentos e o SQL, e responde com duas contas excluídas
+  fs.writeFileSync(
+    path.join(falsos, 'psql'),
+    '#!/usr/bin/env bash\necho "$@" > "$FALSO_LOG.psql"\ncat > "$FALSO_LOG.sql"\nif [ -n "${PSQL_FALHA:-}" ]; then echo "psql: sem conexao" >&2; exit 2; fi\necho \'{"id":1,"criado_em":5,"excluido_em":9}\'\necho \'{"id":2,"criado_em":6,"excluido_em":10}\'\n',
+    { mode: 0o755 },
+  );
 });
 afterAll(() => fs.rmSync(pasta, { recursive: true, force: true }));
 
@@ -35,7 +41,7 @@ function rodar(script, args, env) {
     encoding: 'utf8',
   });
   const ler = (ext) => (fs.existsSync(log + ext) ? fs.readFileSync(log + ext, 'utf8') : '');
-  return { ...r, saida: `${r.stdout}${r.stderr}`, dump: ler('.dump'), restore: ler('.restore'), amb: ler('.amb'), ambr: ler('.ambr') };
+  return { ...r, saida: `${r.stdout}${r.stderr}`, dump: ler('.dump'), restore: ler('.restore'), amb: ler('.amb'), ambr: ler('.ambr'), psql: ler('.psql'), sql: ler('.sql') };
 }
 
 describe.skipIf(!temBash)('backup do banco', () => {
@@ -51,7 +57,8 @@ describe.skipIf(!temBash)('backup do banco', () => {
     const r = rodar('backup-banco.sh', [doBash(destino)], { DATABASE_URL: SEGREDO });
     expect(r.status).toBe(0);
     const arquivos = fs.readdirSync(destino);
-    expect(arquivos).toHaveLength(1);
+    expect(arquivos).toHaveLength(2);
+    expect(arquivos[1]).toBe('excluidas.json');
     expect(arquivos[0]).toMatch(/^engajadev-\d{8}-\d{6}\.dump$/);
     expect(r.dump).toContain('--format=custom');
     expect(r.dump).toContain('--no-owner');
@@ -65,7 +72,8 @@ describe.skipIf(!temBash)('backup do banco', () => {
     const r = rodar('backup-banco.sh', [doBash(path.join(pasta, 'sem-senha-no-argv'))], { DATABASE_URL: SEGREDO });
     expect(r.status).toBe(0);
     expect(r.amb.trim()).toBe(AMBIENTE);
-    for (const argv of [r.dump, r.restore]) {
+    for (const argv of [r.dump, r.restore, r.psql]) {
+      expect(argv).not.toBe('');
       expect(argv).not.toContain('SENHA-SECRETA');
       expect(argv).not.toContain('postgres://');
       expect(argv).not.toContain('banco.exemplo');
@@ -89,12 +97,30 @@ describe.skipIf(!temBash)('backup do banco', () => {
     expect(fs.statSync(destino).mode & 0o077).toBe(0);
   });
 
-  it('se o pg_dump falhar, não deixa arquivo pela metade', () => {
+  it('atualiza o excluidas.json; se não conseguir, a cópia fica, a lista antiga também, e o comando termina com erro', () => {
+    const destino = path.join(pasta, 'com-lista');
+    const lista = path.join(destino, 'excluidas.json');
+    const r = rodar('backup-banco.sh', [doBash(destino)], { DATABASE_URL: SEGREDO });
+    expect(r.status).toBe(0);
+    expect(r.saida).toMatch(/Contas excluídas na lista: 2 /);
+    const texto = '[\n{"id":1,"criado_em":5,"excluido_em":9},\n{"id":2,"criado_em":6,"excluido_em":10}\n]\n';
+    expect(fs.readFileSync(lista, 'utf8')).toBe(texto);
+    expect(r.sql).toMatch(/^WITH[\s\S]*SELECT linha FROM saida/); // só lê o banco
+    expect(r.sql).not.toMatch(/\b(INSERT|UPDATE|DELETE|CREATE|DROP)\b/);
+
+    const falhou = rodar('backup-banco.sh', [doBash(destino)], { DATABASE_URL: SEGREDO, PSQL_FALHA: '1' });
+    expect(falhou.status).toBe(1);
+    expect(falhou.saida).toMatch(/Backup pronto[\s\S]*ATENÇÃO: a lista de contas excluídas/);
+    expect(falhou.sql).toContain('{"id":1,"criado_em":5,"excluido_em":9}'); // a lista que já existia entra na conta
+    expect(fs.readFileSync(lista, 'utf8')).toBe(texto);
+  });
+
+  it('se o pg_dump falhar, não deixa arquivo pela metade, e a lista de excluídas sai mesmo assim', () => {
     fs.writeFileSync(path.join(falsos, 'pg_dump'), '#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do if [ "$1" = "--file" ]; then echo meio > "$2"; fi; shift; done\nexit 1\n', { mode: 0o755 });
     const destino = path.join(pasta, 'falha');
     const r = rodar('backup-banco.sh', [doBash(destino)], { DATABASE_URL: SEGREDO });
     expect(r.status).not.toBe(0);
-    expect(fs.readdirSync(destino)).toEqual([]);
+    expect(fs.readdirSync(destino)).toEqual(['excluidas.json']);
   });
 });
 

@@ -2,12 +2,14 @@
 // Uso:  DATABASE_URL='<endereço EXTERNO do banco, no painel da Render>' node scripts/backup.js [pasta]
 //       (ou: npm run backup)
 // A pasta padrão é ./backups (fora do git). Sai `engajadev-AAAAMMDD-HHMMSS.dump`, no formato custom do pg_dump.
+// Na mesma pasta atualiza o excluidas.json, a lista das contas excluídas que o scripts/repetir-exclusoes.js usa depois de restaurar.
 // O endereço do banco é um segredo: nunca é mostrado, e a senha vai ao pg_dump por PGPASSWORD, nunca na linha de comando.
 // Sem o pg_dump no PATH o script não faz nada e mostra o passo a passo do backup pela Render.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, renameSync, rmSync, statSync, chmodSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { juntarNaLista, NOME_DA_LISTA } from './lista-de-excluidas.js';
 
 export const SEM_PG_DUMP = `Não achei o pg_dump neste computador. Duas saídas:
   1. Instale o cliente do Postgres (postgresql-client, versão igual ou mais nova que a do banco) e rode este script de novo; ou
@@ -58,7 +60,7 @@ export function erroDoComando(r, pg) {
 
 /** Uma consulta pelo psql, sem ler o psqlrc de quem roda. */
 export function consultar(ambiente, sql) {
-  return spawnSync('psql', ['--no-psqlrc', '--tuples-only', '--no-align', '--set', 'ON_ERROR_STOP=1', '--command', sql], { env: ambiente, encoding: 'utf8' });
+  return spawnSync('psql', ['--no-psqlrc', '--tuples-only', '--no-align', '--set', 'ON_ERROR_STOP=1', '--command', sql], { env: ambiente, encoding: 'utf8', maxBuffer: 1 << 26 });
 }
 
 /** Quantas contas, posts, curtidas etc. há no banco, numa linha, para comparar antes e depois. null se não der para contar. */
@@ -70,6 +72,26 @@ export function resumoDoBanco(ambiente) {
   if (r.status !== 0) return null;
   const [contas, posts, curtidas, comentarios, pontos, migration] = r.stdout.trim().split('|');
   return `${contas} contas, ${posts} posts, ${curtidas} curtidas, ${comentarios} comentários, ${pontos} pontos no placar geral, migration ${migration}`;
+}
+
+/**
+ * Junta à lista da pasta as contas que o banco marca como excluídas: só o número e as datas, nada pessoal.
+ * Se a lista não puder ser atualizada, o comando termina com erro: sem ela, restaurar traria de volta quem excluiu a conta.
+ */
+function guardarExcluidas({ env, ambiente, pg, pasta, agora }) {
+  const falha = (porque) => ({ codigo: 1, mensagem: `ATENÇÃO: a lista de contas excluídas (${NOME_DA_LISTA}) não foi atualizada: ${porque}` });
+  if (!temComando('psql', env)) return falha('não achei o psql neste computador. Ele vem com o cliente do Postgres.');
+  // to_jsonb: um banco de antes da migration 9 não tem a coluna excluido_em, e aí ninguém está marcado.
+  const r = consultar(ambiente, `SELECT json_build_object('id', id, 'criado_em', criado_em, 'excluido_em', (to_jsonb(u)->>'excluido_em')::bigint)
+    FROM usuarios u WHERE to_jsonb(u)->>'excluido_em' IS NOT NULL`);
+  if (r.status !== 0) return falha(erroDoComando(r, pg));
+  const lista = join(pasta, NOME_DA_LISTA);
+  try {
+    const n = juntarNaLista(lista, r.stdout.split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)), agora.getTime());
+    return { codigo: 0, mensagem: `Contas excluídas na lista: ${n} (${lista}). Guarde a lista junto das cópias: ela não tem nome nem e-mail.` };
+  } catch (e) {
+    return falha(e.message);
+  }
 }
 
 /** Roda o backup. Devolve { codigo, mensagem } (0 = ok) e nunca inclui o DATABASE_URL na mensagem. */
@@ -86,6 +108,14 @@ export function fazerBackup({ env = process.env, pasta = 'backups', agora = new 
 
   const ambiente = ambientePg(env, pg);
   mkdirSync(pasta, { recursive: true });
+  const copia = gerarCopia({ env, ambiente, pg, pasta, agora });
+  // Depois da cópia, para quem excluiu a conta enquanto ela era feita entrar na lista. E mesmo que a cópia falhe: num banco
+  // estragado, a lista ainda pode sair.
+  const lista = guardarExcluidas({ env, ambiente, pg, pasta, agora });
+  return { codigo: copia.codigo || lista.codigo, mensagem: `${copia.mensagem}\n${lista.mensagem}` };
+}
+
+function gerarCopia({ env, ambiente, pg, pasta, agora }) {
   const arquivo = join(pasta, nomeDoArquivo(agora));
   const parcial = `${arquivo}.parcial`;
   try {

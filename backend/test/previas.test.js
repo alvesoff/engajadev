@@ -332,7 +332,7 @@ describe('busca da prévia', () => {
 
   test('capa: só dos servidores de imagem da rede, com endereço montado aqui', () => {
     const u = new URL('https://youtu.be/dQw4w9WgXcQ');
-    assert.deepEqual(FONTES.youtube.imagens({ thumbnail_url: 'https://fora.com/x.jpg' }, u), ['https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg']);
+    assert.deepEqual(FONTES.youtube.imagens({ thumbnail_url: 'https://fora.com/x.jpg' }, u), ['https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg']);
     const capa = (cover_image) => FONTES.devto.imagens({ cover_image, social_image: 'https://media2.dev.to/dynamic/image/width=1/https%3A%2F%2Fa.com%2Fgerada.png' });
     assert.deepEqual(capa('https://media2.dev.to/dynamic/image/width=1000,height=420/https%3A%2F%2Fa.com%2Fx.png'), ['https://media2.dev.to/dynamic/image/width=960,format=jpeg,quality=75/https%3A%2F%2Fa.com%2Fx.png']);
     for (const fora of [
@@ -623,13 +623,12 @@ describe('prévia na API', () => {
     assert.equal(await previaNoBanco(id), undefined);
   });
 
-  /** YouTube de mentira: o título e as capas. `capas` diz o status de cada tamanho. */
-  const youtube = ({ capas = { maxresdefault: 200, mqdefault: 200 }, titulo = 'Filas', bytes } = {}) =>
+  /** YouTube de mentira: o título e as capas. A pequena existe em todo vídeo; `grande` diz o status da outra. */
+  const youtube = ({ grande = 200, titulo = 'Filas', bytes } = {}) =>
     redes.responder((req, res) => {
       if (req.url.startsWith('/oembed')) return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ title: titulo }));
-      const nome = /([a-z]+)\.jpg$/.exec(req.url)?.[1];
-      const [l, a] = nome === 'maxresdefault' ? [1280, 720] : [320, 180];
-      res.writeHead(capas[nome] ?? 404, { 'content-type': 'image/jpeg' }).end(jpeg(l, a, bytes));
+      const ehGrande = req.url.endsWith('/maxresdefault.jpg');
+      res.writeHead(ehGrande ? grande : 200, { 'content-type': 'image/jpeg' }).end(ehGrande ? jpeg(1280, 720, bytes) : jpeg(320, 180, bytes));
     });
   const previaDe = async (id) => (await amb.cliente().get(`/api/posts/${id}`)).body.post.previa;
   const quietas = async () => {
@@ -664,14 +663,13 @@ describe('prévia na API', () => {
     assert.equal((await fetch(amb.base + p.imagem)).status, 404, 'saiu do ar com o post');
   });
 
-  test('capa que não serve: tenta a menor; nenhuma serve, o post fica com o título e a capa é tentada de novo mais tarde', async () => {
-    youtube({ capas: { mqdefault: 200 } });
-    const novo = async (n) => (await ana.post('/api/posts', { url: `https://youtu.be/capa000000${n}`, titulo: `Vídeo ${n}` })).body.post.id;
-    const a = await novo(2);
-    await ate(async () => (await previaDe(a)).imagemLargura === 320);
-    youtube({ capas: {} });
-    const b = await novo(3);
+  test('vídeo sem a capa grande: a pequena não é baixada nem guardada, o post fica com o título e a grande é tentada de novo mais tarde', async () => {
+    youtube({ grande: 404 });
+    redes.zerar();
+    const b = (await ana.post('/api/posts', { url: 'https://youtu.be/capa0000003', titulo: 'Vídeo 3' })).body.post.id;
     await ate(async () => (await previaNoBanco(b))?.tentativas === 1);
+    assert.deepEqual(redes.pedidos.map((p) => p.url).filter((u) => u.endsWith('.jpg')), ['/vi/capa0000003/maxresdefault.jpg']);
+    assert.equal(await amb.db.get('SELECT 1 FROM previa_imagens WHERE post_id = ?', [b]), undefined);
     assert.deepEqual(await previaDe(b), vazia('youtube.com', { titulo: 'Filas' }));
     youtube();
     redes.zerar();
@@ -700,25 +698,29 @@ describe('prévia na API', () => {
     }
   });
 
-  test('teto das capas: a que passaria dele fica de fora, o post sai completo sem ela, e o espaço que se abre volta a valer', async () => {
+  test('teto das capas: a que pode passar dele nem é baixada, o post sai completo sem ela, e o espaço que se abre volta a valer', async () => {
     const guardadas = async () => Number((await amb.db.get('SELECT COALESCE(SUM(octet_length(dados)), 0) AS n FROM previa_imagens')).n);
     const antes = await guardadas();
-    const outro = criarPrevias({ db: amb.db, agora: () => amb.relogio.agora, buscar: (u, o) => redes.buscar(u, o), anotar: (rede, r) => anotado.push(r), aoFalhar: (e) => anotado.push(e), capasMaxBytes: antes + 25_000 });
     const anotado = [];
+    const servidor = () => criarPrevias({ db: amb.db, agora: () => amb.relogio.agora, buscar: (u, o) => redes.buscar(u, o), anotar: (rede, r) => anotado.push(r), aoFalhar: (e) => anotado.push(e), maxBytesImagem: 12_000, capasMaxBytes: antes + 25_000 });
+    const outro = servidor();
+    const capasBaixadas = () => redes.pedidos.filter((p) => p.url.endsWith('.jpg')).length;
     let n = 0;
-    const publicar = async () => {
+    const publicar = async (quem = outro) => {
       n += 1;
       const { rows } = await amb.db.run("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (?, ?, 'Teto', 'youtube', 1) RETURNING *", [ana.id, `https://youtu.be/teto000000${n}`]);
-      await outro.aoPublicar(rows[0]);
+      await quem.aoPublicar(rows[0]);
       return rows[0].id;
     };
     const pronta = (id) => ate(async () => (await previaNoBanco(id))?.tentativas === 0);
     youtube({ bytes: 10_000 });
-    // Três ao mesmo tempo, espaço para duas.
+    // Três ao mesmo tempo, espaço para duas: a terceira não é baixada para depois ir fora.
+    redes.zerar();
     const ids = await Promise.all([publicar(), publicar(), publicar()]);
     for (const id of ids) await pronta(id);
     const capas = await Promise.all(ids.map(async (id) => (await previaDe(id)).imagem));
     assert.equal(capas.filter(Boolean).length, 2);
+    assert.equal(capasBaixadas(), 2);
     assert.equal(await guardadas(), antes + 20_000);
     assert.deepEqual(anotado.filter((a) => a !== 'ok'), ['imagem_sem_espaco']);
     const sem = ids[capas.indexOf(null)];
@@ -726,18 +728,24 @@ describe('prévia na API', () => {
     assert.equal((await ana.post(`/api/posts/${sem}/curtida`)).status, 200);
     assert.ok((await amb.cliente().get('/api/posts?limite=50')).body.posts.some((p) => p.id === sem));
 
-    // Cheio de vez: a capa nem é baixada. Trocar a capa de um post não conta a antiga duas vezes.
-    await amb.db.run('UPDATE previa_imagens SET dados = dados || ? WHERE post_id = ?', [Buffer.alloc(5_000), ids[capas.findIndex(Boolean)]]);
+    // Ainda sobram 5 KB, e a maior capa aceita tem 12: nada é baixado.
     redes.zerar();
     const cheio = await publicar();
     await pronta(cheio);
     assert.equal((await previaDe(cheio)).imagem, null);
-    assert.ok(!redes.pedidos.some((p) => p.url.endsWith('.jpg')));
+    assert.equal(capasBaixadas(), 0);
 
     // Um post sai do ar e leva a capa: a próxima cabe.
-    await ana.del(`/api/posts/${ids[capas.findIndex(Boolean)]}`);
+    const comCapa = ids.filter((_id, i) => capas[i]);
+    await ana.del(`/api/posts/${comCapa[0]}`);
     const depois = await publicar();
     await ate(async () => (await previaDe(depois)).imagem);
+    assert.equal(await guardadas(), antes + 20_000);
+
+    // Dois servidores ao mesmo tempo (a troca de versão no ar) não sabem um do outro: a conta na hora de guardar segura o teto.
+    await ana.del(`/api/posts/${comCapa[1]}`);
+    const [doUm, doOutro] = await Promise.all([publicar(), publicar(servidor())]);
+    for (const id of [doUm, doOutro]) await pronta(id);
     assert.equal(await guardadas(), antes + 20_000);
   });
 

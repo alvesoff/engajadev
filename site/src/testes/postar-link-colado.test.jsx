@@ -3,12 +3,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { analisarLink } from '../../../backend/src/redes.js';
+import { analisarLink, NOMES_REDES } from '../../../backend/src/redes.js';
 
 const ESPERA = { timeout: 3000 };
 const EU = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5, admin: false };
 const post = (id, rede, url) => ({ id, url, titulo: `Post ${rede}`, descricao: '', rede, criadoEm: Date.now() - id * 6e4, autor: { id: 2, nome: 'Bruno QA', usuario: 'brunoqa' }, curtidas: 0, comentarios: 0, curtiu: false });
-const POSTS = [post(1, 'youtube', 'https://youtu.be/abc'), post(2, 'github', 'https://github.com/a/b'), post(3, 'outra', 'https://blog.ana.dev/x')];
+// Um post de cada rede que o backend reconhece, e o que a capa diz dela.
+const ORIGENS = {
+  linkedin: ['https://linkedin.com/posts/ana_1', 'no LinkedIn'],
+  instagram: ['https://instagram.com/p/abc', 'no Instagram'],
+  devto: ['https://dev.to/ana/filas', 'no Dev.to'],
+  x: ['https://x.com/ana/status/1', 'no X'],
+  youtube: ['https://youtube.com/watch?v=abc', 'no YouTube'],
+  medium: ['https://medium.com/@ana/filas', 'no Medium'],
+  github: ['https://github.com/ana/filas', 'no GitHub'],
+  tabnews: ['https://tabnews.com.br/ana/filas', 'no TabNews'],
+  outra: ['https://blog.ana.dev/x', 'em blog.ana.dev'],
+};
+const POSTS = Object.entries(ORIGENS).map(([rede, [url]], i) => post(i + 1, rede, url));
 let enviados;
 let responderPostar;
 let comSessao;
@@ -173,12 +185,15 @@ describe('Postar: link colado com texto junto', () => {
 
 describe('Feed: origem de cada post no modo api', () => {
   it('a capa diz para onde o link leva, em toda rede que o backend reconhece', async () => {
+    expect(Object.keys(ORIGENS).toSorted()).toEqual(NOMES_REDES.toSorted());
     await abrir('/feed');
-    for (const [rede, nome] of [['youtube', 'YouTube'], ['github', 'GitHub'], ['outra', '']]) {
+    for (const [rede, [url, onde]] of Object.entries(ORIGENS)) {
+      expect(analisarLink(url)).toMatchObject({ url, rede });
       const post = await screen.findByRole('article', { name: new RegExp(`^Post ${rede},`) }, ESPERA);
-      const capa = within(post).getAllByRole('link').find((a) => /^Abrir em outra aba/.test(a.getAttribute('aria-label') || a.textContent));
+      const capa = within(post).getByRole('link', { name: `Abrir em outra aba, ${onde}: Post ${rede}` });
       expect(capa.getAttribute('target')).toBe('_blank');
-      expect(capa.getAttribute('aria-label') || capa.textContent).toContain(nome);
+      expect(capa.getAttribute('href')).toBe(url);
+      expect(post.querySelector('.capa__onde').textContent).toBe(`${onde.replace(/^(no|em) /, '')}, há ${POSTS.findIndex((p) => p.rede === rede) + 1} min`);
     }
   });
 });

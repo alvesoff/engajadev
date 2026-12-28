@@ -189,9 +189,13 @@ O passo a passo (gerar, onde guardar, restaurar e conferir) está em [Backup e r
 ```sh
 DATABASE_URL='<External Database URL>?sslmode=require' node scripts/backup.js
 DATABASE_URL='<URL do banco de destino>' node scripts/restaurar.js backups/engajadev-AAAAMMDD-HHMMSS.dump --confirmar
+DATABASE_URL='<URL do banco restaurado>' node scripts/repetir-exclusoes.js            # depois de restaurar: mostra quem excluiu a conta e voltou
+node scripts/limpar-copias-antigas.js backups                                         # toda semana: mostra as cópias com mais de 14 dias
 ```
 
-Para agendar num servidor Linux sem Node, há os equivalentes em bash, que rodam na raiz do repositório: `scripts/backup-banco.sh` e `CONFIRMO_APAGAR=sim scripts/restaurar-banco.sh <arquivo>`, também com o endereço em `DATABASE_URL`. Os arquivos são do mesmo formato.
+Os dois últimos só mudam algo com `--confirmar` no fim.
+
+Para agendar num servidor Linux sem Node, há os equivalentes em bash, que rodam na raiz do repositório: `scripts/backup-banco.sh` e `CONFIRMO_APAGAR=sim scripts/restaurar-banco.sh <arquivo>`, também com o endereço em `DATABASE_URL`. Os arquivos são do mesmo formato, e o backup em bash também atualiza o `excluidas.json`, a lista de contas excluídas. Ele termina com erro se a cópia ou a lista falhar.
 
 ## Antes de publicar: testar num Postgres de verdade
 

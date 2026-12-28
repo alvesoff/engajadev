@@ -173,10 +173,11 @@ export const FONTES = {
       return casa(/^[\w-]{11}$/, id) ? comUrl('https://www.youtube.com/oembed?format=json&url=', `https://www.youtube.com/watch?v=${id}`) : null;
     },
     ler: (d) => ({ titulo: d.title }),
-    // Nem todo vídeo tem a capa grande. A outra é pequena, mas não tem as tarjas pretas da hqdefault.
+    // Só a capa grande: as outras são pequenas ou têm tarjas pretas, e o site não as mostra. O vídeo recém-publicado ganha a dele
+    // algum tempo depois, e as novas tentativas a encontram.
     imagens(_d, u) {
       const id = new URL(this.endereco(u)).searchParams.get('url').slice(-11);
-      return ['maxresdefault', 'mqdefault'].map((nome) => `https://i.ytimg.com/vi/${id}/${nome}.jpg`);
+      return [`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`];
     },
   },
   devto: {

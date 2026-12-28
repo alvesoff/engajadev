@@ -14,6 +14,8 @@
     "semear": "node --env-file-if-exists=.env src/semear.js",
     "fumaca": "node scripts/fumaca.js",
     "backup": "node scripts/backup.js",
+    "limpar-copias-antigas": "node scripts/limpar-copias-antigas.js",
+    "repetir-exclusoes": "node scripts/repetir-exclusoes.js",
     "limpar-contas-de-teste": "node scripts/limpar-contas-de-teste.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:postgres": "node scripts/testar-no-postgres.js"
