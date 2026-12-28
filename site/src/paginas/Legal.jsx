@@ -2,7 +2,7 @@
 // quem já entrou, pelo menu da conta (MenuConta).
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
 // A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
-// Os pontos ainda em aberto (idade mínima, contato, responsável pelos dados e prazo de exclusão) e a data ficam em
+// Os pontos ainda em aberto (idade mínima, contato, responsável pelos dados e prazo de exclusão) e as datas ficam em
 // ../textos-legais.js: edite lá, não aqui.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-import { ATUALIZADO, CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
+import { CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, PRIVACIDADE_ATUALIZADA, RESPONSAVEL_PELOS_DADOS, TERMOS_ATUALIZADOS } from '../textos-legais.js';
 import '../estilos/documento.css';
 
 // Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
@@ -43,7 +43,7 @@ const idSecao = (titulo) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-function Documento({ titulo, apoio, secoes, outro, versao = false }) {
+function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false }) {
   // link direto para uma seção (/termos#sua-conta): o texto chega depois do endereço, então a tela rola até ela ao abrir
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
@@ -78,7 +78,7 @@ function Documento({ titulo, apoio, secoes, outro, versao = false }) {
               ))}
               <div className="documento__secao documento__pe">
                 <p className="legenda">
-                  Atualizado em {ATUALIZADO}. Veja também a <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
+                  Atualizado em {atualizado}. Veja também {outro.artigo} <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
                 </p>
               </div>
             </article>
@@ -155,7 +155,8 @@ export default function Legal() {
       titulo="Política de privacidade"
       apoio="Quais dados o EngajaDev guarda, o que fica público e como pedir para apagar."
       secoes={PRIVACIDADE}
-      outro={{ para: '/termos', nome: 'Termos de uso' }}
+      atualizado={PRIVACIDADE_ATUALIZADA}
+      outro={{ para: '/termos', artigo: 'os', nome: 'Termos de uso' }}
     />
   ) : (
     <Documento
@@ -163,7 +164,8 @@ export default function Legal() {
       apoio="As regras para usar o EngajaDev."
       secoes={TERMOS}
       versao={API}
-      outro={{ para: '/privacidade', nome: 'Política de privacidade' }}
+      atualizado={TERMOS_ATUALIZADOS}
+      outro={{ para: '/privacidade', artigo: 'a', nome: 'Política de privacidade' }}
     />
   );
 }

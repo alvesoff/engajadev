@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ATUALIZADO } from '../textos-legais.js';
+import { aceiteDosTermos } from '../../../backend/src/termos.js';
+import { TERMOS_ATUALIZADOS } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5 * 30, admin: false };
@@ -92,6 +93,15 @@ describe('Aviso de termos atualizados', () => {
     expect(chamadas.some((c) => c.chave === 'GET /api/termos')).toBe(false);
   });
 
+  it('quem aceitou os termos de 18/12/2026 não vê aviso, mesmo com a Privacidade atualizada depois', async () => {
+    const termos = aceiteDosTermos({ termos_versao: '2026-12-18', termos_aceitos_em: 1 }); // a conta que o backend de verdade daria
+    expect(termos.pendente).toBe(false);
+    rotas['GET /api/auth/eu'] = [200, { ...EU_API, termos }];
+    await abrirApi('/feed');
+    expect(await screen.findByRole('heading', { level: 1 }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Termos atualizados' })).toBeNull();
+  });
+
   it('com aceite pendente, aparece no topo e Li e aceito manda a versão lida', async () => {
     rotas['GET /api/auth/eu'] = [200, { ...EU_API, ...PENDENTE }];
     rotas['GET /api/termos'] = [200, { versao: '2026-12-18' }];
@@ -128,9 +138,9 @@ describe('Aviso de termos atualizados', () => {
 
 describe('Versão dos termos', () => {
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  it('a data em textos-legais.js é a mesma TERMOS_VERSAO do backend', () => {
+  it('a data dos Termos em textos-legais.js é a mesma TERMOS_VERSAO do backend', () => {
     const backend = fs.readFileSync(path.resolve(__dirname, '../../../backend/src/termos.js'), 'utf8');
-    const [, dia, mes, ano] = ATUALIZADO.match(/^(\d{1,2}) de (\p{L}+) de (\d{4})$/u);
+    const [, dia, mes, ano] = TERMOS_ATUALIZADOS.match(/^(\d{1,2}) de (\p{L}+) de (\d{4})$/u);
     const versao = backend.match(/export const TERMOS_VERSAO = '(\d{4}-\d{2}-\d{2})'/)[1];
     const doSite = `${ano}-${String(MESES.indexOf(mes) + 1).padStart(2, '0')}-${dia.padStart(2, '0')}`;
     expect(doSite).toBe(versao);

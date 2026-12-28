@@ -18,5 +18,8 @@ export const RESPONSAVEL_PELOS_DADOS = '(a definir)';
 // Privacidade, "Por quanto tempo": Prazo de exclusão depois que a conta é apagada: ___.
 export const PRAZO_DE_EXCLUSAO = '(a definir)';
 
-// Data no fim das duas páginas. Mude junto com TERMOS_VERSAO em backend/src/termos.js (o mesmo dia, no formato 2026-12-18).
-export const ATUALIZADO = '18 de dezembro de 2026';
+// Data no fim de cada página: o dia em que o texto dela mudou. As duas são separadas.
+// A dos Termos muda junto com TERMOS_VERSAO em backend/src/termos.js (o mesmo dia, no formato 2026-12-18), e aí todo mundo
+// precisa aceitar de novo. A da Privacidade muda sozinha e não pede novo aceite.
+export const TERMOS_ATUALIZADOS = '18 de dezembro de 2026';
+export const PRIVACIDADE_ATUALIZADA = '28 de dezembro de 2026';
