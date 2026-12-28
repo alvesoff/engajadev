@@ -112,13 +112,22 @@ function MaisPosts({ onChegou }) {
   const [fase, setFase] = useState('parado');
   const lugar = useRef(null);
   const trazer = useCallback(() => {
+    // o botão sai enquanto carrega: quem estava nele pelo teclado segue no primeiro post que chegou (ou no botão, se falhou)
+    const lista = lugar.current.parentElement;
+    const noBotao = lugar.current.contains(document.activeElement);
+    const quantos = lista.querySelectorAll('.post').length;
+    const focar = (achar) => noBotao && setTimeout(() => achar()?.focus());
     setFase('carregando');
     servidor.carregarMaisPosts().then(
       () => {
         setFase('parado');
         onChegou();
+        focar(() => lista.querySelectorAll('.post')[quantos]?.querySelector('a'));
       },
-      () => setFase('erro'),
+      () => {
+        setFase('erro');
+        focar(() => lista.querySelector('.posts__mais button'));
+      },
     );
   }, [onChegou]);
   useEffect(() => {

@@ -88,13 +88,12 @@ afterEach(() => {
 });
 
 describe('Modo api · menu', () => {
-  it('o item Perfil da barra de baixo e o avatar do topo levam ao @usuario de quem está logada', async () => {
+  it('o item Perfil da barra leva ao @usuario de quem está logada', async () => {
     const m = await abrirTela('/feed');
     await screen.findAllByText('Filas no Node', {}, ESPERA);
     expect(m.dados.EU.usuario).toBe('anadev');
-    const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
-    expect(hrefs.length).toBeGreaterThanOrEqual(2);
-    expect(hrefs.every((h) => h === '/u/anadev')).toBe(true);
+    const perfil = within(document.querySelector('.barra-baixo')).getByText('Perfil').closest('a');
+    expect(perfil.getAttribute('href')).toBe('/u/anadev');
   });
 
   it('se o usuário da sessão muda depois do carregamento, o menu acompanha (nada fixo no módulo)', async () => {
@@ -139,7 +138,9 @@ describe('Modo api · sessão e entrar', () => {
   it.each(['/u/anadev', '/conta'])('%s: Sair, no menu da conta, encerra a sessão no servidor e recomeça no login', async (rota) => {
     const { servidor } = await abrirTela(rota);
     rotas['POST /api/auth/sair'] = [200, {}];
-    const menu = await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA);
+    // no perfil o menu abre pelo botão do alto; em Minha conta ele já está na página
+    if (rota !== '/conta') fireEvent.click(await screen.findByRole('button', { name: 'Menu da conta' }, ESPERA));
+    const menu = rota === '/conta' ? await screen.findByRole('navigation', { name: 'Sua conta' }, ESPERA) : await screen.findByRole('dialog', { name: 'Menu da conta' }, ESPERA);
     fireEvent.click(within(menu).getByRole('link', { name: 'Sair' }));
     await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/entrar'));
     expect(chamadas.filter((x) => x.chave === 'POST /api/auth/sair')).toHaveLength(1);
@@ -194,11 +195,13 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(screen.queryByText(/Como cortei 40% do tempo de build/)).toBeNull();
   });
 
-  it('o que a pessoa já curtiu e comentou vem do servidor e aparece na fila', async () => {
-    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true, comentou: true }] }];
+  it('o que a pessoa já curtiu vem do servidor e aparece no coração do post', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true, comentou: true }, POST_8] }];
     await abrirTela('/feed');
-    const linha = (await screen.findByRole('heading', { name: 'Testes que não quebram' }, ESPERA)).closest('article');
-    expect(linha.textContent).toMatch(/Curtiu e comentou/);
+    const post = await screen.findByRole('article', { name: /Testes que não quebram/ }, ESPERA);
+    expect(within(post).getByRole('button', { name: /^Curtir o post/ }).getAttribute('aria-pressed')).toBe('true');
+    const outro = screen.getByRole('article', { name: /Filas no Node/ });
+    expect(within(outro).queryByRole('button', { name: /^Curtir o post/, pressed: true })).toBeNull();
   });
 
   it('comentário com a resposta perdida: tentar de novo avisa o servidor, e na tela fica um só', async () => {
@@ -247,50 +250,41 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(COMENTARIOS['7'].filter((c) => c.id === '90')).toHaveLength(1);
   });
 
-  it('Post Destaque: vem de GET /api/posts/destaque, não se repete na lista e a contagem acompanha a curtida', async () => {
-    rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
+  // Quem trocou pontos pelo prêmio "Post em destaque" tem o post no alto do Feed por 24 h.
+  const titulosDoFeed = () => screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'));
+
+  it('prêmio "Post em destaque": o post vai para o alto do Feed, sem se repetir na lista', async () => {
+    rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'premio' } }];
+    await abrirTela('/feed');
+    await screen.findAllByRole('article', {}, ESPERA);
+    expect(titulosDoFeed()).toHaveLength(2);
+    expect(titulosDoFeed()[0]).toMatch(/Testes que não quebram/);
+    expect(titulosDoFeed()[1]).toMatch(/Filas no Node/);
+  });
+
+  it('curtir na gaveta do post acerta a contagem do mesmo post no Feed', async () => {
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
     rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
     rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 1, proximo: null }];
-    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-    try {
-      await abrirTela('/feed/p/7');
-      const bloco = await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-      expect(within(bloco).getByText('4 curtidas · 1 comentário')).toBeTruthy();
-      for (const aba of [/^hoje/i, /^todos/i, /^mais engajados/i]) {
-        fireEvent.click(screen.getByRole('button', { name: aba }));
-        expect(document.querySelectorAll('.fila a[href="/feed/p/7"]')).toHaveLength(1);
-        expect(document.querySelectorAll('.fila a[href="/feed/p/8"]')).toHaveLength(1);
-      }
-      fireEvent.click(within(screen.getByRole('region', { name: 'Post aberto' })).getByRole('button', { name: /curti/i }));
-      expect(await within(bloco).findByText('5 curtidas · 1 comentário', {}, ESPERA)).toBeTruthy();
-    } finally {
-      delete window.matchMedia;
-    }
+    await abrirTela('/feed/p/7');
+    const gaveta = await screen.findByRole('dialog', { name: /Testes que não quebram/ }, ESPERA);
+    const noFeed = () => [...document.querySelectorAll('article.post')].find((a) => /Testes que não quebram/.test(a.getAttribute('aria-label')));
+    await waitFor(() => expect(noFeed()).toBeTruthy(), ESPERA);
+    expect(noFeed().querySelector('.post__curtidas').textContent).toMatch(/^4 /);
+    fireEvent.click(await within(gaveta).findByRole('button', { name: /curti/i }, ESPERA));
+    await waitFor(() => expect(noFeed().querySelector('.post__curtidas').textContent).toMatch(/^5 /), ESPERA);
   });
 
-  it('Post Destaque: quando ele é o único post, a lista fica sem linhas e sem dizer que ninguém postou', async () => {
-    rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_7], proximo: null, destaques: [] }];
-    rotas['GET /api/posts/destaque'] = [200, { destaque: { ...POST_7, motivo: 'semana' } }];
-    await abrirTela('/feed');
-    await screen.findByRole('region', { name: /destaque da semana/i }, ESPERA);
-    for (const aba of [/^hoje/i, /^todos/i, /^mais engajados/i]) {
-      fireEvent.click(screen.getByRole('button', { name: aba }));
-      expect(document.querySelectorAll('.fila .linha-post')).toHaveLength(1);
-      expect(screen.queryByText(/ninguém postou|nenhum post/i)).toBeNull();
+  it('sem prêmio de destaque, ou com a busca dele falhando, o Feed segue do mais novo para o mais antigo', async () => {
+    for (const resposta of [[200, { destaque: null }], [200, { destaque: { ...POST_7, motivo: 'semana' } }], [500, { erro: 'Algo deu errado.' }]]) {
+      rotas['GET /api/posts/destaque'] = resposta;
+      await abrirTela('/feed');
+      await screen.findAllByRole('article', {}, ESPERA);
+      expect(titulosDoFeed()).toHaveLength(2);
+      expect(titulosDoFeed()[0]).toMatch(/Filas no Node/);
+      expect(screen.queryByText(/destaque/i)).toBeNull();
+      cleanup();
     }
-  });
-
-  it('Post Destaque: sem destaque a tela diz isso; se a busca falhar, o bloco some e o feed continua', async () => {
-    rotas['GET /api/posts/destaque'] = [200, { destaque: null }];
-    await abrirTela('/feed');
-    expect(await screen.findByText(/^Ainda sem destaque/, {}, ESPERA)).toBeTruthy();
-    cleanup();
-    rotas['GET /api/posts/destaque'] = [500, { erro: 'Algo deu errado.' }];
-    await abrirTela('/feed');
-    await screen.findAllByText('Testes que não quebram', {}, ESPERA);
-    expect(screen.queryByText(/Ainda sem destaque/)).toBeNull();
-    expect(screen.queryByRole('region', { name: /destaque/i })).toBeNull();
   });
 
   it('curtir vai a POST /api/posts/:id/curtida e devolve a contagem e os pontos do servidor', async () => {
@@ -641,9 +635,9 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     const lista = screen.getByRole('region', { name: 'Meus resgates' });
     expect(await within(lista).findByText('Cancelado', {}, ESPERA)).toBeTruthy();
     expect(within(lista).queryByText('Pedido feito')).toBeNull();
-    expect(await screen.findByRole('link', { name: /saldo 25/i }, ESPERA)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Catálogo' }));
+    expect(document.querySelector('.bilhete--premio .legenda').textContent).toMatch(/^25 de /);
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
     fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
     expect(await screen.findByText(/o status pode ter mudado/, {}, ESPERA)).toBeTruthy();
@@ -781,10 +775,12 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
   const LEO = { ...EU_API, id: 9, nome: 'Leo Dias', usuario: 'leo', bio: 'Front-end.' };
   const POST_9 = { ...POST_7, id: 9, titulo: 'Grid sem medo', autor: autor(9, 'Leo Dias', 'leo') };
   const perfilLeo = (total) => [200, { usuario: LEO, pontos: { total, semana: total, porPapel: { engajador: total, criador: 0 } }, posicoes: { semana: { engajador: total ? { posicao: 3, pontos: total } : null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 1, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [POST_9] }];
+  // o número da linha do perfil; '' enquanto não chegou, undefined se não está na tela
   const numero = (rotulo) => {
-    const dt = [...document.querySelectorAll('.numeros dt')].find((x) => x.textContent === rotulo);
-    return dt && dt.parentElement.querySelector('dd').textContent.trim();
+    const li = [...document.querySelectorAll('.perfil-topo__numeros li')].find((x) => x.textContent.trim().endsWith(rotulo));
+    return li && li.querySelector('strong').textContent.trim();
   };
+  const placar = () => document.querySelector('.perfil-topo__placar')?.textContent.trim();
   beforeEach(() => {
     rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_9, POST_8, POST_7], proximo: null, destaques: [] }];
   });
@@ -796,41 +792,40 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
     vi.stubGlobal('fetch', vi.fn((url, init) => (url === '/api/usuarios/leo' ? espera.then(() => responder(url, init)) : responder(url, init))));
     await abrirTela('/u/leo');
     expect(await screen.findByRole('heading', { level: 1, name: 'Leo Dias' }, ESPERA)).toBeTruthy();
-    expect(numero('Pontos')).toBe(''); // ainda não se sabe: nem zero, nem erro
-    expect(numero('Posts')).toBe('');
+    expect(placar()).toBeUndefined(); // ainda não se sabe: nem zero, nem erro
+    expect(numero('posts')).toBe('');
     soltar();
-    await waitFor(() => expect(numero('Pontos')).toBe(String(total)), ESPERA);
-    expect(numero('Posts')).toBe('1');
+    await waitFor(() => expect(placar()).toMatch(new RegExp(`^${total} pontos`)), ESPERA);
+    expect(numero('post')).toBe('1');
     expect(screen.getByRole('link', { name: 'Grid sem medo' })).toBeTruthy();
   });
 
-  it('conhecida só por um aviso: depois de ler o aviso, o perfil dela abre sem inventar número', async () => {
+  it('conhecida só pelo histórico: o perfil dela abre pelo nome, sem inventar número', async () => {
     rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_8, POST_7], proximo: null, destaques: [] }]; // Leo não está no feed
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: [{ id: 9, tipo: 'curtida', criadoEm: AGORA - 6e4, lida: false, quem: LEO, pessoas: 1, post: { id: 8, titulo: 'Filas no Node' }, resgate: null }], proximo: null, naoLidas: 1 }];
+    rotas['GET /api/historico'] = [200, { seguidores: [{ quem: { id: 9, nome: 'Leo Dias', usuario: 'leo' }, criadoEm: AGORA - 6e4, sigo: false }], posts: [], avisos: [], naoLidas: 0, ate: 9 }];
     let soltar;
     const espera = new Promise((r) => (soltar = r));
     rotas['GET /api/usuarios/leo'] = perfilLeo(5);
     vi.stubGlobal('fetch', vi.fn((url, init) => (url === '/api/usuarios/leo' ? espera.then(() => responder(url, init)) : responder(url, init))));
     await abrirTela('/notificacoes');
-    expect(await screen.findByText('Leo Dias', {}, ESPERA)).toBeTruthy();
-    cleanup();
-    montar('/u/leo', await import('../estado.jsx'), await import('../App.jsx')); // os mesmos módulos: Leo já é conhecido pelo nome
+    fireEvent.click(await screen.findByRole('link', { name: /Leo Dias/ }, ESPERA));
     expect(await screen.findByRole('heading', { level: 1, name: 'Leo Dias' }, ESPERA)).toBeTruthy();
-    expect(numero('Pontos')).toBe('');
+    expect(placar()).toBeUndefined();
+    expect(numero('posts')).toBe('');
     soltar();
-    await waitFor(() => expect(numero('Pontos')).toBe('5'), ESPERA);
-    expect(numero('Posts')).toBe('1');
+    await waitFor(() => expect(placar()).toMatch(/^5 pontos/), ESPERA);
+    expect(numero('post')).toBe('1');
   });
 
   it('se o perfil não carrega, os números somem e Tentar de novo resolve', async () => {
     rotas['GET /api/usuarios/leo'] = [502, { erro: 'fora do ar' }];
     await abrirTela('/u/leo');
     expect(await screen.findByText('Não deu para carregar o perfil', {}, ESPERA)).toBeTruthy();
-    expect(numero('Pontos')).toBeUndefined();
-    expect(numero('Posts')).toBeUndefined();
+    expect(placar()).toBeUndefined();
+    expect(numero('posts')).toBeUndefined();
     rotas['GET /api/usuarios/leo'] = perfilLeo(5);
     fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
-    await waitFor(() => expect(numero('Pontos')).toBe('5'), ESPERA);
+    await waitFor(() => expect(placar()).toMatch(/^5 pontos/), ESPERA);
   });
 });
 
@@ -896,50 +891,69 @@ describe('Recuperar a senha no modo api', () => {
   });
 });
 
-describe('Modo api · notificações', () => {
+describe('Modo api · histórico (o coração)', () => {
   const BRUNO = autor(2, 'Bruno QA', 'brunoqa');
-  const filas = { id: 8, titulo: 'Filas no Node' };
-  const notif = (id, extra) => ({ id, tipo: 'comentario', criadoEm: AGORA - 5 * 6e4, lida: false, quem: BRUNO, pessoas: 1, post: filas, resgate: null, ...extra });
-  const LISTA = [
-    notif(9, { tipo: 'curtida', pessoas: 3 }),
-    notif(8),
-    notif(7, { tipo: 'resgate', quem: null, pessoas: 0, post: null, resgate: { status: 'entregue', premio: 'Caneca' } }),
-    notif(6, { tipo: 'resgate', quem: null, pessoas: 0, post: null, resgate: { status: 'cancelado', premio: 'Adesivo' }, lida: true }),
-    notif(5, { tipo: 'post_removido', quem: null, pessoas: 0, post: { id: 3, titulo: 'Fora do tema' }, criadoEm: AGORA - 5 * 864e5, lida: true }),
+  const CARLA = autor(3, 'Carla Dias', 'carla');
+  const FILAS = { id: 8, titulo: 'Filas no Node', rede: 'tabnews', url: 'https://www.tabnews.com.br/anadev/filas' };
+  const aviso = (id, tipo, extra) => ({ id, tipo, criadoEm: AGORA - 5 * 6e4, lida: false, quem: null, pessoas: 0, post: null, resgate: null, ...extra });
+  const AVISOS = [
+    aviso(7, 'resgate', { resgate: { status: 'entregue', premio: 'Caneca' } }),
+    aviso(6, 'resgate', { resgate: { status: 'cancelado', premio: 'Adesivo' } }),
+    aviso(5, 'post_removido', { post: { id: 3, titulo: 'Fora do tema' } }),
+    aviso(4, 'denuncia_com_remocao'),
+    aviso(3, 'denuncia_sem_remocao'),
   ];
+  const HISTORICO = {
+    seguidores: [{ quem: CARLA, criadoEm: AGORA - 40 * 6e4, sigo: false }],
+    posts: [{ post: FILAS, curtidas: { total: 3, quem: [BRUNO, CARLA], ultimaEm: AGORA - 5 * 6e4 }, comentarios: [{ id: 21, quem: BRUNO, texto: 'Usei isso ontem no trabalho.', criadoEm: AGORA - 12 * 6e4 }] }],
+    avisos: AVISOS,
+    naoLidas: 3,
+    ate: 9,
+  };
   const pedidos = (trecho) => chamadas.filter((c) => c.chave.includes(trecho)).map((c) => c.chave);
-  const links = () => within(screen.getByRole('region', { name: 'Lista de notificações' })).getAllByRole('link');
-
-  it('histórico: curtida, comentário e novo seguidor juntos, do mais novo para o mais antigo, cada um levando ao seu lugar', async () => {
-    rotas['GET /api/notificacoes'] = [200, {
-      notificacoes: [
-        notif(12, { tipo: 'seguidor', post: null, quem: { id: 3, nome: 'Carla Dias', usuario: 'carla' } }),
-        notif(11, { tipo: 'comentario' }),
-        notif(10, { tipo: 'curtida', lida: true }),
-      ],
-      proximo: null,
-      naoLidas: 2,
-    }];
-    rotas['POST /api/notificacoes/12/lida'] = [200, { naoLidas: 1 }];
-    await abrirTela('/notificacoes');
-    await screen.findByText('começou a seguir você', {}, ESPERA);
-    expect(links().map((a) => [a.getAttribute('href'), a.querySelector('.notif__texto').textContent])).toEqual([
-      ['/u/carla', 'Novo seguidor, não lida: Carla Diascomeçou a seguir você'],
-      ['/p/8', 'Comentário, não lida: Bruno QAcomentou no seu post “Filas no Node”'],
-      ['/p/8', 'Curtida: Bruno QAcurtiu seu post “Filas no Node”'],
-    ]);
-    fireEvent.click(links()[0]);
-    expect(await screen.findByRole('button', { name: 'Notificações: 1 nova' }, ESPERA)).toBeTruthy();
+  const coracao = (nome) => screen.findByRole('button', { name: nome }, ESPERA);
+  const secao = async (titulo) => (await screen.findByRole('heading', { name: titulo }, ESPERA)).closest('section');
+  beforeEach(() => {
+    rotas['GET /api/historico'] = [200, HISTORICO];
+    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
   });
 
-  it('ao abrir o site, um pedido só: a contagem. Ela acende o sino; trocar de tela logo depois não pergunta de novo', async () => {
+  it('quem começou a seguir, com seguir de volta; e cada post seu com as curtidas juntas e os comentários', async () => {
+    rotas['PUT /api/usuarios/carla/seguir'] = rotas['POST /api/usuarios/carla/seguir'] = [200, { sigo: true, seguidores: 1 }];
+    await abrirTela('/notificacoes');
+    const gente = await secao('Começaram a seguir você');
+    expect(within(gente).getByRole('link', { name: /Carla Dias/ }).getAttribute('href')).toBe('/u/carla');
+    expect(gente.textContent).toMatch(/há 40 min/);
+    expect(within(gente).getByRole('button', { name: 'Seguir Carla Dias' }).getAttribute('aria-pressed')).toBe('false');
+    const meus = await secao('Nos seus posts');
+    expect(within(meus).getByRole('link', { name: /Filas no Node/ }).getAttribute('href')).toBe('/p/8');
+    expect(meus.querySelector('.meu-post__curtidas').textContent).toMatch(/Bruno QA e mais 2 curtiram 5 min$/);
+    expect(meus.querySelector('.meu-post__comentario').textContent).toMatch(/Bruno QA comentou 12 min\s*Usei isso ontem no trabalho\.$/);
+  });
+
+  it('cada aviso diz o que houve e leva ao lugar certo; um tipo que o site não conhece não aparece', async () => {
+    rotas['GET /api/historico'] = [200, { ...HISTORICO, avisos: [...AVISOS, aviso(2, 'tipo_do_futuro')] }];
+    await abrirTela('/notificacoes');
+    const avisos = within(await secao('Avisos')).getAllByRole('link');
+    expect(avisos.map((a) => [a.getAttribute('href'), a.firstChild.textContent])).toEqual([
+      ['/premios', 'Seu pedido “Caneca” foi entregue'],
+      ['/premios', 'Seu pedido “Adesivo” foi cancelado e os pontos voltaram'],
+      ['/termos', 'A equipe removeu seu post “Fora do tema”'],
+      ['/termos', 'Sua denúncia foi analisada. O que você apontou saiu do ar.'],
+      ['/termos', 'Sua denúncia foi analisada. Nada saiu do ar.'],
+    ]);
+  });
+
+  it('ao abrir o site, um pedido só: a contagem. Ela acende o coração; trocar de tela logo depois não pergunta de novo', async () => {
     rotas['GET /api/notificacoes/nao-lidas'] = [200, { naoLidas: 1 }];
     await abrirTela('/feed');
-    expect(await screen.findByRole('button', { name: 'Notificações: 1 nova' }, ESPERA)).toBeTruthy();
+    expect(await coracao('Histórico: 1 novidade')).toBeTruthy();
+    expect(document.querySelector('.coracao__ponto')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('link', { name: /placar/i })[0]);
     await screen.findByRole('heading', { level: 1, name: /placar/i }, ESPERA);
     document.dispatchEvent(new Event('visibilitychange'));
     expect(pedidos('/notificacoes')).toEqual(['GET /api/notificacoes/nao-lidas']);
+    expect(pedidos('/historico')).toEqual([]);
   });
 
   it('voltar para a aba depois de 5 minutos confere de novo; com a aba escondida, não', async () => {
@@ -956,167 +970,106 @@ describe('Modo api · notificações', () => {
     escondida.mockRestore();
   });
 
-  it('sem sessão, o sino não pergunta nada', async () => {
+  it('sem sessão, o coração não pergunta nada', async () => {
     rotas = respostasPadrao({ logado: false });
     await abrirTela('/entrar');
     await screen.findAllByRole('button', { name: /entrar/i }, ESPERA);
     expect(pedidos('/notificacoes')).toEqual([]);
+    expect(pedidos('/historico')).toEqual([]);
   });
 
-  it('cada tipo diz o que houve e leva ao lugar certo; curtidas do mesmo post numa linha só', async () => {
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: [...LISTA, notif(4, { tipo: 'tipo_do_futuro' })], proximo: null, naoLidas: 3 }];
+  it('abrir o histórico apaga a bolinha até a mais nova da lista, sem pedir a contagem à parte', async () => {
     await abrirTela('/notificacoes');
-    await screen.findByText('3 não lidas.', {}, ESPERA);
-    expect(links().map((a) => [a.getAttribute('href'), a.querySelector('.notif__texto').textContent])).toEqual([
-      ['/p/8', 'Curtida, não lida: Bruno QAe mais 2 pessoas curtiram seu post “Filas no Node”'],
-      ['/p/8', 'Comentário, não lida: Bruno QAcomentou no seu post “Filas no Node”'],
-      ['/premios', 'Pedido de prêmio, não lida: Seu pedido “Caneca” foi entregue'],
-      ['/premios', 'Pedido de prêmio: Seu pedido “Adesivo” foi cancelado e os pontos voltaram'],
-      ['/termos', 'Post removido: A equipe removeu seu post “Fora do tema”'],
-    ]);
-    expect(screen.getByRole('heading', { level: 2, name: 'Antes' })).toBeTruthy();
-    expect(pedidos('/notificacoes')).toEqual(['GET /api/notificacoes']); // a tela já traz a contagem
+    await secao('Avisos');
+    await waitFor(() => expect(pedidos('/lidas')).toHaveLength(1), ESPERA);
+    expect(chamadas.find((c) => c.chave.endsWith('/lidas')).corpo).toEqual({ ate: 9 });
+    await waitFor(() => expect(document.querySelector('.coracao__ponto')).toBeNull(), ESPERA);
+    expect(pedidos('/nao-lidas')).toEqual([]);
   });
 
-  it('"Ver mais" busca a página seguinte, sem repetir linha', async () => {
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA.slice(0, 2), proximo: 8, naoLidas: 3 }];
-    rotas['GET /api/notificacoes?antes=8'] = [200, { notificacoes: LISTA.slice(1, 4), proximo: null, naoLidas: 3 }];
+  it('sem novidade, abrir o histórico não marca nada no servidor', async () => {
+    rotas['GET /api/historico'] = [200, { ...HISTORICO, naoLidas: 0 }];
     await abrirTela('/notificacoes');
-    const botao = await screen.findByRole('button', { name: 'Ver mais notificações' }, ESPERA);
-    botao.focus();
-    fireEvent.click(botao);
-    await waitFor(() => expect(links()).toHaveLength(4), ESPERA);
-    expect(screen.queryByRole('button', { name: 'Ver mais notificações' })).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(links()[2]), ESPERA); // o botão sumiu: a leitura segue na primeira que chegou
+    await secao('Avisos');
+    expect(pedidos('/lidas')).toEqual([]);
   });
 
-  it('"Ver mais" que falha: o botão fica, a falha é dita logo embaixo e tentar de novo traz o resto', async () => {
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA.slice(0, 2), proximo: 8, naoLidas: 3 }];
-    rotas['GET /api/notificacoes?antes=8'] = [500, { erro: 'Algo deu errado no servidor.' }];
-    await abrirTela('/notificacoes');
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver mais notificações' }, ESPERA));
-    const falha = await screen.findByRole('alert', {}, ESPERA);
-    const botao = screen.getByRole('button', { name: 'Ver mais notificações' });
-    expect(falha.textContent).toBe('Não deu para carregar mais notificações. Tente de novo.');
-    expect(botao.getAttribute('aria-describedby')).toBe(falha.id);
-    expect(links()).toHaveLength(2);
-    rotas['GET /api/notificacoes?antes=8'] = [200, { notificacoes: LISTA.slice(2, 4), proximo: null, naoLidas: 3 }];
-    fireEvent.click(botao);
-    await waitFor(() => expect(links()).toHaveLength(4), ESPERA);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('abrir uma marca como lida no servidor (a já lida, não) e o sino mostra o que sobrou', async () => {
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
-    rotas['POST /api/notificacoes/7/lida'] = [200, { naoLidas: 2 }];
-    await abrirTela('/notificacoes');
-    await screen.findByText('3 não lidas.', {}, ESPERA);
-    fireEvent.click(links()[2]);
-    expect(await screen.findByRole('button', { name: 'Notificações: 2 novas' }, ESPERA)).toBeTruthy();
-    cleanup();
-    chamadas = [];
-    await abrirTela('/notificacoes');
-    await screen.findByText('3 não lidas.', {}, ESPERA);
-    fireEvent.click(links()[3]);
-    expect(pedidos('/lida')).toEqual([]);
-  });
-
-  it('"Marcar todas": só diz que marcou depois do servidor; se falhar, avisa e oferece tentar de novo', async () => {
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
+  it('marcar como visto falhou: a bolinha continua, ninguém vê erro, e abrir de novo tenta outra vez', async () => {
     rotas['POST /api/notificacoes/lidas'] = [500, { erro: 'Algo deu errado no servidor.' }];
-    await abrirTela('/notificacoes');
-    fireEvent.click(await screen.findByRole('button', { name: 'Marcar todas como lidas' }, ESPERA));
-    await screen.findByText(/não deu para marcar como lidas/i, {}, ESPERA);
-    expect(screen.getByText('3 não lidas.')).toBeTruthy();
+    await abrirTela('/feed');
+    fireEvent.click(await coracao(/^Histórico/));
+    await secao('Avisos');
+    await waitFor(() => expect(pedidos('/lidas')).toHaveLength(1), ESPERA);
+    expect(document.querySelector('.coracao__ponto')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
     rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
-    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
-    await screen.findByText('Tudo lido por aqui.', {}, ESPERA);
-    expect(chamadas.at(-1)).toEqual({ chave: 'POST /api/notificacoes/lidas', corpo: { ate: 9 } }); // só até a mais nova da lista
-    expect(document.querySelector('.sino__ponto')).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Histórico' })).toBeNull(), ESPERA);
+    fireEvent.click(await coracao(/^Histórico/));
+    await waitFor(() => expect(document.querySelector('.coracao__ponto')).toBeNull(), ESPERA);
+    expect(pedidos('/lidas')).toHaveLength(2);
   });
 
-  it('"Marcar todas" com notificação nova no meio: ela aparece sem ler e o sino continua aceso', async () => {
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
+  it('novidade que chega com o histórico aberto continua acesa', async () => {
     rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 1 }];
     await abrirTela('/notificacoes');
-    const botao = await screen.findByRole('button', { name: 'Marcar todas como lidas' }, ESPERA);
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: [notif(10), ...LISTA.map((n) => ({ ...n, lida: true }))], proximo: null, naoLidas: 1 }];
-    fireEvent.click(botao);
-    await screen.findByText('Marcadas como lidas. 1 chegou depois.', {}, ESPERA);
-    await waitFor(() => expect(links()).toHaveLength(6), ESPERA);
-    expect(links().map((a) => a.classList.contains('notif--nova'))).toEqual([true, false, false, false, false, false]);
-    expect(screen.getByRole('button', { name: 'Notificações: 1 nova' })).toBeTruthy();
+    expect(await coracao('Histórico: 1 novidade')).toBeTruthy();
   });
 
-  it('contagem que demorou e chega depois de marcar tudo não reacende o sino', async () => {
+  it('contagem que demorou e chega depois de abrir o histórico não reacende o coração', async () => {
     let responderContagem;
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
-    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
     vi.stubGlobal('fetch', vi.fn((url, init) => {
       if (url !== '/api/notificacoes/nao-lidas') return responder(url, init);
       return new Promise((ok) => (responderContagem = () => ok(new Response(JSON.stringify({ naoLidas: 3 }), { status: 200 }))));
     }));
     await abrirTela('/feed');
     await waitFor(() => expect(responderContagem).toBeTruthy(), ESPERA);
-    fireEvent.click(await screen.findByRole('button', { name: 'Notificações' }, ESPERA));
-    const painel = screen.getByRole('dialog', { name: 'Notificações' });
-    await within(painel).findAllByRole('listitem', {}, ESPERA);
-    fireEvent.click(within(painel).getByRole('button', { name: 'Marcar todas como lidas' }));
-    await screen.findByText('Todas as notificações marcadas como lidas', {}, ESPERA);
+    fireEvent.click(await coracao('Histórico'));
+    await secao('Avisos');
+    await waitFor(() => expect(pedidos('/lidas')).toHaveLength(1), ESPERA);
+    await waitFor(() => expect(document.querySelector('.coracao__ponto')).toBeNull(), ESPERA);
     responderContagem();
     await new Promise((ok) => setTimeout(ok, 50));
-    expect(document.querySelector('.sino__ponto')).toBeNull();
+    expect(document.querySelector('.coracao__ponto')).toBeNull();
   });
 
-  it('lista pedida antes de uma marcação terminar é lida de novo, e não mostra como nova o que já foi marcado', async () => {
-    const segurar = {};
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
-    rotas['POST /api/notificacoes/lidas'] = [200, { naoLidas: 0 }];
-    const m = await abrirTela('/notificacoes');
-    const botao = await screen.findByRole('button', { name: 'Marcar todas como lidas' }, ESPERA);
-    const { buscarNotificacoes, marcarNotificacoesLidas } = m.servidor;
-    m.servidor.marcarNotificacoesLidas = (ate) => new Promise((ok) => (segurar.marca = ok)).then(() => marcarNotificacoesLidas(ate));
-    m.servidor.buscarNotificacoes = vi.fn(async (antes) => {
-      const r = await buscarNotificacoes(antes); // lida no servidor antes da marcação...
-      if (!segurar.lista) await new Promise((ok) => (segurar.lista = ok)); // ...mas a resposta chega depois
-      return r;
-    });
-    fireEvent.click(botao);
-    fireEvent.click(screen.getByRole('button', { name: 'Notificações: 3 novas' })); // abre o painel: pede a lista
-    await waitFor(() => expect(segurar.lista && segurar.marca).toBeTruthy(), ESPERA);
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA.map((n) => ({ ...n, lida: true })), proximo: null, naoLidas: 0 }];
-    segurar.marca();
-    await screen.findByText('Todas as notificações marcadas como lidas', {}, ESPERA);
-    segurar.lista();
-    const painel = screen.getByRole('dialog', { name: 'Notificações' });
-    await within(painel).findAllByRole('listitem', {}, ESPERA);
-    expect(m.servidor.buscarNotificacoes).toHaveBeenCalledTimes(2);
-    expect(document.querySelector('.notif--nova, .sino__ponto')).toBeNull();
-  });
-
-  it('site novo com a API antiga (sem a rota): a tela mostra o vazio normal, não um erro', async () => {
-    delete rotas['GET /api/notificacoes/nao-lidas']; // sem rota simulada = 404, como na API antiga
+  it('site novo com a API anterior (sem /historico): o mesmo histórico sai da lista de avisos dela', async () => {
+    delete rotas['GET /api/historico']; // sem rota simulada = 404
+    const notif = (id, tipo, extra) => aviso(id, tipo, { quem: BRUNO, pessoas: 1, post: { id: 8, titulo: 'Filas no Node' }, ...extra });
+    rotas['GET /api/notificacoes'] = [200, { notificacoes: [notif(12, 'seguidor', { quem: CARLA, post: null }), notif(11, 'comentario'), notif(10, 'curtida', { pessoas: 3 }), ...AVISOS], proximo: null, naoLidas: 2 }];
     await abrirTela('/notificacoes');
-    expect(await screen.findByText('Nenhuma notificação por aqui', {}, ESPERA)).toBeTruthy();
-    expect(screen.queryByText('Não deu para carregar as notificações')).toBeNull();
-    expect(document.querySelector('.sino__ponto')).toBeNull();
+    expect((await secao('Começaram a seguir você')).textContent).toMatch(/Carla Dias/);
+    const meus = await secao('Nos seus posts');
+    expect(meus.querySelectorAll('.meu-post')).toHaveLength(1);
+    expect(meus.textContent).toMatch(/Bruno QA e mais 2 curtiram/);
+    expect(meus.textContent).toMatch(/Bruno QA comentou/);
+    expect(within(await secao('Avisos')).getAllByRole('link')).toHaveLength(5);
+    await waitFor(() => expect(chamadas.find((c) => c.chave.endsWith('/lidas'))?.corpo).toEqual({ ate: 12 }), ESPERA);
   });
 
-  it('com as notificações fora do ar, o feed, curtir e comentar funcionam e ninguém vê aviso de erro', async () => {
+  it('API sem nenhuma das duas rotas: a tela mostra o vazio normal, não um erro', async () => {
+    delete rotas['GET /api/historico'];
+    await abrirTela('/notificacoes');
+    expect(await screen.findByText('Nada por aqui ainda', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Não deu para carregar o histórico')).toBeNull();
+    expect(document.querySelector('.coracao__ponto')).toBeNull();
+  });
+
+  it('com o histórico fora do ar, o feed, curtir e comentar funcionam e ninguém vê aviso de erro', async () => {
     rotas['GET /api/notificacoes/nao-lidas'] = [500, { erro: 'Algo deu errado no servidor.' }];
-    rotas['GET /api/notificacoes'] = [500, { erro: 'Algo deu errado no servidor.' }];
+    rotas['GET /api/historico'] = [500, { erro: 'Algo deu errado no servidor.' }];
     rotas['POST /api/posts/7/curtida'] = [200, { post: { ...POST_7, curtidas: 5, curtiu: true }, pontos: { engajador: 2, criador: 1 } }];
     const m = await abrirTela('/feed');
     await screen.findAllByText('Filas no Node', {}, ESPERA);
     await waitFor(() => expect(pedidos('/nao-lidas')).toHaveLength(1), ESPERA);
     expect(document.querySelector('.aviso--erro, .avisos [role="alert"]')).toBeNull();
     expect((await m.servidor.curtir('7', true)).curtidas).toBe(5);
-    // o painel do sino mostra o erro só dentro dele, com "Tentar de novo"
-    fireEvent.click(screen.getByRole('button', { name: 'Notificações' }));
-    const painel = screen.getByRole('dialog', { name: 'Notificações' });
-    await within(painel).findByText('Não deu para carregar as notificações', {}, ESPERA);
-    rotas['GET /api/notificacoes'] = [200, { notificacoes: LISTA, proximo: null, naoLidas: 3 }];
+    // o painel do coração mostra o erro só dentro dele, com "Tentar de novo"
+    fireEvent.click(await coracao('Histórico'));
+    const painel = await screen.findByRole('dialog', { name: 'Histórico' }, ESPERA);
+    await within(painel).findByText('Não deu para carregar o histórico', {}, ESPERA);
+    rotas['GET /api/historico'] = [200, HISTORICO];
     fireEvent.click(within(painel).getByRole('button', { name: /tentar de novo/i }));
-    expect(await within(painel).findAllByRole('listitem', {}, ESPERA)).toHaveLength(5);
+    expect(await within(painel).findByRole('link', { name: /Filas no Node/ }, ESPERA)).toBeTruthy();
   });
 });

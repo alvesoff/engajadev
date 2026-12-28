@@ -59,9 +59,10 @@ async function abrir(rota) {
       </ProvedorEstado>
     </MemoryRouter>,
   );
-  await screen.findByRole('heading', { level: 1, name: /Bia Ramos|Ana Dev|Notificações/ }, ESPERA);
+  await screen.findByRole('heading', { level: 1, name: /Bia Ramos|Ana Dev|Histórico/ }, ESPERA);
 }
-const numero = (nome) => [...document.querySelectorAll('.numeros dt')].find((d) => d.textContent === nome)?.nextElementSibling.textContent;
+// "12 seguidores", na linha de números do perfil
+const numero = (nome) => [...document.querySelectorAll('.perfil-topo__numeros li')].map((li) => li.textContent.trim()).find((x) => x.endsWith(` ${nome}`));
 const botao = (nome) => screen.findByRole('button', { name: nome }, ESPERA);
 
 beforeEach(() => {
@@ -96,16 +97,16 @@ describe('Botão de seguir no perfil', () => {
     rotas[`POST ${SEGUIR}`] = resposta;
     await abrir('/u/biaramos');
     const bt = await botao('Seguir Bia Ramos');
-    expect(numero('Seguidores')).toMatch(/^12/);
+    expect(numero('seguidores')).toMatch(/^12/);
     fireEvent.click(bt);
     fireEvent.click(bt);
     expect(bt.textContent).toBe('Seguindo Bia Ramos');
     expect(bt.getAttribute('aria-pressed')).toBe('true');
-    expect(numero('Seguidores')).toMatch(/^13/);
+    expect(numero('seguidores')).toMatch(/^13/);
     expect(pedidos(`POST ${SEGUIR}`)).toBe(1);
     expect(pedidos(`DELETE ${SEGUIR}`)).toBe(0);
     await soltar();
-    await waitFor(() => expect(numero('Seguidores')).toMatch(/^15/));
+    await waitFor(() => expect(numero('seguidores')).toMatch(/^15/));
     fireEvent.click(bt);
     expect(bt.textContent).toBe('Seguir Bia Ramos');
     await waitFor(() => expect(pedidos(`DELETE ${SEGUIR}`)).toBe(1));
@@ -118,7 +119,7 @@ describe('Botão de seguir no perfil', () => {
     fireEvent.click(bt);
     expect(bt.textContent).toBe('Seguindo Bia Ramos');
     await waitFor(() => expect(bt.textContent).toBe('Seguir Bia Ramos'));
-    expect(numero('Seguidores')).toMatch(/^12/);
+    expect(numero('seguidores')).toMatch(/^12/);
     rotas[`POST ${SEGUIR}`] = [200, { seguindo: true, numeros: { seguidores: 13, seguindo: 5 } }];
     const deNovo = await botao(/Tentar de novo/);
     fireEvent.click(deNovo);
@@ -140,26 +141,26 @@ describe('Botão de seguir no perfil', () => {
     await soltar();
     await screen.findByText('Bia ainda não postou', {}, ESPERA);
     expect(bt.textContent).toBe('Seguindo Bia Ramos');
-    expect(numero('Seguidores')).toMatch(/^13/);
+    expect(numero('seguidores')).toMatch(/^13/);
   });
 
   it('não existe no próprio perfil, nem com a API que ainda não tem seguir', async () => {
     await abrir('/u/anadev');
     expect(screen.queryByRole('button', { name: /^Segui/ })).toBeNull();
-    expect(numero('Seguidores')).toMatch(/^0/);
+    expect(numero('seguidores')).toMatch(/^0/);
     cleanup();
     rotas['GET /api/usuarios/biaramos'] = perfil(BIA, {}, undefined);
     await abrir('/u/biaramos');
     await screen.findByText('Bia ainda não postou', {}, ESPERA);
     expect(screen.queryByRole('button', { name: /^Segui/ })).toBeNull();
-    expect(numero('Seguidores')).toBeUndefined();
-    expect(numero('Posts')).toBe('3');
+    expect(numero('seguidores')).toBeUndefined();
+    expect(numero('posts')).toBe('3 posts');
   });
 
   it('um seguidor só: o nome do número fica no singular', async () => {
     rotas['GET /api/usuarios/biaramos'] = perfil(BIA, { seguidores: 1, seguindo: 5 }, false);
     await abrir('/u/biaramos');
-    await waitFor(() => expect(numero('Seguidor')).toBe('1 seguidor'));
+    await waitFor(() => expect(numero('seguidor')).toBe('1 seguidor'));
   });
 });
 
@@ -256,7 +257,7 @@ describe('Listas de Seguidores e Seguindo', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Duda Alves' }, ESPERA)).toBeTruthy(); // os números ainda não chegaram
     expect(screen.queryByRole('dialog')).toBeNull();
     await soltar();
-    await waitFor(() => expect(numero('Seguidores')).toBe('7 seguidores'));
+    await waitFor(() => expect(numero('seguidores')).toBe('7 seguidores'));
     act(() => navegar(-1));
     expect(await screen.findByRole('dialog', { name: 'Seguidores de Bia' }, ESPERA)).toBeTruthy();
   });
@@ -266,11 +267,11 @@ describe('Listas de Seguidores e Seguindo', () => {
   });
 });
 
-describe('Aviso de novo seguidor no sino', () => {
+describe('Novo seguidor no histórico', () => {
   it('diz quem seguiu e abre o perfil da pessoa', async () => {
-    rotas['GET /api/notificacoes'] = [200, { naoLidas: 1, proximo: null, notificacoes: [{ id: 3, tipo: 'seguidor', quem: { usuario: 'dudaalves', nome: 'Duda Alves' }, pessoas: 1, criadoEm: AGORA - 6e4, lida: false }] }];
+    rotas['GET /api/historico'] = [200, { seguidores: [{ quem: { id: 4, usuario: 'dudaalves', nome: 'Duda Alves' }, criadoEm: AGORA - 6e4, sigo: false }], posts: [], avisos: [], naoLidas: 0, ate: 3 }];
     await abrir('/notificacoes');
-    const aviso = await screen.findByRole('link', { name: /Novo seguidor, não lida:.*Duda Alves.*começou a seguir você/ }, ESPERA);
-    expect(aviso.getAttribute('href')).toBe('/u/dudaalves');
+    const secao = (await screen.findByRole('heading', { name: 'Começaram a seguir você' }, ESPERA)).closest('section');
+    expect(within(secao).getByRole('link', { name: /Duda Alves/ }).getAttribute('href')).toBe('/u/dudaalves');
   });
 });

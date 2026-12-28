@@ -1,7 +1,7 @@
 // Postar no modo api: o link como o aplicativo do celular compartilha (com texto junto), o filtro com todas as redes e dois
 // cliques no Publicar. O fetch é simulado; o reconhecimento do link é comparado com o do backend de verdade.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { analisarLink } from '../../../backend/src/redes.js';
 
@@ -171,14 +171,14 @@ describe('Postar: link colado com texto junto', () => {
   });
 });
 
-describe('Feed: filtro por rede no modo api', () => {
-  it('tem todas as redes que o backend reconhece, e filtra por elas', async () => {
+describe('Feed: origem de cada post no modo api', () => {
+  it('a capa diz para onde o link leva, em toda rede que o backend reconhece', async () => {
     await abrir('/feed');
-    const filtro = await screen.findByLabelText('Filtrar por rede', {}, ESPERA);
-    expect([...filtro.options].map((o) => o.textContent)).toEqual(['Todas as redes', 'LinkedIn', 'Dev.to', 'Instagram', 'X', 'YouTube', 'Medium', 'GitHub', 'TabNews', 'Blog ou site']);
-    for (const rede of ['youtube', 'github', 'outra']) {
-      fireEvent.change(filtro, { target: { value: rede } });
-      expect([...document.querySelectorAll('.fila .linha-post__titulo')].map((t) => t.textContent)).toEqual([`Post ${rede}`]);
+    for (const [rede, nome] of [['youtube', 'YouTube'], ['github', 'GitHub'], ['outra', '']]) {
+      const post = await screen.findByRole('article', { name: new RegExp(`^Post ${rede},`) }, ESPERA);
+      const capa = within(post).getAllByRole('link').find((a) => /^Abrir em outra aba/.test(a.getAttribute('aria-label') || a.textContent));
+      expect(capa.getAttribute('target')).toBe('_blank');
+      expect(capa.getAttribute('aria-label') || capa.textContent).toContain(nome);
     }
   });
 });

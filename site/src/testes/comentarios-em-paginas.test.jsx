@@ -208,10 +208,10 @@ describe('Modo api', () => {
   });
 
   it('o total é o do servidor: comentários de outras pessoas desde que o feed carregou entram na conta', async () => {
-    doisPaineis();
     semear(3);
     antesDeResponder = (chave) => (chave.includes('/comentarios') ? [200, { comentarios: banco, total: 9, proximo: null }] : null);
-    await abrir('/feed/p/7');
+    await abrir('/feed');
+    fireEvent.click(await screen.findByRole('link', { name: /^Comentar no post de/ }, ESPERA));
     await waitFor(() => expect(contador()).toBe('Comentários · 9'), ESPERA);
   });
 

@@ -324,9 +324,9 @@ async function buscarPlacar() {
 
 // ---------- Feed, post e perfil ----------
 
-// Até onde o feed já veio: proximo = o cursor da próxima página de todas as redes; redes = o de cada rede pedida à parte;
-// vez = muda quando o feed recarrega (a página pedida antes disso não vale mais).
-const paginas = { proximo: null, redes: {}, vez: 0, pedidos: new Map() };
+// Até onde o feed já veio: proximo = o cursor da próxima página (null = acabou); vez = muda quando o feed recarrega (a página
+// pedida antes disso não vale mais); pedido = a página que está a caminho.
+const paginas = { proximo: null, vez: 0, pedido: null };
 // Posts buscados pelo id e em que momento (contador): o feed que já estava a caminho não os apaga.
 const buscadosPorId = new Map();
 let contador = 0;
@@ -341,8 +341,7 @@ async function carregarFeed() {
   esvaziarLista(POSTS);
   POSTS.push(...abertos);
   const lista = r.posts.map(guardarPost);
-  Object.assign(paginas, { proximo: r.proximo ?? null, redes: {}, vez: paginas.vez + 1 });
-  paginas.pedidos.clear();
+  Object.assign(paginas, { proximo: r.proximo ?? null, vez: paginas.vez + 1, pedido: null });
   // O destaque pode ser mais antigo que os 50 do feed: entra em POSTS do mesmo jeito (a gaveta e o painel o acham).
   const destaque = d.destaque && guardarPost(d.destaque);
   if (destaque && !lista.some((p) => p.id === destaque.id)) lista.push(destaque);
@@ -354,43 +353,31 @@ async function carregarFeed() {
   avisarPosts(lista);
 }
 
-// O cursor da próxima página: com o filtro de uma rede, os posts dela já vieram até onde o feed de todas as redes chegou.
-function cursorDe(rede) {
-  const daRede = rede ? paginas.redes[rede] : undefined;
-  if (daRede === undefined) return paginas.proximo;
-  return daRede && paginas.proximo ? Math.min(daRede, paginas.proximo) : null;
-}
-// Há posts mais antigos para trazer? (sem rede = o feed todo)
-const temMaisPosts = (rede) => cursorDe(rede) !== null;
+// Há posts mais antigos para trazer?
+const temMaisPosts = () => paginas.proximo !== null;
 // O post já faz parte das páginas trazidas? Um post antigo aberto pelo id, ou vindo de um perfil, também fica em POSTS, mas o
 // lugar dele na lista do feed é mais adiante.
-const jaNoFeed = (post, rede) => {
-  const antes = cursorDe(rede);
-  return antes === null || Number(post.id) >= antes;
-};
+const jaNoFeed = (post) => paginas.proximo === null || Number(post.id) >= paginas.proximo;
 // Traz a próxima página (50 posts mais antigos) e junta a POSTS. Devolve { novos, temMais }. Dois toques = um pedido só.
-function carregarMaisPosts(rede) {
-  const chave = rede || '';
-  const antes = cursorDe(rede);
-  if (antes === null) return Promise.resolve({ novos: 0, temMais: false });
-  if (!paginas.pedidos.has(chave)) {
-    const { vez } = paginas;
-    const pedido = api(`/posts?limite=50&antes=${encodeURIComponent(antes)}${rede ? `&rede=${encodeURIComponent(rede)}` : ''}`)
+function carregarMaisPosts() {
+  const { proximo, vez } = paginas;
+  if (proximo === null) return Promise.resolve({ novos: 0, temMais: false });
+  if (!paginas.pedido) {
+    const pedido = api(`/posts?limite=50&antes=${encodeURIComponent(proximo)}`)
       .then((r) => {
-        if (vez !== paginas.vez) return { novos: 0, temMais: temMaisPosts(rede) }; // o feed recarregou no meio
+        if (vez !== paginas.vez) return { novos: 0, temMais: temMaisPosts() }; // o feed recarregou no meio
         acertarRelogio();
         const tinha = new Set(POSTS.map((p) => p.id));
         const lista = r.posts.map(guardarPost);
         ordenarPosts();
-        if (rede) paginas.redes[rede] = r.proximo ?? null;
-        else paginas.proximo = r.proximo ?? null;
+        paginas.proximo = r.proximo ?? null;
         avisarPosts(lista);
-        return { novos: lista.filter((p) => !tinha.has(p.id)).length, temMais: temMaisPosts(rede) };
+        return { novos: lista.filter((p) => !tinha.has(p.id)).length, temMais: temMaisPosts() };
       })
-      .finally(() => paginas.pedidos.get(chave) === pedido && paginas.pedidos.delete(chave));
-    paginas.pedidos.set(chave, pedido);
+      .finally(() => paginas.pedido === pedido && (paginas.pedido = null));
+    paginas.pedido = pedido;
   }
-  return paginas.pedidos.get(chave);
+  return paginas.pedido;
 }
 // O post saiu do ar: sai também do que as telas já tinham guardado.
 function esquecerPost(id) {

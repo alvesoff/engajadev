@@ -84,29 +84,17 @@ describe('Postar: o foco vai ao título quando a tela troca', () => {
   });
 });
 
-describe('Marcar todas como lidas: o foco não cai no body', () => {
-  it('na página, o foco vai ao h1 "Notificações" e a ação é anunciada', async () => {
-    abrir('/notificacoes');
-    const botao = await screen.findByRole('button', { name: /marcar todas como lidas/i }, ESPERA);
-    botao.focus();
-    fireEvent.click(botao);
-    await esperarFocoNoTitulo('titulo-notificacoes', 'Notificações');
-    expect(botao.disabled).toBe(true);
-    expect(document.querySelector('.avisos[role="status"]').textContent).toMatch(/todas as notificações marcadas como lidas/i);
-  });
-
-  it('no painel do sino, o foco vai ao h2 do painel, dentro do modal', async () => {
+describe('Histórico: o foco entra no painel e volta ao coração', () => {
+  it('abrir põe o foco dentro do painel; Esc fecha e devolve o foco ao coração', async () => {
     abrir('/carteira');
-    fireEvent.click(screen.getByRole('button', { name: /notificações: 3 novas/i }));
-    const painel = screen.getByRole('dialog', { name: /notificações/i });
-    const titulo = within(painel).getByRole('heading', { level: 2, name: /notificações/i });
-    expect(titulo.getAttribute('tabindex')).toBe('-1');
-    const botao = within(painel).getByRole('button', { name: /marcar todas como lidas/i });
-    botao.focus();
-    fireEvent.click(botao);
-    expect(focado()).toBe(titulo);
-    expect(painel.contains(focado())).toBe(true);
-    expect(botao.disabled).toBe(true);
+    const coracao = screen.getByRole('button', { name: /^Histórico/ });
+    coracao.focus();
+    fireEvent.click(coracao);
+    const painel = await screen.findByRole('dialog', { name: 'Histórico' }, ESPERA);
+    await waitFor(() => expect(painel.contains(focado())).toBe(true), ESPERA);
+    fireEvent.keyDown(focado(), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), ESPERA);
+    await waitFor(() => expect(focado()).toBe(screen.getByRole('button', { name: /^Histórico/ })), ESPERA);
   });
 });
 
@@ -124,7 +112,7 @@ describe('Troca de tela anunciada (SPA)', () => {
   it('abrir e fechar a gaveta do post no feed não é troca de tela', async () => {
     const { container } = abrir('/feed');
     const anuncio = () => [...container.querySelectorAll('p.sr-only[role="status"]')].find((p) => !p.closest('main'));
-    const link = (await screen.findAllByRole('link', { name: /como cortei 40%/i }, ESPERA)).find((a) => a.getAttribute('href') === '/feed/p/build-monorepo');
+    const link = (await screen.findAllByRole('link', { name: /^Comentar no post de/ }, ESPERA)).find((a) => a.getAttribute('href') === '/feed/p/build-monorepo');
     await act(async () => {
       fireEvent.click(link);
     });
@@ -190,17 +178,14 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     const telas = css('telas.css');
     expect(regra(telas, '.comentar-caixa:focus-within')).toMatch(/outline: var\(--anel\) solid transparent;/);
     expect(regra(telas, '.comentar-barra__campo:focus')).toMatch(/outline: var\(--anel\) solid transparent;/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible::after')).toMatch(/outline: var\(--anel\) solid transparent;/);
-    // o campo dentro da caixa e o link do feed não ganham um segundo contorno
+    expect(regra(css('feed.css'), '.capa__link:focus-visible::after')).toMatch(/outline: inherit;/); // o do link, na capa inteira
+    // o campo dentro da caixa não ganha um segundo contorno
     expect(regra(css('componentes.css'), '.campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible')).toMatch(/outline: none;/);
-    expect(regra(telas, '.linha-post .card-post__link:focus-visible')).toMatch(/outline: none;/);
   });
 
   it('botões quebram linha (letra grande) e a barra do Admin desce os botões em vez de rolar para o lado', () => {
     const componentes = css('componentes.css');
     expect(regra(componentes, '.btn')).toMatch(/white-space: normal; text-align: center;/);
-    expect(regra(componentes, '.saldo-chip')).toMatch(/flex-wrap: wrap; white-space: normal;/);
-    expect(componentes).toMatch(/\.saldo-chip > span \{ flex: 0 1 auto; \}/);
     const telas = css('admin-regras.css');
     expect(regra(telas, '.barra-aplicar__botoes')).toMatch(/flex-wrap: wrap; justify-content: flex-end;/);
     expect(css('tokens.css')).toMatch(/@custom-media --bp-janela-baixa \(max-height: 499px\);/);
@@ -217,15 +202,16 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     expect(regra(css('telas.css'), '.menu-conta')).toMatch(/repeat\(2, minmax\(max-content, 1fr\)\)/);
   });
 
-  it('Ver placar, Colar, Entrar e o avatar do topo têm 44 de largura clicável', () => {
+  it('Ver placar, Colar, Entrar, o coração e os ícones da barra têm 44 de largura clicável', () => {
     const componentes = css('componentes.css');
     expect(regra(componentes, '.btn--texto')).toMatch(/min-width: var\(--toque\);/);
     // o Ver placar fica dentro de .linha, onde .linha > * zera o min-width: a regra mais específica devolve os 44
     expect(regra(componentes, '.linha > .btn--texto')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(componentes, '.campo__acao')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(css('telas.css'), '.troca-entrada .link-toque')).toMatch(/min-width: var\(--toque\);/);
-    // o avatar só aparece no desktop (inline-flex dentro do @media); fora dele é display: none
-    expect(componentes).toMatch(/@media \(--bp-desktop\) \{\s+\.menu \{ display: flex; \}\s+\.avatar-link \{ display: inline-flex; align-items: center; justify-content: center; min-width: var\(--toque\); min-height: var\(--toque\); \}/);
+    expect(regra(componentes, '.btn--icone')).toMatch(/min-height: var\(--toque\);/);
+    expect(componentes).toMatch(/\.btn--icone \{ flex: none; width: var\(--toque\); height: var\(--toque\);/);
+    expect(regra(componentes, '.barra-baixo a')).toMatch(/height: var\(--altura-primario\);/);
     expect(regra(css('padrao.css'), '.ds-indice-telas .link-toque')).toMatch(/margin-block: 0;/);
   });
 
