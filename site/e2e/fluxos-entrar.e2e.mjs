@@ -255,6 +255,38 @@ describe('Termos: aviso de aceite pendente e troca de senha com vários aparelho
     assert.equal(await page.getByRole('region', { name: 'Termos atualizados' }).count(), 0);
   });
 
+  test('quem não aceita usa o site, lê a Privacidade e sai; aceitar no meio de um post não apaga o que estava escrito', async (t) => {
+    const page = await abrir(t);
+    const aviso = page.getByRole('region', { name: 'Termos atualizados' });
+    await entrar(page, amb.site, 'brunolima@exemplo.com');
+    await visivel(aviso);
+    await aviso.getByRole('link', { name: 'Política de privacidade' }).click();
+    await visivel(page.getByRole('heading', { level: 1, name: 'Política de privacidade' }));
+    await visivel(page.getByText('Sua foto de perfil. Ela aparece junto do seu nome'));
+
+    // sem aceitar: as telas abrem do mesmo jeito, e dá para sair
+    for (const [rota, nome] of [['/feed', 'Feed'], ['/placar', 'Placar'], ['/conta', 'Minha conta']]) {
+      await page.goto(`${amb.site}${rota}`);
+      await visivel(page.getByRole('heading', { level: 1, name: nome }));
+      await visivel(aviso);
+    }
+    await page.getByRole('navigation', { name: 'Sua conta' }).getByRole('link', { name: 'Sair', exact: true }).click();
+    await page.waitForURL('**/entrar');
+
+    // quem saiu sem aceitar vê o aviso de novo quando volta, e aceita com um post pela metade
+    await entrar(page, amb.site, 'brunolima@exemplo.com');
+    await page.goto(`${amb.site}/postar`);
+    await visivel(aviso);
+    const link = page.getByLabel('Link do post');
+    await link.fill('https://dev.to/bruno/um-post-pela-metade');
+    await aviso.getByRole('button', { name: 'Li e aceito' }).click();
+    await visivel(page.getByText('Pronto! Você aceitou os termos em vigor.'));
+    assert.equal(await link.inputValue(), 'https://dev.to/bruno/um-post-pela-metade');
+    await page.goto(`${amb.site}/feed`);
+    await visivel(page.getByRole('heading', { level: 1, name: 'Feed' }));
+    assert.equal(await aviso.count(), 0);
+  });
+
   test('conta nova (com aceite no cadastro) não vê o aviso de termos', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('tmo'));

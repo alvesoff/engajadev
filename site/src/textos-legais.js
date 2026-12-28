@@ -19,4 +19,4 @@ export const RESPONSAVEL_PELOS_DADOS = '(a definir)';
 export const PRAZO_DE_EXCLUSAO = '(a definir)';
 
 // Data no fim das duas páginas. Mude junto com TERMOS_VERSAO em backend/src/termos.js (o mesmo dia, no formato 2026-12-18).
-export const ATUALIZADO = '18 de dezembro de 2026';
+export const ATUALIZADO = '28 de dezembro de 2026';
