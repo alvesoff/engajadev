@@ -317,6 +317,20 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     });
   });
 
+  test('endereço que já recebeu links demais não gasta os pedidos da conta', async () => {
+    await comAmbiente({}, async (amb) => {
+      const alvo = 'cheia@exemplo.com';
+      const pedir = (c, emailNovo) => c.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo });
+      for (let i = 0; i < 3; i++) await amb.cliente().post('/api/auth/esqueci-senha', { email: alvo });
+      const ana = await amb.pessoa('ana');
+      for (let i = 0; i < 6; i++) assert.match((await pedir(ana, alvo)).body.erro, /para este endereço/);
+      // Os cinco pedidos da hora continuam dela, e o sexto é recusado pelo limite da conta.
+      const status = [];
+      for (let i = 0; i < 6; i++) status.push((await pedir(ana, `nova${i}@exemplo.com`)).status);
+      assert.deepEqual(status, [200, 200, 200, 200, 200, 429]);
+    });
+  });
+
   test('tentar mudar para o e-mail de outra conta não gasta os links de senha nova da dona dele', async () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
