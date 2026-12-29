@@ -46,7 +46,7 @@ describe('Ícones: nenhum falta em tela nenhuma', async () => {
   const todos = nomes();
   const dasTelas = todos.filter((n) => !daPrimeira.includes(n));
   const DESENHOS = ['componentes/Icone.jsx', 'componentes/icones-das-telas.js'];
-  const cita = (arq, lista) => lista.filter((n) => new RegExp(`['"\`]${n}['"\`]`).test(ler(arq)));
+  const cita = (arq, lista) => lista.filter((n) => new RegExp(`['"\`]${n}['"\`]`).test(ler(arq).replace(/\bclass(?:Nam)?e="[^"]*"/g, ''))); // classe de CSS com o mesmo nome não é ícone
   const desenha = (arq) => arq.endsWith('.jsx') && !DESENHOS.includes(arq) && /from '[^']*\/(?:Icone|ui|ui-telas)\.jsx'/.test(ler(arq));
 
   it('os dois arquivos têm desenhos, e nenhum repetido', () => {

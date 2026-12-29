@@ -49,10 +49,15 @@ function AberturaEntrada({ pathname }) {
 
 const AberturaFeed = () => (
   <div className="coluna posts" aria-hidden="true">
-    {/* .post: a capa se mede por ele, e já nasce da altura da que vem */}
-    <div className="post">
+    {/* .post: a capa se mede por ele, e já nasce da altura da que vem; o texto, no lugar do dela */}
+    <div className="post post--carregando">
       <div className="capa esqueleto" />
-      <Esqueleto linhas={2} />
+      <div className="post__pe">
+        <div className="post__texto">
+          <div className="esqueleto esqueleto--titulo" />
+          <div className="esqueleto esqueleto--linha esqueleto--curta" />
+        </div>
+      </div>
     </div>
   </div>
 );
@@ -82,8 +87,10 @@ export default function Abertura() {
         <div className="topo__barra">
           <Marca icone={false} />
           {comConta && (
-            <span className="btn btn--icone">
-              <Icone nome="app-curtir" />
+            <span className="coracao">
+              <span className="btn btn--icone">
+                <Icone nome="app-curtir" />
+              </span>
             </span>
           )}
         </div>

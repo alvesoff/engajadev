@@ -228,7 +228,7 @@ export default function Perfil() {
   // Se só o extrato falha, o perfil e os posts aparecem, e o erro fica na Atividade.
   const [semExtrato, setSemExtrato] = useState(null);
   const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(null), setSemExtrato);
-  const { fase, falha, tentar } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario, pessoa(usuario)?.eu && ['perfil', 'carteira']);
+  const { fase, falha, tentar, reconectando } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario, pessoa(usuario)?.eu && ['perfil', 'carteira']);
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');
@@ -245,6 +245,14 @@ export default function Perfil() {
           </div>
         </div>
         <Carregando texto="Carregando o perfil" blocos={2} />
+      </PaginaConteudo>
+    );
+  }
+  // o servidor ou a conexão falhou: não dá para dizer que a pessoa não existe (isso é só o 404)
+  if (!p && API && fase === 'erro') {
+    return (
+      <PaginaConteudo coluna classe="em-preto perfil-preto">
+        <Erro nivel={1} titulo="Não deu para carregar o perfil" falha={falha} texto="Tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
       </PaginaConteudo>
     );
   }

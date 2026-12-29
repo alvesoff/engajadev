@@ -18,8 +18,7 @@
 @media (--bp-computador) { :root .coluna > .cabecalho-pagina { margin-bottom: calc(var(--e-6) - var(--vao-posts)); padding-inline: var(--e-1); } }
 
 /* --- O bloco: o marinho, o canto e o respiro da capa do Feed --- */
-:root .coluna.pagina { --borda: var(--marinho-3); --trilho: var(--marinho-3); --esqueleto: var(--marinho-3); --r-bloco: var(--e-6); --dentro-bloco: var(--e-5) var(--e-4); }
-@media (--bp-computador) { :root .coluna.pagina { --r-bloco: var(--ic-g); --dentro-bloco: var(--e-8); } }
+:root .coluna.pagina { --borda: var(--marinho-3); --trilho: var(--marinho-3); --esqueleto: var(--marinho-3); }
 :root .coluna.pagina .card { padding: var(--dentro-bloco); border: 0; border-radius: var(--r-bloco); background: var(--azul-950); }
 :root .coluna.pagina .card .card { padding: 0; border-radius: 0; background: none; }
 :root .coluna.pagina .pilha:has(> .card > .esqueleto, > .card > * > .esqueleto) { gap: var(--vao-posts); } /* carregando: os blocos no lugar dos que chegam */
@@ -31,11 +30,19 @@
 :root .coluna.pagina .progresso__valor { background: var(--quadros); }
 :root .coluna.pagina .anel__valor { stroke: var(--quadros); }
 :root .coluna.pagina .selo { background: var(--marinho-3); color: var(--texto); }
+:root .coluna.pagina .plataforma { border-color: transparent; background: var(--marinho-2); }
 :root .coluna.pagina .lista-regras .selo--pts { background: none; } /* na lista de regras é só o número */
 :root[data-tema="escuro"]:not(:has(.entrada)) .aviso .selo--pts { background: var(--marinho-3); color: var(--texto); }
 
-/* --- Aviso solto na página (não existe mais, sem acesso, fora do ar, lista vazia): ele é o bloco --- */
-:root :is(.coluna.pagina, .coluna.pagina > .modelo__principal) > .estado:not(.estado--ingresso) { max-width: none; padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
+/* --- Aviso solto na página (não existe mais, sem acesso, fora do ar, lista vazia, Feed e perfil com erro ou sem nada): ele é o bloco --- */
+:root .coluna { --r-bloco: var(--e-6); --dentro-bloco: var(--e-5) var(--e-4); }
+@media (--bp-computador) { :root .coluna { --r-bloco: var(--ic-g); --dentro-bloco: var(--e-8); } }
+:root :is(.coluna.pagina, .coluna.pagina > .modelo__principal, .coluna.posts, .coluna.pagina [role="tabpanel"]) > .estado:not(.estado--ingresso) { max-width: none; padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
+
+/* no Feed: sem contorno e com o ícone sem mancha, como nas outras telas */
+.posts > .estado { border: 0; }
+.posts > .estado .estado__icone--mancha { padding: 0; color: var(--texto-2); }
+.posts > .estado .estado__icone--mancha::before { content: none; }
 
 /* --- Vazio com explicação: a explicação embaixo da ação, no mesmo bloco --- */
 :root .coluna.pagina .estado--ingresso { grid-template-columns: minmax(0, 1fr); padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
@@ -47,7 +54,7 @@
 :root :is(.coluna.pagina, .gaveta) .segmentado :is(button, a) { border-radius: var(--r-acao); }
 
 /* --- Botões: o principal da tela em turquesa, como o Postar; os outros em azul --- */
-:root:has(.coluna.pagina) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
-:root:has(.coluna.pagina) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
-:root .coluna.pagina .btn--secundario:not([disabled], [aria-disabled="true"]) { background: var(--marinho-3); border-color: transparent; color: var(--texto); }
-:root .coluna.pagina .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); }
+:root:is(:has(.coluna.pagina), :has(.posts > .estado)) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
+:root:is(:has(.coluna.pagina), :has(.posts > .estado)) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
+:root :is(.coluna.pagina, .posts > .estado, .posts__mais) .btn--secundario:not([disabled], [aria-disabled="true"]) { background: var(--marinho-3); border-color: transparent; color: var(--texto); }
+:root :is(.coluna.pagina, .posts > .estado, .posts__mais) .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); }

@@ -1,4 +1,4 @@
-// O post como vai aparecer no Feed (Postar): a mesma capa e o mesmo pé, sem nada para tocar. Sem link ainda, ou buscando, é a forma
+// O post como vai aparecer no Feed (Postar e passo 3 do Cadastro): a mesma capa e o mesmo pé, sem nada para tocar. Sem link ainda, ou buscando, é a forma
 // dele: quem posta já é certo; o título e a linha ficam em barras, paradas ou pulsando.
 import Icone from './Icone.jsx';
 import { Avatar } from './ui.jsx';

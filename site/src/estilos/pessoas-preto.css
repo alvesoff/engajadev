@@ -10,6 +10,9 @@
 :root:has(.em-preto) :is(.btn--primario, .btn--secundario) { min-height: var(--toque); border-radius: var(--r-preto); font-weight: var(--p-semi); }
 :root:has(.em-preto) .btn--secundario { background: var(--botao-quieto); border-color: transparent; color: var(--texto); }
 :root:has(.em-preto) .btn--secundario:is(:hover, :active) { background: var(--botao-quieto); border-color: var(--borda-campo); }
+/* Tentar de novo: o mesmo canto e ícone das outras telas */
+:root:has(.em-preto) .estado--erro .btn--secundario { border-radius: var(--r-acao); }
+:root:has(.em-preto) .estado--erro .btn--secundario .ic { width: var(--e-5); height: var(--e-5); }
 :root:has(.em-preto) .btn--icone { background: none; border-color: transparent; color: var(--texto); }
 :root:has(.em-preto) .btn--icone:active { background: var(--borda); }
 .em-preto .btn--seguir-g { width: 100%; }

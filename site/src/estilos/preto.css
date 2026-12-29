@@ -31,14 +31,14 @@
   @media (--bp-desktop) { .modelo__lateral > .card:first-child { padding-top: 0; border-top: 0; } }
 
   /* --- Botões --- */
-  .btn--secundario { background: var(--borda); border-color: transparent; }
-  .btn--secundario:active { background: var(--superficie-2); border-color: var(--borda); }
+  .btn--secundario { background: var(--marinho-3); border-color: transparent; }
+  .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); border-color: transparent; }
   .btn--perigo:not([disabled], [aria-disabled="true"]) { background: var(--marinho-2); border: var(--linha) solid var(--erro); color: var(--erro); } /* apagar ou sair sem salvar: a cor do erro na letra e no contorno */
   .btn--perigo:not([disabled], [aria-disabled="true"]):is(:hover, :active) { box-shadow: inset 0 0 0 var(--linha) var(--erro); }
   :is(.card--azul, .podio-card, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
 
   /* --- Aviso que aparece embaixo --- */
-  .aviso, .aviso-servidor { background: var(--superficie-2); }
+  .aviso, .aviso-servidor { background: var(--marinho-2); } /* um tom acima da capa e da barra, que ficam atrás e embaixo dele */
   /* toda janela e gaveta: preta com a borda; a folha do celular, com a borda só em cima */
   .gaveta { border-top: var(--linha) solid var(--borda); }
   @media (--bp-tablet) { .gaveta { border: var(--linha) solid var(--borda); } }
@@ -89,6 +89,7 @@
   .modelo .estado { padding: var(--e-4) 0; border: 0; border-radius: 0; background: none; }
   .modelo .estado--ingresso .estado__corpo { padding: 0 0 var(--e-6); background: none; }
   .modelo .estado--ingresso .subtitulo { font-size: var(--t-secao); }
+  .estado__icone--mancha { --mancha: var(--marinho-2); }
   .modelo .estado__icone--mancha { padding: 0; color: var(--texto-2); }
   .modelo .estado__icone--mancha::before { content: none; }
   @media (--bp-medio) { .modelo .estado--ingresso .estado__corpo { padding: 0 var(--e-8) 0 0; } .modelo .estado--ingresso .estado__lado { padding: 0 0 0 var(--e-8); border-top: 0; border-left: var(--linha) solid var(--borda); } }
@@ -104,8 +105,9 @@
   .cabecalho-pagina .segmentado button { border-radius: 0; color: var(--texto-2); }
   .cabecalho-pagina .segmentado button[aria-pressed="true"] { background: none; color: var(--texto); box-shadow: inset 0 calc(var(--linha-forte) * -1) 0 var(--texto); }
   @media (--bp-celular) { .cabecalho-pagina__acoes:has(.segmentado) { width: 100%; } }
-  .chip, .podio-card .segmentado button { border-color: transparent; background: var(--borda); color: var(--texto); }
-  .chip[aria-pressed="true"], .podio-card .segmentado button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); }
+  .chip, .podio-card .segmentado button { border-color: transparent; background: var(--marinho-2); color: var(--texto); }
+  .chip[aria-pressed="true"], .podio-card .segmentado button[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
+  .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
   .podio-card .segmentado { gap: var(--e-2); padding: 0; background: none; }
 
   /* --- Bilhete (Carteira e Prêmios): os números direto no preto, com linha fina entre as partes --- */
@@ -122,6 +124,7 @@
   .bilhete .anel { width: var(--anel-p); height: var(--anel-p); }
   .bilhete .anel .anel__numero { font-size: var(--t-subtitulo); }
   .bilhete .progresso { background: var(--trilho); }
+  .bilhete .progresso__valor { background: var(--cheio); }
   .bilhete__nome { font-size: var(--t-secao); line-height: var(--a-titulo); }
   .bilhete__acoes { gap: var(--e-2); margin-top: var(--e-3); }
   .bilhete__acoes .btn { min-height: var(--altura-primario); }
@@ -181,7 +184,6 @@
 
   /* --- Postar: o formulário direto na página --- */
   .faixa-postar { background: none; --superficie-2: var(--borda); }
-  .previa { color: var(--texto); gap: var(--e-3); overflow: visible; }
   .modelo--passos .passos__item { flex: 1 1 0; border-top-width: var(--anel); border-top-color: var(--borda); }
   .modelo--passos .passos__item--atual, .modelo--passos .passos__item--feito { border-top-color: var(--texto); }
   .modelo--passos .passos__numero { display: none; }

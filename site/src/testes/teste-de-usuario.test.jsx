@@ -243,12 +243,12 @@ describe('Item 12 · iniciais do avatar sem partir emoji', () => {
 
 describe('Item 13 · card sem descrição', () => {
   it('a prévia e o card do post sem descrição não mostram texto de enchimento', async () => {
-    const { Previa } = await import('../componentes/Post.jsx');
+    const { default: PostPrevia } = await import('../componentes/PostPrevia.jsx');
     const { ProvedorEstado } = await import('../estado.jsx');
     render(
       <MemoryRouter>
         <ProvedorEstado>
-          <Previa rede={{ id: 'devto', nome: 'DEV' }} titulo="Meu post" resumo="" />
+          <PostPrevia post={{ id: 'previa', autor: 'eu', plataforma: 'devto', url: 'dev.to/ana/post', quando: 'agora', titulo: 'Meu post', resumo: '' }} />
         </ProvedorEstado>
       </MemoryRouter>,
     );
@@ -259,14 +259,13 @@ describe('Item 13 · card sem descrição', () => {
 
 describe('Prévia do próprio post', () => {
   it('no Cadastro e no Postar, a prévia não promete pontos por curtir ou comentar', async () => {
-    const { Previa } = await import('../componentes/Post.jsx');
     const { default: PostPrevia } = await import('../componentes/PostPrevia.jsx');
     const { POSTS } = await import('../dados.js');
     const { ProvedorEstado } = await import('../estado.jsx');
     const { container } = render(
       <MemoryRouter>
         <ProvedorEstado>
-          <Previa rede={{ id: 'devto', nome: 'DEV' }} titulo="Meu post" resumo="Uma linha." />
+          <PostPrevia post={{ id: 'previa', autor: { nome: 'Ana Dev', usuario: 'anadev', iniciais: 'AD', foto: null }, plataforma: 'devto', url: 'dev.to/ana/post', quando: 'agora', titulo: 'Meu post', resumo: 'Uma linha.' }} />
           <PostPrevia post={{ ...POSTS[0], autor: 'eu', titulo: 'Meu post', resumo: 'Uma linha.' }} />
         </ProvedorEstado>
       </MemoryRouter>,

@@ -13,8 +13,6 @@
 
 /* pódio */
 .placar .podio-card :is(.legenda, .numero small, .podio__degrau), :root .coluna.placar .podio-card .selo--vidro { background: none; color: var(--capa-texto); }
-:root .coluna.placar .podio-card .btn--primario { background: var(--acao); color: var(--texto); }
-:root .coluna.placar .podio-card .btn--primario:is(:hover, :active) { background: var(--acao-hover); }
 .placar .podio-card--livre { display: flex; }
 .placar .podio-card .podio-card__texto { padding-bottom: 0; }
 .placar .podio { gap: var(--e-1); margin-inline: calc(var(--e-2) * -1); }

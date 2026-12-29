@@ -101,8 +101,13 @@ describe('Preto, com azul escuro só no cabeçalho, na barra e nos botões', () 
     expect(hex.filter((n) => vermelho.includes(cor('escuro', n))).sort()).toEqual(['aviso-erro', 'erro', 'erro-borda']);
   });
 
-  it('nenhuma cor por rede nem por pessoa: todas são o mesmo cinza neutro', () => {
-    const tons = ['rede', 'rede-rosa', 'rede-escuro', ...[1, 2, 3, 4, 5, 6].map((n) => `av-${n}`)];
+  it('o contorno de foco é um azul só e passa de 3 para 1 no preto e em cada marinho', () => {
+    for (const fundo of ['fundo', 'azul-950', 'marinho-2', 'marinho-3', 'acao']) expect(contraste(cor('escuro', 'cor-foco'), cor('escuro', fundo)), fundo).toBeGreaterThanOrEqual(3);
+  });
+
+  it('nenhuma cor por rede, todas em azul-marinho, nem por pessoa, todas no mesmo cinza neutro', () => {
+    expect(new Set(['rede', 'rede-rosa', 'rede-escuro'].map((n) => cor('escuro', n)))).toEqual(new Set([cor('escuro', 'marinho-3')]));
+    const tons = [1, 2, 3, 4, 5, 6].map((n) => `av-${n}`);
     expect(new Set(tons.map((n) => cor('escuro', n)))).toEqual(new Set([cor('escuro', 'borda')]));
     const [r, g, b] = canais('borda');
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(16);
