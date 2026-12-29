@@ -22,7 +22,7 @@ const VAZIOS = {
 export default soAdmin(function AdminResgates() {
   const { avisar } = useEstado();
   const [status, setStatus] = useState('pendente');
-  const { fase, dados, mudar, tentar } = useListaAdmin(() => acoesAdmin.resgates({ status }), status);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(() => acoesAdmin.resgates({ status }), status);
   const [pendentes, setPendentes] = useState();
   const [escolha, setEscolha] = useState(null); // { resgate, novo: 'entregue' | 'cancelado' }
   const [buscandoMais, setBuscandoMais] = useState(false);
@@ -107,7 +107,7 @@ export default soAdmin(function AdminResgates() {
         <Chips rotulo="Situação dos resgates" opcoes={FILTROS} valor={status} onChange={trocar} />
       </div>
       {fase === 'carregando' && <Carregando texto="Carregando os resgates" blocos={2} />}
-      {fase === 'erro' && <Erro titulo="Não deu para carregar os resgates" texto="A conexão falhou. Nenhum pedido mudou; tente de novo." onTentar={tentar} />}
+      {fase === 'erro' && <Erro titulo="Não deu para carregar os resgates" falha={falha} texto="Nenhum pedido mudou; tente de novo." onTentar={tentar} />}
       {(fase === 'pronto' || fase === 'vazio') &&
         (lista.length === 0 ? (
           <Vazio icone="premio" titulo={VAZIOS[status][0]} texto={VAZIOS[status][1]} />

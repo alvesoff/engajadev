@@ -197,7 +197,7 @@ function Podio({ podio, tipo, visto }) {
 }
 
 export default function Rankings() {
-  const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar(), undefined, ['placar']);
+  const { fase: faseTela, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar(), undefined, ['placar']);
   const [periodo, setPeriodo] = useState('semana');
   const [tipoSemana, setTipo] = useState('engajador');
   const zeraEm = useContagem(() => API && tentar());
@@ -230,7 +230,7 @@ export default function Rankings() {
           />
         }>
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} reconectando={reconectando} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" falha={falha} onTentar={tentar} reconectando={reconectando} />}
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
               <section ref={refPodio} className={`card card--azul podio-card ${fase === 'vazio' ? 'podio-card--livre' : ''} ${podioVisto ? 'visto' : ''}`} aria-label={`Pódio ${tipo}`}>

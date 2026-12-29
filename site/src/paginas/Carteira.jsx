@@ -39,7 +39,7 @@ function Limite({ rotulo, valor, max, unidade = comPts, children }) {
 
 export default function Carteira() {
   const { saldo, limites } = useNumerosConta();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira()), undefined, ['premios', 'carteira']); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
+  const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira()), undefined, ['premios', 'carteira']); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
   const [filtro, setFiltro] = useState('tudo');
   // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
   const dias = EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length).map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) }));
@@ -150,7 +150,7 @@ export default function Carteira() {
             <Chips opcoes={FILTROS.filter((f) => f.valor !== 'resgate' || f.valor === filtro || EXTRATO.some((d) => d.itens.some((i) => i.tipo === f.valor)))} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />
           </div>
           {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} solto />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} reconectando={reconectando} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" falha={falha} onTentar={tentar} reconectando={reconectando} />}
           {fase === 'pronto' &&
             // o servidor manda só os lançamentos mais recentes: o texto não afirma nada sobre os antigos
             (dias.length === 0 ? (

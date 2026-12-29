@@ -144,7 +144,7 @@ const estoqueDe = (p) => (p.estoque === null ? 'sem limite de estoque' : p.estoq
 
 export default soAdmin(function AdminPremios() {
   const { avisar } = useEstado();
-  const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.premios);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(acoesAdmin.premios);
   const [aberto, setAberto] = useRascunho('admin:premio-aberto', null); // 'novo' ou o prêmio em edição, como estava ao abrir
   const lista = fase === 'vazio' ? [] : dados || [];
   const noAr = lista.filter((p) => p.ativo).length;
@@ -171,7 +171,7 @@ export default soAdmin(function AdminPremios() {
       depois={aberto && <FormPremio premio={aberto === 'novo' ? null : aberto} jaTinha={lista.map((p) => p.id)} onFechar={() => setAberto(null)} onSalvo={salvo} />}
     >
       {fase === 'carregando' && <Carregando texto="Carregando os prêmios" blocos={2} />}
-      {fase === 'erro' && <Erro titulo="Não deu para carregar os prêmios" texto="A conexão falhou. O catálogo não mudou; tente de novo." onTentar={tentar} />}
+      {fase === 'erro' && <Erro titulo="Não deu para carregar os prêmios" falha={falha} texto="O catálogo não mudou; tente de novo." onTentar={tentar} />}
       {(fase === 'pronto' || fase === 'vazio') &&
         (lista.length === 0 ? (
           <Vazio icone="premio" titulo="Nenhum prêmio ainda" texto="Crie o primeiro para a comunidade ter o que resgatar." acao={criar} />

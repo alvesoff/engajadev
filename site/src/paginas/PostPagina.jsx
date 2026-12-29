@@ -37,14 +37,14 @@ function PostAberto({ post, semComentarios }) {
 export default function PostPagina() {
   const { id } = useParams();
   // modo api: o post (e os comentários) vêm do servidor; enquanto chegam, a página mostra o carregando
-  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPost(id), id);
+  const { fase, falha, tentar } = useEstadoTela(450, () => servidor.carregarPost(id), id);
   const p = acharPost(id);
 
   if ((API && !p && fase !== 'pronto') || (p && ['carregando', 'erro'].includes(fase))) {
     return (
       <PaginaConteudo coluna classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
         {fase === 'erro' ? (
-          <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />
+          <Erro titulo="Não deu para abrir o post" falha={falha} onTentar={tentar} nivel={1} />
         ) : (
           <>
             <h1 className="sr-only">Post</h1>

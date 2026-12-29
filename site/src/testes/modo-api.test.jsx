@@ -372,6 +372,35 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     expect(n).toBe(3);
   });
 
+  it.each([
+    [429, { erro: 'Muitos pedidos.', esperarSegundos: 42 }, /^Muitos pedidos em pouco tempo; espere 42 segundos\. Seus pontos estão salvos; tente de novo\.$/],
+    [429, { erro: 'Muitos pedidos.' }, /^Muitos pedidos em pouco tempo; espere um minuto\./],
+    [500, { erro: 'Algo deu errado no servidor.' }, /^O servidor teve um problema\. Seus pontos estão salvos/],
+  ])('erro %i diz o que houve, não fala em conexão e não insiste sozinho', async (status, corpo, texto) => {
+    let n = 0;
+    const certo = rotas['GET /api/premios'];
+    rotas['GET /api/premios'] = () => (n++, [status, corpo]);
+    await abrirTela('/premios');
+    expect(await screen.findByText(texto, {}, ESPERA)).toBeTruthy();
+    const antes = n;
+    await new Promise((ok) => setTimeout(ok, 300)); // as três novas tentativas caberiam aqui
+    expect(n).toBe(antes);
+    expect(screen.queryByText('Tentando reconectar sozinho…')).toBeNull();
+    expect(document.querySelector('main').textContent).not.toMatch(/conexão/);
+    rotas['GET /api/premios'] = certo;
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+
+  it('servidor iniciando (503): diz que ele não está respondendo e continua tentando sozinha', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n < 4 ? [503, { erro: 'O servidor está iniciando.' }] : premiosOk);
+    await abrirTela('/premios');
+    expect(await screen.findByText(/^O servidor não está respondendo\./, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+
   it('a API não volta: tenta só 3 vezes, o aviso some e sobra o "Tentar de novo" (sem laço infinito)', async () => {
     let n = 0;
     rotas['GET /api/premios'] = () => (++n, [502, { erro: 'fora do ar' }]);

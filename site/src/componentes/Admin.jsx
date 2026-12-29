@@ -64,11 +64,11 @@ export function useListaAdmin(buscar, chave = '') {
     const minha = vez.current;
     return buscar().then((dados) => minha === vez.current && setResposta({ chave, dados }));
   };
-  const { fase, tentar } = useEstadoTela(0, carregar, chave);
+  const { fase, falha, tentar } = useEstadoTela(0, carregar, chave);
   useEffect(() => {
     if (!API) carregar();
   }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
   const dados = resposta?.chave === chave ? resposta.dados : null;
   const mudar = useCallback((f) => setResposta((r) => r && { ...r, dados: f(r.dados) }), []);
-  return { fase: fase === 'pronto' && !dados ? 'carregando' : fase, dados, mudar, tentar };
+  return { fase: fase === 'pronto' && !dados ? 'carregando' : fase, dados, mudar, falha, tentar };
 }

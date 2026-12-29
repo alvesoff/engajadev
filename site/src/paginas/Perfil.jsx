@@ -206,9 +206,9 @@ export default function Perfil() {
   // modo api: o perfil (e os posts da pessoa) vêm do servidor; enquanto carrega, a pessoa pode ainda não estar em PESSOAS
   // no próprio perfil a Atividade sai do extrato: ele vem junto, para não dizer "nenhuma atividade" com o extrato antigo.
   // Se só o extrato falha, o perfil e os posts aparecem, e o erro fica na Atividade.
-  const [semExtrato, setSemExtrato] = useState(false);
-  const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(false), () => setSemExtrato(true));
-  const { fase, tentar } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario, pessoa(usuario)?.eu && ['perfil', 'carteira']);
+  const [semExtrato, setSemExtrato] = useState(null);
+  const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(null), setSemExtrato);
+  const { fase, falha, tentar } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario, pessoa(usuario)?.eu && ['perfil', 'carteira']);
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');
@@ -312,7 +312,7 @@ export default function Perfil() {
             />
           <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
             {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}
-            {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
+            {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" falha={falha} onTentar={tentar} />}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
               (posts.length ? (
                 <ul className="posts-perfil">
@@ -343,7 +343,7 @@ export default function Perfil() {
                 </Vazio>
               ))}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && atividade.length === 0 && (eu && semExtrato ? (
-              <Erro titulo="Não deu para carregar sua atividade" onTentar={tentar} />
+              <Erro titulo="Não deu para carregar sua atividade" falha={semExtrato} onTentar={tentar} />
             ) : (
               <Vazio
                 icone="atividade"

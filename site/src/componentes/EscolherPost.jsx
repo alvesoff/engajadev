@@ -37,7 +37,7 @@ export function useEscolhaDePost(premio) {
         setDados(r);
         if (livres.length === 1) setPost(livres[0]); // só um vale: já vem marcado
       },
-      () => vivo && setFalhou(true),
+      (e) => vivo && setFalhou(e),
     );
     return () => {
       vivo = false;
@@ -60,7 +60,7 @@ export function useEscolhaDePost(premio) {
 
 export default function EscolherPost({ escolha, onMudar, desligado }) {
   const { dados, falhou, post, faltou, escolher, semOpcao, tentar } = escolha;
-  if (falhou) return <Erro titulo="Não deu para carregar seus posts" onTentar={tentar} nivel={3} />;
+  if (falhou) return <Erro titulo="Não deu para carregar seus posts" falha={falhou} onTentar={tentar} nivel={3} />;
   if (!dados) return <Carregando texto="Carregando seus posts" blocos={1} solto />;
   if (semOpcao) {
     return (

@@ -37,7 +37,7 @@ function useHistorico() {
         });
     pedido.then(
       (dados) => vivo && setEstado({ fase: 'pronto', dados }),
-      () => vivo && setEstado({ fase: 'erro' }),
+      (falha) => vivo && setEstado({ fase: 'erro', falha }),
     );
     return () => {
       vivo = false;
@@ -144,7 +144,7 @@ const Esqueleto = () => (
 );
 
 export default function Historico({ naPagina = false }) {
-  const { fase, dados, tentar } = useHistorico();
+  const { fase, dados, falha, tentar } = useHistorico();
   const Titulo = naPagina ? 'h1' : 'h2';
   const SubTitulo = naPagina ? 'h2' : 'h3';
   const vazio = fase === 'pronto' && !dados.seguidores.length && !dados.posts.length && !dados.avisos.length;
@@ -152,7 +152,7 @@ export default function Historico({ naPagina = false }) {
     <div className="historico">
       <Titulo className="historico__titulo">Histórico</Titulo>
       {fase === 'carregando' && <Esqueleto />}
-      {fase === 'erro' && <Erro titulo="Não deu para carregar o histórico" onTentar={tentar} />}
+      {fase === 'erro' && <Erro titulo="Não deu para carregar o histórico" falha={falha} onTentar={tentar} />}
       {vazio && (
         <Vazio
           icone="app-curtir"

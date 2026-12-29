@@ -29,13 +29,13 @@ function VersaoEmVigor() {
     setErro(false);
     servidor.versaoTermos().then(
       (v) => vivo && setVersao(v),
-      () => vivo && setErro(true),
+      (e) => vivo && setErro(e),
     );
     return () => {
       vivo = false;
     };
   }, [tentativa]);
-  if (erro) return <Erro titulo="Não deu para ver a versão em vigor" texto="A conexão falhou. O texto abaixo continua valendo; tente de novo para conferir a versão." onTentar={() => setTentativa((n) => n + 1)} />;
+  if (erro) return <Erro titulo="Não deu para ver a versão em vigor" falha={erro} texto="O texto abaixo continua valendo; tente de novo para conferir a versão." onTentar={() => setTentativa((n) => n + 1)} />;
   return versao ? <p className="legenda">Versão em vigor: {versao}</p> : null;
 }
 
