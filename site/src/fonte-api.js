@@ -7,7 +7,7 @@ import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
-import { limparTentativas } from './tentativas.js';
+import { apagarComentario, comentarioSemResposta, guardarComentario, limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
@@ -387,7 +387,6 @@ function esquecerPost(id) {
   if (DESTAQUE.id === String(id)) DESTAQUE.id = null;
 }
 
-const semResposta = new Map(); // comentários enviados sem resposta: post e texto → quando foi a primeira tentativa
 const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
@@ -709,21 +708,21 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     return { curtidas: post.curtidas, pontosGerados: post.pontosGerados, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
   },
-  // Se a resposta se perdeu, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando (repetindoHa): se
-  // já foi gravado, volta o que está lá, e não outro igual.
+  // Enquanto não chega uma resposta inteira, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando
+  // (repetindoHa): se já foi gravado, volta o que está lá, e não outro igual. Vale para a resposta que se perdeu, para a página
+  // recarregada no meio e para a espera entre comentários (429): o navegador pode ter reenviado sozinho, e o 429 ser do segundo.
   async comentar(id, texto) {
-    const envio = `${id} ${texto}`;
-    const desde = semResposta.get(envio);
-    const inicio = desde ?? Date.now();
+    const desde = comentarioSemResposta(id, texto);
+    guardarComentario(id, texto, desde ?? Date.now());
     let r;
     try {
       r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto, repetindoHa: desde && Date.now() - desde } });
     } catch (e) {
-      if (!e.status || e.status >= 500) semResposta.set(envio, inicio);
+      if (e.status >= 400 && e.status < 500 && e.status !== 429) apagarComentario(id, texto); // recusado de vez: nada foi gravado
       throw e;
     }
     const novo = comentarioDe(r.comentario);
-    semResposta.delete(envio); // só com a resposta inteira na mão
+    apagarComentario(id, texto); // só com a resposta inteira na mão
     // Repetido que já estava na página de comentários: a contagem da tela já o tem.
     r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
     COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
