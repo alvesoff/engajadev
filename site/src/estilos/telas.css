@@ -93,7 +93,7 @@
 .placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
 .placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--capa-texto); }
-.placar-mini .nome-pessoa { font-size: var(--t-legenda); }
+.placar-mini .nome-pessoa { max-width: 100%; font-size: var(--t-legenda); } /* nome comprido sem espaço quebra na coluna dele, em vez de passar por cima do vizinho */
 .placar-mini__pts { font-family: var(--fonte-titulo); --t-cabe: min(var(--t-pts), var(--t-podio-cabe) / var(--letras, 1)); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: var(--t-pts); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-2); border-radius: var(--r-campo) var(--r-campo) 0 0; background: var(--marinho-2); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
 .placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
