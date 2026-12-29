@@ -96,7 +96,7 @@ describe('Admin de regras (provisório)', () => {
     // valor inválido: fora do resumo e Aplicar desativado
     const resumo = screen.getByRole('heading', { name: /mudanças não aplicadas/i }).closest('section');
     expect(within(resumo).queryByText(/5000/)).toBeNull();
-    screen.getAllByRole('button', { name: /revisar e aplicar/i }).forEach((b) => expect(b.disabled).toBe(true));
+    screen.getAllByRole('button', { name: /revisar e aplicar/i }).forEach((b) => expect(b.getAttribute('aria-disabled')).toBe('true'));
     fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.change(comentar, { target: { value: '4' } });

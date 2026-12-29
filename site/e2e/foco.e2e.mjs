@@ -89,3 +89,21 @@ test('Denúncias: decidido um item, o foco vai para o próximo; no último, para
   await manter('Segundo post');
   await focoEm(page, () => estaEm(page, '[aria-label="O que mostrar"]'), 'na aba');
 });
+
+test('Regras: Desfazer e Aplicar deixam o foco no botão que a pessoa usou', async (t) => {
+  const page = await comoAdmin(t);
+  await page.goto(`${amb.site}/admin/regras`);
+  const curtir = page.getByLabel('Curtir um post', { exact: true });
+  await curtir.fill('2');
+  await page.getByRole('button', { name: 'Desfazer' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  assert.equal(await noFoco(page), 'Desfazer');
+  await curtir.fill('2');
+  await page.getByRole('button', { name: 'Revisar e aplicar' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Aplicar regras' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await focoEm(page, async () => (await noFoco(page)) === 'Revisar e aplicar', 'em Revisar e aplicar');
+});
