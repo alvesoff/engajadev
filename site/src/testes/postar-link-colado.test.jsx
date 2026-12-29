@@ -123,7 +123,7 @@ describe('Postar: link colado com texto junto', () => {
     await vi.waitFor(() => expect(enviados.map((e) => e.url)).toEqual(['https://en.wikipedia.org/wiki/Yahoo!']));
   });
 
-  it('site comum: "Blog ou site" no Postar e "Link reconhecido" na etapa 3 do Cadastro, que não muda', async () => {
+  it('site comum: "Blog ou site" no Postar e na etapa 3 do Cadastro', async () => {
     await abrir('/postar');
     fireEvent.change(await campo(), { target: { value: 'https://blog.ana.dev/filas' } });
     expect(screen.getByText(/^Blog ou site reconhecido · link público\./)).toBeTruthy();
@@ -131,8 +131,9 @@ describe('Postar: link colado com texto junto', () => {
     comSessao = false; // quem já está conectado vai do Cadastro para o Feed
     await abrir('/cadastro?etapa=3');
     fireEvent.change(await screen.findByLabelText(/^Link do/, {}, ESPERA), { target: { value: 'https://blog.ana.dev/filas' } });
-    expect(screen.getByText('Link reconhecido · link público.')).toBeTruthy();
-    expect(document.body.textContent).not.toContain('Blog ou site');
+    expect(screen.getByText('Blog ou site reconhecido · link público.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/^Link do/), { target: { value: 'https://www.linkedin.com/posts/ana-1' } });
+    expect(screen.getByText('LinkedIn reconhecido · link público.')).toBeTruthy();
   });
 
   it('a prévia mostra a marca e o site certos: cada rede com a sua, e a folha em blog e site', async () => {

@@ -213,7 +213,7 @@ function EtapaPost({ dados, concluir }) {
         readOnly={envio.enviando}
         erro={erroLink}
         ok={!!rede}
-        ajuda={rede ? `${rede.nome} reconhecido · link público.` : API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'}
+        ajuda={rede ? `${rede.nomeLongo || rede.nome} reconhecido · link público.` : API ? 'Cole o link público do seu post (LinkedIn, Instagram, Dev.to, X, YouTube, Medium, GitHub, TabNews ou blog).' : 'Cole o link público de um post do LinkedIn, Instagram, Dev.to ou X.'}
       />
       <Campo id="cad-post-titulo" rotulo="Título" placeholder="Título do seu post" value={post.titulo} onChange={mudar('titulo')} readOnly={envio.enviando} erro={erros.titulo} contador={`${post.titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} />
       <Campo
