@@ -4,7 +4,7 @@ import Historico from '../componentes/Historico.jsx';
 
 export default function Notificacoes() {
   return (
-    <Coluna classe="historico-tela">
+    <Coluna classe="pagina historico-tela">
       <Historico naPagina />
     </Coluna>
   );

@@ -40,7 +40,7 @@ export default function PostPagina() {
   const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPost(id), id);
   const p = acharPost(id);
 
-  if (API && !p && fase !== 'pronto') {
+  if ((API && !p && fase !== 'pronto') || (p && ['carregando', 'erro'].includes(fase))) {
     return (
       <PaginaConteudo coluna classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
         {fase === 'erro' ? (
@@ -65,23 +65,12 @@ export default function PostPagina() {
 
   return (
     <PaginaConteudo coluna classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
-<div className="pilha pilha--g detalhe-post">
-          {fase === 'carregando' && (
-            <>
-              <h1 className="sr-only">Post</h1>
-              <Carregando texto="Carregando o post" blocos={2} />
-            </>
-          )}
-          {fase === 'erro' && <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />}
-          {(fase === 'pronto' || fase === 'vazio') && (
-            <>
-              <PostAberto post={p} semComentarios={fase === 'vazio'} />
-              <div className="card">
-                <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
-              </div>
-            </>
-          )}
+      <div className="pilha pilha--g detalhe-post">
+        <PostAberto post={p} semComentarios={fase === 'vazio'} />
+        <div className="card">
+          <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
         </div>
-</PaginaConteudo>
+      </div>
+    </PaginaConteudo>
   );
 }
