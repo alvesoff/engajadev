@@ -83,7 +83,7 @@ for (const viewport of TAMANHOS) {
       const botao = page.locator('.comentar-caixa__pe button');
       await porNaFaixaDaBarra(page, campo, botao, 'Boa').then(({ x, y }) => page.touchscreen.tap(x, y));
       await page.getByRole('button', { name: 'Publicar sem pontuar' }).waitFor();
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(400); // até 350 ms, o segundo toque seria clique duplo e não contaria
       assert.equal(await page.locator('.barra-baixo').isVisible(), false, 'nada foi enviado ainda: a barra continua fora');
       // o aviso empurrou o botão para baixo: ele volta para a mesma faixa, e o foco continua nele
       await botao.evaluate((el, h) => window.scrollBy({ top: el.getBoundingClientRect().bottom - h + 40, behavior: 'instant' }), viewport.height);

@@ -152,6 +152,7 @@ describe('seguir no perfil', () => {
       await page.keyboard.press('Escape');
       await page.waitForURL(`**/u/${outra.p.usuario}`);
 
+      await page.waitForTimeout(400); // até 350 ms do primeiro, o segundo clique seria clique duplo e não contaria
       await botao.click();
       await visivel(page.getByRole('button', { name: `Seguir ${outra.p.nome}` }));
       await ateSer(() => segue(eu, outra.p.usuario), false, 'o servidor tirou');

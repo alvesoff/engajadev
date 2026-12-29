@@ -215,10 +215,10 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
     await visivel(outro.getByRole('heading', { name: 'E-mail confirmado' }));
     await visivel(outro.getByText(`Seu e-mail agora é ${novo}.`));
 
-    // o link é de uso único
+    // aberto de novo dentro do prazo, o link já usado só repete que deu certo
     await outro.goto('about:blank');
     await outro.goto(await linkDoEmail(amb, novo, '/confirmar-email'));
-    await visivel(outro.getByRole('heading', { name: 'Link vencido' }));
+    await visivel(outro.getByRole('heading', { name: 'E-mail confirmado' }));
 
     // a conta saiu de todos os aparelhos; o e-mail antigo não entra, o novo entra
     await page.goto(`${amb.site}/carteira`);

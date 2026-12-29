@@ -51,7 +51,7 @@ describe('Conta: o servidor fez e a resposta se perdeu', () => {
       await page.getByLabel('Confirmar senha').fill(p.senha);
       await page.getByRole('checkbox').check();
       await page.getByRole('button', { name: 'Continuar' }).click();
-      await page.getByLabel('Seu @usuario').fill(p.usuario);
+      await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
       inter.estragar.set('POST /api/auth/cadastro', como);
       const criar = page.getByRole('button', { name: 'Criar conta' });
       await criar.click();
