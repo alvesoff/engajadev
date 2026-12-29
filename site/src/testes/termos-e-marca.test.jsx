@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
+import { CANAL_DE_CONTATO, IDADE_MINIMA } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -49,19 +49,27 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(document.title).toBe(`${titulo} · EngajaDev`);
   });
 
-  it.each([
-    ['/termos', [`Idade mínima para criar conta: ${IDADE_MINIMA}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]],
-    ['/privacidade', [`Como pedir: ${CANAL_DE_CONTATO}.`, `encarregado (DPO): ${RESPONSAVEL_PELOS_DADOS}.`, `depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`]],
-  ])('%s mostra os pontos em aberto de textos-legais.js', async (rota, frases) => {
-    abrir(rota);
+  it('/termos mostra os pontos em aberto de textos-legais.js', async () => {
+    abrir('/termos');
     const texto = (await screen.findByRole('article', {}, ESPERA)).textContent;
-    for (const f of frases) expect(texto).toContain(f);
+    for (const f of [`Idade mínima para criar conta: ${IDADE_MINIMA}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]) expect(texto).toContain(f);
+  });
+
+  it('/privacidade não tem nada a definir nem promete prazo: diz o que sai na hora, o que fica e onde pedir', async () => {
+    abrir('/privacidade');
+    const artigo = await screen.findByRole('article', {}, ESPERA);
+    expect(artigo.textContent).not.toMatch(/a definir|undefined|null|\d+ dias/);
+    for (const p of artigo.querySelectorAll('p')) expect(p.textContent.trim()).not.toMatch(/^$|: ?\.?$/); // nenhuma frase vazia sem o e-mail de contato
+    expect(artigo.textContent).toContain('baixa um arquivo com uma cópia dos seus dados e exclui a conta');
+    expect(artigo.textContent).toContain('ninguém pode postar o mesmo link de novo');
+    expect(artigo.textContent).toMatch(/pontos que outras pessoas ganharam .* ficam com elas/);
+    expect(artigo.textContent).not.toMatch(/Para outros pedidos/);
   });
 
   // cada página tem a sua data: a Privacidade mudou depois, sem mudar os Termos
   it.each([
     ['/termos', 'Atualizado em 18 de dezembro de 2026. Veja também a Política de privacidade.'],
-    ['/privacidade', 'Atualizado em 28 de dezembro de 2026. Veja também os Termos de uso.'],
+    ['/privacidade', 'Atualizado em 29 de dezembro de 2026. Veja também os Termos de uso.'],
   ])('o pé de %s mostra a data da própria página e o link para a outra', async (rota, pe) => {
     abrir(rota);
     expect((await screen.findByText(/Atualizado em/, {}, ESPERA)).textContent).toBe(pe);

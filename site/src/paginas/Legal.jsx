@@ -2,15 +2,17 @@
 // quem já entrou, pelo menu da conta (MenuConta).
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
 // A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
-// Os pontos ainda em aberto (idade mínima, contato, responsável pelos dados e prazo de exclusão) e as datas ficam em
-// ../textos-legais.js: edite lá, não aqui.
+// Os pontos ainda em aberto dos Termos (idade mínima e contato) e as datas ficam em ../textos-legais.js: edite lá, não aqui.
+// A Privacidade só diz o que o código faz: a exclusão está em backend/src/rotas/conta.js (excluirConta); a cópia dos dados, em
+// backend/src/copia-dos-dados.js. Prazo, só quando houver quem garanta.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-import { CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, PRIVACIDADE_ATUALIZADA, RESPONSAVEL_PELOS_DADOS, TERMOS_ATUALIZADOS } from '../textos-legais.js';
+import { CONTATO_EMAIL } from '../contato.js';
+import { CANAL_DE_CONTATO, IDADE_MINIMA, PRIVACIDADE_ATUALIZADA, TERMOS_ATUALIZADOS } from '../textos-legais.js';
 import '../estilos/documento.css';
 
 // Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
@@ -140,10 +142,14 @@ const PRIVACIDADE = [
   ]],
   ['Seus direitos', [
     'Pela LGPD, você pode pedir para ver, corrigir, levar ou apagar os seus dados, e saber com quem eles são compartilhados.',
-    `Como pedir: ${CANAL_DE_CONTATO}. Responsável pelos dados e encarregado (DPO): ${RESPONSAVEL_PELOS_DADOS}.`,
+    'Em Minha conta, você corrige o seu perfil, baixa um arquivo com uma cópia dos seus dados e exclui a conta, sem precisar pedir a ninguém.',
+    ...(CONTATO_EMAIL ? [`Para outros pedidos, escreva para ${CONTATO_EMAIL}.`] : []),
   ]],
   ['Por quanto tempo', [
-    `Os dados ficam guardados enquanto a sua conta existir. Prazo de exclusão depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`,
+    'Os dados ficam guardados enquanto a sua conta existir.',
+    'Quando você exclui a conta, saem do site na hora: seu nome, seu nome de usuário, seu e-mail, sua bio, sua foto, suas curtidas, seus comentários, as denúncias que você fez, quem você segue, quem segue você, seus pontos e seus resgates.',
+    'Seus posts também saem do ar na hora, sem o título e a descrição. O link de cada um continua guardado e bloqueado: ninguém pode postar o mesmo link de novo. Os pontos que outras pessoas ganharam curtindo ou comentando com você ficam com elas.',
+    'As cópias de segurança feitas antes da exclusão ainda guardam os seus dados até serem apagadas.',
   ]],
 ];
 

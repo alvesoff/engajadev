@@ -103,7 +103,7 @@ Sem este passo, "Esqueci a senha" e a troca de e-mail não funcionam.
 
 ## 6. Termos e privacidade
 
-As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório" e trechos "(a definir)". Isso precisa sair antes de abrir o cadastro ao público.
+As páginas `/termos` e `/privacidade` ainda mostram "Texto provisório", e os Termos têm trechos "(a definir)". Isso precisa sair antes de abrir o cadastro ao público. A Privacidade não diz quem é o responsável pelos dados nem promete prazo para as cópias de segurança: quando houver essa decisão, a frase entra em `PRIVACIDADE`, em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx).
 
 Os pontos em aberto e as datas ficam num arquivo só, [`site/src/textos-legais.js`](../site/src/textos-legais.js). Cada valor entra no meio de uma frase pronta (o comentário acima dele mostra qual). Troque o texto entre aspas inteiro, com os parênteses, e sem ponto final.
 
@@ -111,8 +111,6 @@ Os pontos em aberto e as datas ficam num arquivo só, [`site/src/textos-legais.j
 | --- | --- | --- |
 | `IDADE_MINIMA` | idade mínima para criar conta | Termos, "Sua conta" |
 | `CANAL_DE_CONTATO` | nada: o e-mail vem de `VITE_CONTATO_EMAIL`, na Vercel (passo 5) | Termos, "Contato"; Privacidade, "Seus direitos" |
-| `RESPONSAVEL_PELOS_DADOS` | responsável pelos dados e encarregado (DPO) | Privacidade, "Seus direitos" |
-| `PRAZO_DE_EXCLUSAO` | prazo de exclusão depois que a conta é apagada | Privacidade, "Por quanto tempo" |
 | `TERMOS_ATUALIZADOS` | dia em que os Termos mudaram, como `18 de dezembro de 2026` | fim dos Termos |
 | `PRIVACIDADE_ATUALIZADA` | dia em que a Privacidade mudou, no mesmo formato | fim da Privacidade |
 
