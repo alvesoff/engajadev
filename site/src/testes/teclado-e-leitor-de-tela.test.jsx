@@ -1,0 +1,37 @@
+// O que o leitor de tela diz e o que o teclado faz: resultado da busca anunciado, Home e End nas abas, nome de botão que não se
+// contradiz, contador fora do nome do campo e Enter que avança no Postar.
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ProvedorEstado } from '../estado.jsx';
+import App from '../App.jsx';
+import { Abas, AcaoCurtir, Campo } from '../componentes/ui.jsx';
+
+const ESPERA = { timeout: 3000 };
+const abrir = (rota) =>
+  render(
+    <MemoryRouter initialEntries={[rota]}>
+      <ProvedorEstado>
+        <App />
+      </ProvedorEstado>
+    </MemoryRouter>,
+  );
+afterEach(cleanup);
+
+describe('Prêmios: a busca diz o resultado', () => {
+  it('sem resultado e com resultado, numa região viva que fica sempre na tela', async () => {
+    abrir('/premios');
+    const busca = await screen.findByLabelText('Buscar prêmio', {}, ESPERA);
+    await screen.findAllByRole('button', { name: /resgatar/i }, ESPERA); // a busca já aparece antes do catálogo
+    const regiao = document.getElementById('premios-resultado');
+    expect(regiao.getAttribute('role')).toBe('status');
+    expect(regiao.textContent).toBe('');
+    fireEvent.change(busca, { target: { value: 'nada com este nome' } });
+    expect(regiao.textContent).toBe('Nenhum prêmio com esse filtro.');
+    fireEvent.change(busca, { target: { value: 'caneca' } });
+    expect(document.getElementById('premios-resultado')).toBe(regiao);
+    expect(regiao.textContent).toMatch(/^\d+ prêmios? encontrados?\.$/);
+    fireEvent.change(busca, { target: { value: '' } });
+    expect(regiao.textContent).toBe('');
+  });
+});

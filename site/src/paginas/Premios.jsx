@@ -378,6 +378,10 @@ export default function Premios() {
           )}
           {aba === 'catalogo' ? (
             <>
+              {/* a região fica sempre na tela e só o texto muda: o leitor de tela anuncia o resultado do filtro */}
+              <p className="sr-only" role="status" id="premios-resultado">
+                {!carregado || semCatalogo || (categoria === 'Todos' && !busca.trim()) ? '' : lista.length ? `${plural(lista.length, 'prêmio encontrado', 'prêmios encontrados')}.` : 'Nenhum prêmio com esse filtro.'}
+              </p>
               {/* sem prêmio nenhum, não há o que filtrar nem buscar */}
               {!semCatalogo && <div className="barra-feed barra-premios">
                 <Chips opcoes={CATEGORIAS.filter((c) => c.valor === 'Todos' || PREMIOS.some((p) => p.tipo === c.valor))} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
