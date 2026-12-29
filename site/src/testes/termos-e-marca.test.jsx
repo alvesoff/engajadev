@@ -134,6 +134,11 @@ describe('Uma marca só: Batimento duas cores', () => {
       expect([...marca.querySelectorAll('.marca__engaja, .marca__dev')].map((x) => x.textContent), rota).toEqual(['Engaja', 'Dev']);
       cleanup();
     }
+    const { container } = abrir('/privacidade'); // Termos e Privacidade: o mesmo nome do cabeçalho do app
+    await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' }, ESPERA);
+    expect(container.querySelector('.topo .marca').textContent).toBe('EngajaDev');
+    expect(container.querySelector('.topo svg')).toBeNull();
+    expect(container.querySelector('.entrada__rodape').textContent).toMatch(/Iniciativa independente · comunidade AceleraDev/);
   });
 
   it('o ícone do site (aba e tela inicial) é o Batimento, sem metadados soltos', () => {

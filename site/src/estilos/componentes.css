@@ -321,8 +321,6 @@ body:not(:has(.painel-historico)) .barra-baixo .ic--cheio .ic__detalhe { display
 body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--cheio) { fill: none; color: var(--texto-barra); } /* com o histórico aberto, é ele a tela atual */
 
 /* --- Rodapé (Termos e Privacidade, para quem não entrou) --- */
-.rodape { margin-top: var(--e-12); padding: var(--e-3) 0; border-top: var(--linha) solid var(--borda); font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }
-.rodape .conteiner { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); flex-wrap: wrap; }
 
 /* --- Gaveta lateral e modal --- */
 .veu { position: fixed; inset: 0; z-index: var(--z-veu); background: var(--veu); animation: surgir var(--rapido) ease-out; }

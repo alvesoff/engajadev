@@ -161,7 +161,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(todo).not.toMatch(/text-transform:\s*uppercase/);
   });
 
-  it.each(['.rotulo', '.btn--turquesa', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape'])('%s usa Barlow, não mono', (sel) => {
+  it.each(['.rotulo', '.btn--turquesa', '.selo', '.plataforma', '.pessoa__meta', '.requisitos'])('%s usa Barlow, não mono', (sel) => {
     const r = regra(sel);
     expect(r).toMatch(/font-family: var\(--fonte\);/);
   });

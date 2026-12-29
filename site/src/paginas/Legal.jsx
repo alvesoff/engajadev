@@ -7,6 +7,7 @@
 // backend/src/copia-dos-dados.js. Prazo, só quando houver quem garanta.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { RodapeEntrada } from '../componentes/Entrada.jsx';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
@@ -58,7 +59,7 @@ function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false })
       </a>
       <header className="topo">
         <div className="conteiner topo__barra">
-          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} />
+          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} icone={false} />
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
@@ -86,13 +87,7 @@ function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false })
         </PaginaConteudo>
       </main>
       {/* só para visitante: as telas de quem está logado não têm rodapé (o modo exemplo mostra a do visitante) */}
-      {!(API && EU.usuario) && (
-        <footer className="rodape">
-          <div className="conteiner">
-            <span>Iniciativa independente · comunidade AceleraDev</span>
-          </div>
-        </footer>
-      )}
+      {!(API && EU.usuario) && <RodapeEntrada />}
     </>
   );
 }

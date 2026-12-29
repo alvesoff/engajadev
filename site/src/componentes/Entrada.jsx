@@ -150,9 +150,16 @@ export default function Entrada({ painel, topoDireita, lateral, podio = false, c
           </section>
         )}
       </Coluna>
-      <footer className="entrada__rodape rotulo rotulo--neutro">
-        Iniciativa independente · comunidade AceleraDev · <Link to="/termos" className="link-toque">Termos</Link> · <Link to="/privacidade" className="link-toque">Privacidade</Link>
-      </footer>
+      <RodapeEntrada />
     </div>
+  );
+}
+
+// O rodapé de quem ainda não entrou: nas telas de entrada, em Termos e em Privacidade.
+export function RodapeEntrada() {
+  return (
+    <footer className="entrada__rodape rotulo rotulo--neutro">
+      Iniciativa independente · comunidade AceleraDev · <Link to="/termos" className="link-toque">Termos</Link> · <Link to="/privacidade" className="link-toque">Privacidade</Link>
+    </footer>
   );
 }
