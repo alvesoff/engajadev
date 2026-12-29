@@ -58,6 +58,34 @@ export function pessoaNova(prefixo = 'teste') {
 /** A casca de abertura (aria-busy, menus inertes) já deu lugar à tela de verdade. */
 const telaPronta = (page) => page.locator('#conteudo:not([aria-busy])').waitFor();
 
+/**
+ * As caixas (x, y, width, height) de vários elementos, lidas no mesmo instante e só com a tela parada: a casca de abertura e o
+ * lugar da tela que carrega já saíram, as fontes chegaram e nada mudou de lugar em três quadros seguidos. Com uma leitura de
+ * cada vez, num PC ocupado, o cabeçalho podia ser o da casca e o título o da tela que entrou depois.
+ */
+export const caixas = (page, ...seletores) =>
+  page.evaluate(async (lista) => {
+    const ler = () => {
+      if (document.fonts.status !== 'loaded' || document.querySelector('#conteudo[aria-busy], .tela-carregando')) return null;
+      const lidas = lista.map((s) => {
+        const e = document.querySelector(s);
+        if (!e?.checkVisibility({ visibilityProperty: true })) return null;
+        const { x, y, width, height } = e.getBoundingClientRect();
+        return width && height ? { x, y, width, height } : null;
+      });
+      return lidas.every(Boolean) ? lidas : null;
+    };
+    let iguais = 0;
+    let anterior = null;
+    for (const fim = performance.now() + 15_000; performance.now() < fim; await new Promise(requestAnimationFrame)) {
+      const lidas = ler();
+      iguais = lidas && JSON.stringify(lidas) === JSON.stringify(anterior) ? iguais + 1 : 0;
+      anterior = lidas;
+      if (iguais === 2) return lidas;
+    }
+    throw new Error(`a tela não ficou parada com ${lista.join(' e ')} em 15 s`);
+  }, seletores);
+
 /** Cadastro pela tela, até a conta existir (etapas 1 e 2). Termina na etapa do primeiro post. */
 export async function criarConta(page, site, p, { aceitar = true } = {}) {
   await page.goto(`${site}/cadastro`);

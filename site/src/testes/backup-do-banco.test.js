@@ -1,6 +1,6 @@
 // Backup e restauração do Postgres (scripts/backup-banco.sh e restaurar-banco.sh). Rodam com pg_dump, pg_restore e psql de mentira no PATH:
 // o teste confere o que os scripts pedem a eles, sem precisar de um banco. Com um Postgres de verdade: backend/test/restaurar.test.js.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,6 +11,11 @@ const SEGREDO = 'postgres://usuario:SENHA-SECRETA@banco.exemplo:5432/engajadev';
 const AMBIENTE = 'banco.exemplo|5432|usuario|SENHA-SECRETA|engajadev||';
 const temBash = spawnSync('bash', ['-c', 'echo ok']).stdout?.toString().trim() === 'ok';
 const doBash = (p) => p.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`);
+
+// Cada caso abre dezenas de processos do bash. Sozinho leva cerca de 1 s; com o PC cheio já levou 17 s, e o limite padrão de 5 s
+// media o PC, não o script. Quem prende um script que travou é o prazo de rodar(), menor que o do teste, para o erro dizer qual foi.
+const PRAZO = 50_000;
+vi.setConfig({ testTimeout: PRAZO + 10_000 });
 
 let pasta;
 let falsos;
@@ -39,7 +44,10 @@ function rodar(script, args, env) {
   const r = spawnSync('bash', [doBash(path.join(raiz, 'scripts', script)), ...args], {
     env: { ...process.env, PATH: `${doBash(falsos)}:${process.env.PATH}`, FALSO_LOG: doBash(log), DATABASE_URL: '', CONFIRMO_APAGAR: '', ...env },
     encoding: 'utf8',
+    timeout: PRAZO,
+    killSignal: 'SIGKILL',
   });
+  if (r.error) throw new Error(`${script} não terminou: ${r.error.message}`);
   const ler = (ext) => (fs.existsSync(log + ext) ? fs.readFileSync(log + ext, 'utf8') : '');
   return { ...r, saida: `${r.stdout}${r.stderr}`, dump: ler('.dump'), restore: ler('.restore'), amb: ler('.amb'), ambr: ler('.ambr'), psql: ler('.psql'), sql: ler('.sql') };
 }
