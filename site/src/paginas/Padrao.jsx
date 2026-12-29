@@ -34,7 +34,6 @@ const CORES = [
     ['--azul-700', 'Primária: botão primário, links, rótulos, destaque do título'],
     ['--azul-600', 'Botão primário ao passar o mouse'],
     ['--azul-950', 'Texto principal e botão secundário'],
-    ['--azul-900', 'Botão secundário ao passar o mouse'],
     ['--azul-300', 'Detalhes sobre o azul (passo atual do Cadastro)'],
     ['--azul-150', 'Borda de selo e aviso informativo'],
     ['--azul-100', 'Item ativo do menu, linha "Você", texto sobre azul'],
@@ -81,8 +80,7 @@ const ESPACOS = ['--e-1', '--e-2', '--e-3', '--e-4', '--e-5', '--e-6', '--e-8', 
 const RAIOS = [['--r-secundario', 'Item do segmentado: pílula'], ['--r-botao', 'Aviso, alerta, item de lista com fundo'], ['--r-campo', 'Campo de texto (14 px)'], ['--r-balao', 'Balão de comentário'], ['--r-card', 'Card, gaveta, modal: cantos alternados 28 e 12'], ['--r-folha', 'Folha da entrada, capa do post, saldo: 36 e 14'], ['--r-total', 'Selo, avatar, adesivo'], ['--r-acao', 'Todo botão, chip e segmentado: pílula']];
 const SOMBRAS = [['--sombra-card', 'Card'], ['--sombra-botao', 'Botão primário'], ['--sombra-flutuante', 'Gaveta, modal, aviso'], ['--sombra-leve', 'Item ativo do segmentado']];
 const BREAKPOINTS = [
-  ['--bp-mini', 'até 359 px', 'Celular pequeno: a marca do menu mostra só o ícone.'],
-  ['(base)', '360 px em diante', 'Celular: uma coluna, barra inferior.'],
+  ['(base)', 'até 599 px', 'Celular: uma coluna, barra inferior.'],
   ['--bp-tablet', '600 px', 'Duas colunas em grades de cards.'],
   ['--bp-medio', '768 px', 'Cards com respiro de 32 px; gaveta com cantos.'],
   ['--bp-desktop', '1080 px', 'Menu no topo (até 1279), sem barra inferior.'],

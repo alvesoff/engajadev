@@ -5,7 +5,7 @@
 /* Uma coluna só: o teto do dia antes dos grupos; o que mudou e a ação, depois deles */
 .admin-regras .modelo__lateral { display: contents; }
 :root .coluna.admin-regras form { gap: var(--vao-posts); }
-:root .admin-regras :is(.passo, .barra-aplicar .btn[disabled]) { background: var(--marinho-2); }
+:root .admin-regras :is(.passo, .barra-aplicar .btn:is([disabled], [aria-disabled="true"])) { background: var(--marinho-2); }
 .teto-dia { flex: none; order: -1; }
 .teto-dia .resumo-resgate { padding: 0; background: none; }
 .teto-dia dd { font-family: var(--fonte-titulo); color: var(--texto); }

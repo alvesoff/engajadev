@@ -11,7 +11,6 @@
    ===================================================================== */
 
 /* ---------- Breakpoints ---------- */
-@custom-media --bp-mini (max-width: 359px);    /* celular pequeno (320 a 359) */
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
@@ -33,7 +32,6 @@
   color-scheme: light; /* caixa de marcar, lista e barra de rolagem do navegador; o escuro troca no fim do arquivo */
   /* ---------- Cores · marca ---------- */
   --azul-950: #0a1a33;   /* texto principal, botão secundário, fim do degradê */
-  --azul-900: #172b4f;   /* botão secundário ao passar o mouse */
   --azul-700: #123c7a;   /* primária: botão primário, links, rótulos, destaque do título */
   --azul-600: #1b4d96;   /* botão primário ao passar o mouse */
   --azul-300: #9cc0f5;   /* texto de apoio sobre azul (o antigo azul-suave foi fundido aqui) */
@@ -60,12 +58,12 @@
   --fundo: var(--azul-50);
   --realce: var(--azul-100); /* fundo de selo informativo, linha aberta e item marcado */
   --sobre-acao: var(--branco); /* letra e ícone em cima do azul-700, do erro e do sucesso cheios */
-  --acao: var(--azul-700); --acao-hover: var(--azul-600); --acao-ativa: var(--azul-900); --sobre-botao: var(--branco); /* botão primário: parado, sob o mouse, apertado e a letra */
+  --acao: var(--azul-700); --acao-hover: var(--azul-600); --acao-ativa: #172b4f; --sobre-botao: var(--branco); /* botão primário: parado, sob o mouse, apertado e a letra */
   --azul-marca: var(--azul-700); /* cartão azul, linha "Você", degraus e logo: azul com letra branca nos dois temas */
   --superficie-alta: var(--superficie); /* janela de confirmação: no escuro, preta com borda, como as gavetas */
   --aviso-erro: var(--erro-borda); /* ícone de falha no aviso escuro */
   --aba-ativa: var(--superficie); /* aba ligada do segmentado, sobre a trilha */
-  --aviso-hover: var(--azul-900); /* botão do aviso escuro ao passar o mouse */
+  --aviso-hover: var(--acao-ativa); /* botão do aviso escuro ao passar o mouse */
   --ligado: var(--azul-950);    /* chip ligado e botão escuro, com --sobre-acao em cima */
   --balao-seu: var(--chao);     /* balão do seu comentário */
   --destaque-chao: var(--ciano-300); /* botão, anel e barra sobre o marinho */
@@ -258,7 +256,7 @@
   --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--fundo); --azul-50: var(--superficie-2);
   --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--borda); --borda-campo: #5f6878;
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
-  --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-900: var(--texto-2); --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
+  --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
   --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda);
