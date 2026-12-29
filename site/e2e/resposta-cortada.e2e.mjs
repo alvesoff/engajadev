@@ -1,5 +1,5 @@
-// A resposta que chega pela metade (a conexão cai no meio do corpo), no navegador e contra a API de verdade: o servidor já
-// gravou, a tela não pode achar que deu certo, e tentar de novo não grava outro.
+// A resposta que chega pela metade (a conexão cai no meio do corpo) e a que começa e para, no navegador e contra a API de
+// verdade: o servidor já gravou, a tela não pode achar que deu certo nem ficar presa, e tentar de novo não grava outro.
 // Uso: npm run e2e
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,7 @@ const TELAS = {
 const ESPERA = 10_300;
 let proximo = 0;
 
-// Entre o navegador e o site: repassa tudo e, no pedido marcado (caminho → 'corta'), estraga a resposta uma vez.
+// Entre o navegador e o site: repassa tudo e, no pedido marcado (caminho → 'corta' ou 'para'), estraga a resposta uma vez.
 const estragar = new Map();
 let meio;
 let endereco;
@@ -56,6 +56,7 @@ async function preparar(t, tela, como) {
   await criarContaNoFeed(page, endereco, pessoaNova('corta'));
   const id = (proximo += 1);
   const texto = `Comentário de teste número ${id}, com o tamanho que vale pontos.`;
+  if (como === 'para') await page.clock.install();
   await page.goto(`${endereco}/p/${id}`);
   const campo = page.getByRole('textbox', { name: /^Comentar no post/ });
   await campo.fill(texto);
@@ -80,6 +81,22 @@ describe('Resposta que não chega inteira', () => {
       await gravou();
       assert.equal(await campo.inputValue(), texto);
       await page.waitForTimeout(ESPERA);
+      await botao.click();
+      await visivel(page.getByText('Comentário publicado').first());
+      assert.equal(await gravados(), 1);
+      assert.equal(await naTela(), 1);
+    });
+
+    test(`${tela}: começa e para: o aviso aparece, a tela é solta no limite, e tentar de novo não grava outro`, async (t) => {
+      const { page, texto, campo, botao, gravados, gravou, naTela, continuaAqui } = await preparar(t, tela, 'para');
+      await botao.click();
+      await gravou();
+      await page.waitForTimeout(300); // os cabeçalhos e a metade do corpo já chegaram
+      await page.clock.fastForward(5_000);
+      await visivel(page.getByText('O servidor estava dormindo e está acordando'));
+      await page.clock.fastForward(66_000);
+      await visivel(continuaAqui);
+      assert.equal(await campo.inputValue(), texto);
       await botao.click();
       await visivel(page.getByText('Comentário publicado').first());
       assert.equal(await gravados(), 1);

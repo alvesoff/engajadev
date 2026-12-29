@@ -4,6 +4,7 @@
 // A API grátis da Render dorme depois de 15 min parada e o 1º pedido pode levar até ~50 s. Quando um pedido passa de
 // AVISO_APOS_MS sem resposta, aparece um aviso embaixo (região viva, sem bloquear a tela) que some quando o servidor responde.
 // O limite de espera é folgado (TEMPO_MAX_MS): passou dele, o pedido falha como falta de conexão e cada tela oferece "Tentar de novo".
+// O aviso e o limite valem até o corpo terminar de chegar: resposta que começa e para no meio também solta a tela.
 export const AVISO_APOS_MS = 4000;
 export const TEMPO_MAX_MS = 70000;
 export const TEXTO_ACORDANDO = 'O servidor estava dormindo e está acordando, isso leva até 1 minuto na primeira visita.';
@@ -78,6 +79,7 @@ async function lerArquivo(res) {
 // arquivo: true devolve o corpo como veio, para salvar no aparelho: { blob, nome }. Erro continua igual.
 export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arquivo = false } = {}) {
   let res;
+  let dados;
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
   const conta = metodo === 'GET' ? undefined : contaDaTela();
@@ -90,13 +92,14 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
       signal: controle.signal,
     });
-  } catch {
-    throw semResposta(controle.signal.aborted ? DEMOROU : 'Sem conexão com o servidor. Confira sua internet e tente de novo.');
+    dados = await (arquivo && res.ok ? lerArquivo : lerDados)(res);
+  } catch (e) {
+    if (controle.signal.aborted) throw semResposta(DEMOROU);
+    throw res ? e : semResposta('Sem conexão com o servidor. Confira sua internet e tente de novo.');
   } finally {
     clearTimeout(limite);
     if (!quieto) terminouEspera();
   }
-  const dados = await (arquivo && res.ok ? lerArquivo : lerDados)(res);
   if (res.status === 401 && aoPerderSessao && !SEM_SESSAO.includes(caminho) && (await aoPerderSessao())) return new Promise(() => {});
   if (dados?.outraConta && aoTrocarConta) {
     aoTrocarConta();
