@@ -354,6 +354,7 @@ export function ProvedorEstado({ children }) {
       espera
         .then(
           (r) => {
+            fecharAviso(`curtir:${id}`);
             if (!API) return aplicar();
             setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas, pontosGerados: r.pontosGerados } }));
             if (!ja) avisarPontos('Curtida registrada', r.pontos);
@@ -365,6 +366,7 @@ export function ProvedorEstado({ children }) {
             const texto = e?.status ? e.message : ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.';
             avisar(texto, null, {
               erro: true,
+              sobre: `curtir:${id}`,
               acao: { rotulo: 'Tentar de novo', descricao: titulo ? `${ja ? 'Descurtir' : 'Curtir'} ${titulo}` : undefined, onClick: () => curtirAtual.current(id) },
             });
           },
@@ -377,7 +379,7 @@ export function ProvedorEstado({ children }) {
           }),
         );
     },
-    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, avisarPontos, sincronizar],
+    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, fecharAviso, avisarPontos, sincronizar],
   );
   curtirAtual.current = curtir;
 
