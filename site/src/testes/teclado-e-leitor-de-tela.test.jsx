@@ -91,6 +91,7 @@ describe('Postar: Enter avança', () => {
     fireEvent.change(titulo, { target: { value: '' } });
     fireEvent.keyDown(titulo, { key: 'Enter' });
     expect(within(titulo.closest('.campo')).getByRole('alert').textContent).toBe('Dê um título ao post.');
+    expect(document.activeElement).toBe(titulo); // o foco vai ao campo que falta, como nos outros formulários
     fireEvent.change(titulo, { target: { value: 'Filas no Node' } });
     fireEvent.keyDown(titulo, { key: 'Enter' });
     await screen.findByRole('heading', { level: 1, name: 'Seu post está no feed' }, ESPERA);
