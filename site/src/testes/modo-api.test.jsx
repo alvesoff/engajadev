@@ -206,6 +206,23 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(within(outro).queryByRole('button', { name: /^Curtir o post/, pressed: true })).toBeNull();
   });
 
+  it('tirar a curtida falha e o coração, tocado de novo, resolve: o aviso de falha sai e não sobra botão que curta outra vez', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true }, POST_8] }];
+    let cair = true;
+    rotas['DELETE /api/posts/7/curtida'] = () => (cair ? [500, { erro: 'Algo deu errado.' }] : [200, { post: { ...POST_7, curtidas: 3, curtiu: false } }]);
+    await abrirTela('/feed');
+    const post = await screen.findByRole('article', { name: /Testes que não quebram/ }, ESPERA);
+    const coracao = () => within(post).getByRole('button', { name: /^Curtir o post/ });
+    fireEvent.click(coracao());
+    await screen.findByRole('button', { name: /^Tentar de novo: Descurtir/ }, ESPERA);
+    await waitFor(() => expect(coracao().getAttribute('aria-pressed')).toBe('true'));
+    cair = false;
+    fireEvent.click(coracao());
+    await waitFor(() => expect(post.querySelector('.post__curtidas').textContent).toMatch(/^3 /), ESPERA);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Tentar de novo/ })).toBeNull());
+    expect(coracao().getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('comentário com a resposta perdida: tentar de novo avisa o servidor, e na tela fica um só', async () => {
     const TEXTO = 'Explicação direta, usei hoje no trabalho.';
     rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];

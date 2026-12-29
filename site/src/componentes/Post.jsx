@@ -1,5 +1,5 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
@@ -118,6 +118,14 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
   const idErro = `erro-coment-${post.id}`;
   const problema = erro || envio.falhou;
   const avisoCurto = !erro && !envio.enviando && avisado && avisado === texto.trim() && curto;
+  // O aviso entra em cima do botão e o empurra: se o formulário está na tela, ela rola até o botão ficar acima da barra de baixo.
+  const pe = useRef(null);
+  const avisou = !!problema || !!avisoCurto;
+  useEffect(() => {
+    if (!avisou || !pe.current) return;
+    const { top, bottom } = pe.current.closest('form').getBoundingClientRect();
+    if (bottom > 0 && top < window.innerHeight) pe.current.scrollIntoView?.({ block: 'nearest' });
+  }, [avisou]);
   const comum = {
     ref: campo,
     value: texto,
@@ -205,7 +213,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
         <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={meu ? dicaMinha : `Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
       </div>
       {mensagem}
-      <div className="comentar-caixa__pe">
+      <div className="comentar-caixa__pe" ref={pe}>
         {!meu && (
           <span className="rotulo rotulo--neutro">
             +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres

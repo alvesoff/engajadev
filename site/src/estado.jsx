@@ -237,9 +237,9 @@ export function ProvedorEstado({ children }) {
     };
     timer.current = setTimeout(sumir, extra.acao ? 8000 : 3200);
   }, []);
-  const fecharAviso = useCallback(() => {
-    clearTimeout(timer.current);
-    setAvisos([]);
+  // extra.sobre = de que envio é o aviso de falha. fecharAviso(sobre) tira só esse: o envio que falhou deu certo depois.
+  const fecharAviso = useCallback((sobre) => {
+    setAvisos((l) => (sobre && l[0]?.sobre !== sobre ? l : []));
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
   // Modo api: avisos que nascem fora das telas (o Sair que não deu certo, em fonte-api.js).
@@ -354,6 +354,7 @@ export function ProvedorEstado({ children }) {
       espera
         .then(
           (r) => {
+            fecharAviso(`curtir:${id}`);
             if (!API) return aplicar();
             setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas, pontosGerados: r.pontosGerados } }));
             if (!ja) avisarPontos('Curtida registrada', r.pontos);
@@ -365,6 +366,7 @@ export function ProvedorEstado({ children }) {
             const texto = e?.status ? e.message : ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.';
             avisar(texto, null, {
               erro: true,
+              sobre: `curtir:${id}`,
               acao: { rotulo: 'Tentar de novo', descricao: titulo ? `${ja ? 'Descurtir' : 'Curtir'} ${titulo}` : undefined, onClick: () => curtirAtual.current(id) },
             });
           },
@@ -377,7 +379,7 @@ export function ProvedorEstado({ children }) {
           }),
         );
     },
-    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, avisarPontos, sincronizar],
+    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, fecharAviso, avisarPontos, sincronizar],
   );
   curtirAtual.current = curtir;
 
