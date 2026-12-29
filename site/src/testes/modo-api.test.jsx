@@ -293,6 +293,7 @@ describe('Modo api · feed, curtir e postar', () => {
       vi.stubGlobal('fetch', vi.fn((url, init) => (init?.method === 'POST' && !primeira.toString().includes('throw') ? inteiro(url, init).then(() => new Promise(() => {})) : inteiro(url, init))));
       await comentar();
       await espera();
+      expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('Explicação'); // o texto não fica guardado
       cleanup();
       vi.stubGlobal('fetch', inteiro);
       rotas['POST /api/posts/7/comentarios'] = deNovo;

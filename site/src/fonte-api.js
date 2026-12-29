@@ -7,7 +7,7 @@ import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
-import { apagarComentario, comentarioSemResposta, guardarComentario, limparTentativas } from './tentativas.js';
+import { apagarComentario, comentarioSemResposta, guardarComentario, limparComentarios, limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
@@ -921,7 +921,8 @@ async function sessaoVencida() {
   if (!indoAoEntrar) {
     indoAoEntrar = true;
     const saiu = saiuEmOutraAba();
-    if (!saiu) guardarVolta(EU.id, window.location.pathname + window.location.search);
+    if (saiu) limparComentarios();
+    else guardarVolta(EU.id, window.location.pathname + window.location.search);
     servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
   }
   return true;
@@ -931,6 +932,7 @@ async function sessaoVencida() {
 function contaTrocada() {
   if (indoAoEntrar || saida) return;
   indoAoEntrar = true;
+  limparComentarios();
   servidor.recomecar('/feed');
 }
 
