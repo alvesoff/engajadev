@@ -35,6 +35,14 @@ describe('Primeira carga', () => {
   it('não traz os componentes que só as telas de dentro usam', () => {
     expect(PRIMEIRA).not.toContain('componentes/ui-telas.jsx');
   });
+
+  it('não traz as contas e as frases que só as telas de dentro mostram', () => {
+    expect(TODOS).toEqual(expect.arrayContaining(['contas-do-jogo.js', 'post-destaque.js']));
+    for (const inicio of [PRIMEIRA, baixaJunto('fonte-api.js')]) {
+      expect(inicio).not.toContain('contas-do-jogo.js');
+      expect(inicio).not.toContain('post-destaque.js');
+    }
+  });
 });
 
 // Ícone sem desenho não quebra nada: vira o "info" calado. Por isso a conta é feita aqui, no código.

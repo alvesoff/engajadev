@@ -6,7 +6,7 @@ import { Botao, Avatar, Carregando, Erro, Esqueleto } from '../componentes/ui.js
 import { BotaoIcone, Abas, Vazio, Gaveta, Pessoa, AcaoCurtir, AcaoComentar } from '../componentes/ui-telas.jsx';
 import { Plataforma, redeDoPost } from '../componentes/Capa.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
-import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts } from '../dados.js';
+import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, umOuVarios, plural, comPts } from '../dados.js';
 import { useListaSeguir, useSeguir } from '../seguir.js';
 import '../estilos/pessoas-preto.css';
 import '../estilos/perfil-preto.css';
@@ -16,6 +16,9 @@ import { PaginaConteudo } from '../componentes/Paginas.jsx';
 import { MenuPerfil } from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
+
+// Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
+const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
 
 // O post aberto por último numa destas listas: ao voltar dele, o foco vai para o título, de onde a pessoa saiu.
 let aberto = null;

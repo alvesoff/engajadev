@@ -1006,7 +1006,8 @@ describe('Modo api · regras', () => {
     expect(dados.REGRAS.pontos).toMatchObject({ curtir: 2, comentar: 5 });
     expect(dados.REGRAS.limites.postsPorDia).toBe(3);
     expect(dados.EU.limites).toMatchObject({ engajadorMax: 40, criadorMax: 80, postsMax: 3 });
-    expect(dados.tabelaRegras().find((l) => l.acao === 'comentar').pts).toBe(5);
+    const { tabelaRegras } = await import('../contas-do-jogo.js');
+    expect(tabelaRegras().find((l) => l.acao === 'comentar').pts).toBe(5);
   });
 
   it.each([['cheio', () => {}], ['vazio', () => { rotas['GET /api/carteira'][1].extrato = []; }], ['com erro', () => { rotas['GET /api/carteira'] = [500, { erro: 'fora do ar' }]; rotas['GET /api/premios'] = [500, { erro: 'fora do ar' }]; }]])('Carteira com o extrato %s: o botão Como pontuar abre a tela, sem a tabela repetida', async (nome, preparar) => {

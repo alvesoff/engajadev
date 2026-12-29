@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { AGORA, diaCurto, fraseReset, segundosAteReset, tempoQueFalta, REGRAS, resetSemanal } from '../dados.js';
+import { AGORA, diaCurto, REGRAS } from '../dados.js';
+import { fraseReset, resetSemanal, segundosAteReset, tempoQueFalta } from '../contas-do-jogo.js';
 
 afterEach(cleanup);
 
@@ -88,6 +89,7 @@ describe('Contagem do placar com o site aberto (modo api)', () => {
     const { ProvedorEstado: Estado } = await import('../estado.jsx');
     const { default: Site } = await import('../App.jsx');
     const dados = await import('../dados.js');
+    const contas = await import('../contas-do-jogo.js');
     const { servidor } = await import('../fonte.js');
     const tela = render(
       <MemoryRouter initialEntries={[rota]}>
@@ -96,7 +98,7 @@ describe('Contagem do placar com o site aberto (modo api)', () => {
         </Estado>
       </MemoryRouter>,
     );
-    return { tela, dados, servidor };
+    return { tela, dados, contas, servidor };
   }
   const passar = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
   const topo = () => document.querySelector('.podio-card__topo')?.textContent.replace(/\s+/g, ' ');
@@ -133,9 +135,9 @@ describe('Contagem do placar com o site aberto (modo api)', () => {
 
   it.each(['America/Manaus', 'America/Rio_Branco', 'Asia/Tokyo'])('com o aparelho em %s, falta o mesmo que em Brasília', async (tz) => {
     process.env.TZ = tz;
-    const { dados } = await abrirApi(DOMINGO_22H);
-    expect(dados.segundosAteReset()).toBe(2 * 3600);
-    expect(dados.fraseReset()).toBe('Hoje, domingo · zera à meia-noite (Brasília)');
+    const { contas } = await abrirApi(DOMINGO_22H);
+    expect(contas.segundosAteReset()).toBe(2 * 3600);
+    expect(contas.fraseReset()).toBe('Hoje, domingo · zera à meia-noite (Brasília)');
   });
 
   it('a idade dos posts anda com o site aberto, também na lista que já estava carregada', async () => {

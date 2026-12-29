@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { placarDaSemana, frasePlacar, comPts, formatar, plural, umOuVarios, bastamComentarios, EU, POSTS, RANKING, REGRAS, PONTOS_SEMANA } from '../dados.js';
+import { placarDaSemana, comPts, formatar, plural, umOuVarios, EU, POSTS, RANKING, REGRAS, PONTOS_SEMANA } from '../dados.js';
+import { bastamComentarios, frasePlacar } from '../contas-do-jogo.js';
 import App from '../App.jsx';
 
 afterEach(cleanup);
