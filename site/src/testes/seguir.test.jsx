@@ -126,6 +126,14 @@ describe('Botão de seguir no perfil', () => {
     expect(pedidos(`POST ${SEGUIR}`)).toBe(2);
   });
 
+  it('o servidor falhou: o aviso diz que foi o seguir e que foi o servidor', async () => {
+    rotas[`POST ${SEGUIR}`] = [500, { erro: 'Algo deu errado no servidor. Tente de novo em instantes.' }];
+    await abrir('/u/biaramos');
+    fireEvent.click(await botao('Seguir Bia Ramos'));
+    await botao(/Tentar de novo/);
+    expect(document.querySelector('.aviso .cresce').textContent).toBe('Não deu para seguir. O servidor teve um problema.');
+  });
+
   it('a nova tentativa pelo próprio botão dá certo: o aviso de falha some da tela', async () => {
     rotas[`POST ${SEGUIR}`] = () => 'caiu';
     await abrir('/u/biaramos');

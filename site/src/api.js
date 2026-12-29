@@ -54,6 +54,15 @@ export const ouvirContaTrocada = (qualConta, ouvinte) => {
   aoTrocarConta = ouvinte;
 };
 
+// Quando quem falhou foi o servidor, a mesma frase em toda tela, janela e aviso (sem o ponto final). '' = não foi ele.
+export const falhaDoServidor = (falha) => (falha?.status === 500 ? 'O servidor teve um problema' : falha?.status > 500 ? 'O servidor não está respondendo' : '');
+
+// O aviso de uma ação de um toque (curtir, seguir) que não deu certo: o que falhou e por quê. A recusa vem do servidor já explicada.
+export const avisoDeFalha = (oQue, falha) => {
+  const servidor = falhaDoServidor(falha);
+  return falha?.status && !servidor ? falha.message : `${oQue}. ${servidor || 'Confira a conexão'}.`;
+};
+
 const semResposta = (mensagem) => Object.assign(new Error(mensagem), { status: 0 });
 const DEMOROU = 'O servidor demorou demais para responder. Tente de novo.';
 

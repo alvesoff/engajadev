@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { falhaDoServidor } from '../api.js';
 
 /* ---------- Marca: Batimento duas cores ----------
    A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
@@ -255,12 +256,11 @@ function useFocoAoSair() {
 }
 
 // O que houve, na primeira frase do erro de uma tela que não carregou. falha = o erro de api.js; sem ela, foi a conexão.
-export function causa(falha) {
+function causa(falha) {
   const { status, dados, message } = falha || {};
   if (!status) return 'A conexão falhou.';
   if (status === 429) return `Muitos pedidos em pouco tempo; espere ${dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto'}.`;
-  if (status === 500) return 'O servidor teve um problema.';
-  return status > 500 ? 'O servidor não está respondendo.' : message;
+  return status >= 500 ? `${falhaDoServidor(falha)}.` : message;
 }
 
 // falha (null = conexão) põe o que houve na frente do texto, que fica com o que não se perdeu e o que fazer.

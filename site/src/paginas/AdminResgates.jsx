@@ -90,7 +90,7 @@ export default soAdmin(function AdminResgates() {
               ? { titulo: 'Marcar como entregue?', rotulo: 'Marcar como entregue', fazendo: 'Marcando' }
               : { titulo: 'Cancelar este resgate?', rotulo: 'Cancelar resgate', fazendo: 'Cancelando', tipo: 'perigo' })}
             acao={() => acoesAdmin.atender(escolha.resgate.id, escolha.novo)}
-            conferir={() => acoesAdmin.conferirAtendido(escolha.resgate.id, escolha.novo)}
+            conferir={(causa) => acoesAdmin.conferirAtendido(escolha.resgate.id, escolha.novo, causa)}
             onFeito={feito}
             onMudou={jaAtendido}
             onFechar={fechar}

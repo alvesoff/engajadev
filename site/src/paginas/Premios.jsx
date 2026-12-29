@@ -2,10 +2,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/EscolherPost.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Erro, Alerta, Campo, causa } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro, Alerta, Campo } from '../componentes/ui.jsx';
 import { Chips, Segmentado, Progresso, Vazio, Modal, AvisoEnvio, LinhasAcao } from '../componentes/ui-telas.jsx';
 import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
+import { falhaDoServidor } from '../api.js';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 import '../estilos/carteira.css';
 import { API, servidor } from '../fonte.js';
@@ -272,7 +273,7 @@ export default function Premios() {
   };
   const saiuDoCatalogo = API && envio.falhou && !envio.incerto && !!escolhido && !PREMIOS.some((x) => x.id === escolhido.id && !semEstoque(x));
   const recente = escolhido && resgates.find((r) => r.premio === escolhido.id && r.status !== 'Cancelado' && Date.now() - r.criadoEm < RECENTE_MS);
-  const doServidor = envio.causa?.status >= 500 && causa(envio.causa).slice(0, -1); // a mesma frase das telas que não carregam, sem o ponto
+  const doServidor = falhaDoServidor(envio.causa);
   const precoMudou = !!envio.recusado?.dados?.custo;
   // com o resgate já cobrado e a resposta perdida, o saldo de agora pode não cobrir outro: conferir continua valendo
   const cobre = !escolhido || saldo >= escolhido.pts || envio.enviando || envio.incerto;

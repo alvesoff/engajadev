@@ -6,6 +6,7 @@ import { AvisoEnvio, Gaveta, Segmentado, Vazio } from '../componentes/ui-telas.j
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import { acoesAdmin } from '../admin-acoes.js';
+import { falhaDoServidor } from '../api.js';
 import { comPts, formatar, plural } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
 import { useRascunho } from '../sessao.js';
@@ -107,8 +108,8 @@ function FormPremio({ premio, jaTinha, onFechar, onSalvo }) {
             envio={envio}
             falha={
               envio.incerto
-                ? `A conexão falhou antes da resposta e não sabemos se o prêmio foi salvo. Tente de novo: ${premio ? 'salvar outra vez não repete nada' : 'se ele já foi criado, não se repete'}.`
-                : 'A conexão falhou, mas conferimos: o prêmio ainda não foi salvo. O que você escreveu continua aqui; pode tentar de novo.'
+                ? `${falhaDoServidor(envio.causa) || 'A conexão falhou antes da resposta'} e não sabemos se o prêmio foi salvo. Tente de novo: ${premio ? 'salvar outra vez não repete nada' : 'se ele já foi criado, não se repete'}.`
+                : `${falhaDoServidor(envio.causa) || 'A conexão falhou'}, mas conferimos: o prêmio ainda não foi salvo. O que você escreveu continua aqui; pode tentar de novo.`
             }
           />
         )}

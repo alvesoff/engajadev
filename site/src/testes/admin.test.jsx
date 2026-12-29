@@ -145,7 +145,21 @@ describe('Atender resgates (modo api)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Marcar como entregue: Camiseta, de Bruno QA' }, ESPERA));
     clicar('Marcar como entregue', modal());
     expect(await modal().findByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
-    expect(modal().getByText(/conferimos: o pedido ainda não mudou/)).toBeTruthy();
+    expect(modal().getByRole('alert').textContent).toBe('O servidor teve um problema, mas conferimos: o pedido ainda não mudou. Pode tentar de novo.');
+  });
+
+  it('o servidor falhou e nem a conferência respondeu: o motivo continua o mesmo depois de Conferir', async () => {
+    const conferencia = 'GET /api/admin/resgates?status=entregue&limite=1&antes=10';
+    rotas['PUT /api/admin/resgates/9'] = [503, { erro: 'O servidor está sem conexão com o banco.' }];
+    rotas[conferencia] = [500, { erro: 'Algo deu errado.' }];
+    await abrir('/admin/resgates');
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar como entregue: Camiseta, de Bruno QA' }, ESPERA));
+    clicar('Marcar como entregue', modal());
+    expect((await modal().findByRole('alert')).textContent).toBe('O servidor não está respondendo e não sabemos se o pedido mudou. Confira antes de repetir.');
+    rotas[conferencia] = [200, { resgates: [], proximo: null, pendentes: 3 }];
+    clicar('Conferir', modal());
+    expect(await modal().findByText('O servidor não está respondendo, mas conferimos: o pedido ainda não mudou. Pode tentar de novo.')).toBeTruthy();
+    expect(pedidos('PUT')).toHaveLength(1);
   });
 });
 
@@ -267,6 +281,13 @@ describe('Prêmios (modo api)', () => {
     perder('', () => {});
     clicar('Criar prêmio', modal());
     expect(await modal().findByText(/não sabemos se o prêmio foi salvo.*se ele já foi criado, não se repete/)).toBeTruthy();
+  });
+
+  it('o servidor falhou ao criar: a janela diz que foi ele, com as palavras das outras telas', async () => {
+    await formNovo({ Nome: 'Mochila', Custo: '300' });
+    rotas['POST /api/admin/premios'] = [500, { erro: 'Algo deu errado.' }];
+    clicar('Criar prêmio', modal());
+    expect((await modal().findByRole('alert')).textContent).toBe('O servidor teve um problema, mas conferimos: o prêmio ainda não foi salvo. O que você escreveu continua aqui; pode tentar de novo.');
   });
 
   it('editar com a resposta perdida: a tela confere e mostra o que ficou salvo', async () => {
@@ -518,10 +539,13 @@ describe('Aplicar as regras com a resposta perdida (modo api)', () => {
     clicar('Aplicar regras', modal());
     expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toBe('A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.');
     fetch.mockImplementation(responder);
+    rotas['PUT /api/admin/regras'] = [500, { erro: 'Algo deu errado.' }];
+    clicar('Aplicar regras', modal());
+    expect(await modal().findByText('O servidor teve um problema. Tente de novo: se já tiver sido feito, nada se repete.', {}, ESPERA)).toBeTruthy();
     rotas['PUT /api/admin/regras'] = detalhe(2);
     clicar('Aplicar regras', modal());
     expect(await screen.findByText('Regras aplicadas · 1 mudança', {}, ESPERA)).toBeTruthy();
-    expect(pedidos('PUT')).toEqual([{ chave: 'PUT /api/admin/regras', corpo: { 'pontos.curtir': 2 } }]);
+    expect(pedidos('PUT')).toEqual(Array(2).fill({ chave: 'PUT /api/admin/regras', corpo: { 'pontos.curtir': 2 } }));
   });
 });
 
