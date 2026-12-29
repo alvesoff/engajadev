@@ -16,14 +16,17 @@ export function criarCache({ ttlMs = 0, maximo = 2000, maximoPessoas = 2000, ago
       if (achou && achou.ate > t) return achou.valor;
       // O mesmo pedido que chega de novo enquanto o primeiro calcula espera a mesma consulta, em vez de repetir.
       if (achou?.pendente) return achou.pendente;
+      // Se a memória foi limpa no meio do cálculo, o que ele traz é de antes (ainda tem quem excluiu a conta): não entra.
+      const aindaVale = () => itens.get(chave)?.pendente === pendente;
       const pendente = calcular().then(
         (valor) => {
+          if (!aindaVale()) return valor;
           itens.set(chave, { valor, ate: agora() + ttlMs });
           while (itens.size > limite) itens.delete(itens.keys().next().value);
           return valor;
         },
         (e) => {
-          itens.delete(chave);
+          if (aindaVale()) itens.delete(chave);
           throw e;
         },
       );

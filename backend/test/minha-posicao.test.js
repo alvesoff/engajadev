@@ -138,6 +138,32 @@ describe('minha posição no placar, também depois do 50º', () => {
     assert.ok(await custo(linha(ids.p59)));
   });
 
+  test('memória limpa no meio de um cálculo: o que ele traz é de antes e não fica guardado, nem apaga o cálculo novo', async () => {
+    for (const obter of ['obter', 'obterDaPessoa']) {
+      const cache = criarCache({ ttlMs: 10_000, agora: () => 1 });
+      const lento = (valor) => {
+        let soltar;
+        const espera = new Promise((ok, falha) => (soltar = () => (valor instanceof Error ? falha(valor) : ok(valor))));
+        return { calcular: () => espera, soltar };
+      };
+      const antigo = lento('com quem saiu');
+      const pedido = cache[obter]('placar', antigo.calcular);
+      cache.limpar();
+      antigo.soltar();
+      assert.equal(await pedido, 'com quem saiu', 'quem já esperava recebe a resposta');
+      assert.equal(await cache[obter]('placar', async () => 'sem quem saiu'), 'sem quem saiu');
+
+      cache.limpar();
+      const falho = lento(new Error('banco'));
+      const caiu = assert.rejects(cache[obter]('placar', falho.calcular), /banco/);
+      cache.limpar();
+      assert.equal(await cache[obter]('placar', async () => 'novo'), 'novo');
+      falho.soltar();
+      await caiu;
+      assert.equal(await cache[obter]('placar', async () => 'de novo'), 'novo', 'a falha do cálculo antigo não apaga o novo');
+    }
+  });
+
   // O que as funções do placar usam do app, sobre o mesmo banco
   async function contexto(cache = criarCache()) {
     const regras = { periodo: { fusoHorarioMinutos: -180, inicioSemanaDia: 1, inicioSemanaHora: 0 }, ranking: { tamanho: TAMANHO, limiarTopGeral: 10 } };
