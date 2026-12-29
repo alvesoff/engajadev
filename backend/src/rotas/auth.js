@@ -524,6 +524,15 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
     }
     const outra = await ctx.db.get('SELECT id FROM usuarios WHERE lower(email) = ? AND id <> ?', [emailNovo, req.usuario.id]);
     if (outra) throw erro(409, 'Já existe uma conta com este e-mail.', { campo: 'email' });
+    // Depois de conferir que ninguém usa o endereço: assim os links de senha nova da dona de uma conta não são gastos aqui.
+    const vagaDoEndereco = ctx.reservarLinkPara(emailNovo);
+    if (vagaDoEndereco.esperaSegundos) {
+      res.setHeader('Retry-After', String(vagaDoEndereco.esperaSegundos));
+      const minutos = Math.ceil(vagaDoEndereco.esperaSegundos / 60);
+      throw erro(429, `Já mandamos muitos e-mails para este endereço. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
+        esperarSegundos: vagaDoEndereco.esperaSegundos,
+      });
+    }
 
     const token = randomBytes(32).toString('base64url');
     const agora = ctx.agora();
@@ -564,6 +573,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
         }
       });
       vaga.desfazer();
+      vagaDoEndereco.desfazer();
       registrarFalhaDeEmail('enviar a confirmação do e-mail novo', e);
       throw erro(502, 'Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.');
     }

@@ -97,7 +97,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
 | `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
 | `POST` | `/api/conta/copia` | A pessoa baixa uma cópia dos próprios dados. Corpo `{ senha }`; responde um arquivo JSON como anexo, sem cache. O que entra e o que não entra está em `src/copia-dos-dados.js`. 5 senhas erradas em 15 min (contadas junto com as da exclusão) ou 3 cópias em 24 h: 429 |
-| `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 409 com `campo: 'email'` se outra conta usa o e-mail |
+| `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 5 pedidos por conta por hora, e 3 links por hora para um mesmo endereço, contando os de senha nova. 409 com `campo: 'email'` se outra conta usa o e-mail |
 | `POST` | `/api/auth/confirmar-email` | `{ token }`, sem login: troca o e-mail, sai de todos os aparelhos e avisa o e-mail antigo. 20 tentativas por IP por hora |
 | `POST` | `/api/auth/cancelar-email` | Cancela a troca de e-mail pendente. Trocar a senha (logado ou pelo link) também cancela |
 | `POST` | `/api/auth/esqueci-senha` | Manda para o `email` um link de senha nova (vale 1 hora, uma vez). A resposta é a mesma com ou sem conta. 3 pedidos por e-mail e 20 por rede por hora |

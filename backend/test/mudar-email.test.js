@@ -266,6 +266,37 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     });
   });
 
+  test('um endereço recebe no máximo 3 links por hora, somando todas as contas e o "esqueci a senha"', async () => {
+    await comAmbiente({}, async (amb) => {
+      const alvo = 'caixa@exemplo.com';
+      const pedir = (c, emailNovo = alvo) => c.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo });
+      const [ana, bia, caio] = [await amb.pessoa('ana'), await amb.pessoa('bia'), await amb.pessoa('caio')];
+      assert.equal((await amb.cliente().post('/api/auth/esqueci-senha', { email: 'Caixa@exemplo.com' })).status, 200);
+      const status = [];
+      for (const c of [ana, bia, caio, ana]) status.push((await pedir(c)).status);
+      assert.deepEqual(status, [200, 200, 429, 429]);
+      const r = await pedir(caio);
+      assert.equal(r.body.erro, 'Já mandamos muitos e-mails para este endereço. Espere 60 minutos e tente de novo.');
+      assert.equal(r.headers.get('retry-after'), '3600');
+      assert.equal((await confirmacoes(amb)).filter((m) => m.para === alvo).length, 2);
+      // O pedido que não saiu não derruba o que estava valendo, e outro endereço segue livre.
+      assert.equal((await ana.get('/api/auth/eu')).body.emailPendente, alvo);
+      assert.equal((await pedir(caio, 'livre@exemplo.com')).status, 200);
+      amb.relogio.avancar(HORA);
+      assert.equal((await pedir(caio)).status, 200);
+    });
+  });
+
+  test('tentar mudar para o e-mail de outra conta não gasta os links de senha nova da dona dele', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      await amb.pessoa('bia');
+      for (let i = 0; i < 4; i++) assert.equal((await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'bia@exemplo.com' })).status, 409);
+      await amb.cliente().post('/api/auth/esqueci-senha', { email: 'bia@exemplo.com' });
+      assert.deepEqual((await amb.emails()).map((m) => m.para), ['bia@exemplo.com']);
+    });
+  });
+
   test('pedidos de troca ao mesmo tempo: só o último link vale', async () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');

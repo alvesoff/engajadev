@@ -53,7 +53,9 @@ function barrarRede(res, esperaSegundos) {
  */
 export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
   const r = Router();
+  // Links mandados a um endereço por hora. A troca de e-mail (auth.js) usa a mesma conta: para quem recebe, é a mesma caixa.
   const porEmail = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
+  ctx.reservarLinkPara = (email) => porEmail.reservar(email, porEmailHora);
   const porIp = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
   const redefinirPorIp = criarContadorJanela({ janelaMs: HORA, agora: ctx.agora });
 
@@ -89,7 +91,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     const ip = porIp.reservar(req.ip, porIpHora);
     if (ip.esperaSegundos) throw barrarRede(res, ip.esperaSegundos);
     // Passou do limite do e-mail: a resposta é a mesma, mas nada é enviado (ninguém usa o site para lotar a caixa de alguém).
-    const vaga = porEmail.reservar(email, porEmailHora);
+    const vaga = ctx.reservarLinkPara(email);
     if (!vaga.esperaSegundos) {
       setImmediate(() => enviarLink(email).catch((e) => registrarFalhaDeEmail('enviar o link de senha nova', e)));
     }
