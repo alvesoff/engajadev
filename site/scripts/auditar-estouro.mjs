@@ -390,13 +390,13 @@ function auditar() {
   return achados;
 }
 
-const { base: BASE, navegador, fechar } = await abrirAuditoria();
+const { base: BASE, novoContexto, fechar } = await abrirAuditoria();
 const linhas = [];
 const erros = [];
 
 async function abrirPagina(largura) {
   const toque = largura < 1080;
-  const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque });
+  const ctx = await novoContexto({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => erros.push(`${largura}px: ${e.message}`));
   return p;

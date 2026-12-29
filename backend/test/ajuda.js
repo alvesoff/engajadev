@@ -62,6 +62,9 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
+  // O Node fecha a conexão parada há 5 s. Num PC ocupado, um teste passa disso entre dois pedidos e o segundo sairia por uma
+  // conexão que acabou de fechar ("fetch failed"). Aqui ela fica aberta até o ambiente fechar.
+  servidor.keepAliveTimeout = 0;
   const base = `http://127.0.0.1:${servidor.address().port}`;
 
   /** Um "navegador": guarda o cookie entre as chamadas. */

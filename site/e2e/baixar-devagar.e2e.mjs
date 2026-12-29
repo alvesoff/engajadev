@@ -2,8 +2,7 @@
 // para no meio solta a tela; e quem sai da página no meio interrompe o pedido. O relógio da página é adiantado. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import { abrirAba, ambienteDoArquivo, criarContaNoFeed, pessoaNova, visivel } from './ajuda.mjs';
+import { abrirAba, ambienteDoArquivo, criarContaNoFeed, lerBaixado, pessoaNova, visivel } from './ajuda.mjs';
 import { intermediarioDoArquivo } from './intermediario.mjs';
 
 const amb = ambienteDoArquivo();
@@ -51,7 +50,6 @@ async function pedirCopia(t, tela) {
   };
   return { page, pessoa, pedir, chegar, fechou: () => fechou };
 }
-const lerArquivo = async (baixado) => JSON.parse(await fs.readFile(await baixado.path(), 'utf8'));
 
 describe('Baixar a cópia dos dados em conexão lenta', () => {
   for (const tela of Object.keys(TELAS)) {
@@ -64,7 +62,7 @@ describe('Baixar a cópia dos dados em conexão lenta', () => {
         await visivel(page.getByRole('button', { name: 'Preparando' }));
         await chegar();
       }
-      assert.equal(JSON.stringify(await lerArquivo(await baixado)).includes(pessoa.email), true);
+      assert.equal(JSON.stringify(await lerBaixado(await baixado)).includes(pessoa.email), true);
       await visivel(page.getByText('Cópia baixada.'));
     });
 
@@ -81,7 +79,7 @@ describe('Baixar a cópia dos dados em conexão lenta', () => {
       assert.equal(fechou(), true, 'o navegador largou o pedido');
       const baixado = page.waitForEvent('download', { timeout: 60_000 });
       await pedir();
-      assert.equal(JSON.stringify(await lerArquivo(await baixado)).includes(pessoa.email), true);
+      assert.equal(JSON.stringify(await lerBaixado(await baixado)).includes(pessoa.email), true);
     });
 
     test(`${tela}: sair da página no meio interrompe o pedido, e nada é salvo`, async (t) => {

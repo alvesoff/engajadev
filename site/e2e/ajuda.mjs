@@ -47,6 +47,12 @@ export async function esperarSaldo(page, quanto) {
   throw new Error(`saldo esperado ${quanto}, no servidor ${ultimo}`);
 }
 
+/** O JSON que a página baixou. Lido pelo próprio navegador: o da bateria fica em outro processo, e o caminho do arquivo é só dele. */
+export async function lerBaixado(baixado) {
+  const partes = await (await baixado.createReadStream()).toArray();
+  return JSON.parse(Buffer.concat(partes).toString('utf8'));
+}
+
 let contador = 0;
 /** Dados únicos de uma pessoa nova (o banco é compartilhado entre os testes do arquivo). */
 export function pessoaNova(prefixo = 'teste') {

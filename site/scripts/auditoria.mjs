@@ -20,8 +20,10 @@ if (!cenarios.length) {
   process.exit(2);
 }
 
-/** Quantas páginas abertas ao mesmo tempo. */
-const PAGINAS = Number(process.env.AUDITORIA_PAGINAS) || 4;
+/** Quantas páginas abertas ao mesmo tempo. Cada uma passa quase o tempo todo esperando a tela parar, então 16 ocupam uns 4 processadores. */
+const PAGINAS = Number(process.env.AUDITORIA_PAGINAS) || 8;
+// Um navegador abre páginas novas num processo só, que com mais de 8 ao mesmo tempo vira fila.
+const PAGINAS_POR_NAVEGADOR = 8;
 
 const portaLivre = () =>
   new Promise((ok, falha) => {
@@ -33,16 +35,17 @@ const portaLivre = () =>
     });
   });
 
-/** Serve o dist/ numa porta livre (ou na PORTA_AUDITORIA) e abre o navegador. */
+/** Serve o dist/ numa porta livre (ou na PORTA_AUDITORIA) e abre os navegadores; cada contexto novo vai para o próximo deles. */
 export async function abrirAuditoria({ headers } = {}) {
   const porta = Number(process.env.PORTA_AUDITORIA) || (await portaLivre());
   const servidor = await preview({ preview: { port: porta, strictPort: true, headers }, logLevel: 'silent' });
-  const navegador = await chromium.launch({ channel: 'msedge', headless: true });
+  const navegadores = await Promise.all(Array.from({ length: Math.ceil(PAGINAS / PAGINAS_POR_NAVEGADOR) }, () => chromium.launch({ channel: 'msedge', headless: true })));
+  let vez = 0;
   return {
     base: `http://localhost:${porta}`,
-    navegador,
+    novoContexto: (opcoes) => navegadores[vez++ % navegadores.length].newContext(opcoes),
     async fechar() {
-      await navegador.close();
+      await Promise.all(navegadores.map((n) => n.close()));
       await new Promise((r) => servidor.httpServer.close(r));
     },
   };
@@ -55,6 +58,14 @@ const COMECAR_LIMPA = () => {
   localStorage.clear();
   sessionStorage.clear();
   window.name = 'limpa';
+};
+
+// Os dados de exemplo chegam 450 ms depois da tela (useEstadoTela, comentários e seguidores), só para o carregando aparecer. Aqui
+// eles chegam logo: são umas 2 mil aberturas. O carregando tem cenário próprio (?estado=carregando), que não depende deste tempo.
+const ESPERA_DO_EXEMPLO = 450;
+const SEM_ESPERA_DO_EXEMPLO = (espera) => {
+  const original = window.setTimeout;
+  window.setTimeout = (fazer, ms, ...resto) => original(fazer, ms === espera ? 0 : ms, ...resto);
 };
 
 /**
@@ -74,6 +85,7 @@ export async function emParalelo(trabalhos, grupo, abrir, fazer) {
         atendendo.set(g, atendendo.get(g) + 1);
         const pagina = await abrir(g);
         await pagina.addInitScript(COMECAR_LIMPA);
+        await pagina.addInitScript(SEM_ESPERA_DO_EXEMPLO, ESPERA_DO_EXEMPLO);
         try {
           for (let t = filas.get(g).shift(); t; t = filas.get(g).shift()) await fazer(pagina, t);
         } finally {

@@ -147,7 +147,7 @@ function movimento() {
 // se uma tela precisar de algo que a política proíbe (script ou estilo inline, imagem ou fonte de fora), o console acusa e a auditoria falha.
 const vercel = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'vercel.json'), 'utf8'));
 const cabecalhosDoSite = Object.fromEntries(vercel.headers.find((h) => h.source.startsWith('/((?!api/)')).headers.map((h) => [h.key, h.value]));
-const { base: BASE, navegador, fechar } = await abrirAuditoria({ headers: cabecalhosDoSite });
+const { base: BASE, novoContexto, fechar } = await abrirAuditoria({ headers: cabecalhosDoSite });
 const linhas = [];
 const erros = [];
 const anota = (base, a) => linhas.push({ ...base, ...a });
@@ -159,7 +159,7 @@ async function abrir(p, rota, acao) {
 
 async function abrirPagina(largura) {
   const toque = largura < 1080;
-  const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque, reducedMotion: 'reduce' });
+  const ctx = await novoContexto({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque, reducedMotion: 'reduce' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => erros.push(`${largura}px: ${e.message}`));
   p.on('console', (m) => {
