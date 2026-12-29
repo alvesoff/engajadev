@@ -5,6 +5,7 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
 import { REGRAS, comPts, umOuVarios } from '../dados.js';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
+import { useVoltarFecha } from '../voltar.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
@@ -136,6 +137,19 @@ export default function Postar() {
     setFeito(false);
     focarTitulo();
   };
+
+  const cancelarEdicao = () => {
+    envio.limpar();
+    setEditando(false);
+    setFeito(true);
+    focarTitulo();
+  };
+  const passoAnterior = () => {
+    setPasso(0);
+    focarTitulo();
+  };
+  // O voltar do aparelho faz o mesmo que o botão da esquerda; com a publicação a caminho, espera por ela, como ele.
+  useVoltarFecha(passo === 1 && !feito, () => !publicando && (editando ? cancelarEdicao() : passoAnterior()));
 
   const recomecar = () => {
     setFeito(false);
@@ -282,11 +296,11 @@ export default function Postar() {
             <AvisoEnvio envio={envio} falha={editando ? 'Não deu para salvar: a conexão falhou. O título e a descrição continuam aqui; é só tentar de novo.' : 'Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo.'} />
             <div className="acoes-form">
               {editando ? (
-                <Botao tipo="texto" onClick={() => { envio.limpar(); setEditando(false); setFeito(true); focarTitulo(); }} disabled={publicando}>
+                <Botao tipo="texto" onClick={cancelarEdicao} disabled={publicando}>
                   Cancelar
                 </Botao>
               ) : (
-                <Botao tipo="texto" icone="esquerda" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
+                <Botao tipo="texto" icone="esquerda" onClick={passoAnterior} disabled={publicando}>
                   Passo anterior
                 </Botao>
               )}

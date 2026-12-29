@@ -295,3 +295,49 @@ describe('voltar com uma janela aberta', { concurrency: 3 }, () => {
     await page.waitForURL('**/feed');
   });
 });
+
+describe('voltar no Postar', { concurrency: 2 }, () => {
+  test('no passo 2, o voltar vai ao passo 1 com o que foi escrito; o seguinte sai da tela', async (t) => {
+    const page = await anaNoFeed(t);
+    await menu(page, 'Postar').click();
+    const link = page.getByLabel('Link do post');
+    const titulo = page.getByRole('textbox', { name: /^Título/ });
+    await link.fill('https://dev.to/ana_dev/voltar-ao-passo-1');
+    await page.getByRole('button', { name: 'Conferir o post' }).click();
+    await titulo.fill('Voltar ao passo 1');
+    await page.goBack();
+    await visivel(page.getByRole('heading', { level: 1, name: 'Cole o link do seu post' }));
+    assert.equal(await link.inputValue(), 'https://dev.to/ana_dev/voltar-ao-passo-1');
+    await page.getByRole('button', { name: 'Conferir o post' }).click();
+    assert.equal(await titulo.inputValue(), 'Voltar ao passo 1');
+    await page.getByRole('button', { name: 'Passo anterior' }).click();
+    await visivel(link);
+    await page.goBack();
+    await page.waitForURL('**/feed');
+  });
+
+  test('publicando, o voltar espera; publicado, ele sai da tela', async (t) => {
+    const page = await anaNoFeed(t);
+    await menu(page, 'Postar').click();
+    await page.getByLabel('Link do post').fill(`https://dev.to/ana_dev/publicando-${Date.now()}`);
+    await page.getByRole('button', { name: 'Conferir o post' }).click();
+    await page.getByRole('textbox', { name: /^Título/ }).fill('Publicando devagar');
+    let soltar;
+    const segurar = new Promise((ok) => (soltar = ok));
+    await page.route('**/api/posts', async (r) => {
+      if (r.request().method() === 'POST') await segurar;
+      await r.continue();
+    });
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await visivel(page.getByRole('button', { name: 'Publicando' }));
+    await page.goBack();
+    await page.waitForTimeout(200);
+    assert.equal(caminho(page), '/postar');
+    await visivel(page.getByRole('button', { name: 'Publicando' }));
+    soltar();
+    await visivel(page.getByRole('heading', { name: 'Seu post está no feed' }));
+    await page.waitForTimeout(200);
+    await page.goBack();
+    await page.waitForURL('**/feed');
+  });
+});
