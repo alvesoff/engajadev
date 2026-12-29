@@ -646,16 +646,22 @@ function CartaoExcluir() {
   const [senha, setSenha] = useState('');
   const [ver, setVer] = useState(false);
   const [erro, setErro] = useState('');
+  const [resultado, setResultado] = useState(null); // o que não é da senha (sem conexão, espera, recusa): aviso da janela
   const [bloqueado, setBloqueado] = useState(false); // 429: o botão fica desligado até o fim da espera
   const esperaRef = useRef(null);
   const { enviando, executar } = useAcao();
   useEffect(() => () => clearTimeout(esperaRef.current), []);
+  // o botão ficou desligado durante o envio e perdeu o foco: na falha ele volta, pronto para repetir
+  useEffect(() => {
+    if (resultado?.tipo === 'erro') document.getElementById('conta-excluir-confirmar')?.focus();
+  }, [resultado]);
 
   const fechar = () => {
     if (enviando) return;
     setAberto(false);
     setSenha('');
     setErro('');
+    if (!bloqueado) setResultado(null);
     setVer(false);
   };
 
@@ -667,18 +673,26 @@ function CartaoExcluir() {
       return;
     }
     setErro('');
+    setResultado(null);
     const r = await executar(() => servidor.excluirConta({ senha }));
     if (r.ignorado || r.ok) return; // ok: a página recarrega em /entrar
-    const { message, status, dados } = r.erro;
+    const { message, status, campo, dados } = r.erro;
+    if (campo === 'senha') {
+      setErro(message);
+      document.getElementById('conta-excluir-senha')?.focus();
+      return;
+    }
     if (status === 429) {
       const segundos = Number(dados?.esperarSegundos);
       if (segundos > 0) {
         setBloqueado(true);
-        esperaRef.current = setTimeout(() => setBloqueado(false), segundos * 1000);
+        esperaRef.current = setTimeout(() => {
+          setBloqueado(false);
+          setResultado(null);
+        }, segundos * 1000);
       }
     }
-    setErro(message);
-    if (status !== 429) document.getElementById('conta-excluir-senha')?.focus();
+    setResultado({ tipo: status === 429 ? 'aviso' : 'erro', texto: message });
   };
 
   return (
@@ -713,7 +727,7 @@ function CartaoExcluir() {
               data-foco-inicial
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              erro={erro && !bloqueado ? erro : undefined}
+              erro={erro}
               required
               acao={
                 <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
@@ -721,12 +735,12 @@ function CartaoExcluir() {
                 </button>
               }
             />
-            <div role="alert">{bloqueado && erro && <Alerta tipo="aviso" papel={false}>{erro}</Alerta>}</div>
+            <Resultado resultado={resultado} />
             <div className="acoes-form">
               <Botao tipo="texto" onClick={fechar} disabled={enviando}>
                 Cancelar
               </Botao>
-              <Botao tipo="perigo" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
+              <Botao id="conta-excluir-confirmar" tipo="perigo" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
                 {enviando ? 'Excluindo' : 'Excluir minha conta'}
               </Botao>
             </div>
