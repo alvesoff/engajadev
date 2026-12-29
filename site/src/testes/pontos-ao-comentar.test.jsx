@@ -1,4 +1,5 @@
-// A promessa de pontos do comentário (página do post, gaveta e campo) só aparece para quem ainda pode ganhar ali. O servidor simulado
+// A promessa de pontos do comentário (página do post, gaveta e campo) só aparece para quem ainda pode ganhar ali. O número vem do servidor
+// (pontosAoComentar, em cada post); com a API anterior, o site tira do extrato o que dá para saber. O servidor simulado
 // segue backend/src/pontos.js: o lançamento do comentário apagado fica no extrato, e quem apagou um que pontuou não pontua mais no post.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
@@ -18,10 +19,11 @@ let extrato; // os lançamentos da Ana, do mais novo para o mais antigo
 let hoje; // pontos que ela já ganhou hoje curtindo e comentando
 let pedidos;
 let carteiraFalha;
+let doServidor; // o pontosAoComentar do post; undefined = a API anterior, que não manda
 
 const comentario = (id, autor, pontuou) => ({ id, texto: `Comentário número ${id}`, criadoEm: AGORA - 6e4, autor, ...(autor === ANA && { pontuou }) });
 const lancamento = (id, tipo, post, criadoEm = AGORA - 6e4) => ({ id, tipo, papel: 'engajador', pontos: tipo === 'comentar' ? 3 : 1, criadoEm, post: { id: post, titulo: `Post ${post}` } });
-const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: POSTADO, editadoEm: null, autor: BRUNO, curtidas: 0, comentarios: banco.length, curtiu: false, comentou: banco.some((c) => c.autor === ANA) });
+const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: POSTADO, editadoEm: null, autor: BRUNO, curtidas: 0, comentarios: banco.length, curtiu: false, comentou: banco.some((c) => c.autor === ANA), ...(doServidor !== undefined && { pontosAoComentar: doServidor }) });
 
 function resposta(chave, corpo) {
   if (chave === 'GET /api/auth/eu') return [200, { ...ANA, email: 'ana@exemplo.com', bio: '', criadoEm: AGORA, admin: false }];
@@ -35,7 +37,8 @@ function resposta(chave, corpo) {
     const novo = { ...comentario(200 + banco.length, ANA, pontuou), texto: corpo.texto };
     banco = [novo, ...banco];
     if (pontuou) extrato = [lancamento(900, 'comentar', 7, Date.now()), ...extrato];
-    return [201, { comentario: novo, pontos: { engajador: pontuou ? 3 : 0, criador: pontuou ? 2 : 0 } }];
+    if (pontuou && doServidor !== undefined) doServidor = 0;
+    return [201, { comentario: novo, pontos: { engajador: pontuou ? 3 : 0, criador: pontuou ? 2 : 0 }, ...(doServidor !== undefined && { pontosAoComentar: doServidor }) }];
   }
   if (chave.startsWith('DELETE /api/posts/7/comentarios/')) {
     banco = banco.filter((c) => c.id !== Number(chave.split('/').at(-1)));
@@ -50,6 +53,7 @@ beforeEach(() => {
   hoje = 0;
   pedidos = [];
   carteiraFalha = false;
+  doServidor = undefined;
   const guardados = new Map(); // o Node deste ambiente não tem localStorage
   vi.stubGlobal('localStorage', { getItem: (k) => guardados.get(k) ?? null, setItem: (k, v) => guardados.set(k, String(v)), removeItem: (k) => guardados.delete(k) });
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
@@ -101,7 +105,7 @@ const apagarOMeu = async () => {
   await waitFor(() => expect(document.querySelector('.comentario--seu')).toBeNull(), ESPERA);
 };
 
-describe.each(TELAS)('Pontos ao comentar · %s', (_, rota) => {
+describe.each(TELAS)('Pontos ao comentar, com a API anterior · %s', (_, rota) => {
   it('quem nunca comentou ali continua vendo quanto ganha', async () => {
     await abrir(rota);
     await promete('+3 pts');
@@ -165,6 +169,50 @@ describe.each(TELAS)('Pontos ao comentar · %s', (_, rota) => {
     await promete('+3 pts');
 
     carteiraFalha = true;
+    await abrir(rota);
+    await semPromessa();
+  });
+});
+
+const EXTRATO_CORTADO = Array.from({ length: 30 }, (_, i) => lancamento(100 - i, 'curtir', 1000 + i, AGORA - i * 1000)); // não vai até a data do post
+
+describe.each(TELAS)('Pontos ao comentar, com o número do servidor · %s', (_, rota) => {
+  it('quem é muito ativo vê a promessa também no post mais antigo que o extrato', async () => {
+    doServidor = 3;
+    extrato = EXTRATO_CORTADO;
+    await abrir(rota);
+    await promete('ganhe 3 pts');
+    expect(await falas()).toContain('+3 pts');
+  });
+
+  it('o 0 vale mesmo quando o extrato não mostra nada (comentário removido pela moderação): o texto é o de sempre, sem dizer o motivo', async () => {
+    doServidor = 0;
+    await abrir(rota);
+    expect(screen.getByText('Seja a primeira pessoa a comentar.')).toBeTruthy();
+    await semPromessa();
+    expect(document.body.textContent).not.toMatch(/modera|removid/i);
+  });
+
+  it('comentar zera na hora; apagar e recarregar não traz a promessa de volta', async () => {
+    doServidor = 3;
+    await abrir(rota);
+    await promete('+3 pts');
+    await publicar(LONGO);
+    await waitFor(() => expect(document.querySelector('.comentario--seu')).toBeTruthy(), ESPERA);
+    await semPromessa();
+    await apagarOMeu();
+    await semPromessa();
+    await abrir(rota);
+    await semPromessa();
+  });
+
+  it('o número parcial é o que aparece, e o limite de hoje já batido em outro post vale mais que o número antigo', async () => {
+    doServidor = 1;
+    await abrir(rota);
+    await promete('ganhe 1 pt.');
+
+    doServidor = 3;
+    hoje = REGRAS_PADRAO.limites.pontosDiariosEngajador;
     await abrir(rota);
     await semPromessa();
   });

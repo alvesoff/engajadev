@@ -171,7 +171,7 @@ export function ProvedorEstado({ children }) {
     pontosCurtida.current = new Map(itensExtrato().filter((i) => i.tipo === 'curtida').map((i) => [i.post, { pts: i.pts, hoje: i.hoje }]));
   }
   // Posts onde comentar não rende mais: no modo exemplo, os que já têm um comentário da pessoa que pontuou (só 1 pontua por post);
-  // no modo api, os em que ela apagou um que pontuou (o resto o servidor diz, em pontosAoComentar).
+  // no modo api, os em que ela apagou um que pontuou (o resto vem do servidor, em pontosAoComentar).
   const comentouPontuando = useRef(null);
   if (!comentouPontuando.current) {
     comentouPontuando.current = new Set(API ? [] : [
@@ -310,6 +310,10 @@ export function ProvedorEstado({ children }) {
       const { pts } = pontosEngajando(post.id, REGRAS.pontos.comentar);
       if (!pts || comentouPontuando.current.has(post.id)) return 0;
       if (!API) return pts;
+      // o que o servidor disse do post; os limites de hoje podem ter andado depois disso, em outro post
+      const doServidor = POSTS.find((p) => p.id === post.id)?.pontosAoComentar;
+      if (doServidor !== undefined) return Math.min(pts, doServidor);
+      // API anterior: o que dá para tirar do extrato
       const pontuaram = saldo === null ? null : servidor.comentariosPontuados(post);
       const naTela = lista.filter((c) => c.p.eu && (c.pontuou || c.pts > 0)).length;
       if (pontuaram === null || pontuaram > naTela) return 0; // pontuou e não está na tela: foi apagado, e apagar não abre vaga

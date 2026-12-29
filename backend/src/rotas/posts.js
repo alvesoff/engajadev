@@ -3,7 +3,10 @@ import { erro, paraId } from '../erros.js';
 import { transacao, travarQuemAge } from '../db.js';
 import { analisarLink, chaveDoPost, NOMES_REDES } from '../redes.js';
 import { exigirLogin } from './auth.js';
-import { pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts } from '../pontos.js';
+import {
+  pontuarCurtida, pontuarComentario, pontosDoComentario, pontuarPublicacao, estornar, conferirCooldown, conferirLimitePosts,
+  PONTOS_AO_COMENTAR, quemVe, pontosAoComentarEm,
+} from '../pontos.js';
 import { inicioDoDia } from '../tempo.js';
 import { idsEmDestaque } from '../premios.js';
 import { avisarDecisao, resolverDenuncias } from '../denuncias.js';
@@ -21,7 +24,8 @@ const SELECT_POST = `
     ${COLUNAS_DA_PREVIA},
     EXISTS (SELECT 1 FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = @eu AND c.ativa = 1) AS curtiu,
     ${FOTO('p.usuario_id')} AS autor_foto,
-    EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou
+    EXISTS (SELECT 1 FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = @eu) AS comentou,
+    ${PONTOS_AO_COMENTAR}
   FROM posts p JOIN usuarios u ON u.id = p.usuario_id ${JUNTAR_PREVIA}`;
 
 export function postPublico(ctx, p) {
@@ -38,6 +42,7 @@ export function postPublico(ctx, p) {
     comentarios: p.n_comentarios,
     curtiu: Boolean(p.curtiu),
     comentou: Boolean(p.comentou),
+    ...(p.pontos_ao_comentar !== null && { pontosAoComentar: p.pontos_ao_comentar }), // quanto quem está vendo ainda ganha se comentar
     ...(ctx.previaNoAr && { previa: previaDoPost(p) }),
   };
 }
@@ -49,7 +54,7 @@ const limiteDaPagina = (limite) => Math.min(Math.max(Math.trunc(Number(limite)) 
 /** Feed: do mais novo para o mais antigo, paginado pelo id ("antes"). espiar = traz um a mais, para saber se há outra página. */
 export async function listarPosts(ctx, { eu = 0, rede, autorId, antes, limite = 20, espiar = false }) {
   const where = ['p.removido_em IS NULL'];
-  const params = { eu, limite: limiteDaPagina(limite) + (espiar ? 1 : 0) };
+  const params = { ...quemVe(ctx, eu), limite: limiteDaPagina(limite) + (espiar ? 1 : 0) };
   if (rede) {
     where.push('p.rede = @rede');
     params.rede = rede;
@@ -84,7 +89,7 @@ export async function engajarHoje(ctx, eu) {
 }
 
 async function buscarPost(ctx, id, eu = 0) {
-  const p = await ctx.db.get(`${SELECT_POST} WHERE p.id = @id`, { id: paraId(id), eu });
+  const p = await ctx.db.get(`${SELECT_POST} WHERE p.id = @id`, { id: paraId(id), ...quemVe(ctx, eu) });
   if (!p) throw erro(404, 'Post não encontrado.');
   if (p.removido_em) throw erro(404, 'Este post foi removido.');
   ctx.previas.atualizar([p]);
@@ -187,7 +192,7 @@ export function rotasPosts(ctx) {
       const em = await idsEmDestaque(ctx);
       if (em.length) {
         const porId = new Map(
-          (await ctx.db.all(`${SELECT_POST} WHERE p.id = ANY(@ids::int[]) AND p.removido_em IS NULL`, { ids: em.map((d) => d.post_id), eu })).map((p) => [p.id, p]),
+          (await ctx.db.all(`${SELECT_POST} WHERE p.id = ANY(@ids::int[]) AND p.removido_em IS NULL`, { ids: em.map((d) => d.post_id), ...quemVe(ctx, eu) })).map((p) => [p.id, p]),
         );
         for (const { post_id: id, ate } of em) {
           const p = porId.get(id);
@@ -205,7 +210,7 @@ export function rotasPosts(ctx) {
    */
   r.get('/destaque', async (req, res) => {
     const escolhido = await escolherDestaque(ctx);
-    const p = escolhido && (await ctx.db.get(`${SELECT_POST} WHERE p.id = @id AND p.removido_em IS NULL`, { id: escolhido.id, eu: req.usuario?.id ?? 0 }));
+    const p = escolhido && (await ctx.db.get(`${SELECT_POST} WHERE p.id = @id AND p.removido_em IS NULL`, { id: escolhido.id, ...quemVe(ctx, req.usuario?.id ?? 0) }));
     res.json({ destaque: p ? { ...postPublico(ctx, p), motivo: escolhido.motivo, destaqueAte: escolhido.ate } : null });
   });
 
@@ -371,6 +376,7 @@ export function rotasPosts(ctx) {
       }),
       pontos: resultado.pontos,
       pontosGerados: await pontosGerados(ctx, post.id),
+      pontosAoComentar: await pontosAoComentarEm(ctx, post.id, req.usuario.id),
       ...(resultado.repetido && { repetido: true }),
     });
     if (!resultado.repetido) notificar(ctx, { para: post.usuario_id, por: req.usuario.id, tipo: 'comentario', postId: post.id, refId: c.id, em: c.criado_em });

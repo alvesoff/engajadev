@@ -145,6 +145,7 @@ function guardarPost(b) {
     curtiu: !!b.curtiu,
     comentou: !!b.comentou,
     pontosGerados: b.pontosGerados, // só a página do post pede; nas listas não vem
+    pontosAoComentar: b.pontosAoComentar, // quanto a pessoa ainda ganha comentando ali; a API anterior não manda
     criadoEm: b.criadoEm,
   };
   const i = POSTS.findIndex((p) => p.id === post.id);
@@ -653,8 +654,9 @@ Object.assign(servidor, {
     return saida;
   },
   conta: carregarCarteira,
-  // Quantos comentários da pessoa já pontuaram neste post, contando o que ela apagou (os pontos ficam no extrato). null = não dá para
-  // saber: a conta não chegou, ou o extrato não vai até a data do post. O que a moderação removeu não aparece: o servidor não informa.
+  // Só para a API anterior, que não manda pontosAoComentar: quantos comentários da pessoa já pontuaram neste post, contando o que ela
+  // apagou (os pontos ficam no extrato). null = não dá para saber: a conta não chegou, ou o extrato não vai até a data do post. O que a
+  // moderação removeu não aparece no extrato.
   comentariosPontuados({ id, criadoEm }) {
     if (servidor.extratoDesde === undefined || (servidor.extratoDesde && !(servidor.extratoDesde < criadoEm))) return null;
     return EXTRATO.flatMap((d) => d.itens).filter((i) => i.tipo === 'comentario' && i.post === id).length;
@@ -793,6 +795,8 @@ Object.assign(servidor, {
     apagarComentario(id, texto); // só com a resposta inteira na mão
     // Repetido que já estava na página de comentários: a contagem da tela já o tem.
     r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
+    const post = POSTS.find((p) => p.id === String(id));
+    if (post) post.pontosAoComentar = r.pontosAoComentar;
     COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
     return r;
   },
