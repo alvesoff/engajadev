@@ -36,3 +36,20 @@ test('Feed: o segundo Tab pula os posts e leva ao menu, e o link só aparece com
   await page.keyboard.press('Tab');
   assert.ok(await estaEm(page, 'nav[aria-label="Menu principal"]'), await noFoco(page));
 });
+
+test('Minha conta: salvar o perfil deixa o foco no botão', async (t) => {
+  const page = await abrirAba(amb, t, TELA);
+  await criarContaNoFeed(page, amb.site, pessoaNova('foco'));
+  await page.goto(`${amb.site}/conta`);
+  await page.route('**/api/auth/perfil', async (rota) => {
+    await new Promise((r) => setTimeout(r, 500));
+    await rota.continue();
+  });
+  await page.getByLabel('Bio').fill('Escrevo sobre teclado.');
+  await page.getByRole('button', { name: 'Salvar perfil' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Salvando' }).waitFor();
+  assert.equal(await noFoco(page), 'Salvando');
+  await page.getByText('Perfil salvo.').waitFor();
+  assert.equal(await noFoco(page), 'Salvar perfil');
+});

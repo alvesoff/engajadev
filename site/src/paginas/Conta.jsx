@@ -195,7 +195,7 @@ function CartaoPerfil() {
           />
           <Resultado resultado={resultado} />
           <div className="linha">
-            <Botao tipo="primario" type="submit" carregando={enviando} disabled={enviando}>
+            <Botao tipo="primario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
               {enviando ? 'Salvando' : 'Salvar perfil'}
             </Botao>
           </div>
