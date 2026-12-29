@@ -31,7 +31,7 @@ const comPessoa = (c) => ({ ...c, pontuou: rendeu(c), p: c.autor === 'eu' ? { ..
 // A tela monta de novo (key) a cada post. fase: 'pronto' | 'carregando' | 'erro', da primeira página ou da seguinte.
 // No modo exemplo a primeira página já vem com o post; ?comentarios=carregando|erro mostra os estados dela.
 export function useComentarios(post, vazio) {
-  const { totais, acertarComentarios, comentarioSaiu } = useEstado();
+  const { totais, acertarComentarios, comentarioSaiu, apagouPontuado } = useEstado();
   const [params] = useSearchParams();
   const [inicio] = useState(() => {
     if (vazio) return { comentarios: [], proximo: null, fase: 'pronto' };
@@ -99,6 +99,7 @@ export function useComentarios(post, vazio) {
   const retirar = (id, jaTinhaSaido) => {
     mudancas.current += 1;
     apagados.current.add(id);
+    if (lista.some((c) => c.id === id && c.p.eu && (c.pontuou || c.pts > 0))) apagouPontuado(post.id);
     setLista((l) => l.filter((c) => c.id !== id));
     if (!API || jaTinhaSaido) comentarioSaiu(post.id, lista.some((c) => c.p.eu && c.id !== id));
   };
