@@ -51,5 +51,4 @@
   .historico__foto--pequena > img { width: var(--toque); height: var(--toque); }
   .historico__foto > .ic { width: 53%; stroke-width: 1.7; }
   .historico__seguir { top: 0; margin: auto 0; }
-  .historico__seguir .ic { width: var(--ic-app); height: var(--ic-app); }
 }
