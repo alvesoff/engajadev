@@ -222,6 +222,40 @@ describe('entrar, eu e sair', () => {
   });
 });
 
+describe('entrar de novo no mesmo navegador', () => {
+  test('a sessão que estava nele acaba, da mesma conta ou de outra; as dos outros aparelhos continuam', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const [ana, celular] = [await amb.pessoa('ana'), amb.cliente()];
+      const entrar = (c, quem) => c.post('/api/auth/entrar', { email: `${quem}@exemplo.com`, senha: 'senha-forte-123' });
+      const vale = async (cookie) => {
+        const c = amb.cliente();
+        c.cookie = cookie;
+        return (await c.get('/api/auth/eu')).status === 200;
+      };
+      const sessoes = async () => (await amb.db.get('SELECT COUNT(*) AS n FROM sessoes')).n;
+      await entrar(celular, 'ana');
+      const antiga = ana.cookie;
+      assert.equal((await entrar(ana, 'ana')).status, 200);
+      assert.deepEqual([await vale(antiga), await vale(ana.cookie), await vale(celular.cookie), await sessoes()], [false, true, true, 2]);
+
+      // Senha errada não derruba a sessão que está valendo.
+      assert.equal((await ana.post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'errada-errada' })).status, 401);
+      assert.equal(await vale(ana.cookie), true);
+
+      // Outra conta no mesmo navegador, entrando ou se cadastrando.
+      const daAna = ana.cookie;
+      assert.equal((await ana.post('/api/auth/cadastro', { nome: 'Bia', usuario: 'bia', email: 'bia@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true })).status, 201);
+      const daBia = ana.cookie;
+      assert.equal(await vale(daAna), false);
+      assert.equal((await entrar(ana, 'ana')).status, 200);
+      assert.deepEqual([await vale(daBia), await vale(ana.cookie), await vale(celular.cookie), await sessoes()], [false, true, true, 2]);
+    } finally {
+      await amb.fechar();
+    }
+  });
+});
+
 describe('e-mail em formato estranho', () => {
   const ESTRANHOS = ['ana@exemplo..com', 'ana@.exemplo.com', 'ana@exemplo.com.', '<ana@exemplo.com>', 'ana,bia@exemplo.com', 'ana@exemplo.com,bia.com', '"ana"@exemplo.com', 'ana@-exemplo.com', 'ana@exemplo-.com', 'ana@exem_plo.com', 'ana@10.0.0.1', 'ana\u200b@exemplo.com', 'ana@exemplo.com;bia.com', 'ana@[exemplo.com]'];
   const DE_VERDADE = ["o'brien@exemplo.com", 'ana+teste@exemplo.com.br', 'josé@exemplo.com', 'ana@ação.com.br', 'ana@xn--ao-xja.com.br', 'ana_b-c.d%e@sub.exemplo.technology', 'a/b=c!#$&*~@exemplo.com', 'ana..b.@docomo.ne.jp', '田中@例え.テスト', 'a@b.co'];

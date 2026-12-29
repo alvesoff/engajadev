@@ -143,6 +143,15 @@ function cookie(valor, maxAge, nome = nomeDoCookie()) {
   return `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
 }
 
+/**
+ * Sessão nova no lugar da que este navegador tinha, da mesma conta ou de outra: o cookie dela é trocado e ninguém mais
+ * sairia dela. As dos outros aparelhos continuam.
+ */
+async function trocarSessao(tx, agora, usuarioId, req) {
+  await tx.run('DELETE FROM sessoes WHERE token_hash = ?', [tokenAtual(req)]);
+  return criarSessao(tx, agora, usuarioId);
+}
+
 /** Grava uma sessão nova e devolve o Set-Cookie dela (posto na resposta só depois de a transação dar certo). */
 async function criarSessao(db, agora, usuarioId) {
   const token = randomBytes(32).toString('base64url');
@@ -294,7 +303,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
       if (e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter));
       throw e;
     }
-    res.setHeader('Set-Cookie', await criarSessao(ctx.db, ctx.agora(), id));
+    res.setHeader('Set-Cookie', await transacao(ctx.db, (tx) => trocarSessao(tx, ctx.agora(), id, req)));
     await limparSessoesVencidas(ctx);
     const u = await ctx.db.get('SELECT * FROM usuarios WHERE id = ?', [id]);
     res.status(201).json(await eu(u));
@@ -347,7 +356,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
         sessao = await transacao(ctx.db, async (tx) => {
           await travarPessoas(tx, u.id);
           const atual = await tx.get('SELECT senha_hash FROM usuarios WHERE id = ? AND lower(email) = ? AND excluido_em IS NULL', [u.id, email]);
-          return atual?.senha_hash === u.senha_hash ? criarSessao(tx, ctx.agora(), u.id) : null;
+          return atual?.senha_hash === u.senha_hash ? trocarSessao(tx, ctx.agora(), u.id, req) : null;
         });
       }
     } catch (e) {
