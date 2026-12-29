@@ -6,6 +6,7 @@ import path from 'node:path';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { aceiteDosTermos } from '../../../backend/src/termos.js';
+import { INTERVALO } from '../clique-duplo.js';
 import { TERMOS_ATUALIZADOS } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
@@ -156,6 +157,23 @@ describe('Aviso de termos atualizados', () => {
     document.addEventListener('click', (e) => { expect(e.defaultPrevented).toBe(false); e.preventDefault(); }, { once: true });
     aviso.querySelector('a[href="/termos"]').dispatchEvent(evento); // quem abre é o navegador, não o site
     tocar();
+    expect(await screen.findByText('Pronto! Você aceitou os termos em vigor.', {}, ESPERA)).toBeTruthy();
+    expect(aceites()).toEqual(['2027-01-02']);
+  });
+
+  it('se a versão nova chega entre os dois toques de um clique duplo, o segundo não aceita', async () => {
+    let soltar;
+    const aviso = await comRespostas(new Promise((ok) => (soltar = ok)));
+    const botao = screen.getByRole('button', { name: 'Li e aceito' });
+    fireEvent.click(botao, { detail: 1 });
+    soltar([200, { versao: '2027-01-02' }]);
+    await waitFor(() => expect(aviso.textContent).toContain('versão nova, de 2 de janeiro de 2027'), ESPERA);
+    await waitFor(() => expect(botao.getAttribute('aria-disabled')).toBeNull(), ESPERA);
+    fireEvent.click(botao, { detail: 2 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(aceites()).toEqual([]);
+    await new Promise((ok) => setTimeout(ok, INTERVALO));
+    fireEvent.click(botao, { detail: 1 }); // com calma, depois de ver o aviso
     expect(await screen.findByText('Pronto! Você aceitou os termos em vigor.', {}, ESPERA)).toBeTruthy();
     expect(aceites()).toEqual(['2027-01-02']);
   });

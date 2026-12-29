@@ -1,11 +1,12 @@
 // Aviso no topo das telas logadas quando os Termos de uso e a Política de privacidade mudaram depois do aceite da
 // pessoa (eu.termos.pendente no /auth/eu). Arquivo próprio, carregado só quando há aceite pendente.
 // Aceitar manda a versão que a tela leu (GET /api/termos). Se ela ainda não veio, o toque busca outra vez e só aceita se for a do texto
-// que este site traz; se for outra, o aviso conta e espera um novo toque. Se o texto mudou no meio do caminho, o servidor responde 409
-// com a versão nova, e vale o mesmo.
+// que este site traz; se for outra, o aviso conta e espera um novo toque (o segundo de um clique duplo não vale: não deu tempo de ler
+// o aviso). Se o texto mudou no meio do caminho, o servidor responde 409 com a versão nova, e vale o mesmo.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alerta, Botao } from './ui.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { EU } from '../dados.js';
 import { servidor } from '../fonte.js';
 import { TERMOS_ATUALIZADOS } from '../textos-legais.js';
@@ -82,7 +83,7 @@ export default function AvisoTermos() {
           </p>
           {recusa && <p>{recusa}</p>}
           <div className="linha">
-            <Botao tipo="primario" onClick={aceitar} carregando={enviando} aria-disabled={enviando || undefined}>
+            <Botao tipo="primario" onClick={(e) => !segundoToque(e) && aceitar()} carregando={enviando} aria-disabled={enviando || undefined}>
               {enviando ? 'Enviando' : 'Li e aceito'}
             </Botao>
           </div>
