@@ -16,9 +16,8 @@ import { API, servidor } from '../fonte.js';
 
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 
-// A prévia do Cadastro: o post como uma linha, com o resumo e o que as outras pessoas ganham, sem nada clicável.
+// A prévia do Cadastro: o post como uma linha, com o resumo, sem nada clicável. Sem pontos: no próprio post, curtir e comentar não pontuam.
 function LinhaPrevia({ post, autor }) {
-  const { curtir, comentar } = REGRAS.pontos;
   return (
     <article className="linha-post" aria-labelledby="post-previa">
       <span className="bolinha" aria-hidden="true" />
@@ -35,7 +34,6 @@ function LinhaPrevia({ post, autor }) {
           {post.titulo}
         </h2>
         {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
-        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
       </div>
     </article>
   );
