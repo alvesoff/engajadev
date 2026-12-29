@@ -112,6 +112,9 @@ function PostsRemovidos({ aoMudar, aoSair }) {
   );
 }
 
+// O id do título do item na fila.
+const idDoItem = ({ post, comentario, perfil }) => (perfil ? `denuncia-perfil-${perfil.id}` : comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`);
+
 export default soAdmin(function AdminDenuncias() {
   const { avisar } = useEstado();
   const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
@@ -124,6 +127,11 @@ export default soAdmin(function AdminDenuncias() {
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
     fechar();
+    // o item decidido some com o botão que tinha o foco: ele vai para o seguinte (ou o anterior) e, sem nenhum, para a aba
+    const i = fila.indexOf(escolha.item);
+    const vizinho = fila[i + 1] || fila[i - 1];
+    if (vizinho) requestAnimationFrame(() => document.getElementById(idDoItem(vizinho))?.closest('section').focus({ preventScroll: true }));
+    else focarAba();
     avisar(texto);
     setFeitas((n) => n + 1);
     const sem = (lista) => lista?.filter((x) => x !== escolha.item);
@@ -136,6 +144,7 @@ export default soAdmin(function AdminDenuncias() {
   const jaTratada = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
+    focarAba();
     buscarDeNovo();
   };
   const { post: doPost, comentario: doComentario, perfil: doPerfil, total } = escolha?.item || {};
@@ -227,12 +236,12 @@ export default soAdmin(function AdminDenuncias() {
           {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post, um comentário ou um perfil, ele aparece aqui." />}
           {fila.map((item) => {
             const { post, comentario, perfil, denuncias, motivos } = item;
-            const id = perfil ? `denuncia-perfil-${perfil.id}` : comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`;
+            const id = idDoItem(item);
             const nome = perfil ? `perfil de ${perfil.nome}` : comentario ? `comentário de ${comentario.autor.nome}` : `post: ${post.titulo}`;
             const oQue = perfil ? 'perfil' : comentario ? 'comentário' : 'post';
             const meu = (perfil || (comentario || post).autor).usuario === EU.usuario;
             return (
-              <section key={id} className="card pilha" aria-labelledby={id}>
+              <section key={id} tabIndex={-1} className="card pilha" aria-labelledby={id}>
                 <div className="pilha pilha--p">
                   {perfil ? (
                     <>

@@ -53,3 +53,39 @@ test('Minha conta: salvar o perfil deixa o foco no botão', async (t) => {
   await page.getByText('Perfil salvo.').waitFor();
   assert.equal(await noFoco(page), 'Salvar perfil');
 });
+
+const QUEM = { id: 2, nome: 'Bruno Lima', usuario: 'brunolima', email: 'bruno@exemplo.com' };
+const resgate = (id, nome) => ({ id, premio: { id: 1, nome, tipo: 'brinde' }, custo: 10, status: 'pendente', post: null, destaqueAte: null, criadoEm: 1_790_000_000_000, atualizadoEm: null, usuario: QUEM });
+test('Atender resgates: atendido um pedido, o foco vai para o próximo; no último, para o filtro', async (t) => {
+  const page = await comoAdmin(t);
+  await page.route('**/api/admin/resgates**', (rota) => (rota.request().method() === 'GET' ? responder(rota, { resgates: [resgate(1, 'Adesivos'), resgate(2, 'Caneca')], proximo: null, pendentes: 2 }) : responder(rota, {})));
+  await page.goto(`${amb.site}/admin/resgates`);
+  const atender = async (nome) => {
+    await page.getByRole('button', { name: `Marcar como entregue: ${nome}, de Bruno Lima` }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').getByRole('button', { name: 'Marcar como entregue' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+  };
+  await atender('Adesivos');
+  await focoEm(page, async () => (await estaEm(page, 'li')) && /^Caneca/.test(await noFoco(page)), 'no próximo pedido');
+  await atender('Caneca');
+  await focoEm(page, async () => (await noFoco(page)) === 'Por atender' || estaEm(page, '[aria-label="Situação dos resgates"]'), 'no filtro');
+});
+test('Denúncias: decidido um item, o foco vai para o próximo; no último, para a aba', async (t) => {
+  const page = await comoAdmin(t);
+  const item = (id, titulo) => ({ post: { id, titulo, url: 'https://dev.to/x/1', rede: 'devto', criadoEm: 1_790_000_000_000, autor: QUEM }, total: 1, motivos: { spam: 1 }, ultima: 1_790_000_000_000 - id, denuncias: [{ id, motivo: 'spam', detalhe: '', criadoEm: 1_790_000_000_000, quem: { nome: 'Carla', usuario: 'carla' } }] });
+  await page.route('**/api/admin/denuncias**', (rota) => responder(rota, rota.request().method() === 'GET' ? { fila: [item(1, 'Primeiro post'), item(2, 'Segundo post')], motivos: { spam: 'Spam' } } : {}));
+  await page.goto(`${amb.site}/admin/denuncias`);
+  const manter = async (nome) => {
+    await page.getByRole('button', { name: `Manter post: ${nome}` }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').getByRole('button', { name: 'Manter post' }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+  };
+  await manter('Primeiro post');
+  await focoEm(page, async () => (await estaEm(page, 'section.card')) && /Segundo post/.test(await noFoco(page)), 'no próximo item');
+  await manter('Segundo post');
+  await focoEm(page, () => estaEm(page, '[aria-label="O que mostrar"]'), 'na aba');
+});
