@@ -50,6 +50,7 @@ export default function Carteira() {
   const { pontos: p } = REGRAS;
   const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem barra: ficam só os tetos do dia
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
+  const semCatalogo = PREMIOS.length === 0; // sem prêmio para ver, a ação principal da tela é ganhar pontos
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
   // o link "Como ganhar pontos" do Placar no celular traz até /carteira#como-ganhar
   const { hash } = useLocation();
@@ -66,7 +67,7 @@ export default function Carteira() {
       <p className="legenda linha linha--p">
         <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
       </p>
-      <Link to="/feed" className="btn btn--texto">
+      <Link to="/feed" className={`btn ${semCatalogo && fase === 'pronto' ? 'btn--primario' : 'btn--texto'}`}>
         Ganhar pontos no feed
       </Link>
     </section>
@@ -111,7 +112,7 @@ export default function Carteira() {
             </p>
             <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
             <div className="linha bilhete__acoes">
-              <Botao tipo={vazio ? 'secundario' : 'primario'} icone="premio" para="/premios">
+              <Botao tipo={vazio || semCatalogo ? 'secundario' : 'primario'} icone="premio" para="/premios">
                 Ver prêmios
               </Botao>
               <Botao tipo="secundario" icone="info" para="/como-pontuar">

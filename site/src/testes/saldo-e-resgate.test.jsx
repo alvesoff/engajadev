@@ -448,6 +448,14 @@ describe('Saldo que não carregou', () => {
     expect(screen.getByText('Limites de hoje')).toBeTruthy();
   });
 
+  it('catálogo ainda sem prêmio: a ação principal da Carteira é ganhar pontos, e Ver prêmios fica secundário', async () => {
+    rotas['GET /api/premios'] = [200, { premios: [] }];
+    banco.extrato = [{ id: 1, tipo: 'curtir', papel: 'engajador', pontos: 1, criadoEm: Date.now(), post: { id: 3, titulo: 'Um post' } }];
+    await abrir('/carteira');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Ganhar pontos no feed' }).className).toContain('btn--primario'), ESPERA);
+    expect(screen.getByRole('link', { name: 'Ver prêmios' }).className).toContain('btn--secundario');
+  });
+
   it('em outra tela, o saldo é buscado de novo quando a internet volta', async () => {
     rotas['GET /api/carteira'] = semRede;
     await abrir('/notificacoes');
