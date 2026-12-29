@@ -196,9 +196,10 @@ export const TABELAS = {
   },
   seguir_numeros: { onde: 't.usuario_id = @id', copia: { seguidores: 'seguidores', seguindo: 'seguindo' }, fora: { usuario_id: E_A_PESSOA } },
   // Aviso de quem seguiu e depois desfez fica no banco, mas não aparece no sino nem aqui: contaria que alguém deixou de seguir.
+  // LIMIT 1 em vez de EXISTS, como em src/seguir.js: com EXISTS o Postgres podia ler os seguidores do site inteiro.
   notificacoes: {
     onde: `t.usuario_id = @id AND (t.tipo <> 'seguidor'
-      OR EXISTS (SELECT 1 FROM seguidores s WHERE s.seguidor_id = t.ref_id AND s.seguido_id = t.usuario_id AND s.ativa = 1))`,
+      OR (SELECT 1 FROM seguidores s WHERE s.seguidor_id = t.ref_id AND s.seguido_id = t.usuario_id AND s.ativa = 1 LIMIT 1) IS NOT NULL)`,
     ordem: 't.id DESC',
     copia: { id: 'id', tipo: 'tipo', post_id: ['post', TITULO_DO_POST], criado_em: 'recebidaEm', lida_ate: 'lidaAte' },
     fora: { usuario_id: E_A_PESSOA, ref_id: 'Aponta para outra pessoa, para o comentário dela ou para o resgate, que já está em resgates.' },

@@ -171,6 +171,12 @@ export async function resgatesDe(ctx, usuarioId) {
   return linhas.map((r) => resgatePublico(r));
 }
 
+// Pendentes primeiro, depois do mais novo para o mais antigo.
+const FILA = "r.status = 'pendente' DESC, r.id DESC";
+// Os mais novos de cada situação saem do índice, e só eles são ordenados: a tabela inteira nunca é lida.
+const DA_SITUACAO = (s) => `(SELECT id, status FROM resgates WHERE status = '${s}' ORDER BY id DESC LIMIT @max)`;
+const COMECO_DA_FILA = `r.id = ANY(ARRAY(SELECT r.id FROM (${STATUS.map(DA_SITUACAO).join(' UNION ALL ')}) r ORDER BY ${FILA} LIMIT @max))`;
+
 /**
  * Lista para o admin (com e-mail, para combinar a entrega). Pendentes primeiro, depois do mais novo para o mais antigo.
  * `proximo` é o "antes" da página seguinte. Só existe com `status`: sem ele a ordem mistura situações e o id não serve
@@ -184,13 +190,16 @@ export async function listarResgates(ctx, { status, antes, limite } = {}) {
   if (status) {
     where.push('r.status = @status');
     params.status = status;
+  } else {
+    where.push(COMECO_DA_FILA);
   }
   if (antes) {
     where.push('r.id < @antes');
     params.antes = paraId(antes);
   }
   const linhas = await ctx.db.all(
-    `${SELECT_RESGATE} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY r.status = 'pendente' DESC, r.id DESC LIMIT @max`,
+    // Numa situação só, a ordem é a do índice (status, id): repetir a FILA aqui faria o banco ler e ordenar todos.
+    `${SELECT_RESGATE} WHERE ${where.join(' AND ')} ORDER BY ${status ? 'r.id DESC' : FILA} LIMIT @max`,
     params,
   );
   const { n } = await ctx.db.get("SELECT COUNT(*) AS n FROM resgates WHERE status = 'pendente'");

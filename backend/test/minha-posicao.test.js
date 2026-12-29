@@ -2,7 +2,7 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente } from './ajuda.js';
 import { criarCache } from '../src/cache.js';
-import { calcularRanking, voceNoRanking } from '../src/rankings.js';
+import { calcularRanking, posicaoNoRanking, voceNoRanking } from '../src/rankings.js';
 
 const TAMANHO = 50;
 const PLACARES = [['semana', 'engajador'], ['semana', 'criador'], ['geral', 'engajador'], ['geral', 'criador'], ['geral', 'total']];
@@ -107,6 +107,35 @@ describe('minha posição no placar, também depois do 50º', () => {
     assert.deepEqual([a.posicao, b.posicao, a2.posicao], [57, 58, 57]);
     assert.equal(await voceNoRanking(ctx, zerado.id, placar, lista), null);
     assert.equal(JSON.stringify(await calcularRanking(ctx, placar)), antes, 'o placar guardado não muda');
+  });
+
+  test('muita gente vendo a própria linha não tira da memória o placar de todos, e a memória das linhas tem limite próprio', async () => {
+    const cache = criarCache({ ttlMs: 10_000, maximo: 3, maximoPessoas: 4, agora: () => 1 });
+    const ctx = await contexto(cache);
+    let consultas = 0;
+    const db = ctx.db;
+    ctx.db = { ...db, get: (...a) => ((consultas += 1), db.get(...a)), all: (...a) => ((consultas += 1), db.all(...a)) };
+    const custo = async (fn) => {
+      const antes = consultas;
+      await fn();
+      return consultas - antes;
+    };
+    const placar = { periodo: 'geral', tipo: 'engajador' };
+    const lista = await calcularRanking(ctx, placar);
+    const linha = (id) => () => voceNoRanking(ctx, id, placar, lista);
+    const foraDaLista = [eu.id, empatado.id, ids.p56, ids.p57, ids.p58, ids.p59];
+    for (const id of foraDaLista) {
+      assert.ok(await custo(linha(id)), 'a primeira vez vai ao banco');
+      await posicaoNoRanking(ctx, id, placar);
+    }
+    assert.equal(await custo(() => calcularRanking(ctx, placar)), 0, 'o placar continua guardado');
+    assert.equal(await custo(linha(ids.p59)), 0, 'a linha mais nova continua guardada');
+    assert.ok(await custo(linha(eu.id)), 'a mais antiga saiu: o limite das linhas vale');
+
+    // Quem exclui a conta ou troca a foto limpa tudo: nem o placar nem a linha de ninguém fica com o que era antes.
+    cache.limpar();
+    assert.ok(await custo(() => calcularRanking(ctx, placar)));
+    assert.ok(await custo(linha(ids.p59)));
   });
 
   // O que as funções do placar usam do app, sobre o mesmo banco

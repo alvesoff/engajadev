@@ -79,14 +79,17 @@ async function gravar(ctx, linha) {
   await limparVencidas(ctx);
 }
 
+// Cada aviso aponta para no máximo uma linha de cada tabela. LATERAL com LIMIT 1 faz o banco buscar só essa, pelo índice: num
+// LEFT JOIN comum ele podia ler todos os posts e resgates do site para contar os avisos de uma pessoa.
+const UMA = (tabela, onde) => `LEFT JOIN LATERAL (SELECT * FROM ${tabela} x WHERE ${onde} LIMIT 1)`;
 // `ultima` = a curtida mais nova de outra pessoa que continua valendo.
 export const DE = `
   FROM notificacoes n
-  LEFT JOIN posts p ON p.id = n.post_id
-  LEFT JOIN comentarios c ON n.tipo = 'comentario' AND c.id = n.ref_id
-  LEFT JOIN resgates r ON n.tipo = 'resgate' AND r.id = n.ref_id
+  ${UMA('posts', 'x.id = n.post_id')} p ON true
+  ${UMA('comentarios', "n.tipo = 'comentario' AND x.id = n.ref_id")} c ON true
+  ${UMA('resgates', "n.tipo = 'resgate' AND x.id = n.ref_id")} r ON true
   LEFT JOIN premios pr ON pr.id = r.premio_id
-  LEFT JOIN seguidores s ON n.tipo = 'seguidor' AND s.seguidor_id = n.ref_id AND s.seguido_id = n.usuario_id AND s.ativa = 1
+  ${UMA('seguidores', "n.tipo = 'seguidor' AND x.seguidor_id = n.ref_id AND x.seguido_id = n.usuario_id AND x.ativa = 1")} s ON true
   LEFT JOIN LATERAL (
     SELECT cu.usuario_id, cu.criado_em FROM curtidas cu
     WHERE n.tipo = 'curtida' AND cu.post_id = n.post_id AND cu.ativa = 1 AND cu.usuario_id <> n.usuario_id

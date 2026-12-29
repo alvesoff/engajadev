@@ -52,7 +52,7 @@ Primeira rodada (migrations 1 a 5 contra 1 a 7), mais a segunda (migrations 1 a 
 2. **Top Geral (~550 ms).** Somava os 560 mil lançamentos a cada visita. A migration 7 cria a tabela `placar_geral` (total e "último ponto" de cada pessoa em cada papel), mantida por gatilhos do próprio banco quando um lançamento entra, sai ou muda, com um índice na ordem do placar. O Top Geral e a posição no geral viram uma leitura de poucas linhas. O livro-razão continua sendo a fonte da verdade; a tabela é só um resumo e `RECALCULAR_PLACAR_GERAL` (em `src/migracoes.js`) a refaz do zero.
 3. **Placar da semana.** A soma agora roda só sobre o livro-razão, e a tabela de pessoas entra depois do `LIMIT` (antes entrava antes, para as 280 mil linhas). Mais o índice `lanc_placar (papel, criado_em) INCLUDE (usuario_id, pontos)`.
 4. **Carteira e extrato.** Os totais de sempre vêm de `placar_geral`; só "hoje" e "semana" somam o livro-razão, e só a partir do início da semana. O extrato paginado por `id` varria os lançamentos de todo mundo para achar os da pessoa: o índice `lanc_usuario_id (usuario_id, id DESC)` faz a página custar 0,08 ms.
-5. **Cache curto do placar** (`RANKING_CACHE_SEGUNDOS`, padrão 10; `0` desliga). O placar e a posição no placar ficam guardados na memória da API por alguns segundos; pedidos iguais ao mesmo tempo esperam um único cálculo. Só o placar é guardado (nunca carteira, saldo, resgate ou qualquer coisa de uma pessoa específica), então o pior efeito é o placar demorar até 10 s para refletir um ponto novo. Os testes e o bench rodam sem cache, a não ser que peçam.
+5. **Cache curto do placar** (`RANKING_CACHE_SEGUNDOS`, padrão 10; `0` desliga). O placar e a posição no placar ficam guardados na memória da API por alguns segundos; pedidos iguais ao mesmo tempo esperam um único cálculo. A linha de cada pessoa fica numa memória separada, com limite próprio, e por mais gente que entre não tira de lá o placar de todos. Só o placar é guardado (nunca carteira, saldo, resgate ou qualquer coisa de uma pessoa específica), então o pior efeito é o placar demorar até 10 s para refletir um ponto novo. Os testes e o bench rodam sem cache, a não ser que peçam.
 6. **Feed: destaques sem N+1.** Os até 5 posts em destaque eram buscados um por um; agora é uma consulta só.
 7. **Índices parciais** para o que o site mais lê: posts no ar por pessoa e por rede (`posts_ativos_usuario`, `posts_ativos_rede`) e curtidas ativas por post e por pessoa (`curtidas_ativas_post`, `curtidas_ativas_usuario`), que servem as contagens do feed e do perfil só pelo índice.
 
@@ -62,6 +62,19 @@ A migration 6 também troca `lanc_usuario_tempo` e `lanc_papel_tempo` (índices 
 9. **Resumo da semana (migration 8).** A tabela `placar_semana` guarda total e "último ponto" de cada pessoa em cada papel **na semana corrente**, com índice na ordem do placar, e o placar da semana e a posição no perfil viram leitura de poucas linhas (como o Top Geral). Como a janela da semana é configurável (dia e hora da virada), a tabela `placar_semana_janela` guarda de qual janela é o resumo: quando a API vê uma janela diferente (a semana virou ou as regras mudaram), chama `placar_semana_montar(inicio, fim)`, que refaz o resumo do livro-razão numa transação (trava a escrita em `lancamentos` por um instante e roda `ANALYZE`); enquanto a janela é a mesma, gatilhos em `lancamentos` mantêm o resumo em dia (inserir, apagar, mudar pontos, pessoa, papel ou data, apagar a conta). Sem janela montada os gatilhos não gravam nada.
 
 10. **Comentários em páginas (migration 11).** `GET /api/posts/:id/comentarios` devolve até 50 comentários por vez, por `id` ("antes"), e o total sai do contador do post. O índice `comentarios_post_id` (post e id) entrega a página já em ordem, sem ler os outros comentários do post, e substitui o `comentarios_post`, que só tinha o post.
+
+11. **O que ainda lia a tabela inteira.** Medido num Postgres 18 local com 10 mil contas, 20 mil posts, 200 mil curtidas, 50 mil comentários e contas com 5 mil seguidores, e de novo com o resto do site quatro vezes maior. Nenhuma mudança no banco:
+
+| Consulta | Antes, no maior | Depois, no maior | O que mudou |
+|---|---:|---:|---|
+| Resgates do admin, por situação | 77 ms | 2,6 ms | a ordem é a do índice `resgates_status`; antes lia resgates, pessoas e posts inteiros para mostrar uma página |
+| Resgates do admin, todas as situações | 55 ms | 3,4 ms | os mais novos de cada situação saem do índice, e só eles são ordenados |
+| Destaque da semana | 33 ms | 5,5 ms | só os posts que ainda podem ganhar têm o engajamento do próprio autor descontado |
+| Bolinha de não lidas | 34 ms | 13 ms | cada aviso busca só a linha para a qual aponta |
+| Posição no perfil | 17 mil linhas | 8,6 mil linhas | conta só o pedaço do índice acima da pessoa |
+| Avisos na cópia dos dados (medido no menor) | 45 ms | 13 ms | não lê mais os seguidores do site inteiro |
+
+`backend/test/mesmo-resultado-com-volume.test.js` compara cada uma com a consulta de antes.
 
 ## Migrations novas (as antigas não foram mexidas)
 
