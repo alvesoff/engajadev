@@ -14,7 +14,7 @@ npm run dev        # telas em http://localhost:5400
 
 O Vite repassa as chamadas de `/api` para o backend em `http://localhost:4400`. Assim a tela e a API ficam no mesmo endereço e o cookie de sessão funciona sem configurar CORS.
 
-Para ver as telas com conteúdo, rode antes no backend `DB_PATH=./data/exemplo.db npm run semear` e suba o backend com esse mesmo `DB_PATH`. Todas as contas de exemplo usam a senha `senha-forte-123` (ex.: `anadev@exemplo.com`).
+Para ver as telas com conteúdo, rode antes no backend `PGLITE_DIR=./data/exemplo npm run semear` e suba o backend com esse mesmo `PGLITE_DIR`. Todas as contas de exemplo usam a senha `senha-forte-123` (ex.: `anadev@exemplo.com`).
 
 | Variável | Padrão | Para que serve |
 | --- | --- | --- |

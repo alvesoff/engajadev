@@ -1,0 +1,48 @@
+/* Telas de pessoas em preto: botões, listas e linhas de aviso (perfil e notificações têm o seu arquivo). A moldura e as cores são as do site (preto.css e tokens.css). */
+
+:root:has(.em-preto) .gaveta__cabeca .btn--icone { margin-right: calc((var(--toque) - var(--ic)) / -2); } /* o desenho do ícone termina na margem da tela */
+.em-preto .estado { max-width: none; padding: var(--e-10) 0; border: 0; background: none; }
+
+/* --- Botões: azul para agir, azul mais escuro para o que já está feito --- */
+:root:has(.em-preto) { --botao-quieto: var(--marinho-3); }
+:root:has(.em-preto) .btn--primario { background: var(--botao); color: var(--texto); }
+:root:has(.em-preto) .btn--primario:is(:hover, :active) { background: var(--botao-hover); }
+:root:has(.em-preto) :is(.btn--primario, .btn--secundario) { min-height: var(--toque); border-radius: var(--r-preto); font-weight: var(--p-semi); }
+:root:has(.em-preto) .btn--secundario { background: var(--botao-quieto); border-color: transparent; color: var(--texto); }
+:root:has(.em-preto) .btn--secundario:is(:hover, :active) { background: var(--botao-quieto); border-color: var(--borda-campo); }
+/* Tentar de novo: o mesmo canto e ícone das outras telas */
+:root:has(.em-preto) .estado--erro .btn--secundario { border-radius: var(--r-acao); }
+/* Postar link, Ir para o feed: o canto do Placar. Seguir fica como está */
+:root:has(.em-preto) .estado .btn--primario:not(.btn--seguir) { border-radius: var(--r-acao); }
+:root:has(.em-preto) .estado--erro .btn--secundario .ic { width: var(--e-5); height: var(--e-5); }
+:root:has(.em-preto) .btn--icone { background: none; border-color: transparent; color: var(--texto); }
+:root:has(.em-preto) .btn--icone:active { background: var(--borda); }
+.em-preto .btn--seguir-g { width: 100%; }
+/* na lista o botão aparece com 34 e responde em 44 */
+:root:has(.em-preto) .lista-pessoas .btn--seguir { position: relative; isolation: isolate; padding-inline: var(--e-3); border: 0; background: none; color: var(--texto); font-size: var(--t-legenda); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir:is(:hover, :active) { background: none; }
+:root:has(.em-preto) .lista-pessoas .btn--seguindo::before { background: var(--marinho-2); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir:active::before { background: var(--botao-hover); }
+
+/* --- Listas e menu: folha preta com a linha em cima --- */
+:root:has(.em-preto) .gaveta--janela .gaveta__corpo { padding-top: 0; }
+:root:has(.em-preto) .lista-pessoas .pessoa__nome { font-weight: var(--p-semi); line-height: var(--a-subtitulo); }
+.gaveta .lista-pessoas > li + li { position: relative; border: 0; }
+.gaveta .lista-pessoas > li + li::before { content: ''; position: absolute; top: 0; right: 0; left: calc(var(--av) + var(--e-3)); height: var(--linha); background: var(--borda); } /* a linha começa no nome, não na foto */
+
+/* --- Avisos, na tela e no painel do computador: uma frase por pessoa, com a hora no fim dela --- */
+:root:has(.em-preto) .notif { position: relative; min-height: var(--linha-aviso); margin-inline: calc(var(--e-4) * -1); padding: var(--e-3) var(--e-4); border-radius: 0; background: none; }
+:root:has(.em-preto) .lista-notif { gap: 0; }
+:root:has(.em-preto) .notif:is(:hover, :active) { background: var(--superficie-2); }
+:root:has(.em-preto) .notif > .pilha { display: block; line-height: var(--a-aviso); }
+:root:has(.em-preto) .notif :is(.legenda) { display: inline; font-size: inherit; line-height: inherit; font-weight: var(--p-corpo); overflow-wrap: anywhere; }
+:root:has(.em-preto) .notif .legenda { white-space: nowrap; color: var(--texto-2); }
+:root:has(.em-preto) .notif .legenda::before { content: ' '; }
+/* nos atalhos, a frase desce inteira para baixo do nome e quebra dentro do bloco; no aviso, a hora continua sem quebrar */
+:root:has(.em-preto) .atalhos .notif .pessoa__nome::after { content: ' '; }
+:root:has(.em-preto) .atalhos .notif .legenda { display: inline-block; white-space: normal; }
+
+/* seguir de volta: botão redondo no fim da linha, fora do link dela */
+
+/* painel do computador: abre embaixo do cabeçalho, com os mesmos títulos e linhas da tela */

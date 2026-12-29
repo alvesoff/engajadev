@@ -48,6 +48,7 @@ for (const [arq, t] of Object.entries(texto)) {
   for (const m of t.matchAll(/import\s+([^'"]*?)\s+from\s+['"](\.[^'"]+)['"]/g)) {
     const alvo = rel(path.resolve(path.dirname(path.join(raiz, arq)), m[2]));
     const chaves = m[1].match(/\{([^}]*)\}/);
+    if (/^\w/.test(m[1])) importacoes.push([arq, alvo, 'default']); // import Historico from ...
     if (chaves) for (const n of chaves[1].split(',')) if (n.trim()) importacoes.push([arq, alvo, n.trim().split(/\s+as\s+/)[0]]);
   }
 }
@@ -64,12 +65,13 @@ for (const [arq, nome] of exportados) {
 }
 
 // ---------- Ícones ----------
-const icone = texto['componentes/Icone.jsx'];
-const nomesIcone = [...icone.match(/const CAMINHOS = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+):/gm)].map((m) => m[1]);
-const telasSemPadrao = Object.entries(texto).filter(([a]) => !ehTeste(a) && a !== 'paginas/Padrao.jsx' && a !== 'componentes/Icone.jsx').map(([, t]) => semComentario(t)).join('\n');
-for (const n of nomesIcone) {
+// Os da primeira tela ficam em Icone.jsx; os das telas de dentro, em icones-das-telas.js.
+const DESENHOS = ['componentes/Icone.jsx', 'componentes/icones-das-telas.js'];
+const nomesIcone = DESENHOS.flatMap((arq) => [...texto[arq].matchAll(/^ {2}(?:'([\w-]+)'|(\w+)): \[?'M/gm)].map((m) => [m[1] ?? m[2], arq]));
+const telasSemPadrao = Object.entries(texto).filter(([a]) => !ehTeste(a) && a !== 'paginas/Padrao.jsx' && !DESENHOS.includes(a)).map(([, t]) => semComentario(t)).join('\n');
+for (const [n, arq] of nomesIcone) {
   if (n === 'info') continue; // o ícone de reserva do Icone (CAMINHOS[nome] || CAMINHOS.info) também conta como uso
-  if (!new RegExp(`['"\`]${n}['"\`]`).test(telasSemPadrao)) achados.push(`ícone ${n} (componentes/Icone.jsx): nenhuma tela desenha`);
+  if (!new RegExp(`['"\`]${n}['"\`]`).test(telasSemPadrao)) achados.push(`ícone ${n} (${arq}): nenhuma tela desenha`);
 }
 
 // ---------- Chaves de dados.js ----------
@@ -77,7 +79,7 @@ const dados = semComentario(texto['dados.js']).replace(/'(?:[^'\\\n]|\\.)*'|"(?:
 const chaves = new Set([...dados.matchAll(/[{,]\s*(\w+)\s*:/g)].map((m) => m[1]));
 const leitura = Object.entries(texto).filter(([a]) => !ehTeste(a)).map(([a, t]) => (a === 'dados.js' ? dados : semComentario(t))).join('\n')
   .replace(/([{,]\s*)\w+\s*:/g, '$1'); // tira as definições "chave:"
-const API = new Set(['maximumFractionDigits', 'minimumFractionDigits', 'style', 'currency', 'weekday', 'day', 'month', 'year', 'hour', 'minute']);
+const API = new Set(['maximumFractionDigits', 'minimumFractionDigits', 'style', 'currency', 'weekday', 'day', 'month', 'year', 'hour', 'minute', 'granularity']);
 for (const c of chaves) {
   if (/^\d/.test(c) || API.has(c)) continue;
   if (!new RegExp(`\\b${c}\\b`).test(leitura)) achados.push(`chave ${c} (dados.js): ninguém lê`);
@@ -85,10 +87,12 @@ for (const c of chaves) {
 
 // ---------- Cenários ----------
 const app = texto['App.jsx'];
-const rotas = [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<(\w+)/g)].map((m) => ({ padrao: m[1], tela: m[2] }));
+const rotas = [...app.matchAll(/<Route\s+path="([^"]+)"\s+element=\{(?:<SemSessao>)?<(\w+)/g)].map((m) => ({ padrao: m[1], tela: m[2] }));
 const arquivoDaTela = (tela) => {
   const m = app.match(new RegExp(`(?:import\\s+${tela}\\s+from|const\\s+${tela}\\s*=\\s*lazy\\([^)]*import\\()\\s*['"]([^'"]+)['"]`));
-  return m ? rel(path.resolve(raiz, m[1])) : null;
+  // telas lazy declaradas no mapa TELAS do App (Nome: () => import('./paginas/Nome.jsx'))
+  const mapa = m || app.match(new RegExp(`\\b${tela}:\\s*\\(\\)\\s*=>\\s*import\\(\\s*['"]([^'"]+)['"]`));
+  return mapa ? rel(path.resolve(raiz, mapa[1])) : null;
 };
 const casa = (padrao, caminho) => {
   if (padrao === '*') return {};
@@ -106,7 +110,8 @@ const nomesCenario = new Set();
 for (const [nome, rota] of CENARIOS) {
   if (nomesCenario.has(nome)) achados.push(`cenário ${nome}: nome repetido`);
   nomesCenario.add(nome);
-  const [caminho, busca = ''] = rota.split('?');
+  // O #fragmento (ex.: #token=... do link do e-mail) não escolhe a tela.
+  const [caminho, busca = ''] = rota.split('#')[0].split('?');
   const rotaAchada = rotas.map((r) => ({ ...r, params: casa(r.padrao, caminho) })).find((r) => r.params);
   if (!rotaAchada) { achados.push(`cenário ${nome} (${rota}): nenhuma Route do App`); continue; }
   if (rotaAchada.padrao === '*' && nome !== 'nao-encontrada') achados.push(`cenário ${nome} (${rota}): cai na página não encontrada`);
@@ -117,10 +122,11 @@ for (const [nome, rota] of CENARIOS) {
   for (const [p, v] of new URLSearchParams(busca)) {
     if (!lidos.has(p)) { achados.push(`cenário ${nome} (${rota}): ninguém lê ?${p}`); continue; }
     // onde o valor precisa aparecer entre aspas: ?rede no estado.jsx; ?estado na tela ou num componente que ela
-    // importa (a lista de notificações trata o vazio e o erro da tela); ?etapa é um número.
+    // importa (a lista de notificações trata o vazio e o erro da tela); ?etapa é um número; ?token (links do e-mail de
+    // senha nova e de confirmar o e-mail novo) é um código qualquer.
     const ondeVale = p === 'rede' ? texto['estado.jsx']
       : [arqTela, ...importacoes.filter(([q]) => q === arqTela).map(([, alvo]) => alvo)].map((a) => texto[a] || '').join('\n');
-    const tratado = p === 'etapa' ? /^\d+$/.test(v) : new RegExp(`['"]${escapar(v)}['"]`).test(ondeVale);
+    const tratado = p === 'etapa' ? /^\d+$/.test(v) : p === 'token' ? v.length > 0 : new RegExp(`['"]${escapar(v)}['"]`).test(ondeVale);
     if (!tratado) achados.push(`cenário ${nome} (${rota}): ?${p}=${v} não é tratado por ${p === 'rede' ? 'estado.jsx' : arqTela}`);
   }
 }

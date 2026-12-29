@@ -21,7 +21,7 @@ A [discussão sobre confirmar o engajamento](https://github.com/alvesoff/engajad
 A [votação da stack](https://github.com/alvesoff/engajadev/discussions/1) ainda está aberta. Até ela fechar, usamos uma stack simples, que roda sem instalar nada além do Node:
 
 - **Backend:** Node.js 22.13+ com Express, em JavaScript.
-- **Banco:** SQLite nativo do Node (`node:sqlite`). Trocar por PostgreSQL depois é simples.
+- **Banco:** Postgres (em produção) e PGlite, um Postgres dentro do Node, no desenvolvimento e nos testes.
 - **Frontend:** React com Vite.
 - **Testes:** `node:test`, que já vem no Node.
 
@@ -95,6 +95,7 @@ Os rankings e a carteira são somas da tabela `lancamentos`. Nada é apagado na 
 | POST | `/api/posts` | publica um link | **pronta** |
 | GET | `/api/posts/:id` | um post com os comentários | **pronta** |
 | POST / DELETE | `/api/posts/:id/curtida` | curte e descurte | **pronta** |
+| GET | `/api/posts/:id/comentarios` | comentários do post em páginas, do mais novo para o mais antigo | **pronta** |
 | POST | `/api/posts/:id/comentarios` | comenta | **pronta** |
 | GET | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | rankings | **pronta** |
 | GET | `/api/carteira` | saldo e extrato de pontos | **pronta** |

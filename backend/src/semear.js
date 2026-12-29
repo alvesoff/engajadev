@@ -63,73 +63,80 @@ const ACOES = [
 ];
 
 export async function semear(db, { agora = Date.now() } = {}) {
-  if (db.prepare('SELECT COUNT(*) AS n FROM usuarios').get().n > 0) {
-    throw new Error('O banco já tem contas. Use um banco vazio (ex.: DB_PATH=./data/exemplo.db npm run semear).');
+  if ((await db.get('SELECT COUNT(*) AS n FROM usuarios')).n > 0) {
+    throw new Error('O banco já tem contas. Use um banco vazio (ex.: PGLITE_DIR=./data/exemplo npm run semear).');
   }
   const senha = await gerarHash('senha-forte-123');
   let relogio = agora;
-  const ctx = { db, agora: () => relogio, regras: criarLeitorRegras() };
 
-  transacao(db, () => {
-    const ids = PESSOAS.map(([nome, usuario, bio], i) => {
+  await transacao(db, async (tx) => {
+    const ctx = { db: tx, agora: () => relogio, regras: criarLeitorRegras() };
+    const ids = [];
+    for (const [i, [nome, usuario, bio]] of PESSOAS.entries()) {
       const criado = agora - (30 - i) * DIA;
-      return Number(
-        db
-          .prepare('INSERT INTO usuarios (nome, usuario, email, senha_hash, bio, criado_em) VALUES (?, ?, ?, ?, ?, ?)')
-          .run(nome, usuario, `${usuario.replace(/_/g, '')}@exemplo.com`, senha, bio, criado).lastInsertRowid,
+      const { id } = await tx.get(
+        'INSERT INTO usuarios (nome, usuario, email, senha_hash, bio, criado_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
+        [nome, usuario, `${usuario.replace(/_/g, '')}@exemplo.com`, senha, bio, criado],
       );
-    });
-
-    const posts = POSTS.map(([autor, url, titulo, descricao, horas]) => {
-      relogio = agora - horas * HORA;
-      const link = analisarLink(url);
-      const id = Number(
-        db
-          .prepare('INSERT INTO posts (usuario_id, url, titulo, descricao, rede, criado_em) VALUES (?, ?, ?, ?, ?, ?)')
-          .run(ids[autor], link.url, titulo, descricao, link.rede, relogio).lastInsertRowid,
-      );
-      const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
-      pontuarPublicacao(ctx, { post });
-      return post;
-    });
-
-    for (const [nome, descricao, custo, estoque, tipo, dias] of PREMIOS) {
-      db.prepare(
-        `INSERT INTO premios (nome, descricao, custo, estoque, tipo, dias_destaque, ativo, criado_em)
-         VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-      ).run(nome, descricao, custo, estoque, tipo, dias, agora - 30 * DIA);
+      ids.push(id);
     }
 
-    ACOES.forEach(([quem, p, tipo, depois], i) => {
+    const posts = [];
+    for (const [autor, url, titulo, descricao, horas] of POSTS) {
+      relogio = agora - horas * HORA;
+      const link = analisarLink(url);
+      const post = await tx.get(
+        'INSERT INTO posts (usuario_id, url, titulo, descricao, rede, criado_em) VALUES (?, ?, ?, ?, ?, ?) RETURNING *',
+        [ids[autor], link.url, titulo, descricao, link.rede, relogio],
+      );
+      await pontuarPublicacao(ctx, { post });
+      posts.push(post);
+    }
+
+    for (const [nome, descricao, custo, estoque, tipo, dias] of PREMIOS) {
+      await tx.run(
+        `INSERT INTO premios (nome, descricao, custo, estoque, tipo, dias_destaque, ativo, criado_em)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
+        [nome, descricao, custo, estoque, tipo, dias, agora - 30 * DIA],
+      );
+    }
+
+    for (const [i, [quem, p, tipo, depois]] of ACOES.entries()) {
       const post = posts[p];
       relogio = Math.min(agora - 10 * 60_000, post.criado_em + depois * HORA);
       if (tipo === 'curtir') {
-        const id = db
-          .prepare('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) VALUES (?, ?, 1, ?)')
-          .run(post.id, ids[quem], relogio).lastInsertRowid;
-        pontuarCurtida(ctx, { curtida: db.prepare('SELECT * FROM curtidas WHERE id = ?').get(id), post });
+        const curtida = await tx.get('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) VALUES (?, ?, 1, ?) RETURNING *', [
+          post.id,
+          ids[quem],
+          relogio,
+        ]);
+        await pontuarCurtida(ctx, { curtida, post });
       } else {
         const texto = COMENTARIOS[i % COMENTARIOS.length];
-        const id = db
-          .prepare('INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?)')
-          .run(post.id, ids[quem], texto, relogio).lastInsertRowid;
-        pontuarComentario(ctx, { comentario: db.prepare('SELECT * FROM comentarios WHERE id = ?').get(id), post });
+        const comentario = await tx.get('INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) VALUES (?, ?, ?, ?) RETURNING *', [
+          post.id,
+          ids[quem],
+          texto,
+          relogio,
+        ]);
+        await pontuarComentario(ctx, { comentario, post });
       }
-    });
+    }
   });
   return { pessoas: PESSOAS.length, posts: POSTS.length, acoes: ACOES.length, premios: PREMIOS.length };
 }
 
 // Rodando direto pelo terminal (npm run semear)
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
-  const db = abrirBanco(process.env.DB_PATH || './data/engajadev.db');
-  semear(db)
-    .then((r) => {
-      console.log(`Pronto: ${r.pessoas} pessoas, ${r.posts} posts, ${r.acoes} curtidas/comentários e ${r.premios} prêmios de exemplo.`);
-      console.log('Entre com qualquer conta, por exemplo anadev@exemplo.com, senha: senha-forte-123');
-    })
-    .catch((e) => {
-      console.error(e.message);
-      process.exitCode = 1;
-    });
+  const db = await abrirBanco({ url: process.env.DATABASE_URL || undefined, pasta: process.env.PGLITE_DIR || './data/pglite' });
+  try {
+    const r = await semear(db);
+    console.log(`Pronto: ${r.pessoas} pessoas, ${r.posts} posts, ${r.acoes} curtidas/comentários e ${r.premios} prêmios de exemplo.`);
+    console.log('Entre com qualquer conta, por exemplo anadev@exemplo.com, senha: senha-forte-123');
+  } catch (e) {
+    console.error(e.message);
+    process.exitCode = 1;
+  } finally {
+    await db.fechar();
+  }
 }

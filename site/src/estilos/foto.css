@@ -1,0 +1,3 @@
+/* Foto de perfil em Minha conta e na fila de denúncias do Admin. */
+.foto-perfil { width: var(--av-g); height: var(--av-g); flex: none; border-radius: var(--r-total); object-fit: cover; }
+.foto-perfil--denuncia { width: var(--av-xg); height: var(--av-xg); }

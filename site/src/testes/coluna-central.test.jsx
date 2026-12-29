@@ -1,0 +1,69 @@
+// A coluna central é uma só: a do Feed. As telas entram nela pelo "coluna" dos modelos de página, com a lateral depois do principal.
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { readFileSync, readdirSync } from 'node:fs';
+import Abertura from '../Abertura.jsx';
+import App from '../App.jsx';
+import { ProvedorEstado } from '../estado.jsx';
+import { PaginaConteudo, PaginaLista, PaginaPassos } from '../componentes/Paginas.jsx';
+
+const css = (nome) => readFileSync(`src/estilos/${nome}.css`, 'utf8');
+const abrir = (tela) => render(<MemoryRouter>{tela}</MemoryRouter>).container.firstChild;
+afterEach(cleanup);
+
+describe('coluna central', () => {
+  it('os três modelos entram na mesma coluna, sem o contêiner da tela toda', () => {
+    for (const [Pagina, props] of [[PaginaLista, {}], [PaginaConteudo, {}], [PaginaPassos, { previa: <p>prévia</p> }]]) {
+      const caixa = abrir(<Pagina coluna titulo="Tela" {...props}><p>conteúdo</p></Pagina>);
+      expect([...caixa.classList]).toEqual(expect.arrayContaining(['coluna', 'pagina']));
+      expect(caixa.classList.contains('conteiner')).toBe(false);
+      cleanup();
+    }
+  });
+
+  it('sem "coluna" a tela continua como era', () => {
+    const caixa = abrir(<PaginaLista titulo="Tela"><p>conteúdo</p></PaginaLista>);
+    expect(caixa.className).toBe('conteiner pagina modelo modelo--lista');
+  });
+
+  it('a lateral vem depois do principal', () => {
+    abrir(<PaginaLista coluna titulo="Tela" lateral={<p>lateral</p>}><p>principal</p></PaginaLista>);
+    const ordem = screen.getByText('principal').compareDocumentPosition(screen.getByText('lateral'));
+    expect(ordem & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('a largura fica só em coluna.css: o Feed não tem a sua', () => {
+    expect(css('coluna')).toMatch(/\.coluna \{ width: min\(var\(--largura-posts\), 100% - var\(--lado-topo\) \* 2\); margin: 0 auto;/);
+    expect(css('feed')).not.toMatch(/--largura-posts/);
+  });
+
+  it.each([
+    '/', '/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha#token=exemplo', '/confirmar-email#token=abc', '/termos', '/privacidade', '/feed', '/postar', '/p/build-monorepo', '/placar', '/carteira', '/premios',
+    '/notificacoes', '/conta', '/u/anasouza', '/como-pontuar', '/admin/resgates', '/admin/denuncias', '/admin/premios', '/admin/regras', '/nao-existe',
+  ])('o logo do topo é um só, o do Feed: %s', async (rota) => {
+    const { container } = render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    await waitFor(() => expect(container.querySelector('.topo .marca')).toBeTruthy());
+    const logos = container.querySelectorAll('.topo .marca');
+    expect(logos).toHaveLength(1);
+    expect(logos[0].parentElement.className).toBe('topo__barra');
+    expect(logos[0].parentElement.firstElementChild).toBe(logos[0]);
+    expect(logos[0].className.trim()).toBe('marca'); // sem variação de cor ou de tamanho
+    expect(logos[0].querySelector('.marca__icone')).toBeNull();
+    expect(logos[0].getAttribute('style')).toBeNull();
+  });
+
+  it.each(['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/feed', '/placar', '/carteira', '/conta', '/admin/regras'])('enquanto carrega, o logo e a coluna já são os da tela pronta: %s', (rota) => {
+    const { container } = render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><Abertura /></ProvedorEstado></MemoryRouter>);
+    const logos = container.querySelectorAll('.topo .topo__barra > .marca');
+    expect(logos).toHaveLength(1);
+    expect(logos[0].querySelector('.marca__icone')).toBeNull();
+    expect(container.querySelector('.coluna')).toBeTruthy();
+    expect(container.querySelector('.conteiner')).toBeNull();
+  });
+
+  it('o tamanho do logo do topo sai de uma regra só', () => {
+    const regras = readdirSync('src/estilos').flatMap((f) => readFileSync(`src/estilos/${f}`, 'utf8').match(/[^{}]*\.marca\b[^{}]*\{[^}]*font-size[^}]*\}/g) || []).map((r) => r.trim().replace(/\s+/g, ' '));
+    expect(regras.map((r) => r.slice(r.lastIndexOf('*/') + 1).replace(/^\/ /, '').split(' {')[0])).toEqual(['.marca', '.topo .marca']);
+  });
+});

@@ -1,11 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { criarAmbiente } from './ajuda.js';
-import { abrirBanco } from '../src/db.js';
+import { abrirBanco } from './postgres.js';
+import { MIGRACOES, migrar } from '../src/migracoes.js';
 
 const ADMIN = 'chefe@exemplo.com';
 const COMENTARIO = 'Comentário caprichado sobre o post, com detalhes.';
@@ -29,7 +26,7 @@ describe('moderação: remover posts', () => {
   test('o autor apaga o próprio post: some de tudo, os pontos ficam e o link não volta (sem pontuar duas vezes)', async () => {
     const m = await montar();
     try {
-      const antes = { ana: m.amb.pontosDe(m.ana.id), bia: m.amb.pontosDe(m.bia.id) };
+      const antes = { ana: await m.amb.pontosDe(m.ana.id), bia: await m.amb.pontosDe(m.bia.id) };
       assert.ok(antes.ana.engajador > 0 && antes.bia.criador > 0);
 
       const r = await m.bia.del(`/api/posts/${m.post}`);
@@ -49,15 +46,15 @@ describe('moderação: remover posts', () => {
       assert.equal(perfil.numeros.curtidasRecebidas, 0);
 
       // pontos de todos continuam
-      assert.deepEqual(m.amb.pontosDe(m.ana.id), antes.ana);
-      assert.deepEqual(m.amb.pontosDe(m.bia.id), antes.bia);
+      assert.deepEqual(await m.amb.pontosDe(m.ana.id), antes.ana);
+      assert.deepEqual(await m.amb.pontosDe(m.bia.id), antes.bia);
 
       // apagar e divulgar o mesmo link de novo faria todos pontuarem duas vezes pelo mesmo post
       const denovo = await m.bia.post('/api/posts', { url: 'https://dev.to/bia/meu-post', titulo: 'Post da Bia de novo' });
       assert.equal(denovo.status, 409);
       assert.equal(denovo.body.erro, 'Este link já foi divulgado no EngajaDev.');
-      assert.deepEqual(m.amb.pontosDe(m.ana.id), antes.ana);
-      assert.deepEqual(m.amb.pontosDe(m.bia.id), antes.bia);
+      assert.deepEqual(await m.amb.pontosDe(m.ana.id), antes.ana);
+      assert.deepEqual(await m.amb.pontosDe(m.bia.id), antes.bia);
 
       // apagar de novo: já não existe
       assert.equal((await m.bia.del(`/api/posts/${m.post}`)).status, 404);
@@ -71,7 +68,7 @@ describe('moderação: remover posts', () => {
     try {
       const ranking = async (tipo) => (await m.ana.get(`/api/rankings?periodo=semana&tipo=${tipo}`)).body.pessoas.map((p) => p.usuario);
       assert.deepEqual(await ranking('criador'), ['bia']);
-      const ana = m.amb.pontosDe(m.ana.id);
+      const ana = await m.amb.pontosDe(m.ana.id);
       // a Bia também ganha com o outro post, que não foi removido
       await m.ana.post(`/api/posts/${m.outro}/curtida`);
 
@@ -80,13 +77,41 @@ describe('moderação: remover posts', () => {
       assert.equal(r.body.motivo, 'moderacao');
       assert.equal(r.body.lancamentosEstornados, 2); // curtida recebida + comentário recebido
 
-      assert.equal(m.amb.pontosDe(m.ana.id).engajador, ana.engajador + 1); // a Ana mantém tudo (+1 da curtida nova)
-      assert.equal(m.amb.pontosDe(m.bia.id).criador, 1); // só o do outro post
+      assert.equal((await m.amb.pontosDe(m.ana.id)).engajador, ana.engajador + 1); // a Ana mantém tudo (+1 da curtida nova)
+      assert.equal((await m.amb.pontosDe(m.bia.id)).criador, 1); // só o do outro post
       assert.deepEqual(await ranking('engajador'), ['ana']);
 
       const denovo = await m.bia.post('/api/posts', { url: 'https://dev.to/bia/meu-post', titulo: 'Spam de novo' });
       assert.equal(denovo.status, 409);
       assert.equal(denovo.body.erro, 'Este link já foi divulgado no EngajaDev.');
+    } finally {
+      await m.amb.fechar();
+    }
+  });
+
+  test('a carteira do autor diz quais posts a moderação removeu; o saldo pode ficar abaixo de zero e o livro de pontos continua certo', async () => {
+    const m = await montar();
+    try {
+      // a Bia gasta tudo o que ganhou e depois perde os pontos do post
+      const { saldo } = (await m.bia.get('/api/carteira')).body;
+      assert.ok(saldo > 0);
+      const premio = (await m.chefe.post('/api/admin/premios', { nome: 'Caneca', custo: saldo })).body;
+      assert.equal((await m.bia.post(`/api/premios/${premio.id}/resgatar`)).status, 201);
+      assert.deepEqual((await m.bia.get('/api/carteira')).body.removidos, []);
+      assert.equal((await m.chefe.del(`/api/posts/${m.post}`)).status, 200);
+
+      const depois = (await m.bia.get('/api/carteira')).body;
+      assert.deepEqual(depois.removidos.map((p) => p.id), [m.post]);
+      assert.ok(depois.removidos[0].titulo && depois.removidos[0].removidoEm);
+      assert.equal(depois.saldo, depois.totalGanho - saldo);
+      assert.ok(depois.saldo < 0);
+      assert.equal(depois.extrato.reduce((s, l) => s + l.pontos, 0) - depois.resgates[0].custo, depois.saldo);
+      // quem curtiu e comentou não perdeu nada, e não vê o aviso
+      assert.deepEqual((await m.ana.get('/api/carteira')).body.removidos, []);
+
+      // o post que ninguém curtiu nem comentou não tinha ponto para sair, e o que a própria pessoa apaga não é da moderação
+      assert.equal((await m.chefe.del(`/api/posts/${m.outro}`)).status, 200);
+      assert.equal((await m.bia.get('/api/carteira')).body.removidos.length, 1);
     } finally {
       await m.amb.fechar();
     }
@@ -132,27 +157,28 @@ describe('moderação: remover posts', () => {
   });
 });
 
-describe('banco antigo ganha as colunas da moderação', () => {
-  test('abrir um banco criado antes da moderação não perde os posts', () => {
-    const pasta = mkdtempSync(join(tmpdir(), 'engajadev-'));
-    const arquivo = join(pasta, 'antigo.db');
+describe('links gravados antes da normalização', () => {
+  test('passam para a forma nova na migration, e o repetido antigo não é apagado', async () => {
+    const db = await abrirBanco({ migrar: false });
     try {
-      const velho = new DatabaseSync(arquivo);
-      velho.exec(`CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nome TEXT, usuario TEXT, email TEXT, senha_hash TEXT, criado_em INTEGER);
-        CREATE TABLE posts (id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL, url TEXT NOT NULL UNIQUE, titulo TEXT NOT NULL,
-          descricao TEXT NOT NULL DEFAULT '', rede TEXT NOT NULL, criado_em INTEGER NOT NULL);
-        INSERT INTO usuarios VALUES (1, 'Ana', 'ana', 'ana@exemplo.com', 'x', 0);
-        INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, 'https://dev.to/a/b', 'Antigo', 'devto', 0);`);
-      velho.close();
+      await migrar(db, MIGRACOES.filter((m) => m.versao === 1));
+      await db.run("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Ana', 'ana', 'ana@exemplo.com', 'x', 1)");
+      for (const [url, titulo, rede] of [
+        ['https://www.dev.to/ana/post/', 'Antigo', 'devto'],
+        ['https://dev.to/ana/post?utm_source=x', 'Repetido antigo', 'devto'],
+        ['https://www.youtube.com/watch?v=abc', 'Vídeo', 'youtube'],
+      ]) {
+        await db.run('INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) VALUES (1, ?, ?, ?, 1)', [url, titulo, rede]);
+      }
 
-      const db = abrirBanco(arquivo);
-      const colunas = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
-      assert.ok(['removido_em', 'removido_por', 'removido_motivo'].every((c) => colunas.includes(c)));
-      assert.equal(db.prepare('SELECT titulo FROM posts').get().titulo, 'Antigo');
-      db.close();
-      abrirBanco(arquivo).close(); // abrir de novo não tenta criar as colunas outra vez
+      assert.deepEqual(await migrar(db), MIGRACOES.map((m) => m.versao).filter((v) => v > 1));
+      assert.deepEqual(
+        (await db.all('SELECT url FROM posts ORDER BY id')).map((p) => p.url),
+        ['https://dev.to/ana/post', 'https://dev.to/ana/post?utm_source=x', 'https://youtube.com/watch?v=abc'],
+      );
+      assert.deepEqual(await migrar(db), []);
     } finally {
-      rmSync(pasta, { recursive: true, force: true });
+      await db.fechar();
     }
   });
 });

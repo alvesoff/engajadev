@@ -70,7 +70,7 @@ describe('regras por arquivo', () => {
       const barrado = await bia.post(`/api/posts/${p2}/curtida`);
       assert.equal(barrado.status, 429);
       assert.match(barrado.body.erro, /Espere 60 segundos/);
-      assert.equal(amb.pontosDe(bia.id).engajador, 2); // o limite diário cortou o comentário de 3 para 2
+      assert.equal((await amb.pontosDe(bia.id)).engajador, 2); // o limite diário cortou o comentário de 3 para 2
 
       const geral = await amb.cliente().get('/api/rankings?periodo=geral&tipo=criador');
       assert.deepEqual(geral.body.pessoas.map((p) => p.usuario), ['ana']);
@@ -199,5 +199,20 @@ describe('tela de admin (rotas)', () => {
       await chefe.put('/api/admin/regras', { 'pontos.comentar': 7 });
       amb.relogio.avancar(DIA);
       assert.equal((await amb.cliente().get('/api/regras')).body.pontos.comentar, 7);
+    }));
+
+  test('recusa o mínimo para pontuar maior que o tamanho máximo do comentário, venha de qual dos dois lados vier', () =>
+    comAmbiente({ admins: [ADMIN] }, async (amb) => {
+      const chefe = await amb.pessoa('chefe');
+      const mudar = (corpo) => chefe.put('/api/admin/regras', corpo);
+      const juntos = await mudar({ 'limites.comentarioMinCaracteres': 1000, 'texto.comentarioMax': 20 });
+      assert.equal(juntos.status, 400);
+      assert.match(juntos.body.erro, /nenhum comentário pontuaria/i);
+      assert.equal((await mudar({ 'texto.comentarioMax': 500, 'limites.comentarioMinCaracteres': 500 })).status, 200); // iguais: ainda dá
+      assert.equal((await mudar({ 'limites.comentarioMinCaracteres': 501 })).status, 400);
+      assert.equal((await mudar({ 'texto.comentarioMax': 499 })).status, 400);
+      assert.equal((await mudar({ 'limites.comentarioMinCaracteres': 900, 'texto.comentarioMax': null })).status, 200); // null volta ao padrão (1000)
+      const { limites, texto } = (await amb.cliente().get('/api/regras')).body;
+      assert.deepEqual([limites.comentarioMinCaracteres, texto.comentarioMax], [900, 1000]);
     }));
 });

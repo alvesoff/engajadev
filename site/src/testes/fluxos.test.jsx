@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { RANKING, PONTOS_SEMANA, EU, pessoa, frasePlacar } from '../dados.js';
+import { IconeOrigem } from '../componentes/Capa.jsx';
+import { CartaoLink } from '../componentes/Post.jsx';
+import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa, frasePlacar } from '../dados.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -22,6 +24,13 @@ function abrir(rota) {
 
 afterEach(cleanup);
 
+// O saldo saiu do cabeçalho: quem o mostra é a Carteira, aberta pela barra de baixo como a pessoa faria.
+async function saldoNaCarteira() {
+  fireEvent.click(within(document.querySelector('.barra-baixo')).getByText('Carteira').closest('a'));
+  const bloco = await screen.findByRole('region', { name: 'Seu saldo' }, ESPERA);
+  return bloco.querySelector('.numero').textContent.replace(/\s/g, '');
+}
+
 describe('Login', () => {
   it('mostra os erros dos campos e não entra com dados inválidos', () => {
     abrir('/entrar');
@@ -35,13 +44,14 @@ describe('Login', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@exemplo.com' } });
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('button', { name: /^entrar$/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feed' }, ESPERA)).toBeTruthy();
   });
 
-  it('todo número de lista (01, 02, 03) usa a coluna fixa que não parte', () => {
+  it('toda posição do pódio da Login (1º, 2º, 3º) usa a coluna fixa que não parte', () => {
     const { container } = abrir('/entrar');
-    const numeros = [...container.querySelectorAll('.lista-numerada li > :first-child, .placar-mini__lista li > :first-child')];
-    expect(numeros.length).toBe(6);
+    // v3: o placar da semana virou pódio; cada lugar tem avatar e depois a posição
+    const numeros = [...container.querySelectorAll('.placar-mini__lista .placar-mini__posicao')];
+    expect(numeros.length).toBe(3);
     for (const n of numeros) expect(n.classList.contains('indice-lista')).toBe(true);
   });
 });
@@ -54,27 +64,24 @@ describe('Cadastro', () => {
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /mostre o seu lado dev/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Escolha seu @usuário' })).toBeTruthy();
     expect(screen.queryByText(/provisório/i)).toBeNull();
-    fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
-    fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    fireEvent.change(screen.getByLabelText('Seu @usuário'), { target: { value: 'biaramos' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(screen.getByText(/@biaramos já está em uso/i)).toBeTruthy();
-    expect(screen.getByText(/link do linkedin inválido/i)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'anasouza' } });
-    fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'linkedin.com/in/anasouza' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    fireEvent.change(screen.getByLabelText('Seu @usuário'), { target: { value: 'anasouza' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
     fireEvent.change(document.getElementById('cad-post-titulo'), { target: { value: 'Filas no Node sem dor' } });
-    fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(170) } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
-    expect(screen.getByText(/passou de 140 caracteres/i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'x'.repeat(520) } });
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    expect(screen.getByText(/passou de 500 caracteres/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/descrição curta/i), { target: { value: 'Um jeito simples de processar filas.' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
-    expect(await screen.findByRole('heading', { level: 1, name: /o que a comunidade está postando/i }, ESPERA)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Saldo 1.000 pontos. Abrir carteira' })).toBeTruthy(); // 980 + 10 do post + 10 de bônus do 1º post da conta
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Feed' }, ESPERA)).toBeTruthy();
+    expect(await saldoNaCarteira()).toBe('980pts'); // publicar não rende ponto (pontos.publicarPost = 0, igual ao backend)
   });
 });
 
@@ -83,34 +90,34 @@ describe('Admin de regras (provisório)', () => {
     abrir('/admin/regras');
     expect(screen.getByRole('heading', { level: 1, name: /regras do jogo/i })).toBeTruthy();
     const comentar = screen.getByLabelText('Comentar um post');
-    fireEvent.change(comentar, { target: { value: '99' } });
-    expect(screen.getByText(/use um valor entre 0 e 50/i)).toBeTruthy();
+    fireEvent.change(comentar, { target: { value: '5000' } });
+    expect(screen.getByText(/use um valor entre 0 e 1\.000/i)).toBeTruthy();
     // valor inválido: fora do resumo e Aplicar desativado
     const resumo = screen.getByRole('heading', { name: /mudanças não aplicadas/i }).closest('section');
-    expect(within(resumo).queryByText(/99/)).toBeNull();
-    screen.getAllByRole('button', { name: /revisar e aplicar/i }).forEach((b) => expect(b.disabled).toBe(true));
+    expect(within(resumo).queryByText(/5000/)).toBeNull();
+    screen.getAllByRole('button', { name: /revisar e aplicar/i }).forEach((b) => expect(b.getAttribute('aria-disabled')).toBe('true'));
     fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.change(comentar, { target: { value: '4' } });
-    fireEvent.change(screen.getByLabelText('Curtidas por dia'), { target: { value: '25' } });
+    fireEvent.change(screen.getByLabelText('Posts por dia'), { target: { value: '6' } });
     fireEvent.click(screen.getAllByRole('button', { name: /revisar e aplicar/i })[0]);
     const dialogo = screen.getByRole('dialog', { name: /aplicar as novas regras/i });
     // a unidade aparece uma vez, junto do valor
-    expect(within(dialogo).getByText('Curtidas por dia')).toBeTruthy();
-    expect(within(dialogo).getByText('20 → 25 por dia')).toBeTruthy();
+    expect(within(dialogo).getByText('Posts por dia')).toBeTruthy();
+    expect(within(dialogo).getByText('5 → 6 por dia')).toBeTruthy();
     expect(within(dialogo).queryByText(/\(por dia\)/)).toBeNull();
     fireEvent.click(within(dialogo).getByRole('button', { name: /aplicar regras/i }));
     expect(await screen.findByText(/regras aplicadas · 2 mudanças/i, {}, ESPERA)).toBeTruthy();
   });
 });
 
-describe('Cadastro · etapa 2 (provisória)', () => {
-  it('a stack só tem tecnologias: cargos não se repetem nela', () => {
+describe('Cadastro · passo 2', () => {
+  it('só pede o que o servidor guarda: o @usuário, sem cargo, stack nem redes, e sem pular', () => {
     abrir('/cadastro?etapa=2');
-    const cargos = screen.getAllByRole('group', { name: 'Cargo ou área' })[0];
-    const stack = screen.getByRole('group', { name: /sua stack principal/i });
-    const nomesCargo = within(cargos).getAllByRole('button').map((b) => b.textContent);
-    within(stack).getAllByRole('button').forEach((b) => expect(nomesCargo).not.toContain(b.textContent));
+    const form = document.querySelector('.form-entrada form');
+    expect([...form.querySelectorAll('input, textarea, select')].map((c) => c.id)).toEqual(['cad-usuario']);
+    expect(form.querySelector('.chip, fieldset')).toBeNull();
+    expect([...form.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Criar conta', 'Voltar']); // na ordem em que aparecem
   });
 });
 
@@ -121,15 +128,14 @@ describe('Feed e detalhe', () => {
     expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
     fireEvent.click(within(gaveta).getByRole('button', { name: /abrir em página inteira/i }));
     expect(await screen.findByRole('heading', { level: 1, name: /como cortei 40%/i }, ESPERA)).toBeTruthy();
-    expect(screen.getAllByText(/pontos deste post/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/gerados neste post/i)).toBeTruthy();
   });
 
-  it('curtir soma 1 ponto no saldo do topo', async () => {
-    abrir('/feed');
-    await screen.findAllByRole('article', {}, ESPERA);
-    expect(screen.getByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' })).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: /^curtir,/i })[0]);
-    expect(screen.getByRole('link', { name: 'Saldo 981 pontos. Abrir carteira' })).toBeTruthy();
+  it('curtir soma 1 ponto no saldo', async () => {
+    abrir('/feed/p/build-monorepo');
+    const gaveta = await screen.findByRole('dialog', {}, ESPERA);
+    fireEvent.click(within(gaveta).getByRole('button', { name: /^curtir,/i }));
+    expect(await saldoNaCarteira()).toBe('981pts');
   });
 });
 
@@ -158,7 +164,7 @@ describe('Prêmios', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA));
     fireEvent.click(screen.getByRole('button', { name: /confirmar resgate/i }));
     expect(screen.getByRole('dialog', { name: /resgate confirmado/i })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Saldo 680 pontos. Abrir carteira' })).toBeTruthy();
+    expect(await saldoNaCarteira()).toBe('680pts');
   });
 });
 
@@ -194,53 +200,52 @@ describe('Navegação e padrão', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('o menu leva a todas as telas', () => {
+  it('a barra leva às cinco telas, e os Prêmios abrem pela Carteira', async () => {
     abrir('/feed');
-    const menu = screen.getAllByRole('navigation', { name: /menu principal/i })[0];
-    for (const nome of ['Feed', 'Placar', 'Prêmios', 'Carteira', 'Perfil']) {
-      expect(within(menu).getByRole('link', { name: new RegExp(nome) })).toBeTruthy();
-    }
+    const barra = document.querySelector('.barra-baixo');
+    for (const nome of ['Feed', 'Postar', 'Placar', 'Carteira', 'Perfil']) expect(within(barra).getByText(nome).closest('a')).toBeTruthy();
+    fireEvent.click(within(barra).getByText('Carteira').closest('a'));
+    expect((await screen.findByRole('link', { name: 'Ver prêmios' }, ESPERA)).getAttribute('href')).toBe('/premios');
   });
 
   it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const posicoes = [...document.querySelectorAll('.linha-ranking__pos')].map((e) => e.textContent);
+    const posicoes = [...document.querySelectorAll('.placar-lista .linha-ranking__pos')].map((e) => e.textContent);
     expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
     expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    expect(screen.queryByText(/quem está perto de você/i)).toBeNull();
+    for (const perto of document.querySelectorAll('.lista-ranking--perto')) {
+      expect(perto.closest('section').querySelector('h2').textContent).toMatch(/^Sua posição/); // "Perto de você" fica dentro de "Sua posição"
+    }
   });
 
   it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
     fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
-    const eu = document.querySelectorAll('.lista-ranking .linha-ranking--eu');
+    const eu = document.querySelectorAll('.placar-lista .lista-ranking .linha-ranking--eu');
     expect(eu).toHaveLength(1);
     expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
   });
 
-  it('o selo de variação tem largura fixa (token) para alinhar os avatares', async () => {
-    abrir('/placar');
+  it('o Placar mostra só o que o servidor manda: sem variação do dia nem contagem de curtidas e comentários por pessoa', async () => {
+    const { container } = abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const selos = document.querySelectorAll('.lista-ranking .selo');
-    expect(selos.length).toBeGreaterThan(0);
-    selos.forEach((s) => expect(s.classList.contains('selo--variacao')).toBe(true));
-    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-    expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
+    expect(container.querySelector('.lista-ranking .selo, .placar__posicao .selo')).toBeNull();
+    expect(container.querySelector('.modelo__principal').textContent).not.toMatch(/[▲▼]|curt\.|coment\.|\d curtidas/);
   });
 
-  it('"Como ganhar pontos" com +1, +3 e +10 fica só na Carteira', async () => {
-    for (const rota of ['/placar', '/premios', '/feed']) {
+  it('a tabela "Como ganhar pontos" não fica em nenhuma tela: quanto vale cada ação está só em Como pontuar', async () => {
+    for (const rota of ['/premios', '/feed', '/carteira']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
       unmount();
     }
-    abrir('/carteira');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    abrir('/como-pontuar');
+    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
     const bloco = titulo.closest('section');
-    for (const acao of [/curtir um post/i, /comentar um post/i, /postar um link/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
+    for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
   });
 
   it('mostra os estados de erro e vazio pelo endereço', async () => {
@@ -273,90 +278,22 @@ describe('Navegação e padrão', () => {
 });
 
 describe('Notificações e avisos', () => {
-  it('o sino abre o painel de notificações e não gera aviso', async () => {
+  it('abrir e fechar o histórico várias vezes não gera aviso', async () => {
     abrir('/carteira');
-    const sino = screen.getByRole('button', { name: /notificações: 3 novas/i });
+    const coracao = screen.getByRole('button', { name: /^histórico/i });
     for (let i = 0; i < 3; i++) {
-      fireEvent.click(sino);
+      fireEvent.click(coracao);
       if (i < 2) fireEvent.keyDown(document, { key: 'Escape' });
     }
-    const painel = screen.getByRole('dialog', { name: /notificações/i });
-    expect((await within(painel).findAllByText(/comentou no seu post/i, {}, ESPERA)).length).toBe(2);
-    expect(within(painel).getByText('Hoje')).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Histórico' }, ESPERA)).toBeTruthy();
     expect(document.querySelectorAll('.aviso')).toHaveLength(0);
   });
 
-  it('no celular o sino leva à tela de notificações, e marcar todas apaga o ponto do sino', async () => {
-    abrir('/feed');
-    fireEvent.click(screen.getByRole('link', { name: /notificações: 3 novas/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /notificações/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /voltar/i })).toBeTruthy();
-    expect(document.querySelector('.sino__ponto')).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: /marcar todas como lidas/i }, ESPERA));
-    expect(document.querySelector('.sino__ponto')).toBeNull();
-    expect(screen.getAllByRole('button', { name: /^notificações$/i }).length).toBeGreaterThan(0);
-  });
-
-  it('tela de notificações: "3 não lidas." curto; no vazio e no erro, sem contagem e sem "Marcar todas"', async () => {
-    abrir('/notificacoes');
-    expect(await screen.findByText('3 não lidas.', {}, ESPERA)).toBeTruthy();
-    cleanup();
-    for (const estado of ['vazio', 'erro']) {
-      abrir(`/notificacoes?estado=${estado}`);
-      await screen.findByText(estado === 'vazio' ? /nenhuma notificação por aqui/i : /não deu para carregar as notificações/i, {}, ESPERA);
-      expect(screen.queryByText(/não lidas/i)).toBeNull();
-      expect(screen.queryByRole('button', { name: /marcar todas como lidas/i })).toBeNull();
-      cleanup();
-    }
-  });
-
   it('nenhum aviso se repete: no máximo 1 por vez', async () => {
-    abrir('/feed');
-    await screen.findAllByRole('article', {}, ESPERA);
-    const curtir = screen.getAllByRole('button', { name: /^curtir,/i });
-    fireEvent.click(curtir[0]);
-    fireEvent.click(curtir[1]);
-    fireEvent.click(curtir[2]);
+    abrir('/u/biaramos');
+    const curtir = await screen.findAllByRole('button', { name: /^curtir,/i }, ESPERA);
+    curtir.slice(0, 3).forEach((b) => fireEvent.click(b));
     expect(document.querySelectorAll('.aviso')).toHaveLength(1);
-  });
-
-  it('mostra os estados da tela de notificações pelo endereço', async () => {
-    abrir('/notificacoes?estado=vazio');
-    expect(await screen.findByText(/nenhuma notificação por aqui/i)).toBeTruthy();
-    cleanup();
-    abrir('/notificacoes?estado=erro');
-    expect(await screen.findByText(/não deu para carregar as notificações/i)).toBeTruthy();
-  });
-});
-
-describe('Ajustes das notificações', () => {
-  it('o painel não mostra título de grupo sem item', async () => {
-    abrir('/carteira');
-    fireEvent.click(screen.getByRole('button', { name: /notificações: 3 novas/i }));
-    const painel = screen.getByRole('dialog', { name: /notificações/i });
-    await within(painel).findAllByText(/comentou no seu post/i, {}, ESPERA);
-    for (const secao of painel.querySelectorAll('section')) expect(secao.querySelectorAll('li').length).toBeGreaterThan(0);
-    expect(within(painel).queryByText('Antes')).toBeNull();
-  });
-
-  it('notificação do sistema usa o ícone do tipo, sem selinho', async () => {
-    abrir('/notificacoes');
-    await screen.findAllByText(/comentou no seu post/i, {}, ESPERA);
-    const sistemas = document.querySelectorAll('.notif__sistema');
-    expect([...sistemas].map((s) => s.dataset.tipo)).toEqual(['placar', 'pontos', 'premio']);
-    for (const s of sistemas) expect(s.parentElement.querySelector('.notif__tipo')).toBeNull();
-    expect(document.querySelector('.icone-quadro--ciano.notif__sistema')).toBeTruthy();
-    expect(document.querySelector('.icone-quadro--ok.notif__sistema')).toBeTruthy();
-  });
-
-  it('o sino fica aberto (aria-expanded) enquanto o painel está aberto', () => {
-    abrir('/carteira');
-    const sino = screen.getByRole('button', { name: /notificações: 3 novas/i });
-    expect(sino.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(sino);
-    expect(sino.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(sino.getAttribute('aria-expanded')).toBe('false');
   });
 });
 
@@ -374,16 +311,15 @@ describe('Textos revisados', () => {
     expect(screen.queryByText(/cooldown|limiar/i)).toBeNull();
   });
 
-  it('notificações não dizem "Toque" (no desktop é clique) nem explicam o óbvio', async () => {
-    abrir('/notificacoes');
-    await screen.findByText('3 não lidas.', {}, ESPERA);
-    expect(screen.queryByText(/toque/i)).toBeNull();
-    expect(screen.queryByText(/abra uma notificação/i)).toBeNull();
+  it('o histórico não diz "Toque" (no computador é clique) nem explica o óbvio', async () => {
+    const { container } = abrir('/notificacoes');
+    await screen.findByRole('heading', { name: 'Nos seus posts' }, ESPERA);
+    expect(container.textContent).not.toMatch(/toque|abra uma notificação/i);
   });
 
   it('cadastro enviado vazio: "Repita a senha." e requisitos da senha em vermelho, sem frase repetida', () => {
     abrir('/cadastro');
-    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('Repita a senha.')).toBeTruthy();
     expect(screen.queryByText(/as duas senhas precisam ser iguais/i)).toBeNull();
     expect(screen.queryByText(/a senha precisa de/i)).toBeNull();
@@ -396,16 +332,16 @@ describe('Textos revisados', () => {
     abrir('/cadastro');
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2027' } });
-    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('As duas senhas precisam ser iguais.')).toBeTruthy();
     expect(document.querySelectorAll('#cad-senha-requisitos li[data-erro="true"]')).toHaveLength(0);
   });
 });
 
 describe('Contraste e alvos de toque', () => {
-  it('a barra de curtidas da Carteira não usa vermelho', async () => {
+  it('a barra de pontos curtindo e comentando da Carteira não usa vermelho', async () => {
     abrir('/carteira');
-    const barra = await screen.findByRole('progressbar', { name: /curtidas hoje/i }, ESPERA);
+    const barra = await screen.findByRole('progressbar', { name: /pontos curtindo e comentando/i }, ESPERA);
     expect(barra.className).not.toMatch(/curtir|erro/);
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
     expect(css).not.toMatch(/\.progresso--curtir/);
@@ -413,7 +349,8 @@ describe('Contraste e alvos de toque', () => {
 
   it('links no meio do texto e a caixa de marcar têm área de toque de 44 px', () => {
     abrir('/entrar');
-    expect(document.querySelector('.legenda a[href="/cadastro"]').classList.contains('link-toque')).toBe(true);
+    expect(document.querySelector('.topo--publico a[href="/cadastro"]').classList.contains('btn')).toBe(true); // o botão tem 44 px de altura
+    expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.btn--texto \{[^}]*min-height: var\(--toque\)/);
     cleanup();
     abrir('/cadastro');
     for (const nome of ['Termos de uso', 'Política de privacidade']) expect(screen.getByRole('link', { name: nome }).classList.contains('link-toque')).toBe(true);
@@ -423,6 +360,14 @@ describe('Contraste e alvos de toque', () => {
     expect(css).toMatch(/\.caixa-marcar__alvo \{[^}]*width: var\(--toque\); height: var\(--toque\);/);
   });
 
+  it('Termos e Privacidade do rodapé das telas de entrada e o link para o outro documento têm área de toque de 44 px', () => {
+    for (const rota of ['/entrar', '/termos']) {
+      abrir(rota);
+      for (const nome of ['Termos', 'Privacidade', 'Termos de uso', 'Política de privacidade']) for (const l of screen.queryAllByRole('link', { name: nome })) expect(l.classList.contains('link-toque'), nome).toBe(true);
+      cleanup();
+    }
+  });
+
   it('o título do card é a área clicável, com no mínimo 44 px', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
     expect(css).toMatch(/\.card-post__link::after \{[^}]*height: max\(100%, var\(--toque\)\);/);
@@ -430,52 +375,11 @@ describe('Contraste e alvos de toque', () => {
   });
 });
 
-describe('Feed · Layout 1 · Lista densa', () => {
-  it('uma folha só, agrupada por dia, com Hoje primeiro e o pulso só no grupo de hoje', async () => {
-    const { container } = abrir('/feed');
-    await screen.findAllByRole('article', {}, ESPERA);
-    expect(container.querySelectorAll('.lista-feed').length).toBe(1);
-    const dias = [...container.querySelectorAll('.lista-feed__nome-dia')].map((h) => h.textContent);
-    expect(dias[0]).toBe('Hoje · domingo, 6 de dezembro');
-    expect(dias[1]).toBe('Ontem · sábado, 5 de dezembro');
-    expect(container.querySelectorAll('.lista-feed__pulso').length).toBe(1);
-    expect(container.querySelectorAll('.grade-posts, .card-post').length).toBe(0);
-  });
-
-  it('sem selo de pontos nos botões, sem "vale até" e sem cartão de pontos no Feed', async () => {
-    const { container } = abrir('/feed');
-    await screen.findAllByRole('article', {}, ESPERA);
-    expect(container.querySelectorAll('.acao-pts .selo, .btn .selo').length).toBe(0);
-    expect(screen.queryByText(/vale até/i)).toBeNull();
-    expect(screen.queryByText(/sua semana/i)).toBeNull();
-    expect(screen.queryByText(/top da semana/i)).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Mais comentados hoje' })).toBeTruthy();
-  });
-
-  it('cada linha tem autor, rede e hora, o título leva à gaveta e o botão abre o post original', async () => {
-    abrir('/feed');
-    const linhas = await screen.findAllByRole('article', {}, ESPERA);
-    const primeira = linhas[0];
-    expect(within(primeira).getByText('Bia Ramos')).toBeTruthy();
-    expect(within(primeira).getByText('LinkedIn · há 2 h')).toBeTruthy();
-    expect(within(primeira).getByRole('link', { name: /como cortei 40%/i }).getAttribute('href')).toBe('/feed/p/build-monorepo');
-    expect(within(primeira).getByRole('link', { name: /abrir o post no linkedin/i }).getAttribute('target')).toBe('_blank');
-  });
-
-  it('filtro sem posts mostra o vazio da rede com "Ver todas as redes", que volta para Todas', async () => {
-    abrir('/feed?estado=vazio');
-    expect(await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'X' }));
-    expect(screen.getByText('Ninguém postou do X esta semana')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /ver todas as redes/i }));
-    expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('feed vazio: um só "Postar link" (o do vazio) e sem a lateral de mais comentados', async () => {
+describe('Feed vazio e com erro, e a prévia do Postar', () => {
+  it('feed vazio: um só "Postar link" (o do vazio)', async () => {
     abrir('/feed?estado=vazio');
     await screen.findByText('Nenhum post por aqui ainda', {}, ESPERA);
     expect(screen.getAllByRole('link', { name: /postar link/i }).length).toBe(1);
-    expect(screen.queryByRole('heading', { name: 'Mais comentados hoje' })).toBeNull();
   });
 
   it('feed com erro: o subtítulo não repete a mensagem de erro do card', async () => {
@@ -484,21 +388,53 @@ describe('Feed · Layout 1 · Lista densa', () => {
     expect(screen.queryByText(/não carregaram/i)).toBeNull();
   });
 
-  it('a prévia do Postar link é a mesma linha do feed, sem nada clicável', async () => {
+  it('a prévia do Postar link é o post do Feed, sem nada clicável', async () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     await screen.findByText(/filas no node sem dor de cabeça/i, {}, ESPERA);
-    const previa = container.querySelector('.previa');
-    expect(previa.querySelector('.linha-post')).toBeTruthy();
+    const previa = container.querySelector('.post--previa');
+    expect(previa.querySelector('.capa').textContent).toMatch(/linkedin\.com.*filas no node sem dor de cabeça/i);
+    expect(previa.querySelector('.post__curtidas').textContent).toBe('0 curtidas');
     expect(previa.querySelectorAll('a, button').length).toBe(0);
+  });
+
+  it('sem link, a prévia do Postar é a forma do post, parada e sem título inventado; buscando, a mesma forma pulsa', async () => {
+    const { container } = abrir('/postar');
+    const previa = () => container.querySelector('.post--previa');
+    expect(previa().querySelector('.previa__forma--parada')).toBeTruthy();
+    expect(previa().querySelectorAll('.esqueleto')).toHaveLength(2);
+    expect(previa().textContent).toMatch(/O título e a descrição do seu post entram aqui\./);
+    expect(container.querySelector('.modelo-passos__previa .estado')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
+    expect(previa().querySelector('.previa__forma')).toBeTruthy();
+    expect(previa().querySelector('.previa__forma--parada')).toBeNull();
+  });
+
+  it('o Cadastro segue com o aviso de sempre na prévia vazia', () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    expect(container.querySelector('.previa__forma')).toBeNull();
+    expect(screen.getByText('O card aparece aqui')).toBeTruthy();
+  });
+
+  it('no Cadastro, com link, a prévia é a capa do Feed: o nome de quem criou a conta, sem foto e sem nada para tocar', () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Filas no Node sem dor' } });
+    fireEvent.change(screen.getByLabelText('Descrição curta'), { target: { value: 'O que monitorar.' } });
+    const previa = screen.getByRole('group', { name: 'Prévia do post no feed' });
+    expect(previa.querySelector('.capa')).toBeTruthy();
+    expect(previa.textContent).toMatch(/Filas no Node sem dor/);
+    expect(previa.textContent).toMatch(/O que monitorar\./);
+    expect(previa.querySelectorAll('a, button, .capa img').length).toBe(0);
+    expect(container.querySelector('.linha-post')).toBeNull();
   });
 });
 
-describe('Só o saldo no topo; posição só no Placar', () => {
-  it('o topo mostra só o saldo, sem semana nem lugar', async () => {
+describe('Cabeçalho sem números; posição só no Placar', () => {
+  it('o cabeçalho não mostra saldo, semana nem lugar', async () => {
     abrir('/feed');
-    const chip = await screen.findByRole('link', { name: 'Saldo 980 pontos. Abrir carteira' }, ESPERA);
-    expect(chip.textContent).not.toMatch(/semana|º/i);
+    await screen.findAllByRole('article', {}, ESPERA);
+    expect(screen.getByRole('banner').textContent).not.toMatch(/\d|saldo|semana|º/i);
   });
 
   it.each(['/feed', '/carteira', '/premios', '/postar'])('%s não mostra a sua posição (3º)', async (rota) => {
@@ -530,12 +466,6 @@ describe('Regras de pontos fora da Carteira', () => {
 });
 
 describe('Menu de 5 itens e barra do celular (decisão 4)', () => {
-  it('o menu do topo tem Feed, Placar, Prêmios, Carteira e Perfil, nessa ordem', () => {
-    abrir('/feed');
-    const menu = document.querySelector('nav.menu');
-    expect([...menu.querySelectorAll('a')].map((a) => a.textContent.trim())).toEqual(['Feed', 'Placar', 'Prêmios', 'Carteira', 'Perfil']);
-  });
-
   it('a barra do celular tem Feed, Placar, Postar, Carteira e Perfil', () => {
     abrir('/feed');
     const barra = document.querySelector('nav.barra-baixo');
@@ -567,15 +497,19 @@ describe('Prêmios no celular volta à Carteira', () => {
 });
 
 describe('Tabela única de regras de pontos (decisão 5)', () => {
-  it('a tabela tem curtir +1 até 20/dia, comentar +3 até 10/dia, postar +10 até 5/dia e bônus +10 só no 1º post da conta', async () => {
-    const { TABELA_REGRAS, PONTOS_PRIMEIRO_POST } = await import('../dados.js');
-    expect(TABELA_REGRAS.map((r) => [r.acao, r.pts, r.limite])).toEqual([
-      ['curtir', 1, 'até 20 por dia'],
-      ['comentar', 3, 'até 10 por dia'],
-      ['postar', 10, 'até 5 por dia'],
-      ['bonus', 10, 'só no 1º post da conta'],
+  it('a tabela segue o backend: curtir +1, comentar +3 (20+ caracteres, 1 por post), curtida recebida +1, comentário recebido +2, postar 0 e tetos de 30/60', async () => {
+    const { tabelaRegras, REGRAS } = await import('../dados.js');
+    expect(tabelaRegras().map((r) => [r.acao, r.pts, r.limite])).toEqual([
+      ['curtir', 1, 'pontua uma vez por post'],
+      ['comentar', 3, 'com 20+ caracteres · 1 comentário pontua por post'],
+      ['curtidaRecebida', 1, 'num post seu'],
+      ['comentarioRecebido', 2, 'num post seu'],
     ]);
-    expect(PONTOS_PRIMEIRO_POST).toBe(20);
+    // os mesmos números de backend/src/regras.js (ESQUEMA.padrao)
+    expect(REGRAS.pontos.publicarPost).toBe(0);
+    expect(REGRAS.limites).toMatchObject({ pontosDiariosEngajador: 30, pontosDiariosCriador: 60, cooldownSegundos: 10, postsPorDia: 5, comentarioMinCaracteres: 20 });
+    expect(REGRAS.ranking.limiarTopGeral).toBe(10);
+    expect(REGRAS.texto).toMatchObject({ tituloMax: 120, descricaoMax: 500 });
   });
 
   it.each(['/postar', '/carteira', '/cadastro', '/feed', '/admin/regras'])('%s não fala em bônus do 1º post do dia', async (rota) => {
@@ -584,27 +518,33 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(container.textContent).not.toMatch(/post do dia|\+20 no 1º/i);
   });
 
-  it('a Carteira mostra a tabela inteira, com o bônus', async () => {
-    abrir('/carteira');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+  it('Como pontuar mostra a tabela inteira, sem bônus; a Carteira fica com os Limites de hoje', async () => {
+    abrir('/como-pontuar');
+    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
     const bloco = titulo.closest('section');
-    for (const t of ['Curtir um post', 'até 20 por dia', 'Comentar um post', 'até 10 por dia', 'Postar um link', 'até 5 por dia', 'Bônus do 1º post', 'só no 1º post da conta']) {
+    for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário']) {
       expect(within(bloco).getByText(t)).toBeTruthy();
     }
+    expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
+    cleanup();
+    abrir('/carteira');
+    expect((await screen.findByRole('progressbar', { name: 'Pontos curtindo e comentando' }, ESPERA)).getAttribute('aria-valuemax')).toBe('30');
   });
 
-  it('o Postar diz +10 por link e o limite de 5 uma vez só (no card do limite); quem já postou não vê o bônus', async () => {
+  it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (na faixa)', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/por post publicado/);
+    expect(container.textContent.match(/por comentário/g)).toHaveLength(1);
     expect(container.textContent).not.toMatch(/até 5 por dia/);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
-    expect(container.textContent).not.toMatch(/Bônus de/);
+    expect(container.textContent).not.toMatch(/bônus|por post publicado/i);
   });
 
-  it('o Admin chama o bônus de "Bônus do 1º post da conta"', async () => {
+  it('o Admin edita as chaves do backend: pontos recebidos e publicar post, sem bônus', async () => {
     abrir('/admin/regras');
-    expect(await screen.findByLabelText(/bônus do 1º post da conta/i, {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByLabelText('Receber um comentário', {}, ESPERA)).toBeTruthy();
+    expect(screen.getByLabelText('Publicar um post')).toBeTruthy();
+    expect(screen.queryByLabelText(/bônus/i)).toBeNull();
   });
 });
 
@@ -616,32 +556,48 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(within(gaveta).getByRole('heading', { name: /como cortei 40%/i })).toBeTruthy();
     expect(within(gaveta).getByRole('button', { name: /^curtir,/i })).toBeTruthy();
     expect(within(gaveta).getByRole('heading', { name: /comentários/i })).toBeTruthy();
-    expect(within(gaveta).queryByText(/pontos deste post/i)).toBeNull();
+    expect(within(gaveta).queryByText(/gerados neste post/i)).toBeNull();
     expect(within(gaveta).queryByText(/seus limites|limites de hoje/i)).toBeNull();
     expect(gaveta.querySelector('aside')).toBeNull();
   });
 
-  it('a página inteira mantém a lateral com Pontos deste post', async () => {
-    abrir('/p/build-monorepo');
-    expect(await screen.findByText(/pontos deste post/i, {}, ESPERA)).toBeTruthy();
+  it('a página inteira diz os pontos do post numa linha, sem a lateral nem os limites de hoje (que moram na Carteira)', async () => {
+    const { container } = abrir('/p/build-monorepo');
+    expect((await screen.findByText(/gerados neste post/i, {}, ESPERA)).textContent).toBe('84 pts gerados neste post');
+    expect(screen.queryByText(/limites de hoje/i)).toBeNull();
+    expect(container.querySelector('aside')).toBeNull();
   });
 
-  it('a rede aparece uma vez só no detalhe: no link original, sem selo no canto nem no topo da gaveta', async () => {
+  it('a rede aparece uma vez só no detalhe: no cartão do link, sem selo no canto nem no topo da gaveta', async () => {
     const { container } = abrir('/feed/p/build-monorepo');
     const gaveta = await screen.findByRole('dialog', {}, ESPERA);
     expect(gaveta.querySelector('.cabeca-post .plataforma')).toBeNull();
     expect(within(gaveta).queryByText(/post · linkedin/i)).toBeNull();
-    expect(within(gaveta).getByText('Link original')).toBeTruthy();
-    expect(container.querySelector('.link-original__url').getAttribute('title')).toBe('linkedin.com/posts/biaramos/build-monorepo');
+    // o cartão inteiro abre o link em outra aba, e o nome dele diz isso; sem ícone de seta
+    const cartao = within(gaveta).getByRole('link', { name: /^Abrir em outra aba, no LinkedIn: Como cortei 40%/ });
+    expect(cartao.className).toBe('cartao-link');
+    expect(cartao.getAttribute('target')).toBe('_blank');
+    expect(cartao.getAttribute('href')).toBe('https://linkedin.com/posts/biaramos/build-monorepo');
+    expect(cartao.querySelectorAll('svg')).toHaveLength(1);
+    expect(container.querySelector('.cartao-link__site').textContent).toBe('linkedin.com');
+  });
+
+  it.each(['linkedin', 'instagram', 'x', 'youtube', 'devto', 'tabnews', 'medium', 'github', 'outra'])('o quadro do cartão do link mostra o mesmo ícone do Feed: %s', (rede) => {
+    const post = { ...POSTS[0], plataforma: rede };
+    const doCartao = render(<CartaoLink post={post} />).container.querySelector('.cartao-link__rede svg');
+    const doFeed = render(<IconeOrigem nome={rede} />).container.querySelector('svg');
+    expect(doCartao.outerHTML).toBe(doFeed.outerHTML);
+    expect(doCartao.getAttribute('fill')).toBeNull(); // só traço: nada de quadrado cheio
+    expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.ic--app \{[^}]*fill: none;/);
   });
 
   it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
     abrir('/p/build-monorepo');
-    expect(await screen.findByText('Os 3 mais recentes', {}, ESPERA)).toBeTruthy();
+    expect(await screen.findByText('Os 5 mais recentes', {}, ESPERA)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Comentários · 12' })).toBeTruthy();
     expect(screen.queryByText(/de 10 hoje/i)).toBeNull();
     expect(screen.queryByText(/rende \+3 pts/i)).toBeNull();
-    expect(screen.getByText('+3 pts por comentário')).toBeTruthy();
+    expect(screen.getByText('+3 pts com 20+ caracteres')).toBeTruthy();
   });
 
   it('a largura da gaveta leve é 640 px', () => {
@@ -668,7 +624,7 @@ describe('Campos do post com um limite só', () => {
     const cadastro = abrir('/cadastro?etapa=3');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     const noCadastro = contadores(cadastro.container);
-    const esperado = [['Título', `0/${REGRAS.post.titulo}`, REGRAS.post.titulo], ['Descrição curta', `0/${REGRAS.post.descricao}`, REGRAS.post.descricao]];
+    const esperado = [['Título', `0/${REGRAS.texto.tituloMax}`, REGRAS.texto.tituloMax], ['Descrição curta', `0/${REGRAS.texto.descricaoMax}`, REGRAS.texto.descricaoMax]];
     expect(noPostar).toEqual(esperado);
     expect(noCadastro).toEqual(esperado);
   });
@@ -718,7 +674,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     expect(screen.getByRole('button', { name: /buscando a prévia/i }).disabled).toBe(true);
-    expect(container.querySelector('.previa[role="status"]')).toBeTruthy();
+    expect(container.querySelector('.post--previa[role="status"]')).toBeTruthy();
   });
 
   it('Conferir e publicar tem título, descrição, prévia e Publicar; publicar leva ao sucesso', async () => {
@@ -726,9 +682,9 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     fireEvent.click(await colarLink());
     expect(screen.getByDisplayValue(/filas no node/i)).toBeTruthy();
     expect(screen.getByLabelText(/^descrição curta/i)).toBeTruthy();
-    expect(container.querySelector('.previa .linha-post')).toBeTruthy();
+    expect(container.querySelector('.post--previa .capa')).toBeTruthy();
     expect(screen.queryByLabelText('Link do post')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+10/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(screen.getByRole('button', { name: /publicando/i })).toBeTruthy();
     expect(await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA)).toBeTruthy();
   });
@@ -737,7 +693,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     abrir('/postar');
     fireEvent.click(await colarLink());
     fireEvent.change(screen.getByLabelText(/^título/i), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(screen.getByText('Dê um título ao post.')).toBeTruthy();
   });
 
@@ -754,13 +710,14 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
   });
 
-  it('espera entre posts: depois de publicar, "Postar outro" mostra quanto falta', async () => {
+  it('sem espera entre posts (como no backend): depois de publicar, "Postar outro" libera o campo e conta o post', async () => {
     abrir('/postar');
     fireEvent.click(await colarLink());
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /postar outro/i }, ESPERA));
-    expect(screen.getByText(/espere 10 minutos para postar de novo/i)).toBeTruthy();
-    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
+    expect(screen.queryByText(/espere .* para postar de novo/i)).toBeNull();
+    expect(screen.getByLabelText('Link do post').disabled).toBe(false);
+    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
   });
 });
 
@@ -775,11 +732,14 @@ describe('Barra de passos com uma coluna por passo', () => {
 });
 
 describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)', () => {
-  it('no limite do dia, o aviso e o card "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
+  it('no limite do dia, só o aviso diz quantos foram: "Limite de hoje" não repete', () => {
     const { container } = abrir('/postar?estado=limite');
     expect(screen.getByText(/você já postou os 5 links de hoje/i)).toBeTruthy();
-    expect(screen.getByText('Você postou 5 de 5')).toBeTruthy();
-    expect(container.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(5);
+    expect(screen.queryByText('Limite de hoje')).toBeNull();
+    cleanup();
+    abrir('/postar');
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
+    expect(document.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(1);
   });
 
   it('campo travado: desativado, sem Colar e sem a ajuda de sempre; o aviso diz quando libera', () => {
@@ -787,13 +747,7 @@ describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)'
     expect(screen.getByLabelText('Link do post').disabled).toBe(true);
     expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
     expect(screen.getByText(/o limite zera à meia-noite/i)).toBeTruthy();
-    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
-    cleanup();
-    abrir('/postar?estado=cooldown');
-    expect(screen.getByLabelText('Link do post').disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: /^colar$/i })).toBeNull();
-    expect(screen.getByText(/espere 7 minutos para postar de novo/i)).toBeTruthy();
-    expect(screen.queryByText(/cole o link público de um post/i)).toBeNull();
+    expect(screen.queryByText(/cole o link público do seu post/i)).toBeNull();
   });
 
   it('o campo desativado tem visual próprio no Design System (só tokens)', async () => {
@@ -818,14 +772,15 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
   const lerCss = async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    return ['componentes.css', 'telas.css', 'tokens.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
+    return ['componentes.css', 'telas.css', 'admin-regras.css', 'documento.css', 'admin.css', 'tokens.css', 'padrao.css'].map((f) => fs.readFileSync(path.resolve(__dirname, '../estilos', f), 'utf8')).join('\n');
   };
 
-  it('sem arco no card azul, sem pontinhos no painel azul e sem tokens desses enfeites', async () => {
+  it('sem arco no card azul e sem tokens desses enfeites', async () => {
     const css = await lerCss();
     expect(css).not.toMatch(/\.card--azul::after/);
     expect(css).not.toMatch(/\.entrada__azul::before/);
-    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco|--pontilhado/);
+    // v3 (18/12/2026): a grade de pontos voltou, só no chão marinho (topo, cabeçalho e entrada), como textura do papel; o arco e os anéis decorativos seguem fora
+    expect(css).not.toMatch(/--anel-decor|--anel-forte|--anel-fraco/);
   });
 
   it('nenhuma pílula com bolinha (●) nas telas', async () => {
@@ -842,21 +797,14 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     }
   });
 
-  it('a assinatura aparece no pódio, na capa do perfil e no carregando; nunca solta no vazio', async () => {
+  it('a assinatura aparece no pódio e no carregando; nunca solta no vazio', async () => {
     let r = abrir('/placar');
     expect(await screen.findByRole('region', { name: /pódio/i }, ESPERA)).toBeTruthy();
     expect(r.container.querySelector('.podio-card .assinatura')).toBeTruthy();
     r.unmount();
-    r = abrir('/u/biaramos');
-    await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(r.container.querySelector('.perfil__capa .assinatura')).toBeTruthy();
-    r.unmount();
     r = abrir('/feed?estado=vazio');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(r.container.querySelector('.estado .assinatura')).toBeNull(); // no vazio ficava apagada e solta
-    r.unmount();
-    r = abrir('/feed?estado=carregando');
-    expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
     r.unmount();
     r = abrir('/carteira?estado=carregando');
     expect(r.container.querySelector('[role="status"] .assinatura--carregando')).toBeTruthy();
@@ -869,11 +817,9 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
 });
 
 describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
-  it('no perfil de outra pessoa, o compartilhar é o botão de ícone grande (altura do Seguir)', async () => {
+  it('no perfil de outra pessoa, o compartilhar é um botão só de ícone, com nome', async () => {
     abrir('/u/biaramos');
-    const bt = await screen.findByRole('button', { name: 'Copiar link do perfil' }, ESPERA);
-    expect(bt.className).toMatch(/\bbtn--icone\b/);
-    expect(bt.className).toMatch(/\bbtn--icone-g\b/);
+    expect((await screen.findByRole('button', { name: 'Copiar link do perfil' }, ESPERA)).className).toMatch(/\bbtn--icone\b/);
   });
 
   it('o botão de ícone não encolhe e é quadrado, com tokens (CSS depois da regra geral de .linha)', async () => {
@@ -884,7 +830,6 @@ describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
     const icone = css.indexOf('.btn--icone { flex: none;');
     expect(icone).toBeGreaterThan(geral);
     expect(css).toMatch(/\.btn--icone \{ flex: none; width: var\(--toque\); height: var\(--toque\); min-width: var\(--toque\); \}/);
-    expect(css).toMatch(/\.btn--icone-g \{ width: var\(--altura-primario\); height: var\(--altura-primario\); min-width: var\(--altura-primario\); \}/);
   });
 });
 
@@ -896,12 +841,11 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
   });
 
-  it('ordem no celular (ordem da página): saldo, extrato e só depois os limites e o como ganhar', () => {
+  it('uma coluna só, nesta ordem: saldo, limites de hoje e extrato', async () => {
     const { container } = abrir('/carteira');
-    const ids = [...container.querySelectorAll('h2[id]')].map((h) => h.id);
-    expect(ids.indexOf('saldo')).toBeLessThan(ids.indexOf('extrato'));
-    expect(ids.indexOf('extrato')).toBeLessThan(ids.indexOf('limites'));
-    expect(container.querySelector('.modelo__lateral #limites')).toBeTruthy();
+    await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
+    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato']);
+    expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
   it('carregando do extrato: só as linhas, sem card dentro do card', () => {
@@ -926,12 +870,12 @@ describe('Cards de prêmio mais limpos (revisão de design)', () => {
 });
 
 describe('Rodapé do card de prêmio com a mesma altura (vistoria do lote 2)', () => {
-  it('todo card tem a linha do selo; sem selo ela fica vazia e invisível', async () => {
+  it('o selo fica sobre o picote, fora da linha do preço: não muda a altura do pé, e card sem selo não guarda lugar para ele', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const c of container.querySelectorAll('.card-premio')) expect(c.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
-    const vaga = container.querySelector('.card-premio__selo--vaga');
-    expect(vaga.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    expect(css).toMatch(/\.card-premio__selo \{ position: absolute;/);
   });
 });
 
@@ -946,62 +890,96 @@ describe('Admin compacto (revisão de design)', () => {
     const curtir = screen.getByLabelText('Curtir um post').closest('.campo');
     expect(curtir.classList.contains('campo--linha')).toBe(true);
     expect(curtir.querySelector('.campo__sufixo').textContent).toBe('pts');
-    expect(curtir.querySelector('.campo__ajuda').textContent).toMatch(/^De 0 a 50$/);
-    expect(container.querySelectorAll('.tabela-regras .campo--linha').length).toBeGreaterThanOrEqual(13);
+    expect(curtir.querySelector('.campo__ajuda').textContent).toMatch(/^De 0 a 1\.000$/);
+    expect(container.querySelectorAll('.tabela-regras .campo--linha').length).toBeGreaterThanOrEqual(20);
   });
 
   it('o topo do Admin não mostra os pontos de quem administra', () => {
     abrir('/admin/regras');
-    expect(screen.queryByRole('link', { name: /saldo .* abrir carteira/i })).toBeNull();
-    expect(screen.getByText('Admin', { selector: '.topo .selo' })).toBeTruthy();
+    expect(document.querySelector('.topo').textContent).not.toMatch(/\d|saldo/i);
   });
 });
 
 describe('Admin em uma coluna (vistoria do lote 3)', () => {
-  it('abaixo de 1280 o resumo vem antes da barra de ações; rótulo sem faixa fica no meio do campo', async () => {
+  it('em toda tela, teto em cima e resumo antes da barra, que gruda no pé da janela; rótulo sem faixa fica no meio do campo', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-    expect(telas.replace(/\s+/g, ' ')).toContain('@media (--bp-ate-largo) { .admin-regras .modelo__principal, .admin-regras .form-regras { display: contents; } .admin-regras .modelo__lateral { order: 1; } .admin-regras .acoes-form { order: 2; }');
+    const telas = fs.readFileSync(path.resolve(__dirname, '../estilos/admin-regras.css'), 'utf8').replace(/\s+/g, ' ');
+    expect(telas).toContain('.admin-regras .modelo__lateral { display: contents; }');
+    expect(telas).toMatch(/\.teto-dia \{[^}]*order: -1;/);
+    expect(telas).not.toContain('--bp-largo'); // uma coluna só, também no computador
     const comp = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
     expect(comp).toContain('.campo--linha:not(:has(.campo__ajuda)) .campo__rotulo { grid-row: 1 / span 2; align-self: center; }');
     const { container } = abrir('/admin/regras');
-    expect(container.querySelector('.admin-regras form.form-regras .acoes-form')).toBeTruthy();
+    const ordem = [...container.querySelector('.admin-regras .modelo__lateral').children].map((e) => e.className.match(/teto-dia|resumo-mudancas|barra-aplicar/)[0]);
+    // a ação vem antes do teto e gruda no pé da janela: em 1440 × 800, no topo da página, o botão aparece inteiro
+    expect(ordem).toEqual(['resumo-mudancas', 'barra-aplicar', 'teto-dia']);
+    expect(telas).toMatch(/\.barra-aplicar \{ position: sticky;/);
+    // a ação fica fora do formulário, mas é dele: Enter num campo e o clique abrem a mesma confirmação
+    expect(screen.getByRole('button', { name: /revisar e aplicar/i }).form.id).toBe('form-regras');
+  });
+
+  it('conta do teto em linhas: muda ao editar, e teto 0 é sem limite, não zero', () => {
+    abrir('/admin/regras');
+    const linhas = () => [...screen.getByRole('region', { name: 'Teto de pontos num dia' }).querySelectorAll('dl > div')].map((d) => d.textContent);
+    expect(linhas()).toEqual(['Curtindo e comentando30 pts', 'Recebendo nos posts60 pts', 'Teto num dia90 pts']);
+    fireEvent.change(screen.getByLabelText('Pontos curtindo e comentando'), { target: { value: '40' } });
+    expect(linhas()[2]).toBe('Teto num dia100 pts');
+    fireEvent.change(screen.getByLabelText('Pontos recebidos nos posts'), { target: { value: '0' } });
+    expect(linhas().slice(1)).toEqual(['Recebendo nos postssem limite', 'Teto num diasem limite']);
   });
 });
 
-describe('Perfil sem repetir posição e conquistas (revisão de design)', () => {
-  it('"1º no top geral" aparece uma vez só (nos números); a lateral fica com a semana', async () => {
+describe('Perfil sem repetir posição (revisão de design)', () => {
+  it('pontos e posição na semana aparecem uma vez só, numa linha que leva ao Placar, sem coluna ao lado', async () => {
     const { container } = abrir('/u/biaramos');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.querySelector('.perfil__capa .selo')).toBeNull();
-    const lateral = container.querySelector('.modelo__lateral');
-    expect(within(lateral).queryByText('Top geral')).toBeNull();
-    expect(within(lateral).getByRole('heading', { name: 'Posição na semana' })).toBeTruthy();
+    const linhas = await screen.findAllByRole('link', { name: /º em Engajador/ }, ESPERA);
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0].getAttribute('href')).toBe('/placar');
+    expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
-  it('sem card de conquistas na lateral (fica só a aba)', async () => {
-    const { container } = abrir('/u/biaramos');
+  it('as abas são só Posts e Atividade, como no site real', async () => {
+    abrir('/u/biaramos');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.querySelector('.conquistas-mini')).toBeNull();
-    expect(screen.getByRole('tab', { name: /conquistas/i })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((a) => a.textContent)).toEqual(['Posts', 'Atividade']);
   });
 });
 
 describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () => {
   const css = () => require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/telas.css'), 'utf8');
 
-  it('o card do Login tem "Ainda não tem conta? Criar conta" e o do Cadastro "Já tem conta? Entrar", escondidos só a partir de 1280', () => {
+  it('o caminho fica só no cabeçalho: "Ainda não tem conta? Criar conta" no Entrar e "Já tem conta? Entrar" no Cadastro, uma vez em cada tela e em toda largura', () => {
     abrir('/entrar');
-    const login = document.querySelector('.form-entrada .troca-entrada');
-    expect(login.textContent).toBe('Ainda não tem conta? Criar conta');
+    const login = document.querySelector('.topo--publico .entrada__topo-direita');
+    expect(login.textContent).toBe('Ainda não tem conta?Criar conta');
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })).toHaveLength(1);
     expect(within(login).getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/cadastro');
     cleanup();
     abrir('/cadastro');
-    const cadastro = document.querySelector('.form-entrada .troca-entrada');
-    expect(cadastro.textContent).toBe('Já tem conta? Entrar');
+    const cadastro = document.querySelector('.topo--publico .entrada__topo-direita');
+    expect(cadastro.textContent).toBe('Já tem conta?Entrar');
+    expect(screen.getAllByRole('link', { name: 'Entrar' })).toHaveLength(1);
     expect(within(cadastro).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
-    expect(css()).toMatch(/@media \(--bp-largo\) \{ \.troca-entrada \{ display: none; \} \}/);
+    expect(css()).not.toMatch(/\.entrada__topo-direita \{ display: none/);
+  });
+
+  it('passos 2 e 3 do Cadastro: sem o convite de baixo, avatar neutro, Voltar sem seta, e "Já tem conta?" sai quando a conta existe (passo 3)', () => {
+    abrir('/cadastro');
+    expect(document.querySelector('.entrada__painel .lista-pontos')).toBeTruthy();
+    cleanup();
+    abrir('/cadastro?etapa=2');
+    expect(document.querySelector('.topo--publico a[href="/entrar"]')).toBeTruthy();
+    expect(document.querySelector('.entrada__painel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Voltar' }).querySelector('svg')).toBeNull();
+    expect(document.querySelector('.form-entrada .avatar').textContent).toBe('');
+    cleanup();
+    abrir('/cadastro?etapa=3');
+    expect(screen.queryByText('Já tem conta?')).toBeNull();
+    expect(document.querySelector('.topo--publico a[href="/entrar"]')).toBeNull();
+    expect(document.querySelector('.entrada__painel')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull(); // a conta já foi criada: voltar não a desfaz
   });
 
   it('a barra de passos do Cadastro é sempre a compacta ("Passo 1 de 3"); a do Postar não', () => {
@@ -1014,12 +992,12 @@ describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () 
   });
 });
 
-describe('Ponto do sino segue a lista da tela', () => {
-  it('na tela de notificações vazia o sino fica sem ponto', async () => {
+describe('A bolinha do coração segue a lista da tela', () => {
+  it('no histórico vazio o coração fica sem bolinha', async () => {
     abrir('/notificacoes?estado=vazio');
-    await screen.findByText(/nenhuma notificação por aqui/i, {}, ESPERA);
-    expect(document.querySelector('.sino__ponto')).toBeNull();
-    expect(screen.queryByRole('link', { name: /novas/i })).toBeNull();
+    await screen.findByText('Nada por aqui ainda', {}, ESPERA);
+    expect(document.querySelector('.coracao__ponto')).toBeNull();
+    expect(screen.queryByRole('link', { name: /novidade/i })).toBeNull();
   });
 });
 
@@ -1027,7 +1005,7 @@ describe('Postar sem repetição (lote 10)', () => {
   it('as redes aceitas aparecem uma vez (na ajuda do campo) e o +10 não se repete no subtítulo', async () => {
     const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent.match(/LinkedIn, Instagram, Dev\.to ou X/g)).toHaveLength(1);
+    expect(container.textContent.match(/Cole o link público do seu post: LinkedIn, Instagram, YouTube, GitHub ou outra rede\./g)).toHaveLength(1);
     expect(screen.queryByText(/antes de publicar/i)).toBeNull();
     cleanup();
     const conferir = abrir('/postar?estado=conferir');
@@ -1073,7 +1051,7 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
 
   it('Perfil não repete a contagem de posts ao lado das abas', async () => {
     const { container } = abrir('/u/biaramos');
-    expect(await screen.findByText('Os 3 mais recentes', {}, ESPERA)).toBeTruthy();
+    await waitFor(() => expect(container.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
     expect(container.textContent).not.toMatch(/posts · mais recentes/);
   });
 
@@ -1085,12 +1063,10 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
     expect(metas.every((m) => !m.includes(' · '))).toBe(true);
   });
 
-  it('barra do Feed só reserva a lateral quando ela fica ao lado (1280), e os ajustes de celular estreito existem', () => {
+  it('os ajustes de celular estreito existem', () => {
     const telas = ler('telas.css');
-    expect(telas).toMatch(/@media \(--bp-largo\) \{ \.barra-feed--lista \{ margin-right/);
-    expect(telas).toMatch(/@media \(--bp-estreito\) \{ \.pontos-post__topo \{ flex-direction: column;/);
-    expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column-reverse;/);
-    expect(ler('componentes.css')).toMatch(/@media \(--bp-estreito\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
+    expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column;/);
+    expect(ler('componentes.css')).toMatch(/@media \(--bp-passos-compactos\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
   });
 });
 
@@ -1099,8 +1075,8 @@ describe('Acessibilidade (lote 13)', () => {
   const niveis = (c) => [...c.querySelectorAll('h1, h2, h3, h4')].map((h) => Number(h.tagName[1]));
   const semPulo = (lista) => lista.every((n, i) => i === 0 || n <= lista[i - 1] + 1);
 
-  it('títulos em ordem, sem pular nível, no Perfil, Prêmios e Notificações', async () => {
-    for (const [rota, espera] of [['/u/biaramos', 'Os 3 mais recentes'], ['/premios', 'Caneca EngajaDev'], ['/notificacoes', 'Hoje']]) {
+  it('títulos em ordem, sem pular nível, no Perfil, Prêmios e Histórico', async () => {
+    for (const [rota, espera] of [['/u/biaramos', /como cortei 40%/i], ['/premios', 'Caneca EngajaDev'], ['/notificacoes', 'Nos seus posts']]) {
       const { container, unmount } = abrir(rota);
       await screen.findAllByText(espera, {}, ESPERA);
       expect(niveis(container)[0]).toBe(1);
@@ -1144,7 +1120,6 @@ describe('Acessibilidade (lote 13)', () => {
     expect(ler('base.css')).toMatch(/:focus-visible \{ box-shadow: var\(--foco\) !important;/);
     expect(ler('base.css')).toMatch(/animation-iteration-count: 1 !important;/);
     expect(ler('componentes.css')).toMatch(/\.campo--erro \.campo__caixa:focus-within \{/);
-    expect(ler('componentes.css')).toMatch(/\.barra-baixo a\.barra-baixo__postar \.ic \{/);
     const pacote = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'));
     expect(pacote.scripts.verificar).toMatch(/npm run acessibilidade$/);
   });
@@ -1160,6 +1135,9 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
       ['/p/build-monorepo', 'Como cortei 40% do tempo de build do monorepo · EngajaDev'],
       ['/u/biaramos', 'Bia Ramos · EngajaDev'],
       ['/admin/regras', 'Regras do jogo · EngajaDev'],
+      ['/admin/resgates', 'Atender resgates · EngajaDev'],
+      ['/admin/denuncias', 'Denúncias · EngajaDev'],
+      ['/admin/premios', 'Cuidar dos prêmios · EngajaDev'],
       ['/essa-nao-existe', 'Página não encontrada · EngajaDev'],
     ]) {
       const { unmount } = abrir(rota);
@@ -1170,7 +1148,7 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
 
   it('telas raras num arquivo próprio, com o arquivo da tela atual pedido logo no início', () => {
     const app = ler('src/App.jsx');
-    expect(app).toMatch(/const Padrao = lazy\(TELAS\.Padrao\);/);
+    expect(app).toMatch(/const Padrao = lazy\(\(\) => comEstilos\(TELAS\.Padrao\)\);/);
     expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
     expect(ler('vite.config.js')).toMatch(/rel='modulepreload'/);
     expect(ler('src/componentes/Moldura.jsx')).toMatch(/<Suspense fallback=\{<div className="tela-carregando"/);
@@ -1205,15 +1183,19 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   const raiz = path.resolve(__dirname, '../..');
   const ler = (arq) => fs.readFileSync(path.join(raiz, arq), 'utf8');
 
-  it('telas logadas no arquivo de entrada; só Cadastro, /padrao, Admin e 404 ficam separadas', () => {
+  it('só o Login fica no arquivo de entrada; as outras telas e a moldura ficam separadas, com o arquivo da tela atual pedido no index.html', () => {
     const app = ler('src/App.jsx');
-    for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina']) expect(app).toMatch(new RegExp(`import ${t} from '\\./paginas/${t}\\.jsx';`));
-    expect(app.match(/const TELAS = \{([^}]*)\}/)[1].match(/import\(/g)).toHaveLength(4);
+    expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
+    const telas = app.match(/const TELAS = \{([^}]*)\}/)[1];
+    for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina', 'Perfil', 'Postar', 'Notificacoes', 'Cadastro', 'Padrao', 'AdminRegras', 'Conta', 'Legal', 'RecuperarSenha', 'ComoPontuar'])
+      expect(telas).toMatch(new RegExp(`${t}: \\(\\) => import\\('\\./paginas/${t}\\.jsx'\\)`));
+    expect(app).toMatch(/lazy\(\(\) => comEstilos\(carregarMoldura\)\)/);
+    const rotas = ler('src/rotas-telas.js');
+    for (const t of ['Feed', 'Rankings', 'Perfil', 'Postar']) expect(rotas).toContain(`'${t}'`);
   });
 
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {
     for (const [rota, texto] of [
-      ['/feed?estado=carregando', 'Carregando posts…'],
       ['/premios?estado=carregando', /Carregando/],
       ['/placar?estado=carregando', /Carregando/],
     ]) {
@@ -1228,15 +1210,15 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   });
 });
 
-describe('Decisões da Gabriela (lote 16)', () => {
-  it('Placar: "Sua posição" logo abaixo do pódio até 1280 e na lateral a partir de 1280', async () => {
+describe('Decisões de layout e texto (lote 16)', () => {
+  it('Placar: "Sua posição" logo abaixo do pódio, uma só, e sem coluna lateral', async () => {
     const { container } = abrir('/placar');
     await screen.findByRole('region', { name: /pódio/i }, ESPERA);
     const abaixo = container.querySelector('.podio-card').nextElementSibling;
-    expect(abaixo.classList.contains('so-ate-largo')).toBe(true);
     expect(abaixo.textContent).toMatch(/^Sua posição/);
     expect(abaixo.nextElementSibling.classList.contains('placar-lista')).toBe(true);
-    expect(container.querySelector('.modelo__lateral [aria-labelledby="sua-posicao"]').classList.contains('oculto-ate-largo')).toBe(true);
+    expect(container.querySelectorAll('[aria-labelledby="sua-posicao"]')).toHaveLength(1);
+    expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
   it('Placar: a frase de "Sua posição" é a de frasePlacar (a que o teste das regras confere), nas duas abas da semana', async () => {
@@ -1258,56 +1240,47 @@ describe('Decisões da Gabriela (lote 16)', () => {
     for (const li of itens) expect(li.textContent).not.toMatch(/Você/);
   });
 
-  it('Detalhe: sem o card "Quem postou"; posts e posição ficam junto do autor no topo', async () => {
+  it('Detalhe: sem o card "Quem postou"; junto do autor, só a rede e quando', async () => {
     const { container } = abrir('/p/build-monorepo');
     await screen.findByRole('heading', { level: 1, name: /Como cortei/ }, ESPERA);
     expect(screen.queryByRole('heading', { name: 'Quem postou' })).toBeNull();
-    expect(container.querySelector('article .cabeca-post .pessoa').textContent).toMatch(/38 posts · 1º no Top geral/);
+    expect(container.querySelector('article .capa__quem').textContent).toBe('Bia RamosLinkedIn, há 2 h');
     expect(screen.queryByRole('link', { name: /Ver perfil/ })).toBeNull();
   });
 
-  it('Feed: "Mais comentados hoje" some abaixo de 1080', async () => {
-    const { container } = abrir('/feed');
-    await screen.findByRole('heading', { name: 'Mais comentados hoje' }, ESPERA);
-    expect(container.querySelector('.mais-comentados').classList.contains('oculto-ate-desktop')).toBe(true);
-  });
-
-  it('Postar: quem nunca postou vê +20 (10 + 10 de bônus), 0 de 5 e nenhuma espera', async () => {
-    const { container } = abrir('/postar?estado=primeiro');
+  it('Postar: a faixa "Você ganha" diz o que o post rende ao receber comentários e curtidas, sem bônus nem espera', async () => {
+    const { container } = abrir('/postar');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/\+20pts/);
-    expect(container.textContent).toMatch(/no 1º post da conta: \+10 do post e \+10 de bônus/);
-    expect(screen.getByText('Você postou 0 de 5')).toBeTruthy();
-    expect(container.textContent).not.toMatch(/Espera de/);
-    expect(container.textContent).not.toMatch(/por post publicado/);
+    expect(container.textContent).toMatch(/\+2pts/);
+    expect(container.textContent).toMatch(/\+2pts por comentário\+1pt por curtida.*Conta o que seu post recebe, até 60 pts por dia\./);
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/Espera de|bônus/i);
   });
 
-  it('Postar: o bônus entra só no 1º post; depois dele, +10, 1 de 5 e nenhuma linha de bônus', async () => {
-    const { container } = abrir('/postar?estado=primeiro');
+  it('Postar: publicar não rende ponto (como no backend); depois dele, 2 de 5', async () => {
+    const { container } = abrir('/postar');
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'linkedin.com/posts/ana/filas' } });
     fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA));
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar \+20/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
-    expect(screen.getByText(/entraram na sua carteira\. Você postou 1 de 5 hoje\./)).toBeTruthy();
-    expect(container.textContent).toMatch(/\+20 pts entraram/);
+    expect(screen.getByText(/Você postou 2 de 5 hoje\./)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/pts entraram/);
     fireEvent.click(screen.getByRole('button', { name: /postar outro/i }));
-    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
-    expect(container.textContent).toMatch(/\+10pts/);
-    expect(container.textContent).toMatch(/por post publicado/);
+    expect(screen.getByText('Você postou 2 de 5')).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus/i);
   });
 
-  it('Postar: quem já postou (9 posts na conta, 1 hoje) vê +10, 1 de 5 e nenhum bônus, nem no Publicar', async () => {
+  it('Postar: no conferir, o botão diz só "Publicar", sem número de pontos', async () => {
     const { container } = abrir('/postar?estado=conferir');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /publicar e ganhar \+10$/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^publicar$/i })).toBeTruthy();
     expect(container.textContent).not.toMatch(/bônus/i);
   });
 });
 
 describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
-  it.each(['/postar', '/feed?estado=vazio', '/p/build-monorepo?estado=vazio', '/u/anasouza?estado=vazio', '/placar?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio', '/essa-pagina-nao-existe'])(
+  it.each(['/feed?estado=vazio', '/u/anasouza?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio'])(
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
@@ -1317,14 +1290,14 @@ describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
   );
 });
 
-describe('Cadastro passo 3 sem o +20 repetido (relatório de 04/12)', () => {
-  it('a conta do bônus aparece uma vez; +20 só no botão; o painel azul não repete números', async () => {
+describe('Cadastro passo 3 com as regras do backend (relatório de 04/12)', () => {
+  it('o que o post rende aparece uma vez (comentário e curtida recebidos); sem bônus; o botão diz só "Publicar"', async () => {
     const { container } = abrir('/cadastro?etapa=3');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     const texto = container.textContent;
-    expect(texto.match(/\+10 do post e \+10 de bônus/g)?.length).toBe(1);
-    expect(texto.match(/\+20/g)?.length).toBe(1);
-    expect(screen.getByRole('button', { name: /publicar e ganhar \+20/i })).toBeTruthy();
+    expect(texto.match(/cada comentário que ele receber vale \+2 pts e cada curtida, \+1 pt/g)?.length).toBe(1);
+    expect(texto).not.toMatch(/bônus|\+20/i);
+    expect(screen.getByRole('button', { name: /^publicar$/i })).toBeTruthy();
   });
 });
 
@@ -1332,41 +1305,39 @@ describe('Perfil vazio sem número que o contradiz (relatório de 04/12)', () =>
   it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: "ainda não postou" com 0 posts nos números', async (rota) => {
     const { container } = abrir(rota);
     await screen.findByText(/ainda não postou/i, {}, ESPERA);
-    const dt = [...container.querySelectorAll('.numeros dt')].find((d) => d.textContent === 'Posts');
-    expect(dt.nextElementSibling.textContent).toBe('0');
+    expect(container.querySelector('.perfil-topo__numeros li').textContent).toBe('0 posts');
   });
 });
 
 describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
-  it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0, também no topo', async () => {
+  it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0', async () => {
     const { container } = abrir('/carteira?estado=vazio');
-    await screen.findByText(/nada por aqui ainda/i, {}, ESPERA);
-    expect(container.textContent).toMatch(/0\/20/);
-    expect(container.textContent).toMatch(/0\/10/);
-    expect(container.textContent).toMatch(/\+0 de \+100/);
+    await screen.findByText(/seu extrato está vazio/i, {}, ESPERA);
+    expect(container.textContent).toMatch(/0\/30/);
+    expect(container.textContent).toMatch(/0\/60/);
+    expect(container.textContent).toMatch(/\+0 de \+90 pts/);
     expect(container.textContent).not.toMatch(/\+\d+ hoje/);
-    expect(screen.getByRole('link', { name: /^Saldo 0 pontos/ })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Seu saldo' }).querySelector('.numero').textContent).toBe('0pts');
   });
 
-  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: Criador sem posição ("Poste para entrar"), sem conquista nem atividade de post', async (rota) => {
+  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: sem posição de Criador nem atividade de post', async (rota) => {
     const { container } = abrir(rota);
     await screen.findByText(/ainda não postou/i, {}, ESPERA);
-    expect(screen.getByText('Poste para entrar')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: /conquistas/i }));
-    const primeiro = [...container.querySelectorAll('.conquista')].find((c) => c.textContent.includes('Primeiro link'));
-    expect(primeiro.textContent).toMatch(/Bloqueada/);
-    const feitas = container.querySelectorAll('.conquista:not(.conquista--bloqueada)').length;
-    const dt = [...container.querySelectorAll('.numeros dt')].find((d) => d.textContent === 'Conquistas');
-    expect(dt.nextElementSibling.textContent).toBe(`${feitas} de 9`);
+    expect(container.querySelector('.perfil-topo__placar').textContent).not.toMatch(/Criador/);
     fireEvent.click(screen.getByRole('tab', { name: /atividade/i }));
     expect(container.textContent).not.toMatch(/Postou “/);
   });
 
   it('Detalhe sem comentários: balão e pontos do post com 0 comentários', async () => {
     const { container } = abrir('/p/build-monorepo?estado=vazio');
-    await screen.findByText(/ninguém comentou ainda/i, {}, ESPERA);
+    await screen.findByText(/seja a primeira pessoa a comentar/i, {}, ESPERA);
     expect(screen.getAllByRole('button', { name: 'Comentar, 0 comentários' }).length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/[1-9]\d* × 3 pts/);
+    // o convite é uma linha junto do campo, sem cartão de vazio; os pontos do post vêm antes, junto dele
+    expect(container.querySelector('.comentarios-bloco .estado')).toBeNull();
+    const campo = container.querySelector('.comentar-caixa');
+    const pontos = container.querySelector('.detalhe-post .pontos-post');
+    expect(pontos.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Prêmios vazio é uma busca sem resultado; Limpar filtros traz o catálogo', async () => {

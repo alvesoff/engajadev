@@ -35,7 +35,7 @@ describe('Comentar com falha e com rede lenta', () => {
     fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
     expect(screen.getByRole('button', { name: /enviando/i })).toBeTruthy();
     expect(campo.readOnly).toBe(true);
-    await screen.findByText(/não deu para enviar: a conexão falhou/i, {}, ESPERA);
+    await screen.findByText(/a conexão falhou antes da resposta\. seu comentário continua aqui/i, {}, ESPERA);
     expect(campo.value).toBe(COMENTARIO);
     expect(campo.readOnly).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
@@ -47,7 +47,7 @@ describe('Comentar com falha e com rede lenta', () => {
   it('lenta: depois de um instante avisa que a conexão está lenta, sem cor de erro', async () => {
     comRede('lenta');
     abrir('/p/filas-sem-dor');
-    const campo = await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA);
+    const campo = await screen.findByRole('textbox', { name: /comentar no seu post/i }, ESPERA);
     fireEvent.change(campo, { target: { value: COMENTARIO } });
     fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
     const aviso = await screen.findByText(/a conexão está lenta/i, {}, ESPERA);
@@ -78,11 +78,11 @@ describe('Publicar com falha (Postar e Cadastro)', () => {
     abrir('/postar?estado=conferir');
     const titulo = await screen.findByRole('textbox', { name: /título/i }, ESPERA);
     fireEvent.change(titulo, { target: { value: 'Meu título mantido' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByText(/não deu para publicar/i, {}, ESPERA);
     expect(titulo.value).toBe('Meu título mantido');
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
-    await screen.findByText(/entraram na sua carteira/i, {}, ESPERA);
+    await screen.findByRole('heading', { level: 1, name: /seu post está no feed/i }, ESPERA);
   });
 
   it('Cadastro: o 1º post que falha não sai da etapa e não perde o que foi digitado', async () => {
@@ -90,7 +90,7 @@ describe('Publicar com falha (Postar e Cadastro)', () => {
     const { container } = abrir('/cadastro?etapa=3');
     fireEvent.change(container.querySelector('#cad-post-link'), { target: { value: 'https://dev.to/ana/filas-no-node' } });
     fireEvent.change(container.querySelector('#cad-post-titulo'), { target: { value: 'Filas no Node' } });
-    fireEvent.click(screen.getByRole('button', { name: /publicar e ganhar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByText(/não deu para publicar/i, {}, ESPERA);
     expect(container.querySelector('#cad-post-titulo').value).toBe('Filas no Node');
     expect(screen.getByRole('button', { name: /tentar de novo/i })).toBeTruthy();
@@ -119,9 +119,9 @@ describe('Celular: teclado, barra de baixo e folha', () => {
 
   it('com um campo focado numa tela de toque, a barra de baixo sai; o campo rola livre do topo e da barra', () => {
     const c = ler('estilos', 'componentes.css');
-    expect(c).toMatch(/@media \(--tela-de-toque\) and \(--bp-ate-desktop\) \{\s*body:has\(.*textarea\):focus\) \.barra-baixo \{ display: none; \}/);
+    expect(c).toMatch(/@media \(--tela-de-toque\) \{\s*body:not\(:has\(\.barra-aplicar\)\):has\(.*textarea\):focus\) \.barra-baixo \{ display: none; \}/);
     expect(ler('estilos', 'base.css')).toMatch(/scroll-padding-top: calc\(var\(--topo\) \+ var\(--folga-campo\)\)/);
-    expect(ler('estilos', 'base.css')).toMatch(/scroll-padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--borda-segura\) \+ var\(--folga-campo\)\)/);
+    expect(ler('estilos', 'base.css')).toMatch(/html:has\(\.barra-baixo\) \{ scroll-padding-bottom: calc\(var\(--barra-baixo\) \+ var\(--vao-barra\) \+ var\(--folga-campo\)\)/);
   });
 
   it('a folha sobe com o teclado (--teclado) e tem puxador de arrastar', async () => {

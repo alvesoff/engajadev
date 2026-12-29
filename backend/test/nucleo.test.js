@@ -30,6 +30,30 @@ describe('rede do link', () => {
   test('tira o #trecho do final', () => {
     assert.equal(analisarLink('https://dev.to/a/b#comentarios').url, 'https://dev.to/a/b');
   });
+  test('o mesmo post sai sempre no mesmo link', () => {
+    const formas = [
+      'https://dev.to/ana/post',
+      'https://dev.to/ana/post/',
+      'https://dev.to/ana/post?utm_source=x',
+      'http://dev.to/ana/post',
+      'https://www.dev.to/ana/post',
+      'HTTPS://WWW.Dev.To:443/ana/post//?fbclid=abc&utm_medium=social#comentarios',
+    ];
+    for (const f of formas) assert.equal(analisarLink(f).url, 'https://dev.to/ana/post', f);
+  });
+  test('mantém o que muda o conteúdo e põe os parâmetros em ordem', () => {
+    assert.equal(analisarLink('https://blog.ana.dev/busca?q=node&pagina=2').url, 'https://blog.ana.dev/busca?pagina=2&q=node');
+    assert.equal(analisarLink('https://blog.ana.dev/busca?pagina=2&q=node').url, 'https://blog.ana.dev/busca?pagina=2&q=node');
+    assert.equal(analisarLink('https://www.youtube.com/watch?v=abc&si=zz&t=10').url, 'https://youtube.com/watch?v=abc');
+    assert.equal(analisarLink('https://youtu.be/abc?si=123').url, 'https://youtu.be/abc');
+    assert.equal(analisarLink('https://x.com/ana/status/1?s=20&t=ab').url, 'https://x.com/ana/status/1');
+    assert.equal(
+      analisarLink('https://www.linkedin.com/posts/ana_123/?utm_source=share&utm_medium=member_desktop').url,
+      'https://linkedin.com/posts/ana_123',
+    );
+    // "t" e "s" só são rastreio no YouTube e no X; em outro site ficam
+    assert.equal(analisarLink('https://blog.ana.dev/post?t=1&s=2').url, 'https://blog.ana.dev/post?s=2&t=1');
+  });
 });
 
 describe('postar e feed', () => {
@@ -80,6 +104,18 @@ describe('postar e feed', () => {
     assert.equal(r.body.erro, 'Este link já foi divulgado no EngajaDev.');
   });
 
+  test('o mesmo link com barra no fim, ?utm, http ou sem www também não entra', async () => {
+    for (const url of [
+      'https://www.linkedin.com/posts/ana_react-hooks/',
+      'https://www.linkedin.com/posts/ana_react-hooks?utm_source=share',
+      'http://www.linkedin.com/posts/ana_react-hooks',
+      'https://linkedin.com/posts/ana_react-hooks',
+    ]) {
+      const r = await bia.post('/api/posts', { url, titulo: 'Repetido' });
+      assert.equal(r.status, 409, url);
+    }
+  });
+
   test('feed é público, do mais novo para o mais antigo, com filtro por rede e páginas', async () => {
     await bia.post('/api/posts', { url: 'https://youtu.be/video1', titulo: 'Vídeo sobre Node' });
     await bia.post('/api/posts', { url: 'https://dev.to/bia/sqlite', titulo: 'SQLite no Node' });
@@ -124,28 +160,28 @@ describe('curtir, comentar e pontos', () => {
     assert.deepEqual(r.body.pontos, { engajador: 1, criador: 1 });
     assert.equal(r.body.post.curtidas, 1);
     assert.equal(r.body.post.curtiu, true);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 1 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 1 });
   });
 
   test('curtir duas vezes não soma de novo', async () => {
     const r = await bia.post(`/api/posts/${postAna}/curtida`);
     assert.deepEqual(r.body.pontos, { engajador: 0, criador: 0, motivo: 'ja_curtiu' });
     assert.equal(r.body.post.curtidas, 1);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 1, criador: 0 });
   });
 
   test('descurtir devolve os pontos; curtir de novo não pontua mais', async () => {
     const d = await bia.del(`/api/posts/${postAna}/curtida`);
     assert.equal(d.status, 200);
     assert.equal(d.body.post.curtidas, 0);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 0 });
 
     const c = await bia.post(`/api/posts/${postAna}/curtida`);
     assert.deepEqual(c.body.pontos, { engajador: 0, criador: 0, motivo: 'ja_pontuou' });
     assert.equal(c.body.post.curtidas, 1);
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 0, criador: 0 });
   });
 
   test('comentar dá 3 pontos para quem comentou e 2 para o autor', async () => {
@@ -153,8 +189,8 @@ describe('curtir, comentar e pontos', () => {
     assert.equal(r.status, 201);
     assert.deepEqual(r.body.pontos, { engajador: 3, criador: 2 });
     assert.equal(r.body.comentario.autor.usuario, 'bia');
-    assert.deepEqual(amb.pontosDe(bia.id), { engajador: 3, criador: 0 });
-    assert.deepEqual(amb.pontosDe(ana.id), { engajador: 0, criador: 2 });
+    assert.deepEqual(await amb.pontosDe(bia.id), { engajador: 3, criador: 0 });
+    assert.deepEqual(await amb.pontosDe(ana.id), { engajador: 0, criador: 2 });
   });
 
   test('comentário vazio ou grande demais dá erro em português', async () => {
@@ -172,11 +208,14 @@ describe('curtir, comentar e pontos', () => {
     assert.equal(r.body.post.comentarios, 1);
     assert.equal(r.body.post.curtidas, 1);
     assert.equal(r.body.post.curtiu, false);
+    assert.equal(r.body.post.comentou, false);
+    assert.equal((await bia.get(`/api/posts/${postAna}`)).body.post.comentou, true);
+    assert.equal((await bia.get('/api/posts')).body.posts.find((p) => p.id === postAna).comentou, true);
     assert.equal(r.body.comentarios[0].texto, 'Muito bom, aprendi bastante com esse post!');
   });
 
-  test('cada ponto vira uma linha no livro-razão', () => {
-    const linhas = amb.db.prepare('SELECT tipo, papel, pontos FROM lancamentos ORDER BY id').all();
+  test('cada ponto vira uma linha no livro-razão', async () => {
+    const linhas = await amb.db.all('SELECT tipo, papel, pontos FROM lancamentos ORDER BY id');
     assert.deepEqual(
       linhas.map((l) => `${l.tipo}:${l.papel}:${l.pontos}`),
       ['comentar:engajador:3', 'comentario_recebido:criador:2'],

@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import './senha-de-verdade.js';
 import { criarAmbiente, MIN } from './ajuda.js';
 
 const SENHA = 'senha-forte-123';

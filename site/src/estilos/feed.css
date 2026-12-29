@@ -1,0 +1,94 @@
+/* O Feed: uma coluna (coluna.css) de capas largas, uma embaixo da outra. As medidas da capa são em cqi (a largura dela), para a mesma capa
+   encolher inteira numa janela menor, sem cortar nada. */
+.posts, .posts > [role="status"] { display: grid; gap: var(--vao-posts); }
+.post { container-type: inline-size; min-width: 0; }
+.capa, .post__pe { overflow-wrap: anywhere; }
+
+/* --- Capa --- */
+.capa { position: relative; isolation: isolate; display: flex; flex-direction: column; aspect-ratio: 37 / 29; overflow: clip; border-radius: var(--e-6); background: var(--azul-950); color: var(--texto); } /* clip, e não hidden: com título longo a capa cresce */
+.capa.esqueleto { border-radius: var(--e-6); background: var(--azul-950); } /* carregando: a cor e o canto da capa que vem */
+.capa--imagem { aspect-ratio: 37 / 36; }
+.capa--longo { aspect-ratio: 37 / 38; }
+.capa__imagem { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.capa--imagem::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 40%; background: var(--capa-sombra); }
+.capa__quem { position: relative; z-index: 1; display: flex; align-items: center; gap: var(--e-3); align-self: flex-start; max-width: 100%; padding: var(--e-4) var(--e-4) var(--e-2); color: inherit; text-decoration: none; line-height: 1.3; }
+.capa__onde { display: flex; align-items: center; gap: calc(var(--e-1) + var(--e-0)); color: var(--capa-texto); }
+.origem { width: var(--ic-p); height: var(--ic-p); }
+
+/* o link ocupa a capa toda; o texto fica no pé */
+.capa__link { flex: 1; display: flex; align-items: flex-end; padding: 0 var(--e-4) var(--e-4); border-radius: inherit; color: inherit; text-decoration: none; }
+.capa__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.capa__link:hover::after { box-shadow: inset 0 0 0 var(--linha-forte) var(--texto-2); }
+.capa__link:focus-visible { box-shadow: none !important; }
+.capa__link:focus-visible::after { outline: inherit; box-shadow: inset 0 0 0 var(--anel) var(--cor-foco), inset 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--fundo); } /* por dentro da capa, com um fio preto para aparecer também em cima de foto clara */
+.capa__texto { width: 59%; min-width: 0; }
+.capa__site { display: block; color: var(--capa-texto); }
+.capa__texto strong, .capa__corpo, .post__linha { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.capa__texto strong { -webkit-line-clamp: 6; margin-top: var(--e-1); padding-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.84cqi; font-weight: var(--p-extra); line-height: 1.02; text-wrap: balance; }
+.capa__corpo { -webkit-line-clamp: 3; line-height: 1.32; color: var(--capa-texto); }
+.capa--com-folha .capa__texto { width: 57%; }
+.capa--so-texto .capa__texto { width: 85%; }
+.capa--longo .capa__texto { width: 100%; }
+.capa--longo .capa__texto strong { font-size: 7.3cqi; line-height: 1.05; text-wrap: pretty; }
+
+/* a foto de quem publicou, em azul: o filtro está em Capa.jsx (AzulDoRetrato) */
+.capa__rosto { --some: linear-gradient(90deg, transparent 6%, var(--fundo) 46%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); position: absolute; z-index: -1; inset: 0 -16% 0 auto; width: 78%; -webkit-mask: var(--some), var(--luz); -webkit-mask-composite: source-in; mask: var(--some), var(--luz); mask-composite: intersect; } /* some para a esquerda, e a luz fica no rosto */
+.capa__rosto img { width: 100%; height: 100%; object-fit: cover; filter: url(#azul-do-retrato); }
+.capa--longo .capa__rosto { --luz: linear-gradient(var(--fundo) 50%, transparent); right: -8%; bottom: 34%; width: 80%; }
+
+/* sem foto boa: um pedaço do texto ou os arquivos do repositório, saindo pela borda. A folha nunca passa por trás do nome: a primeira
+   linha da grade tem a altura do nome, ou 19cqi (::before) se ele for menor, e a folha se mede pela segunda */
+.capa--com-folha { display: grid; grid-template: auto 1fr / 100%; }
+.capa--com-folha::before { content: ''; height: 19cqi; }
+.capa--com-folha::before, .capa--com-folha .capa__quem { grid-area: 1 / 1; place-self: start; }
+.capa__folha { position: absolute; z-index: -1; grid-row: 2; inset: 0 -24% 0 59%; padding: 4.3cqi 0 0 4.3cqi; overflow: hidden; border-radius: var(--e-4) 0 0 0; background: var(--capa-folha); color: var(--capa-folha-texto); line-height: 1.5; -webkit-mask: linear-gradient(var(--fundo) 55%, transparent); mask: linear-gradient(var(--fundo) 55%, transparent); }
+.capa--longo .capa__folha { left: 38%; bottom: 45.19cqi; } /* acaba antes do título */
+.capa__arquivo { display: flex; align-items: center; gap: var(--e-2); padding: var(--e-1) 0; border-bottom: var(--linha) solid var(--marinho-3); white-space: nowrap; }
+.capa__quadros { position: absolute; z-index: -1; inset: 0 auto 0 0; width: 78%; height: 100%; fill: var(--quadros); -webkit-mask: linear-gradient(90deg, var(--fundo) 45%, transparent 92%); mask: linear-gradient(90deg, var(--fundo) 45%, transparent 92%); }
+.capa__duracao { position: absolute; right: var(--e-3); bottom: var(--e-3); padding: 0 var(--e-2); border-radius: var(--r-mini); background: var(--veu); font-weight: var(--p-semi); }
+
+/* --- Embaixo da capa: no celular, texto à esquerda e ações em coluna à direita --- */
+.post__pe { display: flex; flex-direction: row-reverse; gap: var(--e-3); padding: var(--e-3) var(--e-1) 0 var(--e-2); }
+.post__texto { flex: 1; min-width: 0; padding-top: var(--e-1); }
+.post__texto :is(h1, h2) { margin-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; letter-spacing: 0; text-wrap: pretty; }
+.post__linha { -webkit-line-clamp: 2; color: var(--capa-texto); }
+.post__acoes, .posts__mais { display: grid; justify-items: center; align-content: start; }
+.post__acao { display: grid; place-items: center; min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-radius: var(--e-3); background: none; color: var(--texto); }
+.post__acao:hover { background: var(--marinho-2); }
+.post__acao .ic { transition: transform var(--rapido) var(--curva); }
+.post__acao:active .ic { transform: scale(.82); }
+.post__curtidas { margin: calc(var(--e-1) * -1) 0 var(--e-1); font-weight: var(--p-semi); line-height: 1; font-variant-numeric: tabular-nums; }
+.post__curtidas span { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); }
+.post--carregando .post__texto { display: grid; gap: var(--e-3); }
+.post--carregando .esqueleto--curta { width: 80%; }
+.posts__mais { gap: var(--e-3); }
+.posts__mais > [role="status"] { width: 100%; }
+
+@media (--bp-computador) {
+  .capa, .post__pe { font-size: var(--t-post); }
+  .capa, .capa--imagem, .capa--longo { aspect-ratio: auto; min-height: var(--altura-capa); border-radius: var(--ic-g); }
+  .capa.esqueleto { border-radius: var(--ic-g); }
+  .capa__imagem { object-position: 50% 25%; }
+  .capa__quem { padding: 3.4cqi 3.9cqi var(--e-2); }
+  .capa__link { padding: 0 3.9cqi 3.9cqi; }
+  .capa__texto { width: 54%; }
+  .capa__texto strong { margin-block: var(--e-2) var(--e-1); font-size: var(--t-capa); }
+  .capa--longo .capa__texto { width: 59%; }
+  .capa--longo.capa--so-texto .capa__texto { width: 100%; }
+  .capa--longo .capa__texto strong { font-size: var(--t-capa-longo); }
+  .capa__corpo { text-wrap: balance; }
+  .capa__rosto { right: -6%; width: auto; aspect-ratio: 1.17; } /* a foto acompanha a altura da capa: o rosto aparece igual em toda largura */
+  .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; width: 62%; aspect-ratio: auto; } /* a foto só começa a aparecer onde o texto (59%) termina */
+  .capa--com-folha::before { height: 13.7cqi; }
+  .capa__folha { inset: 0 -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: var(--t-folha); }
+  .capa--longo .capa__folha { left: 66%; bottom: 0; }
+  .capa__arquivo { gap: var(--e-3); padding: 1.1cqi 0; }
+
+  .post__pe { display: block; padding: var(--e-2) var(--e-1) 0; }
+  .post__acoes { display: flex; align-items: center; gap: var(--e-0); margin-left: calc(var(--e-2) * -1); padding-block: var(--e-1); }
+  .post__acoes .ic { width: var(--ic-g); height: var(--ic-g); }
+  .post__curtidas { order: 1; margin: 0 0 0 var(--e-3); }
+  .post__curtidas span { position: static; clip-path: none; }
+  .post__texto { padding-top: 0; }
+  .post__texto :is(h1, h2) { font-size: var(--t-post-titulo); }
+}

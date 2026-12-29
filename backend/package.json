@@ -9,10 +9,23 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
+    "migrar": "node --env-file-if-exists=.env src/migrar.js",
+    "email:preview": "node src/email-preview.js",
     "semear": "node --env-file-if-exists=.env src/semear.js",
-    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
+    "fumaca": "node scripts/fumaca.js",
+    "backup": "node scripts/backup.js",
+    "limpar-copias-antigas": "node scripts/limpar-copias-antigas.js",
+    "repetir-exclusoes": "node scripts/repetir-exclusoes.js",
+    "limpar-contas-de-teste": "node scripts/limpar-contas-de-teste.js",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "test:postgres": "node scripts/testar-no-postgres.js"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "@electric-sql/pglite": "^0.6.3",
+    "express": "^5.1.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.3.4"
   }
 }

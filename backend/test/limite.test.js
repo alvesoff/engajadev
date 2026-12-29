@@ -1,11 +1,28 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarLimitador, criarContadorJanela } from '../src/limite.js';
+import { criarLimitador, criarContadorJanela, redeDoIp } from '../src/limite.js';
 
 const relogio = (inicio = 0) => {
   const r = { t: inicio, agora: () => r.t };
   return r;
 };
+
+test('a rede de um IP: o /64 no IPv6, o próprio endereço no IPv4', () => {
+  const casos = {
+    '203.0.113.7': '203.0.113.7',
+    '::ffff:203.0.113.7': '203.0.113.7',
+    '::FFFF:cb00:7107': '203.0.113.7',
+    '2001:db8:1:2:3:4:5:6': '2001:db8:1:2::/64',
+    '2001:0DB8:0001:0002::9': '2001:db8:1:2::/64',
+    '2001:db8::9': '2001:db8:0:0::/64',
+    '2001:db8:0:0:1::': '2001:db8:0:0::/64',
+    'fe80::1%eth0': 'fe80:0:0:0::/64',
+    '::1': '0:0:0:0::/64',
+    'não é ip': 'não é ip',
+  };
+  for (const [ip, rede] of Object.entries(casos)) assert.equal(redeDoIp(ip), rede, ip);
+  assert.equal(redeDoIp(undefined), undefined);
+});
 
 describe('limites em memória não crescem sem fim', () => {
   test('limitador: entradas vencidas são apagadas na varredura, mesmo de chaves que não voltam', () => {

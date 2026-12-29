@@ -57,6 +57,34 @@ describe('catálogo de prêmios (admin)', () => {
     assert.equal(todos.body.premios.length, 2);
   });
 
+  test('criar de novo o mesmo prêmio (a resposta se perdeu) devolve o que já existe', async () => {
+    const mochila = { nome: 'Mochila', descricao: 'Azul.', custo: 300, estoque: 5 };
+    const quantas = async () => (await m.chefe.get('/api/admin/premios')).body.premios.filter((p) => p.nome === 'Mochila').length;
+    const registros = async () => (await m.amb.db.get(`SELECT COUNT(*) AS n FROM admin_acoes WHERE acao = 'premio_criado'`)).n;
+    const antes = await registros();
+
+    // juntos: um cria, os outros recebem o mesmo
+    const juntos = await Promise.all(Array.from({ length: 5 }, () => m.chefe.post('/api/admin/premios', mochila)));
+    assert.deepEqual(juntos.map((r) => r.status).sort(), [200, 200, 200, 200, 201]);
+    assert.equal(new Set(juntos.map((r) => r.body.id)).size, 1);
+    assert.equal(await quantas(), 1);
+    assert.equal(await registros(), antes + 1);
+
+    // um resgate no meio baixa o estoque e não esconde a repetição
+    const { id } = juntos[0].body;
+    await m.amb.db.run(`INSERT INTO lancamentos (usuario_id, tipo, papel, pontos, criado_em) VALUES (?, 'curtir', 'engajador', 300, ?)`, [m.ana.id, m.amb.relogio.agora]);
+    assert.equal((await m.ana.post(`/api/premios/${id}/resgatar`)).status, 201);
+    const outraVez = await m.chefe.post('/api/admin/premios', mochila);
+    assert.deepEqual([outraVez.status, outraVez.body.id, outraVez.body.estoque], [200, id, 4]);
+
+    // qualquer diferença é outro prêmio; e o mesmo pedido, mais tarde, também
+    assert.equal((await m.chefe.post('/api/admin/premios', { ...mochila, custo: 301 })).status, 201);
+    assert.equal((await m.chefe.post('/api/admin/premios', { ...mochila, estoque: null })).status, 201);
+    assert.equal((await m.chefe.post('/api/admin/premios', { ...mochila, estoque: null })).status, 200);
+    m.amb.relogio.agora += 11 * 60_000;
+    assert.equal((await m.chefe.post('/api/admin/premios', mochila)).status, 201);
+  });
+
   test('valida o prêmio com mensagens em português', async () => {
     const casos = [
       [{ nome: 'ab', custo: 10 }, 'O nome do prêmio deve ter de 3 a 80 caracteres.'],

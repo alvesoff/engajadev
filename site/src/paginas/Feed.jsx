@@ -1,121 +1,188 @@
-// Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot, página "Feed - 5 layouts v2"), escolha da Gabriela.
-// Uma folha só com divisórias, agrupada por dia ("Hoje · domingo, 6 de dezembro"); cada post é uma linha de leitura
-// (autor, título, resumo) com as ações quietas à direita. Sem selos de pontos, sem cartão de pontos: o saldo fica no topo
-// do app e a posição só no Placar. Lateral à direita: "Mais comentados hoje", que some abaixo de 1080 (repetiria posts da lista).
-import { useMemo, useState, useCallback } from 'react';
+// Feed: uma coluna de posts, um embaixo do outro. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
+// Comentar abre a conversa numa gaveta por cima (/feed/p/:id); tocar na capa abre o link original.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Chips, Segmentado, Erro, Vazio, Gaveta, AvisoCarregando } from '../componentes/ui.jsx';
-import { PaginaLista } from '../componentes/Paginas.jsx';
-import { LinhaPost, CabecaPost, Comentarios } from '../componentes/Post.jsx';
-import { POSTS, REGRAS, post as acharPost, pessoa, plural, idadeMin, agruparPorDia, diaDoPost } from '../dados.js';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Vazio, Gaveta } from '../componentes/ui-telas.jsx';
+import { Coluna } from '../componentes/Coluna.jsx';
+import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
+import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
+import { POSTS, postDestaque, post as acharPost, plural, formatar, idadeMin } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
+import { API, servidor } from '../fonte.js';
+import '../estilos/feed.css';
 
-const FILTROS = [
-  { valor: 'todas', nome: 'Todas' },
-  { valor: 'linkedin', nome: 'LinkedIn' },
-  { valor: 'devto', nome: 'Dev.to' },
-  { valor: 'instagram', nome: 'Instagram' },
-  { valor: 'x', nome: 'X' },
-];
-const ORDENS = [
-  { valor: 'recentes', nome: 'Mais recentes' },
-  { valor: 'engajados', nome: 'Mais engajados' },
-];
-
-// Lateral: os 3 posts de hoje com mais comentários.
-function MaisComentados({ carregando }) {
-  const { totais } = useEstado();
-  if (carregando) {
-    return (
-      <section className="card mais-comentados oculto-ate-desktop" aria-label="Mais comentados hoje" aria-busy="true">
-        <div className="esqueleto esqueleto--linha esqueleto--curta" />
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="mais-comentados__item" aria-hidden="true">
-            <div className="esqueleto esqueleto--linha" />
-            <div className="esqueleto esqueleto--linha esqueleto--curta" />
-          </div>
-        ))}
-      </section>
+// O post do endereço (/feed/p/:id). No modo api, o que não está na lista do feed (post antigo, aberto pelo perfil ou por um
+// link) é buscado pelo id. fase: 'pronto' | 'buscando' | 'sumiu' (não existe ou saiu do ar) | 'falhou'.
+function usePostDoEndereco(id) {
+  const post = id ? acharPost(id) : undefined;
+  const [busca, setBusca] = useState({});
+  const [tentativa, setTentativa] = useState(0);
+  const fase = busca.id === id ? busca.fase : 'buscando';
+  const falta = API && !!id && !(post && (fase === 'pronto' || servidor.jaNoFeed(post)));
+  useEffect(() => {
+    if (!falta) return undefined;
+    let vivo = true;
+    const terminou = (nova) => vivo && setBusca({ id, fase: nova });
+    setBusca({ id, fase: 'buscando' });
+    servidor.carregarPost(id, { soPost: true }).then(
+      (p) => terminou(p ? 'pronto' : 'sumiu'),
+      (e) => vivo && setBusca({ id, fase: 'falhou', falha: e }),
     );
-  }
-  const hoje = POSTS.filter((p) => diaDoPost(p.quando, p.hora).hoje)
-    .map((p) => ({ p, n: totais[p.id]?.comentarios ?? p.comentarios }))
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 3);
-  if (!hoje.length) return null;
+    return () => {
+      vivo = false;
+    };
+  }, [id, falta, tentativa]);
+  return { post, fase: post ? 'pronto' : !API ? 'sumiu' : fase === 'pronto' ? 'buscando' : fase, falha: busca.falha, tentar: () => setTentativa((n) => n + 1) };
+}
+
+// O lugar do post enquanto ele é buscado, se a busca falha ou se ele não existe mais (os mesmos textos da página inteira).
+function SemPost({ fase, falha, tentar }) {
+  if (fase === 'buscando') return <Carregando texto="Carregando o post" blocos={1} solto />;
+  if (fase === 'falhou') return <Erro titulo="Não deu para abrir o post" falha={falha} onTentar={tentar} />;
   return (
-    <section className="card mais-comentados oculto-ate-desktop" aria-labelledby="mais-comentados">
-      <h2 className="rotulo" id="mais-comentados">
-        Mais comentados hoje
-      </h2>
-      <ol className="mais-comentados__lista">
-        {hoje.map(({ p, n }) => (
-          <li key={p.id} className="mais-comentados__item">
-            <Link className="mais-comentados__link" to={`/feed/p/${p.id}`}>
-              {p.titulo}
-            </Link>
-            <span className="legenda">
-              {pessoa(p.autor).nome} · {plural(n, 'comentário', 'comentários')}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <Vazio
+      icone="busca"
+      titulo="Esse post não existe mais"
+      texto="Ele pode ter sido removido por quem postou."
+      acao={
+        <Botao tipo="secundario" para="/feed">
+          Voltar ao feed
+        </Botao>
+      }
+    />
   );
 }
 
-// Carregando: a mesma folha, com linhas de esqueleto no lugar dos posts.
-function ListaCarregando() {
+function PostDoFeed({ post, primeira }) {
+  const { curtidos, pendentes, totais, curtir } = useEstado();
+  const [falhou, aoFalhar] = useFalhas();
+  const partes = partesDoPost(post, falhou);
+  const { curtidas, comentarios } = totais[post.id] || post;
+  const curtiu = curtidos.has(post.id);
+  const nome = partes.autor.eu ? 'seu post' : `post de ${partes.autor.nome}`;
+  const { tituloEmbaixo } = partes;
   return (
-    <div className="card lista-feed" role="status" aria-live="polite">
-      <AvisoCarregando texto="Carregando posts" />
-      <div className="lista-feed__dia" aria-hidden="true">
-        <div className="esqueleto esqueleto--linha esqueleto--curta" />
+    <article className="post" aria-label={`${tituloEmbaixo || partes.titulo}, ${nome}`}>
+      <Capa post={post} partes={partes} onFalha={aoFalhar} primeira={primeira} />
+      <div className="post__pe">
+        <div className="post__acoes">
+          <button type="button" className="post__acao" aria-pressed={curtiu} aria-busy={pendentes.has(post.id) || undefined} aria-label={`Curtir o ${nome}`} onClick={(e) => !segundoToque(e) && curtir(post.id)}>
+            <Icone nome="app-curtir" cheio={curtiu} />
+          </button>
+          <p className="post__curtidas">
+            {formatar(curtidas)}
+            <span> {curtidas === 1 ? 'curtida' : 'curtidas'}</span>
+          </p>
+          <Link className="post__acao post__comentar" to={`/feed/p/${post.id}`} state={{ volta: true }} aria-label={`Comentar no ${nome}, ${plural(comentarios, 'comentário', 'comentários')}`}>
+            <Icone nome="app-comentar" />
+          </Link>
+        </div>
+        <div className="post__texto">
+          {tituloEmbaixo && <h2>{tituloEmbaixo}</h2>}
+          {post.resumo && <p className="post__linha">{post.resumo}</p>}
+        </div>
       </div>
-      <ul className="lista-feed__posts" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <li key={i} className="linha-post linha-post--esqueleto">
-            <span className="esqueleto avatar" />
-            <div className="linha-post__corpo">
-              <div className="esqueleto esqueleto--linha esqueleto--curta" />
+    </article>
+  );
+}
+
+// O lugar dos posts enquanto eles chegam: a mesma forma, sem texto.
+function PostsCarregando({ quantos = 2, texto = 'Carregando posts' }) {
+  return (
+    <div role="status">
+      <p className="sr-only">{texto}</p>
+      {Array.from({ length: quantos }, (_, i) => (
+        <div key={i} className="post post--carregando" aria-hidden="true">
+          <div className="capa esqueleto" />
+          <div className="post__pe">
+            <div className="post__texto">
               <div className="esqueleto esqueleto--titulo" />
-              <div className="esqueleto esqueleto--linha" />
+              <div className="esqueleto esqueleto--linha esqueleto--curta" />
             </div>
-            <div className="linha-post__acoes">
-              <div className="esqueleto esqueleto--linha esqueleto--acoes" />
-            </div>
-          </li>
-        ))}
-      </ul>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-function GavetaPost({ id, onFechar, focar }) {
-  const p = acharPost(id);
+// O feed vem em páginas: a seguinte é pedida quando a pessoa chega perto do fim. O botão fica para o teclado, para o leitor de
+// tela e para tentar de novo quando a conexão falha.
+function MaisPosts({ onChegou }) {
+  const [fase, setFase] = useState('parado');
+  const lugar = useRef(null);
+  const trazer = useCallback(() => {
+    // o botão sai enquanto carrega: quem estava nele pelo teclado segue no primeiro post que chegou (ou no botão, se falhou)
+    const lista = lugar.current.parentElement;
+    const noBotao = lugar.current.contains(document.activeElement);
+    const quantos = lista.querySelectorAll('.post').length;
+    const focar = (achar) => noBotao && setTimeout(() => achar()?.focus());
+    setFase('carregando');
+    servidor.carregarMaisPosts().then(
+      () => {
+        setFase('parado');
+        onChegou();
+        focar(() => lista.querySelectorAll('.post')[quantos]?.querySelector('a'));
+      },
+      () => {
+        setFase('erro');
+        focar(() => lista.querySelector('.posts__mais button'));
+      },
+    );
+  }, [onChegou]);
+  useEffect(() => {
+    if (fase !== 'parado' || !window.IntersectionObserver) return undefined;
+    const olho = new IntersectionObserver(([e]) => e.isIntersecting && trazer(), { rootMargin: '100% 0%' });
+    olho.observe(lugar.current);
+    return () => olho.disconnect();
+  }, [fase, trazer]);
+  return (
+    <div className="posts__mais" ref={lugar}>
+      {fase === 'carregando' && <PostsCarregando quantos={1} texto="Carregando mais posts" />}
+      {fase === 'erro' && <p role="alert">Não deu para carregar mais posts.</p>}
+      {fase !== 'carregando' && (
+        <Botao tipo="secundario" icone={fase === 'erro' ? 'recarregar' : undefined} onClick={trazer}>
+          {fase === 'erro' ? 'Tentar de novo' : 'Ver mais posts'}
+        </Botao>
+      )}
+    </div>
+  );
+}
+
+function GavetaPost({ busca, onFechar }) {
   const navegar = useNavigate();
-  if (!p) return null;
-  const paginaInteira = () => navegar(`/p/${p.id}`);
+  const { post } = busca;
+  const paginaInteira = () => navegar(`/p/${post.id}`);
   return (
     <Gaveta
-      titulo={`Post: ${p.titulo}`}
+      titulo={post ? `Post: ${post.titulo}` : 'Post'}
       onFechar={onFechar}
+      temEndereco
       classe="gaveta--leve gaveta--folha"
       cabeca={
         <>
           <span className="rotulo cresce">Post</span>
-          <button type="button" className="btn btn--texto btn--texto-sem-linha oculto-celular" onClick={paginaInteira}>
-            <Icone nome="expandir" /> Abrir em página inteira
-          </button>
+          {post && (
+            <button type="button" className="btn btn--texto btn--texto-sem-linha oculto-celular" onClick={paginaInteira}>
+              <Icone nome="expandir" /> Abrir em página inteira
+            </button>
+          )}
         </>
       }
     >
-      {/* Decisão 6 da Gabriela: gaveta leve de 640 px, uma coluna só (conteúdo, ações, comentários).
-          Pontos deste post, quem postou e limites ficam na lateral da página inteira. */}
+      {/* Uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam na página inteira. */}
       <div className="detalhe-gaveta">
-        <CabecaPost post={p} comoTitulo="h2" enxuta onPaginaInteira={paginaInteira} />
-        <Comentarios post={p} focar={focar} modo="gaveta" />
+        {post ? (
+          <>
+            <CabecaPost post={post} enxuta onPaginaInteira={paginaInteira} />
+            <Comentarios key={post.id} post={post} modo="gaveta" />
+          </>
+        ) : (
+          <SemPost {...busca} />
+        )}
       </div>
     </Gaveta>
   );
@@ -123,126 +190,48 @@ function GavetaPost({ id, onFechar, focar }) {
 
 export default function Feed() {
   const { id } = useParams();
-  const local = useLocation();
   const navegar = useNavigate();
-  const { fase, tentar } = useEstadoTela();
-  const [filtro, setFiltro] = useState('todas');
-  const [ordem, setOrdem] = useState('recentes');
-  const [ordemAberta, setOrdemAberta] = useState(false);
-  const fechar = useCallback(() => navegar('/feed'), [navegar]);
-
-  const lista = useMemo(() => {
-    const base = POSTS.filter((p) => filtro === 'todas' || p.plataforma === filtro);
-    return ordem === 'engajados'
-      ? [...base].sort((a, b) => b.curtidas * REGRAS.pontos.curtir + b.comentarios * REGRAS.pontos.comentar - (a.curtidas * REGRAS.pontos.curtir + a.comentarios * REGRAS.pontos.comentar))
-      : [...base].sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora));
-  }, [filtro, ordem]);
-  const mostrar = fase === 'vazio' ? [] : lista;
-  const redes = new Set(POSTS.map((p) => p.plataforma)).size;
-  const nomeFiltro = FILTROS.find((f) => f.valor === filtro).nome;
-  // primeiro post da lista com espera de 10 s para curtir de novo (estado de exemplo do cooldown)
-  const idEspera = lista[1]?.id;
-
-  // sem nenhum post: o vazio traz o único "Postar link" e a lateral some (não há "mais comentados" num feed vazio)
-  const semPosts = fase === 'vazio';
-  const grupos = ordem === 'recentes' ? agruparPorDia(mostrar) : [{ chave: 'engajados', nome: 'Mais engajados da semana', hoje: false, posts: mostrar }];
-
+  const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarFeed(), undefined, ['feed']);
+  const [, chegou] = useState(0);
+  const onChegou = useCallback(() => chegou((n) => n + 1), []);
+  // Aberto numa lista (a do Feed ou a do perfil), fechar é voltar para ela. Aberto pelo endereço, fica o Feed no lugar (replace:
+  // o voltar do navegador não reabre a gaveta).
+  const deUmaLista = !!useLocation().state?.volta;
+  const fechar = useCallback(() => (deUmaLista ? navegar(-1) : navegar('/feed', { replace: true })), [navegar, deUmaLista]);
+  const pedido = usePostDoEndereco(id);
+  const pronto = fase !== 'carregando' && fase !== 'erro';
+  // modo api: POSTS guarda também os posts abertos pelo id e os dos perfis; na lista entram só os das páginas já trazidas
+  const posts = !pronto || fase === 'vazio' ? [] : POSTS.filter((p) => !API || servidor.jaNoFeed(p)).sort((a, b) => idadeMin(a.quando, a.hora) - idadeMin(b.quando, b.hora));
+  // Quem trocou pontos pelo prêmio "Post em destaque" tem o post no alto por 24 h; é um post como os outros, sem selo.
+  const premio = posts.length ? postDestaque() : null;
+  if (premio?.motivo === 'premio' && premio.post) posts.unshift(...posts.splice(posts.findIndex((p) => p.id === premio.post.id), 1));
   return (
-    <PaginaLista
-      classe={`modelo--feed ${fase === 'erro' || semPosts ? 'modelo--sem-lateral' : ''}`.trim()}
-      rotulo="Comunidade"
-      titulo="O que a comunidade está postando"
-      apoio={
-        fase === 'erro' || semPosts
-            ? 'Curta e comente o que te ajudar.'
-            : `${plural(POSTS.length, 'post', 'posts')} de ${redes} redes. Curta e comente o que te ajudar.`
-      }
-      acoes={
-        !semPosts && (
-          <Botao tipo="primario" iconeFim="direita" para="/postar" classe="feed__postar">
-            Postar link
-          </Botao>
-        )
-      }
-      barra={
-        <div className="barra-feed barra-feed--lista">
-          <div className="barra-feed__filtros">
-            <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} rotulo="Filtrar por rede" />
-            <BotaoIcone
-              icone="baixo"
-              rotulo={ordemAberta ? 'Fechar a ordem dos posts' : 'Ordenar os posts'}
-              aria-expanded={ordemAberta}
-              aria-controls="feed-ordem"
-              className={`btn btn--icone barra-feed__mais ${ordemAberta ? 'barra-feed__mais--aberto' : ''}`.trim()}
-              onClick={() => setOrdemAberta((a) => !a)}
-            />
-          </div>
-          <div id="feed-ordem" className={`barra-feed__ordem ${ordemAberta ? 'barra-feed__ordem--aberta' : ''}`.trim()}>
-            <Segmentado rotulo="Ordenar posts" valor={ordem} onChange={setOrdem} opcoes={ORDENS} />
-          </div>
-        </div>
-      }
-      lateral={fase === 'erro' || semPosts ? null : <MaisComentados carregando={fase === 'carregando'} />}
-      rotuloLateral="Mais comentados hoje"
-      aoVivo
-      depois={id && <GavetaPost id={id} onFechar={fechar} focar={local.state?.comentar} />}
-    >
-      {fase === 'carregando' && <ListaCarregando />}
-      {fase === 'erro' && (
-        <div className="card lista-feed lista-feed--estado">
-          <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} />
-        </div>
-      )}
-      {fase !== 'carregando' && fase !== 'erro' && mostrar.length === 0 && (
-        <div className="card lista-feed lista-feed--estado">
-          {filtro === 'todas' ? (
-            <Vazio
-              icone="feed"
-              titulo="Nenhum post por aqui ainda"
-              texto="Quando alguém postar um link, ele aparece aqui. Que tal ser a primeira pessoa?"
-              acao={
-                <Botao tipo="primario" iconeFim="direita" para="/postar">
-                  Postar link
-                </Botao>
-              }
-            />
-          ) : (
-            <Vazio
-              icone="feed"
-              titulo={`Ninguém postou do ${nomeFiltro} esta semana`}
-              texto={`Quando alguém postar um link do ${nomeFiltro}, ele aparece aqui. Que tal ser a primeira pessoa?`}
-              acao={
-                <Botao tipo="secundario" onClick={() => setFiltro('todas')}>
-                  Ver todas as redes
-                </Botao>
-              }
-            />
-          )}
-        </div>
-      )}
-      {(fase === 'pronto' || fase === 'vazio') && mostrar.length > 0 && (
-        <div className="card lista-feed">
-          {grupos.map((g) => (
-            <section key={g.chave} className="lista-feed__grupo" aria-labelledby={`dia-${g.chave}`}>
-              <div className="lista-feed__dia">
-                <h2 className="lista-feed__nome-dia" id={`dia-${g.chave}`}>
-                  {g.hoje && <Icone nome="atividade" classe="ic--p lista-feed__pulso" />}
-                  {g.nome}
-                </h2>
-                <span className="legenda">{plural(g.posts.length, 'post', 'posts')}</span>
-              </div>
-              <ul className="lista-feed__posts">
-                {g.posts.map((p) => (
-                  <li key={p.id}>
-                    <LinhaPost post={p} hora={ordem === 'recentes' ? diaDoPost(p.quando, p.hora).hora : undefined} espera={p.id === idEspera ? 10 : undefined} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </PaginaLista>
+    <>
+      <h1 className="sr-only">Feed</h1>
+      <AzulDoRetrato />
+      <Coluna classe="posts">
+        {fase === 'carregando' && <PostsCarregando />}
+        {fase === 'erro' && (
+          <Erro titulo="Não deu para carregar o feed" falha={falha} texto="Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
+        )}
+        {pronto && !posts.length && (
+          <Vazio
+            icone="feed"
+            titulo="Nenhum post por aqui ainda"
+            texto="Quando alguém postar um link, ele aparece aqui. Que tal ser a primeira pessoa?"
+            acao={
+              <Botao tipo="primario" para="/postar">
+                Postar link
+              </Botao>
+            }
+          />
+        )}
+        {posts.map((p, i) => (
+          <PostDoFeed key={p.id} post={p} primeira={i === 0} />
+        ))}
+        {API && posts.length > 0 && servidor.temMaisPosts() && <MaisPosts onChegou={onChegou} />}
+      </Coluna>
+      {id && (pedido.post || pronto) && <GavetaPost busca={pedido} onFechar={fechar} />}
+    </>
   );
 }
-

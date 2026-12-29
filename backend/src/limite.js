@@ -1,3 +1,5 @@
+import { isIPv6 } from 'node:net';
+
 /**
  * Limites em memória (login, troca de senha, contas novas por IP).
  *
@@ -7,6 +9,22 @@
  *   como num ataque espalhado), as mais antigas saem primeiro.
  */
 const TETO_PADRAO = 50_000;
+
+/**
+ * A rede de um endereço IP, que é como os limites contam. No IPv6 é o /64 (os 4 primeiros grupos): é o que a operadora
+ * entrega a uma casa ou a um celular, que troca o resto do endereço quando quer. IPv4 fica como está, também quando chega
+ * escrito como IPv6 (::ffff:1.2.3.4). O que não é um IP volta como veio.
+ */
+export function redeDoIp(ip) {
+  if (!isIPv6(ip ?? '')) return ip;
+  // O URL escreve o endereço sempre do mesmo jeito: minúsculas, sem zeros à esquerda, com ::.
+  const certo = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1);
+  const v4 = certo.match(/^::ffff:([\da-f]+):([\da-f]+)$/);
+  if (v4) return v4.slice(1).flatMap((g) => [parseInt(g, 16) >> 8, parseInt(g, 16) & 255]).join('.');
+  const [inicio, fim] = certo.split('::').map((lado) => (lado ? lado.split(':') : []));
+  const grupos = fim ? [...inicio, ...Array(8 - inicio.length - fim.length).fill('0'), ...fim] : inicio;
+  return `${grupos.slice(0, 4).join(':')}::/64`;
+}
 
 /** Varre `mapa` apagando o que `vencida(valor)` disser, no máximo uma vez a cada `intervaloMs`. */
 function criarFaxina({ mapa, agora, intervaloMs, teto, vencida }) {
@@ -25,6 +43,10 @@ function criarFaxina({ mapa, agora, intervaloMs, teto, vencida }) {
  * Limite de tentativas que falharam (login, troca de senha).
  * Conta falhas por chave (e-mail, IP...) dentro de uma janela de tempo.
  * Ao chegar no máximo, a chave fica bloqueada até a janela acabar.
+ *
+ * Nas rotas, use `tentar` antes do trabalho demorado (o hash da senha): ele confere e conta a tentativa de uma vez,
+ * sem esperar nada no meio. Assim pedidos que chegam juntos não passam todos antes de alguma falha ser contada.
+ * Se a tentativa der certo, `desfazer` (ou `limpar`) devolve a vaga.
  */
 export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) {
   const falhas = new Map(); // chave -> { quantas, desde }
@@ -41,21 +63,46 @@ export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) 
     return f;
   }
 
+  /** `emAndamento`: quantas das tentativas contadas ainda não terminaram (não se sabe se vão falhar). */
+  function bloqueadoPor(chave, emAndamento = 0) {
+    const f = atual(chave);
+    if (!f || f.quantas - emAndamento < maximo) return 0;
+    return Math.max(1, Math.ceil((f.desde + janelaMs - agora()) / 1000));
+  }
+  function falhou(chave) {
+    const f = atual(chave);
+    if (f) f.quantas += 1;
+    else falhas.set(chave, { quantas: 1, desde: agora() });
+    faxinar();
+  }
+
   return {
+    /**
+     * Confere e já conta a tentativa (sem await no meio: é atômico dentro do processo).
+     * Devolve os segundos de espera se a chave está bloqueada (e aí nada é contado), ou 0.
+     */
+    tentar(chave) {
+      const espera = bloqueadoPor(chave);
+      if (espera > 0) return espera;
+      falhou(chave);
+      return 0;
+    },
+    /** Devolve a vaga de uma tentativa contada por `tentar` que deu certo. */
+    desfazer(chave) {
+      const f = atual(chave);
+      if (!f) return;
+      f.quantas -= 1;
+      if (f.quantas <= 0) falhas.delete(chave);
+    },
     /** Segundos que faltam para liberar, ou 0 se a chave não está bloqueada. */
-    bloqueadoPor(chave) {
-      const f = atual(chave);
-      if (!f || f.quantas < maximo) return 0;
-      return Math.max(1, Math.ceil((f.desde + janelaMs - agora()) / 1000));
-    },
-    falhou(chave) {
-      const f = atual(chave);
-      if (f) f.quantas += 1;
-      else falhas.set(chave, { quantas: 1, desde: agora() });
-      faxinar();
-    },
+    bloqueadoPor,
+    falhou,
     limpar(chave) {
       falhas.delete(chave);
+    },
+    /** Limpa todas as chaves que `serve(chave)` disser. */
+    limparOnde(serve) {
+      for (const chave of falhas.keys()) if (serve(chave)) falhas.delete(chave);
     },
     /** Quantas chaves estão guardadas (para os testes). */
     get tamanho() {
