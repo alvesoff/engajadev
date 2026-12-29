@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useNavigationType, useParams } from 're
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Avatar, Carregando, Erro, Esqueleto } from '../componentes/ui.jsx';
 import { BotaoIcone, Abas, Vazio, Gaveta, Pessoa, AcaoCurtir, AcaoComentar } from '../componentes/ui-telas.jsx';
-import { Plataforma } from '../componentes/Capa.jsx';
+import { Plataforma, redeDoPost } from '../componentes/Capa.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
 import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts } from '../dados.js';
 import { useListaSeguir, useSeguir } from '../seguir.js';
@@ -33,7 +33,7 @@ function ItemPost({ post }) {
   return (
     <li className="post-linha">
       <p className="post-linha__origem">
-        {PLATAFORMAS[post.plataforma]?.nome}, {post.quando}
+        {redeDoPost(post)}, {post.quando}
       </p>
       <h2 className="post-linha__titulo">
         <Link

@@ -84,7 +84,7 @@ describe('Termos de uso e Política de privacidade', () => {
     abrir('/privacidade');
     await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' }, ESPERA);
     expect(screen.getByRole('heading', { level: 2, name: 'O que fica público' })).toBeTruthy();
-    expect(screen.getByText(/Seu e-mail não aparece para outras pessoas/)).toBeTruthy();
+    expect(document.querySelector('.documento').textContent).toMatch(/Seu e-mail não aparece para outras pessoas/);
     // o servidor responde perfil, posts, comentários, placar e quem segue quem sem pedir sessão: a página diz isso
     expect(screen.getByText(/^Qualquer pessoa, mesmo sem conta, pode ver seu nome, .*sua bio, sua foto, seus posts, seus comentários, seus pontos/)).toBeTruthy();
     expect(screen.getByText(/placar da semana aparece também na tela Entrar/)).toBeTruthy();

@@ -143,7 +143,7 @@ describe('Cancelar a troca de e-mail', () => {
     await abrirApi('/conta');
     expect(await screen.findByText(/Falta confirmar invasor@exemplo.com/, {}, ESPERA)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar troca' }));
-    expect(await screen.findByText('Troca cancelada. O link enviado ao e-mail novo não vale mais.', {}, ESPERA)).toBeTruthy();
+    expect((await screen.findByText(/^Troca cancelada/, {}, ESPERA)).textContent).toBe('Troca cancelada. O link enviado ao e-mail novo não vale mais.');
     expect(chamadas.filter((c) => c.chave === 'POST /api/auth/cancelar-email')).toHaveLength(1);
     expect(screen.queryByText(/Falta confirmar/)).toBeNull();
   });
