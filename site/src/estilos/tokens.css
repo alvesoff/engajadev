@@ -89,7 +89,7 @@
   --veu: rgba(10, 26, 51, .45);              /* fundo atrás da gaveta e do modal */
   --vidro: rgba(255, 255, 255, .08);         /* selos sobre azul */
   --vidro-borda: rgba(227, 236, 250, .45);
-  --anel-foco: rgba(18, 60, 122, .2);        /* campo com foco */
+  --cor-foco: var(--azul-700); --anel-foco: rgba(18, 60, 122, .2); /* contorno do que está com o foco, e o halo do campo */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
   --esqueleto: #e3e9f2;
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
@@ -177,7 +177,7 @@
   --t-podio-cabe: 205cqi;     /* dividido pelas letras do maior número: 10.000 fica numa linha dentro do degrau */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
   --sobe-duracao: 400ms; --sobe-atraso: 40ms; /* pódio subindo, número contando e barra enchendo quando a seção aparece */
-  --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--azul-700);
+  --foco: 0 0 0 var(--anel) var(--branco), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--cor-foco);
 
   /* ---------- Layout ---------- */
   --largura: none; /* sem caixa de largura máxima: o conteúdo ocupa a tela toda, com as margens laterais */
@@ -267,7 +267,7 @@
   --aviso: var(--texto); --aviso-fundo: var(--superficie-2); --aviso-borda: var(--borda); --aviso-texto: var(--texto);
   --erro: #ff6b6b; --erro-fundo: var(--superficie-2); --erro-borda: var(--erro); --erro-texto: var(--texto); --aviso-erro: var(--erro);
   --perigo: var(--texto); --perigo-hover: var(--azul-600);
-  --veu: rgba(0, 0, 0, .72); --anel-foco: rgba(242, 245, 250, .24); --anel-erro: rgba(255, 107, 107, .25);
+  --veu: rgba(0, 0, 0, .72); --cor-foco: #8db4f2; --anel-foco: rgba(141, 180, 242, .3); /* um azul só para o foco: 9,9 no preto, 8,2 no marinho e 5,6 no marinho mais claro */ --anel-erro: rgba(255, 107, 107, .25);
   --pontilhado: none; --granulado: none;
   /* capas do Feed e barra: marinho, com o texto claro que passa no AA em cima dele */
   --marinho-2: #152a4c; --marinho-3: #1e3761; --capa-folha: #132747; --capa-folha-texto: #8fa8d3; --capa-texto: #d3ddee; --foto-chao: #1c3154; --foto-letra: #a9bada; --quadros: #6f93cf; --capa-penumbra: rgba(0, 0, 0, .4);
@@ -275,7 +275,7 @@
   --texto-barra: #b9c6dd; --sobre-postar: #03131a; --postar-ativo: #5cc9d3; --borda-seguir: #34435e;
   --capa-sombra: linear-gradient(rgba(0, 0, 0, .78), rgba(0, 0, 0, .66) 50%, transparent);
   --sombra-card: none; --sombra-botao: none; --sombra-leve: none; --sombra-flutuante: 0 0 0 1px var(--borda);
-  --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--texto);
+  --foco: 0 0 0 var(--anel) var(--fundo), 0 0 0 calc(var(--anel) + var(--linha-forte)) var(--cor-foco);
   /* forma de app: canto único, topo e barra de baixo mais baixos, título de tela no tamanho do conteúdo */
   --r-card: 16px; --r-folha: var(--r-card); --t-titulo-pagina: clamp(28px, calc(2vw + 20px), 44px); --t-secao: 22px; --p-subtitulo: 600; --p-forte: 600; --a-corpo: 1.45; --card-respiro: 0px; --traco: 1.5;
 }

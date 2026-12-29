@@ -111,7 +111,7 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .campo__rotulo { font-size: var(--t-rotulo); font-weight: var(--p-semi); display: flex; justify-content: space-between; gap: var(--e-2); color: var(--texto); }
 .campo__contador { font-family: var(--fonte-mono); font-size: var(--t-rotulo); color: var(--texto-3); }
 .campo__caixa { display: flex; align-items: center; gap: var(--e-3); min-height: var(--altura-campo); padding: 0 var(--e-4); background: var(--superficie); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-campo); transition: border-color var(--rapido) var(--curva), box-shadow var(--rapido) var(--curva); }
-.campo__caixa:focus-within { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; } /* contorno transparente: o foco no contraste alto */
+.campo__caixa:focus-within { border-color: var(--cor-foco); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; } /* contorno transparente: o foco no contraste alto */
 .campo__caixa > .ic { color: var(--texto-3); }
 .campo__caixa input, .campo__caixa textarea { flex: 1; min-width: 0; border: 0; background: transparent; padding: var(--e-3) 0; font-size: var(--t-corpo); }
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
@@ -357,7 +357,7 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 .aviso__acao { display: inline-flex; align-items: center; gap: var(--e-1); flex: none; min-height: var(--toque); margin: calc(var(--e-2) * -1) calc(var(--e-2) * -1) calc(var(--e-2) * -1) 0; padding: 0 var(--e-2); border: 0; border-radius: var(--r-botao); background: none; color: var(--branco); font: inherit; font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); white-space: nowrap; }
 .aviso__acao:hover { background: var(--aviso-hover); }
 .aviso__acao:active { background: var(--aviso-hover); }
-.aviso__acao:focus-visible { outline: var(--anel) solid var(--ciano-400); outline-offset: 0; box-shadow: none; }
+.aviso__acao:focus-visible { outline: var(--anel) solid var(--cor-foco); outline-offset: 0; box-shadow: none; }
 
 /* Aviso de termos atualizados: por cima do fundo marinho do cabeçalho, que sobe atrás de tudo até o topo da tela, e na largura da coluna central */
 .coluna.aviso-termos { position: relative; z-index: 1; padding-top: var(--e-4); }
@@ -448,7 +448,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 /* Fileira de chips rola (overflow): 8 px de folga em volta para o anel de foco (5 px) não ser cortado; a margem negativa
    devolve a folga, e os chips ficam no mesmo lugar de antes (4 px acima e abaixo, 2 px dos lados) */
 .chips { padding: var(--e-2); margin: calc(var(--e-1) - var(--e-2)) calc(var(--e-0) - var(--e-2)); }
-nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="tab"]:focus-visible { box-shadow: inset 0 0 0 var(--linha-forte) var(--azul-700), inset 0 0 0 calc(var(--linha-forte) * 2) var(--superficie) !important; } /* dentro da trilha que rola: anel por dentro, nunca cortado */
+nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="tab"]:focus-visible { box-shadow: inset 0 0 0 var(--linha-forte) var(--cor-foco), inset 0 0 0 calc(var(--linha-forte) * 2) var(--superficie) !important; } /* dentro da trilha que rola: anel por dentro, nunca cortado */
 
 /* --- Anel (v3): progresso redondo que enche quando aparece --- */
 .anel { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--anel-m); height: var(--anel-m); }
