@@ -95,7 +95,7 @@ describe('Escala de tokens', () => {
     expect(css).not.toMatch(/--azul-suave/);
   });
 
-  it('sem --t-mini: a letra do logo da rede usa a sigla (12 px), não o rótulo de 14', () => {
+  it('sem --t-mini: a letra dentro de bolinha usa a sigla (12 px), não o rótulo de 14', () => {
     expect(tokens).not.toMatch(/--t-mini/);
     expect(tokens).toMatch(/--t-sigla: 12px;/);
     expect(tokens).toMatch(/--t-rotulo: 14px;/);

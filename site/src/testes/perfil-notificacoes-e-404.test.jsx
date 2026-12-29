@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import { EU } from '../dados.js';
 import App from '../App.jsx';
+import { IconeOrigem } from '../componentes/Capa.jsx';
 
 const ESPERA = { timeout: 4000 };
 const abrir = (rota) => render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
@@ -19,6 +20,19 @@ describe('Perfil sem posts', () => {
     await screen.findByText('Você ainda não postou', {}, ESPERA);
     expect(within(screen.getByRole('list', { name: /redes que o engajadev reconhece/i })).getByText('Dev.to')).toBeTruthy();
     expect(cheios()).toEqual(['Postar link']);
+  });
+
+  it('as redes aparecem com o ícone do Feed e o nome, sem sigla', async () => {
+    abrir('/u/anasouza?estado=vazio');
+    const redes = within(await screen.findByRole('list', { name: /redes que o engajadev reconhece/i }, ESPERA)).getAllByRole('listitem');
+    const nomes = { LinkedIn: 'linkedin', Instagram: 'instagram', 'Dev.to': 'devto', X: 'x', YouTube: 'youtube', GitHub: 'github', TabNews: 'tabnews' };
+    expect(redes.map((r) => r.textContent)).toEqual(Object.keys(nomes));
+    for (const r of redes) expect(r.querySelector('svg').outerHTML).toBe(render(<IconeOrigem nome={nomes[r.textContent]} />).container.innerHTML);
+  });
+
+  it('Postar link e Ir para o feed têm o canto do botão do Placar', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/pessoas-preto.css'), 'utf8');
+    expect(css).toMatch(/\.estado \.btn--primario:not\(\.btn--seguir\) \{ border-radius: var\(--r-acao\); \}/);
   });
 
   it('no de outra pessoa: só a frase, sem convite para postar', async () => {

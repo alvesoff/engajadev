@@ -183,10 +183,8 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 .selo--neutro { background: var(--superficie-2); color: var(--texto-2); }
 .selo--aviso { background: var(--aviso-fundo); color: var(--aviso); }
 .selo--vidro { background: var(--vidro); color: var(--azul-100); } /* sem contorno de vidro */
-.plataforma { display: inline-flex; align-items: center; gap: var(--e-2); padding: var(--e-0) var(--e-3) var(--e-0) var(--e-1); border: var(--linha) solid var(--borda); border-radius: var(--r-total); background: var(--superficie); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-corpo); color: var(--texto); white-space: nowrap; }
-.plataforma__logo { width: var(--logo-rede); height: var(--logo-rede); border-radius: var(--r-mini); display: grid; place-items: center; color: var(--branco); font-family: var(--fonte); font-size: var(--t-sigla); font-weight: var(--p-forte); background: var(--rede); }
-.plataforma__logo--escuro { background: var(--rede-escuro); width: auto; min-width: var(--logo-rede); padding: 0 var(--e-1); } /* "DEV" em 12 px: a caixa cresce na largura em vez de a letra encolher fora da escala */
-.plataforma__logo--rosa { background: var(--rede-rosa); }
+.plataforma { display: inline-flex; align-items: center; gap: var(--e-2); padding: var(--e-0) var(--e-3) var(--e-0) var(--e-2); border: var(--linha) solid var(--borda); border-radius: var(--r-total); background: var(--superficie); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-corpo); color: var(--texto); white-space: nowrap; }
+.plataforma .ic { width: var(--ic-p); height: var(--ic-p); }
 
 /* --- Avatar e pessoa --- */
 .avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--sobre-avatar); background: var(--av-1); }
@@ -280,7 +278,7 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 .coracao { position: relative; }
 .coracao > .btn--icone { border-color: transparent; background: none; color: var(--branco); }
 .coracao__botao { display: none; }
-.coracao__ponto { position: absolute; top: var(--e-2); right: var(--e-2); width: var(--e-3); height: var(--e-3); border-radius: var(--r-total); background: var(--ciano-300); border: var(--linha-forte) solid var(--azul-950); pointer-events: none; }
+.coracao__ponto { position: absolute; top: var(--e-2); right: var(--e-2); width: var(--e-3); height: var(--e-3); border-radius: var(--r-total); background: var(--branco); border: var(--linha-forte) solid var(--azul-950); pointer-events: none; }
 @media (--bp-computador) { .coracao__botao { display: inline-flex; } .coracao__link { display: none; } }
 
 /* --- Chão marinho (v3): o topo e o cabeçalho de cada tela ficam no mesmo marinho pontilhado da entrada;

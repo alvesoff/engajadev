@@ -72,7 +72,6 @@
   --postar-ativo: #4fd1c5;      /* + do Postar sob o dedo */
   --marca-dev: var(--ciano-700); /* "Dev" e a seta do logo fora do marinho */
   --capa: var(--chao);          /* capa de um post, igual para toda rede */
-  --rede: var(--azul-700); --rede-rosa: var(--curtir); --rede-escuro: var(--azul-950); /* selo pequeno da rede */
   --curtido-fundo: var(--erro-fundo); --curtido-borda: var(--erro-borda); /* botão de curtir ligado */
   --perigo: var(--erro); --perigo-hover: var(--erro-texto); /* botão que apaga ou cancela */
   --sobre-avatar: var(--azul-950); --adesivo: var(--branco); /* letra das iniciais e dos adesivos; cor do 1º adesivo */
@@ -124,7 +123,7 @@
   --t-corpo: 16px;      --p-corpo: 400;     --a-corpo: 1.6;      /* texto e frase de apoio ("Bom te ver de novo.") */
   --t-legenda: 14px;    --p-legenda: 400;   --a-legenda: 1.5;    /* ajudas e metadados */
   --t-rotulo: 14px;     --p-rotulo: 600;    --a-rotulo: 1.4;     /* rótulo Barlow 14 semibold, caixa normal ("Comunidade AceleraDev"); mono só em número */
-  --t-sigla: 12px;     /* letra ou número dentro de bolinha de 20 a 32 px (logo da rede, passo, pódio, iniciais pequenas); não é texto corrido */
+  --t-sigla: 12px;     /* letra ou número dentro de bolinha de 20 a 32 px (passo, pódio, iniciais pequenas); não é texto corrido */
   --t-marca-menu: 24px; /* marca no menu */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
   --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-leve: -0.01em;
@@ -134,7 +133,7 @@
   --e-8: 32px; --e-10: 40px; --e-12: 48px; --e-16: 64px;
 
   /* ---------- Raios ---------- */
-  --r-mini: 6px;        /* logo da rede no selo */
+  --r-mini: 6px;        /* peças pequenas: caixa de marcar, duração do vídeo */
   --r-secundario: 999px; /* botão secundário, itens do segmentado: pílula (v3) */
   --r-botao: 16px;      /* aviso, alerta, item de lista com fundo */
   --r-campo: 14px;      /* campos de texto: canto macio (v3) */
@@ -260,7 +259,6 @@
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--marinho-3); --ligado: var(--acao); --cheio: var(--quadros); --balao-seu: var(--fundo);
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
-  --rede: var(--marinho-3); --rede-rosa: var(--marinho-3); --rede-escuro: var(--marinho-3);
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent;
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
   --sobre-avatar: var(--texto-2); --adesivo: var(--borda); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);

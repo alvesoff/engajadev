@@ -9,7 +9,7 @@ import { Alerta, Avatar, Botao, semMovimento, useVisto } from './ui.jsx';
 import { useEnvio } from '../estado.jsx';
 import { INTERVALO, segundoToque } from '../clique-duplo.js';
 import { useVoltarFecha } from '../voltar.js';
-import { PLATAFORMAS, formatar, plural } from '../dados.js';
+import { formatar, plural } from '../dados.js';
 
 /* ---------- Botão ---------- */
 // Botão só de ícone: sempre quadrado, do tamanho do alvo de toque, e nunca espremido.
@@ -24,16 +24,6 @@ export function BotaoIcone({ icone, rotulo, ...resto }) {
 /* ---------- Selos ---------- */
 export function Pontos({ valor }) {
   return <span className="selo selo--pts">+{formatar(valor)}</span>;
-}
-
-export function Plataforma({ id }) {
-  const p = PLATAFORMAS[id];
-  return (
-    <span className="plataforma">
-      <span className={`plataforma__logo ${p.classe}`} aria-hidden="true">{p.sigla}</span>
-      {p.nome}
-    </span>
-  );
 }
 
 /* ---------- Avatar e pessoa ---------- */
