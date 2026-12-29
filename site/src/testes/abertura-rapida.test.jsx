@@ -1,6 +1,6 @@
 // Abertura no modo api: cada tela aparece com o que ela usa, sem esperar o resto, e o que a abertura já trouxe não é pedido de novo.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 
 const ESPERA = { timeout: 4000 };
@@ -132,5 +132,35 @@ describe('A abertura e a tela não pedem a mesma coisa duas vezes', () => {
     await abrir('/feed');
     expect((await screen.findAllByText('Filas no Node', {}, ESPERA)).length).toBeGreaterThan(0);
     expect(n).toBe(2);
+  });
+});
+
+describe('O texto escrito e não enviado fica no lugar dele', () => {
+  const GUARDADOS = 'engajadev:rascunhos';
+  const textos = () => JSON.parse(sessionStorage.getItem(GUARDADOS))?.textos;
+  beforeEach(() => {
+    const itens = new Map();
+    vi.stubGlobal('localStorage', { getItem: (k) => itens.get(k) ?? null, setItem: (k, v) => itens.set(k, String(v)), removeItem: (k) => itens.delete(k) });
+    sessionStorage.clear();
+  });
+  afterEach(() => sessionStorage.clear());
+  const comentar = () => screen.findByLabelText(/^Comentar no post/, {}, ESPERA);
+
+  it('de um post direto para outro: cada um com o seu comentário começado', async () => {
+    const outro = { ...POST, id: 9, titulo: 'Outro post' };
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [outro, POST], proximo: null }];
+    rotas['GET /api/posts/9?comentarios=0'] = [200, { post: outro }];
+    rotas['GET /api/posts/9/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
+    await abrir('/feed');
+    await act(async () => navegar('/p/9'));
+    fireEvent.change(await comentar(), { target: { value: 'texto do nove' } });
+    await act(async () => navegar('/feed'));
+    await act(async () => navegar('/p/8'));
+    expect((await comentar()).value).toBe('');
+    fireEvent.change(await comentar(), { target: { value: 'texto do oito' } });
+    await act(async () => navegar('/p/9'));
+    await screen.findByRole('heading', { level: 1, name: 'Outro post' }, ESPERA);
+    expect((await comentar()).value).toBe('texto do nove');
+    expect(Object.values(textos()).sort()).toEqual(['texto do nove', 'texto do oito']);
   });
 });

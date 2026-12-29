@@ -69,7 +69,7 @@ export default function PostPagina() {
       <div className="pilha pilha--g detalhe-post">
         <PostAberto post={p} semComentarios={fase === 'vazio'} />
         <div className="card">
-          <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
+          <Comentarios key={`${p.id}-${fase}`} post={p} vazio={fase === 'vazio'} />
         </div>
       </div>
     </PaginaConteudo>
