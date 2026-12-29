@@ -94,6 +94,11 @@ describe('feed e posts', () => {
     ];
     for (const v of variantes) {
       await page.goto(`${amb.site}/postar`);
+      // o recusado não foi enviado: ao recarregar, o rascunho dele continua no passo 2
+      if (v !== variantes[0]) {
+        assert.equal(await page.getByRole('textbox', { name: /^Título/ }).inputValue(), 'Tentando divulgar de novo');
+        await page.getByRole('button', { name: 'Passo anterior' }).click();
+      }
       await page.getByLabel('Link do post').fill(v);
       await page.getByRole('button', { name: 'Conferir o post' }).click();
       await page.getByRole('textbox', { name: /^Título/ }).fill('Tentando divulgar de novo');

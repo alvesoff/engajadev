@@ -3,7 +3,7 @@ window.scrollTo = () => {};
 
 // As telas carregam sob demanda (code splitting). Antes dos testes, cada rota é aberta uma vez e o arquivo dela
 // termina de carregar; assim os testes leem a tela logo depois de abrir, como antes.
-import { beforeAll } from 'vitest';
+import { afterEach, beforeAll, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
@@ -51,3 +51,16 @@ beforeAll(async () => {
     cleanup();
   }
 });
+
+// O histórico do jsdom é um só para o arquivo inteiro. A janela que estava aberta no fim do teste ainda tira dele a entrada que
+// pôs (voltar.js), e o teste seguinte espera por isso.
+afterEach(async () => {
+  cleanup();
+  if (window.history.state?.camada) await new Promise((r) => setTimeout(r, 20));
+});
+// Módulos novos = página nova: ela não herda o que o voltar.js da anterior pôs no histórico.
+const recomecarModulos = vi.resetModules;
+vi.resetModules = () => {
+  for (const nome of ['pushState', 'replaceState', 'go']) delete window.history[nome];
+  return recomecarModulos();
+};
