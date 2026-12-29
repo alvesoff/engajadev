@@ -49,6 +49,7 @@ beforeEach(() => {
       return json(...responderPostar());
     }
     if (url === '/api/auth/eu') return comSessao ? json(200, EU) : json(401, { erro: 'Entre na sua conta para continuar.' });
+    if (url === '/api/usuarios/brunoqa') return json(200, { usuario: { id: 2, nome: 'Bruno QA', usuario: 'brunoqa', bio: '', criadoEm: Date.now() - 864e5 * 60 }, pontos: { total: 0 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: POSTS.length }, posts: POSTS });
     if (url.startsWith('/api/posts?')) return json(200, { posts: POSTS, proximo: null, destaques: [] });
     return json(404, { erro: 'sem rota simulada' });
   }));
@@ -183,7 +184,7 @@ describe('Postar: link colado com texto junto', () => {
   });
 });
 
-describe('Feed: origem de cada post no modo api', () => {
+describe('Feed e Perfil: origem de cada post no modo api', () => {
   it('a capa diz para onde o link leva, em toda rede que o backend reconhece', async () => {
     expect(Object.keys(ORIGENS).toSorted()).toEqual(NOMES_REDES.toSorted());
     await abrir('/feed');
@@ -194,6 +195,14 @@ describe('Feed: origem de cada post no modo api', () => {
       expect(capa.getAttribute('target')).toBe('_blank');
       expect(capa.getAttribute('href')).toBe(url);
       expect(post.querySelector('.capa__onde').textContent).toBe(`${onde.replace(/^(no|em) /, '')}, há ${POSTS.findIndex((p) => p.rede === rede) + 1} min`);
+    }
+  });
+
+  it('o Perfil diz de onde é cada post igual ao Feed: a rede e, em blog ou site, o endereço', async () => {
+    await abrir('/u/brunoqa');
+    for (const [i, { rede, titulo }] of POSTS.entries()) {
+      const linha = (await screen.findByRole('link', { name: titulo }, ESPERA)).closest('.post-linha');
+      expect(linha.querySelector('.post-linha__origem').textContent).toBe(`${ORIGENS[rede][1].replace(/^(no|em) /, '')}, há ${i + 1} min`);
     }
   });
 });

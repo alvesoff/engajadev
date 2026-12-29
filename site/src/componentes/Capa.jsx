@@ -36,7 +36,8 @@ export function Plataforma({ id }) {
 }
 
 export const siteDoPost = (post) => post.previa?.site || String(post.url).replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0].toLowerCase();
-const redeDoPost = (post) => (post.plataforma === 'outra' ? siteDoPost(post) : PLATAFORMAS[post.plataforma]?.nome || siteDoPost(post));
+// De onde é o post, como no Feed: a rede ou, em blog e site ("outra"), o endereço dele.
+export const redeDoPost = (post) => (post.plataforma === 'outra' ? siteDoPost(post) : PLATAFORMAS[post.plataforma]?.nome || siteDoPost(post));
 
 // O quadriculado atrás do repositório: sempre o mesmo desenho, em quatro caminhos (um por força).
 const FORCAS = [0.05, 0.1, 0.16, 0.36];

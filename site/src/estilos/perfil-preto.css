@@ -44,7 +44,7 @@
 
 /* Posts: um embaixo do outro, separados pela linha */
 .post-linha { margin-inline: calc(var(--lado-topo) * -1); padding: var(--e-4) calc(var(--lado-topo) + var(--e-1)) var(--e-1) calc(var(--lado-topo) + var(--e-2)); border-bottom: var(--linha) solid var(--borda); }
-.post-linha__origem, .perfil-preto__fim { font-size: var(--t-legenda); color: var(--texto-2); }
+.post-linha__origem, .perfil-preto__fim { font-size: var(--t-legenda); color: var(--texto-2); overflow-wrap: anywhere; }
 .post-linha__titulo { position: relative; margin-top: var(--e-1); font-family: var(--fonte-titulo); font-size: var(--t-post); font-weight: var(--p-semi); line-height: var(--a-post); letter-spacing: 0; color: var(--texto); text-wrap: pretty; }
 .post-linha__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: var(--e-1); font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
 .post-linha__acoes { display: flex; gap: var(--e-4); }
