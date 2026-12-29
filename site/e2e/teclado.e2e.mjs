@@ -48,6 +48,44 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     await page.getByRole('heading', { name: 'Escolha seu @usuário' }).waitFor();
   });
 
+  for (const [nome, tela] of [['computador', DESKTOP], ['celular', CELULAR]]) {
+    test(`cadastro no ${nome}: nos três passos, o Tab segue a ordem que se vê, de cima para baixo`, async (t) => {
+      const page = await abrirTela(amb, t, tela);
+      const p = pessoaNova('ordem');
+      const conferir = async (passo, ultimos) => {
+        await page.getByText(`Passo ${passo} de 3`).waitFor();
+        const paradas = [];
+        await page.locator('.form-entrada input').first().focus();
+        for (;;) {
+          const parada = await page.evaluate(() => {
+            const e = document.activeElement;
+            if (!e.closest('.form-entrada')) return null;
+            const r = e.getBoundingClientRect();
+            return { nome: (e.textContent || e.id).trim(), topo: r.top + window.scrollY, pe: r.bottom + window.scrollY };
+          });
+          if (!parada) break;
+          paradas.push(parada);
+          await page.keyboard.press('Tab');
+        }
+        // lado a lado (campo e Mostrar, caixa e texto dos Termos) vale; inteiro acima do anterior, não
+        paradas.forEach((x, i) => assert.ok(!i || x.pe > paradas[i - 1].topo + 1, `passo ${passo}: "${x.nome}" vem depois de "${paradas[i - 1]?.nome}" no Tab, mas está acima`));
+        assert.deepEqual(paradas.slice(-ultimos.length).map((x) => x.nome), ultimos);
+      };
+      await page.goto(`${amb.site}/cadastro`);
+      await conferir(1, ['Continuar']);
+      await page.getByLabel('Nome', { exact: true }).fill(p.nome);
+      await page.getByLabel('E-mail').fill(p.email);
+      await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+      await page.getByLabel('Confirmar senha').fill(p.senha);
+      await page.getByRole('checkbox').check();
+      await page.getByRole('button', { name: 'Continuar' }).click();
+      await conferir(2, ['Criar conta', 'Voltar']);
+      await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
+      await page.getByRole('button', { name: 'Criar conta' }).click();
+      await conferir(3, ['Publicar', 'Pular e ir para o feed']);
+    });
+  }
+
   test('menu: Tab chega a todos os itens, Enter navega e o item atual é anunciado', async (t) => {
     const page = await abrirTela(amb, t, DESKTOP);
     await criarContaNoFeed(page, amb.site, pessoaNova('menu'));

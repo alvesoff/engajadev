@@ -115,7 +115,7 @@ describe('Cadastro · passo 2', () => {
     const form = document.querySelector('.form-entrada form');
     expect([...form.querySelectorAll('input, textarea, select')].map((c) => c.id)).toEqual(['cad-usuario']);
     expect(form.querySelector('.chip, fieldset')).toBeNull();
-    expect([...form.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Voltar', 'Criar conta']);
+    expect([...form.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Criar conta', 'Voltar']) // na ordem em que aparecem;
   });
 });
 
