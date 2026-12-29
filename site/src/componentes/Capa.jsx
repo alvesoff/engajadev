@@ -102,7 +102,7 @@ export function Capa({ post, partes, onFalha, primeira = false, exemplo = false,
   const abrirLink = parada ? {} : { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${rede}: ${titulo || post.titulo}` };
   return (
     <div className={classes}>
-      {imagem && <img className="capa__imagem" src={imagem} alt="" loading={primeira ? 'eager' : 'lazy'} onError={() => onFalha?.(imagem)} />}
+      {imagem && <img className="capa__imagem" src={imagem} alt="" loading={primeira ? 'eager' : 'lazy'} fetchPriority={primeira ? 'high' : undefined} onError={() => onFalha?.(imagem)} />}
       {repo && !imagem && (
         <svg className="capa__quadros" viewBox="0 0 286 299" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
           {QUADROS.map((d, i) => (
@@ -112,7 +112,7 @@ export function Capa({ post, partes, onFalha, primeira = false, exemplo = false,
       )}
       {retrato && (
         <span className="capa__rosto">
-          <img src={retrato} alt="" loading={primeira ? 'eager' : 'lazy'} onError={() => onFalha(retrato)} />
+          <img src={retrato} alt="" loading={primeira ? 'eager' : 'lazy'} fetchPriority={primeira ? 'high' : undefined} onError={() => onFalha(retrato)} />
         </span>
       )}
       {lado && (
