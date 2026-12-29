@@ -4,6 +4,7 @@ import { render, cleanup, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
+import NaoEncontrada from '../paginas/NaoEncontrada.jsx';
 
 afterEach(cleanup);
 
@@ -62,6 +63,22 @@ describe('Modelos de página', () => {
     abrir('/notificacoes'); // o Histórico não tem "Voltar": o coração do cabeçalho, que o abriu, fecha
     expect(screen.getByRole('heading', { level: 1, name: 'Histórico' })).toBeTruthy();
     expect(within(screen.getByRole('banner')).getAllByRole('link', { name: /^Histórico/, hidden: true }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('"Voltar" é só texto, sem seta', () => {
+  it('na página que não existe sem conta e nas telas de dentro', () => {
+    window.history.pushState({}, ''); // com tela anterior, a página sem conta mostra o "Voltar"
+    const semConta = render(<MemoryRouter><NaoEncontrada semConta /></MemoryRouter>);
+    const voltar = within(semConta.container).getByRole('button', { name: 'Voltar' });
+    expect(voltar.querySelector('svg')).toBeNull();
+    cleanup();
+    for (const rota of ['/p/build-monorepo', '/postar', '/conta']) {
+      const link = abrir(rota).container.querySelector('.modelo__voltar');
+      expect(link.textContent).toMatch(/^Voltar/);
+      expect(link.querySelector('svg')).toBeNull();
+      cleanup();
+    }
   });
 });
 

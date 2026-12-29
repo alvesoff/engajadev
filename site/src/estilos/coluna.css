@@ -12,7 +12,6 @@
 :root .coluna .modelo__lateral > * { flex: none; }
 /* o Voltar é só texto, na margem do texto dos posts e perto do título */
 :root .coluna > .modelo__voltar { color: var(--texto-2); margin: 0 0 calc(var(--e-2) - var(--vao-posts)); padding-inline: var(--e-2); }
-:root .coluna > .modelo__voltar .ic { display: none; }
 @media (--bp-computador) { :root .coluna > .modelo__voltar { padding-inline: var(--e-1); } }
 /* o título fica na margem do texto dos posts e perto do primeiro bloco */
 :root .coluna > .cabecalho-pagina { margin-bottom: calc(var(--e-5) - var(--vao-posts)); padding-inline: var(--e-2) var(--e-1); }

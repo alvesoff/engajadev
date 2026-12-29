@@ -179,7 +179,7 @@ const GRADE = [
   ['Barra de passos', 'Sempre o primeiro item do bloco do formulário, o mesmo componente (BarraPassos) no Postar link e no Cadastro. Uma saída só no fluxo: o Voltar do modelo; dentro do formulário, só "Passo anterior". Abaixo de 480 px, só o passo atual mostra o nome, com "Passo N de T" em cima; os outros ficam só com o número (o nome continua para leitor de tela). A partir de 480 px, a barra completa com os nomes; o Cadastro usa sempre a compacta (BarraPassos compacta), porque três nomes não cabem no card de 456 px. Textos de apoio não dizem "ao lado": no celular a prévia vem embaixo.'],
   ['Coluna estreita', '720 px no centro (Minha conta).'],
   ['Título e ação principal', 'Título sempre no topo à esquerda; a ação principal da tela fica à direita no desktop, alinhada ao TOPO do bloco do título (o rótulo, ou o título quando não há rótulo), e embaixo do subtítulo no celular.'],
-  ['"Voltar"', 'Botão de texto sem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
+  ['"Voltar"', 'Botão de texto sem seta nem sublinhado, sempre acima do título, no canto de cima à esquerda.'],
   ['De 768 a 1279 (P7)', 'A lateral desce para depois do principal e os cards dela ficam 2 por linha, na mesma ordem e com o mesmo conteúdo (24 px entre eles); card sozinho na última linha ocupa a largura toda.'],
   ['Celular', 'Uma coluna (abaixo de 768, 1 card por linha); a coluna lateral vem SEMPRE depois do conteúdo principal.'],
 ];

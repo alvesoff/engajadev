@@ -134,6 +134,13 @@ describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
     abrir('/p/build-monorepo');
     expect(await screen.findByText('+3 pts com 20+ caracteres', {}, ESPERA)).toBeTruthy();
   });
+
+  it('o Comentar da gaveta é turquesa, como a ação principal das outras telas, com o +3 em azul-marinho', () => {
+    const preto = css('preto.css');
+    const principal = [...preto.matchAll(/:is\(([^)]*)\) \.btn--primario:not\(\[disabled\][^{]*\{ background: var\((--[\w-]+)\)/g)].filter(([, onde]) => onde.includes('.comentar-barra'));
+    expect(principal.map(([, , cor]) => cor)).toEqual(['--ciano-300', '--postar-ativo']); // parado; sob o mouse ou apertado
+    expect(regra(preto, '.comentar-barra__pts')).toMatch(/background: var\(--azul-950\); color: var\(--texto\);/);
+  });
 });
 
 describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
