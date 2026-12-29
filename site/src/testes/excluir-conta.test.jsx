@@ -99,7 +99,7 @@ describe('Excluir minha conta (Minha conta)', () => {
     const dialogo = await screen.findByRole('dialog', { name: 'Excluir sua conta?' });
     expect(dialogo.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement.id).toBe('conta-excluir-senha');
-    expect(dialogo.textContent).toMatch(/o link de cada post continua bloqueado/);
+    expect(dialogo.textContent).toMatch(/o link de cada post fica guardado, só para ninguém postar o mesmo link de novo;/);
     expect(dialogo.textContent).toMatch(/pontos que outras pessoas ganharam com você continuam com elas/);
     // Esc fecha sem excluir
     fireEvent.keyDown(document, { key: 'Escape' });
