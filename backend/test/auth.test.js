@@ -317,6 +317,22 @@ describe('limite de tentativas de login', () => {
     }
   });
 
+  test('no IPv6 a rede é o /64: trocar o fim do endereço não dá tentativas novas', async () => {
+    const amb = await criarAmbiente({ trustProxy: 1, limitesApi: { leiturasPorMin: 2 } });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      const status = [];
+      for (let i = 1; i <= 6; i++) status.push((await daRede(amb, `2001:db8:1:2:${i}::${i}`, `errada-${i}`)).status);
+      assert.deepEqual(status, [401, 401, 401, 401, 401, 429]);
+      assert.equal((await daRede(amb, '2001:db8:1:3::1', ANA.senha)).status, 200);
+      // O limite geral por rede também.
+      const ler = async (ip) => (await amb.cliente().get('/api/regras', { cabecalhos: { 'x-forwarded-for': ip } })).status;
+      assert.deepEqual([await ler('2001:db8:9:9::1'), await ler('2001:db8:9:9::2'), await ler('2001:db8:9:9:a:b:c:d'), await ler('2001:db8:9:a::1')], [200, 200, 429, 200]);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('muitas redes na mesma conta: a soma delas tem um teto, que a dona entrar não zera', async () => {
     const amb = await criarAmbiente({ trustProxy: 1, limites: { porEmailTotal: 12 } });
     try {

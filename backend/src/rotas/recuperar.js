@@ -11,7 +11,7 @@ import { Router } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { erro } from '../erros.js';
 import { gerarHash } from '../senha.js';
-import { criarContadorJanela } from '../limite.js';
+import { criarContadorJanela, redeDoIp } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailSenhaNova } from '../emails.js';
@@ -88,7 +88,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     if (!email) throw erro(400, 'Informe seu e-mail.', { campo: 'email' });
     if (email.length > 254 || !EMAIL_OK.test(email)) throw erro(400, 'Este e-mail não parece válido. Confira se digitou certo.', { campo: 'email' });
 
-    const ip = porIp.reservar(req.ip, porIpHora);
+    const ip = porIp.reservar(redeDoIp(req.ip), porIpHora);
     if (ip.esperaSegundos) throw barrarRede(res, ip.esperaSegundos);
     // Passou do limite do e-mail: a resposta é a mesma, mas nada é enviado (ninguém usa o site para lotar a caixa de alguém).
     const vaga = ctx.reservarLinkPara(email);
@@ -100,7 +100,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
 
   r.post('/redefinir-senha', async (req, res) => {
     // Limite por rede: cada tentativa calcula o hash da senha nova, que é caro de propósito.
-    const ip = redefinirPorIp.reservar(req.ip, porIpHora);
+    const ip = redefinirPorIp.reservar(redeDoIp(req.ip), porIpHora);
     if (ip.esperaSegundos) throw barrarRede(res, ip.esperaSegundos);
     const token = typeof req.body?.token === 'string' ? req.body.token : '';
     const nova = typeof req.body?.senhaNova === 'string' ? req.body.senhaNova : '';

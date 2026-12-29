@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { analisarLink } from '../redes.js';
 import { erro } from '../erros.js';
-import { criarContadorJanela } from '../limite.js';
+import { criarContadorJanela, redeDoIp } from '../limite.js';
 import { lerImagem } from '../previas.js';
 import { exigirLogin } from './auth.js';
 
@@ -27,7 +27,7 @@ export function rotasImagensDaPrevia(ctx, { porMinuto = 1500 } = {}) {
   const r = Router();
   const leituras = criarContadorJanela({ janelaMs: 60_000, agora: ctx.agora });
   r.get('/:nome', async (req, res) => {
-    const { esperaSegundos } = leituras.reservar(req.ip, porMinuto);
+    const { esperaSegundos } = leituras.reservar(redeDoIp(req.ip), porMinuto);
     if (esperaSegundos) {
       res.setHeader('Retry-After', String(esperaSegundos));
       throw erro(429, 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.', { esperarSegundos: esperaSegundos });

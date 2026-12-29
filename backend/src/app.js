@@ -19,7 +19,7 @@ import { ehEnvioDeFoto, rotaDasFotos, rotasDaMinhaFoto } from './rotas/fotos.js'
 import { rotasRecuperar } from './rotas/recuperar.js';
 import { transporteConsole } from './email.js';
 import { chaveDosResumos, lerListaDeAdmins, sincronizarAdmins } from './admins.js';
-import { criarContadorJanela } from './limite.js';
+import { criarContadorJanela, redeDoIp } from './limite.js';
 import { criarRegistro } from './registro.js';
 import { semBanco } from './db.js';
 import { limparAoSubir, terminouEm } from './partida.js';
@@ -73,9 +73,9 @@ function limitesGerais({ agora, leiturasPorMin = 300, escritasPorMin = 90 }) {
   };
   const daRede = () => 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.';
   return {
-    porRede: criar((req) => req.ip, REDE, daRede),
+    porRede: criar((req) => redeDoIp(req.ip), REDE, daRede),
     porPessoa: criar(
-      (req) => (req.usuario ? `pessoa:${req.usuario.id}` : `ip:${req.ip}`),
+      (req) => (req.usuario ? `pessoa:${req.usuario.id}` : `ip:${redeDoIp(req.ip)}`),
       1,
       (req) => (req.usuario ? 'Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.' : daRede()),
     ),

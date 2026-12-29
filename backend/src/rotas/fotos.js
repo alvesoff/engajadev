@@ -1,6 +1,6 @@
 import express, { Router } from 'express';
 import { erro } from '../erros.js';
-import { criarContadorJanela } from '../limite.js';
+import { criarContadorJanela, redeDoIp } from '../limite.js';
 import { apagarFoto, CORPO_MAX, guardarFoto, lerFoto } from '../fotos.js';
 import { exigirLogin } from './auth.js';
 
@@ -14,7 +14,7 @@ export function rotaDasFotos(ctx, { fotosPorMin = 1500 } = {}) {
   const r = Router();
   const vistas = criarContadorJanela({ janelaMs: 60_000, agora: ctx.agora });
   r.get('/:arquivo', async (req, res) => {
-    const { esperaSegundos } = vistas.reservar(req.ip, fotosPorMin);
+    const { esperaSegundos } = vistas.reservar(redeDoIp(req.ip), fotosPorMin);
     if (esperaSegundos) {
       res.setHeader('Retry-After', String(esperaSegundos));
       throw erro(429, 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.');

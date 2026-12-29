@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { erro, naoConectado } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
-import { criarLimitador, criarContadorJanela } from '../limite.js';
+import { criarLimitador, criarContadorJanela, redeDoIp } from '../limite.js';
 import { emailDeConta } from '../ambiente.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
@@ -258,7 +258,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
     if (RESERVADOS.has(usuario.toLowerCase())) throw jaExisteMsg('usuario');
     let devolver;
     try {
-      devolver = reservarCadastro(req.ip);
+      devolver = reservarCadastro(redeDoIp(req.ip));
     } catch (e) {
       res.setHeader('Retry-After', String(e.retryAfter));
       throw e;
@@ -269,7 +269,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
         usuario,
         email,
       ]);
-      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario', req.ip);
+      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario', redeDoIp(req.ip));
       const senhaHash = await gerarHash(senha);
       try {
         const agora = ctx.agora();
@@ -280,7 +280,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
         ));
       } catch (e) {
         // Duas contas com o mesmo e-mail ou @usuário criadas ao mesmo tempo: o índice único segura a segunda.
-        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario', req.ip);
+        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario', redeDoIp(req.ip));
         throw e;
       }
     } catch (e) {
@@ -300,8 +300,9 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
     if (!email) throw erro(400, 'Informe seu e-mail.', { campo: 'email' });
     if (!senha) throw erro(400, 'Informe sua senha.', { campo: 'senha' });
 
-    const chaveEmail = chaveNaRede(req.ip, email);
-    const chaveIp = `ip:${req.ip}`;
+    const rede = redeDoIp(req.ip);
+    const chaveEmail = chaveNaRede(rede, email);
+    const chaveIp = `ip:${rede}`;
     const devolverEmail = () => {
       limiteEmail.desfazer(chaveEmail);
       limiteEmailTotal.desfazer(email);
@@ -316,7 +317,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
     const esperaIp = esperaEmail ? 0 : limiteIp.tentar(chaveIp);
     if (esperaIp) devolverEmail();
     // Muita gente da mesma rede entrando junto (uma turma, um evento): ninguém errou a senha, é só esperar a vez.
-    if (esperaIp && !limiteIp.bloqueadoPor(chaveIp, entrandoPorIp.get(req.ip) ?? 0)) {
+    if (esperaIp && !limiteIp.bloqueadoPor(chaveIp, entrandoPorIp.get(rede) ?? 0)) {
       res.setHeader('Retry-After', String(ESPERA_FILA_S));
       throw erro(429, 'Muita gente entrando ao mesmo tempo nesta rede. Espere alguns segundos e tente de novo.', { esperarSegundos: ESPERA_FILA_S });
     }
@@ -329,7 +330,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
       });
     }
 
-    entrandoPorIp.set(req.ip, (entrandoPorIp.get(req.ip) ?? 0) + 1);
+    entrandoPorIp.set(rede, (entrandoPorIp.get(rede) ?? 0) + 1);
     let u;
     let sessao = null;
     try {
@@ -349,9 +350,9 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
       limiteIp.desfazer(chaveIp);
       throw e;
     } finally {
-      const restam = entrandoPorIp.get(req.ip) - 1;
-      if (restam) entrandoPorIp.set(req.ip, restam);
-      else entrandoPorIp.delete(req.ip);
+      const restam = entrandoPorIp.get(rede) - 1;
+      if (restam) entrandoPorIp.set(rede, restam);
+      else entrandoPorIp.delete(rede);
     }
     if (!sessao) throw erro(401, 'E-mail ou senha incorretos.');
     limiteEmail.limpar(chaveEmail);
@@ -598,7 +599,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
 
   /** Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho). */
   r.post('/confirmar-email', async (req, res) => {
-    const vaga = confirmacoesPorIp.reservar(req.ip, confirmacoesPorIpHora);
+    const vaga = confirmacoesPorIp.reservar(redeDoIp(req.ip), confirmacoesPorIpHora);
     if (vaga.esperaSegundos) {
       res.setHeader('Retry-After', String(vaga.esperaSegundos));
       const minutos = Math.ceil(vaga.esperaSegundos / 60);
