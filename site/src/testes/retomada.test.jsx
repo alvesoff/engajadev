@@ -1,6 +1,6 @@
 // Itens da auditoria de design que não dependiam de decisão (retomada do item 149): um bloco por item.
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, within, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, within, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -211,16 +211,32 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     }
   });
 
-  it('"Como ganhar pontos" é um link só, sem seta, que leva à tabela da Carteira', async () => {
+  it('"Como ganhar pontos" é um link só, sem seta, que abre Como pontuar, e de lá se volta ao Placar', async () => {
     abrir('/placar');
     const link = await screen.findByRole('link', { name: 'Como ganhar pontos' }, ESPERA);
-    expect(link.getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(link.getAttribute('href')).toBe('/como-pontuar');
     expect(link.querySelector('svg')).toBeNull();
     expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
-    cleanup();
-    const { container } = abrir('/carteira#como-ganhar');
-    await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
-    expect(container.querySelector('section#como-ganhar')).toBeTruthy();
+    fireEvent.click(link);
+    await screen.findByRole('heading', { level: 1, name: 'Como pontuar' }, ESPERA);
+    expect(screen.getByRole('button', { name: 'Voltar ao Placar' })).toBeTruthy();
+  });
+
+  it('o Placar reabre na aba escolhida ao voltar; aberto pela barra de baixo, começa na primeira', async () => {
+    window.history.pushState(null, '', '/placar'); // com tela anterior, Voltar volta um passo
+    const marcada = (nome) => screen.getByRole('button', { name: nome }).getAttribute('aria-pressed');
+    abrir('/placar');
+    fireEvent.click(await screen.findByRole('button', { name: 'Criador' }, ESPERA));
+    fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Como ganhar pontos' }, ESPERA));
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar ao Placar' }, ESPERA));
+    await screen.findByRole('heading', { level: 1, name: 'Placar' }, ESPERA);
+    expect(marcada('Top geral')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Top da semana' }));
+    await waitFor(() => expect(marcada('Criador')).toBe('true')); // a escolha de dentro da semana também continua
+    fireEvent.click(screen.getByRole('link', { name: 'Placar' }));
+    await waitFor(() => expect(marcada('Engajador')).toBe('true'));
+    expect(marcada('Top da semana')).toBe('true');
   });
 });
 

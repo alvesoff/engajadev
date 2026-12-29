@@ -233,15 +233,15 @@ describe('Navegação e padrão', () => {
     expect(container.querySelector('.modelo__principal').textContent).not.toMatch(/[▲▼]|curt\.|coment\.|\d curtidas/);
   });
 
-  it('"Como ganhar pontos" com +1, +3, +1 e +2 fica na Carteira; não no Feed nem nos Prêmios', async () => {
-    for (const rota of ['/premios', '/feed']) {
+  it('a tabela "Como ganhar pontos" não fica em nenhuma tela: quanto vale cada ação está só em Como pontuar', async () => {
+    for (const rota of ['/premios', '/feed', '/carteira']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
       unmount();
     }
-    abrir('/carteira');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    abrir('/como-pontuar');
+    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
     const bloco = titulo.closest('section');
     for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
   });
@@ -503,15 +503,17 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(container.textContent).not.toMatch(/post do dia|\+20 no 1º/i);
   });
 
-  it('a Carteira mostra a tabela inteira, sem bônus; os tetos do dia ficam só em Limites de hoje', async () => {
-    abrir('/carteira');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+  it('Como pontuar mostra a tabela inteira, sem bônus; a Carteira fica com os Limites de hoje', async () => {
+    abrir('/como-pontuar');
+    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
     const bloco = titulo.closest('section');
     for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário']) {
       expect(within(bloco).getByText(t)).toBeTruthy();
     }
-    expect(bloco.textContent).not.toMatch(/bônus|postar um link|por dia/i);
-    expect(screen.getByRole('progressbar', { name: 'Pontos curtindo e comentando' }).getAttribute('aria-valuemax')).toBe('30');
+    expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
+    cleanup();
+    abrir('/carteira');
+    expect((await screen.findByRole('progressbar', { name: 'Pontos curtindo e comentando' }, ESPERA)).getAttribute('aria-valuemax')).toBe('30');
   });
 
   it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (na faixa)', async () => {
@@ -815,10 +817,10 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
   });
 
-  it('uma coluna só, nesta ordem: saldo, limites de hoje, extrato e como ganhar', async () => {
+  it('uma coluna só, nesta ordem: saldo, limites de hoje e extrato', async () => {
     const { container } = abrir('/carteira');
     await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
-    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato', 'titulo-como-ganhar']);
+    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato']);
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 

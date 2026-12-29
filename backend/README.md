@@ -126,7 +126,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
 | `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin). `403` se o post é de quem decide |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
-| `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais). No geral, `tipo=total` soma os dois papéis antes do mínimo e do limite: é o Top geral do site |
+| `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais). No geral, `tipo=total` soma os dois papéis antes do mínimo e do limite: é o Top geral do site. Com login, `voce` traz a sua `posicao`, os seus `pontos` e até 2 `vizinhos` de cada lado, também fora da lista; sem login ou sem estar no placar, `voce` é `null` |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, posts publicados hoje (`hoje.posts`, a mesma conta do limite do dia: o removido também conta) e extrato |
 | `GET` | `/api/usuarios/:usuario` | Perfil público: posts, pontos e posição nos rankings (sem e-mail). Traz `numeros.seguidores`, `numeros.seguindo` e `sigo` |
 | `POST` | `/api/usuarios/:usuario/seguir` | Segue a pessoa. Detalhes [abaixo](#seguir-pessoas) |

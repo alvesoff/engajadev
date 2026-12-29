@@ -154,6 +154,10 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
   .caixa-marcar .link-toque { padding-block: calc(var(--toque) - 1lh) 0; margin-block: calc(1lh - var(--toque)) 0; }
   .caixa-marcar .link-toque + .link-toque { padding-block: 0 calc(var(--toque) - 1lh); margin-block: 0 calc(1lh - var(--toque)); }
 }
+@media (--bp-celular) { /* o mesmo no aviso dos Termos: os dois links podem cair um em cima do outro. relative: a área fica por cima do texto da linha vizinha */
+  .aviso-termos .link-toque { position: relative; padding-block: calc(var(--toque) - 1lh) 0; margin-block: calc(1lh - var(--toque)) 0; }
+  .aviso-termos .link-toque + .link-toque { padding-block: 0 calc(var(--toque) - 1lh); margin-block: 0 calc(1lh - var(--toque)); }
+}
 .caixa-marcar__alvo { display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); margin: calc((var(--toque) - var(--marcador)) / -2); cursor: pointer; } /* caixa de marcar: 44 x 44 clicável, o quadradinho continua com 24 */
 /* a mesma caixa e a mesma bolinha no site todo: preta com borda; escolhida, em turquesa com o sinal dentro */
 .caixa-marcar input { appearance: none; display: grid; place-items: center; flex: none; width: var(--marcador); height: var(--marcador); margin: 0; border: var(--linha) solid var(--borda-campo); border-radius: var(--r-mini); background: var(--superficie); cursor: pointer; }

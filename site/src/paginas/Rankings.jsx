@@ -1,10 +1,10 @@
 // Placar: Layout 1 "Pódio + lista": top 3 só no pódio, lista do 4º em diante com a sua linha em destaque.
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Avatar, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { Segmentado, Progresso } from '../componentes/ui-telas.jsx';
-import { AGORA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -91,16 +91,18 @@ function LinhaRanking({ u, pos, tipo }) {
 // "Perto de você": 2 acima e 2 abaixo, com a sua linha em destaque. Só para quem está fora do top 10: até o 10º, o pódio e o
 // começo da lista, logo embaixo, já mostram quem está perto.
 const TOPO = 10;
-function PertoDeVoce({ tipo, ordem, posEu }) {
+function pertoDe(ordem, posEu) {
   const inicio = Math.max(0, Math.min(posEu - 2, ordem.length - 5));
-  const vizinhos = ordem.slice(inicio, inicio + 5);
+  return { inicio, ordem: ordem.slice(inicio, inicio + 5) };
+}
+function PertoDeVoce({ tipo, inicio, ordem }) {
   return (
     <div className="pilha pilha--p separador">
       <h3 className="rotulo rotulo--neutro" id="perto-de-voce">
         Perto de você
       </h3>
       <ol className="lista-ranking lista-ranking--perto" aria-labelledby="perto-de-voce">
-        {vizinhos.map((u, i) => {
+        {ordem.map((u, i) => {
           const p = quem(u);
           const conteudo = (
             <>
@@ -129,14 +131,15 @@ function PertoDeVoce({ tipo, ordem, posEu }) {
 // Para todos: quem ainda não pontuou é quem mais precisa. Fica no fim de "Sua posição" ou, sem posição, logo abaixo do pódio.
 function LinkComoGanhar() {
   return (
-    <Link to="/carteira#como-ganhar" className="btn btn--texto placar__como-ganhar">
+    <Link to="/como-pontuar" state={{ doPlacar: true }} className="btn btn--texto placar__como-ganhar">
       Como ganhar pontos
     </Link>
   );
 }
 
-// "Sua posição": logo abaixo do pódio, sem esperar as linhas da lista. Termina com o link para a tabela da Carteira.
-function SuaPosicao({ tipo, posEu, frase, ordem }) {
+// "Sua posição": logo abaixo do pódio, sem esperar as linhas da lista. Termina com o link para Como pontuar.
+// perto: { inicio, ordem }, as linhas em volta da sua (da lista ou, depois do último da lista, as que o servidor mandou à parte); null no top 10.
+function SuaPosicao({ tipo, posEu, frase, perto }) {
   const [ref, visto] = useVisto();
   return (
     <section ref={ref} className="card pilha placar__posicao" aria-labelledby="sua-posicao">
@@ -160,7 +163,7 @@ function SuaPosicao({ tipo, posEu, frase, ordem }) {
           )}
         </div>
       )}
-      {posEu >= TOPO && <PertoDeVoce tipo={tipo} ordem={ordem} posEu={posEu} />}
+      {perto && <PertoDeVoce tipo={tipo} {...perto} />}
       <LinkComoGanhar />
     </section>
   );
@@ -199,21 +202,34 @@ function Podio({ podio, tipo, visto }) {
 
 export default function Rankings() {
   const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar());
-  const [periodo, setPeriodo] = useState('semana');
-  const [tipoSemana, setTipo] = useState('engajador');
+  // a aba escolhida fica no endereço (?periodo=geral, ?tipo=criador), no lugar do anterior: Voltar abre o Placar nela
+  const [params, setParams] = useSearchParams();
+  const periodo = params.get('periodo') === 'geral' ? 'geral' : 'semana';
+  const tipoSemana = params.get('tipo') === 'criador' ? 'criador' : 'engajador';
+  const escolher = (nome, valor, padrao) =>
+    setParams((antes) => {
+      if (valor === padrao) antes.delete(nome);
+      else antes.set(nome, valor);
+      return antes;
+    }, { replace: true });
+  const setPeriodo = (v) => escolher('periodo', v, 'semana');
+  const setTipo = (v) => escolher('tipo', v, 'engajador');
   const zeraEm = useContagem(() => API && tentar());
   const geral = periodo === 'geral';
   const tipo = geral ? 'geral' : tipoSemana;
   const ordem = ordemDe(tipo);
-  const posEu = ordem.indexOf('eu');
+  const fora = ordem.includes('eu') ? null : FORA_DA_LISTA[tipo];
+  const posEu = fora ? fora.inicio + fora.ordem.indexOf('eu') : ordem.indexOf('eu');
   const [refPodio, podioVisto] = useVisto();
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
-  const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
+  const frase = frasePlacar((fora?.ordem ?? ordem).map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
   // modo api: placar sem ninguém é o estado vazio; fora do placar (Top geral só a partir do limiar, ou sem ponto na
   // semana), "Sua posição" não aparece
   const fase = faseTela === 'pronto' && ordem.length === 0 ? 'vazio' : faseTela;
-  const naLista = posEu >= 0;
+  const temPosicao = posEu >= 0;
+  // lista cheia: pode haver mais gente que pontuou, e o servidor não diz quanta
+  const soOTopo = RANKING.pontuaram === undefined && ordem.length >= REGRAS.ranking.tamanho;
   const podio = ordem.slice(0, 3);
 
   return (
@@ -271,7 +287,7 @@ export default function Rankings() {
                 {fase === 'pronto' && <Podio podio={podio} tipo={tipo} visto={podioVisto} />}
               </section>
 
-              {fase === 'pronto' && naLista ? <SuaPosicao tipo={tipo} posEu={posEu} frase={frase} ordem={ordem} /> : <LinkComoGanhar />}
+              {fase === 'pronto' && temPosicao ? <SuaPosicao tipo={tipo} posEu={posEu} frase={frase} perto={fora ?? (posEu >= TOPO ? pertoDe(ordem, posEu) : null)} /> : <LinkComoGanhar />}
 
               {fase === 'pronto' && resto.length > 0 && (
               <section className="card placar-lista" aria-labelledby="lista-completa">
@@ -280,7 +296,7 @@ export default function Rankings() {
                     {ordem.length === 4 ? '4º lugar' : `Do 4º ao ${ordem.length}º`} · {geral ? 'Top geral' : tipo}
                   </h2>
                   <span className="rotulo rotulo--neutro">
-                    {formatar(RANKING.pontuaram ?? ordem.length)} devs<span className="oculto-celular"> pontuaram</span>
+                    {soOTopo ? `${formatar(ordem.length)} primeiros` : <>{formatar(RANKING.pontuaram ?? ordem.length)} devs<span className="oculto-celular"> pontuaram</span></>}
                   </span>
                 </div>
                 <ol className="lista-ranking">
