@@ -72,13 +72,7 @@
 .entrada .estado__icone--mancha { display: grid; place-items: center; width: var(--toque); height: var(--toque); padding: 0; border-radius: var(--e-3); background: var(--azul-950); }
 .entrada .estado__icone--mancha::before { content: none; }
 .form-entrada .estado .estado__icone--mancha { background: var(--marinho-2); }
-/* escolhas ligadas, caixa marcada e passos: azul, e não branco */
-.entrada .caixa-marcar input { appearance: none; display: grid; place-items: center; border: var(--linha) solid var(--borda-campo); border-radius: var(--r-mini); background: var(--superficie); cursor: pointer; }
-.entrada .caixa-marcar input::before { content: ''; width: 60%; height: 60%; clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 24%, 86% 10%, 37% 65%); }
-.entrada .caixa-marcar input:checked { border-color: var(--ciano-300); background: var(--ciano-300); }
-.entrada .caixa-marcar input:checked::before { background: var(--sobre-postar); }
-.entrada .caixa-marcar input[aria-invalid="true"] { border-color: var(--erro); }
-@media (forced-colors: active) { .entrada .caixa-marcar input { appearance: auto; } }
+/* passos: azul, e não branco */
 .entrada .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) { border-top-color: var(--quadros); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
