@@ -600,20 +600,14 @@ export function useCamada(aberta, onFechar, ref, { temEndereco = false } = {}) {
       if (e.key === 'Escape') fechar.current();
       if (e.key === 'Tab') {
         const lista = [...focaveis()];
-        if (!lista.length) return;
-        const primeiro = lista[0];
-        const ultimo = lista[lista.length - 1];
-        // foco fora da camada (clique no topo, aberta pelo endereço): o Tab volta para dentro, não anda na página de trás
-        if (!el.contains(document.activeElement)) {
-          e.preventDefault();
-          (e.shiftKey ? ultimo : primeiro).focus();
-        } else if (e.shiftKey && document.activeElement === primeiro) {
-          e.preventDefault();
-          ultimo.focus();
-        } else if (!e.shiftKey && document.activeElement === ultimo) {
-          e.preventDefault();
-          primeiro.focus();
-        }
+        const foco = document.activeElement;
+        // há para onde ir dentro da camada, no sentido do Tab? O foco pode estar num lugar que não é parada (o corpo do histórico, ao abrir)
+        const lado = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+        if (el.contains(foco) && lista.some((x) => foco.compareDocumentPosition(x) & lado)) return;
+        // no fim da volta, ou com o foco fora da camada (clique no topo, aberta pelo endereço): segue pela outra ponta, não pela
+        // página de trás. Sem nenhuma parada (carregando), o foco fica na camada
+        e.preventDefault();
+        (lista.at(e.shiftKey ? -1 : 0) || el.querySelector('[data-foco-inicial]'))?.focus();
       }
     };
     document.addEventListener('keydown', tecla);
