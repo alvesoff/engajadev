@@ -88,6 +88,7 @@
   .modelo .estado { padding: var(--e-4) 0; border: 0; border-radius: 0; background: none; }
   .modelo .estado--ingresso .estado__corpo { padding: 0 0 var(--e-6); background: none; }
   .modelo .estado--ingresso .subtitulo { font-size: var(--t-secao); }
+  .estado__icone--mancha { --mancha: var(--marinho-2); }
   .modelo .estado__icone--mancha { padding: 0; color: var(--texto-2); }
   .modelo .estado__icone--mancha::before { content: none; }
   @media (--bp-medio) { .modelo .estado--ingresso .estado__corpo { padding: 0 var(--e-8) 0 0; } .modelo .estado--ingresso .estado__lado { padding: 0 0 0 var(--e-8); border-top: 0; border-left: var(--linha) solid var(--borda); } }
