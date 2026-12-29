@@ -87,7 +87,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros, ganho }) {
     envio.enviar(
       chave,
       (resposta) => {
-        const pts = comentar(post.id, final, resposta);
+        const pts = comentar(post.id, final, resposta, ganho);
         onEnviado(final, pts, resposta?.comentario);
         setTexto('');
       },

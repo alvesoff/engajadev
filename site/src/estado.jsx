@@ -407,9 +407,9 @@ export function ProvedorEstado({ children }) {
 
   // Comentário publicado (o envio já deu certo). resposta = o que o servidor devolveu (modo api); sem ela, o modo
   // exemplo aplica as regras: pontua com REGRAS.limites.comentarioMinCaracteres+ caracteres, 1 comentário por post,
-  // até o teto diário. Devolve os pontos que o comentário rendeu.
+  // até o teto diário. ganho = os pontos que a pessoa ainda ganhava ali ao enviar (pontosAoComentar). Devolve os que o comentário rendeu.
   const comentar = useCallback(
-    (id, texto, resposta) => {
+    (id, texto, resposta, ganho) => {
       setComentados((s) => new Set(s).add(id));
       setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), comentarios: totaisDe(t, id).comentarios + (resposta?.jaContado ? 0 : 1) } }));
       let r;
@@ -426,6 +426,8 @@ export function ProvedorEstado({ children }) {
         if (r.pts > 0) comentouPontuando.current.add(id);
         ganhou(r.pts);
       }
+      // "capriche mais no próximo" só para quem ainda pode ganhar ali; para os outros, o aviso só confirma o comentário
+      if (r.motivo === 'comentario_curto' && !((resposta?.pontosAoComentar ?? ganho) > 0)) r = { pts: 0 };
       avisarPontos('Comentário publicado', r);
       return r.pts;
     },

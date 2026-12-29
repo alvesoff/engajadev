@@ -38,7 +38,8 @@ function resposta(chave, corpo) {
     banco = [novo, ...banco];
     if (pontuou) extrato = [lancamento(900, 'comentar', 7, Date.now()), ...extrato];
     if (pontuou && doServidor !== undefined) doServidor = 0;
-    return [201, { comentario: novo, pontos: { engajador: pontuou ? 3 : 0, criador: pontuou ? 2 : 0 }, ...(doServidor !== undefined && { pontosAoComentar: doServidor }) }];
+    const motivo = corpo.texto.length < 20 ? 'comentario_curto' : 'limite_comentarios_post';
+    return [201, { comentario: novo, pontos: { engajador: pontuou ? 3 : 0, criador: pontuou ? 2 : 0, ...(!pontuou && { motivo }) }, ...(doServidor !== undefined && { pontosAoComentar: doServidor }) }];
   }
   if (chave.startsWith('DELETE /api/posts/7/comentarios/')) {
     banco = banco.filter((c) => c.id !== Number(chave.split('/').at(-1)));
@@ -99,6 +100,14 @@ const publicar = async (texto) => {
   fireEvent.change(await campo(), { target: { value: texto } });
   fireEvent.submit(await form());
 };
+const CAPRICHE = 'Comentário publicado. Comentários curtos não pontuam: capriche mais no próximo!';
+// O aviso que sobe depois de publicar um comentário curto. Quem ainda pode ganhar confirma no segundo envio.
+const avisoDoCurto = async (texto, ganha) => {
+  await publicar(texto);
+  if (ganha) fireEvent.submit(await form());
+  await waitFor(() => expect(document.querySelector('.aviso')?.textContent).toContain('Comentário publicado'), ESPERA);
+  return document.querySelector('.aviso').textContent.trim();
+};
 const apagarOMeu = async () => {
   fireEvent.click(within(document.querySelector('.comentario--seu')).getByRole('button', { name: /^Apagar/ }));
   fireEvent.click(within(screen.getByRole('dialog', { name: /Apagar/ })).getByRole('button', { name: 'Apagar comentário' }));
@@ -135,6 +144,17 @@ describe.each(TELAS)('Pontos ao comentar, com a API anterior · %s', (_, rota) =
     await publicar('Valeu!');
     await waitFor(() => expect(pedidos).toContain('POST /api/posts/7/comentarios'), ESPERA);
     expect(screen.queryByText(/não pontua: são precisos/)).toBeNull();
+  });
+
+  it('o aviso do curto só fala em pontos para quem ainda pode ganhar ali', async () => {
+    await abrir(rota);
+    await promete('+3 pts');
+    expect(await avisoDoCurto('Valeu!', true)).toBe(CAPRICHE);
+
+    banco = [comentario(101, ANA, true)];
+    extrato = [lancamento(50, 'comentar', 7)];
+    await abrir(rota);
+    expect(await avisoDoCurto('Valeu!', false)).toBe('Comentário publicado');
   });
 
   it('o curto não pontuou: com ele na tela ou apagado, a pessoa ainda pode ganhar', async () => {
@@ -204,6 +224,23 @@ describe.each(TELAS)('Pontos ao comentar, com o número do servidor · %s', (_, 
     await semPromessa();
     await abrir(rota);
     await semPromessa();
+  });
+
+  it('o aviso do curto segue o número do servidor: com 0, só confirma o comentário; se ainda dá para ganhar, fala em pontos', async () => {
+    doServidor = 0;
+    await abrir(rota);
+    expect(await avisoDoCurto('Valeu!', false)).toBe('Comentário publicado');
+
+    doServidor = 3;
+    await abrir(rota);
+    await promete('+3 pts');
+    expect(await avisoDoCurto('Valeu!', true)).toBe(CAPRICHE);
+
+    // aberto com 3, mas o servidor responde que ali não dá mais (ela pontuou em outra aba): vale a resposta
+    await abrir(rota);
+    await promete('+3 pts');
+    doServidor = 0;
+    expect(await avisoDoCurto('Valeu!', true)).toBe('Comentário publicado');
   });
 
   it('o número parcial é o que aparece, e o limite de hoje já batido em outro post vale mais que o número antigo', async () => {
