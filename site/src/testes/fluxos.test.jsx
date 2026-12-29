@@ -1148,7 +1148,7 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
 
   it('telas raras num arquivo próprio, com o arquivo da tela atual pedido logo no início', () => {
     const app = ler('src/App.jsx');
-    expect(app).toMatch(/const Padrao = lazy\(TELAS\.Padrao\);/);
+    expect(app).toMatch(/const Padrao = lazy\(\(\) => comEstilos\(TELAS\.Padrao\)\);/);
     expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
     expect(ler('vite.config.js')).toMatch(/rel='modulepreload'/);
     expect(ler('src/componentes/Moldura.jsx')).toMatch(/<Suspense fallback=\{<div className="tela-carregando"/);
@@ -1189,7 +1189,7 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
     const telas = app.match(/const TELAS = \{([^}]*)\}/)[1];
     for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina', 'Perfil', 'Postar', 'Notificacoes', 'Cadastro', 'Padrao', 'AdminRegras', 'Conta', 'Legal', 'RecuperarSenha', 'ComoPontuar'])
       expect(telas).toMatch(new RegExp(`${t}: \\(\\) => import\\('\\./paginas/${t}\\.jsx'\\)`));
-    expect(app).toMatch(/lazy\(carregarMoldura\)/);
+    expect(app).toMatch(/lazy\(\(\) => comEstilos\(carregarMoldura\)\)/);
     const rotas = ler('src/rotas-telas.js');
     for (const t of ['Feed', 'Rankings', 'Perfil', 'Postar']) expect(rotas).toContain(`'${t}'`);
   });
