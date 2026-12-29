@@ -426,6 +426,8 @@ export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
     let novo = null;
     if (e.key === 'ArrowRight') novo = (i + 1) % abas.length;
     if (e.key === 'ArrowLeft') novo = (i - 1 + abas.length) % abas.length;
+    if (e.key === 'Home') novo = 0;
+    if (e.key === 'End') novo = abas.length - 1;
     if (novo !== null) {
       e.preventDefault();
       onChange(abas[novo].valor);

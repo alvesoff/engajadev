@@ -35,3 +35,18 @@ describe('Prêmios: a busca diz o resultado', () => {
     expect(regiao.textContent).toBe('');
   });
 });
+
+describe('Abas', () => {
+  it('Home vai à primeira e End à última, como as setas', () => {
+    const mudar = vi.fn();
+    render(<Abas abas={['a', 'b', 'c'].map((v) => ({ valor: v, nome: v }))} ativa="b" onChange={mudar} rotulo="Abas" idBase="t" />);
+    const aba = (nome) => screen.getByRole('tab', { name: nome });
+    aba('b').focus();
+    expect(fireEvent.keyDown(aba('b'), { key: 'End' })).toBe(false); // a página não rola
+    expect(mudar).toHaveBeenLastCalledWith('c');
+    expect(document.activeElement).toBe(aba('c'));
+    fireEvent.keyDown(aba('c'), { key: 'Home' });
+    expect(mudar).toHaveBeenLastCalledWith('a');
+    expect(document.activeElement).toBe(aba('a'));
+  });
+});
