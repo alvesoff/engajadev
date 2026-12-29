@@ -22,8 +22,8 @@
 @media (--bp-celular) { .placar .podio__lugar--1 .numero:not(.podio__pts--longo) { font-size: var(--t-podio); } } /* 12.480 pts numa linha só */
 
 /* sua posição e lista: a sua linha em azul */
-.placar .modelo__principal > .placar__como-ganhar { align-self: flex-start; margin-inline: var(--e-2); }
-@media (--bp-computador) { .placar .modelo__principal > .placar__como-ganhar { margin-inline: var(--e-1); } }
+.placar .modelo__principal > .placar__como-ganhar { align-self: flex-start; margin-inline: var(--e-1); }
+@media (--bp-computador) { .placar .modelo__principal > .placar__como-ganhar { margin-inline: 0; } }
 .placar .linha-ranking--eu .linha-ranking__miolo { background: var(--marinho-2); }
 .placar .linha-ranking--eu .avatar { background: var(--azul-950); }
 .placar a.linha-ranking__miolo:hover { background: var(--azul-950); }
