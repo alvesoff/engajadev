@@ -2,7 +2,8 @@
 import { useRef, useState } from 'react';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
-import Icone, { IconeRede } from './Icone.jsx';
+import Icone from './Icone.jsx';
+import IconeRede from './IconeRede.jsx';
 import { Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Vazio } from './ui-telas.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';

@@ -65,12 +65,13 @@ for (const [arq, nome] of exportados) {
 }
 
 // ---------- Ícones ----------
-const icone = texto['componentes/Icone.jsx'];
-const nomesIcone = [...icone.match(/const CAMINHOS = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s*(\w+):/gm)].map((m) => m[1]);
-const telasSemPadrao = Object.entries(texto).filter(([a]) => !ehTeste(a) && a !== 'paginas/Padrao.jsx' && a !== 'componentes/Icone.jsx').map(([, t]) => semComentario(t)).join('\n');
-for (const n of nomesIcone) {
+// Os da primeira tela ficam em Icone.jsx; os das telas de dentro, em icones-das-telas.js.
+const DESENHOS = ['componentes/Icone.jsx', 'componentes/icones-das-telas.js'];
+const nomesIcone = DESENHOS.flatMap((arq) => [...texto[arq].matchAll(/^ {2}(?:'([\w-]+)'|(\w+)): \[?'M/gm)].map((m) => [m[1] ?? m[2], arq]));
+const telasSemPadrao = Object.entries(texto).filter(([a]) => !ehTeste(a) && a !== 'paginas/Padrao.jsx' && !DESENHOS.includes(a)).map(([, t]) => semComentario(t)).join('\n');
+for (const [n, arq] of nomesIcone) {
   if (n === 'info') continue; // o ícone de reserva do Icone (CAMINHOS[nome] || CAMINHOS.info) também conta como uso
-  if (!new RegExp(`['"\`]${n}['"\`]`).test(telasSemPadrao)) achados.push(`ícone ${n} (componentes/Icone.jsx): nenhuma tela desenha`);
+  if (!new RegExp(`['"\`]${n}['"\`]`).test(telasSemPadrao)) achados.push(`ícone ${n} (${arq}): nenhuma tela desenha`);
 }
 
 // ---------- Chaves de dados.js ----------

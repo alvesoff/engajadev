@@ -22,6 +22,9 @@ function baixaJunto(inicio) {
   return [...vistos];
 }
 const PRIMEIRA = baixaJunto('main.jsx');
+const TODOS = fs.readdirSync(SRC, { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.jsx?$/.test(f) && !f.startsWith('testes/'));
+// Cada import('./...') do código é um arquivo que baixa sob demanda.
+const SOB_DEMANDA = TODOS.flatMap((arq) => [...ler(arq).matchAll(/import\('(\.[^']+)'\)/g)].map((m) => juntar(arq, m[1]))).filter((f) => f.endsWith('.jsx'));
 
 describe('Primeira carga', () => {
   it('conhece os arquivos da entrada', () => {
@@ -31,5 +34,65 @@ describe('Primeira carga', () => {
 
   it('não traz os componentes que só as telas de dentro usam', () => {
     expect(PRIMEIRA).not.toContain('componentes/ui-telas.jsx');
+  });
+});
+
+// Ícone sem desenho não quebra nada: vira o "info" calado. Por isso a conta é feita aqui, no código.
+describe('Ícones: nenhum falta em tela nenhuma', async () => {
+  const { CAMINHOS, FORMAS } = await import('../componentes/Icone.jsx');
+  const nomes = () => [...Object.keys(CAMINHOS), ...Object.keys(FORMAS)];
+  const daPrimeira = nomes(); // antes de os das telas entrarem
+  await import('../componentes/icones-das-telas.js');
+  const todos = nomes();
+  const dasTelas = todos.filter((n) => !daPrimeira.includes(n));
+  const DESENHOS = ['componentes/Icone.jsx', 'componentes/icones-das-telas.js'];
+  const cita = (arq, lista) => lista.filter((n) => new RegExp(`['"\`]${n}['"\`]`).test(ler(arq)));
+  const desenha = (arq) => arq.endsWith('.jsx') && !DESENHOS.includes(arq) && /from '[^']*\/(?:Icone|ui|ui-telas)\.jsx'/.test(ler(arq));
+
+  it('os dois arquivos têm desenhos, e nenhum repetido', () => {
+    expect(daPrimeira.length).toBeGreaterThan(10);
+    expect(dasTelas.length).toBeGreaterThan(20);
+    const escritos = DESENHOS.flatMap((arq) => [...ler(arq).matchAll(/^ {2}(?:'([\w-]+)'|(\w+)): \[?'M/gm)].map((m) => m[1] ?? m[2]));
+    expect([...escritos].sort()).toEqual([...todos].sort());
+  });
+
+  it('todo nome de ícone escrito no código tem desenho', () => {
+    const semDesenho = [];
+    let conferidos = 0;
+    for (const arq of TODOS) {
+      const t = ler(arq).replace(/[!=]==?\s*'[^']*'/g, ''); // o que é comparado não é nome de ícone
+      const trechos = [
+        ...t.matchAll(/\bicone=("[^"]*"|\{[^}]*\})/g),
+        ...t.matchAll(/<Icone\s[^>]*?\bnome=("[^"]*"|\{[^}]*\})/g),
+        ...t.matchAll(/\bicone:\s*('[^']*'|[^,}\n]*\?[^,}\n]*)/g),
+        ...t.matchAll(/const ICONE\w* = (\{[^}]*\})/g),
+      ];
+      for (const [, trecho] of trechos) {
+        for (const m of trecho.matchAll(/['"]([\w-]+)['"]/g)) {
+          conferidos += 1;
+          if (!todos.includes(m[1])) semDesenho.push(`${arq}: ${m[1]}`);
+        }
+      }
+    }
+    expect(semDesenho).toEqual([]);
+    expect(conferidos).toBeGreaterThan(80);
+  });
+
+  it('a primeira tela só usa ícones que já vêm com ela', () => {
+    expect(PRIMEIRA).not.toContain('componentes/icones-das-telas.js');
+    expect(PRIMEIRA.filter(desenha).flatMap((arq) => cita(arq, dasTelas).map((n) => `${arq}: ${n}`))).toEqual([]);
+  });
+
+  it.each(SOB_DEMANDA)('%s traz os ícones das telas de dentro se usa algum', (tela) => {
+    const arquivos = baixaJunto(tela);
+    // x.icone = o nome vem de uma lista ou dos dados (o prêmio, a linha do extrato): pode ser qualquer um
+    const usa = arquivos.filter((arq) => !PRIMEIRA.includes(arq) && desenha(arq) && (cita(arq, dasTelas).length || /\.icone\b/.test(ler(arq))));
+    if (usa.length) expect(arquivos, `${usa.join(', ')} usa ícone das telas`).toContain('componentes/icones-das-telas.js');
+  });
+
+  it('na primeira carga não fica ícone que só as telas de dentro usam', () => {
+    const leves = SOB_DEMANDA.map(baixaJunto).filter((arquivos) => !arquivos.includes('componentes/icones-das-telas.js')).flat();
+    const quem = [...new Set([...PRIMEIRA, ...leves])].filter(desenha);
+    expect(daPrimeira.filter((n) => !quem.some((arq) => cita(arq, [n]).length))).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import './icones-das-telas.js';
 import { Alerta, Avatar, Botao, semMovimento, useVisto } from './ui.jsx';
 import { useEnvio } from '../estado.jsx';
 import { useVoltarFecha } from '../voltar.js';

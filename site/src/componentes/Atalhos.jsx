@@ -2,6 +2,7 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import './icones-das-telas.js';
 
 export const ATALHOS = [
   { para: '/feed', icone: 'feed', nome: 'Feed', legenda: 'Os posts da comunidade para curtir e comentar' },

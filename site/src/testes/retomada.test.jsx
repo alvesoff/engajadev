@@ -265,7 +265,8 @@ describe('Prêmios: card com preço e ação na mesma linha e busca ao lado dos 
   });
 
   it('o kit de adesivos tem ícone de adesivo, não de documento', () => {
-    const icones = fs.readFileSync(path.resolve(__dirname, '../componentes/Icone.jsx'), 'utf8');
+    const icones = fs.readFileSync(path.resolve(__dirname, '../componentes/icones-das-telas.js'), 'utf8');
+    expect(icones).toMatch(/adesivo: '/);
     expect(icones).not.toMatch(/adesivo: 'M5 4h10l4 4v12H5zM15 4v4h4'/);
   });
 });
