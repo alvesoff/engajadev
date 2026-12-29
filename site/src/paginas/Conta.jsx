@@ -9,7 +9,7 @@ import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
-import { useRascunho } from '../sessao.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 
 const NOME_MIN = 2;
 const NOME_MAX = 60;
@@ -127,8 +127,8 @@ function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
 }
 
 function CartaoPerfil() {
-  const [nome, setNome] = useRascunho('conta:nome', EU.nome || '');
-  const [bio, setBio] = useRascunho('conta:bio', EU.bio || '');
+  const [nome, setNome] = useRascunho('conta:nome', EU.nome || '', { fica: true });
+  const [bio, setBio] = useRascunho('conta:bio', EU.bio || '', { fica: true });
   const [erros, setErros] = useState({});
   const [resultado, setResultado] = useState(null); // { tipo: 'ok' | 'erro', texto }
   const { enviando, executar } = useAcao();
@@ -150,6 +150,7 @@ function CartaoPerfil() {
     const r = await executar(() => acoes().salvarPerfil({ nome: nomeLimpo, bio: bioLimpa }));
     if (r.ignorado) return;
     if (r.ok) {
+      esquecerRascunho('conta:nome', 'conta:bio');
       setNome(nomeLimpo);
       setBio(bioLimpa);
       setResultado({ tipo: 'ok', texto: 'Perfil salvo. Seu nome e sua bio já aparecem assim para a comunidade.' });

@@ -219,7 +219,13 @@ describe('Sessão vencida', () => {
     rotas = comSessao();
     await abrir('/p/7');
     expect((await screen.findByRole('textbox', { name: /coment/i }, ESPERA)).value).toBe(texto);
-    // uma vez só: na próxima visita o campo começa vazio
+    // continua lá ao recarregar, até ser enviado
+    await abrir('/p/7');
+    expect((await screen.findByRole('textbox', { name: /coment/i }, ESPERA)).value).toBe(texto);
+    rotas['POST /api/posts/7/comentarios'] = [201, { comentario: { id: 90, texto, criadoEm: AGORA, autor: EU_API }, pontos: 3 }];
+    fireEvent.submit(document.querySelector('form.comentar-caixa'));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /coment/i }).value).toBe(''), ESPERA);
+    expect(sessionStorage.length).toBe(0);
     await abrir('/p/7');
     expect((await screen.findByRole('textbox', { name: /coment/i }, ESPERA)).value).toBe('');
   });
@@ -357,7 +363,8 @@ describe('Sessão vencida', () => {
       act(() => void servidor.conta().catch(() => {}));
       await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
       await abrir('/entrar?sessao=vencida');
-      expect(sessionStorage.length).toBe(1);
+      expect(sessionStorage.getItem('engajadev:volta')).toContain(TEXTO);
+      expect(sessionStorage.getItem('engajadev:rascunhos')).toContain(TEXTO);
       outraAba(conta);
       expect(sessionStorage.length).toBe(0);
     });

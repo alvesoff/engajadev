@@ -1,6 +1,6 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
 import { useRef, useState } from 'react';
-import { useRascunho } from '../sessao.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
 import Icone, { IconeRede } from './Icone.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
@@ -76,7 +76,8 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2', previa = false }) 
 function FormComentario({ post, modo, campo, onEnviado }) {
   const { comentar } = useEstado();
   const envio = useEnvio();
-  const [texto, setTexto] = useRascunho(`comentar:${post.id}`);
+  const chave = `comentar:${post.id}`;
+  const [texto, setTexto] = useRascunho(chave, '', { fica: true });
   const [erro, setErro] = useState('');
   // Comentário curto não pontua: o primeiro envio só avisa (guarda o texto avisado); enviar de novo o mesmo texto publica.
   const [avisado, setAvisado] = useState('');
@@ -98,14 +99,16 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       return;
     }
     setAvisado('');
+    const espera = API ? servidor.comentar(post.id, final) : undefined;
+    espera?.then(() => esquecerRascunho(chave), () => {}); // quem saiu da tela com o envio no meio não encontra o texto já enviado
     envio.enviar(
-      `comentar:${post.id}`,
+      chave,
       (resposta) => {
         const pts = comentar(post.id, final, resposta);
         onEnviado(final, pts, resposta?.comentario);
         setTexto('');
       },
-      API ? servidor.comentar(post.id, final) : undefined,
+      espera,
     );
   };
   const idErro = `erro-coment-${post.id}`;

@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
 import { REGRAS, comPts, umOuVarios } from '../dados.js';
-import { useRascunho } from '../sessao.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
@@ -19,14 +19,19 @@ export default function Postar() {
   const forcado = params.get('estado'); // ?estado=limite e ?estado=conferir abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
   const [feito, setFeito] = useState(false);
-  // o que já foi publicado não é rascunho
+  // modo api: o link já era de um post desta pessoa, com o mesmo título e outra descrição. Nada mudou no post: a tela diz isso
+  // e deixa editar. editando = o formulário está salvando esse post, não publicando.
+  const [jaPublicado, setJaPublicado] = useState(null);
+  const [editando, setEditando] = useState(false);
+  // o que já foi publicado não é rascunho; a edição dele só volta se a sessão vencer, para não abrir depois como um post novo
   const rascunho = (campo) => (feito ? null : `postar:${campo}`);
-  const [passo, setPasso] = useRascunho(rascunho('passo'), conferir ? 1 : 0);
-  const [link, setLink] = useRascunho(rascunho('link'), conferir ? EXEMPLO : '');
+  const guardar = { fica: !editando };
+  const [passo, setPasso] = useRascunho(rascunho('passo'), conferir ? 1 : 0, guardar);
+  const [link, setLink] = useRascunho(rascunho('link'), conferir ? EXEMPLO : '', guardar);
   const [tocado, setTocado] = useState(false);
   const [carregandoPrevia, setCarregandoPrevia] = useState(false);
-  const [titulo, setTitulo] = useRascunho(rascunho('titulo'), conferir ? 'Filas no Node sem dor de cabeça' : '');
-  const [resumo, setResumo] = useRascunho(rascunho('resumo'), conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
+  const [titulo, setTitulo] = useRascunho(rascunho('titulo'), conferir ? 'Filas no Node sem dor de cabeça' : '', guardar);
+  const [resumo, setResumo] = useRascunho(rascunho('resumo'), conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '', guardar);
   const envio = useEnvio();
   const publicando = envio.enviando;
   // Recusa que não muda repetindo (link repetido, título inválido, limite do dia): sem "Tentar de novo", que só vale para
@@ -34,10 +39,6 @@ export default function Postar() {
   const { status, dados } = envio.recusado || {};
   const tentarDeNovo = envio.falhou && (!status || status >= 500 || (status === 429 && dados?.motivo !== 'limite_posts'));
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
-  // modo api: o link já era de um post desta pessoa, com o mesmo título e outra descrição. Nada mudou no post: a tela diz isso
-  // e deixa editar. editando = o formulário está salvando esse post, não publicando.
-  const [jaPublicado, setJaPublicado] = useState(null);
-  const [editando, setEditando] = useState(false);
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
   // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
@@ -98,6 +99,7 @@ export default function Postar() {
     saiu.current = true;
     const terminou = () => { saiu.current = false; };
     espera.then(terminou, terminou);
+    if (API && !editando) espera.then(() => esquecerRascunho('postar:passo', 'postar:link', 'postar:titulo', 'postar:resumo'), () => {});
     envio.enviar(
       'postar',
       (r) => {

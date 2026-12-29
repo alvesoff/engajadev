@@ -6,7 +6,7 @@ import { api, conferirEnvio, enviarConferindo, ouvirContaTrocada, ouvirSessaoVen
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
-import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
+import { apagarRascunhos, contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
 import { limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
@@ -932,6 +932,7 @@ async function sessaoVencida() {
 function contaTrocada() {
   if (indoAoEntrar || saida) return;
   indoAoEntrar = true;
+  apagarRascunhos();
   servidor.recomecar('/feed');
 }
 
