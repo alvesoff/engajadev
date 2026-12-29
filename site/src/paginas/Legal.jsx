@@ -124,7 +124,7 @@ const PRIVACIDADE = [
     'Da sua conta: nome, nome de usuário, e-mail e senha. A senha é guardada só como um código embaralhado (hash), que ninguém consegue ler de volta, nem a equipe.',
     'Do que você faz: os links que posta (endereço, título e descrição), curtidas, comentários, quem você segue, pontos ganhos, prêmios resgatados e denúncias que fizer. Sua bio, se você escrever uma, também fica guardada.',
     'Foto de perfil, se você quiser enviar uma. Guardamos só versões quadradas e menores, sem a localização nem outros dados do arquivo original.',
-    'Quando você cola ou publica um link do YouTube, do Dev.to, do GitHub ou do TabNews, buscamos no site de origem o que ele mostra em público, como título, resumo, imagem ou dados do repositório. Se você publicar, guardamos isso para mostrar no Feed e podemos buscar de novo depois, para completar ou atualizar.',
+    'Quando você cola, digita ou publica um link do YouTube, do Dev.to, do GitHub ou do TabNews, buscamos no site de origem o que ele mostra em público, como título, resumo, imagem ou dados do repositório. Se você publicar, guardamos isso para mostrar no Feed e podemos buscar de novo depois, para completar ou atualizar. Se você não publicar, o que buscamos fica só por um tempo na memória do servidor, sem ligação com a sua conta, e não vai para o nosso banco de dados.',
     'Usamos o seu endereço IP por até uma hora, para barrar cadastros em massa, tentativas repetidas de entrar e excesso de pedidos. Não gravamos o IP no nosso banco de dados.',
   ]],
   ['O que fica público', [

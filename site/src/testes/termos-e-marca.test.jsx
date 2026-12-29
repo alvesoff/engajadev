@@ -104,9 +104,10 @@ describe('Termos de uso e Política de privacidade', () => {
     const NOMES = { youtube: 'YouTube', devto: 'Dev.to', github: 'GitHub', tabnews: 'TabNews' };
     const { FONTES } = await import('../../../backend/src/previa-fontes.js');
     for (const rede of Object.keys(FONTES)) expect(guardamos).toContain(NOMES[rede] ?? `(rede sem nome no teste: ${rede})`);
-    // Postar busca assim que o link é colado; no banco e no Feed, só entra o que foi publicado
-    expect(guardamos).toContain('Quando você cola ou publica um link do YouTube');
+    // Postar busca assim que o link é colado ou digitado; no banco e no Feed, só entra o que foi publicado
+    expect(guardamos).toContain('Quando você cola, digita ou publica um link do YouTube');
     expect(guardamos).toContain('Se você publicar, guardamos isso para mostrar no Feed');
+    expect(guardamos).toContain('Se você não publicar, o que buscamos fica só por um tempo na memória do servidor, sem ligação com a sua conta, e não vai para o nosso banco de dados.');
     const publico = secao('O que fica público');
     expect(publico).toContain('Sua foto de perfil.');
     expect(publico).toContain('ela é apagada junto com a conta');
