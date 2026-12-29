@@ -815,12 +815,11 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
   });
 
-  it('ordem no celular (ordem da página): saldo, extrato e só depois os limites e o como ganhar', () => {
+  it('uma coluna só, nesta ordem: saldo, limites de hoje, extrato e como ganhar', async () => {
     const { container } = abrir('/carteira');
-    const ids = [...container.querySelectorAll('h2[id]')].map((h) => h.id);
-    expect(ids.indexOf('saldo')).toBeLessThan(ids.indexOf('extrato'));
-    expect(ids.indexOf('extrato')).toBeLessThan(ids.indexOf('limites'));
-    expect(container.querySelector('.modelo__lateral #limites')).toBeTruthy();
+    await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
+    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato', 'titulo-como-ganhar']);
+    expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
   it('carregando do extrato: só as linhas, sem card dentro do card', () => {

@@ -260,10 +260,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .busca-premio { width: 100%; }
 /* v3: grupos "Cabem no seu saldo" e "Ainda faltam pontos", separados pela linha ondulada do saldo */
 .grupo-premios { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); }
-.linha-saldo { display: flex; align-items: center; gap: var(--e-4); }
-.linha-saldo::before, .linha-saldo::after { content: ''; flex: 1; height: var(--e-3); background: radial-gradient(circle at 50% 0, transparent calc(var(--e-2) - var(--linha-forte)), var(--azul-700) calc(var(--e-2) - var(--linha-forte)) var(--e-2), transparent var(--e-2)) 0 0 / var(--e-5) var(--e-3) repeat-x; }
-.linha-saldo span { padding: var(--e-2) var(--e-5); border-radius: var(--r-total); background: var(--chao); color: var(--branco); font-weight: var(--p-forte); white-space: nowrap; }
-.linha-saldo b { margin-left: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); color: var(--ciano-400); }
 @media (--bp-desktop) { .busca-premio { max-width: var(--largura-lateral); } .busca-premio .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } }
 .grade-premios { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1,0 +1,21 @@
+/* Carteira e Prêmios na coluna central: o saldo e o próximo prêmio um embaixo do outro, no mesmo bloco. */
+.coluna .bilhete { grid-auto-flow: row; }
+.coluna .bilhete > * { padding: 0; }
+.coluna .bilhete > .estado__lado { margin-top: var(--e-6); padding-top: var(--e-6); border: 0; border-top: var(--linha) solid var(--borda); }
+
+/* --- Prêmios: filtro em cima da busca, e um prêmio por linha --- */
+.coluna .barra-premios { flex-flow: column; align-items: stretch; margin-bottom: calc(var(--e-5) - var(--vao-posts)); }
+.coluna .barra-premios .busca-premio { flex: none; max-width: none; }
+.coluna .grade-premios { grid-template-columns: minmax(0, 1fr); }
+:root .coluna.pagina .grade-premios > .card.card-premio { padding: var(--e-5) 0; border-top: var(--linha) solid var(--borda); }
+:root .coluna.pagina .grade-premios > .card.card-premio:first-child { padding-top: 0; border-top: 0; }
+:root .coluna.pagina .grade-premios > .card.card-premio:last-child { padding-bottom: 0; }
+.coluna.pagina .grade-premios.lista-resgates > li:first-child { border-top: 0; }
+.coluna .card-premio__imagem { background: var(--marinho-2); }
+:root .coluna.pagina .card-premio__selo { background: none; color: var(--texto-2); }
+.coluna .barra-premios .campo__rotulo { padding-inline: var(--e-2); }
+
+/* --- Meus resgates: a primeira e a última linha na borda do bloco; no celular o andamento é só texto --- */
+.coluna .lista-div.lista-resgates > li:first-child { padding-top: 0; }
+.coluna .lista-div.lista-resgates > li:last-child { padding-bottom: 0; }
+@media (--bp-celular) { :root .coluna.pagina .lista-resgates > li > .selo { background: none; color: var(--texto-2); } }

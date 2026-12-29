@@ -65,10 +65,9 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
       for (const i of d.itens.filter((x) => x.tipo === 'comentario')) expect((COMENTARIOS[i.post] || []).some((c) => c.autor === 'eu')).toBe(true);
   });
 
-  it('Carteira: limites com posts somam o mesmo "+N hoje" do saldo', async () => {
+  it('Carteira: os limites de hoje somam os pontos do dia, e só eles dizem isso', async () => {
     const { container } = abrir('/carteira');
     await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
-    expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} hoje`));
     expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} de \\+90 pts`));
     expect(container.textContent).toMatch(/Posts hoje/);
   });

@@ -1,4 +1,4 @@
-// Resgate de prêmios: o prêmio mais perto do saldo num bilhete grande; os outros em ingressos, na largura toda.
+// Resgate de prêmios, numa coluna: o prêmio mais perto do saldo num bloco só dele; os outros em lista, um bloco por grupo.
 import { useEffect, useLayoutEffect, useState } from 'react';
 import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/EscolherPost.jsx';
 import Icone from '../componentes/Icone.jsx';
@@ -6,6 +6,7 @@ import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Al
 import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
+import '../estilos/carteira.css';
 import { API, servidor } from '../fonte.js';
 import { apagarTentativa, guardarTentativa, lerTentativa } from '../tentativas.js';
 
@@ -45,7 +46,7 @@ function CardPremio({ premio, saldo, onResgatar }) {
             <Icone nome="cadeado" classe="ic--p" />
             <span aria-hidden="true">
               {umOuVarios(falta, 'Falta', 'Faltam')} {formatar(falta)}
-              {/* na grade de 3 colunas o card é estreito: o "pts" do preço ao lado basta */}
+              {/* no celular a linha é estreita: o "pts" do preço ao lado basta */}
               <span className="card-premio__travado-pts"> pts</span>
             </span>
           </span>
@@ -277,7 +278,7 @@ export default function Premios() {
   const fecharEscolha = () => !envio.enviando && setEscolhido(null);
 
   return (
-    <PaginaLista titulo="Troque seus pontos por prêmios"
+    <PaginaLista coluna titulo="Troque seus pontos por prêmios"
         voltar={<Voltar para="/carteira" classe="so-ate-desktop">Voltar à Carteira</Voltar>}
         apoio={semCatalogo || PREMIOS.length === 0 ? 'Os pontos do seu saldo valem prêmios.' : `${plural(PREMIOS.length, 'prêmio', 'prêmios')} no catálogo${saldo === null ? '' : ` · ${podem ? `você já pode resgatar ${podem}` : 'ainda não dá para resgatar nenhum'}`}`}
         acoes={
@@ -402,17 +403,10 @@ export default function Premios() {
               {carregado && !semCatalogo && lista.length > 0 && (
                 <>
                   {perto && <PremioPerto premio={perto} saldo={saldo} onResgatar={abrirEscolha} />}
-                  {/* v3: primeiro o que já cabe no saldo; a linha do saldo separa do que ainda falta, e o esgotado fica no fim. O do bilhete não se repete */}
+                  {/* um bloco por grupo: o que já cabe no saldo, o que ainda falta e, no fim, o esgotado. O do bilhete não se repete */}
                   {[0, 1, 2].map((g) => lista.filter((p) => p !== perto && grupoDe(p) === g)).map((grupo, g) =>
                     grupo.length === 0 ? null : (
-                      <section key={g} className="pilha pilha--g" aria-labelledby={`grupo-premios-${g}`}>
-                        {g === 1 && (
-                          <p className="linha-saldo">
-                            <span>
-                              Seu saldo <b>{formatar(saldo)}</b>
-                            </span>
-                          </p>
-                        )}
+                      <section key={g} className="card pilha" aria-labelledby={`grupo-premios-${g}`}>
                         <h2 className="subtitulo grupo-premios" id={`grupo-premios-${g}`}>
                           {g === 2 ? 'Esgotados' : g === 1 ? 'Faltam mais pontos' : perto?.pts <= saldo ? 'Também cabem no seu saldo' : 'Cabem no seu saldo'} <span className="destaque">{grupo.length}</span>
                         </h2>

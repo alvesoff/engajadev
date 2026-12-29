@@ -138,8 +138,6 @@
   @media (--bp-medio) { .grade-premios { column-gap: var(--e-8); } .grade-premios > li { border-top: var(--linha) solid var(--borda); } }
   .grupo-premios { font-size: var(--t-secao); }
   .grupo-premios .destaque { color: var(--texto-2); }
-  .linha-saldo::before, .linha-saldo::after { height: var(--linha); background: var(--borda); }
-  .linha-saldo span { padding: 0; background: none; color: var(--texto-2); }
 
   @media (--bp-celular) {
     .card.lista-resgates, .lista-resgates { padding-block: 0; }

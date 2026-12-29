@@ -35,7 +35,7 @@
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
-.numero, .anel__numero, .linha-ranking, .acao-pts, .linha-saldo { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
+.numero, .anel__numero, .linha-ranking, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
 .apoio, .legenda, .comentario p { max-width: var(--largura-leitura); }
 .ok { color: var(--sucesso); }
 
