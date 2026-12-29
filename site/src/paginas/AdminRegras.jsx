@@ -309,14 +309,14 @@ function Formulario({ salvasIniciais, faixas }) {
             )}
             <p className="legenda">Vale a partir da confirmação e não mexe em pontos já ganhos.</p>
           </section>
-          {/* computador largo: fica na lateral, embaixo do resumo. Abaixo de 1280: presa no pé da tela enquanto há mudança; sem mudança, no fim da página */}
+          {/* presa no pé da tela enquanto há mudança; sem mudança, no fim da página */}
           {/* os dois ficam com aria-disabled, e não disabled: ao desfazer e ao aplicar, o botão que tem o foco se desliga */}
           <div className={`acoes-form barra-aplicar ${alteradas.length ? '' : 'barra-aplicar--parada'}`.trim()}>
             <p className="barra-aplicar__estado" role="status">
               {estadoBarra}
             </p>
             <div className="barra-aplicar__botoes">
-              <Botao tipo="texto" icone="esquerda" onClick={desfazer} aria-disabled={alteradas.length === 0 || undefined}>
+              <Botao tipo="texto" onClick={desfazer} aria-disabled={alteradas.length === 0 || undefined}>
                 Desfazer
               </Botao>
               <Botao tipo="primario" type="submit" form="form-regras" icone="check" aria-disabled={!podeAplicar || undefined}>

@@ -24,16 +24,16 @@ const TELAS = [
   ['/placar', 'coluna'], // a coluna do Feed
   ['/premios', 'coluna'],
   ['/carteira', 'coluna'],
-  ['/admin/regras', 'modelo--lista'],
-  ['/admin/resgates', 'modelo--lista'],
-  ['/admin/denuncias', 'modelo--lista'],
-  ['/admin/premios', 'modelo--lista'],
+  ['/admin/regras', 'coluna'],
+  ['/admin/resgates', 'coluna'],
+  ['/admin/denuncias', 'coluna'],
+  ['/admin/premios', 'coluna'],
   ['/postar', 'modelo--passos'],
-  ['/p/build-monorepo', 'modelo--conteudo'],
+  ['/p/build-monorepo', 'coluna'],
   ['/u/biaramos', 'modelo--conteudo'],
-  ['/notificacoes', 'historico'],
+  ['/notificacoes', 'coluna'],
   ['/padrao', 'modelo--conteudo'],
-  ['/essa-pagina-nao-existe', 'modelo--conteudo'],
+  ['/essa-pagina-nao-existe', 'coluna'],
 ];
 
 describe('Modelos de página', () => {

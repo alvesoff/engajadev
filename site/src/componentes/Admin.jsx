@@ -19,7 +19,7 @@ export const soAdmin = (Tela) =>
   function TelaDeAdmin() {
     if (podeAdministrar()) return <Tela />;
     return (
-      <PaginaConteudo estreita>
+      <PaginaConteudo coluna>
         <Vazio nivel={1} icone="cadeado" titulo="Esta página é só de quem administra" texto="Sua conta não tem esse acesso." acao={<Botao tipo="primario" para="/feed">Voltar ao feed</Botao>} />
       </PaginaConteudo>
     );
@@ -39,6 +39,7 @@ export function PaginaAdmin({ secao, versao = 0, children, ...resto }) {
   }, [secao, versao]);
   return (
     <PaginaLista
+      coluna
       rotulo="Admin"
       barra={
         <Segmentado
