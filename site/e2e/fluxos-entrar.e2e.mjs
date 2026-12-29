@@ -144,17 +144,24 @@ describe('fim da sessão', () => {
   });
 });
 
-// Desenho v3 aprovado: quantos selos de pontos (+1 Curtir um post, ...) ficam em cada linha do Cadastro.
-describe('Cadastro: selos de pontos e altura do passo 2', () => {
-  for (const [width, height, linhas] of [[1920, 1080, [4]], [1440, 900, [3, 1]], [390, 844, [3, 1]]]) {
-    test(`em ${width} os 4 selos ficam em ${linhas.length === 1 ? 'uma linha' : linhas.join(' e ')}`, async (t) => {
+// A lista de pontos do Cadastro (a mesma da página pública): 4 linhas, uma embaixo da outra, embaixo do formulário e dentro da capa.
+describe('Cadastro: lista de pontos e altura do passo 2', () => {
+  for (const [width, height] of [[1920, 1080], [1440, 900], [390, 844]]) {
+    test(`em ${width} as 4 formas de pontuar ficam uma embaixo da outra, embaixo do formulário`, async (t) => {
       const page = await abrirAba(amb, t, { viewport: { width, height } });
       await page.goto(`${amb.site}/cadastro`);
-      await visivel(page.locator('.adesivo').nth(3));
+      await visivel(page.locator('.entrada__painel .lista-pontos li').nth(3));
       await page.evaluate(() => document.fonts.ready);
-      // offsetTop não conta o giro de cada selo: na mesma linha, o valor é igual
-      const topos = await page.locator('.adesivo').evaluateAll((selos) => selos.map((s) => s.offsetTop));
-      assert.deepEqual([...new Set(topos)].map((y) => topos.filter((o) => o === y).length), linhas);
+      const m = await page.evaluate(() => {
+        const r = (e) => { const { top, bottom, left, right } = e.getBoundingClientRect(); return { top, bottom, left, right }; };
+        return { linhas: [...document.querySelectorAll('.entrada__painel .lista-pontos li')].map(r), capa: r(document.querySelector('.entrada__painel')), formulario: r(document.querySelector('.form-entrada')) };
+      });
+      assert.equal(m.linhas.length, 4);
+      m.linhas.forEach((l, i) => {
+        assert.ok(l.left > m.capa.left && l.right < m.capa.right, 'a linha cabe na capa');
+        if (i) assert.ok(l.top >= m.linhas[i - 1].bottom - 1, 'uma linha embaixo da outra');
+      });
+      assert.ok(m.capa.top >= m.formulario.bottom, 'a capa vem depois do formulário');
     });
   }
 

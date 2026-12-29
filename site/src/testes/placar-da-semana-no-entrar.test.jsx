@@ -23,6 +23,11 @@ function confereExemplo() {
   expect(lugares().map((l) => l.querySelector('.nome-pessoa').textContent)).toEqual(['Lívia Rocha', 'Davi Moura', 'Iara Reis']);
   expect(livres()).toBe(0);
 }
+// dado inventado (o do modo demonstração) leva a palavra; o que veio do servidor, nunca
+const comSelo = () => {
+  expect(bloco().getAttribute('aria-label')).toBe('Placar da semana (exemplo)');
+  expect(bloco().querySelector('.selo').textContent).toBe('Exemplo');
+};
 const semExemplo = () => {
   expect(bloco().textContent).not.toMatch(EXEMPLO);
   expect(bloco().querySelector('.selo')).toBeNull();
@@ -53,7 +58,7 @@ async function modoApi({ sessao = () => json(401, { erro: 'Entre.' }), placar, r
   const { servidor } = await import('../fonte.js');
   await (await import('../fonte-api.js')).default();
   servidor.recomecar = vi.fn();
-  await montar();
+  await montar(rota);
   return servidor;
 }
 const pessoas = (lista) => (url) => json(200, { pessoas: url.includes('periodo=semana&tipo=engajador') ? lista : [] });
@@ -66,10 +71,13 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+const TELAS = ['/entrar', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
+
 describe('Entrar · placar da semana no modo exemplo', () => {
   it('com pontos: as 3 primeiras pessoas, sem lugar livre e sem passar pelo carregando', async () => {
     await exemplo('/entrar');
     confereBloco();
+    comSelo();
     expect(livres()).toBe(0);
     expect(bloco().textContent).not.toMatch(NINGUEM);
     expect(bloco().textContent).not.toMatch(/Carregando/);
@@ -83,7 +91,8 @@ describe('Entrar · placar da semana no modo exemplo', () => {
     });
     confereBloco();
     expect(livres()).toBe(3 - n);
-    semExemplo();
+    comSelo();
+    expect(bloco().textContent).not.toMatch(EXEMPLO);
     expect(bloco().textContent).not.toMatch(NINGUEM);
   });
 
@@ -101,10 +110,21 @@ describe('Entrar · placar da semana no modo exemplo', () => {
     for (const n of pts) expect(n > 0 && n <= REGRAS.limites.pontosDiariosEngajador).toBe(true);
   });
 
-  it.each(['/placar?estado=vazio', '/esqueci-senha?estado=vazio', '/cadastro'])('%s não recebe as pessoas do exemplo', async (rota) => {
+  it.each(['/placar?estado=vazio', '/cadastro'])('%s não recebe as pessoas do exemplo', async (rota) => {
     await exemplo(rota);
     await waitFor(() => expect(document.querySelector('main')).toBeTruthy(), ESPERA);
     expect(document.body.textContent).not.toMatch(EXEMPLO);
+  });
+
+  it.each(TELAS)('%s: pessoa inventada sempre com a palavra Exemplo, com a semana cheia ou vazia', async (rota) => {
+    await exemplo(rota);
+    await screen.findByRole('region', { name: /^Placar da semana/ }, ESPERA);
+    confereBloco();
+    comSelo();
+    cleanup();
+    await exemplo(`${rota}?estado=vazio`);
+    await screen.findByRole('region', { name: /^Placar da semana/ }, ESPERA);
+    confereExemplo();
   });
 
   it('carregando e erro: o mesmo bloco, sem dizer que ninguém pontuou nem que há lugar livre', async () => {
@@ -136,6 +156,17 @@ describe('Entrar · placar da semana no modo api', () => {
     expect(livres()).toBe(3 - n);
     semExemplo();
     expect(bloco().textContent).not.toMatch(NINGUEM);
+  });
+
+  it.each(TELAS)('%s: placar do servidor aparece sem a palavra Exemplo; sem ninguém, o pódio de exemplo com ela', async (rota) => {
+    await modoApi({ placar: pessoas(TODOS), rota });
+    await screen.findByText('Ana Dev', {}, ESPERA);
+    confereBloco();
+    semExemplo();
+    cleanup();
+    await modoApi({ placar: pessoas([]), rota });
+    await screen.findByText(NINGUEM, {}, ESPERA);
+    confereExemplo();
   });
 
   it('vazio: diz que ninguém pontuou só depois que o servidor responde', async () => {

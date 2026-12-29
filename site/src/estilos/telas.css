@@ -62,19 +62,22 @@
 .entrada { min-height: 100svh; display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); }
 .entrada .pular-link { background: var(--acao); color: var(--sobre-botao); }
 .entrada__topo-direita { display: flex; align-items: center; gap: var(--e-1); }
-.entrada__grade { container-type: inline-size; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--vao-posts); width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding: var(--e-6) 0 var(--vao-posts); }
+.entrada__grade { container-type: inline-size; flex: 1; padding-bottom: var(--vao-posts); }
+.entrada__centro { padding-top: var(--e-3); }
 .form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: min(var(--largura-form), 100% - var(--e-2) * 2); margin: 0 auto; }
+.form-entrada .acoes-form + .btn--texto { margin-top: calc(var(--e-5) * -1); } /* Pular logo embaixo de Voltar */
+.form-entrada .estado { padding: var(--dentro-bloco); border: 0; border-radius: var(--r-bloco); background: var(--azul-950); }
 .form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; padding-top: 0; border: 0; } /* a ação na largura dos campos e Voltar embaixo */
-.entrada__painel { --borda: var(--marinho-3); display: grid; gap: var(--e-8); padding: var(--e-5) var(--e-4) var(--e-4); overflow: clip; border-radius: var(--e-6); background: var(--azul-950); }
+.entrada__painel { display: grid; gap: var(--e-8); overflow: clip; }
+.entrada__painel .lista-pontos { padding-inline: 0; }
 .entrada__painel :is(.apoio, .lista-pontos__limite) { color: var(--capa-texto); }
 .entrada .frase-entrada { font-size: var(--t-entrada-g); line-height: 1.02; letter-spacing: 0; }
 .entrada .frase-entrada .destaque { color: inherit; }
-.entrada .selo--vidro { background: var(--marinho-2); color: var(--texto); }
 .entrada__rodape { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding: var(--e-5) var(--e-2); border-top: var(--linha) solid var(--borda); text-align: center; text-wrap: balance; }
 .entrada .estado__icone--mancha { display: grid; place-items: center; width: var(--toque); height: var(--toque); padding: 0; border-radius: var(--e-3); background: var(--azul-950); }
 .entrada .estado__icone--mancha::before { content: none; }
+.form-entrada .estado .estado__icone--mancha { background: var(--marinho-2); }
 /* escolhas ligadas, caixa marcada e passos: azul, e não branco */
-.entrada .form-entrada .chip[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
 .entrada .caixa-marcar input { appearance: none; display: grid; place-items: center; border: var(--linha) solid var(--borda-campo); border-radius: var(--r-mini); background: var(--superficie); cursor: pointer; }
 .entrada .caixa-marcar input::before { content: ''; width: 60%; height: 60%; clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 24%, 86% 10%, 37% 65%); }
 .entrada .caixa-marcar input:checked { border-color: var(--ciano-300); background: var(--ciano-300); }
@@ -86,8 +89,6 @@
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
 .resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
 @media (--bp-computador) {
-  .entrada__grade { padding-top: var(--e-8); }
-  .entrada__painel { padding: 3.4cqi 3.9cqi 3.9cqi; border-radius: var(--ic-g); }
   .entrada--podio .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; min-height: var(--placar-altura); }
   .entrada .frase-entrada { font-size: var(--t-capa); }
 }
@@ -98,7 +99,7 @@
 .placar-mini > .rotulo { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-2); align-items: center; }
 .placar-mini > .rotulo .selo { justify-self: start; }
 .placar-mini__zera { grid-area: 2 / 1 / 3 / -1; font-size: var(--t-corpo); font-weight: var(--p-corpo); color: var(--capa-texto); }
-.placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-2); margin: var(--e-5) 0 calc(var(--e-4) * -1); text-align: center; }
+.placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-2); margin: var(--e-5) 0 calc(var(--e-5) * -1); text-align: center; }
 .placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
 .placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
 .placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
@@ -119,7 +120,7 @@
 .placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso) - var(--e-4)); }
 .placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); text-align: center; }
 .placar-mini__aviso .btn { display: flex; margin: auto; }
-@media (--bp-computador) { .placar-mini__lista { margin-bottom: -3.9cqi; } }
+@media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }
 
 /* Barra de etapas */
 .cadastro-painel { align-items: flex-start; color: var(--azul-100); }

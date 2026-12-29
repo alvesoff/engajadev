@@ -143,10 +143,10 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
       <div className="linha">
-        <Avatar pessoa={{ iniciais: iniciaisDe(dados.nome), eu: true }} tamanho="g" iniciais />
+        <Avatar pessoa={{ eu: true }} tamanho="g" />
         <div className="pilha pilha--p cresce">
           <p className="subtitulo">{dados.nome || 'Seu nome'}</p>
-          <p className="legenda">A foto pode vir depois. Até lá, usamos suas iniciais.</p>
+          <p className="legenda">A foto pode vir depois.</p>
         </div>
       </div>
       <Campo
@@ -200,7 +200,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         </>
       )}
       <div className="acoes-form">
-        <Botao tipo="texto" icone="esquerda" onClick={voltar} disabled={envio.enviando}>
+        <Botao tipo="texto" onClick={voltar} disabled={envio.enviando}>
           Voltar
         </Botao>
         <Botao tipo="turquesa" type="submit" carregando={envio.enviando}>
@@ -285,7 +285,7 @@ function EtapaPost({ dados, voltar, concluir }) {
       <div className="acoes-form">
         {/* modo api: a conta já foi criada na etapa 2; voltar não a desfaz */}
         {!API && (
-        <Botao tipo="texto" icone="esquerda" onClick={voltar} disabled={envio.enviando}>
+        <Botao tipo="texto" onClick={voltar} disabled={envio.enviando}>
           Voltar
         </Botao>
         )}
@@ -306,6 +306,8 @@ export default function Cadastro() {
   const pedida = Number(busca.get('etapa')) - 1;
   const [etapa, setEtapa] = useState(pedida >= 0 && pedida <= 2 ? pedida : 0);
   const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, usuario: '', cargo: '', stack: [], redes: {} });
+  // a conta nasce no passo 1; no modo api, só no fim do passo 2 (com o @usuario). Depois disso, "Já tem conta?" sai do topo
+  const contaCriada = etapa > (API ? 1 : 0);
   const titulos = ['Comece a pontuar', 'Conte o que você faz', 'Seu primeiro post'];
   const ir = (n) => {
     setEtapa(n);
@@ -325,20 +327,20 @@ export default function Cadastro() {
   };
   return (
     <PaginaEntrada
-      topoDireita={
+      topoDireita={!contaCriada && (
         <>
           <span className="apoio esconde-celular">Já tem conta?</span>
           <Botao tipo="texto" para="/entrar">
             Entrar
           </Botao>
         </>
-      }
-      painel={<ListaDePontos />}
-      lateral={
+      )}
+      painel={etapa === 0 && <ListaDePontos />}
+      lateral={etapa === 0 && (
         <p className="frase-entrada">
           Crie sua conta. <span className="destaque">Entre no placar.</span>
         </p>
-      }
+      )}
     >
       <section className="form-entrada" aria-labelledby="titulo-cadastro">
         <BarraPassos passos={ETAPAS} atual={etapa} rotulo="Passos do cadastro" compacta />

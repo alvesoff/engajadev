@@ -58,7 +58,7 @@ export default function Entrar() {
         </>
       }
       podio
-      painel={<PlacarMini exemplo />}
+      painel={<PlacarMini />}
       lateral={
         <Chamada
           destaque="lido por quem programa."

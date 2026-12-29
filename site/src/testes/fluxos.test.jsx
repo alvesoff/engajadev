@@ -353,7 +353,8 @@ describe('Contraste e alvos de toque', () => {
 
   it('links no meio do texto e a caixa de marcar têm área de toque de 44 px', () => {
     abrir('/entrar');
-    expect(document.querySelector('.legenda a[href="/cadastro"]').classList.contains('link-toque')).toBe(true);
+    expect(document.querySelector('.topo--publico a[href="/cadastro"]').classList.contains('btn')).toBe(true); // o botão tem 44 px de altura
+    expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.btn--texto \{[^}]*min-height: var\(--toque\)/);
     cleanup();
     abrir('/cadastro');
     for (const nome of ['Termos de uso', 'Política de privacidade']) expect(screen.getByRole('link', { name: nome }).classList.contains('link-toque')).toBe(true);
@@ -941,6 +942,21 @@ describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () 
     expect(screen.getAllByRole('link', { name: 'Entrar' })).toHaveLength(1);
     expect(within(cadastro).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
     expect(css()).not.toMatch(/\.entrada__topo-direita \{ display: none/);
+  });
+
+  it('passos 2 e 3 do Cadastro: conta já criada, sem "Já tem conta?", sem o convite de baixo, avatar neutro e Voltar sem seta', () => {
+    abrir('/cadastro');
+    expect(document.querySelector('.entrada__painel .lista-pontos')).toBeTruthy();
+    for (const n of [2, 3]) {
+      cleanup();
+      abrir(`/cadastro?etapa=${n}`);
+      expect(screen.getByText(`Passo ${n} de 3`)).toBeTruthy();
+      expect(screen.queryByText('Já tem conta?')).toBeNull();
+      expect(document.querySelector('.topo--publico a[href="/entrar"]')).toBeNull();
+      expect(document.querySelector('.entrada__painel')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Voltar' }).querySelector('svg')).toBeNull();
+      if (n === 2) expect(document.querySelector('.form-entrada .avatar').textContent).toBe('');
+    }
   });
 
   it('a barra de passos do Cadastro é sempre a compacta ("Passo 1 de 3"); a do Postar não', () => {

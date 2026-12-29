@@ -116,11 +116,10 @@ describe('Palavra nunca quebra no meio', () => {
     return css.slice(i, css.indexOf('}', i));
   };
   it('Entrar e Cadastro são uma coluna só, na largura dos posts do Feed', () => {
-    const grade = regra(ler('telas.css'), '.entrada__grade');
-    expect(grade).toMatch(/grid-template-columns: minmax\(0, 1fr\)/);
-    const largura = /width: min\(var\(--largura-posts\), 100% - var\(--lado-topo\) \* 2\)/;
-    expect(grade).toMatch(largura);
-    expect(regra(ler('feed.css'), '.posts')).toMatch(largura);
+    const entrada = fs.readFileSync(path.resolve(__dirname, '../componentes/Entrada.jsx'), 'utf8');
+    expect(entrada).toMatch(/<Coluna classe="pagina entrada__grade">/);
+    expect(regra(ler('telas.css'), '.entrada__grade')).not.toMatch(/width|grid-template-columns/);
+    expect(regra(ler('coluna.css'), '.coluna')).toMatch(/width: min\(var\(--largura-posts\), 100% - var\(--lado-topo\) \* 2\)/);
   });
   it('o número de lista tem coluna fixa e não parte', () => {
     const r = regra(ler('componentes.css'), '.indice-lista');
@@ -162,7 +161,7 @@ describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
     expect(todo).not.toMatch(/text-transform:\s*uppercase/);
   });
 
-  it.each(['.rotulo', '.btn--escuro', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape'])('%s usa Barlow, não mono', (sel) => {
+  it.each(['.rotulo', '.btn--turquesa', '.selo', '.plataforma', '.pessoa__meta', '.requisitos', '.rodape'])('%s usa Barlow, não mono', (sel) => {
     const r = regra(sel);
     expect(r).toMatch(/font-family: var\(--fonte\);/);
   });
