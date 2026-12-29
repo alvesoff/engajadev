@@ -236,13 +236,12 @@ Regra para código novo: trave primeiro a pessoa (`travarPessoas`) e só depois 
 
 ## Quando os Termos mudarem: o site antes da API
 
-Assim que a API sobe com a `TERMOS_VERSAO` nova, quem já tem conta vê o aviso para ler e aceitar. O texto novo precisa já estar no ar, então publique o site primeiro. As duas datas mudam no mesmo commit ([passo 6 do lançamento](lancamento.md#6-termos-e-privacidade)), e um push publica o site e a API ao mesmo tempo. Para segurar a API:
+Assim que a API sobe com a `TERMOS_VERSAO` nova, quem já tem conta vê o aviso para ler e aceitar. O texto novo precisa já estar no ar. O site e a API saem de dois envios separados, um para cada repositório, então basta enviar o site primeiro:
 
-1. Na Render, em `engajadev-api` > **Settings**, desligue o **Auto-Deploy**.
-2. Faça o push e espere a Vercel terminar. Confira em `https://<endereço-do-site>/termos` o texto novo e a data no fim da página.
-3. Na Render, use **Manual Deploy** para publicar o último commit e ligue o **Auto-Deploy** de novo.
+1. Envie o site e espere a Vercel terminar. Confira em `https://<endereço-do-site>/termos` o texto novo e a data no fim da página.
+2. Só então envie a API.
 
-Não demore entre os passos 2 e 3: quem criar a conta nesse intervalo fica com a versão anterior registrada e vai ver o aviso para aceitar de novo.
+Não demore entre os dois: quem criar a conta nesse intervalo fica com a versão anterior registrada e vai ver o aviso para aceitar de novo. As duas datas que mudam estão no [passo 6 do lançamento](lancamento.md#6-termos-e-privacidade).
 
 ## Depois de publicar
 
