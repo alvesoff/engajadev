@@ -8,9 +8,10 @@ import { Coracao } from './Coracao.jsx';
 import { BarraBaixo } from './Menus.jsx';
 import { useEstado } from '../estado.jsx';
 import { EU, comPts } from '../dados.js';
-import { API } from '../fonte.js';
+import { API, servidor } from '../fonte.js';
 
-// Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente.
+// Aviso de termos atualizados: arquivo próprio, baixado só por quem tem o aceite pendente. Vem na abertura (fonte-api.js); o lazy
+// fica para quando aquele pedido falhou.
 const AvisoTermos = lazy(() => import('./AvisoTermos.jsx'));
 
 // O cabeçalho de todas as telas de dentro: o nome à esquerda e o coração (histórico) à direita.
@@ -57,6 +58,7 @@ export function Avisos() {
 
 export default function Moldura() {
   const { pathname } = useLocation();
+  const Aviso = servidor.AvisoTermos || AvisoTermos;
   return (
     <>
       <a className="pular-link" href="#conteudo">
@@ -72,7 +74,7 @@ export default function Moldura() {
       <main id="conteudo" className="com-barra" tabIndex={-1}>
         {API && EU.termosPendente && (
           <Suspense fallback={null}>
-            <AvisoTermos />
+            <Aviso />
           </Suspense>
         )}
         <Fronteira chave={pathname}>

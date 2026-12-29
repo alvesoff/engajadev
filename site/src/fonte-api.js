@@ -1074,8 +1074,8 @@ function vigiarVoltar() {
 // O que cada tela precisa ter para aparecer; o resto dos dados chega com ela já aberta (o saldo entra por aoCarregarConta, em
 // estado.jsx). O post busca o dele, e as telas sem conta não usam nada daqui. Quem não está na lista espera tudo.
 const PRECISA = [
-  ['/feed', ['regras', 'feed']],
-  ['/p', ['regras']],
+  ['/feed', ['regras', 'feed', 'aviso']],
+  ['/p', ['regras', 'aviso']],
 ];
 const eDaTela = (tela, caminho) => caminho === tela || caminho.startsWith(`${tela}/`);
 const ehPublica = (caminho) => PUBLICAS.some((p) => eDaTela(p, caminho));
@@ -1092,6 +1092,8 @@ async function carregarDados(eu) {
     pedidos.carteira = carregarCarteira();
     pedidos.premios = carregarCatalogo();
     pedidos.perfil = pedidos.feed.then(() => carregarPerfil(eu.usuario)); // depois do feed: junta os seus posts aos dele
+    // o aviso dos termos fica no alto da tela: já baixado, nasce junto com ela e não empurra o conteúdo depois
+    if (EU.termosPendente) pedidos.aviso = import('./componentes/AvisoTermos.jsx').then((m) => (servidor.AvisoTermos = m.default));
   }
   for (const nome of Object.keys(pedidos)) pedidos[nome] = pedidos[nome].then(() => prontas.add(nome));
   const tudo = Promise.allSettled(Object.values(pedidos)).then((resultados) => {

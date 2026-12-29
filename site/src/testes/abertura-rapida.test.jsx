@@ -90,6 +90,27 @@ describe('Nenhuma tela espera o que não usa', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Filas no Node' }, ESPERA)).toBeTruthy();
   });
 
+  it.each(['/feed', '/p/8', '/carteira'])('%s: o aviso dos Termos nasce junto com a tela, e não a empurra depois', async (rota) => {
+    rotas['GET /api/auth/eu'] = [200, { ...EU_API, termos: { pendente: true } }];
+    rotas['GET /api/termos'] = [200, { versao: '1' }];
+    // o arquivo do aviso demora mais que a tela, como na rede de verdade
+    vi.doMock('../componentes/AvisoTermos.jsx', async () => {
+      await new Promise((ok) => setTimeout(ok, 400));
+      return vi.importActual('../componentes/AvisoTermos.jsx');
+    });
+    let nasceuCom; // no primeiro instante em que a moldura está na página, o aviso já está nela?
+    const olho = new MutationObserver(() => {
+      const main = document.querySelector('#conteudo:not([aria-busy])');
+      if (main && nasceuCom === undefined) nasceuCom = !!main.querySelector('.aviso-termos');
+    });
+    olho.observe(document.body, { childList: true, subtree: true });
+    await abrir(rota);
+    await waitFor(() => expect(nasceuCom).toBeDefined(), ESPERA);
+    olho.disconnect();
+    vi.doUnmock('../componentes/AvisoTermos.jsx');
+    expect(nasceuCom).toBe(true);
+  });
+
   it('quem já tinha entrado e abre o Cadastro com o servidor lento vai ao Feed quando ele responde', async () => {
     let soltar;
     rotas['GET /api/auth/eu'] = () => new Promise((ok) => (soltar = () => ok([200, EU_API])));

@@ -107,7 +107,11 @@ export default function Postar() {
 
   const publicar = () => {
     setTocado(true);
-    if (titulo.trim().length < 3 || publicando || saiu.current) return;
+    if (publicando || saiu.current) return;
+    if (titulo.trim().length < 3) {
+      document.getElementById('postar-titulo')?.focus();
+      return;
+    }
     // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha (ou link repetido, no modo api), link, título e descrição
     // ficam como estão
     const textos = { titulo: titulo.trim(), descricao: resumo.trim() };
@@ -327,7 +331,7 @@ export default function Postar() {
                 {link.replace(/^https?:\/\//, '')}
               </span>
             </p>
-            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} onKeyDown={noEnter(publicar)} erro={erroTitulo} readOnly={publicando} />
+            <Campo id="postar-titulo" rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} onKeyDown={noEnter(publicar)} erro={erroTitulo} readOnly={publicando} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha={editando ? 'Não deu para salvar: a conexão falhou. O título e a descrição continuam aqui; é só tentar de novo.' : 'Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo.'} />
             <div className="acoes-form" ref={refAcoes}>
