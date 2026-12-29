@@ -437,7 +437,9 @@ export const useEstado = () => useContext(Contexto);
 // carregar (modo api) = função que busca no servidor o que a tela precisa; a tela fica em 'carregando' até ela
 // terminar e vai para 'erro' se ela falhar; chave = o que muda o que carregar busca (o id do post, o @ do perfil).
 // No modo exemplo, carregar é ignorado.
-// jaTem = o dado já chegou antes da tela (placar da Login): começa em 'pronto', sem passar pelo carregando.
+// jaTem = o dado já chegou antes da tela (placar da Login): começa em 'pronto', sem passar pelo carregando. Em lista, são as
+// partes da abertura (servidor.abertura, em fonte-api.js) que a tela mostra: se vieram todas, ela não pede de novo. Vale só
+// para a tela em que o site abriu, e uma vez: quem volta a ela depois busca de novo.
 // No modo api, depois de uma falha a tela tenta de novo sozinha (ATRASOS_NOVA_TENTATIVA, no máximo 3 vezes, sem piscar o
 // carregando) e tenta na hora quando o navegador avisa que a rede voltou. Acabadas as tentativas, só "Tentar de novo".
 // reconectando = true enquanto ainda há tentativa sozinha por vir (a tela avisa).
@@ -447,8 +449,10 @@ const ATRASOS_NOVA_TENTATIVA = [2000, 5000, 10000].map((ms) => ms * ESCALA_NOVA_
 export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
   const [params] = useSearchParams();
   const forcado = params.get('estado');
-  const [fase, setFase] = useState(forcado || (jaTem ? 'pronto' : 'carregando'));
-  const [pulaCarga] = useState(jaTem);
+  const { pathname } = useLocation();
+  const [veio] = useState(() => (Array.isArray(jaTem) ? servidor.abertura?.caminho === pathname && jaTem.every((parte) => servidor.abertura.prontas.has(parte)) : jaTem));
+  const [fase, setFase] = useState(forcado || (veio ? 'pronto' : 'carregando'));
+  const pulaCarga = useRef(veio && { chave }); // só a primeira carga, e só a desta chave (no Perfil, a pessoa)
   const [tentativa, setTentativa] = useState(0);
   const [sozinhas, setSozinhas] = useState(0); // novas tentativas sozinhas já feitas desde a última falha pedida pela pessoa
   const carregarAtual = useRef(carregar);
@@ -482,10 +486,12 @@ export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
       setFase(forcado);
       return undefined;
     }
-    if (pulaCarga && tentativa === 0) {
+    servidor.abertura = null; // o que veio na abertura serve só à primeira tela
+    if (pulaCarga.current && pulaCarga.current.chave === chave && tentativa === 0) {
       setFase('pronto');
       return undefined;
     }
+    pulaCarga.current = null;
     setFase('carregando');
     setSozinhas(0);
     if (API && carregarAtual.current) {
@@ -502,7 +508,7 @@ export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
     }
     const t = setTimeout(() => setFase('pronto'), espera);
     return () => clearTimeout(t);
-  }, [forcado, espera, tentativa, chave, pulaCarga]);
+  }, [forcado, espera, tentativa, chave]);
   const tentar = useCallback(() => setTentativa((n) => n + 1), []);
   return { fase, tentar, reconectando: automatica && fase === 'erro' && sozinhas < ATRASOS_NOVA_TENTATIVA.length };
 }

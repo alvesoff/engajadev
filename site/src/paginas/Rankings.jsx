@@ -197,7 +197,7 @@ function Podio({ podio, tipo, visto }) {
 }
 
 export default function Rankings() {
-  const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar());
+  const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar(), undefined, ['placar']);
   const [periodo, setPeriodo] = useState('semana');
   const [tipoSemana, setTipo] = useState('engajador');
   const zeraEm = useContagem(() => API && tentar());

@@ -1,7 +1,7 @@
-// Abertura no modo api: cada tela aparece com o que ela usa, sem esperar o resto.
+// Abertura no modo api: cada tela aparece com o que ela usa, sem esperar o resto, e o que a abertura já trouxe não é pedido de novo.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, waitFor, act } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 
 const ESPERA = { timeout: 4000 };
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5, admin: false };
@@ -62,7 +62,7 @@ async function abrir(rota) {
   await vi.waitFor(() => expect(liberou).toBe(true), 2500);
   await pronta;
   const [{ ProvedorEstado }, { default: App }] = [await import('../estado.jsx'), await import('../App.jsx')];
-  render(<MemoryRouter initialEntries={[window.location.pathname]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[window.location.pathname]}><ProvedorEstado><Guia /><App /></ProvedorEstado></MemoryRouter>);
   return { servidor, ...(await import('../dados.js')) };
 }
 
@@ -98,4 +98,39 @@ describe('Nenhuma tela espera o que não usa', () => {
     await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
   });
 });
-
+
+describe('A abertura e a tela não pedem a mesma coisa duas vezes', () => {
+  it.each([
+    ['/feed', 'GET /api/posts?limite=50'],
+    ['/placar', 'GET /api/rankings?periodo=semana&tipo=engajador'],
+    ['/premios', 'GET /api/premios'],
+    ['/premios', 'GET /api/carteira'],
+    ['/carteira', 'GET /api/carteira'],
+    ['/u/anadev', 'GET /api/usuarios/anadev'],
+    ['/u/anadev', 'GET /api/carteira'],
+  ])('%s: %s sai uma vez só', async (rota, chave) => {
+    await abrir(rota);
+    await screen.findByRole('navigation', { name: 'Menu principal' }, ESPERA);
+    await waitFor(() => expect(document.querySelector('main .esqueleto')).toBeNull(), ESPERA);
+    await act(() => new Promise((ok) => setTimeout(ok, 50)));
+    expect(quantos(chave)).toBe(1);
+  });
+
+  it('sair do Feed e voltar busca os posts de agora', async () => {
+    await abrir('/feed');
+    await screen.findAllByText('Filas no Node', {}, ESPERA);
+    await act(async () => navegar('/placar'));
+    await screen.findByRole('heading', { level: 1, name: /placar/i }, ESPERA);
+    await act(async () => navegar('/feed'));
+    await waitFor(() => expect(quantos('GET /api/posts?limite=50')).toBe(2), ESPERA);
+  });
+
+  it('se a parte da tela falhou na abertura, a tela pede de novo', async () => {
+    let n = 0;
+    const bom = rotas['GET /api/posts?limite=50'];
+    rotas['GET /api/posts?limite=50'] = () => (++n === 1 ? [500, { erro: 'Algo deu errado no servidor.' }] : bom);
+    await abrir('/feed');
+    expect((await screen.findAllByText('Filas no Node', {}, ESPERA)).length).toBeGreaterThan(0);
+    expect(n).toBe(2);
+  });
+});

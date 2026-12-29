@@ -208,7 +208,7 @@ export default function Perfil() {
   // Se só o extrato falha, o perfil e os posts aparecem, e o erro fica na Atividade.
   const [semExtrato, setSemExtrato] = useState(false);
   const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(false), () => setSemExtrato(true));
-  const { fase, tentar } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario);
+  const { fase, tentar } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario, pessoa(usuario)?.eu && ['perfil', 'carteira']);
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');

@@ -188,7 +188,7 @@ function GavetaPost({ busca, onFechar }) {
 export default function Feed() {
   const { id } = useParams();
   const navegar = useNavigate();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
+  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed(), undefined, ['feed']);
   const [, chegou] = useState(0);
   const onChegou = useCallback(() => chegou((n) => n + 1), []);
   const fechar = useCallback(() => navegar('/feed', { replace: true }), [navegar]); // replace: o Voltar do navegador não reabre a gaveta

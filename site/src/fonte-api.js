@@ -976,8 +976,11 @@ const eDaTela = (tela, caminho) => caminho === tela || caminho.startsWith(`${tel
 const ehPublica = (caminho) => PUBLICAS.some((p) => eDaTela(p, caminho));
 
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
+// servidor.abertura = o que já chegou, para a primeira tela não pedir de novo (useEstadoTela, em estado.jsx).
 async function carregarDados(eu) {
   const caminho = window.location.pathname;
+  const prontas = new Set();
+  servidor.abertura = { caminho, prontas };
   const pedidos = { regras: carregarRegras(), placar: carregarPlacar() };
   if (eu) {
     pedidos.feed = carregarFeed();
@@ -985,6 +988,7 @@ async function carregarDados(eu) {
     pedidos.premios = carregarCatalogo();
     pedidos.perfil = pedidos.feed.then(() => carregarPerfil(eu.usuario)); // depois do feed: junta os seus posts aos dele
   }
+  for (const nome of Object.keys(pedidos)) pedidos[nome] = pedidos[nome].then(() => prontas.add(nome));
   const tudo = Promise.allSettled(Object.values(pedidos)).then((resultados) => {
     const falha = resultados.find((r) => r.status === 'rejected');
     if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;

@@ -39,7 +39,7 @@ function Limite({ rotulo, valor, max, unidade = comPts, children }) {
 
 export default function Carteira() {
   const { saldo, limites } = useNumerosConta();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira())); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
+  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira()), undefined, ['premios', 'carteira']); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
   const [filtro, setFiltro] = useState('tudo');
   // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
   const dias = EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length).map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) }));

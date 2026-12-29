@@ -168,7 +168,7 @@ const COMO_RESGATAR = [
 
 export default function Premios() {
   const { saldo, versaoConta, gastar, avisar, sincronizar } = useEstado();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios());
+  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios(), undefined, ['premios', 'carteira']);
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
   // ?estado=vazio = uma busca sem resultado: o vazio diz "tente outra busca", então a busca vem preenchida e "Limpar filtros" traz o catálogo.
