@@ -74,6 +74,14 @@ class Falha extends Error {
   }
 }
 
+/**
+ * O repositório que mudou de nome ou de dono: a API do GitHub responde com o endereço dele pelo número. É o único
+ * redirecionamento seguido, uma vez só, e o destino tem de ser exatamente este, letra por letra.
+ */
+const GITHUB = 'https://api.github.com';
+const REPOSITORIO_PELO_NUMERO = /^https:\/\/api\.github\.com\/repositories\/\d{1,15}$/;
+const MUDOU = new Set([301, 302, 307, 308]);
+
 /** Quem gasta a busca que não foi pedida por ninguém: divide com as pessoas, sem tomar mais da metade do que a rede aceita. */
 const FUNDO = 'fundo';
 
@@ -102,14 +110,18 @@ async function lerCorpo(corpo, prazo, maxBytes) {
 }
 
 /**
- * Busca um endereço fixo e devolve o corpo. Não segue redirecionamento, não manda cookie e não lê além do limite.
+ * Busca um endereço fixo e devolve o corpo. Não segue redirecionamento (menos o de REPOSITORIO_PELO_NUMERO), não manda cookie e não lê além do limite.
  *
  * O prazo não depende do fetch: o relógio (setTimeout) segura o controlador enquanto a busca vive, a leitura do corpo é
  * cancelada aqui, e a função termina no prazo mesmo que o pedido não termine. Quem chama sempre recebe a vaga de volta.
  */
 async function pedir(endereco, { buscar, prazoMs, maxBytes, hosts, aceita, tipoCerto }) {
-  const { protocol, host } = new URL(endereco);
-  if (protocol !== 'https:' || !hosts.has(host)) throw new Falha('host');
+  const conferir = (e) => {
+    const { protocol, host, origin } = new URL(e);
+    if (protocol !== 'https:' || !hosts.has(host)) throw new Falha('host');
+    return origin;
+  };
+  const doGithub = conferir(endereco) === GITHUB;
   const controlador = new AbortController();
   const prazo = controlador.signal;
   let relogio;
@@ -120,13 +132,19 @@ async function pedir(endereco, { buscar, prazoMs, maxBytes, hosts, aceita, tipoC
     }, prazoMs);
   });
 
-  async function mandar() {
-    const r = await buscar(endereco, {
-      redirect: 'error',
+  async function mandar(alvo = endereco, podeMudar = doGithub) {
+    const r = await buscar(alvo, {
+      redirect: podeMudar ? 'manual' : 'error',
       credentials: 'omit',
       signal: prazo,
       headers: { accept: aceita, 'user-agent': AGENTE },
     });
+    const destino = podeMudar && MUDOU.has(r.status) ? (r.headers.get('location') ?? '') : '';
+    if (REPOSITORIO_PELO_NUMERO.test(destino) && !prazo.aborted) {
+      r.body?.cancel().catch(() => {});
+      conferir(destino);
+      return mandar(destino, false);
+    }
     const tipo = r.headers.get('content-type') ?? '';
     const serve = r.status === 200 && tipoCerto.test(tipo) && r.body;
     if (!serve || prazo.aborted) {
