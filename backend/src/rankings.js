@@ -112,7 +112,7 @@ export async function calcularRanking(ctx, { periodo, tipo, limite }) {
  */
 export async function posicaoNoRanking(ctx, usuarioId, { periodo, tipo }) {
   const { inicio, fim, minimo } = janelaDoPeriodo(ctx, periodo);
-  return ctx.cache.obter(`posicao|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
+  return ctx.cache.obterDaPessoa(`posicao|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
     if (periodo === 'semana') await resumoDaSemana(ctx, { inicio, fim });
     const geral = periodo === 'geral';
     const eu = await ctx.db.get(
@@ -147,7 +147,7 @@ export async function voceNoRanking(ctx, usuarioId, { periodo, tipo }, ranking) 
     const { posicao, pontos } = pessoas[i];
     return { posicao, pontos, vizinhos: [...pessoas.slice(Math.max(0, i - VIZINHOS), i), ...pessoas.slice(i + 1, i + 1 + VIZINHOS)] };
   }
-  return ctx.cache.obter(`voce|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
+  return ctx.cache.obterDaPessoa(`voce|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
     const placar = linhasDoPlacar(periodo, tipo);
     const chaves = { id: usuarioId, tipo, inicio, fim, minimo };
     const eu = await ctx.db.get(`SELECT t.total, t.ultimo FROM (${placar}) t WHERE t.usuario_id = @id AND t.total >= @minimo`, chaves);
