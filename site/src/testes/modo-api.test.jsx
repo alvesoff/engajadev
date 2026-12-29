@@ -426,7 +426,7 @@ describe('Modo api · feed, curtir e postar', () => {
     rotas['POST /api/posts'] = [409, { erro: 'Este link já foi divulgado no EngajaDev.', campo: 'url' }];
     await abrirTela('/postar');
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'dev.to/brunoqa/testes' } });
-    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i })); // espera a prévia do link
     fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Meu post repetido' } });
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(await screen.findByText('Este link já foi divulgado no EngajaDev.', {}, ESPERA)).toBeTruthy();

@@ -11,8 +11,8 @@
 .modelo--passos .passos .passos__item--atual { color: var(--texto); }
 
 .postar__previa { display: grid; gap: var(--e-4); }
-.postar__previa > .rotulo { padding-inline: var(--e-2); }
-@media (--bp-computador) { .postar__previa > .rotulo { padding-inline: var(--e-1); } }
+.postar__previa > :is(.rotulo, .legenda) { padding-inline: var(--e-2); }
+@media (--bp-computador) { .postar__previa > :is(.rotulo, .legenda) { padding-inline: var(--e-1); } }
 .post--previa { pointer-events: none; }
 .previa__barras { display: grid; gap: var(--e-3); width: 60%; padding-bottom: var(--e-2); }
 .previa__barras .esqueleto--titulo { width: 100%; }

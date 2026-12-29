@@ -247,7 +247,7 @@ describe('Sessão vencida', () => {
   it('Postar volta com o link, o título e a descrição', async () => {
     const servidor = await abrir('/postar');
     escrever(await screen.findByLabelText(/link/i, { selector: 'input' }, ESPERA), 'https://dev.to/anadev/filas');
-    fireEvent.click(screen.getByRole('button', { name: 'Conferir o post' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Conferir o post' }, ESPERA)); // a busca da prévia termina antes
     escrever(await screen.findByRole('textbox', { name: /^Título/ }, ESPERA), 'Filas no Node');
     vencer();
     servidor.conta().catch(() => {});
