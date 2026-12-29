@@ -442,10 +442,6 @@ function PadraoCompleto() {
             <Botao tipo="turquesa">Criar conta</Botao>
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Turquesa (Criar conta, na página de quem ainda não tem conta)</span>
-            <Botao tipo="turquesa">Criar conta</Botao>
-          </div>
-          <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Perigo (só confirma uma ação sem volta, como excluir a conta)</span>
             <Botao tipo="perigo">Excluir minha conta</Botao>
           </div>
@@ -474,7 +470,6 @@ function PadraoCompleto() {
             ['primario', 'Entrar', 'Entrando', {}],
             ['secundario', 'Ver prêmios', 'Carregando', { icone: 'premio' }],
             ['texto', 'Esqueci a senha', 'Carregando', {}],
-            ['escuro', 'Criar conta', 'Criando', {}],
             ['turquesa', 'Criar conta', 'Criando', {}],
           ].map(([tipo, nome, carregando, extra]) => (
             <div key={tipo} className="ds-estados-botao__linha" role="row">
