@@ -21,7 +21,7 @@ const doServidor = {
   // status: pendente, entregue ou cancelado. antes = o "proximo" da página anterior.
   resgates: ({ status, antes, limite = 20 }) => api(`/admin/resgates?status=${status}&limite=${limite}${antes ? `&antes=${antes}` : ''}`),
   atender: (id, status) => enviarConferindo(() => api(`/admin/resgates/${id}`, { metodo: 'PUT', corpo: { status } }), () => atendido(id, status)),
-  conferirAtendido: (id, status) => conferirEnvio(() => atendido(id, status)),
+  conferirAtendido: (id, status, causa) => conferirEnvio(() => atendido(id, status), causa),
   premios: async () => (await api('/admin/premios')).premios,
   // sem resposta, procura um prêmio igual que não estava na lista (jaTinha = os ids dela) antes de deixar repetir
   criarPremio: (corpo, jaTinha) => enviarConferindo(() => api('/admin/premios', { metodo: 'POST', corpo }), () => premioSalvo(corpo, (p) => !jaTinha.includes(p.id))),

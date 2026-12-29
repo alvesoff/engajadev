@@ -9,6 +9,7 @@ import { Modal, Chips } from '../componentes/ui-telas.jsx';
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
+import { falhaDoServidor } from '../api.js';
 import { useRascunho } from '../sessao.js';
 import { PaginaAdmin, soAdmin } from '../componentes/Admin.jsx';
 import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
@@ -333,7 +334,7 @@ function Formulario({ salvasIniciais, faixas }) {
               {plural(mudancas.length, 'mudança vale', 'mudanças valem')} para toda a comunidade a partir de agora. Pontos já ganhos não mudam.
             </p>
             <ListaMudancas chaves={mudancas} base={base} rascunho={rascunho} />
-            {envio.falhou && <Alerta tipo="erro">{envio.recusado ? envio.recusado.message : 'A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.'}</Alerta>}
+            {envio.falhou && <Alerta tipo="erro">{envio.recusado?.status < 500 ? envio.recusado.message : `${falhaDoServidor(envio.recusado) || 'A conexão falhou antes da resposta'}. Tente de novo: se já tiver sido feito, nada se repete.`}</Alerta>}
             <div className="acoes-form">
               <Botao tipo="texto" onClick={() => setConfirmando(false)} disabled={envio.enviando}>
                 Cancelar

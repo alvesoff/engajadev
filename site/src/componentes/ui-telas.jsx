@@ -7,6 +7,7 @@ import Icone from './Icone.jsx';
 import './icones-das-telas.js';
 import { Alerta, Avatar, Botao, semMovimento, useVisto } from './ui.jsx';
 import { useEnvio } from '../estado.jsx';
+import { falhaDoServidor } from '../api.js';
 import { INTERVALO, segundoToque } from '../clique-duplo.js';
 import { useVoltarFecha } from '../voltar.js';
 import { formatar, plural } from '../dados.js';
@@ -444,10 +445,11 @@ export function Modal({ titulo, onFechar, children }) {
 
 // Confirmação de uma ação que não tem volta (atender resgate, manter ou remover post). acao() devolve a promessa do envio.
 // onMudou(erro): o servidor respondeu que outra pessoa já tratou (404 ou 409); a tela avisa e recarrega a lista.
-// Sem resposta, não se sabe se o servidor fez. conferir() (a mesma promessa de acao(), só olhando) vira o botão nesse caso;
+// Sem resposta, não se sabe se o servidor fez. conferir(causa) (a mesma promessa de acao(), só olhando) vira o botão nesse caso;
 // sem ela, repetir é seguro: o servidor recusa o que já foi feito e onMudou avisa.
 export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, conferir, onFeito, onMudou, onFechar, children }) {
   const envio = useEnvio();
+  const doServidor = falhaDoServidor(envio.causa);
   const fechar = () => !envio.enviando && onFechar();
   const confirmar = () => {
     if (envio.enviando) return;
@@ -455,7 +457,7 @@ export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, co
       if (e?.status === 404 || e?.status === 409) return { mudou: e };
       throw e;
     };
-    envio.enviar(titulo, (r) => (r?.mudou ? onMudou(r.mudou) : onFeito(r)), (envio.incerto && conferir ? conferir() : acao()).catch(jaTratado));
+    envio.enviar(titulo, (r) => (r?.mudou ? onMudou(r.mudou) : onFeito(r)), (envio.incerto && conferir ? conferir(envio.causa) : acao()).catch(jaTratado));
   };
   return (
     <Modal titulo={titulo} onFechar={fechar}>
@@ -467,8 +469,8 @@ export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, co
             !conferir
               ? 'A conexão falhou antes da resposta. Tente de novo: se já tiver sido feito, nada se repete.'
               : envio.incerto
-                ? 'A conexão falhou antes da resposta e não sabemos se o pedido mudou. Confira antes de repetir.'
-                : 'A conexão falhou, mas conferimos: o pedido ainda não mudou. Pode tentar de novo.'
+                ? `${doServidor || 'A conexão falhou antes da resposta'} e não sabemos se o pedido mudou. Confira antes de repetir.`
+                : `${doServidor || 'A conexão falhou'}, mas conferimos: o pedido ainda não mudou. Pode tentar de novo.`
           }
         />
         <div className="acoes-form">

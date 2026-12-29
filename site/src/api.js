@@ -54,6 +54,9 @@ export const ouvirContaTrocada = (qualConta, ouvinte) => {
   aoTrocarConta = ouvinte;
 };
 
+// Quando quem falhou foi o servidor, a mesma frase em toda tela, janela e aviso (sem o ponto final). '' = não foi ele.
+export const falhaDoServidor = (falha) => (falha?.status === 500 ? 'O servidor teve um problema' : falha?.status > 500 ? 'O servidor não está respondendo' : '');
+
 const semResposta = (mensagem) => Object.assign(new Error(mensagem), { status: 0 });
 const DEMOROU = 'O servidor demorou demais para responder. Tente de novo.';
 
