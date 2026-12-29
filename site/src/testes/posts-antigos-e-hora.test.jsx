@@ -106,7 +106,7 @@ const muitos = (n) => Array.from({ length: n }, (_, i) => post(n - i));
 describe('Postar', () => {
   const irAConferir = async (link) => {
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: link } });
-    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i })); // espera a prévia do link
   };
   const publicarCom = async (link, titulo) => {
     await irAConferir(link);
@@ -120,7 +120,7 @@ describe('Postar', () => {
     await publicarCom('https://dev.to/bia/um', 'Meu título');
     await screen.findByText(REPETIDO, {}, ESPERA);
     fireEvent.click(screen.getByRole('button', { name: /passo anterior/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i })); // espera a prévia do link
     expect(screen.queryByText(REPETIDO)).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /passo anterior/i }));
     await irAConferir('https://dev.to/ana/outro');
@@ -145,7 +145,7 @@ describe('Postar: mesmo link e mesmo título, outra descrição', () => {
     salvos = [post(7, { url: 'https://dev.to/ana/sete', titulo: 'Sete dicas', descricao: 'A de antes', autor: EU })];
     await abrir('/postar');
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'https://dev.to/ana/sete' } });
-    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i })); // espera a prévia do link
     fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Sete dicas' } });
     fireEvent.change(screen.getByRole('textbox', { name: /^descrição/i }), { target: { value: 'A de agora' } });
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));

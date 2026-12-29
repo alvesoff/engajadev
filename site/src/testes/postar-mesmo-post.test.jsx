@@ -89,7 +89,7 @@ describe('Postar: "Tentar de novo" só quando repetir pode dar certo', () => {
     recusa = resposta;
     await abrir('/postar');
     fireEvent.change(await screen.findByLabelText('Link do post', {}, ESPERA), { target: { value: 'https://dev.to/ana/filas' } });
-    fireEvent.click(screen.getByRole('button', { name: /^conferir o post$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA)); // a busca da prévia termina antes
     fireEvent.change(screen.getByRole('textbox', { name: /^título/i }), { target: { value: 'Filas no Node' } });
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     await screen.findByText(resposta[1].erro, {}, ESPERA);

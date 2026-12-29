@@ -54,6 +54,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `fluxos-feed-e-pontos` | feed, posts, perfil, curtir, comentar, placar, carteira e prêmios |
 | `fluxos-comentarios` | comentários do post em páginas (página, painel e gaveta), falha da página seguinte e salto de tela |
 | `fluxos-denunciar-e-administrar` | denunciar post e telas de administrador: denúncias, prêmios e resgates |
+| `previa-no-postar` | o título e a descrição que vêm do link no Postar, o que a pessoa escreveu e fica, link sem dados e busca com falha (1440 e 390 px) |
 | `fluxos-conta-e-servidor` | Minha conta, mudar e-mail, páginas de erro e API fora do ar |
 
 - O limite por arquivo serve para encerrar um arquivo preso, não para medir velocidade: cada ação já falha sozinha em 15 s. No runner, um arquivo que passe de 90 s deve ser dividido, em vez de o limite subir.

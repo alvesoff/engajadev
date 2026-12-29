@@ -31,6 +31,9 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
+// As redes em que o servidor busca a prévia: as mesmas de FONTES, em backend/src/previa-fontes.js (os testes comparam). Nas outras nem se pergunta.
+// true: a rede tem imagem, que o servidor só baixa depois de publicar.
+const COM_PREVIA = { youtube: true, devto: true, github: false, tabnews: false };
 const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
 
 // ---------- Formatos ----------
@@ -847,6 +850,10 @@ Object.assign(servidor, {
     return r;
   },
   acharLink,
+  // O que a rede informa do link, para o Postar: { titulo, descricao, repositorio... }, ou null se não deu para buscar.
+  temPrevia: (rede) => rede in COM_PREVIA,
+  imagemDepois: (rede) => COM_PREVIA[rede] === true,
+  previaDoLink: async (url) => (await api('/previa', { metodo: 'POST', corpo: { url: comEsquema(url) }, quieto: true })).previa,
   conferirResgate: (premioId, chave, causa) => conferirEnvio(() => procurarResgate(premioId, chave), causa),
   redeDoLink(texto) {
     const t = String(texto || '').trim();
