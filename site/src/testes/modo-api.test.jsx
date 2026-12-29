@@ -775,14 +775,15 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByText(/Curtiu “Testes que não quebram”/)).toBeTruthy();
   });
 
-  it('Carteira sem nenhum lançamento: recibo por preencher com os pontos das regras, sem filtros e sem repetir o "Como ganhar pontos"', async () => {
+  it('Carteira sem nenhum lançamento: só o aviso, a frase e Ir para o feed, sem filtros e sem repetir quanto vale cada ação', async () => {
     rotas['GET /api/carteira'] = carteira();
     await abrirTela('/carteira');
     await screen.findByText('Seu extrato está vazio', {}, ESPERA);
     expect(screen.queryByRole('group', { name: 'Filtrar extrato' })).toBeNull();
-    const recibo = screen.getByRole('list', { name: 'Ainda não aconteceu' });
-    expect(within(recibo).getAllByRole('listitem').map((li) => li.querySelector('.selo--pts').textContent)).toEqual(['+2', '+5', '+1', '+2']);
-    expect(screen.queryByRole('heading', { name: 'Como ganhar pontos' })).toBeNull();
+    const aviso = screen.getByText('Seu extrato está vazio').closest('.estado');
+    expect(within(aviso).getByRole('link', { name: 'Ir para o feed' }).getAttribute('href')).toBe('/feed');
+    expect(document.querySelector('.lista-regras')).toBeNull();
+    expect(screen.queryByText('Curtir um post')).toBeNull();
   });
 
   it('Carteira com poucos lançamentos: termina no extrato, e o próximo prêmio vem do catálogo', async () => {
