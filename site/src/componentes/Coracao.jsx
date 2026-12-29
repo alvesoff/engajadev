@@ -3,7 +3,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { useCamada } from './ui.jsx';
+import { useCamada } from './ui-telas.jsx';
 import { plural } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 

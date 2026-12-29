@@ -5,7 +5,8 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Chips, Confirmar, Erro, Selo, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro, Selo } from '../componentes/ui.jsx';
+import { Chips, Confirmar, Vazio } from '../componentes/ui-telas.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { RemoverComentario, trecho } from '../componentes/AcoesComentario.jsx';
 import { RemoverPost } from '../componentes/AcoesPost.jsx';

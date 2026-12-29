@@ -1,7 +1,8 @@
 // Admin · Prêmios: tudo o que já entrou no catálogo (o que está fora também) e o formulário de criar e editar, numa gaveta.
 // Ao editar vai só o que a pessoa mudou: o estoque da tela pode estar velho se alguém resgatou no meio.
 import { useId, useState } from 'react';
-import { AvisoEnvio, Botao, Campo, Carregando, Erro, Gaveta, Segmentado, Selo, Vazio } from '../componentes/ui.jsx';
+import { Botao, Campo, Carregando, Erro, Selo } from '../componentes/ui.jsx';
+import { AvisoEnvio, Gaveta, Segmentado, Vazio } from '../componentes/ui-telas.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { useSairSemSalvar } from '../componentes/SairSemSalvar.jsx';
 import { acoesAdmin } from '../admin-acoes.js';

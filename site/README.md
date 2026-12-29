@@ -87,6 +87,6 @@ Em Prêmios há também `/premios?estado=sem-premios`: catálogo sem nenhum prê
 ## Design System
 
 - `src/estilos/tokens.css`: o **único** arquivo com valores (cores, tipografia, espaços, raios, sombras, breakpoints).
-- `src/estilos/componentes.css` e `src/componentes/ui.jsx`: os componentes, feitos só com os tokens.
+- `src/estilos/componentes.css` e `src/componentes/ui.jsx`: os componentes, feitos só com os tokens. Os que só as telas de dentro usam ficam em `src/componentes/ui-telas.jsx`, para não pesar na primeira visita.
 - `src/estilos/telas.css`: só o arranjo das telas (grades), também só com tokens.
 - Os breakpoints ficam em `tokens.css` como `@custom-media` e o PostCSS os aplica nas `@media`.

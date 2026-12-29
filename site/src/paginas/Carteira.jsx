@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Chips, Vazio, Progresso, LinhasAcao } from '../componentes/ui-telas.jsx';
 import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, tabelaRegras, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';

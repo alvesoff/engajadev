@@ -1,6 +1,7 @@
 // Detalhe do post em página inteira: a capa do Feed (que abre o link original), o texto, a linha de pontos e a conversa.
 import { useParams } from 'react-router-dom';
-import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Vazio } from '../componentes/ui-telas.jsx';
 import { CabecaPost, Comentarios, PontosPost } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { post as acharPost } from '../dados.js';

@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
+import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
+import { Vazio, AvisoEnvio } from '../componentes/ui-telas.jsx';
 import { REGRAS, comPts, umOuVarios, post as acharPost } from '../dados.js';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { useVoltarFecha } from '../voltar.js';

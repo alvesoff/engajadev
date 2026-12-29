@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Vazio, Gaveta } from '../componentes/ui-telas.jsx';
 import { Coluna } from '../componentes/Coluna.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';

@@ -2,9 +2,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import {
-  Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, Assinatura, AvisoCarregando, LinhasAcao, useVisto, NumeroSobe, Anel } from '../componentes/ui.jsx';
+import { Botao, Campo, Selo, Avatar, Carregando, Erro, Alerta, IconeMarca, Marca, Assinatura, AvisoCarregando, useVisto, NumeroSobe } from '../componentes/ui.jsx';
+import { BotaoIcone, Pontos, Plataforma, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal, LinhasAcao, Anel } from '../componentes/ui-telas.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';

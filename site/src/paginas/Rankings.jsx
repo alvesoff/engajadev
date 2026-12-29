@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
+import { Botao, Avatar, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
+import { Segmentado, Progresso } from '../componentes/ui-telas.jsx';
 import { AGORA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';

@@ -5,7 +5,8 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { Abas, AcaoCurtir, Campo } from '../componentes/ui.jsx';
+import { Campo } from '../componentes/ui.jsx';
+import { Abas, AcaoCurtir } from '../componentes/ui-telas.jsx';
 
 const ESPERA = { timeout: 3000 };
 const abrir = (rota) =>

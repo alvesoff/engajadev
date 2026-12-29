@@ -2,7 +2,8 @@
 // coração no computador (Coracao.jsx); o arranjo de cada um está em historico.css.
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Avatar, Botao, Erro, Vazio } from './ui.jsx';
+import { Avatar, Botao, Erro } from './ui.jsx';
+import { Vazio } from './ui-telas.jsx';
 import { IconeOrigem, siteDoPost } from './Capa.jsx';
 import Icone from './Icone.jsx';
 import { NOTIFICACOES, COMENTARIOS, POSTS, formatar, pessoa } from '../dados.js';

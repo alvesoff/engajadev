@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { LinhasAcao, Vazio } from '../componentes/ui.jsx';
+import { LinhasAcao, Vazio } from '../componentes/ui-telas.jsx';
 
 afterEach(cleanup);
 const montar = (el) => render(<MemoryRouter>{el}</MemoryRouter>);

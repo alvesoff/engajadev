@@ -4,7 +4,8 @@ import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import Icone from './Icone.jsx';
 import { Link } from 'react-router-dom';
-import { Botao, Gaveta } from './ui.jsx';
+import { Botao } from './ui.jsx';
+import { Gaveta } from './ui-telas.jsx';
 
 // modo api: encerra a sessão no servidor e volta ao login do zero
 const sair = (e) => {

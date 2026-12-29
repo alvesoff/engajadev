@@ -421,7 +421,7 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .nome-pessoa { overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; }
 
 /* Fileira que rola para o lado (chips, abas, segmentado): a borda esmaece onde há mais conteúdo,
-   para mostrar que continua. O atributo data-esmaece é posto pelo useEsmaecer (ui.jsx) só quando a fileira rola.
+   para mostrar que continua. O atributo data-esmaece é posto pelo useEsmaecer (ui-telas.jsx) só quando a fileira rola.
    A máscara usa só a transparência: a cor opaca é indiferente. */
 [data-esmaece="fim"] { mask-image: linear-gradient(to right, var(--branco) calc(100% - var(--esmaecido)), transparent); }
 [data-esmaece="inicio"] { mask-image: linear-gradient(to left, var(--branco) calc(100% - var(--esmaecido)), transparent); }

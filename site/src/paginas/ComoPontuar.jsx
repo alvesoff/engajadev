@@ -1,7 +1,8 @@
 // Como pontuar, na coluna do Feed, um bloco embaixo do outro: quanto vale cada ação, com o teto do dia de cada lado do jogo
 // (engajar e receber); o que zera; o que fica; e o seu dia num anel.
 import Icone from '../componentes/Icone.jsx';
-import { Anel, Botao, Progresso } from '../componentes/ui.jsx';
+import { Botao } from '../componentes/ui.jsx';
+import { Anel, Progresso } from '../componentes/ui-telas.jsx';
 import { LinhasDePontos } from '../componentes/ListaDePontos.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
 import { REGRAS, resetSemanal, formatar, comPts, plural, tabelaRegras } from '../dados.js';

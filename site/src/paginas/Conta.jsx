@@ -2,7 +2,8 @@
 // E-mail e senha ficam em uma linha cada; os campos só abrem em "Trocar". Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alerta, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
+import { Alerta, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
+import { Modal } from '../componentes/ui-telas.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';

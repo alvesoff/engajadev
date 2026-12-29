@@ -1,6 +1,7 @@
 // Moldura das telas de administrador: título, as quatro seções no mesmo lugar e a porta fechada para quem não administra.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Botao, Segmentado, Vazio } from './ui.jsx';
+import { Botao } from './ui.jsx';
+import { Segmentado, Vazio } from './ui-telas.jsx';
 import { PaginaConteudo, PaginaLista } from './Paginas.jsx';
 import { API } from '../fonte.js';
 import { useEstadoTela } from '../estado.jsx';

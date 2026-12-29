@@ -2,7 +2,8 @@
 // Entregue e cancelado não têm volta, então os dois pedem confirmação. A lista vem em páginas ("Ver mais resgates").
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Botao, Carregando, Chips, Confirmar, Erro, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Chips, Confirmar, Vazio } from '../componentes/ui-telas.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { acoesAdmin, dataHora } from '../admin-acoes.js';
 import { comPts, formatar, umOuVarios } from '../dados.js';

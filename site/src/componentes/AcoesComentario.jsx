@@ -1,7 +1,8 @@
 // Ações de um comentário, no pé do balão: "Apagar" no seu e, mais discreto e à direita, "Denunciar" no dos outros.
 // A confirmação de remover também é a da fila de denúncias do admin.
 import { createPortal } from 'react-dom';
-import { Botao, Confirmar } from './ui.jsx';
+import { Botao } from './ui.jsx';
+import { Confirmar } from './ui-telas.jsx';
 import { Denunciar } from './AcoesPost.jsx';
 import { useEstado } from '../estado.jsx';
 import { useRascunho } from '../sessao.js';

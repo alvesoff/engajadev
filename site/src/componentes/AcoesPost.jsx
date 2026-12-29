@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Botao, Campo, Carregando, Confirmar, Erro, Modal, AvisoEnvio } from './ui.jsx';
+import { Botao, Campo, Carregando, Erro } from './ui.jsx';
+import { Confirmar, Modal, AvisoEnvio } from './ui-telas.jsx';
 import { EU, pessoa } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
 import { useRascunho } from '../sessao.js';
