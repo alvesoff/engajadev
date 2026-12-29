@@ -229,6 +229,35 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
   });
 
+  it.each([
+    ['cortada no meio', (inteira) => inteira.slice(0, 40)],
+    ['vazia', () => ''],
+  ])('comentário gravado com a resposta %s: não vira sucesso, e tentar de novo avisa o servidor', async (_nome, estragar) => {
+    const TEXTO = 'Explicação direta, usei hoje no trabalho.';
+    const gravado = { id: 90, texto: TEXTO, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };
+    rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
+    rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
+    rotas['POST /api/posts/7/comentarios'] = [200, { comentario: gravado, pontos: { engajador: 5, criador: 2 }, repetido: true }];
+    await abrirTela('/p/7');
+    const inteiro = globalThis.fetch;
+    let estragou = false;
+    vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+      const r = await inteiro(url, init);
+      if (init?.method !== 'POST' || estragou) return r;
+      estragou = true;
+      return new Response(estragar(await r.text()), { status: 201 });
+    }));
+    fireEvent.change(await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA), { target: { value: TEXTO } });
+    fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
+    expect(await screen.findByText(/Seu comentário continua aqui/, {}, ESPERA)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
+    expect(await screen.findByText('Comentário publicado', {}, ESPERA)).toBeTruthy();
+    const [primeiro, segundo] = chamadas.filter((c) => c.chave === 'POST /api/posts/7/comentarios').map((c) => c.corpo);
+    expect(primeiro).toEqual({ texto: TEXTO });
+    expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
+    expect(screen.getAllByText(TEXTO, { selector: '.comentario p' })).toHaveLength(1);
+  });
+
   it('comentário com a resposta perdida, já na lista ao voltar ao post: repetir não conta duas vezes', async () => {
     const TEXTO = 'Explicação direta, usei hoje no trabalho.';
     const gravado = { id: 90, texto: TEXTO, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };

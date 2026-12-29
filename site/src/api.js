@@ -52,6 +52,29 @@ export const ouvirContaTrocada = (qualConta, ouvinte) => {
   aoTrocarConta = ouvinte;
 };
 
+const semResposta = (mensagem) => Object.assign(new Error(mensagem), { status: 0 });
+const DEMOROU = 'O servidor demorou demais para responder. Tente de novo.';
+
+// O corpo de uma resposta. Cortado, vazio (fora do 204) ou que não é JSON não é sucesso: o servidor pode ter gravado, mas a
+// tela não sabe o quê. Falha como falta de conexão (status 0), e quem envia trata como envio sem resposta. Recusa sem corpo
+// legível continua recusa: o status já diz o que houve.
+async function lerDados(res) {
+  try {
+    const txt = await res.text();
+    return txt || res.status !== 204 ? JSON.parse(txt) : null;
+  } catch {
+    if (res.ok) throw semResposta('A conexão caiu antes do fim da resposta. Confira sua internet e tente de novo.');
+    return null;
+  }
+}
+async function lerArquivo(res) {
+  const nome = res.headers.get('content-disposition')?.match(/filename="?([\w.-]+)/)?.[1];
+  const blob = await res.blob().catch(() => {
+    throw semResposta('A conexão caiu antes do fim do arquivo. Tente de novo.');
+  });
+  return { blob, nome };
+}
+
 // arquivo: true devolve o corpo como veio, para salvar no aparelho: { blob, nome }. Erro continua igual.
 export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arquivo = false } = {}) {
   let res;
@@ -68,33 +91,12 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
       signal: controle.signal,
     });
   } catch {
-    const demorou = controle.signal.aborted;
-    throw Object.assign(
-      new Error(
-        demorou
-          ? 'O servidor demorou demais para responder. Tente de novo.'
-          : 'Sem conexão com o servidor. Confira sua internet e tente de novo.',
-      ),
-      { status: 0 },
-    );
+    throw semResposta(controle.signal.aborted ? DEMOROU : 'Sem conexão com o servidor. Confira sua internet e tente de novo.');
   } finally {
     clearTimeout(limite);
     if (!quieto) terminouEspera();
   }
-  if (arquivo && res.ok) {
-    const nome = res.headers.get('content-disposition')?.match(/filename="?([\w.-]+)/)?.[1];
-    const blob = await res.blob().catch(() => {
-      throw Object.assign(new Error('A conexão caiu antes do fim do arquivo. Tente de novo.'), { status: 0 });
-    });
-    return { blob, nome };
-  }
-  let dados = null;
-  try {
-    const txt = await res.text();
-    dados = txt ? JSON.parse(txt) : null;
-  } catch {
-    dados = null;
-  }
+  const dados = await (arquivo && res.ok ? lerArquivo : lerDados)(res);
   if (res.status === 401 && aoPerderSessao && !SEM_SESSAO.includes(caminho) && (await aoPerderSessao())) return new Promise(() => {});
   if (dados?.outraConta && aoTrocarConta) {
     aoTrocarConta();
