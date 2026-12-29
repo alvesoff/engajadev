@@ -1,5 +1,5 @@
 // Postar link em 2 passos: Colar e Conferir e publicar, com a prévia embaixo, na coluna do Feed.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
@@ -16,6 +16,15 @@ const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
 
 export default function Postar() {
+  // Os dois botões do passo 2 vêm no código na ordem em que aparecem, que é a que o Tab e o leitor de tela seguem: um embaixo do
+  // outro (no celular, pelo CSS), o principal vem primeiro; lado a lado, o Voltar.
+  const [empilhados, setEmpilhados] = useState(false);
+  const refAcoes = useCallback((caixa) => {
+    const medir = () => setEmpilhados(getComputedStyle(caixa).getPropertyValue('flex-direction') === 'column');
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, []);
   const { limites, postar, avisar, sincronizar } = useEstado();
   const [params] = useSearchParams();
   const forcado = params.get('estado'); // ?estado=limite e ?estado=conferir abrem esses estados (vistoria e auditoria)
@@ -214,6 +223,21 @@ export default function Postar() {
   const bloqueio =
     restam <= 0 ? <Alerta tipo="aviso">Você já postou os {limites.postsMax} links de hoje. O limite zera à meia-noite.</Alerta> : null;
 
+  const botaoVoltar = editando ? (
+    <Botao key="voltar" tipo="texto" onClick={() => { envio.limpar(); setEditando(false); setFeito(true); focarTitulo(); }} disabled={publicando}>
+      Cancelar
+    </Botao>
+  ) : (
+    <Botao key="voltar" tipo="texto" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
+      Passo anterior
+    </Botao>
+  );
+  const botaoPublicar = (
+    <Botao key="publicar" tipo="primario" icone={tentarDeNovo ? 'recarregar' : editando ? 'check' : 'raio'} onClick={publicar} carregando={publicando}>
+      {publicando ? (editando ? 'Salvando' : 'Publicando') : tentarDeNovo ? 'Tentar de novo' : editando ? 'Salvar alterações' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
+    </Botao>
+  );
+
   return (
     <PaginaPassos
       coluna
@@ -289,19 +313,8 @@ export default function Postar() {
             <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} onKeyDown={noEnter(publicar)} erro={erroTitulo} readOnly={publicando} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha={editando ? 'Não deu para salvar: a conexão falhou. O título e a descrição continuam aqui; é só tentar de novo.' : 'Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo.'} />
-            <div className="acoes-form">
-              {editando ? (
-                <Botao tipo="texto" onClick={() => { envio.limpar(); setEditando(false); setFeito(true); focarTitulo(); }} disabled={publicando}>
-                  Cancelar
-                </Botao>
-              ) : (
-                <Botao tipo="texto" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
-                  Passo anterior
-                </Botao>
-              )}
-              <Botao tipo="primario" icone={tentarDeNovo ? 'recarregar' : editando ? 'check' : 'raio'} onClick={publicar} carregando={publicando}>
-                {publicando ? (editando ? 'Salvando' : 'Publicando') : tentarDeNovo ? 'Tentar de novo' : editando ? 'Salvar alterações' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
-              </Botao>
+            <div className="acoes-form" ref={refAcoes}>
+              {empilhados ? [botaoPublicar, botaoVoltar] : [botaoVoltar, botaoPublicar]}
             </div>
           </>
         )}

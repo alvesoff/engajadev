@@ -386,7 +386,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .campo__caixa textarea { field-sizing: content; }
 /* Celular: no Cadastro e no Postar link, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo, à esquerda. */
 @media (--bp-celular) {
-  .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
+  .modelo-passos__formulario .acoes-form { flex-direction: column; align-items: stretch; }
   .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
   .modelo-passos__formulario .acoes-form .btn--texto { align-self: flex-start; }
 }

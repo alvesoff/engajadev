@@ -155,7 +155,7 @@ describe('Postar: mesmo link e mesmo título, outra descrição', () => {
   it('diz que já estava publicado, com a descrição de antes, e o atalho edita com a de agora', async () => {
     await repetir();
     expect(screen.getByText(/O post continua com a descrição de antes/)).toBeTruthy();
-    expect(screen.getByText('A de antes')).toBeTruthy();
+    expect(screen.getByText('A de antes', { selector: '.post__linha' })).toBeTruthy(); // a prévia é o post do Feed: a capa repete a frase, só como desenho
     expect(screen.queryByText('Post publicado no feed')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Editar o post' }));
     await screen.findByRole('heading', { name: 'Edite o seu post' });
