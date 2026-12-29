@@ -132,11 +132,10 @@ describe('seguir no perfil', () => {
       const botao = page.getByRole('button', { name: new RegExp(`^(Seguir|Seguindo) ${outra.p.nome}$`) });
       const numero = page.getByRole('link', { name: /^\d+ seguidore?s?$/ });
       await visivel(botao);
-      assert.equal(await botao.getAttribute('aria-pressed'), 'false');
+      assert.match(await botao.innerText(), /^Seguir\b/);
       const largura = (await botao.boundingBox()).width;
       await botao.click();
-      await ateSer(() => botao.getAttribute('aria-pressed'), 'true');
-      assert.match(await botao.innerText(), /^Seguindo/);
+      await visivel(page.getByRole('button', { name: `Seguindo ${outra.p.nome}` }));
       assert.equal((await botao.boundingBox()).width, largura, 'a largura não muda');
       await ateSer(async () => (await numero.innerText()).replace(/\s+/g, ' ').trim(), '1 seguidor');
       await ateSer(() => segue(eu, outra.p.usuario), true, 'o servidor guardou');
@@ -150,11 +149,11 @@ describe('seguir no perfil', () => {
       await page.waitForURL(`**/u/${outra.p.usuario}`);
 
       await botao.click();
-      await ateSer(() => botao.getAttribute('aria-pressed'), 'false');
+      await visivel(page.getByRole('button', { name: `Seguir ${outra.p.nome}` }));
       await ateSer(() => segue(eu, outra.p.usuario), false, 'o servidor tirou');
       await page.reload();
       await visivel(botao);
-      assert.equal(await botao.getAttribute('aria-pressed'), 'false');
+      assert.match(await botao.innerText(), /^Seguir\b/);
       // no próprio perfil não há o que seguir
       await page.goto(`${amb.site}/u/${eu.p.usuario}`);
       await visivel(page.getByRole('heading', { level: 1, name: eu.p.nome }));

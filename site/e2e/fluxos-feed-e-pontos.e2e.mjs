@@ -127,7 +127,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await visivel(curtir);
     const antes = Number((await curtir.getAttribute('aria-label')).match(/(\d+) curtida/)[1]);
     await curtir.click();
-    await visivel(page.getByRole('button', { name: new RegExp(`^(Curtir|Descurtir)[^,]*, ${antes + 1} curtidas?`) }));
+    await visivel(page.getByRole('button', { name: new RegExp(`^Curtir[^,]*, ${antes + 1} curtidas?`) }));
     await esperarSaldo(page, 20);
 
     // comentário curto publica mas não pontua; o longo pontua (+3)

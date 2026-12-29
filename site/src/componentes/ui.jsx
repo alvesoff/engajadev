@@ -298,10 +298,11 @@ export function Adesivos({ classe = '' }) {
 
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
+// O nome não muda com a curtida: quem diz se está curtido é o aria-pressed.
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
 export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
   return (
-    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
+    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`Curtir, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="app-curtir" cheio={curtido} />
       <span className="num">{formatar(total)}</span>
     </button>

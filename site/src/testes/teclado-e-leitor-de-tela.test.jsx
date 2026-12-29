@@ -50,3 +50,18 @@ describe('Abas', () => {
     expect(document.activeElement).toBe(aba('a'));
   });
 });
+
+describe('Botões de ligar e desligar: o nome ou o estado, nunca os dois', () => {
+  it('Curtir tem o mesmo nome nos dois estados, e o apertado diz se está curtido', () => {
+    const { rerender } = render(<AcaoCurtir total={3} curtido={false} />);
+    expect(screen.getByRole('button', { name: 'Curtir, 3 curtidas', pressed: false })).toBeTruthy();
+    rerender(<AcaoCurtir total={4} curtido />);
+    expect(screen.getByRole('button', { name: 'Curtir, 4 curtidas', pressed: true })).toBeTruthy();
+  });
+
+  it('Seguir muda de nome (Seguindo), então não leva também o apertado', async () => {
+    abrir('/u/biaramos');
+    const botao = await screen.findByRole('button', { name: /^(Seguir|Seguindo) Bia Ramos$/ }, ESPERA);
+    expect(botao.hasAttribute('aria-pressed')).toBe(false);
+  });
+});
