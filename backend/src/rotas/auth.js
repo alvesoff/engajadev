@@ -5,6 +5,7 @@ import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela, redeDoIp } from '../limite.js';
 import { emailDeConta } from '../ambiente.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
+import { limparNome, temLink } from '../nome.js';
 import { transacao, travarPessoas } from '../db.js';
 import { fotosDaPessoa } from '../fotos.js';
 import { registrarFalhaDeEmail } from '../email.js';
@@ -75,12 +76,19 @@ export const usuarioPublico = (u) => ({
 
 export const BIO_MAX = 160;
 
-/** Confere nome e bio do perfil. A bio vira uma linha só (sem quebras nem espaços repetidos). */
-function validarPerfil(corpo) {
-  const nome = texto(corpo?.nome);
-  const bio = texto(corpo?.bio).replace(/\s+/g, ' ');
+/** Confere o nome (no cadastro e no perfil) e o devolve como vai aparecer. */
+function validarNome(corpo) {
+  const nome = limparNome(texto(corpo?.nome));
   if (!nome) throw erro(400, 'Informe seu nome.', { campo: 'nome' });
   if (nome.length < 2 || nome.length > 60) throw erro(400, 'O nome deve ter de 2 a 60 caracteres.', { campo: 'nome' });
+  if (temLink(nome)) throw erro(400, 'O nome não pode ter um link.', { campo: 'nome' });
+  return nome;
+}
+
+/** Confere nome e bio do perfil. A bio vira uma linha só (sem quebras nem espaços repetidos). */
+function validarPerfil(corpo) {
+  const nome = validarNome(corpo);
+  const bio = texto(corpo?.bio).replace(/\s+/g, ' ');
   if (bio.length > BIO_MAX) throw erro(400, `A bio pode ter até ${BIO_MAX} caracteres.`, { campo: 'bio' });
   return { nome, bio };
 }
@@ -151,13 +159,11 @@ const limparSessoesVencidas = (ctx) => ctx.db.run('DELETE FROM sessoes WHERE exp
 
 /** Confere os campos do cadastro. Lança erro 400 com o campo e a mensagem. */
 function validarCadastro(corpo) {
-  const nome = texto(corpo?.nome);
+  const nome = validarNome(corpo);
   const usuario = texto(corpo?.usuario).replace(/^@/, '');
   const email = texto(corpo?.email).toLowerCase();
   const senha = typeof corpo?.senha === 'string' ? corpo.senha : '';
 
-  if (!nome) throw erro(400, 'Informe seu nome.', { campo: 'nome' });
-  if (nome.length < 2 || nome.length > 60) throw erro(400, 'O nome deve ter de 2 a 60 caracteres.', { campo: 'nome' });
   if (!usuario) throw erro(400, 'Escolha um @usuário.', { campo: 'usuario' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(usuario)) {
     throw erro(400, 'O @usuário deve ter de 3 a 20 caracteres, só letras sem acento, números ou _.', { campo: 'usuario' });

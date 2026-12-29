@@ -92,7 +92,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/auth/entrar` | Entra com `email` e `senha`. `200` |
 | `POST` | `/api/auth/sair` | Encerra a sessão. `204` |
 | `GET` | `/api/auth/eu` | Devolve quem está conectado (com `termos`: versão aceita, quando e se está `pendente`), ou `401` |
-| `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público |
+| `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público. Do `nome`, aqui e no cadastro, sai o que não se vê, e link dá `400` |
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
 | `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
