@@ -42,6 +42,8 @@ export function postPublico(ctx, p) {
   };
 }
 
+/** Quantos comentários vêm junto do post, no máximo (o site pede em páginas). */
+const COMENTARIOS_JUNTO = 100;
 const limiteDaPagina = (limite) => Math.min(Math.max(Math.trunc(Number(limite)) || 20, 1), 50);
 
 /** Feed: do mais novo para o mais antigo, paginado pelo id ("antes"). espiar = traz um a mais, para saber se há outra página. */
@@ -273,17 +275,17 @@ export function rotasPosts(ctx) {
     res.status(resultado.repetido ? 200 : 201).json({ post: postPublico(ctx, await buscarPost(ctx, resultado.id, req.usuario.id)), pontos: resultado.pontos, ...(resultado.repetido && { repetido: true }) });
   });
 
-  /** O post com todos os comentários. Com ?comentarios=0 vem só o post: os comentários saem em páginas na rota abaixo. */
+  /** O post com os COMENTARIOS_JUNTO comentários mais novos. Com ?comentarios=0 vem só o post: todos saem em páginas na rota abaixo. */
   r.get('/:id', async (req, res) => {
     const p = await buscarPost(ctx, req.params.id, req.usuario?.id ?? 0);
     const post = await comPontos(ctx, p);
     if (req.query.comentarios === '0') return res.json({ post });
     const comentarios = await ctx.db.all(
       `SELECT c.*, u.nome, u.usuario, ${FOTO('u.id')} AS foto FROM comentarios c JOIN usuarios u ON u.id = c.usuario_id
-       WHERE c.post_id = ? ORDER BY c.id`,
-      [p.id],
+       WHERE c.post_id = ? ORDER BY c.id DESC LIMIT ?`,
+      [p.id, COMENTARIOS_JUNTO],
     );
-    res.json({ post, comentarios: comentarios.map(comentarioPublico) });
+    res.json({ post, comentarios: comentarios.reverse().map(comentarioPublico) });
   });
 
   r.get('/:id/comentarios', async (req, res) => {
