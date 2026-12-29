@@ -301,6 +301,9 @@ body { background: var(--granulado), var(--fundo); }
 @media (--tela-de-toque) {
   body:not(:has(.barra-aplicar)):has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) .barra-baixo { display: none; }
   body:has(:is(input:not([type="checkbox"], [type="radio"]), textarea):focus) :is(.avisos, .aviso-servidor) { bottom: calc(var(--e-4) + var(--teclado)); }
+  /* html.digitando (App.jsx): o foco acabou de sair do campo e o toque que o tirou ainda não terminou */
+  html.digitando body:not(:has(.barra-aplicar)) .barra-baixo { display: none; }
+  html.digitando :is(.avisos, .aviso-servidor) { bottom: calc(var(--e-4) + var(--teclado)); }
 }
 .barra-baixo ul { display: grid; grid-template-columns: repeat(5, 1fr); }
 .barra-baixo li { display: grid; place-items: center; height: var(--barra-baixo); }

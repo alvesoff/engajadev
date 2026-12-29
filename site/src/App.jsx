@@ -158,6 +158,65 @@ function Teclado() {
   return null;
 }
 
+const CAMPO_DE_TEXTO = 'input:not([type="checkbox"], [type="radio"]), textarea';
+const FIM_DO_TOQUE = 50; // ms: o mousedown, o mouseup e o click de um toque chegam logo depois do touchend
+
+// Com um campo de texto focado, a barra de baixo sai da tela (componentes.css). O toque num botão tira o foco do campo antes de
+// o clique chegar: se a barra voltasse nessa hora, ela ficaria embaixo do dedo e o clique se perderia. html.digitando segura a
+// barra fora até o toque terminar e, depois dele, enquanto o foco continuar no mesmo formulário (o segundo toque no botão).
+// Rolar a página ou fechar o teclado também devolvem a barra, sempre com o dedo já fora da tela.
+function BarraEsperaOToque() {
+  useEffect(() => {
+    const raiz = document.documentElement;
+    let formulario = null;
+    let tocando = false;
+    let terminou = false; // rolou a página ou o teclado fechou: não precisa mais esperar o foco sair do formulário
+    let prazo;
+    const conferir = () => {
+      const foco = document.activeElement;
+      if (tocando || foco?.matches(CAMPO_DE_TEXTO) || (!terminou && formulario?.contains(foco))) return;
+      raiz.classList.remove('digitando');
+    };
+    const depois = () => {
+      clearTimeout(prazo);
+      prazo = setTimeout(conferir, FIM_DO_TOQUE);
+    };
+    const aoFocar = (e) => {
+      if (!e.target.matches?.(CAMPO_DE_TEXTO)) return;
+      formulario = e.target.form;
+      terminou = false;
+      raiz.classList.add('digitando');
+    };
+    const encostou = () => {
+      tocando = true;
+    };
+    const largou = () => {
+      tocando = false;
+      depois();
+    };
+    const terminar = () => {
+      if (document.activeElement?.matches(CAMPO_DE_TEXTO)) return;
+      terminou = true;
+      depois();
+    };
+    const ouvintes = [
+      [document, 'focusin', aoFocar],
+      [document, 'focusout', depois],
+      ...['touchstart', 'mousedown'].map((nome) => [document, nome, encostou]),
+      ...['touchend', 'touchcancel', 'mouseup', 'dragend'].map((nome) => [document, nome, largou]),
+      [document, 'touchmove', terminar],
+      [window.visualViewport, 'resize', terminar],
+    ];
+    ouvintes.forEach(([alvo, nome, fn]) => alvo?.addEventListener(nome, fn, { capture: true, passive: true }));
+    return () => {
+      clearTimeout(prazo);
+      ouvintes.forEach(([alvo, nome, fn]) => alvo?.removeEventListener(nome, fn, { capture: true }));
+      raiz.classList.remove('digitando');
+    };
+  }, []);
+  return null;
+}
+
 const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
@@ -202,6 +261,7 @@ export default function App() {
     <>
       <AoNavegar />
       <Teclado />
+      <BarraEsperaOToque />
       <Fronteira geral chave={pathname}>
       <Suspense fallback={<Abertura />}>
       <Routes>
