@@ -41,7 +41,8 @@ export function esperaRede(chave) {
 // Envio de um formulário (comentar, publicar, resgatar): 'parado' | 'enviando' | 'falhou'; demorou = passou de DEMORA ms.
 // O que a pessoa digitou fica no formulário até o envio dar certo. espera = promessa do envio (modo api: a chamada ao
 // servidor); aplicar recebe o que ela devolveu. recusado = a mensagem do servidor quando ele recusou (ex.: link repetido);
-// sem ela, a falha é de conexão. incerto = a conexão falhou e não deu para saber se o servidor fez (enviarConferindo, em api.js).
+// sem ela, a falha é de conexão. incerto = a conexão falhou e não deu para saber se o servidor fez (enviarConferindo, em api.js);
+// causa = o erro que levou a conferir.
 export function useEnvio() {
   const [fase, setFase] = useState('parado');
   const [erro, setErro] = useState(null);
@@ -85,7 +86,7 @@ export function useEnvio() {
     setDemorou(false);
     setErro(null);
   }, []);
-  return { enviando: fase === 'enviando', falhou: fase === 'falhou', recusado: erro?.status ? erro : null, incerto: !!erro?.incerto, demorou, enviar, limpar };
+  return { enviando: fase === 'enviando', falhou: fase === 'falhou', recusado: erro?.status ? erro : null, incerto: !!erro?.incerto, causa: erro?.causa, demorou, enviar, limpar };
 }
 
 // Curtidas e comentários que já pontuaram antes (modo exemplo), tirados do extrato. O backend guarda isso por curtida;

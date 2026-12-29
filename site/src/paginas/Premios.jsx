@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/EscolherPost.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Erro, Alerta, Campo } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro, Alerta, Campo, causa } from '../componentes/ui.jsx';
 import { Chips, Segmentado, Progresso, Vazio, Modal, AvisoEnvio, LinhasAcao } from '../componentes/ui-telas.jsx';
 import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
@@ -229,7 +229,7 @@ export default function Premios() {
     if (API) guardarTentativa(premio.id, { chave, incerta: true });
     const pedido = !API
       ? undefined
-      : (conferindo ? servidor.conferirResgate(premio.id, chave) : servidor.resgatar(premio.id, { postId: post?.id, custo: premio.pts, chave })).catch((e) => {
+      : (conferindo ? servidor.conferirResgate(premio.id, chave, envio.causa) : servidor.resgatar(premio.id, { postId: post?.id, custo: premio.pts, chave })).catch((e) => {
           // Recusado: esta tentativa acabou. Sessão vencida e excesso de pedidos param antes do resgate e não dizem nada da
           // tentativa anterior: se havia uma sem resposta, ela continua valendo.
           const recusou = !conferindo && !e.incerto && e.status > 0 && e.status < 500;
@@ -272,6 +272,7 @@ export default function Premios() {
   };
   const saiuDoCatalogo = API && envio.falhou && !envio.incerto && !!escolhido && !PREMIOS.some((x) => x.id === escolhido.id && !semEstoque(x));
   const recente = escolhido && resgates.find((r) => r.premio === escolhido.id && r.status !== 'Cancelado' && Date.now() - r.criadoEm < RECENTE_MS);
+  const doServidor = envio.causa?.status >= 500 && causa(envio.causa).slice(0, -1); // a mesma frase das telas que não carregam, sem o ponto
   const precoMudou = !!envio.recusado?.dados?.custo;
   // com o resgate já cobrado e a resposta perdida, o saldo de agora pode não cobrir outro: conferir continua valendo
   const cobre = !escolhido || saldo >= escolhido.pts || envio.enviando || envio.incerto;
@@ -312,7 +313,7 @@ export default function Premios() {
               </div>
             </dl>}
             {escolha.semOpcao ? null : envio.falhou || envio.demorou ? (
-              <AvisoEnvio envio={envio} falha={envio.incerto ? 'A conexão falhou antes da resposta e não sabemos se o resgate foi feito. Confira antes de pedir de novo.' : 'A conexão falhou, mas conferimos: nenhum ponto saiu do seu saldo. Pode tentar de novo, você não paga duas vezes.'} demora="A conexão está lenta. Ainda confirmando; não precisa tocar de novo." />
+              <AvisoEnvio envio={envio} falha={envio.incerto ? `${doServidor || 'A conexão falhou antes da resposta'} e não sabemos se o resgate foi feito. Confira antes de pedir de novo.` : `${doServidor || 'A conexão falhou'}, mas conferimos: nenhum ponto saiu do seu saldo. Pode tentar de novo, você não paga duas vezes.`} demora="A conexão está lenta. Ainda confirmando; não precisa tocar de novo." />
             ) : recente ? (
               <Alerta tipo="aviso">
                 Você já pediu este prêmio ({recente.quando}). Confirmar faz outro pedido e tira mais {comPts(escolhido.pts)} do seu saldo.

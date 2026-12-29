@@ -153,6 +153,35 @@ describe('Resgate com a resposta perdida', () => {
     expect(pedidos(RESGATAR)[2].corpo.chave).not.toBe(a);
   });
 
+  it.each([
+    [500, 'O servidor teve um problema'],
+    [503, 'O servidor não está respondendo'],
+  ])('falha %i no pedido: diz que foi o servidor, com as palavras das outras telas, e que nenhum ponto saiu', async (status, causa) => {
+    rotas[RESGATAR] = [status, { erro: 'Algo deu errado.' }];
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toBe(`${causa}, mas conferimos: nenhum ponto saiu do seu saldo. Pode tentar de novo, você não paga duas vezes.`);
+    expect(modal().getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+  });
+
+  it('o servidor falha e nem a conferência responde: o motivo continua o mesmo depois de Conferir', async () => {
+    rotas[RESGATAR] = () => ((rotas['GET /api/carteira'] = semRede), [500, { erro: 'Algo deu errado.' }]);
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toBe('O servidor teve um problema e não sabemos se o resgate foi feito. Confira antes de pedir de novo.');
+    rotas['GET /api/carteira'] = carteira;
+    tocar('Conferir');
+    expect(await modal().findByText('O servidor teve um problema, mas conferimos: nenhum ponto saiu do seu saldo. Pode tentar de novo, você não paga duas vezes.', {}, ESPERA)).toBeTruthy();
+    expect(pedidos(RESGATAR)).toHaveLength(1);
+  });
+
+  it('sem resposta nenhuma, continua dizendo que foi a conexão', async () => {
+    rotas[RESGATAR] = semRede;
+    await abrirCaneca();
+    tocar('Confirmar resgate');
+    expect((await modal().findByRole('alert', {}, ESPERA)).textContent).toMatch(/^A conexão falhou, mas conferimos: nenhum ponto saiu/);
+  });
+
   it('com a API anterior, que não devolve a chave, reconhece o resgate novo do mesmo prêmio', async () => {
     banco.resgates = [{ id: 40, premio: { id: 1, nome: 'Caneca' }, custo: 4, status: 'entregue' }];
     rotas[RESGATAR] = () => {
