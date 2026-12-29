@@ -208,8 +208,7 @@
   --largura-vazio: 560px;    /* cartão do vazio sem conteúdo ao lado */
   --largura-card-premio: 264px; /* coluna mínima do texto na lista do Admin */
   --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
-  --largura-termos: 45ch;       /* linha de até 65 caracteres mesmo na frase com mais letras estreitas */
-  --largura-documento: 1184px; /* Termos e Privacidade: índice e papel, com as margens de 64 */
+  --largura-termos: 66ch;       /* linha de até 80 caracteres, na coluna do Feed */
   --largura-lateral: 360px;
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* número do anel e título de lista */

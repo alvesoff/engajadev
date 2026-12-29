@@ -62,29 +62,27 @@ function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false })
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <PaginaConteudo estreita classe="modelo--documento" voltar={<Voltar />} titulo={titulo} apoio={apoio}>
-          <div className="documento-grade">
-            <IndicePagina rotulo="Seções desta página" secoes={secoes.map(([subtitulo]) => [idSecao(subtitulo), subtitulo])} />
-            <article className="card pilha documento">
-              <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
-              {versao && <VersaoEmVigor />}
-              {secoes.map(([subtitulo, paragrafos]) => (
-                <section key={subtitulo} id={idSecao(subtitulo)} className="pilha pilha--p documento__secao">
-                  <h2>{subtitulo}</h2>
-                  <div className="pilha">
-                    {paragrafos.map((p) => (
-                      <p key={p}>{p}</p>
-                    ))}
-                  </div>
-                </section>
-              ))}
-              <div className="documento__secao documento__pe">
-                <p className="legenda">
-                  Atualizado em {atualizado}. Veja também {outro.artigo} <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
-                </p>
-              </div>
-            </article>
-          </div>
+        <PaginaConteudo coluna classe="modelo--documento" voltar={<Voltar />} titulo={titulo} apoio={apoio}>
+          <IndicePagina rotulo="Seções desta página" secoes={secoes.map(([subtitulo]) => [idSecao(subtitulo), subtitulo])} />
+          <article className="card pilha documento">
+            <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
+            {versao && <VersaoEmVigor />}
+            {secoes.map(([subtitulo, paragrafos]) => (
+              <section key={subtitulo} id={idSecao(subtitulo)} className="pilha pilha--p documento__secao">
+                <h2>{subtitulo}</h2>
+                <div className="pilha">
+                  {paragrafos.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <div className="documento__secao documento__pe">
+              <p className="legenda">
+                Atualizado em {atualizado}. Veja também {outro.artigo} <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
+              </p>
+            </div>
+          </article>
         </PaginaConteudo>
       </main>
       {/* só para visitante: as telas de quem está logado não têm rodapé (o modo exemplo mostra a do visitante) */}
