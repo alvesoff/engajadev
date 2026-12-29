@@ -111,7 +111,10 @@ describe('Termos de uso e Política de privacidade', () => {
     const raiz = path.resolve(__dirname, '../../..');
     const usamos = secao('Para que usamos');
     for (const servico of ['Vercel', 'Render', 'Resend']) expect(usamos).toContain(servico);
-    expect(fs.readFileSync(path.join(raiz, 'render.yaml'), 'utf8')).toMatch(/RESEND_API_KEY/);
+    const render = fs.readFileSync(path.join(raiz, 'render.yaml'), 'utf8');
+    expect(render).toMatch(/RESEND_API_KEY/);
+    expect([...new Set(render.match(/region: \w+/g))]).toEqual(['region: virginia']); // mudou de região: mude o país no texto
+    expect(usamos).toContain('nos Estados Unidos');
     // o navegador só carrega arquivos do próprio site: se isso mudar, a página precisa dizer
     const csp = fs.readFileSync(path.join(raiz, 'site/vercel.json'), 'utf8').match(/"default-src[^"]*"/)[0];
     expect(csp).not.toMatch(/https?:/);

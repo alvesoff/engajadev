@@ -134,7 +134,7 @@ const PRIVACIDADE = [
   ['Para que usamos', [
     'Para a sua conta funcionar, para montar o feed e o placar, para evitar fraude nos pontos, para moderar denúncias e para combinar a entrega de prêmios pelo seu e-mail.',
     'Não vendemos seus dados e não usamos seus dados para propaganda.',
-    'Três serviços cuidam dos dados para o EngajaDev funcionar: a Vercel, que hospeda o site e por onde passam os pedidos; a Render, onde ficam o servidor e o banco de dados; e o Resend, que envia os nossos e-mails e para isso recebe seu e-mail, seu nome e seu nome de usuário.',
+    'Três serviços cuidam dos dados para o EngajaDev funcionar: a Vercel, que hospeda o site e por onde passam os pedidos; a Render, onde ficam o servidor e o banco de dados, nos Estados Unidos; e o Resend, que envia os nossos e-mails e para isso recebe seu e-mail, seu nome e seu nome de usuário.',
   ]],
   ['Seus direitos', [
     'Pela LGPD, você pode pedir para ver, corrigir, levar ou apagar os seus dados, e saber com quem eles são compartilhados.',
