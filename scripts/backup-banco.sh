@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # Backup do Postgres do EngajaDev: gera um arquivo .dump (formato do pg_dump, comprimido) e confere se ele abre.
-# Uso:  DATABASE_URL='<endereço externo do banco, do painel da Render>' scripts/backup-banco.sh [pasta]
+# Uso:  DATABASE_URL='<endereço externo do banco, do painel da Render>' scripts/backup-banco.sh [--sem-previas] [pasta]
+# --sem-previas, para a cópia do dia a dia: vão as tabelas da prévia do link, mas vazias. Sem a opção, vai tudo.
 # A pasta padrão é ./backups (fora do git). Precisa do pg_dump, do pg_restore e do psql (pacote postgresql-client, versão igual ou mais nova que a do banco).
 # Na mesma pasta atualiza o excluidas.json, a lista das contas excluídas que a restauração precisa: o mesmo arquivo do backend/scripts/backup.js.
 # O endereço do banco é um segredo: nunca é mostrado nem gravado por este script, e a senha vai por variável de ambiente (PGPASSWORD), nunca na linha de comando.
 set -euo pipefail
 umask 077 # o backup tem dados das contas: só o dono lê, desde o primeiro byte
 source "$(dirname "${BASH_SOURCE[0]}")/lib-banco.sh"
+
+sem_dados=()
+if [ "${1:-}" = "--sem-previas" ]; then
+  # As mesmas do backend/scripts/backup.js: só o que a rede do link informa, e a API busca de novo.
+  sem_dados=(--exclude-table-data=public.previas --exclude-table-data=public.previa_imagens)
+  shift
+fi
+case "${1:-}" in -*) echo "Não conheço a opção $1. Uso: scripts/backup-banco.sh [--sem-previas] [pasta]" >&2; exit 2 ;; esac
 
 if [ -z "${DATABASE_URL:-}" ]; then
   echo "Falta o DATABASE_URL (o endereço EXTERNO do banco, no painel da Render > engajadev-banco > Connections)." >&2
@@ -29,7 +38,7 @@ trap 'rm -f "$parcial" "$lista.parcial"' EXIT
 # --no-owner/--no-privileges: o arquivo restaura em qualquer banco, sem depender do usuário da Render.
 # Backup que não abre não serve: confere a lista de tabelas antes de dar o arquivo como pronto.
 gerar_copia() {
-  pg_dump --format=custom --no-owner --no-privileges --file "$parcial" || return 1
+  pg_dump --format=custom --no-owner --no-privileges ${sem_dados[@]+"${sem_dados[@]}"} --file "$parcial" || return 1
   pg_restore --list "$parcial" >/dev/null || return 1
   mv "$parcial" "$arquivo" || return 1
   chmod 600 "$arquivo" 2>/dev/null || true

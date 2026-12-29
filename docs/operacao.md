@@ -163,7 +163,8 @@ Os comandos rodam na pasta `backend/`, em qualquer sistema, só com o Node 22 e 
 
 | Quando | Quem | O que fazer |
 | --- | --- | --- |
-| Todo dia e antes de deploy com migration nova | a pessoa que cuida das cópias | [Fazer um backup](#fazer-um-backup) |
+| Todo dia | a pessoa que cuida das cópias | [Fazer um backup](#fazer-um-backup), com `--sem-previas` |
+| Antes de deploy com migration nova | a mesma pessoa | [Fazer um backup](#fazer-um-backup), completo |
 | **Toda semana** | a mesma pessoa | [Apagar as cópias antigas](#apagar-as-cópias-antigas) |
 | **Depois de restaurar**, antes de religar a API | quem restaurou | [Repetir as exclusões](#repetir-as-exclusões-depois-de-restaurar) |
 
@@ -187,6 +188,8 @@ Escolha essa pessoa, e uma substituta, no [passo 8 do lançamento](lancamento.md
    node scripts/backup.js
    Remove-Item Env:DATABASE_URL
    ```
+
+   **Na cópia de todo dia**, ponha `--sem-previas` no fim: `node scripts/backup.js --sem-previas`. As prévias e as capas dos links ficam de fora, e a cópia gasta menos do tráfego da Render. Depois de restaurar, o Feed abre sem elas, e a API busca de novo, aos poucos, as dos posts que alguém abrir. Só não volta a de um link que saiu do ar. Fotos de perfil e todo o resto vão na cópia.
 
 3. O comando termina com `Backup pronto:` e o nome do arquivo (`backups/engajadev-AAAAMMDD-HHMMSS.dump`, hora em UTC). **Anote a linha `No banco:`** junto do arquivo, com os números de contas, posts, curtidas, comentários, pontos e migration.
 4. Confira a linha `Contas excluídas na lista:`. O comando atualiza, na mesma pasta, o `excluidas.json`: o número de cada conta excluída e as datas em que ela foi criada e excluída, sem nome nem e-mail. Se aparecer `ATENÇÃO: a lista de contas excluídas não foi atualizada`, a cópia pode estar boa, mas resolva o motivo e rode de novo.
