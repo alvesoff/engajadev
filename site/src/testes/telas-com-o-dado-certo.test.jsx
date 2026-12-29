@@ -119,8 +119,8 @@ describe('Gaveta do feed', () => {
     fireEvent.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
     await waitFor(() => expect(caminho()).toBe('/feed'), ESPERA);
     await roteador.navigate(-1);
-    await waitFor(() => expect(roteador.state.navigation.state).toBe('idle'));
-    expect(caminho()).toBe('/feed');
+    // fechar já foi o voltar: o seguinte leva à tela de antes do Feed
+    await waitFor(() => expect(caminho()).toBe('/placar'), ESPERA);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
