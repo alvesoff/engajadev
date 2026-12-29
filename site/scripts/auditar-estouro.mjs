@@ -9,18 +9,15 @@
 // giro ou o texto a menos de 8 px da borda. Falha (código 1) se achar qualquer estouro.
 // Uso: npm run estouro            (gera o build antes: npm run build)
 //      npm run estouro -- --relatorio caminho/relatorio.md
-import { chromium } from 'playwright-core';
-import { preview } from 'vite';
+//      npm run estouro -- --rotas /feed,/placar      (só essas telas)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { CENARIOS, COERENCIA_VAZIO } from './cenarios.mjs';
+import { abrirAuditoria, abrirTela, agir, cenarios, emParalelo, guardarJson, opcao } from './auditoria.mjs';
+import { COERENCIA_VAZIO } from './cenarios.mjs';
 
-const args = process.argv.slice(2);
-const iRel = args.indexOf('--relatorio');
-const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-estouro.md');
+const RELATORIO = opcao('--relatorio') ?? path.join(os.tmpdir(), 'engajadev-auditoria-estouro.md');
 const LARGURAS = [320, 360, 390, 768, 1024, 1080, 1280, 1440];
-const PORTA = Number(process.env.PORTA_AUDITORIA) || 5420; // PORTA_AUDITORIA: outra porta, se a padrão estiver ocupada
 
 
 // Roda dentro da página: devolve a lista de estouros.
@@ -393,63 +390,58 @@ function auditar() {
   return achados;
 }
 
-const servidor = await preview({ preview: { port: PORTA, strictPort: true }, logLevel: 'silent' });
-const BASE = `http://localhost:${PORTA}`;
-const navegador = await chromium.launch({ channel: 'msedge', headless: true });
+const { base: BASE, navegador, fechar } = await abrirAuditoria();
 const linhas = [];
 const erros = [];
 
-async function rodarLargura(largura) {
+async function abrirPagina(largura) {
   const toque = largura < 1080;
   const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => erros.push(`${largura}px: ${e.message}`));
-  for (const modo of ['exemplo', 'longos']) {
-    for (const [nome, rota, acao, minimo] of CENARIOS) {
-      if (minimo && largura < minimo) continue;
-      const url = modo === 'longos' ? `${rota}${rota.includes('?') ? '&' : '?'}longos` : rota;
-      try {
-        await p.goto(BASE + url, { waitUntil: 'networkidle' });
-        await p.waitForTimeout(rota.includes('estado=carregando') ? 100 : 450);
-        if (acao) await acao(p);
-        const achados = await p.evaluate(auditar);
-        // 19) botão ocupado (menos o de texto, que não tem pílula): o giro e o texto ficam dentro da pílula, com folga dos dois lados
-        achados.push(...(await p.evaluate(() => [...document.querySelectorAll('.btn[aria-busy="true"]:not(.btn--texto)')].filter((b) => b.offsetWidth).flatMap((b) => {
-          const r = b.getBoundingClientRect();
-          const miolo = [...b.children].map((f) => f.getBoundingClientRect()).filter((f) => f.width > 2);
-          const folga = Math.min(...miolo.map((f) => f.left - r.left), ...miolo.map((f) => r.right - f.right));
-          return folga < 8 ? [{ tipo: `botão ocupado sem respiro (${folga.toFixed(1)} px)`, el: b.className, texto: b.textContent }] : [];
-        }))));
-        // 18) coerência do vazio: nenhum número da tela contradiz o estado (texto visível, nomes de botão e valor da busca)
-        if (modo === 'exemplo' && COERENCIA_VAZIO[nome]) {
-          const texto = await p.evaluate(() => [
-            document.body.innerText,
-            ...[...document.querySelectorAll('[aria-label]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('aria-label')),
-            ...[...document.querySelectorAll('input[type=search]')].map((e) => `Busca: ${e.value}`),
-          ].join('\n'));
-          for (const [regra, tipo] of COERENCIA_VAZIO[nome]) {
-            const m = texto.match(regra);
-            if (m) achados.push({ tipo: `número que contradiz o vazio: ${tipo}`, el: 'tela', texto: m[0].trim() || '(vazio)' });
-          }
-        }
-        const vistos = new Set();
-        for (const a of achados) {
-          const chave = `${a.tipo}|${a.el}|${a.texto}`;
-          if (vistos.has(chave)) continue;
-          vistos.add(chave);
-          linhas.push({ cenario: nome, rota: url, largura, modo, ...a });
-        }
-      } catch (e) {
-        erros.push(`${largura}px ${url}: ${e.message.split('\n')[0]}`);
-      }
-    }
-  }
-  await ctx.close();
+  return p;
 }
 
-await Promise.all(LARGURAS.map(rodarLargura));
-await navegador.close();
-await new Promise((r) => servidor.httpServer.close(r));
+async function auditarCenario(p, { largura, modo, cenario: [nome, rota, acao] }) {
+  const url = modo === 'longos' ? `${rota}${rota.includes('?') ? '&' : '?'}longos` : rota;
+  try {
+    await abrirTela(p, BASE + url);
+    if (acao) await agir(p, acao);
+    const achados = await p.evaluate(auditar);
+    // 19) botão ocupado (menos o de texto, que não tem pílula): o giro e o texto ficam dentro da pílula, com folga dos dois lados
+    achados.push(...(await p.evaluate(() => [...document.querySelectorAll('.btn[aria-busy="true"]:not(.btn--texto)')].filter((b) => b.offsetWidth).flatMap((b) => {
+      const r = b.getBoundingClientRect();
+      const miolo = [...b.children].map((f) => f.getBoundingClientRect()).filter((f) => f.width > 2);
+      const folga = Math.min(...miolo.map((f) => f.left - r.left), ...miolo.map((f) => r.right - f.right));
+      return folga < 8 ? [{ tipo: `botão ocupado sem respiro (${folga.toFixed(1)} px)`, el: b.className, texto: b.textContent }] : [];
+    }))));
+    // 18) coerência do vazio: nenhum número da tela contradiz o estado (texto visível, nomes de botão e valor da busca)
+    if (modo === 'exemplo' && COERENCIA_VAZIO[nome]) {
+      const texto = await p.evaluate(() => [
+        document.body.innerText,
+        ...[...document.querySelectorAll('[aria-label]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('aria-label')),
+        ...[...document.querySelectorAll('input[type=search]')].map((e) => `Busca: ${e.value}`),
+      ].join('\n'));
+      for (const [regra, tipo] of COERENCIA_VAZIO[nome]) {
+        const m = texto.match(regra);
+        if (m) achados.push({ tipo: `número que contradiz o vazio: ${tipo}`, el: 'tela', texto: m[0].trim() || '(vazio)' });
+      }
+    }
+    const vistos = new Set();
+    for (const a of achados) {
+      const chave = `${a.tipo}|${a.el}|${a.texto}`;
+      if (vistos.has(chave)) continue;
+      vistos.add(chave);
+      linhas.push({ cenario: nome, rota: url, largura, modo, ...a });
+    }
+  } catch (e) {
+    erros.push(`${largura}px ${url}: ${e.message.split('\n')[0]}`);
+  }
+}
+
+const trabalhos = LARGURAS.flatMap((largura) => ['exemplo', 'longos'].flatMap((modo) => cenarios.filter(([, , , minimo]) => !minimo || largura >= minimo).map((cenario) => ({ largura, modo, cenario }))));
+await emParalelo(trabalhos, (t) => t.largura, abrirPagina, auditarCenario);
+await fechar();
 
 const total = linhas.length;
 const porCenario = {};
@@ -459,7 +451,7 @@ linhas.forEach((l) => {
 const md = [
   '# Auditoria de texto estourando o bloco',
   '',
-  `Gerada em ${new Date().toLocaleString('pt-BR')}. ${CENARIOS.length} cenários × ${LARGURAS.length} larguras (${LARGURAS.join(', ')} px) × 2 modos (textos de exemplo e textos longos).`,
+  `Gerada em ${new Date().toLocaleString('pt-BR')}. ${cenarios.length} cenários × ${LARGURAS.length} larguras (${LARGURAS.join(', ')} px) × 2 modos (textos de exemplo e textos longos).`,
   '',
   `**Total de estouros: ${total}**`,
   '',
@@ -484,5 +476,6 @@ const md = [
   '',
 ].join('\n');
 fs.writeFileSync(RELATORIO, md);
+guardarJson(linhas, erros);
 console.log(`Auditoria de estouro: ${total} estouro(s), ${erros.length} cenário(s) com erro. Relatório: ${RELATORIO}`);
 process.exit(total || erros.length ? 1 : 0);
