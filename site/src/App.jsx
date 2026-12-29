@@ -7,7 +7,7 @@ import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
 import { useLugarNaLista } from './lugar-na-lista.js';
 import './voltar.js'; // antes de o roteador montar
-import { Erro } from './componentes/ui.jsx';
+import { Erro, Marca } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
 import Abertura from './Abertura.jsx';
 // Na entrada fica só o Login (primeira tela). As demais ficam em arquivo próprio: o build pede o arquivo
@@ -245,18 +245,26 @@ function ForaDoAr() {
   const muitos = status === 429;
   const espera = dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto';
   return (
-    <main id="conteudo" className="coluna pagina modelo modelo--conteudo" tabIndex={-1}>
-      <Erro
-        nivel={1}
-        titulo={muitos ? 'Muitos pedidos em pouco tempo' : 'O servidor está fora do ar'}
-        texto={
-          muitos
-            ? `Eles podem ser seus ou de quem usa a mesma rede. Espere ${espera} e tente de novo.`
-            : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
-        }
-        onTentar={() => window.location.reload()}
-      />
-    </main>
+    <>
+      {/* só o nome: sem o servidor, o coração e a barra de baixo não teriam o que abrir */}
+      <header className="topo">
+        <div className="topo__barra">
+          <Marca para="/feed" icone={false} />
+        </div>
+      </header>
+      <main id="conteudo" className="coluna pagina modelo modelo--conteudo" tabIndex={-1}>
+        <Erro
+          nivel={1}
+          titulo={muitos ? 'Muitos pedidos em pouco tempo' : 'O servidor está fora do ar'}
+          texto={
+            muitos
+              ? `Eles podem ser seus ou de quem usa a mesma rede. Espere ${espera} e tente de novo.`
+              : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
+          }
+          onTentar={() => window.location.reload()}
+        />
+      </main>
+    </>
   );
 }
 

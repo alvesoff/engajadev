@@ -167,6 +167,10 @@ describe('Item 4 · servidor fora do ar', () => {
     expect(window.location.pathname).toBe('/feed');
     expect(await screen.findByRole('heading', { level: 1, name: /servidor está fora do ar/i })).toBeTruthy();
     expect(screen.getByText(/isso não encerra a sua sessão/i)).toBeTruthy();
+    // a barra de cima só com o nome: sem coração e sem barra de baixo
+    expect(document.querySelector('.topo').textContent).toBe('EngajaDev');
+    expect(document.querySelectorAll('.topo a, .topo button')).toHaveLength(1);
+    expect(document.querySelector('.barra-baixo')).toBeNull();
     expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
   });
 

@@ -63,6 +63,23 @@ describe('Postar: o foco vai ao título quando a tela troca', () => {
     expect(focado()).not.toBe(document.body);
   });
 
+  it.each([
+    ['celular (um embaixo do outro)', true, ['Publicar e ganhar', 'Passo anterior']],
+    ['computador (lado a lado)', false, ['Passo anterior', 'Publicar e ganhar']],
+  ])('passo 2 no %s: o Tab passa pelos botões na ordem em que aparecem', async (_, celular, ordem) => {
+    const estilo = document.head.appendChild(document.createElement('style'));
+    estilo.textContent = `.acoes-form { display: flex; flex-direction: ${celular ? 'column' : 'row'}; }`;
+    try {
+      abrir('/postar');
+      fireEvent.click(await colarLink());
+      const botao = await screen.findByRole('button', { name: /passo anterior/i }, ESPERA);
+      expect([...botao.parentElement.children].map((b) => b.textContent.trim().replace(/^Publicar$/, 'Publicar e ganhar').replace(/ \+.*/, ''))).toEqual(ordem);
+      expect(css('telas.css')).not.toMatch(/acoes-form \{[^}]*-reverse/); // nenhuma regra inverte o que o código diz
+    } finally {
+      estilo.remove();
+    }
+  });
+
   it('depois de publicar o foco vai a "Seu post está no feed", e "Postar outro" volta a "Cole o link do seu post"', async () => {
     abrir('/postar');
     fireEvent.click(await colarLink());

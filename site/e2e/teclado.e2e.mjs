@@ -111,6 +111,30 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     assert.deepEqual(await atual(), ['Carteira']);
   });
 
+  for (const [nome, tela, ordem] of [['computador', DESKTOP, ['Passo anterior', 'Publicar']], ['celular', CELULAR, ['Publicar', 'Passo anterior']]]) {
+    test(`postar no ${nome}: no passo 2, o Tab passa pelos botões na ordem em que aparecem`, async (t) => {
+      const page = await abrirTela(amb, t, tela);
+      const p = pessoaNova('ordemp');
+      await criarContaNoFeed(page, amb.site, p);
+      await page.goto(`${amb.site}/postar`);
+      await page.getByLabel('Link do post').fill(`https://dev.to/${p.usuario}/ordem-do-tab`);
+      await page.getByRole('button', { name: 'Conferir o post' }).click();
+      await page.getByRole('textbox', { name: /^Título/ }).fill('Ordem do Tab');
+      await page.getByRole('textbox', { name: /^Descrição/ }).focus();
+      const paradas = [];
+      for (let i = 0; i < 2; i++) {
+        await page.keyboard.press('Tab');
+        paradas.push(await page.evaluate(() => {
+          const r = document.activeElement.getBoundingClientRect();
+          return { nome: document.activeElement.textContent.trim().replace(/ e ganhar.*/, ''), topo: r.top + window.scrollY, esquerda: r.left };
+        }));
+      }
+      assert.deepEqual(paradas.map((x) => x.nome), ordem);
+      const [a, b] = paradas;
+      assert.ok(Math.abs(a.topo - b.topo) < 8 ? a.esquerda < b.esquerda : a.topo < b.topo, 'quem recebe o foco primeiro aparece antes');
+    });
+  }
+
   test('postar link e curtir só com o teclado', async (t) => {
     const page = await abrirTela(amb, t, DESKTOP);
     const p = pessoaNova('tecpost');

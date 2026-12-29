@@ -161,7 +161,7 @@ describe('A /padrao mostra as variantes que as telas usam, e só elas', () => {
     ['AcaoCurtir', ['enviando', 'curtido']],
     ['LinhaPost', ['aberto']],
     ['Campo', ['erro', 'ok', 'ajuda', 'acao', 'contador', 'sufixo', 'emLinha', 'multilinha', 'icone', 'disabled', 'readOnly']],
-    ['Botao', ['carregando', 'bloco', 'disabled', 'icone', 'iconeFim']],
+    ['Botao', ['carregando', 'bloco', 'disabled', 'icone']],
     ['Comentarios', ['vazio', 'modo']],
     ['BarraPassos', ['compacta']],
     ['Previa', ['rede']],

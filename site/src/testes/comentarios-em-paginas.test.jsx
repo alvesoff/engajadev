@@ -28,10 +28,11 @@ afterEach(() => {
 
 describe('Modo api', () => {
   let banco; // comentários do post 7, do mais novo para o mais antigo
+  let dono; // quem postou o post 7
   let pedidos; // "MÉTODO /caminho" de cada chamada
   let antesDeResponder; // um teste segura ou derruba uma resposta: recebe a chave e devolve uma promessa ou [status, corpo]
 
-  const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: AGORA - 72e5, editadoEm: null, autor: BRUNO, curtidas: 4, comentarios: banco.length, curtiu: false });
+  const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: AGORA - 72e5, editadoEm: null, autor: dono, curtidas: 4, comentarios: banco.length, curtiu: false });
   const comentario = (id) => ({ id, texto: `Comentário número ${id}`, criadoEm: AGORA - 6e4, autor: BRUNO });
   const semear = (n) => (banco = Array.from({ length: n }, (_, i) => comentario(100 + n - i)));
 
@@ -55,6 +56,7 @@ describe('Modo api', () => {
   }
 
   beforeEach(() => {
+    dono = BRUNO;
     pedidos = [];
     antesDeResponder = () => null;
     vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
@@ -117,6 +119,39 @@ describe('Modo api', () => {
     await waitFor(() => expect(baloes()).toHaveLength(21), ESPERA);
     expect(paginas()).toHaveLength(2);
     expect(screen.queryByRole('button', VER_MAIS)).toBeNull();
+  });
+
+  // O servidor dá 0 a quem comenta no próprio post (backend/test/antigaming.test.js): nem a página, nem a gaveta do Feed prometem pontos.
+  it.each([['/p/7', 'Responda quem comentou no seu post.'], ['/feed/p/7', 'Responda quem comentou.']])('no próprio post, %s não promete pontos e chama para responder; comentário curto sai direto', async (rota, frase) => {
+    dono = ANA;
+    semear(2);
+    await abrir(rota);
+    const campo = await screen.findByRole('textbox', { name: 'Comentar no seu post' }, ESPERA);
+    await waitFor(() => expect(baloes()).toHaveLength(2), ESPERA);
+    expect(campo.placeholder).toBe(frase);
+    expect(campo.closest('form').textContent).not.toMatch(/pts|\+\d/);
+    fireEvent.change(campo, { target: { value: 'Valeu!' } });
+    expect(campo.closest('form').textContent).not.toMatch(/pts|\+\d/);
+    fireEvent.submit(campo.closest('form'));
+    await waitFor(() => expect(pedidos).toContain('POST /api/posts/7/comentarios'), ESPERA);
+    expect(screen.queryByText(/não pontua: são precisos/)).toBeNull();
+  });
+
+  it('no próprio post sem comentário de outra pessoa, a frase não fala em responder', async () => {
+    dono = ANA;
+    semear(0);
+    await abrir('/p/7');
+    const campo = await screen.findByRole('textbox', { name: 'Comentar no seu post' }, ESPERA);
+    expect(campo.placeholder).toBe('Conte mais sobre o seu post.');
+    expect(screen.getByText('Ninguém comentou ainda.')).toBeTruthy();
+  });
+
+  it('no post de outra pessoa a frase e os pontos continuam', async () => {
+    semear(1);
+    await abrir('/p/7');
+    const campo = await screen.findByRole('textbox', { name: 'Comentar no post de Bruno' }, ESPERA);
+    expect(campo.placeholder).toMatch(/^Escreva um comentário útil para Bruno/);
+    expect(campo.closest('form').textContent).toMatch(/\+3 pts com 20\+ caracteres/);
   });
 
   it('carregando a primeira página: esqueleto com a forma dos balões e nada de "Seja a primeira pessoa"; sem comentários, o vazio aparece direto', async () => {

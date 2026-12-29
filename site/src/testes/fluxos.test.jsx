@@ -115,7 +115,7 @@ describe('Cadastro · passo 2', () => {
     const form = document.querySelector('.form-entrada form');
     expect([...form.querySelectorAll('input, textarea, select')].map((c) => c.id)).toEqual(['cad-usuario']);
     expect(form.querySelector('.chip, fieldset')).toBeNull();
-    expect([...form.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Criar conta', 'Voltar']) // na ordem em que aparecem;
+    expect([...form.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Criar conta', 'Voltar']); // na ordem em que aparecem
   });
 });
 
@@ -1039,7 +1039,7 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
 
   it('os ajustes de celular estreito existem', () => {
     const telas = ler('telas.css');
-    expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column-reverse;/);
+    expect(telas).toMatch(/\.modelo-passos__formulario \.acoes-form \{ flex-direction: column;/);
     expect(ler('componentes.css')).toMatch(/@media \(--bp-passos-compactos\)[^{]*\{[^}]*\r?\n\s*\.campo--linha \{ grid-template-columns: minmax\(0, 1fr\);/);
   });
 });

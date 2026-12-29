@@ -71,7 +71,8 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
 // Formulário de comentário. modo 'caixa' (página: avatar + texto + rodapé) ou 'barra' (gaveta: barra fixa no pé).
 // É o ÚNICO botão primário do detalhe.
 // Envio com rede: "Enviando" (campo só de leitura), aviso de conexão lenta e, se falhar, o texto fica no campo e o botão vira "Tentar de novo".
-function FormComentario({ post, modo, campo, onEnviado }) {
+// No próprio post comentar não pontua (backend/src/pontos.js): nada de prometer pontos, e a frase é para responder a quem comentou.
+function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
   const { comentar } = useEstado();
   const envio = useEnvio();
   const chave = `comentar:${post.id}`;
@@ -80,6 +81,10 @@ function FormComentario({ post, modo, campo, onEnviado }) {
   // Comentário curto não pontua: o primeiro envio só avisa (guarda o texto avisado); enviar de novo o mesmo texto publica.
   const [avisado, setAvisado] = useState('');
   const primeiro = pessoa(post.autor).nome.split(' ')[0];
+  const meu = ehMeu(post);
+  const rotulo = meu ? 'Comentar no seu post' : `Comentar no post de ${primeiro}`;
+  const curta = modo === 'barra'; // a linha da gaveta: a frase inteira não cabe no celular
+  const dicaMinha = temDeOutros ? `Responda quem comentou${curta ? '' : ' no seu post'}.` : `Conte mais sobre o ${curta ? '' : 'seu '}post.`;
   const minimo = REGRAS.limites.comentarioMinCaracteres;
   const curto = texto.trim().length < minimo;
   // Como no backend: qualquer comentário é publicado; só os de REGRAS.limites.comentarioMinCaracteres+ caracteres pontuam.
@@ -92,7 +97,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       return;
     }
     setErro('');
-    if (final.length < minimo && avisado !== final) {
+    if (!meu && final.length < minimo && avisado !== final) {
       setAvisado(final);
       return;
     }
@@ -134,7 +139,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
     <p className="campo__ajuda campo__ajuda--erro" id={idErro} role="alert">
       <Icone nome="alerta" classe="ic--p" />
       <span>
-        Esse comentário tem {plural(avisado.length, 'caractere', 'caracteres')} e não pontua: são precisos {minimo}. {post.autor === 'eu' || post.autor === EU.usuario ? 'Escreva mais ou use Publicar sem pontuar.' : `Escreva mais para ganhar +${REGRAS.pontos.comentar} pts ou use Publicar sem pontuar.`}
+        Esse comentário tem {plural(avisado.length, 'caractere', 'caracteres')} e não pontua: são precisos {minimo}. Escreva mais para ganhar +{REGRAS.pontos.comentar} pts ou use Publicar sem pontuar.
       </span>
     </p>
   ) : envio.falhou ? (
@@ -159,9 +164,9 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       <form className="comentar-barra" onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
         <div className="comentar-barra__linha">
           <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
-            Comentar no post de {primeiro}
+            {rotulo}
           </label>
-          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={`Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
+          <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={meu ? dicaMinha : `Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
           <button ref={refBotao} type="submit" className="btn btn--primario comentar-barra__enviar" aria-busy={envio.enviando || undefined} style={larguraPresa}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
@@ -174,7 +179,7 @@ function FormComentario({ post, modo, campo, onEnviado }) {
             <span className="oculto-celular">{rotuloBotao}</span>
             <span className="sr-only so-celular">{rotuloBotao}</span>
             {/* o mesmo +3 da página inteira ("+3 pts por comentário"), no botão que dá os pontos */}
-            {!envio.enviando && !envio.falhou && !avisoCurto && (
+            {!meu && !envio.enviando && !envio.falhou && !avisoCurto && (
               <>
                 <span className="comentar-barra__pts" aria-hidden="true">
                   +{REGRAS.pontos.comentar}
@@ -193,15 +198,17 @@ function FormComentario({ post, modo, campo, onEnviado }) {
       <div className="comentar-caixa__miolo">
         <Avatar pessoa={{ ...EU, eu: true }} tamanho="p" />
         <label className="sr-only" htmlFor={`coment-${post.id}-texto`}>
-          Comentar no post de {primeiro}
+          {rotulo}
         </label>
-        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={`Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
+        <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={meu ? dicaMinha : `Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
       </div>
       {mensagem}
       <div className="comentar-caixa__pe">
-        <span className="rotulo rotulo--neutro">
-          +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
-        </span>
+        {!meu && (
+          <span className="rotulo rotulo--neutro">
+            +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
+          </span>
+        )}
         <Botao type="submit" icone={iconeBotao} carregando={envio.enviando}>
           {rotuloBotao}
         </Botao>
@@ -280,7 +287,8 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
     if (!el) return;
     el.focus();
   };
-  const form = <FormComentario post={post} modo={modo === 'gaveta' ? 'barra' : 'caixa'} campo={campo} onEnviado={publicar} />;
+  const temDeOutros = total > lista.length || lista.some((c) => !c.p.eu); // os que ainda não chegaram contam como de outra pessoa
+  const form = <FormComentario post={post} modo={modo === 'gaveta' ? 'barra' : 'caixa'} campo={campo} onEnviado={publicar} temDeOutros={temDeOutros} />;
   const semNenhum = lista.length === 0 && (fase === 'pronto' || (fase === 'carregando' && !total)); // o convite fica junto do campo, numa linha
   return (
     <section className={`comentarios-bloco comentarios-bloco--${modo}`} aria-labelledby={`coment-${post.id}`}>
