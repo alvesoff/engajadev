@@ -2,6 +2,7 @@
 // com a pessoa travada, na hora de gravar. Cada teste para um pedido logo depois da leitura dele e deixa o outro terminar.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import './senha-de-verdade.js';
 import { criarAmbiente } from './ajuda.js';
 
 const SENHA = 'senha-forte-123';

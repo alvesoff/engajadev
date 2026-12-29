@@ -3,6 +3,7 @@
 // TESTE_POSTGRES_URL=postgres://postgres@127.0.0.1:5432/postgres, num servidor desta máquina; cria e apaga um banco próprio.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import './senha-de-verdade.js';
 import { createServer, Agent, request } from 'node:http';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';

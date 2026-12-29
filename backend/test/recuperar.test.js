@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import './senha-de-verdade.js';
 import { criarAmbiente, HORA, MIN } from './ajuda.js';
 import { RESPOSTA_ESQUECI } from '../src/rotas/recuperar.js';
 import { transporteResend, transporteDoAmbiente, mensagemComLink } from '../src/email.js';
