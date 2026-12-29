@@ -585,20 +585,20 @@ export function useCamada(aberta, onFechar, ref) {
       if (e.key === 'Escape') fechar.current();
       if (e.key === 'Tab') {
         const lista = [...focaveis()];
-        if (!lista.length) return;
-        const primeiro = lista[0];
-        const ultimo = lista[lista.length - 1];
-        // foco fora da camada (clique no topo, aberta pelo endereço): o Tab volta para dentro, não anda na página de trás
-        if (!el.contains(document.activeElement)) {
+        const atual = document.activeElement;
+        const dentro = el.contains(atual);
+        // ainda carregando, sem nada para focar: o foco espera na camada
+        if (!lista.length) {
           e.preventDefault();
-          (e.shiftKey ? ultimo : primeiro).focus();
-        } else if (e.shiftKey && document.activeElement === primeiro) {
-          e.preventDefault();
-          ultimo.focus();
-        } else if (!e.shiftKey && document.activeElement === ultimo) {
-          e.preventDefault();
-          primeiro.focus();
+          if (!dentro) el.querySelector('[data-foco-inicial]')?.focus();
+          return;
         }
+        // O Tab só segue sozinho se ainda houver para onde ir dentro da camada. O foco pode estar num trecho que não é parada de
+        // Tab (o corpo do painel, ao abrir) ou fora dela (clique no topo, aberta pelo endereço): sem isto, andaria na página de trás.
+        const lado = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+        if (dentro && lista.some((x) => x !== atual && atual.compareDocumentPosition(x) & lado)) return;
+        e.preventDefault();
+        (e.shiftKey ? lista.at(-1) : lista[0]).focus();
       }
     };
     document.addEventListener('keydown', tecla);
