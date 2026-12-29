@@ -1,4 +1,5 @@
-// O voltar do aparelho e do navegador, no celular e no computador: volta ao mesmo lugar da lista. Contra a API de verdade. Uso: npm run e2e
+// O voltar do aparelho e do navegador, no celular e no computador: volta ao mesmo lugar da lista, e o post
+// aberto pelo perfil volta ao perfil. Contra a API de verdade. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, visivel } from './ajuda.mjs';
@@ -30,7 +31,7 @@ async function rolar(page, y) {
   return parou;
 }
 async function noLugar(page, y, onde) {
-  await page.waitForFunction((alvo) => Math.abs(window.scrollY - alvo) <= 2, y, { timeout: 4_000 }).catch(() => {});
+  await page.waitForFunction((alvo) => Math.abs(window.scrollY - alvo) <= 2, y, { timeout: 8_000 }).catch(() => {});
   await page.waitForTimeout(400); // e continua lá depois que a lista termina de chegar
   const agora = await altura(page);
   assert.ok(Math.abs(agora - y) <= 2, `${onde}: estava em ${y} e voltou em ${agora}`);
@@ -93,5 +94,51 @@ describe('voltar e avançar', { concurrency: 3 }, () => {
     await page.goBack();
     await page.locator('.gaveta').waitFor({ state: 'detached' });
     await noLugar(page, y, 'Feed, depois do voltar');
+  });
+});
+
+describe('post aberto pelo perfil', { concurrency: 3 }, () => {
+  for (const [como, fechar] of [
+    ['no X', (page) => page.getByRole('button', { name: 'Fechar', exact: true }).click()],
+    ['no Esc', (page) => page.keyboard.press('Escape')],
+    ['no voltar', (page) => page.goBack()],
+  ]) {
+    test(`fechar ${como} volta ao perfil, no mesmo lugar e com o foco no post`, async (t) => {
+      const page = await anaNoFeed(t);
+      await menu(page, 'Placar').click();
+      await visivel(page.getByRole('heading', { level: 1, name: 'Placar' }));
+      await menu(page, 'Perfil').click();
+      await page.waitForURL('**/u/ana_dev');
+      const link = page.locator('.card-post__link').last();
+      await visivel(link);
+      const y = await rolar(page, 300);
+      const href = await link.getAttribute('href');
+      await link.click();
+      await visivel(page.locator('.gaveta'));
+      assert.equal(caminho(page), href);
+      await fechar(page);
+      await page.waitForURL('**/u/ana_dev');
+      await visivel(link);
+      await page.waitForFunction((h) => document.activeElement?.getAttribute('href') === h, href, { timeout: 4_000 });
+      await noLugar(page, y, 'perfil');
+      // nada sobrou no histórico: o voltar vai à tela de antes do perfil
+      await page.goBack();
+      await visivel(page.getByRole('heading', { level: 1, name: 'Placar' }));
+      assert.equal(caminho(page), '/placar');
+    });
+  }
+
+  test('aberto e fechado no Feed, o voltar sai do Feed de uma vez', async (t) => {
+    const page = await anaNoFeed(t);
+    await menu(page, 'Placar').click();
+    await visivel(page.getByRole('heading', { level: 1, name: 'Placar' }));
+    await menu(page, 'Feed').click();
+    await page.locator('.post__comentar').first().click();
+    await visivel(page.locator('.gaveta'));
+    await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await page.locator('.gaveta').waitFor({ state: 'detached' });
+    assert.equal(caminho(page), '/feed');
+    await page.goBack();
+    await page.waitForURL('**/placar');
   });
 });

@@ -1,7 +1,7 @@
 // Feed: uma coluna de posts, um embaixo do outro. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
 // Comentar abre a conversa numa gaveta por cima (/feed/p/:id); tocar na capa abre o link original.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
@@ -73,7 +73,7 @@ function PostDoFeed({ post, primeira }) {
             {formatar(curtidas)}
             <span> {curtidas === 1 ? 'curtida' : 'curtidas'}</span>
           </p>
-          <Link className="post__acao post__comentar" to={`/feed/p/${post.id}`} aria-label={`Comentar no ${nome}, ${plural(comentarios, 'comentário', 'comentários')}`}>
+          <Link className="post__acao post__comentar" to={`/feed/p/${post.id}`} state={{ volta: true }} aria-label={`Comentar no ${nome}, ${plural(comentarios, 'comentário', 'comentários')}`}>
             <Icone nome="app-comentar" />
           </Link>
         </div>
@@ -190,7 +190,10 @@ export default function Feed() {
   const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
   const [, chegou] = useState(0);
   const onChegou = useCallback(() => chegou((n) => n + 1), []);
-  const fechar = useCallback(() => navegar('/feed', { replace: true }), [navegar]); // replace: o Voltar do navegador não reabre a gaveta
+  // Aberto numa lista (a do Feed ou a do perfil), fechar é voltar para ela. Aberto pelo endereço, fica o Feed no lugar (replace:
+  // o voltar do navegador não reabre a gaveta).
+  const deUmaLista = !!useLocation().state?.volta;
+  const fechar = useCallback(() => (deUmaLista ? navegar(-1) : navegar('/feed', { replace: true })), [navegar, deUmaLista]);
   const pedido = usePostDoEndereco(id);
   const pronto = fase !== 'carregando' && fase !== 'erro';
   // modo api: POSTS guarda também os posts abertos pelo id e os dos perfis; na lista entram só os das páginas já trazidas

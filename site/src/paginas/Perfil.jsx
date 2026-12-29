@@ -1,6 +1,6 @@
 // Perfil público: a capa no chão marinho junta quem é a pessoa, os números e a posição na semana; embaixo, as abas (Posts, Conquistas, Atividade).
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
@@ -15,7 +15,17 @@ import { MenuPerfil } from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 
+// O post aberto por último numa destas listas: ao voltar dele, o foco vai para o título, de onde a pessoa saiu.
+let aberto = null;
+
 function ItemPost({ post }) {
+  const link = useRef(null);
+  const voltou = useNavigationType() === 'POP';
+  useEffect(() => {
+    if (aberto !== post.id) return;
+    aberto = null;
+    if (voltou && document.activeElement === document.body) link.current.focus({ preventScroll: true });
+  }, [post.id, voltou]);
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
   return (
@@ -24,7 +34,15 @@ function ItemPost({ post }) {
         {PLATAFORMAS[post.plataforma]?.nome}, {post.quando}
       </p>
       <h2 className="post-linha__titulo">
-        <Link className="card-post__link" to={`/feed/p/${post.id}`}>
+        <Link
+          className="card-post__link"
+          to={`/feed/p/${post.id}`}
+          state={{ volta: true }}
+          ref={link}
+          onClick={() => {
+            aberto = post.id;
+          }}
+        >
           {post.titulo}
         </Link>
       </h2>
