@@ -60,7 +60,7 @@ function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false })
         Pular para o conteúdo
       </a>
       <header className="topo">
-        <div className="conteiner topo__barra">
+        <div className="topo__barra">
           <Marca para={API && EU.usuario ? '/feed' : '/entrar'} icone={false} />
         </div>
       </header>

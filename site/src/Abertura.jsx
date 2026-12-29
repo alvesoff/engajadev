@@ -80,7 +80,7 @@ export default function Abertura() {
     <>
       <header className="topo" inert>
         <div className="topo__barra">
-          <Marca icone={!comConta} />
+          <Marca icone={false} />
           {comConta && (
             <span className="btn btn--icone">
               <Icone nome="app-curtir" />
@@ -93,7 +93,7 @@ export default function Abertura() {
         {pathname.startsWith('/feed') ? (
           <AberturaFeed />
         ) : (
-          <div className={`conteiner pagina modelo tela-carregando ${legal ? 'modelo--estreita modelo--documento' : ''}`.trim()} aria-hidden="true">
+          <div className={`${pathname === '/padrao' ? 'conteiner' : 'coluna'} pagina modelo tela-carregando ${legal ? 'modelo--documento' : ''}`.trim()} aria-hidden="true">
             <div className="cabecalho-pagina">
               <div className="cresce">
                 <Esqueleto linhas={1} />

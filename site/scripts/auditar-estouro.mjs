@@ -379,6 +379,17 @@ function auditar() {
     const c = getComputedStyle(el);
     if (c.fontFamily !== doCorpo.fontFamily || c.fontStretch !== '100%' || c.textTransform !== 'none') achados.push({ tipo: 'rótulo com fonte diferente da do corpo', el: nome(el), texto: `${amostra(el.textContent)} (${c.fontFamily.split(',')[0]}, ${c.fontStretch}, ${c.textTransform})` });
   }
+  // 21) o logo do topo é o do Feed em todas as telas: mesma letra (a do token) e mesmo começo de linha
+  const barra = document.querySelector('.topo .topo__barra');
+  const logo = barra?.querySelector('.marca');
+  if (logo && visivel(logo)) {
+    const raiz = getComputedStyle(document.documentElement);
+    const token = (n) => parseFloat(raiz.getPropertyValue(n));
+    const inicio = barra.getBoundingClientRect().left;
+    const letra = parseFloat(estilo(logo).fontSize);
+    const recuo = logo.getBoundingClientRect().left - inicio;
+    if (letra !== token('--t-marca-topo') || Math.abs(inicio - token('--lado-topo')) > 0.5 || Math.abs(recuo - parseFloat(estilo(barra).paddingLeft)) > 0.5) achados.push({ tipo: 'logo do topo diferente do Feed', el: nome(logo), texto: `letra ${letra} px, barra em ${Math.round(inicio)} px, recuo ${Math.round(recuo)} px` });
+  }
   return achados;
 }
 
