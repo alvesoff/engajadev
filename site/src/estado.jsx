@@ -237,9 +237,9 @@ export function ProvedorEstado({ children }) {
     };
     timer.current = setTimeout(sumir, extra.acao ? 8000 : 3200);
   }, []);
-  const fecharAviso = useCallback(() => {
-    clearTimeout(timer.current);
-    setAvisos([]);
+  // extra.sobre = de que envio é o aviso de falha. fecharAviso(sobre) tira só esse: o envio que falhou deu certo depois.
+  const fecharAviso = useCallback((sobre) => {
+    setAvisos((l) => (sobre && l[0]?.sobre !== sobre ? l : []));
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
   // Modo api: avisos que nascem fora das telas (o Sair que não deu certo, em fonte-api.js).
