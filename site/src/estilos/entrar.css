@@ -24,6 +24,7 @@
 .entrar__pulso { justify-self: center; width: 100cqw; max-width: none; height: var(--pulso-altura); margin: var(--e-5) 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
 .entrar__pulso path { fill: none; stroke: var(--ciano-300); stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .entrar__pulso-largo { display: none; }
+.entrar--abrindo .entrar__pulso { visibility: hidden; animation: none; }
 @keyframes pulso-desenha { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @media (--bp-sem-movimento) { .entrar__pulso { animation: none; } }
 

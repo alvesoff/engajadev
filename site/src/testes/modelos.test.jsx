@@ -19,7 +19,8 @@ function abrir(rota) {
 }
 
 const TELAS = [
-  ['/entrar', 'entrada'],
+  ['/', 'entrar'],
+  ['/entrar', 'entrar'],
   ['/cadastro', 'entrada'],
   ['/feed', 'posts'], // uma coluna de capas, da largura delas
   ['/placar', 'coluna'], // a coluna do Feed

@@ -29,7 +29,7 @@ const Campos = ({ quantos }) =>
 
 // A raiz e /entrar: a tela que vem, com o cartão só com o título e o lugar dos campos.
 const AberturaEntrar = () => (
-  <MolduraEntrar>
+  <MolduraEntrar abrindo>
     <Carregando />
     <div className="entrar__cartao" aria-hidden="true">
       <p className="titulo">Entrar</p>

@@ -5,9 +5,10 @@ import { Link } from 'react-router-dom';
 import { Chamada, PodioExemplo, RodapeEntrada } from './Entrada.jsx';
 import { Marca } from './ui.jsx';
 
-export function MolduraEntrar({ children }) {
+// abrindo: a tela de espera (Abertura.jsx) fica parada, com o pulso e os degraus por desenhar; eles se movem uma vez só, na tela pronta.
+export function MolduraEntrar({ abrindo = false, children }) {
   return (
-    <div className="entrar">
+    <div className={`entrar ${abrindo ? 'entrar--abrindo' : ''}`.trim()}>
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -30,7 +31,7 @@ export function MolduraEntrar({ children }) {
           <Chamada destaque="lido por quem programa." apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar.">
             Seu post de tecnologia,
           </Chamada>
-          <PodioExemplo />
+          <PodioExemplo parado={abrindo} />
         </section>
       </div>
       <RodapeEntrada />

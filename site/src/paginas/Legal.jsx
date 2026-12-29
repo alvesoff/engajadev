@@ -128,7 +128,7 @@ const PRIVACIDADE = [
   ]],
   ['O que fica público', [
     'Qualquer pessoa, mesmo sem conta, pode ver seu nome, seu nome de usuário, sua bio, sua foto, seus posts, seus comentários, seus pontos, sua posição no placar, quem você segue e quem segue você. Seu e-mail não aparece para outras pessoas.',
-    'O placar da semana aparece também na tela Entrar e nas de recuperar a senha e confirmar o e-mail, com a posição, o nome e os pontos das três primeiras pessoas.',
+    'O placar da semana aparece também nas telas de recuperar a senha e de confirmar o e-mail, com a posição, o nome e os pontos das três primeiras pessoas.',
     'Sua foto de perfil. Ela aparece junto do seu nome: nos seus posts, nos comentários, no placar, no seu perfil, nas listas de quem segue quem e nas notificações. Você pode trocar ou remover a foto quando quiser, em Minha conta, e ela é apagada junto com a conta.',
   ]],
   ['Para que usamos', [

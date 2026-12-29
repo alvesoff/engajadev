@@ -87,7 +87,7 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(screen.getByText(/Seu e-mail não aparece para outras pessoas/)).toBeTruthy();
     // o servidor responde perfil, posts, comentários, placar e quem segue quem sem pedir sessão: a página diz isso
     expect(screen.getByText(/^Qualquer pessoa, mesmo sem conta, pode ver seu nome, .*sua bio, sua foto, seus posts, seus comentários, seus pontos/)).toBeTruthy();
-    expect(screen.getByText(/placar da semana aparece também na tela Entrar/)).toBeTruthy();
+    expect(screen.getByText(/placar da semana aparece também nas telas de recuperar a senha e de confirmar o e-mail, com a posição, o nome e os pontos das três primeiras pessoas/)).toBeTruthy();
     expect(screen.getByText(/Sua bio, se você escrever uma, também fica guardada/)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/tecnologias e links|pedir para apagar/);
     expect(screen.getByRole('heading', { level: 2, name: 'Seus direitos' })).toBeTruthy();

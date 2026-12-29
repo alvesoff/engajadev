@@ -36,8 +36,9 @@ export function Lugar({ i, l, visto, carregando = false, erro = false }) {
 
 // O pódio de quem abre o site sem conta (MolduraEntrar.jsx): sempre o de exemplo. Nome e pontos de quem usa o site não aparecem ali,
 // então ele não pede nada ao servidor.
-export function PodioExemplo() {
-  const [ref, visto] = useVisto();
+export function PodioExemplo({ parado = false }) {
+  const [ref, naTela] = useVisto();
+  const visto = naTela && !parado;
   return (
     <section ref={ref} className={`placar-mini ${visto ? 'visto' : ''}`.trim()} aria-label="Placar da semana (exemplo)">
       <h2 className="rotulo">

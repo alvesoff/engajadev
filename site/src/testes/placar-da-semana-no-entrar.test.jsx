@@ -1,5 +1,5 @@
-// O "Placar da semana" em Entrar aparece sempre, com 3 lugares: com pontos, com 1 ou 2 pessoas, sem ninguém, carregando e com
-// erro. "Ninguém pontuou" só quando o servidor respondeu que ninguém pontuou. Nos modos exemplo e api (fetch simulado).
+// O "Placar da semana" de quem está sem conta. Em senha e e-mail ele aparece sempre, com 3 lugares: com pontos, com 1 ou 2 pessoas,
+// sem ninguém, carregando e com erro. Em Entrar (a raiz e /entrar), é sempre o de exemplo.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -38,10 +38,11 @@ function confereBloco() {
   expect(lugares().map((l) => l.querySelector('.placar-mini__posicao').textContent)).toEqual(['1º', '2º', '3º']);
 }
 
-async function montar(rota = '/entrar') {
+async function montar(rota) {
   const { ProvedorEstado } = await import('../estado.jsx');
   const { default: App } = await import('../App.jsx');
   render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+  if (rota.startsWith('/esqueci-senha')) await screen.findByRole('region', { name: /^Placar da semana/ }, ESPERA); // o arquivo da tela chegou
 }
 async function exemplo(rota, preparar) {
   vi.resetModules();
@@ -49,7 +50,7 @@ async function exemplo(rota, preparar) {
   await montar(rota);
 }
 // sessao e placar: funções que devolvem a resposta (ou uma promessa) de /auth/eu e de cada /rankings
-async function modoApi({ sessao = () => json(401, { erro: 'Entre.' }), placar, rota = '/entrar' }) {
+async function modoApi({ sessao = () => json(401, { erro: 'Entre.' }), placar, rota = '/esqueci-senha' }) {
   window.history.replaceState(null, '', rota);
   vi.resetModules();
   vi.stubEnv('VITE_FONTE', 'api');
@@ -71,11 +72,11 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-const TELAS = ['/entrar', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
+const TELAS = ['/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
 
-describe('Entrar · placar da semana no modo exemplo', () => {
+describe('Senha e e-mail · placar da semana no modo exemplo', () => {
   it('com pontos: as 3 primeiras pessoas, sem lugar livre e sem passar pelo carregando', async () => {
-    await exemplo('/entrar');
+    await exemplo('/esqueci-senha');
     confereBloco();
     comSelo();
     expect(livres()).toBe(0);
@@ -84,7 +85,7 @@ describe('Entrar · placar da semana no modo exemplo', () => {
   });
 
   it.each([1, 2])('com %i pessoa(s): os outros lugares ficam livres', async (n) => {
-    await exemplo('/entrar', ({ PESSOAS, EU }) => {
+    await exemplo('/esqueci-senha', ({ PESSOAS, EU }) => {
       EU.usuario = '';
       const ficam = Object.values(PESSOAS).filter((p) => p.engajador).slice(0, n);
       for (const p of Object.values(PESSOAS)) if (!ficam.includes(p)) p.engajador = null;
@@ -97,14 +98,14 @@ describe('Entrar · placar da semana no modo exemplo', () => {
   });
 
   it('ninguém pontuou: pódio cheio de exemplo, com o selo, e o leitor de tela sabe que é exemplo', async () => {
-    await exemplo('/entrar?estado=vazio');
+    await exemplo('/esqueci-senha?estado=vazio');
     confereExemplo();
   });
 
   it('as pessoas do exemplo não existem nos dados do site e os pontos cabem nas regras', async () => {
     const { PESSOAS, EU, REGRAS } = await import('../dados.js');
     for (const p of [EU, ...Object.values(PESSOAS)]) expect(p.nome).not.toMatch(EXEMPLO);
-    await exemplo('/entrar?estado=vazio');
+    await exemplo('/esqueci-senha?estado=vazio');
     const pts = lugares().map((l) => parseInt(l.querySelector('.placar-mini__pts').title, 10));
     expect(pts).toEqual([...pts].sort((a, b) => b - a));
     for (const n of pts) expect(n > 0 && n <= REGRAS.limites.pontosDiariosEngajador).toBe(true);
@@ -129,7 +130,7 @@ describe('Entrar · placar da semana no modo exemplo', () => {
 
   it('carregando e erro: o mesmo bloco, sem dizer que ninguém pontuou nem que há lugar livre', async () => {
     for (const [estado, frase] of [['carregando', /Carregando o placar/], ['erro', /Não deu para carregar o placar/]]) {
-      await exemplo(`/entrar?estado=${estado}`);
+      await exemplo(`/esqueci-senha?estado=${estado}`);
       confereBloco();
       expect(bloco().textContent).toMatch(frase);
       expect(bloco().textContent).not.toMatch(NINGUEM);
@@ -140,7 +141,7 @@ describe('Entrar · placar da semana no modo exemplo', () => {
   });
 });
 
-describe('Entrar · placar da semana no modo api', () => {
+describe('Senha e e-mail · placar da semana no modo api', () => {
   it('com pontos: só as 3 primeiras do servidor, em ordem', async () => {
     await modoApi({ placar: pessoas(TODOS) });
     await screen.findByText('Ana Dev', {}, ESPERA);
@@ -182,22 +183,6 @@ describe('Entrar · placar da semana no modo api', () => {
     confereExemplo();
   });
 
-  it('API dormindo: a tela Entrar abre sem esperar a sessão, com o placar carregando', async () => {
-    await modoApi({ sessao: nunca, placar: nunca });
-    expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeTruthy();
-    confereBloco();
-    expect(bloco().getAttribute('aria-busy')).toBe('true');
-    expect(bloco().textContent).toMatch(/Carregando o placar/);
-  });
-
-  it('API dormindo com sessão aberta: quando ela responde, vai para o feed', async () => {
-    let responder;
-    const servidor = await modoApi({ sessao: () => new Promise((ok) => (responder = ok)), placar: nunca });
-    expect(servidor.recomecar).not.toHaveBeenCalled();
-    responder(json(200, { id: 1, nome: 'Ana Dev', usuario: 'anadev', criadoEm: 0 }));
-    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
-  });
-
   it.each([
     ['503', () => json(503, { erro: 'Fora do ar.' })],
     ['resposta que não é o placar', () => json(200, {})],
@@ -213,5 +198,45 @@ describe('Entrar · placar da semana no modo api', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     await screen.findByText('Ana Dev', {}, ESPERA);
     confereBloco();
+  });
+});
+
+// Nome e pontos de quem usa o site não aparecem para quem não tem conta: o pódio é sempre o de exemplo, e nada é pedido.
+describe('Entrar (a raiz e /entrar) · só o pódio de exemplo', () => {
+  const pediuPlacar = () => fetch.mock.calls.filter(([url]) => url.includes('/rankings'));
+  function confereSoExemplo() {
+    confereBloco();
+    comSelo();
+    expect(bloco().textContent).toMatch(/Placar de exemplo, com pessoas e pontos inventados/);
+    expect(lugares().map((l) => l.querySelector('.nome-pessoa').textContent)).toEqual(['Lívia Rocha', 'Davi Moura', 'Iara Reis']);
+    expect(lugares().map((l) => l.querySelector('.placar-mini__pts').title)).toEqual(['10 pts', '8 pts', '7 pts']);
+    expect(bloco().textContent).not.toMatch(/Carregando|Não deu para carregar/);
+  }
+
+  it.each(['/', '/entrar'])('%s: com gente pontuando no servidor, continua o exemplo e o placar não é pedido', async (rota) => {
+    await modoApi({ placar: pessoas(TODOS), rota });
+    await new Promise((ok) => setTimeout(ok, 600)); // mais que a espera do carregando
+    confereSoExemplo();
+    expect(document.body.textContent).not.toMatch(/Ana Dev|Bruno QA|Caio Ops/);
+    expect(pediuPlacar()).toHaveLength(0);
+  });
+
+  it.each(['/entrar', '/entrar?estado=vazio', '/entrar?estado=carregando', '/entrar?estado=erro'])('%s no modo exemplo: o mesmo pódio', async (rota) => {
+    await exemplo(rota);
+    confereSoExemplo();
+  });
+
+  it.each(['/', '/entrar'])('%s com a API dormindo: abre sem esperar a sessão, já com o exemplo', async (rota) => {
+    await modoApi({ sessao: nunca, placar: nunca, rota });
+    expect(screen.getByRole('heading', { level: 1, name: 'Entrar' })).toBeTruthy();
+    confereSoExemplo();
+  });
+
+  it('API dormindo com sessão aberta: quando ela responde, vai para o feed', async () => {
+    let responder;
+    const servidor = await modoApi({ sessao: () => new Promise((ok) => (responder = ok)), placar: nunca, rota: '/entrar' });
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+    responder(json(200, { id: 1, nome: 'Ana Dev', usuario: 'anadev', criadoEm: 0 }));
+    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
   });
 });
