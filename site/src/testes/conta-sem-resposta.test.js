@@ -1,0 +1,151 @@
+// Cadastro com a resposta perdida (modo api): o servidor fez, a tela não soube. Um
+// servidor pequeno, com contas e sessões de verdade, responde ao fetch; `perder` faz a próxima resposta de uma rota sumir.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const EMAIL = 'ana@exemplo.com';
+const erro = (status, texto, campo) => [status, { erro: texto, campo }];
+let contas; // e-mail → { id, usuario, senha }
+let sessao; // o e-mail de quem está no cookie deste navegador
+let valida; // a sessão do cookie ainda vale no servidor?
+// 'MÉTODO /caminho' → 'antes' (o pedido não chega), 'depois' (grava, a resposta some), 'cortada', ou 'reenvia' (a resposta some, o
+// navegador manda de novo sozinho, e a que chega é a do segundo pedido)
+let perder;
+let semRede;
+let pedidos;
+let servidor;
+
+const euDe = (email) => ({ id: contas[email].id, nome: 'Ana', usuario: contas[email].usuario, email, criadoEm: 0 });
+const entrar = (email) => ((sessao = email), (valida = true));
+/** A sessão nova só entra no navegador se os cabeçalhos da resposta chegarem. */
+let ROTAS_EXTRA; // troca uma rota num teste só
+const ROTAS = {
+  'POST /api/auth/cadastro': ({ email, usuario, senha }) => {
+    if (contas[email]) return erro(409, 'Já existe uma conta com este e-mail. Tente entrar.', 'email');
+    contas[email] = { id: 7, usuario, senha };
+    return [201, euDe(email), () => entrar(email)];
+  },
+  'POST /api/auth/entrar': ({ email, senha }) => (contas[email]?.senha === senha ? [200, euDe(email), () => entrar(email)] : erro(401, 'E-mail ou senha incorretos.')),
+  'POST /api/auth/sair': () => ((valida = false), [204]),
+  'GET /api/auth/eu': () => (valida ? [200, euDe(sessao)] : erro(401, 'Entre na sua conta para continuar.')),
+  'PUT /api/auth/senha': ({ senhaAtual, senhaNova }) => {
+    if (!valida) return erro(401, 'Entre na sua conta para continuar.');
+    if (contas[sessao].senha !== senhaAtual) return erro(400, 'A senha atual está errada.', 'senhaAtual');
+    contas[sessao].senha = senhaNova;
+    valida = false;
+    const dona = sessao;
+    return [200, { ok: true, outrasSessoesEncerradas: 1 }, () => entrar(dona)];
+  },
+  'POST /api/auth/sair-dos-outros': () => [200, { encerradas: 1 }],
+  'DELETE /api/conta': ({ senha }) => {
+    if (!valida) return erro(401, 'Entre na sua conta para continuar.');
+    if (contas[sessao].senha !== senha) return erro(400, 'A senha está errada.', 'senha');
+    delete contas[sessao];
+    valida = false;
+    return [204];
+  },
+  'GET /api/usuarios/ana': () => (contas[EMAIL] ? [200, {}] : erro(404, 'Usuário não encontrado.')),
+  'GET /api/carteira': () => (valida ? [200, {}] : erro(401, 'Entre na sua conta para continuar.')),
+};
+
+async function responder(url, init = {}) {
+  const chave = `${init.method || 'GET'} ${url}`;
+  if (semRede) throw new TypeError('Failed to fetch');
+  pedidos.push(chave);
+  const como = perder[chave];
+  delete perder[chave];
+  if (como === 'antes') throw new TypeError('Failed to fetch');
+  const atender = () => (ROTAS_EXTRA[chave] ?? ROTAS[chave])?.(init.body && JSON.parse(init.body)) ?? erro(404, `sem rota: ${chave}`);
+  if (como === 'reenvia') atender();
+  const [status, corpo, chegou] = atender();
+  if (como === 'depois' || como === 'depois e sem rede') {
+    semRede = como === 'depois e sem rede';
+    throw new TypeError('Failed to fetch');
+  }
+  chegou?.();
+  const texto = corpo ? JSON.stringify(corpo) : null;
+  return new Response(como === 'cortada' ? texto.slice(0, 9) : texto, { status, headers: texto ? { 'content-type': 'application/json; charset=utf-8' } : {} });
+}
+const quantos = (chave) => pedidos.filter((p) => p === chave).length;
+const falha = (promessa) => promessa.then(() => null, (e) => e);
+
+beforeEach(async () => {
+  contas = { [EMAIL]: { id: 1, usuario: 'ana', senha: 'senha-antiga' } };
+  entrar(EMAIL);
+  perder = {};
+  ROTAS_EXTRA = {};
+  semRede = false;
+  pedidos = [];
+  vi.resetModules();
+  vi.stubEnv('VITE_FONTE', 'api');
+  vi.stubGlobal('fetch', vi.fn(responder));
+  window.history.replaceState(null, '', '/conta');
+  ({ servidor } = await import('../fonte.js'));
+  await (await import('../fonte-api.js')).default();
+  servidor.recomecar = vi.fn();
+  pedidos = [];
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  window.localStorage?.clear();
+  window.sessionStorage?.clear();
+});
+
+describe('cadastro com a resposta perdida', () => {
+  const NOVA = { nome: 'Bia', usuario: 'bia', email: 'bia@exemplo.com', senha: 'senha-da-bia', aceitouTermos: true };
+
+  it.each(['depois', 'cortada'])('a conta foi criada e a resposta se perdeu (%s): tentar de novo entra nela, e não diz que o e-mail já existe', async (como) => {
+    perder['POST /api/auth/cadastro'] = como;
+    expect((await falha(servidor.cadastrar(NOVA))).status).toBe(0);
+    expect(await servidor.cadastrar(NOVA)).toMatchObject({ id: 7, usuario: 'bia', email: NOVA.email });
+    expect(sessao).toBe(NOVA.email);
+    expect(valida).toBe(true);
+  });
+
+  it('o pedido nem chegou: tentar de novo cria a conta', async () => {
+    perder['POST /api/auth/cadastro'] = 'antes';
+    await falha(servidor.cadastrar(NOVA));
+    expect(await servidor.cadastrar(NOVA)).toMatchObject({ usuario: 'bia' });
+    expect(quantos('POST /api/auth/entrar')).toBe(0);
+  });
+
+  it('o navegador reenviou sozinho, e a resposta que chega é "já existe": segue na conta criada, sem mostrar erro', async () => {
+    perder['POST /api/auth/cadastro'] = 'reenvia';
+    expect(await servidor.cadastrar(NOVA)).toMatchObject({ id: 7, usuario: 'bia' });
+    expect([sessao, valida]).toEqual([NOVA.email, true]);
+  });
+
+  it('a pessoa já tinha conta com esse e-mail e essa senha, com outro @: continua recusado, e ela não fica conectada', async () => {
+    const e = await falha(servidor.cadastrar({ ...NOVA, email: EMAIL, senha: 'senha-antiga' }));
+    expect([e.status, e.campo]).toEqual([409, 'email']);
+    expect(quantos('POST /api/auth/sair')).toBe(1);
+  });
+
+  it.each([
+    ['a senha não é a da conta', undefined],
+    ['a entrada está bloqueada por tentativas', () => erro(429, 'Muitas tentativas. Espere 15 minutos.')],
+    ['a entrada falhou', () => erro(503, 'Fora do ar.')],
+  ])('o e-mail já tem conta e %s: a recusa é a do cadastro, igual, e ninguém fica conectado', async (_nome, entrada) => {
+    if (entrada) ROTAS_EXTRA['POST /api/auth/entrar'] = entrada;
+    entrar(null);
+    valida = false;
+    const e = await falha(servidor.cadastrar({ ...NOVA, email: EMAIL }));
+    expect([e.status, e.campo, e.message, e.dados]).toEqual([409, 'email', 'Já existe uma conta com este e-mail. Tente entrar.', { erro: 'Já existe uma conta com este e-mail. Tente entrar.', campo: 'email' }]);
+    expect([sessao, valida]).toEqual([null, false]);
+  });
+
+  it('o @ é de outra pessoa: recusado sem tentar entrar', async () => {
+    ROTAS_EXTRA['POST /api/auth/cadastro'] = () => erro(409, 'Este @usuário já está em uso. Escolha outro.', 'usuario');
+    expect((await falha(servidor.cadastrar(NOVA))).campo).toBe('usuario');
+    expect(quantos('POST /api/auth/entrar')).toBe(0);
+  });
+
+  it('o e-mail é de outra pessoa: continua recusado, com ou sem resposta perdida antes', async () => {
+    const dela = { ...NOVA, email: EMAIL };
+    expect((await falha(servidor.cadastrar(dela))).message).toMatch(/^Já existe uma conta/);
+    perder['POST /api/auth/cadastro'] = 'antes';
+    await falha(servidor.cadastrar(dela));
+    const e = await falha(servidor.cadastrar(dela));
+    expect([e.status, e.campo]).toEqual([409, 'email']);
+  });
+});

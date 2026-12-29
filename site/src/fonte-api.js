@@ -581,8 +581,19 @@ Object.assign(servidor, {
     return rotaDeVolta(eu?.id) || '/feed';
   },
   // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
+  // "Já existe uma conta com este e-mail" pode ser a que este cadastro acabou de criar: a resposta de uma tentativa se perdeu, ou
+  // o navegador reenviou sozinho e a que chegou é a do segundo pedido. A recusa só vale se não der para entrar nela.
   async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
-    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
+    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } }).catch(async (e) => {
+      if (ficouSemResposta(e)) {
+        duvidarDoCadastro(email);
+        throw e;
+      }
+      const criada = cadastroIncerto === email || e.campo === 'email' ? await contaCriada({ usuario, email, senha }) : null;
+      if (!criada) throw e;
+      return criada;
+    });
+    cadastroIncerto = null;
     aplicarEu(eu);
     return eu;
   },
@@ -891,6 +902,32 @@ async function buscarSessao() {
     servidor.falhaInicial = e;
     return { eu: null, semResposta: true };
   }
+}
+
+// ---------- Envio que mexe na própria conta e ficou sem resposta ----------
+// O servidor pode ter feito tudo, e a sessão desta tela já não valer. Aqui só fica a dúvida, nunca a senha.
+
+const ficouSemResposta = (e) => !e.status || e.status >= 500;
+let cadastroIncerto = null; // o e-mail do cadastro
+let esquecerCadastro;
+const CADASTRO_INCERTO_MS = 2 * 60_000;
+function duvidarDoCadastro(email) {
+  clearTimeout(esquecerCadastro);
+  cadastroIncerto = email;
+  esquecerCadastro = setTimeout(() => (cadastroIncerto = null), CADASTRO_INCERTO_MS);
+}
+
+/**
+ * A conta que este cadastro criou, ou null: entra com o e-mail e a senha que a pessoa acabou de enviar no formulário. Se ela já
+ * tinha outra conta com os dois, sai dela.
+ */
+async function contaCriada({ usuario, email, senha }) {
+  const desteCadastro = cadastroIncerto === email;
+  cadastroIncerto = null;
+  const eu = await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } }).catch(() => null);
+  if (!eu || desteCadastro || eu.usuario.toLowerCase() === usuario.toLowerCase()) return eu;
+  await api('/auth/sair', { metodo: 'POST' }).catch(() => {});
+  return null;
 }
 
 // ---------- Fim da sessão ----------
