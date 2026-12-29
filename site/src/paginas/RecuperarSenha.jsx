@@ -2,7 +2,7 @@
 // Mesmo arranjo do Entrar: a chamada, o formulário e o pódio. Cada resultado (link mandado, senha criada, link vencido, link
 // incompleto) troca o formulário por um título, uma frase e uma ação só.
 import { useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
@@ -22,16 +22,13 @@ function Cartao({ id, titulo, apoio, onSubmit, children }) {
         <p className="apoio">{apoio}</p>
       </div>
       {children}
-      <p className="legenda centro troca-entrada">
-        Lembrou a senha? <Link to="/entrar" className="link-toque">Entrar</Link>
-      </p>
     </form>
   );
 }
 
 const LINK_VENCIDO = 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.'; // o mesmo texto do servidor
 const pedirLink = (
-  <Botao tipo="primario" bloco para="/esqueci-senha">
+  <Botao tipo="turquesa" bloco para="/esqueci-senha">
     Pedir um link novo
   </Botao>
 );
@@ -105,7 +102,7 @@ function EsqueciSenha() {
         required
       />
       {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
-      <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+      <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
         {enviando ? 'Enviando' : 'Mandar o link'}
       </Botao>
     </Cartao>
@@ -174,7 +171,7 @@ function CriarSenha({ token }) {
         icone="check"
         titulo="Senha nova criada"
         acao={
-          <Botao tipo="primario" bloco para="/entrar">
+          <Botao tipo="turquesa" bloco para="/entrar">
             Entrar
           </Botao>
         }
@@ -222,7 +219,7 @@ function CriarSenha({ token }) {
         required
       />
       {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
-      <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+      <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
         {enviando ? 'Salvando' : 'Criar senha nova'}
       </Botao>
     </Cartao>
@@ -234,9 +231,12 @@ export default function RecuperarSenha() {
   return (
     <PaginaEntrada
       topoDireita={
-        <Botao tipo="escuro" para="/entrar">
-          Entrar
-        </Botao>
+        <>
+          <span className="apoio esconde-celular">Lembrou a senha?</span>
+          <Botao tipo="texto" para="/entrar">
+            Entrar
+          </Botao>
+        </>
       }
       podio
       painel={<PlacarMini />}

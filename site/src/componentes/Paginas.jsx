@@ -7,9 +7,11 @@
 // Grade fixa: largura máxima 1312 px; margens 16 / 32 / 64 px (celular / a partir de 768 / a partir de 1280);
 // 24 px entre blocos no celular e 32 px a partir de 768; coluna lateral de 360 px a partir de 1080;
 // entre cards de uma mesma coluna, 24 px. No celular a coluna lateral vem SEMPRE depois do conteúdo principal.
+// coluna = a tela na coluna central do Feed (Coluna.jsx): um bloco embaixo do outro, com a lateral depois do principal.
 import { useNavigate } from 'react-router-dom';
 import Entrada from './Entrada.jsx';
 import Icone from './Icone.jsx';
+import { Coluna } from './Coluna.jsx';
 import { Botao, CabecalhoPagina } from './ui.jsx';
 import { EU } from '../dados.js';
 import { API } from '../fonte.js';
@@ -54,6 +56,12 @@ function Grade({ lateral, rotuloLateral, aoVivo = false, children }) {
   );
 }
 
+// A largura da tela: a coluna central ou, sem ela, a tela toda com as margens do contêiner.
+function Caixa({ coluna, classe, children }) {
+  const nome = `pagina ${classe}`.replace(/\s+/g, ' ').trim();
+  return coluna ? <Coluna classe={nome}>{children}</Coluna> : <div className={`conteiner ${nome}`}>{children}</div>;
+}
+
 function Cabeca({ rotulo, titulo, apoio, acoes, idTitulo }) {
   if (!titulo) return null;
   return <CabecalhoPagina rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />;
@@ -61,11 +69,11 @@ function Cabeca({ rotulo, titulo, apoio, acoes, idTitulo }) {
 
 // b) Lista com coluna lateral. "topo" = faixa que fica antes do contêiner (a faixa azul do Feed traz o próprio título).
 // "barra" = filtros e ações logo abaixo do título, na largura toda.
-export function PaginaLista({ classe = '', topo, voltar, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
+export function PaginaLista({ classe = '', coluna = false, topo, voltar, rotulo, titulo, apoio, acoes, antes, barra, lateral, rotuloLateral, aoVivo, depois, children }) {
   return (
     <>
       {topo}
-      <div className={`conteiner pagina modelo modelo--lista ${classe}`.trim()}>
+      <Caixa coluna={coluna} classe={`modelo ${coluna ? '' : 'modelo--lista'} ${classe}`}>
         {voltar}
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} />
         {antes}
@@ -73,7 +81,7 @@ export function PaginaLista({ classe = '', topo, voltar, rotulo, titulo, apoio, 
         <Grade lateral={lateral} rotuloLateral={rotuloLateral} aoVivo={aoVivo}>
           {children}
         </Grade>
-      </div>
+      </Caixa>
       {depois}
     </>
   );
@@ -108,9 +116,9 @@ export function BarraPassos({ passos, atual, rotulo = 'Passos', compacta = false
 
 // c) Formulário em passos: "Voltar" (a única saída do fluxo) + título; embaixo, o bloco do formulário
 // (com a barra de passos no topo) e a prévia lado a lado, metade cada. Sem "passos" (tela de concluído), o bloco fica sem barra.
-export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, idTitulo, children }) {
+export function PaginaPassos({ coluna = false, voltar, rotulo, titulo, apoio, passos, rotuloFormulario, previa, antes, idTitulo, children }) {
   return (
-    <div className="conteiner pagina modelo modelo--passos">
+    <Caixa coluna={coluna} classe="modelo modelo--passos">
       {voltar}
       <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} idTitulo={idTitulo} />
       {antes}
@@ -121,22 +129,22 @@ export function PaginaPassos({ voltar, rotulo, titulo, apoio, passos, rotuloForm
         </section>
         <div className="modelo-passos__previa">{previa}</div>
       </div>
-    </div>
+    </Caixa>
   );
 }
 
 // d) Conteúdo único: "Voltar" + um objeto. estreita = coluna central de 720 px (Minha conta). classe = arranjo próprio da tela (Termos e Privacidade: índice e papel, mais largos no computador).
-export function PaginaConteudo({ classe = '', voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
+export function PaginaConteudo({ classe = '', coluna = false, voltar, rotulo, titulo, apoio, acoes, antes, lateral, rotuloLateral, estreita = false, depois, idTitulo, children }) {
   return (
     <>
-      <div className={`conteiner pagina modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''} ${classe}`.trim()}>
+      <Caixa coluna={coluna} classe={`modelo modelo--conteudo ${estreita ? 'modelo--estreita' : ''} ${classe}`}>
         {voltar}
         <Cabeca rotulo={rotulo} titulo={titulo} apoio={apoio} acoes={acoes} idTitulo={idTitulo} />
         {antes}
         <Grade lateral={lateral} rotuloLateral={rotuloLateral}>
           {children}
         </Grade>
-      </div>
+      </Caixa>
       {depois}
     </>
   );

@@ -1,15 +1,16 @@
-// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados, cópia dos dados e excluir a conta (só no modo api). No computador, índice à esquerda.
+// Minha conta: nome e bio, e-mail, troca de senha, aparelhos conectados, cópia dos dados e excluir a conta (só no modo api).
 // E-mail e senha ficam em uma linha cada; os campos só abrem em "Trocar". Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
-import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
+import '../estilos/conta.css';
 
 const NOME_MIN = 2;
 const NOME_MAX = 60;
@@ -686,7 +687,7 @@ function CartaoExcluir() {
       <Cabeca
         id="conta-excluir"
         titulo="Excluir conta"
-        legenda="Apaga seu nome, @usuário, e-mail, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer."
+        legenda="Apaga seu nome, @usuário, e-mail, foto, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer."
         acao={
           <Botao tipo="secundario" onClick={() => setAberto(true)} aria-haspopup="dialog">
             Excluir minha conta
@@ -698,7 +699,7 @@ function CartaoExcluir() {
           <form className="pilha pilha--g" onSubmit={excluir} noValidate>
             <p className="apoio">Isto não pode ser desfeito. Ao confirmar:</p>
             <ul className="pilha pilha--p apoio">
-              <li>seu nome, @usuário, e-mail, bio e senha são apagados, e você sai de todos os aparelhos;</li>
+              <li>seu nome, @usuário, e-mail, foto, bio e senha são apagados, e você sai de todos os aparelhos;</li>
               <li>seus posts saem do ar e seus comentários e curtidas são apagados;</li>
               <li>seus pontos e sua carteira são zerados, e prêmios pendentes são cancelados;</li>
               <li>os pontos que outras pessoas ganharam com você continuam com elas.</li>
@@ -737,22 +738,12 @@ function CartaoExcluir() {
   );
 }
 
-const SECOES = [
-  ['conta-perfil', 'Perfil'],
-  ['conta-email', 'E-mail'],
-  ['conta-senha', 'Senha'],
-  ['conta-aparelhos', 'Aparelhos'],
-  ['conta-copia', 'Seus dados'],
-  ...(API ? [['conta-excluir', 'Excluir conta']] : []),
-];
-
 export default function Conta() {
   // a troca de senha desconecta os outros aparelhos: o cartão de aparelhos busca o número de novo
   const [versao, setVersao] = useState(0);
   return (
-    <PaginaConteudo titulo="Minha conta" idTitulo="titulo-conta" voltar={<Voltar />}>
+    <PaginaConteudo coluna classe="minha-conta" titulo="Minha conta" idTitulo="titulo-conta" voltar={<Voltar />}>
       <div className="conta">
-        <IndicePagina rotulo="Seções da conta" secoes={SECOES} />
         <div className="pilha pilha--g">
           <CartaoPerfil />
           <ul className="card lista-div lista-admin" aria-label="Entrada, segurança e dados">

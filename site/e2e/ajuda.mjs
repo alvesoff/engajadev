@@ -68,7 +68,7 @@ export async function criarConta(page, site, p, { aceitar = true } = {}) {
   if (aceitar) await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Continuar' }).click();
   if (!aceitar) return;
-  await page.getByLabel('Seu @usuario').fill(p.usuario);
+  await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await page.getByRole('heading', { name: 'Seu primeiro post' }).waitFor();
 }

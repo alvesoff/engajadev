@@ -1,0 +1,9 @@
+/* Minha conta: um bloco embaixo do outro na coluna central (coluna.css), em toda largura; no fim, Meu perfil, Termos, Privacidade e Sair em lista. */
+.minha-conta :is(.conta, .grade-2) { grid-template-columns: minmax(0, 1fr); }
+.minha-conta .conta > .pilha { gap: var(--vao-posts); }
+.minha-conta .conta .conta > .pilha { gap: var(--e-6); }
+body:has(.minha-conta) .campo__caixa:focus-within { border-color: var(--quadros); }
+.minha-conta .conta__excluir { margin-top: 0; }
+.minha-conta .menu-conta { grid-template-columns: minmax(0, 1fr); gap: 0; margin-inline: var(--e-2) var(--e-1); border-top: var(--linha) solid var(--borda); }
+:root .coluna.minha-conta .menu-conta .btn { justify-content: flex-start; min-height: var(--altura-primario); padding: 0; border: 0; border-bottom: var(--linha) solid var(--borda); border-radius: 0; background: none; }
+body:has(.minha-conta) { --anel-foco: var(--marinho-3); } /* também na janela de excluir, que abre no fim do body */

@@ -1,11 +1,11 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useLayoutEffect, useRef, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { useEnvio } from '../estado.jsx';
 import { useVoltarFecha } from '../voltar.js';
-import { PLATAFORMAS, REGRAS, tabelaRegras, fraseTetos, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { PLATAFORMAS, REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
    A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
@@ -26,9 +26,9 @@ export function IconeMarca() {
 }
 
 // icone={false}: só o nome (cabeçalho das telas de dentro).
-export function Marca({ clara = false, para = '/', icone = true }) {
+export function Marca({ clara = false, para = '/', icone = true, rotulo = 'EngajaDev, ir para o feed' }) {
   return (
-    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label="EngajaDev, ir para o feed">
+    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label={rotulo}>
       {icone && <IconeMarca />}
       <span className="marca__texto" aria-hidden="true">
         <span className="marca__engaja">Engaja</span>
@@ -49,31 +49,10 @@ export function Assinatura({ classe = '' }) {
   );
 }
 
-/* Marca grande, sobre o azul do Login e do Cadastro (versão de fundo escuro da logo).
-   compacta = celular: uma linha só, ícone à esquerda, centralizada no topo. */
-export function MarcaGigante({ compacta = false }) {
-  if (compacta) {
-    return (
-      <p className="marca-gigante marca-gigante--compacta" role="img" aria-label="EngajaDev">
-        <IconeMarca />
-        <span className="marca__engaja" aria-hidden="true">Engaja</span>
-        <span className="marca__dev" aria-hidden="true">Dev</span>
-      </p>
-    );
-  }
-  return (
-    <p className="marca-gigante" role="img" aria-label="EngajaDev">
-      <span className="marca__engaja" aria-hidden="true">Engaja</span>
-      <span className="marca__dev" aria-hidden="true">
-        Dev <IconeMarca />
-      </span>
-    </p>
-  );
-}
-
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
-// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
+// 'texto' (Cancelar, Voltar, links leves),
+// 'turquesa' (a ação de quem está sem conta, como Criar conta: a cor e o canto do Postar da barra de baixo)
 // carregando: a largura de antes fica presa, para o botão não encolher nem empurrar o que está ao lado ("Publicar" e "Publicando");
 // o respiro sai junto com ela (e só com ela), para o texto novo caber. Todo botão com aria-busy usa isto: o Botao ou, com miolo próprio, o hook.
 export function useLarguraPresa(carregando) {
@@ -84,14 +63,13 @@ export function useLarguraPresa(carregando) {
   return [ref, largura.current ? { width: largura.current, paddingInline: 0 } : undefined];
 }
 
-export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
+export function Botao({ tipo = 'primario', icone, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
   const [ref, presa] = useLarguraPresa(carregando && !bloco);
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
     <>
       {carregando ? <span className="giro" aria-hidden="true" /> : icone && <Icone nome={icone} />}
       <span>{children}</span>
-      {!carregando && iconeFim && <Icone nome={iconeFim} />}
     </>
   );
   if (para) {
@@ -282,20 +260,6 @@ export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
       </svg>
       <span className="anel__miolo" aria-hidden="true">{children}</span>
     </span>
-  );
-}
-
-// Adesivos (v3): quanto vale cada ação, em selos redondos e um pouco tortos, como adesivo colado no notebook.
-export function Adesivos({ classe = '' }) {
-  return (
-    <ul className={`adesivos ${classe}`.trim()} aria-label="Quanto vale cada ação">
-      {tabelaRegras().map((r) => (
-        <li key={r.nome} className="adesivo">
-          <b>+{formatar(r.pts)}</b>
-          <span>{r.nome}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -822,29 +786,6 @@ export function LinhasAcao({ rotulo, itens }) {
         ))}
       </ul>
     </>
-  );
-}
-
-// id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
-export function ComoGanhar({ children, classe = '' }) {
-  const id = useId();
-  const { hash } = useLocation();
-  const ref = useRef(null);
-  useEffect(() => {
-    if (hash === '#como-ganhar') ref.current?.scrollIntoView?.({ block: 'start' });
-  }, [hash]);
-  return (
-    <section ref={ref} id="como-ganhar" className={`card pilha ${classe}`.trim()} aria-labelledby={id}>
-      <h2 className="rotulo" id={id}>
-        Como ganhar pontos
-      </h2>
-      <LinhasAcao itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
-      <p className="legenda">{fraseTetos()}</p>
-      {children}
-      <Link to="/feed" className="btn btn--texto">
-        Ganhar pontos no feed <Icone nome="direita" />
-      </Link>
-    </section>
   );
 }
 

@@ -20,7 +20,7 @@ describe('Como pontuar', () => {
     expect(linhas).toHaveLength(tabelaRegras().length);
     for (const r of tabelaRegras()) {
       const linha = within(['curtir', 'comentar'].includes(r.acao) ? engaja : rende).getByText(r.nome).closest('li');
-      expect(linha.textContent).toContain(`+${r.pts}`);
+      expect(linha.querySelector('strong').textContent).toBe(`${r.pts} ${r.pts === 1 ? 'ponto' : 'pontos'}`);
       expect(linha.textContent).toContain(r.limite);
     }
     expect(engaja.textContent).toContain(`até ${REGRAS.limites.pontosDiariosEngajador} pts por dia`);

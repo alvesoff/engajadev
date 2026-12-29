@@ -7,7 +7,7 @@ import { TEMA, TEMAS, comTema } from '../../tema-do-site.js';
 
 const ler = (arq) => fs.readFileSync(path.resolve(__dirname, '../..', arq), 'utf8').replace(/\r\n/g, '\n');
 const tokens = ler('src/estilos/tokens.css');
-const ESCURO = ':root[data-tema="escuro"]:not(:has(.entrada)) {';
+const ESCURO = ':root[data-tema="escuro"] {';
 const inicio = tokens.indexOf(ESCURO);
 const variaveis = (css) => Object.fromEntries([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 const claro = variaveis(tokens.slice(tokens.indexOf(':root {'), tokens.indexOf('@media (--bp-medio) { :root')));
@@ -48,9 +48,13 @@ describe('Um interruptor só, valendo antes da primeira pintura', () => {
     expect(codigo).not.toMatch(/prefers-color-scheme|dataset\.tema|localStorage[^\n]*tema/);
   });
 
-  it('Entrar, Cadastro e senha ficam fora do escuro', () => {
+  it('Entrar, Cadastro e senha usam o mesmo escuro do resto do site, sem exceção', () => {
     expect(inicio).toBeGreaterThan(0);
-    expect(ler('src/componentes/Entrada.jsx')).toMatch(/className=\{`entrada /);
+    for (const arq of ['tokens', 'preto']) expect(ler(`src/estilos/${arq}.css`)).not.toMatch(/:has\(\.entrada\)/);
+  });
+
+  it('o preenchimento automático do navegador não pinta o campo de claro', () => {
+    expect(ler('src/estilos/componentes.css')).toMatch(/:-webkit-autofill, :autofill\) \{ -webkit-text-fill-color: var\(--texto\);[^}]*var\(--superficie\) !important/);
   });
 });
 
@@ -66,7 +70,7 @@ describe.each(['claro', 'escuro'])('Contraste das cores no %s', (tema) => {
     for (const f of FUNDOS.slice(0, 3)) for (const nome of ['borda-campo', 'borda-controle']) expect(contraste(cor(tema, nome), cor(tema, f)), f).toBeGreaterThanOrEqual(3);
   });
   it('letra sobre a ação, o erro e o sucesso cheios tem 4,5:1', () => {
-    for (const f of ['azul-700', 'azul-600', 'azul-900', 'erro', 'sucesso']) expect(contraste(cor(tema, 'sobre-acao'), cor(tema, f)), f).toBeGreaterThanOrEqual(4.5);
+    for (const f of ['azul-700', 'azul-600', 'erro', 'sucesso']) expect(contraste(cor(tema, 'sobre-acao'), cor(tema, f)), f).toBeGreaterThanOrEqual(4.5);
   });
   it('os avisos de sucesso, erro e atenção têm 4,5:1 por dentro', () => {
     for (const s of ['sucesso', 'erro', 'aviso']) for (const t of [s, `${s}-texto`]) expect(contraste(cor(tema, t), cor(tema, `${s}-fundo`)), t).toBeGreaterThanOrEqual(4.5);

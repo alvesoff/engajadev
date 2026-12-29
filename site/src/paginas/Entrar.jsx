@@ -1,4 +1,4 @@
-// Login no estilo ProLine: formulário centrado na página branca; à direita, a vitrine azul com a chamada e o placar.
+// Entrar: o formulário no alto da coluna e, embaixo, a capa com a chamada e o placar da semana.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
@@ -52,17 +52,17 @@ export default function Entrar() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Ainda não tem conta?</span>
-          <Botao tipo="escuro" para="/cadastro">
+          <Botao tipo="texto" para="/cadastro">
             Criar conta
           </Botao>
         </>
       }
       podio
-      painel={<PlacarMini exemplo />}
+      painel={<PlacarMini />}
       lateral={
         <Chamada
           destaque="lido por quem programa."
-          apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar, que zera toda segunda."
+          apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar."
         >
           Seu post de tecnologia,
         </Chamada>
@@ -116,12 +116,9 @@ export default function Entrar() {
             {recusa}
           </Alerta>
         )}
-        <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+        <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
-        <p className="legenda centro troca-entrada">
-          Ainda não tem conta? <Link to="/cadastro" className="link-toque">Criar conta</Link>
-        </p>
       </form>
     </PaginaEntrada>
   );

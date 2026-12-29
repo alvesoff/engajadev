@@ -21,19 +21,19 @@ const TELAS = [
   ['/entrar', 'entrada'],
   ['/cadastro', 'entrada'],
   ['/feed', 'posts'], // uma coluna de capas, da largura delas
-  ['/placar', 'modelo--lista'],
-  ['/premios', 'modelo--lista'],
-  ['/carteira', 'modelo--lista'],
-  ['/admin/regras', 'modelo--lista'],
-  ['/admin/resgates', 'modelo--lista'],
-  ['/admin/denuncias', 'modelo--lista'],
-  ['/admin/premios', 'modelo--lista'],
+  ['/placar', 'coluna'], // a coluna do Feed
+  ['/premios', 'coluna'],
+  ['/carteira', 'coluna'],
+  ['/admin/regras', 'coluna'],
+  ['/admin/resgates', 'coluna'],
+  ['/admin/denuncias', 'coluna'],
+  ['/admin/premios', 'coluna'],
   ['/postar', 'modelo--passos'],
-  ['/p/build-monorepo', 'modelo--conteudo'],
+  ['/p/build-monorepo', 'coluna'],
   ['/u/biaramos', 'modelo--conteudo'],
-  ['/notificacoes', 'historico'],
+  ['/notificacoes', 'coluna'],
   ['/padrao', 'modelo--conteudo'],
-  ['/essa-pagina-nao-existe', 'modelo--conteudo'],
+  ['/essa-pagina-nao-existe', 'coluna'],
 ];
 
 describe('Modelos de página', () => {
@@ -81,7 +81,7 @@ describe('Formulário em passos', () => {
       const { container } = abrir(`/cadastro?etapa=${etapa}`);
       const cartao = container.querySelector('.form-entrada');
       expect(cartao.firstElementChild.classList.contains('passos')).toBe(true);
-      expect(cartao.querySelector('[aria-current="step"]').textContent).toContain(['Sua conta', 'Seu perfil dev', 'Primeiro post'][etapa - 1]);
+      expect(cartao.querySelector('[aria-current="step"]').textContent).toContain(['Sua conta', 'Seu perfil', 'Primeiro post'][etapa - 1]);
       cleanup();
     }
   });
@@ -182,7 +182,7 @@ describe('Vistoria do lote', () => {
     expect(container.querySelector('.form-entrada').textContent.match(/Passo [0-9] de 3/g)).toHaveLength(1);
   });
 
-  it('placeholders curtos: Título do Cadastro, redes do perfil e comentário; a auditoria confere placeholder maior que o campo', async () => {
+  it('placeholders curtos: Título do Cadastro, @usuário e comentário; a auditoria confere placeholder maior que o campo', async () => {
     const { container } = abrir('/cadastro?etapa=3');
     expect(container.querySelector('#cad-post-titulo').getAttribute('placeholder')).toBe('Título do seu post');
     cleanup();

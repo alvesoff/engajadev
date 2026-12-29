@@ -49,12 +49,10 @@ const siteDo = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/
 const deOnde = (post) => (post.plataforma === 'outra' ? siteDo(post.url) || nomeDaRede('outra') : nomeDaRede(post.plataforma));
 
 // O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
-// previa = o mesmo cartão sem abrir nada (Postar).
-export function CartaoLink({ post, comoTitulo: Titulo = 'h2', previa = false }) {
-  const Caixa = previa ? 'div' : 'a';
+export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
   const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${deOnde(post)}: ${post.titulo}` };
   return (
-    <Caixa className="cartao-link" {...(previa ? {} : abrir)}>
+    <a className="cartao-link" {...abrir}>
       <span className="cartao-link__rede">
         <IconeRede id={post.plataforma} />
       </span>
@@ -66,7 +64,7 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2', previa = false }) 
           {siteDo(post.url)}
         </span>
       </span>
-    </Caixa>
+    </a>
   );
 }
 
@@ -436,58 +434,10 @@ export function reconhecerLink(texto) {
   return null;
 }
 
-// Prévia do post no feed (Postar link e Cadastro etapa 3): carregando, vazio ou a própria linha do feed sem nada clicável.
-// A linha do feed com o que já é certo (quem posta e o que falta fazer) e barras no lugar do título e da descrição: na
-// prévia sem link ficam paradas; buscando, pulsam. O post chega na mesma forma.
-function FormaDoPost({ autor, buscando }) {
-  return (
-    <div className={`previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
-      <Pessoa pessoa={autor} link={false} />
-      <div className="cartao-link">
-        <span className="cartao-link__rede">
-          <Icone nome="link" />
-        </span>
-        <span className="cartao-link__texto">
-          <span className="esqueleto esqueleto--titulo" />
-          <span className="esqueleto esqueleto--linha" />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// forma (Postar): o post como na tela inicial, com o cartão do link; sem link ainda, a forma dele no lugar do aviso com ícone.
-export function Previa({ forma = false, rede, link, titulo, resumo, carregando, autor = EU, textoVazio = 'Cole o link de um post público para ver como ele vai ficar.' }) {
-  if (carregando) {
-    return (
-      <div className="card lista-feed previa" role="status">
-        <span className="sr-only">Carregando a prévia…</span>
-        <FormaDoPost autor={autor} buscando />
-      </div>
-    );
-  }
-  if (!rede && forma) {
-    return (
-      <div className="card lista-feed previa">
-        <FormaDoPost autor={autor} />
-        <p className="legenda previa__dica">{textoVazio}</p>
-      </div>
-    );
-  }
-  if (!rede) {
-    return <Vazio icone="olho" titulo="O card aparece aqui" texto={textoVazio} />;
-  }
-  // A prévia é a própria linha da fila do feed, sem nada clicável.
+// Prévia do post no feed (Cadastro etapa 3): vazio ou a linha do post sem nada clicável. A do Postar é PostPrevia.jsx.
+export function Previa({ rede, titulo, resumo, autor = EU }) {
+  if (!rede) return <Vazio icone="olho" titulo="O card aparece aqui" texto="Cole o link de um post público para ver como ele vai ficar." />;
   const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '' };
-  if (forma) {
-    return (
-      <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
-        <Pessoa pessoa={autor} meta={`${deOnde({ ...post, url: link })}, agora`} link={false} />
-        <CartaoLink post={{ ...post, url: link }} comoTitulo="h3" previa />
-        {post.resumo && <p>{post.resumo}</p>}
-      </div>
-    );
-  }
   return (
     <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
       <LinhaPrevia post={post} autor={autor} />

@@ -2,7 +2,7 @@
 // guarda o placar por alguns segundos e a Carteira não: quem acabou de pontuar tem um saldo mais novo que a posição, e misturar
 // os dois mostrava 46 pontos em 2º, 43 em 1º e "Faltam -2 pts".
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5, admin: false };
@@ -49,12 +49,13 @@ async function abrirPlacar() {
 const aba = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const semEspacoFixo = (e) => e.textContent.replace(/\u00a0/g, ' ');
 function naTela() {
-  // são dois cartões, um por largura de tela: só o do computador traz quem está perto
-  const cartao = screen.getAllByRole('region', { name: /^Sua posição ·/ }).find((c) => within(c).queryByRole('list'));
-  const perto = [...within(cartao).getByRole('list').children].map((l) => [l.querySelector('.nome-pessoa').textContent, parseInt(l.querySelector('.linha-ranking__pts').textContent, 10)]);
-  return { lugar: semEspacoFixo(cartao.querySelector('.numero')), pontos: semEspacoFixo(cartao.querySelector('.subtitulo.num')), frase: semEspacoFixo(cartao.querySelector('p.pessoa__nome')), perto };
+  const cartao = screen.getByRole('region', { name: /^Sua posição ·/ });
+  // o pódio vem na ordem 2º, 1º, 3º; o lugar sem ninguém não tem número
+  const podio = [1, 2, 3].map((n) => document.querySelector(`.podio__lugar--${n}:not(.podio__lugar--livre)`)).filter(Boolean)
+    .map((l) => [l.querySelector('.nome-pessoa').title, parseInt(l.querySelector('.numero').textContent, 10)]);
+  return { lugar: semEspacoFixo(cartao.querySelector('.numero')), pontos: semEspacoFixo(cartao.querySelector('.subtitulo.num')), frase: semEspacoFixo(cartao.querySelector('p.pessoa__nome')), podio };
 }
-const NA_ORDEM = { lugar: '2º', pontos: '40 pts', frase: 'Faltam 4 pts para passar Bruno', perto: [['Bruno QA', 43], ['Você', 40]] };
+const NA_ORDEM = { lugar: '2º', pontos: '40 pts', frase: 'Faltam 4 pts para passar Bruno', podio: [['Bruno QA', 43], ['Você', 40]] };
 
 describe('Placar: ordem, total e frase com o mesmo número', () => {
   it('Top geral com o saldo mais novo que o placar', async () => {
@@ -94,11 +95,48 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     rotas[CRIADOR] = placar(['carla', 5], ['anadev', 3]);
     rotas[GERAL] = placar(['anadev', 10], ['carla', 10]);
     await abrirPlacar();
-    expect(naTela()).toEqual({ lugar: '2º', pontos: '7 pts', frase: 'Empate com Bruno · 1 pt para passar', perto: [['Bruno QA', 7], ['Você', 7], ['Carla Ops', 2]] });
+    expect(naTela()).toEqual({ lugar: '2º', pontos: '7 pts', frase: 'Empate com Bruno · 1 pt para passar', podio: [['Bruno QA', 7], ['Você', 7], ['Carla Ops', 2]] });
     aba('Criador');
-    expect(naTela()).toEqual({ lugar: '2º', pontos: '3 pts', frase: 'Faltam 3 pts para passar Carla', perto: [['Carla Ops', 5], ['Você', 3]] });
+    expect(naTela()).toEqual({ lugar: '2º', pontos: '3 pts', frase: 'Faltam 3 pts para passar Carla', podio: [['Carla Ops', 5], ['Você', 3]] });
     aba('Top geral');
-    expect(naTela()).toEqual({ lugar: '1º', pontos: '10 pts', frase: 'Empate com Carla no 1º lugar · 1 pt para ficar na frente', perto: [['Você', 10], ['Carla Ops', 10]] });
+    expect(naTela()).toEqual({ lugar: '1º', pontos: '10 pts', frase: 'Empate com Carla no 1º lugar · 1 pt para ficar na frente', podio: [['Você', 10], ['Carla Ops', 10]] });
+  });
+
+  it('quem ainda não pontuou não tem "Sua posição", mas tem o "Como ganhar pontos" logo abaixo do pódio, uma vez só', async () => {
+    rotas[ENGAJADOR] = placar(['brunoqa', 7], ['carla', 5]);
+    await abrirPlacar();
+    expect(screen.queryByRole('region', { name: /^Sua posição/ })).toBeNull();
+    const link = screen.getByRole('link', { name: 'Como ganhar pontos' });
+    expect(link.getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(document.querySelector('.podio-card').nextElementSibling).toBe(link);
+    aba('Top geral'); // aqui ela tem posição: o link fica dentro do bloco
+    expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).closest('section').textContent).toMatch(/^Sua posição/);
+  });
+
+  it.each([
+    ['quem nunca pontuou, com o extrato vazio', []],
+    ['quem já tem lançamentos', [{ id: 1, tipo: 'curtida', pontos: 1, criadoEm: Date.now(), post: { id: 9, titulo: 'Build do monorepo' } }]],
+  ])('"Como ganhar pontos" leva à lista de pontos da Carteira: %s', async (_, extrato) => {
+    const rolou = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function rolar() {
+      rolou(this);
+    };
+    try {
+      rotas['GET /api/carteira'][1].extrato = extrato;
+      rotas['GET /api/premios'] = [200, { premios: [], saldo: 46 }];
+      await abrirPlacar();
+      fireEvent.click(screen.getByRole('link', { name: 'Como ganhar pontos' }));
+      await screen.findByRole('heading', { name: extrato.length ? 'Extrato' : 'Seu extrato está vazio' }, { timeout: 5000 });
+      await waitFor(() => expect(rolou).toHaveBeenCalled());
+      const alvos = document.querySelectorAll('#como-ganhar');
+      expect(alvos).toHaveLength(1);
+      expect(rolou.mock.lastCall[0]).toBe(alvos[0]);
+      const lista = alvos[0].querySelector('.lista-regras') || alvos[0].parentElement.querySelector('.lista-regras');
+      expect(lista.querySelectorAll('li').length).toBeGreaterThanOrEqual(4);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   it('quem sai do Top geral perde a posição, e o pódio de Entrar desempata na ordem do placar', async () => {

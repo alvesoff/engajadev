@@ -1,12 +1,13 @@
-// Carteira de pontos: o saldo num bilhete de três partes (saldo, hoje, próximo prêmio), o extrato em recibo e os limites ao lado.
+// Carteira de pontos, numa coluna: o saldo (com o próximo prêmio), os limites de hoje, o extrato e como ganhar pontos.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Anel, Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, formatarCurto, tabelaRegras, umOuVarios } from '../dados.js';
+import { Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
+import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, tabelaRegras, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
+import '../estilos/carteira.css';
 
 const FILTROS = [
   { valor: 'tudo', nome: 'Tudo' },
@@ -21,24 +22,23 @@ const classePts = (n) => `extrato__pts ${n < 0 ? 'extrato__pts--saida' : ''}`.tr
 const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
 const QUADRO = { curtida: 'icone-quadro--curtir', recebido: 'icone-quadro--ciano' };
 
-// Com poucos lançamentos o extrato fica mais baixo que a lateral: "Como ganhar pontos" desce para baixo dele e as colunas terminam juntas.
-const EXTRATO_CURTO = 6;
-
-function Limite({ rotulo, valor, max, children }) {
+// valor null = os pontos de hoje não chegaram: fica só o teto, que é da regra e não da conta
+function Limite({ rotulo, valor, max, unidade = comPts, children }) {
+  const teto = max ? `até ${unidade(max)}` : 'sem teto';
   return (
     <div className="pilha pilha--p">
       <div className="linha entre">
         <span className="pessoa__nome">{rotulo}</span>
-        <span className="pts">{max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
+        <span className="pts">{valor === null ? teto : max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
       </div>
-      {max > 0 && <Progresso valor={valor} max={max} rotulo={rotulo} />}
+      {max > 0 && valor !== null && <Progresso valor={valor} max={max} rotulo={rotulo} />}
       <span className="legenda">{children}</span>
     </div>
   );
 }
 
 export default function Carteira() {
-  const { saldo, hoje, limites } = useNumerosConta();
+  const { saldo, limites } = useNumerosConta();
   const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira())); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
   const [filtro, setFiltro] = useState('tudo');
   // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
@@ -48,16 +48,16 @@ export default function Carteira() {
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const falta = (v, max) => comPts(Math.max(0, max - v));
   const { pontos: p } = REGRAS;
-  const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem limite: a tela diz que não sabe
+  const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem barra: ficam só os tetos do dia
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
-  const curto = EXTRATO.reduce((n, d) => n + d.itens.length, 0) <= EXTRATO_CURTO;
+  const semCatalogo = PREMIOS.length === 0; // sem prêmio para ver, a ação principal da tela é ganhar pontos
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
-  // o link "Como ganhar pontos" do Placar no celular traz até /carteira#como-ganhar
+  // o link "Como ganhar pontos" do Placar traz até /carteira#como-ganhar: o bloco Como ganhar pontos ou, com o extrato vazio, a lista de pontos dele
   const { hash } = useLocation();
   useEffect(() => {
     if (hash === '#como-ganhar') document.getElementById('como-ganhar')?.scrollIntoView?.({ block: 'start' });
   }, [hash, fase]);
-  // sem a frase dos tetos do dia: "Limites de hoje", ao lado, já diz
+  // sem a frase dos tetos do dia: "Limites de hoje", em cima, já diz
   const comoGanhar = (
     <section id="como-ganhar" className="card pilha" aria-labelledby="titulo-como-ganhar">
       <h2 className="rotulo" id="titulo-como-ganhar">
@@ -67,38 +67,40 @@ export default function Carteira() {
       <p className="legenda linha linha--p">
         <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
       </p>
-      <Link to="/feed" className="btn btn--texto">
-        Ganhar pontos no feed <Icone nome="direita" />
+      <Link to="/feed" className={`btn ${semCatalogo && fase === 'pronto' ? 'btn--primario' : 'btn--texto'}`}>
+        Ganhar pontos no feed
       </Link>
     </section>
   );
 
+  const deHoje = (n) => (semSaldo ? null : n);
+  const limitesDeHoje = (
+    <section className="card pilha" aria-labelledby="limites">
+      <div className="card__cabeca">
+        <h2 className="rotulo" id="limites">
+          Limites de hoje
+        </h2>
+        {!semSaldo && <span className="rotulo rotulo--neutro">{ptsMax ? `+${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `+${comPts(ptsHoje)}`}</span>}
+      </div>
+      <Limite rotulo="Pontos curtindo e comentando" valor={deHoje(limites.engajador)} max={limites.engajadorMax}>
+        Curtir +{p.curtir} · comentar +{p.comentar}
+        {!semSaldo && limites.engajadorMax > 0 && ` · ainda dá para ganhar +${falta(limites.engajador, limites.engajadorMax)} hoje`}
+      </Limite>
+      <Limite rotulo="Pontos dos seus posts" valor={deHoje(limites.criador)} max={limites.criadorMax}>
+        Curtida recebida +{p.curtidaRecebida} · comentário recebido +{p.comentarioRecebido}
+        {!semSaldo && limites.criadorMax > 0 && ` · ainda dá para receber +${falta(limites.criador, limites.criadorMax)} hoje`}
+      </Limite>
+      <Limite rotulo="Posts hoje" valor={deHoje(limites.posts)} max={limites.postsMax} unidade={formatar}>
+        {p.publicarPost > 0 ? `+${p.publicarPost} cada` : 'Postar não rende ponto: os pontos vêm do que o post recebe'}
+      </Limite>
+      <p className="legenda linha linha--p">
+        <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
+      </p>
+    </section>
+  );
+
   return (
-    <PaginaLista titulo="Carteira de pontos" rotuloLateral="Limites e regras" lateral={<>
-          {!semSaldo && <section className="card pilha" aria-labelledby="limites">
-            <div className="card__cabeca">
-              <h2 className="rotulo" id="limites">
-                Limites de hoje
-              </h2>
-              <span className="rotulo rotulo--neutro">{ptsMax ? `+${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `+${comPts(ptsHoje)}`}</span>
-            </div>
-            <Limite rotulo="Pontos curtindo e comentando" valor={limites.engajador} max={limites.engajadorMax}>
-              Curtir +{p.curtir} · comentar +{p.comentar}
-              {limites.engajadorMax > 0 && ` · ainda dá para ganhar +${falta(limites.engajador, limites.engajadorMax)} hoje`}
-            </Limite>
-            <Limite rotulo="Pontos dos seus posts" valor={limites.criador} max={limites.criadorMax}>
-              Curtida recebida +{p.curtidaRecebida} · comentário recebido +{p.comentarioRecebido}
-              {limites.criadorMax > 0 && ` · ainda dá para receber +${falta(limites.criador, limites.criadorMax)} hoje`}
-            </Limite>
-            <Limite rotulo="Posts hoje" valor={limites.posts} max={limites.postsMax}>
-              {p.publicarPost > 0 ? `+${p.publicarPost} cada` : 'Postar não rende ponto: os pontos vêm do que o post recebe'}
-            </Limite>
-            <p className="legenda linha linha--p">
-              <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
-            </p>
-          </section>}
-          {!vazio && !curto && comoGanhar}
-        </>} antes={
+    <PaginaLista coluna classe="carteira" titulo="Carteira de pontos" antes={<>
         <section className="card card--azul bilhete" aria-labelledby="saldo">
           <div className="pilha pilha--p">
             <h2 className="rotulo rotulo--claro" id="saldo">
@@ -110,7 +112,7 @@ export default function Carteira() {
             </p>
             <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
             <div className="linha bilhete__acoes">
-              <Botao tipo="primario" icone="premio" para="/premios">
+              <Botao tipo={vazio || semCatalogo ? 'secundario' : 'primario'} icone="premio" para="/premios">
                 Ver prêmios
               </Botao>
               <Botao tipo="secundario" icone="info" para="/como-pontuar">
@@ -118,12 +120,6 @@ export default function Carteira() {
               </Botao>
             </div>
           </div>
-          {!semSaldo && <div className="estado__lado">
-            <Anel valor={ptsHoje} max={ptsMax || ptsHoje} rotulo={ptsMax ? `Hoje: +${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `Hoje: +${comPts(ptsHoje)}`}>
-              <span className="anel__numero">{hoje > 0 ? `+${formatarCurto(hoje)}` : '0'}</span> <span className="anel__legenda">hoje</span>
-            </Anel>
-            <p className="apoio">{ptsMax ? (ptsHoje < ptsMax ? `Ainda dá para ganhar ${comPts(ptsMax - ptsHoje)} até a meia-noite.` : 'Você chegou ao limite de hoje. Ele zera à meia-noite.') : 'Sem teto de pontos por dia.'}</p>
-          </div>}
           {proximo && (
             <div className="estado__lado">
               <p className="rotulo rotulo--claro">Próximo prêmio</p>
@@ -135,11 +131,12 @@ export default function Carteira() {
             </div>
           )}
         </section>
-        }>
+        {limitesDeHoje}
+        </>}>
         {vazio ? (
           // o recibo de hoje, por preencher: as ações que pontuam, cada uma com o que vale nas regras
           <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>}>
-            <p className="linha entre rotulo extrato__dia">
+            <p className="linha entre rotulo extrato__dia" id="como-ganhar">
               Hoje · {diaCurto(0)} <span className="extrato__pts">0 pts</span>
             </p>
             <LinhasAcao rotulo="Ainda não aconteceu" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
@@ -193,7 +190,7 @@ export default function Carteira() {
           {fase === 'pronto' && servidor.extratoCortado && <p className="legenda">Aqui estão os lançamentos mais recentes. Os mais antigos também contam no seu saldo.</p>}
         </section>
         )}
-        {fase === 'pronto' && !vazio && curto && comoGanhar}
+        {!vazio && (fase === 'pronto' || EXTRATO.length > 0) && comoGanhar}
 </PaginaLista>
   );
 }

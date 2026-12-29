@@ -1,10 +1,9 @@
 /* =====================================================================
    A forma do tema escuro: preto, linha fina e pouca caixa, como um app.
    As cores estão em tokens.css; aqui, só o que muda de forma em relação
-   ao claro. Só tokens; nenhum valor solto. Entrar, Cadastro e senha
-   (.entrada) ficam de fora, no claro de sempre.
+   ao claro. Só tokens; nenhum valor solto. 
    ===================================================================== */
-[data-tema="escuro"]:where(:not(:has(.entrada))) {
+[data-tema="escuro"] {
   /* --- Pessoa sem foto --- */
   .avatar:has(.silhueta) { background: var(--foto-chao); color: var(--foto-letra); }
   .silhueta { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; transform: translateY(-9%) scale(.68); }
@@ -34,11 +33,16 @@
   /* --- Botões --- */
   .btn--secundario { background: var(--borda); border-color: transparent; }
   .btn--secundario:active { background: var(--superficie-2); border-color: var(--borda); }
+  .btn--perigo:not([disabled], [aria-disabled="true"]) { background: var(--marinho-2); border: var(--linha) solid var(--erro); color: var(--erro); } /* apagar ou sair sem salvar: a cor do erro na letra e no contorno */
+  .btn--perigo:not([disabled], [aria-disabled="true"]):is(:hover, :active) { box-shadow: inset 0 0 0 var(--linha) var(--erro); }
   :is(.card--azul, .podio-card, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
 
   /* --- Aviso que aparece embaixo --- */
   .aviso, .aviso-servidor { background: var(--superficie-2); }
-  .modal { padding: var(--e-5); }
+  /* toda janela e gaveta: preta com a borda; a folha do celular, com a borda só em cima */
+  .gaveta { border-top: var(--linha) solid var(--borda); }
+  @media (--bp-tablet) { .gaveta { border: var(--linha) solid var(--borda); } }
+  .modal { padding: var(--e-5); border: var(--linha) solid var(--borda); }
   .modal .btn--icone { background: none; border-color: transparent; }
   .modal__cabeca { align-items: center; margin-bottom: var(--e-2); }
   .modal__cabeca .btn--icone { margin: calc(var(--e-2) * -1) calc(var(--e-3) * -1) calc(var(--e-2) * -1) 0; } /* o X termina na margem do texto */
@@ -139,8 +143,6 @@
   @media (--bp-medio) { .grade-premios { column-gap: var(--e-8); } .grade-premios > li { border-top: var(--linha) solid var(--borda); } }
   .grupo-premios { font-size: var(--t-secao); }
   .grupo-premios .destaque { color: var(--texto-2); }
-  .linha-saldo::before, .linha-saldo::after { height: var(--linha); background: var(--borda); }
-  .linha-saldo span { padding: 0; background: none; color: var(--texto-2); }
 
   @media (--bp-celular) {
     .card.lista-resgates, .lista-resgates { padding-block: 0; }

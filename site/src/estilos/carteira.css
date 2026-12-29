@@ -1,0 +1,31 @@
+/* Carteira e Prêmios na coluna central: o saldo e o próximo prêmio um embaixo do outro, no mesmo bloco. */
+.coluna .bilhete { grid-auto-flow: row; }
+.coluna .bilhete > * { padding: 0; }
+.coluna .bilhete > .estado__lado { margin-top: var(--e-6); padding-top: var(--e-6); border: 0; border-top: var(--linha) solid var(--borda); }
+
+/* --- Prêmios: filtro em cima da busca, e um prêmio por linha --- */
+.coluna .barra-premios { flex-flow: column; align-items: stretch; margin-bottom: calc(var(--e-5) - var(--vao-posts)); }
+.coluna .barra-premios .busca-premio { flex: none; max-width: none; }
+.coluna .grade-premios { grid-template-columns: minmax(0, 1fr); }
+:root .coluna.pagina .grade-premios > .card.card-premio { padding: var(--e-5) 0; border-top: var(--linha) solid var(--borda); }
+:root .coluna.pagina .grade-premios > .card.card-premio:first-child { padding-top: 0; border-top: 0; }
+:root .coluna.pagina .grade-premios > .card.card-premio:last-child { padding-bottom: 0; }
+.coluna.pagina .grade-premios.lista-resgates > li:first-child { border-top: 0; }
+.coluna .card-premio__imagem { background: var(--marinho-2); }
+:root .coluna.pagina .card-premio__selo { background: none; color: var(--texto-2); }
+/* no celular a escassez fica na linha de cima do preço: o preço e o botão continuam na mesma linha */
+@media (--bp-celular) { :root .coluna.pagina .card-premio__selo { order: -1; flex: 0 0 100%; } }
+.coluna .barra-premios .campo__rotulo { padding-inline: var(--e-2); }
+
+/* --- Meus resgates: a primeira e a última linha na borda do bloco --- */
+.coluna .lista-div.lista-resgates > li:first-child { padding-top: 0; }
+.coluna .lista-div.lista-resgates > li:last-child { padding-bottom: 0; }
+/* no celular o andamento fica embaixo do nome, na mesma etiqueta do computador */
+@media (--bp-celular) {
+  .coluna .lista-resgates > li:has(> .selo) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  :root .coluna.pagina .lista-resgates > li > .selo { grid-area: 2 / 2; justify-self: start; margin: 0; padding: var(--e-0) var(--e-2); background: var(--marinho-3); color: var(--texto); }
+}
+
+/* --- Carteira --- */
+.coluna.carteira .btn[href='/feed'] { align-self: flex-start; }
+.coluna.carteira .numero > [aria-hidden] { color: var(--texto-2); } /* saldo que não carregou */

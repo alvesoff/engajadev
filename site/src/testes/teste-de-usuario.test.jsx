@@ -181,12 +181,12 @@ describe('Item 4 · servidor fora do ar', () => {
     expect(window.location.pathname).toBe('/entrar');
   });
 
-  it('a raiz / com a API fora do ar também avisa, sem ir para o login', async () => {
+  it('a raiz / com a API fora do ar mostra a página de quem ainda não tem conta', async () => {
     rotas['GET /api/auth/eu'] = 'cair';
     await abrirTela('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /servidor está fora do ar/i })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mostre seu post para outros devs' }, ESPERA)).toBeTruthy();
     expect(window.location.pathname).toBe('/');
-    expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeTruthy();
+    expect(screen.queryByText(/servidor está fora do ar/i)).toBeNull();
   });
 
   it('o login continua abrindo com o servidor fora do ar', async () => {

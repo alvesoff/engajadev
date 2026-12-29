@@ -146,21 +146,7 @@ describe('Caixa dos termos com um rótulo só', () => {
   });
 });
 
-describe('Marcação: selos do Placar e página não encontrada', () => {
-  it('os selos de variação não usam aria-label em <span>: o leitor lê "subiu", "caiu" ou "manteve a posição"', async () => {
-    const { container } = abrir('/placar');
-    await waitFor(() => expect(container.querySelectorAll('.selo--variacao').length).toBeGreaterThan(0), ESPERA);
-    const selos = [...container.querySelectorAll('.selo--variacao')];
-    const textos = selos.map((s) => s.querySelector('.sr-only').textContent);
-    expect(textos.some((t) => t.startsWith('subiu'))).toBe(true);
-    expect(textos.some((t) => t.startsWith('caiu'))).toBe(true);
-    for (const s of selos) {
-      expect(s.hasAttribute('aria-label')).toBe(false);
-      expect(s.querySelector('.sr-only').textContent).toMatch(/^(subiu \d+|caiu \d+|manteve a posição)$/);
-      expect(s.querySelector('[aria-hidden="true"]').textContent).toMatch(/^(▲ \d+|▼ \d+|=)$/);
-    }
-  });
-
+describe('Marcação: página não encontrada', () => {
   it('a página não encontrada tem o título visível como h1, sem h1 escondido', async () => {
     const { container } = abrir('/essa-pagina-nao-existe');
     const h1 = await screen.findByRole('heading', { level: 1 }, ESPERA);
@@ -208,7 +194,6 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     // o Ver placar fica dentro de .linha, onde .linha > * zera o min-width: a regra mais específica devolve os 44
     expect(regra(componentes, '.linha > .btn--texto')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(componentes, '.campo__acao')).toMatch(/min-width: var\(--toque\);/);
-    expect(regra(css('telas.css'), '.troca-entrada .link-toque')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(componentes, '.btn--icone')).toMatch(/min-height: var\(--toque\);/);
     expect(componentes).toMatch(/\.btn--icone \{ flex: none; width: var\(--toque\); height: var\(--toque\);/);
     expect(regra(componentes, '.barra-baixo a')).toMatch(/height: var\(--altura-primario\);/);

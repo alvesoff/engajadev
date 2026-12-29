@@ -5,9 +5,10 @@ const SITE = 'EngajaDev';
 const DESCRICAO_PADRAO = 'EngajaDev: divulgue seus posts de tecnologia, engaje nos posts da comunidade e suba no placar.';
 
 // Só as páginas públicas entram nos buscadores (e no sitemap.xml); o resto exige conta.
-export const PAGINAS_PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+export const PAGINAS_PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
 
 const DESCRICOES = {
+  '/': 'Cole o link do post que você publicou e outros devs curtem e comentam no EngajaDev. Curtir, comentar e receber valem pontos.',
   '/entrar': 'Entre no EngajaDev para divulgar seus posts de tecnologia, engajar nos posts da comunidade e subir no placar da semana.',
   '/cadastro': 'Crie sua conta no EngajaDev: poste seus links de tecnologia, ganhe pontos engajando e suba no placar da semana.',
   '/termos': 'Termos de uso do EngajaDev: como funcionam os posts, os pontos, o placar e os prêmios.',

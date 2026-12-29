@@ -17,8 +17,8 @@ describe('cadastro, entrar e sair', () => {
     assert.ok(page.url().endsWith('/cadastro'), 'sem o aceite não passa da etapa 1');
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await visivel(page.getByRole('heading', { name: 'Conte o que você faz' }));
-    await page.getByLabel('Seu @usuario').fill(p.usuario);
+    await visivel(page.getByRole('heading', { name: 'Escolha seu @usuário' }));
+    await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await visivel(page.getByRole('heading', { name: 'Seu primeiro post' }));
     await page.getByLabel('Link do post').fill(`https://dev.to/${p.usuario}/meu-primeiro-post`);
@@ -39,7 +39,7 @@ describe('cadastro, entrar e sair', () => {
     await criarConta(page, amb.site, outra, { aceitar: false });
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByLabel('Seu @usuario').fill(outra.usuario);
+    await page.getByLabel('Seu @usuário', { exact: true }).fill(outra.usuario);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await visivel(page.getByText('Este @usuário já está em uso. Escolha outro.'));
   });
@@ -144,17 +144,24 @@ describe('fim da sessão', () => {
   });
 });
 
-// Desenho v3 aprovado: quantos selos de pontos (+1 Curtir um post, ...) ficam em cada linha do Cadastro.
-describe('Cadastro: selos de pontos e altura do passo 2', () => {
-  for (const [width, height, linhas] of [[1920, 1080, [4]], [1440, 900, [3, 1]], [390, 844, [3, 1]]]) {
-    test(`em ${width} os 4 selos ficam em ${linhas.length === 1 ? 'uma linha' : linhas.join(' e ')}`, async (t) => {
+// A lista de pontos do Cadastro (a mesma da página pública): 4 linhas, uma embaixo da outra, embaixo do formulário e dentro da capa.
+describe('Cadastro: lista de pontos e altura do passo 2', () => {
+  for (const [width, height] of [[1920, 1080], [1440, 900], [390, 844]]) {
+    test(`em ${width} as 4 formas de pontuar ficam uma embaixo da outra, embaixo do formulário`, async (t) => {
       const page = await abrirAba(amb, t, { viewport: { width, height } });
       await page.goto(`${amb.site}/cadastro`);
-      await visivel(page.locator('.adesivo').nth(3));
+      await visivel(page.locator('.entrada__painel .lista-pontos li').nth(3));
       await page.evaluate(() => document.fonts.ready);
-      // offsetTop não conta o giro de cada selo: na mesma linha, o valor é igual
-      const topos = await page.locator('.adesivo').evaluateAll((selos) => selos.map((s) => s.offsetTop));
-      assert.deepEqual([...new Set(topos)].map((y) => topos.filter((o) => o === y).length), linhas);
+      const m = await page.evaluate(() => {
+        const r = (e) => { const { top, bottom, left, right } = e.getBoundingClientRect(); return { top, bottom, left, right }; };
+        return { linhas: [...document.querySelectorAll('.entrada__painel .lista-pontos li')].map(r), capa: r(document.querySelector('.entrada__painel')), formulario: r(document.querySelector('.form-entrada')) };
+      });
+      assert.equal(m.linhas.length, 4);
+      m.linhas.forEach((l, i) => {
+        assert.ok(l.left > m.capa.left && l.right < m.capa.right, 'a linha cabe na capa');
+        if (i) assert.ok(l.top >= m.linhas[i - 1].bottom - 1, 'uma linha embaixo da outra');
+      });
+      assert.ok(m.capa.top >= m.formulario.bottom, 'a capa vem depois do formulário');
     });
   }
 
@@ -178,15 +185,16 @@ describe('Cadastro: selos de pontos e altura do passo 2', () => {
     });
   }
 
-  test('passo 2 curto fica no meio da tela, como o passo 1', async (t) => {
+  test('passo 2 começa logo embaixo do cabeçalho, como o passo 1', async (t) => {
     const page = await abrirAba(amb, t, { viewport: { width: 1920, height: 1080 } });
-    await page.goto(`${amb.site}/cadastro?etapa=2`);
-    await visivel(page.getByLabel('Seu @usuario'));
-    const [acima, abaixo] = await page.evaluate(() => {
-      const [folha, topo, rodape] = ['.form-entrada', '.entrada__topo', '.entrada__rodape'].map((s) => document.querySelector(s).getBoundingClientRect());
-      return [folha.top - topo.bottom, rodape.top - folha.bottom];
-    });
-    assert.ok(Math.abs(acima - abaixo) < 60, `espaço acima ${acima} e abaixo ${abaixo}`);
+    const espaco = async (endereco, campo) => {
+      await page.goto(`${amb.site}${endereco}`);
+      await visivel(page.getByLabel(campo, { exact: true }));
+      return page.evaluate(() => document.querySelector('.form-entrada').getBoundingClientRect().top - document.querySelector('.topo--publico').getBoundingClientRect().bottom);
+    };
+    const [um, dois] = [await espaco('/cadastro', 'Nome'), await espaco('/cadastro?etapa=2', 'Seu @usuário')];
+    assert.equal(dois, um);
+    assert.ok(um > 0 && um < 60, `espaço de ${um} px`);
   });
 });
 

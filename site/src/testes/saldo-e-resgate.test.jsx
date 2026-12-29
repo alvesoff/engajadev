@@ -436,11 +436,24 @@ describe('Saldo que não carregou', () => {
     const { container } = await abrir('/carteira');
     expect(await screen.findByText(/Não deu para carregar seu saldo/, {}, ESPERA)).toBeTruthy();
     expect(container.querySelector('.bilhete').textContent).not.toMatch(/\d/);
-    expect(screen.queryByText('Limites de hoje')).toBeNull();
+    // os tetos são da regra: aparecem mesmo sem o saldo, sem dizer quanto já foi ganho
+    const limites = screen.getByRole('region', { name: 'Limites de hoje' });
+    expect(limites.textContent).toMatch(/até 40 pts/);
+    expect(limites.textContent).toMatch(/até 80 pts/);
+    expect(limites.textContent).not.toMatch(/ainda dá para|\d\/\d/);
+    expect(within(limites).queryByRole('progressbar')).toBeNull();
     rotas['GET /api/carteira'] = carteira;
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
     await saldoNaCarteira(18);
     expect(screen.getByText('Limites de hoje')).toBeTruthy();
+  });
+
+  it('catálogo ainda sem prêmio: a ação principal da Carteira é ganhar pontos, e Ver prêmios fica secundário', async () => {
+    rotas['GET /api/premios'] = [200, { premios: [] }];
+    banco.extrato = [{ id: 1, tipo: 'curtir', papel: 'engajador', pontos: 1, criadoEm: Date.now(), post: { id: 3, titulo: 'Um post' } }];
+    await abrir('/carteira');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Ganhar pontos no feed' }).className).toContain('btn--primario'), ESPERA);
+    expect(screen.getByRole('link', { name: 'Ver prêmios' }).className).toContain('btn--secundario');
   });
 
   it('em outra tela, o saldo é buscado de novo quando a internet volta', async () => {

@@ -32,13 +32,13 @@ export default class Fronteira extends Component {
     // com a saída para o feed. Erro ao baixar o arquivo de uma tela (site atualizado no meio da visita) também cai aqui.
     if (this.props.geral) {
       return (
-        <main id="conteudo" className="conteiner pagina modelo modelo--conteudo modelo--estreita" tabIndex={-1}>
+        <main id="conteudo" className="coluna pagina modelo modelo--conteudo" tabIndex={-1}>
           <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; tente de novo ou volte para o feed." onTentar={this.tentar} acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
         </main>
       );
     }
     return (
-      <div className="conteiner pagina modelo modelo--conteudo modelo--estreita">
+      <div className="coluna pagina modelo modelo--conteudo">
         <Voltar para="/feed">Voltar</Voltar>
         <Erro nivel={1} titulo="Não deu para abrir esta página" texto="Algo deu errado ao mostrar esta tela. Seus pontos estão salvos; volte e tente de novo." onTentar={this.tentar} />
       </div>

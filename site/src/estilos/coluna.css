@@ -1,0 +1,54 @@
+/* A coluna central (componentes/Coluna.jsx): a mesma do Feed em toda tela, um bloco embaixo do outro. */
+.coluna { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding-top: var(--e-3); }
+@media (--bp-computador) { .coluna { padding-top: var(--e-6); } }
+
+/* --- Nas outras telas (prop "coluna" dos modelos de Paginas.jsx): sem lateral, e entre os blocos o vão dos posts --- */
+:root .coluna.pagina { gap: var(--vao-posts); max-width: none; }
+:root .coluna.pagina:not(:has(> .modelo__voltar)) { padding-top: var(--e-3); }
+@media (--bp-computador) { :root .coluna.pagina:not(:has(> .modelo__voltar)) { padding-top: var(--e-6); } }
+@media (--bp-desktop) { :root .coluna.pagina:not(:has(> .modelo__voltar:not(.so-ate-desktop))) { padding-top: var(--e-6); } } /* o Voltar que só existe no celular */
+:root .coluna :is(.modelo__grade, .modelo-passos__grade) { grid-template-columns: minmax(0, 1fr); gap: var(--vao-posts); }
+:root .coluna :is(.modelo__principal, .modelo__lateral, .modelo-passos__previa) { flex-flow: column; gap: var(--vao-posts); }
+:root .coluna .modelo__lateral > * { flex: none; }
+/* o Voltar é só texto, na margem do texto dos posts e perto do título */
+:root .coluna > .modelo__voltar { color: var(--texto-2); margin: 0 0 calc(var(--e-2) - var(--vao-posts)); padding-inline: var(--e-2); }
+:root .coluna > .modelo__voltar .ic { display: none; }
+@media (--bp-computador) { :root .coluna > .modelo__voltar { padding-inline: var(--e-1); } }
+/* o título fica na margem do texto dos posts e perto do primeiro bloco */
+:root .coluna > .cabecalho-pagina { margin-bottom: calc(var(--e-5) - var(--vao-posts)); padding-inline: var(--e-2) var(--e-1); }
+@media (--bp-computador) { :root .coluna > .cabecalho-pagina { margin-bottom: calc(var(--e-6) - var(--vao-posts)); padding-inline: var(--e-1); } }
+
+/* --- O bloco: o marinho, o canto e o respiro da capa do Feed --- */
+:root .coluna.pagina { --borda: var(--marinho-3); --trilho: var(--marinho-3); --esqueleto: var(--marinho-3); --r-bloco: var(--e-6); --dentro-bloco: var(--e-5) var(--e-4); }
+@media (--bp-computador) { :root .coluna.pagina { --r-bloco: var(--ic-g); --dentro-bloco: var(--e-8); } }
+:root .coluna.pagina .card { padding: var(--dentro-bloco); border: 0; border-radius: var(--r-bloco); background: var(--azul-950); }
+:root .coluna.pagina .card .card { padding: 0; border-radius: 0; background: none; }
+:root .coluna.pagina .pilha:has(> .card > .esqueleto, > .card > * > .esqueleto) { gap: var(--vao-posts); } /* carregando: os blocos no lugar dos que chegam */
+
+/* --- Nada claro fora de letra e ícone. O escolhido tem também o contorno, para não depender só da cor --- */
+:root .coluna.pagina :is(.chip, .segmentado :is(button, a)) { border-color: transparent; background: var(--marinho-2); color: var(--texto); }
+:root .coluna.pagina :is(.chip[aria-pressed="true"], .segmentado :is([aria-pressed="true"], [aria-current="page"])) { background: var(--acao); color: var(--texto); font-weight: var(--p-semi); box-shadow: inset 0 0 0 var(--linha-forte) var(--quadros); }
+:root .coluna.pagina :is(.progresso, .anel__trilho) { background: var(--marinho-3); stroke: var(--marinho-3); }
+:root .coluna.pagina .progresso__valor { background: var(--quadros); }
+:root .coluna.pagina .anel__valor { stroke: var(--quadros); }
+:root .coluna.pagina .selo { background: var(--marinho-3); color: var(--texto); }
+:root .coluna.pagina .lista-regras .selo--pts { background: none; } /* na lista de regras é só o número */
+:root[data-tema="escuro"]:not(:has(.entrada)) .aviso .selo--pts { background: var(--marinho-3); color: var(--texto); }
+
+/* --- Aviso solto na página (não existe mais, sem acesso, fora do ar, lista vazia): ele é o bloco --- */
+:root :is(.coluna.pagina, .coluna.pagina > .modelo__principal) > .estado:not(.estado--ingresso) { max-width: none; padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
+
+/* --- Vazio com explicação: a explicação embaixo da ação, no mesmo bloco --- */
+:root .coluna.pagina .estado--ingresso { grid-template-columns: minmax(0, 1fr); padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
+:root .coluna.pagina .estado--ingresso > * { padding: 0; }
+:root .coluna.pagina .estado--ingresso > .estado__lado { margin-top: var(--e-6); padding-top: var(--e-6); border: 0; border-top: var(--linha) solid var(--borda); }
+
+/* --- Troca de assunto no título: os mesmos botões, sem a linha embaixo --- */
+:root .coluna.pagina .segmentado { gap: var(--e-2); padding: 0; border-radius: 0; background: none; box-shadow: none; }
+:root .coluna.pagina .segmentado :is(button, a) { border-radius: var(--r-acao); }
+
+/* --- Botões: o principal da tela em turquesa, como o Postar; os outros em azul --- */
+:root:has(.coluna.pagina) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
+:root:has(.coluna.pagina) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
+:root .coluna.pagina .btn--secundario:not([disabled], [aria-disabled="true"]) { background: var(--marinho-3); border-color: transparent; color: var(--texto); }
+:root .coluna.pagina .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); }

@@ -1,10 +1,10 @@
-// Perfil público: a capa no chão marinho junta quem é a pessoa, os números e a posição na semana; embaixo, as abas (Posts, Conquistas, Atividade).
+// Perfil público: a capa no chão marinho junta quem é a pessoa, os números e a posição na semana; embaixo, as abas (Posts e Atividade).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
-import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts, conquistasDe } from '../dados.js';
+import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts } from '../dados.js';
 import { useListaSeguir, useSeguir } from '../seguir.js';
 import '../estilos/pessoas-preto.css';
 import '../estilos/perfil-preto.css';
@@ -235,7 +235,7 @@ export default function Perfil() {
 
   if (!p && API && fase === 'carregando') {
     return (
-      <PaginaConteudo classe="em-preto perfil-preto">
+      <PaginaConteudo coluna classe="em-preto perfil-preto">
         <h1 className="sr-only">Perfil</h1>
         <div className="perfil-topo" aria-hidden="true">
           <div className="perfil-topo__pessoa">
@@ -250,6 +250,7 @@ export default function Perfil() {
   if (!p) {
     return (
       <PaginaConteudo
+        coluna
         classe="em-preto"
         titulo="Perfil não encontrado"
         apoio="Ninguém usa esse @ por aqui. Confira o endereço ou procure a pessoa no placar."
@@ -261,11 +262,10 @@ export default function Perfil() {
   }
   const eu = !!p.eu;
   const posts = fase === 'vazio' ? [] : POSTS.filter((x) => x.autor === p.usuario);
-  // Vazio = ainda não postou: sem post não há ponto de criador nem conquista de post. Pontos de engajamento continuam.
+  // Vazio = ainda não postou: sem post não há ponto de criador. Pontos de engajamento continuam.
   const semPosts = fase === 'vazio';
   const criador = semPosts ? null : p.criador;
   const chegando = fase === 'carregando'; // quem veio de uma lista pode ter só nome e @: os números chegam com o perfil
-  const feitas = conquistasDe(p, semPosts);
   const atividade = atividadeDe(p, semPosts);
 
   const compartilhar = async () => {
@@ -280,7 +280,7 @@ export default function Perfil() {
 
   return (
     <>
-    <PaginaConteudo classe="em-preto perfil-preto" antes={<section className="perfil-topo" aria-labelledby="nome-perfil">
+    <PaginaConteudo coluna classe="em-preto perfil-preto" antes={<section className="perfil-topo" aria-labelledby="nome-perfil">
         <div className="perfil-topo__pessoa">
           <Avatar pessoa={p} tamanho="xg" />
           <div className="cresce">
@@ -326,7 +326,6 @@ export default function Perfil() {
               onChange={setAba}
               abas={[
                 { valor: 'posts', nome: 'Posts' },
-                ...(API ? [] : [{ valor: 'conquistas', nome: 'Conquistas' }]),
                 { valor: 'atividade', nome: 'Atividade' },
               ]}
             />
@@ -362,19 +361,6 @@ export default function Perfil() {
                   )}
                 </Vazio>
               ))}
-            {(fase === 'pronto' || fase === 'vazio') && aba === 'conquistas' && (
-              <ul className="grade-conquistas">
-                {feitas.map((c) => (
-                  <li key={c.nome} className={`card conquista ${c.feita ? '' : 'conquista--bloqueada'}`}>
-                    <span className="icone-quadro">
-                      <Icone nome={c.feita ? c.icone : 'cadeado'} />
-                    </span>
-                    <span className="subtitulo">{c.nome}</span>
-                    <span className="rotulo rotulo--neutro">{c.feita ? 'Conquistada' : 'Bloqueada'}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && atividade.length === 0 && (eu && semExtrato ? (
               <Erro titulo="Não deu para carregar sua atividade" onTentar={tentar} />
             ) : (

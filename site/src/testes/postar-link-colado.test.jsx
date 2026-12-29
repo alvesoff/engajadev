@@ -134,7 +134,7 @@ describe('Postar: link colado com texto junto', () => {
     expect(document.body.textContent).not.toContain('Blog ou site');
   });
 
-  it('a prévia mostra a marca e o site certos: cada rede com a sua, e o ícone de link em blog e site', async () => {
+  it('a prévia mostra a marca e o site certos: cada rede com a sua, e a folha em blog e site', async () => {
     await abrir('/postar');
     const marcas = new Set();
     for (const [link, site, nome] of [
@@ -144,9 +144,9 @@ describe('Postar: link colado com texto junto', () => {
       ['https://blog.ana.dev/filas', 'blog.ana.dev', 'blog.ana.dev'],
     ]) {
       fireEvent.change(await campo(), { target: { value: link } });
-      await vi.waitFor(() => expect(document.querySelector('.previa .cartao-link__site')?.textContent).toBe(site));
-      expect(document.querySelector('.previa .pessoa__meta').textContent).toBe(`${nome}, agora`);
-      marcas.add(document.querySelector('.previa .cartao-link__rede svg').innerHTML);
+      await vi.waitFor(() => expect(document.querySelector('.post--previa .capa__site')?.textContent).toBe(site));
+      expect(document.querySelector('.post--previa .capa__onde').textContent).toBe(`${nome}, agora`);
+      marcas.add(document.querySelector('.post--previa .origem').innerHTML);
     }
     expect(marcas.size).toBe(4);
   });

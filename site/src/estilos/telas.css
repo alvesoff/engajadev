@@ -6,8 +6,6 @@
 .pilha--junta { gap: 0; }
 .alinha-fim-texto { text-align: right; align-items: flex-end; }
 .linha-ranking__pts { white-space: nowrap; } /* "296 pts" numa linha só */
-.centro { text-align: center; }
-.pilha.centro > :is(.anel, .btn--texto), .legenda.centro { align-self: center; margin-inline: 0; }
 .inteiro { white-space: nowrap; } /* "e-mail" não parte no hífen */
 .num { font-variant-numeric: tabular-nums; }
 .separador { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
@@ -15,8 +13,6 @@
 .grupo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .esconde-celular { display: none; }
 @media (--bp-tablet) { .esconde-celular { display: inline; } }
-.troca-entrada .link-toque { min-width: var(--toque); text-align: center; } /* "Entrar" e "Criar conta" com 44 de largura clicável */
-@media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
 
 /* --- Página (moldura logada) --- */
 .pagina { display: flex; flex-direction: column; gap: var(--e-6); padding-top: var(--e-6); }
@@ -27,12 +23,12 @@
 .cabecalho-pagina__acoes { display: flex; gap: var(--e-3); flex-wrap: wrap; }
 .acoes-form { display: flex; gap: var(--e-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
 .modelo-passos__formulario .acoes-form > :only-child { margin-left: auto; } /* só a ação principal (primeiro passo): fica à direita */
-/* computador: em formulário mais alto que a janela (cadastro, passos 2 e 3, e Postar, Conferir), Voltar e a ação principal ficam no pé da janela até o lugar delas aparecer */
+/* computador: em formulário mais alto que a janela (Postar, Conferir), Voltar e a ação principal ficam no pé da janela até o lugar delas aparecer */
 @media (--bp-desktop) {
-  :is(.form-entrada, .modelo-passos__formulario) .acoes-form { position: sticky; z-index: 1; bottom: 0; padding-block: var(--e-4); background: var(--superficie); }
-  html:has(:is(.form-entrada, .modelo-passos__formulario) .acoes-form) { scroll-padding-bottom: var(--barra-aplicar); } /* o campo focado rola para cima delas */
+  .modelo-passos__formulario .acoes-form { position: sticky; z-index: 1; bottom: 0; padding-block: var(--e-4); background: var(--superficie); }
+  html:has(.modelo-passos__formulario .acoes-form) { scroll-padding-bottom: var(--barra-aplicar); } /* o campo focado rola para cima delas */
 }
-@media (--bp-janela-baixa) { :is(.form-entrada, .modelo-passos__formulario) .acoes-form { position: static; } } /* janela baixa: não come a tela */
+@media (--bp-janela-baixa) { .modelo-passos__formulario .acoes-form { position: static; } } /* janela baixa: não come a tela */
 
 /* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
    Tela toda (sem largura máxima) e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
@@ -42,14 +38,11 @@
 .tela-carregando, #conteudo > .conteiner:has(.assinatura--carregando) { min-height: var(--altura-tela-carregando); } /* enquanto carrega (arquivo da tela ou dados), a tela já tem a altura da janela: a barra de rolagem não some e volta (CLS) */
 .modelo__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .modelo__grade:has(> .modelo__principal .assinatura--carregando) > .modelo__lateral { display: none; } /* a lateral espera o principal carregar: sem número antes do dado e sem pular de lugar (CLS) */
-/* lateral com todos os cards escondidos nessa largura some inteira: sem região vazia nem o vão do grid (Feed e Placar abaixo de 1080 e 1280) */
-@media (--bp-ate-largo) { .modelo__lateral:not(:has(> :not(.oculto-ate-largo))) { display: none; } }
-@media (--bp-ate-desktop) { .modelo__lateral:not(:has(> :not(.oculto-ate-desktop, .oculto-ate-largo))) { display: none; } }
+/* lateral com todos os cards escondidos nessa largura some inteira: sem região vazia nem o vão do grid (abaixo de 1080) */
+@media (--bp-ate-desktop) { .modelo__lateral:not(:has(> :not(.oculto-ate-desktop))) { display: none; } }
 .modelo__voltar { align-self: flex-start; margin-bottom: calc(var(--e-4) * -1); } /* o Voltar fica mais perto do título do que o cabeçalho fica do conteúdo */
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
-.modelo--post { width: min(var(--largura-posts), 100% - var(--e-4) * 2); max-width: none; padding-inline: 0; } /* o Post aberto tem a largura do Feed */
-.modelo--post .post { margin-inline: calc(var(--alem-capa) * -1); border: 0; } /* a capa vai até onde vai a do Feed; o texto fica na margem da página */
-.modelo--post .post > :not(.cabeca-post), .modelo--post .cabeca-post > :not(.capa) { padding-inline: var(--alem-capa); }
+.modelo--post .post > :not(.cabeca-post), .modelo--post .cabeca-post > :not(.capa) { padding-inline: var(--e-2) var(--e-1); } /* na margem do texto dos posts do Feed */
 .modelo--post .post__texto + .cabeca-post__resumo { margin-top: calc(var(--e-3) * -1); } /* o texto logo embaixo do título */
 .modelo-passos__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (--bp-largo) {
@@ -59,129 +52,72 @@
 .grade-2 { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* --- Entrada (Login e Cadastro), no estilo das telas de entrada do ProLineVoice ---
-   Página branca; topo enxuto com a marca escura à esquerda e a troca de tela à direita (a partir de 1280);
-   formulário sem card, alinhado à esquerda; a partir de 1080, a vitrine azul-escura com grade de linhas ocupa a
-   altura toda à direita, numa grade assimétrica (5 para 6). Rodapé fino com linha em cima. */
-.entrada { min-height: 100svh; display: flex; flex-direction: column; background: var(--pontilhado), var(--chao); color: var(--branco); }
-.entrada__topo { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-4); }
-.entrada__topo-direita { display: none; align-items: center; gap: var(--e-3); }
-.entrada__grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-10); width: 100%; max-width: var(--largura-entrada); margin: 0 auto; padding: var(--e-6) var(--e-4) var(--e-12); flex: 1; align-items: start; }
-.entrada__centro { display: flex; justify-content: center; }
-/* abaixo de 1080 a chamada e o pódio (ou os adesivos e os passos) vêm embaixo do formulário, no meio */
-.entrada__painel { display: flex; flex-direction: column; align-items: center; gap: var(--e-10); text-align: center; }
-.entrada__painel > * { align-items: center; width: 100%; max-width: var(--largura-vitrine); }
-.entrada__painel .adesivos { justify-content: center; } /* sem largura máxima: os 4 numa linha em 1920; em 1440 e 390, 3 e 1 (desenho v3 aprovado) */
-.trilha { text-align: left; }
-.entrada .frase-entrada { font-size: var(--t-entrada-g); color: var(--branco); }
-.entrada__painel .frase-entrada .destaque { color: var(--ciano-300); }
-.entrada__painel > .pilha > .apoio { color: var(--chao-texto); }
-.entrada__pulso { display: none; }
-@keyframes pulso-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.entrada__rodape { padding: var(--e-4); border-top: var(--linha) solid var(--vidro-borda); color: var(--chao-texto); text-align: center; text-wrap: balance; }
-.form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: 100%; max-width: var(--largura-form); }
-@media (--bp-tablet) {
-  .entrada__topo { padding: var(--e-6) var(--e-8); }
-  .entrada__grade { padding: var(--e-10) var(--e-8) var(--e-16); }
+/* --- Entrada (Entrar, Cadastro, senha e e-mail): a coluna do Feed. O formulário fica direto no preto, sem cartão; embaixo
+   dele vem uma capa em marinho, com o canto, o respiro e a letra da capa de um post (feed.css). --- */
+.entrada { min-height: 100svh; display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); }
+.entrada .pular-link { background: var(--acao); color: var(--sobre-botao); }
+.entrada__topo-direita { display: flex; align-items: center; gap: var(--e-1); }
+.entrada__grade { container-type: inline-size; flex: 1; padding-bottom: var(--vao-posts); }
+.entrada__centro { padding-top: var(--e-3); }
+.form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: min(var(--largura-form), 100% - var(--e-2) * 2); margin: 0 auto; }
+.form-entrada .acoes-form + .btn--texto { margin-top: calc(var(--e-5) * -1); } /* Pular logo embaixo de Voltar */
+.form-entrada .estado { padding: var(--dentro-bloco); border: 0; border-radius: var(--r-bloco); background: var(--azul-950); }
+.form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; padding-top: 0; border: 0; } /* a ação na largura dos campos e Voltar embaixo */
+.entrada__painel { display: grid; gap: var(--e-8); overflow: clip; }
+.entrada__painel .lista-pontos { padding-inline: 0; }
+.entrada__painel :is(.apoio, .lista-pontos__limite) { color: var(--capa-texto); }
+.entrada .frase-entrada { font-size: var(--t-entrada-g); line-height: 1.02; letter-spacing: 0; }
+.entrada .frase-entrada .destaque { color: inherit; }
+.entrada__rodape { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding: var(--e-5) var(--e-2); border-top: var(--linha) solid var(--borda); text-align: center; text-wrap: balance; }
+.entrada .estado__icone--mancha { display: grid; place-items: center; width: var(--toque); height: var(--toque); padding: 0; border-radius: var(--e-3); background: var(--azul-950); }
+.entrada .estado__icone--mancha::before { content: none; }
+.form-entrada .estado .estado__icone--mancha { background: var(--marinho-2); }
+/* escolhas ligadas, caixa marcada e passos: azul, e não branco */
+.entrada .caixa-marcar input { appearance: none; display: grid; place-items: center; border: var(--linha) solid var(--borda-campo); border-radius: var(--r-mini); background: var(--superficie); cursor: pointer; }
+.entrada .caixa-marcar input::before { content: ''; width: 60%; height: 60%; clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 24%, 86% 10%, 37% 65%); }
+.entrada .caixa-marcar input:checked { border-color: var(--ciano-300); background: var(--ciano-300); }
+.entrada .caixa-marcar input:checked::before { background: var(--sobre-postar); }
+.entrada .caixa-marcar input[aria-invalid="true"] { border-color: var(--erro); }
+@media (forced-colors: active) { .entrada .caixa-marcar input { appearance: auto; } }
+.entrada .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
+.entrada .passos__item:is(.passos__item--atual, .passos__item--feito) { border-top-color: var(--quadros); }
+.entrada .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
+.resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
+@media (--bp-computador) {
+  .entrada--podio .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; min-height: var(--placar-altura); }
+  .entrada .frase-entrada { font-size: var(--t-capa); }
 }
-@media (--bp-entrada) {
-  .entrada__topo, .entrada__grade, .entrada__rodape { padding-inline: var(--e-10); }
-  /* o pulso: a linha do Batimento se desenha uma vez quando a tela abre */
-  .entrada__pulso { display: block; color: var(--ciano-300); }
-  .entrada__pulso path { fill: none; stroke: currentColor; stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
-  @media (prefers-reduced-motion: reduce) { .entrada__pulso path { animation: none; } }
-}
-@media (--bp-largo) { .entrada__topo-direita { display: flex; } }
 
-/* Entrada no chão (v3): a página toda é o marinho pontilhado; o formulário é uma folha branca com uma fita ciano
-   colada no topo; a chamada, o placar e o pulso ficam soltos no marinho, sem moldura. */
-.entrada__topo .marca-gigante, .entrada__topo .marca-gigante .marca__texto { color: var(--branco); }
-.entrada__topo .marca-gigante .marca__dev { color: var(--ciano-300); }
-.entrada__topo .marca-gigante .marca__linha { stroke: var(--azul-300); }
-.entrada__topo .marca-gigante .marca__seta { stroke: var(--ciano-300); }
-.entrada__topo .apoio { color: var(--chao-texto); }
-.entrada__topo .btn--escuro { background: var(--branco); color: var(--azul-950); }
-.entrada__rodape a { color: var(--azul-100); }
-.form-entrada { position: relative; padding: var(--e-10) var(--e-6) var(--e-8); border-radius: var(--r-folha); background: var(--superficie); color: var(--texto); box-shadow: var(--sombra-flutuante); }
-.form-entrada::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-10); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-mini); background: var(--ciano-300); transform: rotate(-4deg); }
-@media (--bp-tablet) { .form-entrada { padding: var(--e-12) var(--e-10) var(--e-10); } }
-.form-entrada__par { display: flex; flex-direction: column; gap: var(--e-6); } /* no celular, um campo embaixo do outro */
-/* Pódio da semana na Login (v3): avatar num anel, posição, nome, pontos em letra de placar e um degrau em arco que sobe.
+/* Placar da semana na capa: pessoa, posição, nome, pontos e um degrau que sobe do pé da capa.
    Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
-.placar-mini { position: relative; --esqueleto: var(--vidro-forte); }
-.placar-mini, .placar-mini .rotulo { color: var(--branco); }
-.placar-mini__zera { font-weight: var(--p-corpo); color: var(--chao-texto); }
-.placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-3); margin-top: var(--e-6); text-align: center; }
+.placar-mini { --esqueleto: var(--marinho-2); }
+.placar-mini > .rotulo { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-2); align-items: center; }
+.placar-mini > .rotulo .selo { justify-self: start; }
+.placar-mini__zera { grid-area: 2 / 1 / 3 / -1; font-size: var(--t-corpo); font-weight: var(--p-corpo); color: var(--capa-texto); }
+.placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-2); margin: var(--e-5) 0 calc(var(--e-5) * -1); text-align: center; }
 .placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
 .placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
 .placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
 .placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
-.placar-mini__avatar { display: flex; padding: var(--e-1); border-radius: var(--r-total); border: var(--linha-forte) solid var(--ciano-300); background: var(--chao); }
-.placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--ciano-300); }
-.placar-mini .nome-pessoa { font-size: var(--t-legenda); color: var(--branco); }
+.placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
+.placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--capa-texto); }
+.placar-mini .nome-pessoa { font-size: var(--t-legenda); }
 .placar-mini__pts { font-family: var(--fonte-titulo); --t-cabe: min(var(--t-pts), var(--t-podio-cabe) / var(--letras, 1)); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: var(--t-pts); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.placar-mini__lugar--1 .placar-mini__pts { color: var(--ciano-400); }
-.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-3); border-radius: var(--r-total) var(--r-total) 0 0; background: linear-gradient(var(--vidro-forte), var(--vidro)); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
+.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-2); border-radius: var(--r-campo) var(--r-campo) 0 0; background: var(--marinho-2); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
+.placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
 .placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
 .placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
-/* o selo Exemplo fica logo acima do título, fora da linha dele: não empurra o pódio */
-.placar-mini .selo { position: absolute; bottom: calc(100% + var(--e-1)); left: 50%; transform: translateX(-50%); }
-/* lugar vago: anel tracejado. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
-.placar-mini__lugar--livre .placar-mini__avatar { border-color: var(--vidro-borda); }
-.placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; }
-.placar-mini__lugar--livre .nome-pessoa { color: var(--chao-texto); }
-.placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso)); }
-.placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); }
-.placar-mini__aviso .btn { display: flex; margin: auto; color: var(--branco); }
-@media (--bp-entrada) {
-  /* formulário no meio; a chamada de um lado e o pódio (ou os adesivos e os passos do cadastro) do outro; o pulso grande
-     atravessa o fundo por trás dos três */
-  .entrada__grade { isolation: isolate; grid-template-columns: minmax(0, 1fr) min(var(--largura-form-g), 44vw) minmax(0, 1fr); gap: var(--e-6); align-items: center; }
-  .entrada__centro { grid-area: 1 / 2; }
-  .entrada__painel { display: contents; }
-  .entrada__painel > * { grid-row: 1; }
-  .entrada__painel > :first-child:not(.placar-mini, .entrada__pulso) { grid-column: 1; align-items: flex-start; text-align: left; }
-  .entrada__painel > :first-child .adesivos { justify-content: flex-start; }
-  .entrada__painel > :nth-child(2), .entrada__painel > .placar-mini { grid-column: 3; }
-  .entrada .frase-entrada { max-width: var(--largura-frase-entrada); }
-  /* formulário de computador: largo, baixo, título numa linha e campos em pares */
-  .entrada .form-entrada { max-width: none; gap: var(--e-4); padding: var(--e-8); }
-  .form-entrada .titulo { font-size: var(--t-titulo); }
-  .form-entrada form { gap: var(--e-4); }
-  .entrada__painel > .entrada__pulso { grid-area: 1 / 1 / 2 / -1; align-self: end; z-index: -1; max-width: none; width: calc(100% + var(--e-10) * 2); height: calc(var(--pulso-altura) * 2); margin-left: calc(var(--e-10) * -1); opacity: .55; }
-  /* cadastro, passos com cargo e stack ou com o post: formulário mais alto que a tela (o passo 2 só com @usuario é curto e fica no meio); a chamada e os passos começam junto dele e acompanham a rolagem */
-  .entrada:has(.form-entrada :is(fieldset, textarea)) .entrada__grade { align-items: start; }
-  .entrada:has(.form-entrada :is(fieldset, textarea)) .entrada__painel > :not(.entrada__pulso) { position: sticky; top: var(--e-10); }
-  .entrada:has(.trilha__passo--feita) .entrada__pulso { clip-path: inset(0 0 0 50%); } /* cadastro, passos 2 e 3: com o formulário alto, a linha sai só de trás dele para a direita; o trecho da esquerda ficava solto */
-}
-/* Entrar, senha e e-mail: o pódio vai do alto ao pé do formulário, e o pulso corre numa faixa só dele, embaixo dos dois */
-@media (--bp-entrada) {
-  .entrada--podio .entrada__grade { position: relative; align-content: center; padding-bottom: calc(var(--pulso-faixa) + var(--e-4)); }
-  .entrada--podio .entrada__painel > .entrada__pulso { position: absolute; grid-area: auto; inset: auto 0 0; width: 100%; height: var(--pulso-faixa); margin: 0; }
-  .entrada--podio .frase-entrada { font-size: var(--t-entrada-podio); }
-  .entrada--podio .entrada__centro { align-self: stretch; }
-  .entrada--podio .form-entrada { justify-content: center; }
-  .entrada--podio .placar-mini { align-self: stretch; display: flex; flex-direction: column; max-width: none; min-height: var(--placar-altura); }
-  .entrada--podio .placar-mini__lista { flex: 1; width: 100%; align-items: stretch; gap: var(--e-2); }
-  .entrada--podio .placar-mini__lugar { height: auto; }
-  .entrada--podio .placar-mini__lugar--2 { padding-top: var(--e-10); }
-  .entrada--podio .placar-mini__lugar--3 { padding-top: var(--e-16); }
-}
-.resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
-@media (--bp-largo) { .entrada__grade { gap: var(--e-10); } .form-entrada__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); align-items: start; } } /* em pares só onde o exemplo de cada campo cabe inteiro */
-@media (--bp-mini) { .form-entrada { padding-inline: var(--e-5); } }
+/* lugar vago: só o contorno. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
+.placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; box-shadow: inset 0 0 0 var(--linha) var(--borda-seguir); }
+.placar-mini__lugar--livre .nome-pessoa { color: var(--capa-texto); }
+.placar-mini--aviso .placar-mini__lista { margin-bottom: 0; }
+.placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso) - var(--e-4)); }
+.placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); text-align: center; }
+.placar-mini__aviso .btn { display: flex; margin: auto; }
+@media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }
 
-/* Cadastro: trilha das etapas e barra de etapas */
-.cadastro-painel { align-items: flex-start; color: var(--azul-100); }
-.trilha { display: flex; flex-direction: column; }
-.trilha__passo { display: flex; gap: var(--e-4); position: relative; padding-bottom: var(--e-6); }
-.trilha__passo:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--av) / 2); top: var(--av); bottom: var(--e-1); width: var(--linha); background: var(--vidro-borda); }
-.trilha__numero { width: var(--av); height: var(--av); border-radius: var(--r-total); display: grid; place-items: center; flex: none; border: var(--linha-forte) solid var(--vidro-borda); font-weight: var(--p-forte); }
-.trilha__passo--atual .trilha__numero { background: var(--azul-300); border-color: var(--azul-100); color: var(--azul-950); }
-.trilha__passo--feita .trilha__numero { background: var(--ciano-400); border-color: var(--ciano-400); color: var(--azul-950); }
-.trilha .subtitulo { color: var(--branco); }
-.trilha .legenda { color: var(--azul-100); }
+/* Barra de etapas */
 
 /* --- Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot) --- */
 /* Barra de filtros comum (Feed e Prêmios) */
@@ -244,9 +180,6 @@
   .passos__contagem { display: block; }
 }
 .previa { display: flex; flex-direction: column; gap: var(--e-3); }
-.previa__forma .esqueleto { margin-block: var(--e-1); }
-.previa__forma--parada .esqueleto { animation: none; }
-.previa__forma { display: flex; flex-direction: column; gap: var(--e-3); }
 .modelo--passos > .cabecalho-pagina { padding-bottom: var(--e-6); }
 .faixa-postar { display: grid; gap: var(--e-6); background: var(--pontilhado), var(--realce); --superficie-2: var(--superficie); }
 .faixa-postar__ganhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }
@@ -264,11 +197,7 @@
 .icone-quadro--ciano { color: var(--ciano-700); }
 .icone-quadro--curtir { color: var(--curtir); }
 .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
-.conquista--bloqueada .icone-quadro { color: var(--texto-dica); }
 .atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
-.grade-conquistas { display: grid; gap: var(--e-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (--bp-medio) { .grade-conquistas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.conquista { display: flex; flex-direction: column; gap: var(--e-2); align-items: flex-start; }
 .atividade li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 
 /* --- Ranking --- */
@@ -302,7 +231,7 @@
 .linha-ranking__miolo { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
 a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-ranking--eu .linha-ranking__miolo { background: var(--azul-marca); color: var(--branco); }
-.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo, .linha-ranking--eu .selo--variacao { color: var(--branco); }
+.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo { color: var(--branco); }
 .linha-ranking--eu .legenda, .linha-ranking--eu .rotulo--neutro, .linha-ranking--eu .texto-2 { color: var(--azul-100); }
 .linha-ranking--eu .avatar { background: var(--voce-chao); color: var(--voce-letra); }
 .linha-ranking__pos { width: var(--e-6); } /* posição na letra de placar (.subtitulo + Barlow Condensed) */
@@ -319,10 +248,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .busca-premio { width: 100%; }
 /* v3: grupos "Cabem no seu saldo" e "Ainda faltam pontos", separados pela linha ondulada do saldo */
 .grupo-premios { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); }
-.linha-saldo { display: flex; align-items: center; gap: var(--e-4); }
-.linha-saldo::before, .linha-saldo::after { content: ''; flex: 1; height: var(--e-3); background: radial-gradient(circle at 50% 0, transparent calc(var(--e-2) - var(--linha-forte)), var(--azul-700) calc(var(--e-2) - var(--linha-forte)) var(--e-2), transparent var(--e-2)) 0 0 / var(--e-5) var(--e-3) repeat-x; }
-.linha-saldo span { padding: var(--e-2) var(--e-5); border-radius: var(--r-total); background: var(--chao); color: var(--branco); font-weight: var(--p-forte); white-space: nowrap; }
-.linha-saldo b { margin-left: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); color: var(--ciano-400); }
 @media (--bp-desktop) { .busca-premio { max-width: var(--largura-lateral); } .busca-premio .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } }
 .grade-premios { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
 @media (--bp-tablet) { .grade-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -452,7 +377,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
 /* Cadastro · etapas 2 e 3 */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
-.grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
 /* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
 .lista-admin li:not(:first-child) { padding-top: var(--e-4); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
@@ -460,7 +384,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin__mais { align-self: center; }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
-/* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
+/* Título de grupo (Dia do reset semanal): igual em todos os grupos, maior que o rótulo de campo
    e sem o recuo padrão do legend, para alinhar com os rótulos dos campos. */
 .grupo > legend { padding: 0; }
 .grupo__titulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); color: var(--texto); margin-bottom: var(--e-3); }
@@ -468,19 +392,15 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .campo__caixa textarea { field-sizing: content; }
 /* Celular: no Cadastro e no Postar link, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo, à esquerda. */
 @media (--bp-celular) {
-  .form-entrada .acoes-form, .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
-  .form-entrada .acoes-form .btn--primario, .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
+  .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
+  .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
   .modelo-passos__formulario .acoes-form .btn--texto { align-self: flex-start; }
 }
-/* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular por agora): sempre à esquerda, em toda largura,
+/* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular e ir para o feed): sempre à esquerda, em toda largura,
    com o texto na mesma linha dos campos (o respiro do botão fica para fora) */
 .form-entrada .btn--texto { align-self: flex-start; }
 
 
-/* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
-.selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
-:is(.alinha-fim-texto, .linha--p) > * > .selo--variacao, .linha--p > .selo--variacao { min-width: 0; } /* sem avatar para alinhar: a seta encosta no número de cima */
-.selo.selo--variacao { padding: 0; background: none; } /* só a seta e o número na cor, sem pílula */
 
 /* Prêmios: chips e busca na mesma linha; os chips ficam numa linha só (rolam com a borda esmaecida se não couberem)
    e a busca ocupa o resto, sem passar da largura da lateral */

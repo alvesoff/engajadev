@@ -2,15 +2,20 @@
 // quem já entrou, pelo menu da conta (MenuConta).
 // TEXTO PROVISÓRIO: descreve o que o produto faz hoje (o que o backend guarda e o que aparece para os outros).
 // A versão final precisa de revisão jurídica antes de abrir o cadastro ao público.
-// Os pontos ainda em aberto (idade mínima, contato, responsável pelos dados e prazo de exclusão) e as datas ficam em
-// ../textos-legais.js: edite lá, não aqui.
+// Os pontos ainda em aberto dos Termos (idade mínima e contato) e as datas ficam em ../textos-legais.js: edite lá, não aqui.
+// A Privacidade só diz o que o código faz: a exclusão está em backend/src/rotas/conta.js (excluirConta); a cópia dos dados, em
+// backend/src/copia-dos-dados.js; o uso do IP, em app.js (limitesGerais), rotas/auth.js e rotas/recuperar.js, sempre em memória e com
+// janela de no máximo 1 hora; os serviços, em render.yaml, site/middleware.js e backend/src/email.js. Trocou de serviço? Mude aqui.
+// Prazo, só quando houver quem garanta.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { RodapeEntrada } from '../componentes/Entrada.jsx';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
-import { CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, PRIVACIDADE_ATUALIZADA, RESPONSAVEL_PELOS_DADOS, TERMOS_ATUALIZADOS } from '../textos-legais.js';
+import { CONTATO_EMAIL } from '../contato.js';
+import { CANAL_DE_CONTATO, IDADE_MINIMA, PRIVACIDADE_ATUALIZADA, TERMOS_ATUALIZADOS } from '../textos-legais.js';
 import '../estilos/documento.css';
 
 // Termos no modo api: a versão em vigor vem do servidor (GET /api/termos). O texto da página não depende dela e fica
@@ -56,43 +61,35 @@ function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false })
       </a>
       <header className="topo">
         <div className="conteiner topo__barra">
-          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} />
+          <Marca para={API && EU.usuario ? '/feed' : '/entrar'} icone={false} />
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <PaginaConteudo estreita classe="modelo--documento" voltar={<Voltar />} titulo={titulo} apoio={apoio}>
-          <div className="documento-grade">
-            <IndicePagina rotulo="Seções desta página" secoes={secoes.map(([subtitulo]) => [idSecao(subtitulo), subtitulo])} />
-            <article className="card pilha documento">
-              <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
-              {versao && <VersaoEmVigor />}
-              {secoes.map(([subtitulo, paragrafos]) => (
-                <section key={subtitulo} id={idSecao(subtitulo)} className="pilha pilha--p documento__secao">
-                  <h2>{subtitulo}</h2>
-                  <div className="pilha">
-                    {paragrafos.map((p) => (
-                      <p key={p}>{p}</p>
-                    ))}
-                  </div>
-                </section>
-              ))}
-              <div className="documento__secao documento__pe">
-                <p className="legenda">
-                  Atualizado em {atualizado}. Veja também {outro.artigo} <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
-                </p>
-              </div>
-            </article>
-          </div>
+        <PaginaConteudo coluna classe="modelo--documento" voltar={<Voltar />} titulo={titulo} apoio={apoio}>
+          <IndicePagina rotulo="Seções desta página" secoes={secoes.map(([subtitulo]) => [idSecao(subtitulo), subtitulo])} />
+          <article className="card pilha documento">
+            <Alerta tipo="aviso">Texto provisório. A versão final ainda vai ser revisada antes de o cadastro abrir para todo mundo.</Alerta>
+            {versao && <VersaoEmVigor />}
+            {secoes.map(([subtitulo, paragrafos]) => (
+              <section key={subtitulo} id={idSecao(subtitulo)} className="pilha pilha--p documento__secao">
+                <h2>{subtitulo}</h2>
+                <div className="pilha">
+                  {paragrafos.map((p) => (
+                    <p key={p}>{p}</p>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <div className="documento__secao documento__pe">
+              <p className="legenda">
+                Atualizado em {atualizado}. Veja também {outro.artigo} <Link to={outro.para} className="link-toque">{outro.nome}</Link>.
+              </p>
+            </div>
+          </article>
         </PaginaConteudo>
       </main>
       {/* só para visitante: as telas de quem está logado não têm rodapé (o modo exemplo mostra a do visitante) */}
-      {!(API && EU.usuario) && (
-        <footer className="rodape">
-          <div className="conteiner">
-            <span>Iniciativa independente · comunidade AceleraDev</span>
-          </div>
-        </footer>
-      )}
+      {!(API && EU.usuario) && <RodapeEntrada />}
     </>
   );
 }
@@ -124,26 +121,31 @@ const TERMOS = [
 const PRIVACIDADE = [
   ['Quais dados guardamos', [
     'Da sua conta: nome, nome de usuário, e-mail e senha. A senha é guardada só como um código embaralhado (hash), que ninguém consegue ler de volta, nem a equipe.',
-    'Do que você faz: os links que posta (endereço, título e descrição), curtidas, comentários, quem você segue, pontos ganhos, prêmios resgatados e denúncias que fizer. Dados de perfil que você preencher, como cargo, tecnologias e links das suas redes, também ficam guardados.',
+    'Do que você faz: os links que posta (endereço, título e descrição), curtidas, comentários, quem você segue, pontos ganhos, prêmios resgatados e denúncias que fizer. Sua bio, se você escrever uma, também fica guardada.',
     'Foto de perfil, se você quiser enviar uma. Guardamos só versões quadradas e menores, sem a localização nem outros dados do arquivo original.',
     'Quando você publica um link do YouTube, do Dev.to, do GitHub ou do TabNews, buscamos no site de origem o que ele mostra em público, como título, resumo, imagem ou dados do repositório, e guardamos para mostrar no Feed. Podemos buscar de novo depois, para completar ou atualizar.',
-    'O endereço IP de quem cria conta fica só na memória do servidor, por até uma hora, para barrar cadastros em massa. Ele não é gravado no banco de dados.',
+    'Usamos o seu endereço IP por até uma hora, para barrar cadastros em massa, tentativas repetidas de entrar e excesso de pedidos. Não gravamos o IP no nosso banco de dados.',
   ]],
   ['O que fica público', [
-    'Seu nome, seu nome de usuário, seus posts, seus comentários, seus pontos e sua posição no placar aparecem para quem usa o EngajaDev. Seu e-mail não aparece para outras pessoas.',
+    'Qualquer pessoa, mesmo sem conta, pode ver seu nome, seu nome de usuário, sua bio, sua foto, seus posts, seus comentários, seus pontos, sua posição no placar, quem você segue e quem segue você. Seu e-mail não aparece para outras pessoas.',
+    'O placar da semana aparece também na tela Entrar e nas de recuperar a senha e confirmar o e-mail, com a posição, o nome e os pontos das três primeiras pessoas.',
     'Sua foto de perfil. Ela aparece junto do seu nome: nos seus posts, nos comentários, no placar, no seu perfil, nas listas de quem segue quem e nas notificações. Você pode trocar ou remover a foto quando quiser, em Minha conta, e ela é apagada junto com a conta.',
-    'Quem você segue e quem segue você. As listas aparecem no seu perfil.',
   ]],
   ['Para que usamos', [
     'Para a sua conta funcionar, para montar o feed e o placar, para evitar fraude nos pontos, para moderar denúncias e para combinar a entrega de prêmios pelo seu e-mail.',
     'Não vendemos seus dados e não usamos seus dados para propaganda.',
+    'Três serviços cuidam dos dados para o EngajaDev funcionar: a Vercel, que hospeda o site e por onde passam os pedidos; a Render, onde ficam o servidor e o banco de dados, nos Estados Unidos; e o Resend, que envia os nossos e-mails e para isso recebe seu e-mail, seu nome e seu nome de usuário.',
   ]],
   ['Seus direitos', [
     'Pela LGPD, você pode pedir para ver, corrigir, levar ou apagar os seus dados, e saber com quem eles são compartilhados.',
-    `Como pedir: ${CANAL_DE_CONTATO}. Responsável pelos dados e encarregado (DPO): ${RESPONSAVEL_PELOS_DADOS}.`,
+    'Em Minha conta, você corrige o seu perfil, baixa um arquivo com uma cópia dos seus dados e exclui a conta, sem precisar pedir a ninguém.',
+    ...(CONTATO_EMAIL ? [`Para outros pedidos, escreva para ${CONTATO_EMAIL}.`] : []),
   ]],
   ['Por quanto tempo', [
-    `Os dados ficam guardados enquanto a sua conta existir. Prazo de exclusão depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`,
+    'Os dados ficam guardados enquanto a sua conta existir.',
+    'Quando você exclui a conta, saem do site na hora: seu nome, seu nome de usuário, seu e-mail, sua bio, sua foto, suas curtidas, seus comentários, as denúncias que você fez, quem você segue, quem segue você, seus pontos e seus resgates.',
+    'Seus posts também saem do ar na hora, sem o título e a descrição. O link de cada um continua guardado e bloqueado: ninguém pode postar o mesmo link de novo. Os pontos que outras pessoas ganharam curtindo ou comentando com você ficam com elas.',
+    'As cópias de segurança feitas antes da exclusão ainda guardam os seus dados até serem apagadas.',
   ]],
 ];
 
@@ -153,7 +155,7 @@ export default function Legal() {
   return privacidade ? (
     <Documento
       titulo="Política de privacidade"
-      apoio="Quais dados o EngajaDev guarda, o que fica público e como pedir para apagar."
+      apoio="Quais dados o EngajaDev guarda, o que fica público e como apagar."
       secoes={PRIVACIDADE}
       atualizado={PRIVACIDADE_ATUALIZADA}
       outro={{ para: '/termos', artigo: 'os', nome: 'Termos de uso' }}

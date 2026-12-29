@@ -1,15 +1,17 @@
-// Postar link em 2 passos: Colar e Conferir e publicar, com a prévia ao lado.
+// Postar link em 2 passos: Colar e Conferir e publicar, com a prévia embaixo, na coluna do Feed.
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
-import { REGRAS, comPts, umOuVarios } from '../dados.js';
+import { REGRAS, comPts, umOuVarios, post as acharPost } from '../dados.js';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { useVoltarFecha } from '../voltar.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
-import { reconhecerLink, Previa } from '../componentes/Post.jsx';
+import { reconhecerLink } from '../componentes/Post.jsx';
+import PostPrevia from '../componentes/PostPrevia.jsx';
+import '../estilos/postar.css';
 
 const PASSOS = ['Colar', 'Conferir e publicar'];
 const EXEMPLO = 'https://www.linkedin.com/posts/anasouza_filas-node-7a2f';
@@ -40,8 +42,11 @@ export default function Postar() {
   const { status, dados } = envio.recusado || {};
   const tentarDeNovo = envio.falhou && (!status || status >= 500 || (status === 429 && dados?.motivo !== 'limite_posts'));
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
+  const [publicado, setPublicado] = useState(null); // modo api: o id do post que saiu, para o cartão ser o que está no Feed
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
+  // o post como a pessoa escreveu até aqui, na forma dos posts do Feed
+  const rascunhado = rede && { id: 'previa', autor: 'eu', plataforma: rede.id, url: link, quando: 'agora', titulo: titulo || 'Título do seu post', resumo };
   // Trocar de passo, publicar e "Postar outro" tiram da tela o botão que tinha o foco: o foco vai ao h1 (#titulo-postar),
   // que o leitor de tela lê. O efeito roda depois que a tela nova já está montada.
   const [focoNoTitulo, setFocoNoTitulo] = useState(0);
@@ -105,6 +110,7 @@ export default function Postar() {
       'postar',
       (r) => {
         setFeito(true);
+        setPublicado((API && (editando ? jaPublicado.id : r?.post?.id)) || null);
         focarTitulo();
         if (editando) {
           setJaPublicado(null);
@@ -169,7 +175,7 @@ export default function Postar() {
     focarTitulo();
   };
 
-  // Fluxo em 2 passos. Colar = só o link (e a prévia carregando ao lado);
+  // Fluxo em 2 passos. Colar = só o link (e a prévia carregando embaixo);
   // Conferir e publicar = título, descrição, prévia do card e o Publicar.
   // O cabeçalho é só o título, para o formulário e a prévia subirem: o menu já diz "Postar", as redes aceitas ficam na
   // ajuda do campo e os pontos, na faixa "Você ganha".
@@ -177,7 +183,7 @@ export default function Postar() {
 
   if (feito && jaPublicado) {
     return (
-      <PaginaPassos idTitulo="titulo-postar" titulo="Esse post já estava publicado" apoio="Você já tinha postado esse link com esse título. Nada foi publicado de novo." previa={<Previa forma rede={rede} link={link} titulo={jaPublicado.titulo} resumo={jaPublicado.resumo} />} rotuloFormulario="Post já publicado">
+      <PaginaPassos coluna idTitulo="titulo-postar" titulo="Esse post já estava publicado" apoio="Você já tinha postado esse link com esse título. Nada foi publicado de novo." previa={<PostPrevia post={jaPublicado} />} rotuloFormulario="Post já publicado">
         <div className="pilha pilha--g">
           <Alerta tipo="aviso" icone="info">
             {jaPublicado.resumo ? 'O post continua com a descrição de antes.' : 'O post continua sem descrição.'} Para trocar pela que você escreveu agora, edite o post.
@@ -197,7 +203,7 @@ export default function Postar() {
 
   if (feito) {
     return (
-      <PaginaPassos idTitulo="titulo-postar" titulo={editando ? 'Post atualizado' : 'Seu post está no feed'} apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<Previa forma rede={rede} link={link} titulo={titulo} resumo={resumo} />} rotuloFormulario="Post publicado">
+      <PaginaPassos coluna idTitulo="titulo-postar" titulo={editando ? 'Post atualizado' : 'Seu post está no feed'} apoio="Agora é com a comunidade: cada curtida e comentário no seu post conta para o placar de criador." previa={<PostPrevia post={(publicado && acharPost(publicado)) || rascunhado} />} rotuloFormulario="Post publicado">
           <div className="pilha pilha--g">
             <Alerta tipo="ok">
               {editando && 'O feed já mostra o título e a descrição novos. '}
@@ -226,6 +232,7 @@ export default function Postar() {
 
   return (
     <PaginaPassos
+      coluna
       idTitulo="titulo-postar"
       titulo={editando ? 'Edite o seu post' : titulos[passo]}
       voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}
@@ -233,10 +240,7 @@ export default function Postar() {
       rotuloFormulario="Dados do post"
       previa={
         <PreviaLateral
-          rede={rede}
-          link={link}
-          titulo={titulo}
-          resumo={resumo}
+          post={rascunhado}
           carregando={carregandoPrevia}
           limites={hoje}
           textoVazio={restam <= 0 ? 'Depois da meia-noite, cole o link de um post público para ver como ele vai ficar.' : 'O título e a descrição do seu post entram aqui.'}
@@ -283,7 +287,7 @@ export default function Postar() {
               {rede && !carregandoPrevia && !bloqueio ? 'Prévia pronta. Pode conferir o post.' : ''}
             </p>
             <div className="acoes-form">
-              <Botao tipo="primario" iconeFim="direita" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
+              <Botao tipo="primario" onClick={continuar} disabled={!!bloqueio || !rede || carregandoPrevia}>
                 {carregandoPrevia ? 'Buscando a prévia' : 'Conferir o post'}
               </Botao>
             </div>
@@ -307,7 +311,7 @@ export default function Postar() {
                   Cancelar
                 </Botao>
               ) : (
-                <Botao tipo="texto" icone="esquerda" onClick={passoAnterior} disabled={publicando}>
+                <Botao tipo="texto" onClick={passoAnterior} disabled={publicando}>
                   Passo anterior
                 </Botao>
               )}
@@ -321,14 +325,16 @@ export default function Postar() {
   );
 }
 
-// Coluna da prévia do Postar: o card como vai para o feed, o que você ganha, o limite de hoje e as regras.
+// Embaixo do formulário: o post como vai para o feed, o que você ganha, o limite de hoje e as regras.
 // Pontos de quem posta (regras do backend): o que o post recebe de curtidas e comentários, até o teto diário de criador.
-function PreviaLateral({ rede, link, titulo, resumo, carregando, limites, textoVazio }) {
+function PreviaLateral({ post, carregando, limites, textoVazio }) {
   const { pontos: p, limites: l } = REGRAS;
   return (
         <>
-          <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
-          <Previa rede={rede} link={link} titulo={titulo} resumo={resumo} carregando={carregando} textoVazio={textoVazio} forma />
+          <div className="postar__previa">
+            <h2 className="rotulo">Prévia no feed</h2> {/* sem "é assim que a comunidade vai ver": repetia o rótulo */}
+            <PostPrevia post={post} buscando={carregando} textoVazio={textoVazio} />
+          </div>
           {/* uma faixa só: o que o post rende e quantos ainda cabem hoje */}
           <div className="card faixa-postar">
             <div className="pilha pilha--p">
@@ -346,17 +352,20 @@ function PreviaLateral({ rede, link, titulo, resumo, carregando, limites, textoV
                 Conta o que seu post recebe{l.pontosDiariosCriador > 0 && `, até ${comPts(l.pontosDiariosCriador)} por dia`}.
               </p>
             </div>
-            <div className="pilha pilha--p">
-              <h3 className="rotulo">Limite de hoje</h3>
-              <p className="subtitulo">
-                Você postou {limites.posts} de {limites.postsMax}
-              </p>
-              <div className="segmentos" aria-hidden="true">
-                {Array.from({ length: limites.postsMax }, (_, i) => (
-                  <span key={i} className={i < limites.posts ? 'segmentos__cheio' : ''} />
-                ))}
+            {/* no limite, o aviso do formulário já diz quantos foram */}
+            {limites.posts < limites.postsMax && (
+              <div className="pilha pilha--p">
+                <h3 className="rotulo">Limite de hoje</h3>
+                <p className="subtitulo">
+                  Você postou {limites.posts} de {limites.postsMax}
+                </p>
+                <div className="segmentos" aria-hidden="true">
+                  {Array.from({ length: limites.postsMax }, (_, i) => (
+                    <span key={i} className={i < limites.posts ? 'segmentos__cheio' : ''} />
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </>
   );

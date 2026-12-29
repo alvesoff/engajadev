@@ -122,7 +122,7 @@ async function main() {
       await page.getByLabel('Confirmar senha').fill(conta.senha);
       await page.getByRole('checkbox').check();
       await page.getByRole('button', { name: 'Continuar' }).click();
-      await page.getByLabel('Seu @usuario').fill(conta.usuario);
+      await page.getByLabel('Seu @usuário', { exact: true }).fill(conta.usuario);
       await page.getByRole('button', { name: 'Criar conta' }).click();
       contaCriada = true; // a partir daqui a conta pode existir: a limpeza do fim tenta excluir
       await visivel(page.getByRole('heading', { name: 'Seu primeiro post' }));

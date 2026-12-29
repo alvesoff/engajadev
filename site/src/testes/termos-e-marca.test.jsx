@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { CANAL_DE_CONTATO, IDADE_MINIMA, PRAZO_DE_EXCLUSAO, RESPONSAVEL_PELOS_DADOS } from '../textos-legais.js';
+import { CANAL_DE_CONTATO, IDADE_MINIMA } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -49,19 +49,27 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(document.title).toBe(`${titulo} · EngajaDev`);
   });
 
-  it.each([
-    ['/termos', [`Idade mínima para criar conta: ${IDADE_MINIMA}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]],
-    ['/privacidade', [`Como pedir: ${CANAL_DE_CONTATO}.`, `encarregado (DPO): ${RESPONSAVEL_PELOS_DADOS}.`, `depois que a conta é apagada: ${PRAZO_DE_EXCLUSAO}.`]],
-  ])('%s mostra os pontos em aberto de textos-legais.js', async (rota, frases) => {
-    abrir(rota);
+  it('/termos mostra os pontos em aberto de textos-legais.js', async () => {
+    abrir('/termos');
     const texto = (await screen.findByRole('article', {}, ESPERA)).textContent;
-    for (const f of frases) expect(texto).toContain(f);
+    for (const f of [`Idade mínima para criar conta: ${IDADE_MINIMA}.`, `Dúvidas sobre estes termos: ${CANAL_DE_CONTATO}.`]) expect(texto).toContain(f);
+  });
+
+  it('/privacidade não tem nada a definir nem promete prazo: diz o que sai na hora, o que fica e onde pedir', async () => {
+    abrir('/privacidade');
+    const artigo = await screen.findByRole('article', {}, ESPERA);
+    expect(artigo.textContent).not.toMatch(/a definir|undefined|null|\d+ dias/);
+    for (const p of artigo.querySelectorAll('p')) expect(p.textContent.trim()).not.toMatch(/^$|: ?\.?$/); // nenhuma frase vazia sem o e-mail de contato
+    expect(artigo.textContent).toContain('baixa um arquivo com uma cópia dos seus dados e exclui a conta');
+    expect(artigo.textContent).toContain('ninguém pode postar o mesmo link de novo');
+    expect(artigo.textContent).toMatch(/pontos que outras pessoas ganharam .* ficam com elas/);
+    expect(artigo.textContent).not.toMatch(/Para outros pedidos/);
   });
 
   // cada página tem a sua data: a Privacidade mudou depois, sem mudar os Termos
   it.each([
     ['/termos', 'Atualizado em 18 de dezembro de 2026. Veja também a Política de privacidade.'],
-    ['/privacidade', 'Atualizado em 28 de dezembro de 2026. Veja também os Termos de uso.'],
+    ['/privacidade', 'Atualizado em 29 de dezembro de 2026. Veja também os Termos de uso.'],
   ])('o pé de %s mostra a data da própria página e o link para a outra', async (rota, pe) => {
     abrir(rota);
     expect((await screen.findByText(/Atualizado em/, {}, ESPERA)).textContent).toBe(pe);
@@ -76,6 +84,11 @@ describe('Termos de uso e Política de privacidade', () => {
     await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' }, ESPERA);
     expect(screen.getByRole('heading', { level: 2, name: 'O que fica público' })).toBeTruthy();
     expect(screen.getByText(/Seu e-mail não aparece para outras pessoas/)).toBeTruthy();
+    // o servidor responde perfil, posts, comentários, placar e quem segue quem sem pedir sessão: a página diz isso
+    expect(screen.getByText(/^Qualquer pessoa, mesmo sem conta, pode ver seu nome, .*sua bio, sua foto, seus posts, seus comentários, seus pontos/)).toBeTruthy();
+    expect(screen.getByText(/placar da semana aparece também na tela Entrar/)).toBeTruthy();
+    expect(screen.getByText(/Sua bio, se você escrever uma, também fica guardada/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/tecnologias e links|pedir para apagar/);
     expect(screen.getByRole('heading', { level: 2, name: 'Seus direitos' })).toBeTruthy();
   });
 
@@ -93,7 +106,19 @@ describe('Termos de uso e Política de privacidade', () => {
     const publico = secao('O que fica público');
     expect(publico).toContain('Sua foto de perfil.');
     expect(publico).toContain('ela é apagada junto com a conta');
-    expect(publico).toContain('Quem você segue e quem segue você.');
+    expect(publico.match(/quem você segue/gi)).toHaveLength(1); // dito uma vez só
+    // com quem os dados são compartilhados: os serviços da configuração do repositório
+    const raiz = path.resolve(__dirname, '../../..');
+    const usamos = secao('Para que usamos');
+    for (const servico of ['Vercel', 'Render', 'Resend']) expect(usamos).toContain(servico);
+    const render = fs.readFileSync(path.join(raiz, 'render.yaml'), 'utf8');
+    expect(render).toMatch(/RESEND_API_KEY/);
+    expect([...new Set(render.match(/region: \w+/g))]).toEqual(['region: virginia']); // mudou de região: mude o país no texto
+    expect(usamos).toContain('nos Estados Unidos');
+    // o navegador só carrega arquivos do próprio site: se isso mudar, a página precisa dizer
+    const csp = fs.readFileSync(path.join(raiz, 'site/vercel.json'), 'utf8').match(/"default-src[^"]*"/)[0];
+    expect(csp).not.toMatch(/https?:/);
+    expect(guardamos).toMatch(/endereço IP por até uma hora.*Não gravamos o IP no nosso banco/);
   });
 
   it('o menu da conta (quem entrou) e o rodapé das telas de entrada levam aos dois documentos', async () => {
@@ -113,23 +138,19 @@ describe('Termos de uso e Política de privacidade', () => {
 });
 
 describe('Uma marca só: Batimento duas cores', () => {
-  it('Login e Cadastro mostram o desenho do Batimento; o cabeçalho do app, só o nome, nas mesmas duas cores', async () => {
-    for (const rota of ['/entrar', '/cadastro']) {
-      const { container } = abrir(rota);
-      await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-      const icones = container.querySelectorAll('svg.marca__icone');
-      expect(icones.length, rota).toBeGreaterThan(0);
-      for (const svg of icones) {
-        expect(svg.querySelector('.marca__linha')).toBeTruthy();
-        expect(svg.querySelector('.marca__seta')).toBeTruthy();
-      }
-      expect(container.querySelector('.marca-a, .marca__quadro, .marca__pulso')).toBeNull();
+  it('Entrar, Cadastro e o Feed têm o mesmo cabeçalho: só o nome, nas duas cores', async () => {
+    for (const rota of ['/entrar', '/cadastro', '/feed']) {
+      abrir(rota);
+      const marca = within(await screen.findByRole('banner', {}, ESPERA)).getByRole('link', { name: /^EngajaDev/ });
+      expect(marca.querySelector('svg'), rota).toBeNull();
+      expect([...marca.querySelectorAll('.marca__engaja, .marca__dev')].map((x) => x.textContent), rota).toEqual(['Engaja', 'Dev']);
       cleanup();
     }
-    abrir('/feed');
-    const marca = within(await screen.findByRole('banner', {}, ESPERA)).getByRole('link', { name: /^EngajaDev/ });
-    expect(marca.querySelector('svg')).toBeNull();
-    expect([...marca.querySelectorAll('.marca__engaja, .marca__dev')].map((x) => x.textContent)).toEqual(['Engaja', 'Dev']);
+    const { container } = abrir('/privacidade'); // Termos e Privacidade: o mesmo nome do cabeçalho do app
+    await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' }, ESPERA);
+    expect(container.querySelector('.topo .marca').textContent).toBe('EngajaDev');
+    expect(container.querySelector('.topo svg')).toBeNull();
+    expect(container.querySelector('.entrada__rodape').textContent).toMatch(/Iniciativa independente · comunidade AceleraDev/);
   });
 
   it('o ícone do site (aba e tela inicial) é o Batimento, sem metadados soltos', () => {

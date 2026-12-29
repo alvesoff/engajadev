@@ -188,7 +188,7 @@ export default soAdmin(function AdminPremios() {
                   </p>
                 </div>
                 <div className="linha linha--p">
-                  {!p.ativo && <Selo>Fora do catálogo</Selo>}
+                  {!p.ativo && <Selo tipo="neutro">Fora do catálogo</Selo>}
                   <Botao tipo="secundario" aria-label={`Editar ${p.nome}`} onClick={() => setAberto(p)}>
                     Editar
                   </Botao>
