@@ -11,7 +11,7 @@
 :root .coluna :is(.modelo__principal, .modelo__lateral, .modelo-passos__previa) { flex-flow: column; gap: var(--vao-posts); }
 :root .coluna .modelo__lateral > * { flex: none; }
 /* o Voltar é só texto, na margem do texto dos posts e perto do título */
-:root .coluna > .modelo__voltar { margin: 0 0 calc(var(--e-2) - var(--vao-posts)); padding-inline: var(--e-2); }
+:root .coluna > .modelo__voltar { color: var(--texto-2); margin: 0 0 calc(var(--e-2) - var(--vao-posts)); padding-inline: var(--e-2); }
 :root .coluna > .modelo__voltar .ic { display: none; }
 @media (--bp-computador) { :root .coluna > .modelo__voltar { padding-inline: var(--e-1); } }
 /* o título fica na margem do texto dos posts e perto do primeiro bloco */
@@ -34,6 +34,9 @@
 :root .coluna.pagina .selo { background: var(--marinho-3); color: var(--texto); }
 :root .coluna.pagina .lista-regras .selo--pts { background: none; } /* na lista de regras é só o número */
 :root[data-tema="escuro"]:not(:has(.entrada)) .aviso .selo--pts { background: var(--marinho-3); color: var(--texto); }
+
+/* --- Aviso solto na página (não existe mais, sem acesso, fora do ar, lista vazia): ele é o bloco --- */
+:root :is(.coluna.pagina, .coluna.pagina > .modelo__principal) > .estado:not(.estado--ingresso) { max-width: none; padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
 
 /* --- Vazio com explicação: a explicação embaixo da ação, no mesmo bloco --- */
 :root .coluna.pagina .estado--ingresso { grid-template-columns: minmax(0, 1fr); padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
