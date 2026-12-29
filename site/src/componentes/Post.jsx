@@ -13,7 +13,7 @@ import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
 import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
-import { depoisDeDesenhar } from '../depois-de-desenhar.js';
+import { useDepoisDeDesenhar } from '../depois-de-desenhar.js';
 
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 
@@ -255,6 +255,7 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
   const campo = useRef(null);
   const { lista, total, fase, falha, primeira, temMais, esperados, carregarMais, publicar, retirar } = useComentarios(post, vazio);
   const itens = useRef(null);
+  const depoisDeDesenhar = useDepoisDeDesenhar();
   // Quem pediu a página pelo botão continua a leitura no primeiro comentário que chegou (o botão pode ter sumido). Se a pessoa
   // foi para outro lugar enquanto esperava (o campo de comentário), o foco fica onde está.
   const verMais = (e) => {

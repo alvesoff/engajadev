@@ -48,6 +48,18 @@ describe('Histórico aberto pelo coração', () => {
     expect(coracao().getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('ao fechar, o foco volta ao coração também no Safari, em que o botão clicado não recebe o foco', async () => {
+    abrir('/feed');
+    await screen.findAllByRole('link', { name: /^Abrir em outra aba/ }, ESPERA);
+    fireEvent.mouseDown(coracao().querySelector('svg'));
+    document.activeElement.blur();
+    fireEvent.click(coracao());
+    await waitFor(() => expect(painel()?.contains(document.activeElement)).toBe(true), ESPERA);
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' });
+    await waitFor(() => expect(painel()).toBeNull(), ESPERA);
+    expect(document.activeElement).toBe(coracao());
+  });
+
   it('seguir de volta no próprio histórico', async () => {
     abrir('/notificacoes');
     const botao = (await screen.findAllByRole('button', { name: /^Seguir / }, ESPERA)).find((b) => b.getAttribute('aria-pressed') === 'false');

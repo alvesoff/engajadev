@@ -13,7 +13,7 @@ import { RemoverPost } from '../componentes/AcoesPost.jsx';
 import { acoesAdmin, dataHora, NOME_NEUTRO } from '../admin-acoes.js';
 import { comPts, EU, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
-import { depoisDeDesenhar } from '../depois-de-desenhar.js';
+import { useDepoisDeDesenhar } from '../depois-de-desenhar.js';
 import '../estilos/foto.css';
 
 const ABAS = [
@@ -42,6 +42,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
   const { fase, dados, mudar, falha, tentar } = useListaAdmin(acoesAdmin.removidos);
   const [escolhido, setEscolhido] = useState(null);
   const [buscandoMais, setBuscandoMais] = useState(false);
+  const depoisDeDesenhar = useDepoisDeDesenhar();
   const lista = fase === 'vazio' ? [] : dados?.posts || [];
   const fechar = () => setEscolhido(null);
   const verMais = () => {
@@ -135,6 +136,7 @@ export default soAdmin(function AdminDenuncias() {
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
   const abas = useRef(null);
+  const depoisDeDesenhar = useDepoisDeDesenhar();
   const focarAba = () => depoisDeDesenhar(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
   const [feitas, setFeitas] = useState(0);
   const fechar = () => setEscolha(null);

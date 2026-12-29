@@ -1,3 +1,12 @@
-// Roda f com a lista já redesenhada (o item que saiu fora dela, a janela fechada). Só o quadro seguinte não basta: no Safari ele
-// pode vir antes de o React desenhar, e o foco iria para o item que está saindo e se perderia com ele.
-export const depoisDeDesenhar = (f) => requestAnimationFrame(() => setTimeout(f));
+import { useCallback, useEffect, useState } from 'react';
+
+// const depoisDeDesenhar = useDepoisDeDesenhar(): roda f com a tela já redesenhada (o item que saiu fora da lista, a janela
+// fechada), chamada junto com o que muda a tela. Vai na mesma atualização do React, então não depende da ordem entre o quadro do
+// navegador e o desenho: no Safari o quadro pode vir antes, e o foco iria para o item que está saindo e se perderia com ele.
+export function useDepoisDeDesenhar() {
+  const [pedido, setPedido] = useState(null);
+  useEffect(() => {
+    pedido?.f();
+  }, [pedido]);
+  return useCallback((f) => setPedido({ f }), []);
+}

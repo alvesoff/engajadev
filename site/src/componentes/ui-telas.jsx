@@ -287,6 +287,10 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
 // Uma camada pode abrir sobre outra (denunciar dentro da gaveta do post): só a de cima ouve o teclado.
 // temEndereco: a camada tem endereço próprio (o post no Feed, os seguidores), e o voltar já sai dele.
 const camadas = [];
+// No Safari o botão clicado não recebe o foco, que fica em algo em volta (o <main>, o <body>). O último botão clicado fica anotado
+// para a camada que ele abriu devolver o foco a ele, como nos outros navegadores.
+let clicado = null;
+document.addEventListener('mousedown', (e) => (clicado = e.target.closest?.('button, a[href]')), true);
 
 export function useCamada(aberta, onFechar, ref, { temEndereco = false } = {}) {
   // onFechar costuma ser uma função nova a cada desenho: fica num ref, para digitar num campo da camada não levar o foco embora
@@ -295,7 +299,8 @@ export function useCamada(aberta, onFechar, ref, { temEndereco = false } = {}) {
   useVoltarFecha(aberta && !temEndereco, onFechar);
   useEffect(() => {
     if (!aberta) return undefined;
-    const anterior = document.activeElement;
+    const foco = document.activeElement;
+    const anterior = foco?.contains(clicado) ? clicado : foco;
     const el = ref.current;
     camadas.push(el);
     const focaveis = () => el.querySelectorAll('a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex="-1"])');
