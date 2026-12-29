@@ -1,6 +1,6 @@
 // Admin · Atender resgates: a fila dos brindes pedidos, com o total por atender e o contato de quem pediu.
 // Entregue e cancelado não têm volta, então os dois pedem confirmação. A lista vem em páginas ("Ver mais resgates").
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Botao, Carregando, Chips, Confirmar, Erro, Vazio } from '../componentes/ui.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
@@ -44,17 +44,26 @@ export default soAdmin(function AdminResgates() {
       .finally(() => setBuscandoMais(false));
   };
   const fechar = () => setEscolha(null);
+  // o pedido atendido some com o botão que tinha o foco: ele vai para o que ficou no lugar (ou o anterior) e, sem nenhum, para o filtro
+  const itens = useRef(null);
+  const filtros = useRef(null);
+  const focar = (achar) => requestAnimationFrame(() => achar()?.focus({ preventScroll: true }));
+  const focarFiltro = () => focar(() => filtros.current?.querySelector('[aria-pressed="true"]'));
   const feito = () => {
     const { resgate, novo } = escolha;
     fechar();
     avisar(novo === 'entregue' ? `${resgate.premio.nome} entregue` : `Resgate cancelado: ${comPts(resgate.custo)} de volta para ${resgate.usuario.nome}`);
     // acabou a página e ainda há pedidos por atender: busca os próximos
+    const i = dados.resgates.indexOf(resgate);
+    if (dados.resgates.length === 1) focarFiltro();
+    else focar(() => itens.current?.children[i] || itens.current?.children[i - 1]);
     if (dados.resgates.length === 1 && dados.proximo) return tentar();
     return mudar((d) => ({ ...d, pendentes: d.pendentes - 1, resgates: d.resgates.filter((r) => r.id !== resgate.id) }));
   };
   const jaAtendido = (e) => {
     fechar();
     avisar(e.message, null, { erro: true });
+    focarFiltro();
     tentar();
   };
 
@@ -94,7 +103,9 @@ export default soAdmin(function AdminResgates() {
         )
       }
     >
-      <Chips rotulo="Situação dos resgates" opcoes={FILTROS} valor={status} onChange={trocar} />
+      <div ref={filtros}>
+        <Chips rotulo="Situação dos resgates" opcoes={FILTROS} valor={status} onChange={trocar} />
+      </div>
       {fase === 'carregando' && <Carregando texto="Carregando os resgates" blocos={2} />}
       {fase === 'erro' && <Erro titulo="Não deu para carregar os resgates" texto="A conexão falhou. Nenhum pedido mudou; tente de novo." onTentar={tentar} />}
       {(fase === 'pronto' || fase === 'vazio') &&
@@ -102,9 +113,9 @@ export default soAdmin(function AdminResgates() {
           <Vazio icone="premio" titulo={VAZIOS[status][0]} texto={VAZIOS[status][1]} />
         ) : (
           <>
-            <ul className="card lista-div lista-admin" aria-label={FILTROS.find((f) => f.valor === status).nome}>
+            <ul className="card lista-div lista-admin" aria-label={FILTROS.find((f) => f.valor === status).nome} ref={itens}>
               {lista.map((r) => (
-                <li key={r.id} className="linha entre">
+                <li key={r.id} tabIndex={-1} className="linha entre">
                   <div className="pilha pilha--p lista-admin__texto">
                     <h2 className="subtitulo">{r.premio.nome}</h2>
                     <p className="legenda">

@@ -222,6 +222,77 @@ describe('entrar, eu e sair', () => {
   });
 });
 
+describe('entrar de novo no mesmo navegador', () => {
+  test('a sessão que estava nele acaba, da mesma conta ou de outra; as dos outros aparelhos continuam', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const [ana, celular] = [await amb.pessoa('ana'), amb.cliente()];
+      const entrar = (c, quem) => c.post('/api/auth/entrar', { email: `${quem}@exemplo.com`, senha: 'senha-forte-123' });
+      const vale = async (cookie) => {
+        const c = amb.cliente();
+        c.cookie = cookie;
+        return (await c.get('/api/auth/eu')).status === 200;
+      };
+      const sessoes = async () => (await amb.db.get('SELECT COUNT(*) AS n FROM sessoes')).n;
+      await entrar(celular, 'ana');
+      const antiga = ana.cookie;
+      assert.equal((await entrar(ana, 'ana')).status, 200);
+      assert.deepEqual([await vale(antiga), await vale(ana.cookie), await vale(celular.cookie), await sessoes()], [false, true, true, 2]);
+
+      // Senha errada não derruba a sessão que está valendo.
+      assert.equal((await ana.post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'errada-errada' })).status, 401);
+      assert.equal(await vale(ana.cookie), true);
+
+      // Outra conta no mesmo navegador, entrando ou se cadastrando.
+      const daAna = ana.cookie;
+      assert.equal((await ana.post('/api/auth/cadastro', { nome: 'Bia', usuario: 'bia', email: 'bia@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true })).status, 201);
+      const daBia = ana.cookie;
+      assert.equal(await vale(daAna), false);
+      assert.equal((await entrar(ana, 'ana')).status, 200);
+      assert.deepEqual([await vale(daBia), await vale(ana.cookie), await vale(celular.cookie), await sessoes()], [false, true, true, 2]);
+    } finally {
+      await amb.fechar();
+    }
+  });
+});
+
+describe('e-mail em formato estranho', () => {
+  const ESTRANHOS = ['ana@exemplo..com', 'ana@.exemplo.com', 'ana@exemplo.com.', '<ana@exemplo.com>', 'ana,bia@exemplo.com', 'ana@exemplo.com,bia.com', '"ana"@exemplo.com', 'ana@-exemplo.com', 'ana@exemplo-.com', 'ana@exem_plo.com', 'ana@10.0.0.1', 'ana\u200b@exemplo.com', 'ana@exemplo.com;bia.com', 'ana@[exemplo.com]'];
+  const DE_VERDADE = ["o'brien@exemplo.com", 'ana+teste@exemplo.com.br', 'josé@exemplo.com', 'ana@ação.com.br', 'ana@xn--ao-xja.com.br', 'ana_b-c.d%e@sub.exemplo.technology', 'a/b=c!#$&*~@exemplo.com', 'ana..b.@docomo.ne.jp', '田中@例え.テスト', 'a@b.co'];
+
+  test('o cadastro e a troca de e-mail recusam; os de verdade passam', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const bia = await amb.pessoa('bia');
+      const cadastrar = (email, usuario) => amb.cliente().post('/api/auth/cadastro', { ...ANA, email, usuario });
+      for (const [i, email] of ESTRANHOS.entries()) {
+        const r = await cadastrar(email, `estranho${i}`);
+        assert.deepEqual([r.status, r.body.campo], [400, 'email'], email);
+        const t = await bia.post('/api/auth/mudar-email', { senhaAtual: 'senha-forte-123', emailNovo: email });
+        assert.deepEqual([t.status, t.body.campo], [400, 'emailNovo'], email);
+      }
+      for (const [i, email] of DE_VERDADE.entries()) assert.equal((await cadastrar(email, `verdade${i}`)).status, 201, email);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('conta antiga com um e-mail assim continua entrando, recuperando a senha e trocando de e-mail', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const ana = await amb.pessoa('ana');
+      await amb.db.run("UPDATE usuarios SET email = 'ana,velha@exemplo..com' WHERE id = ?", [ana.id]);
+      const c = amb.cliente();
+      assert.equal((await c.post('/api/auth/entrar', { email: 'ana,velha@exemplo..com', senha: 'senha-forte-123' })).status, 200);
+      assert.equal((await c.post('/api/auth/esqueci-senha', { email: 'ana,velha@exemplo..com' })).status, 200);
+      assert.deepEqual((await amb.emails()).map((m) => m.para), ['ana,velha@exemplo..com']);
+      assert.equal((await c.post('/api/auth/mudar-email', { senhaAtual: 'senha-forte-123', emailNovo: 'ana@exemplo.com' })).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+});
+
 describe('limite de tentativas de login', () => {
   test('bloqueia o e-mail depois de 5 erros, mesmo com a senha certa, e libera depois de 15 minutos', async () => {
     const amb = await criarAmbiente();
@@ -258,6 +329,58 @@ describe('limite de tentativas de login', () => {
       assert.equal((await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha })).status, 200);
       for (let i = 0; i < 4; i++) await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: 'errada' });
       assert.equal((await amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha: ANA.senha })).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  /** Entrar como a Ana a partir de uma rede. */
+  const daRede = (amb, rede, senha) => amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha }, { cabecalhos: { 'x-forwarded-for': rede } });
+
+  test('erros de uma rede não impedem a dona da conta de entrar por outra', async () => {
+    const amb = await criarAmbiente({ trustProxy: 1 });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      for (let i = 0; i < 5; i++) assert.equal((await daRede(amb, '203.0.113.7', `errada-${i}`)).status, 401);
+      assert.equal((await daRede(amb, '203.0.113.7', ANA.senha)).status, 429);
+      assert.equal((await daRede(amb, '198.51.100.9', ANA.senha)).status, 200);
+      // Ela ter entrado não devolve tentativas à outra rede.
+      assert.equal((await daRede(amb, '203.0.113.7', 'errada-de-novo')).status, 429);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('no IPv6 a rede é o /64: trocar o fim do endereço não dá tentativas novas', async () => {
+    const amb = await criarAmbiente({ trustProxy: 1, limitesApi: { leiturasPorMin: 2 } });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      const status = [];
+      for (let i = 1; i <= 6; i++) status.push((await daRede(amb, `2001:db8:1:2:${i}::${i}`, `errada-${i}`)).status);
+      assert.deepEqual(status, [401, 401, 401, 401, 401, 429]);
+      assert.equal((await daRede(amb, '2001:db8:1:3::1', ANA.senha)).status, 200);
+      // O limite geral por rede também.
+      const ler = async (ip) => (await amb.cliente().get('/api/regras', { cabecalhos: { 'x-forwarded-for': ip } })).status;
+      assert.deepEqual([await ler('2001:db8:9:9::1'), await ler('2001:db8:9:9::2'), await ler('2001:db8:9:9:a:b:c:d'), await ler('2001:db8:9:a::1')], [200, 200, 429, 200]);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('muitas redes na mesma conta: a soma delas tem um teto, que a dona entrar não zera', async () => {
+    const amb = await criarAmbiente({ trustProxy: 1, limites: { porEmailTotal: 12 } });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      const status = [];
+      for (let rede = 1; rede <= 3; rede++) {
+        for (let i = 0; i < 5; i++) status.push((await daRede(amb, `203.0.113.${rede}`, `errada-${i}`)).status);
+        if (rede === 2) assert.equal((await daRede(amb, '198.51.100.9', ANA.senha)).status, 200);
+      }
+      assert.deepEqual(status, [...Array(12).fill(401), 429, 429, 429]);
+      const r = await daRede(amb, '198.51.100.9', ANA.senha);
+      assert.deepEqual([r.status, r.body.erro], [429, 'Muitas tentativas de entrar. Espere 15 minutos e tente de novo.']);
+      amb.relogio.avancar(15 * MIN);
+      assert.equal((await daRede(amb, '198.51.100.9', ANA.senha)).status, 200);
     } finally {
       await amb.fechar();
     }

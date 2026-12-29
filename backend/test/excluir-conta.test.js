@@ -168,6 +168,24 @@ describe('excluir a própria conta (DELETE /api/conta)', () => {
     }
   });
 
+  test('a outra pessoa admin saiu da lista (trocou de e-mail): quem ficou é a única, e não exclui a conta', async () => {
+    const amb = await criarAmbiente({ admins: ['chefe@exemplo.com', 'dona@exemplo.com'] });
+    try {
+      const [chefe, dona] = [await amb.pessoa('chefe'), await amb.pessoa('dona')];
+      await amb.db.run("UPDATE usuarios SET email = 'dona.nova@exemplo.com' WHERE id = ?", [dona.id]);
+      assert.equal((await dona.get('/api/auth/eu')).body.admin, false);
+      assert.equal((await amb.db.get('SELECT COUNT(*) AS n FROM admins_concedidos')).n, 2, 'a concessão dela só sai no próximo Deploy');
+      const r = await excluir(chefe);
+      assert.equal(r.status, 409);
+      assert.match(r.body.erro, /única pessoa admin/);
+      assert.equal((await chefe.get('/api/auth/eu')).body.admin, true);
+      // Quem já não administra sai normalmente.
+      assert.equal((await excluir(dona)).status, 204);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('o único admin não exclui a conta: 409 com mensagem clara e nada muda', async () => {
     const m = await montar();
     try {

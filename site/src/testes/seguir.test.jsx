@@ -101,7 +101,6 @@ describe('Botão de seguir no perfil', () => {
     fireEvent.click(bt);
     fireEvent.click(bt);
     expect(bt.textContent).toBe('Seguindo Bia Ramos');
-    expect(bt.getAttribute('aria-pressed')).toBe('true');
     expect(numero('seguidores')).toMatch(/^13/);
     expect(pedidos(`POST ${SEGUIR}`)).toBe(1);
     expect(pedidos(`DELETE ${SEGUIR}`)).toBe(0);

@@ -16,7 +16,7 @@ const itensBaixo = () => [
 export function BarraBaixo() {
   const { pathname } = useLocation();
   return (
-    <nav className="barra-baixo" aria-label="Menu principal">
+    <nav className="barra-baixo" id="menu" tabIndex={-1} aria-label="Menu principal">
       <ul>
         {itensBaixo().map((i) => (
           <li key={i.para}>

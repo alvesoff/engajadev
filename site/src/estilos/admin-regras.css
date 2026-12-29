@@ -33,6 +33,8 @@ html:has(.barra-aplicar) { scroll-padding-bottom: calc(var(--barra-baixo) + var(
 .barra-aplicar--parada { position: static; } /* sem mudança, não há o que aplicar: a barra espera no fim da página e não cobre campo */
 @media (--bp-janela-baixa) { .admin-regras .modelo__lateral { position: static; max-height: none; } }
 @media (--bp-janela-baixa) { .barra-aplicar { position: static; } } /* janela baixa (720 × 450 a 200%, 320 × 256 a 400%): a barra Aplicar deixa de ficar presa no pé e não come a tela */
+.barra-aplicar .btn--texto[aria-disabled="true"], .barra-aplicar .btn--texto[aria-disabled="true"]:is(:hover, :active) { text-decoration: none; }
+.barra-aplicar .btn--texto[aria-disabled="true"]:is(:hover, :active) { background: none; }
 .barra-aplicar__estado { font-weight: var(--p-forte); color: var(--texto); }
 .barra-aplicar__botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--e-2); margin-inline-start: auto; } /* em 320 × 256 (400%) e com o espaçamento de texto da 1.4.12 os botões descem de linha (e o texto do .btn quebra), sem rolar a página para o lado */
 @media (--bp-celular) { .barra-aplicar { padding-inline-start: var(--e-4); } }

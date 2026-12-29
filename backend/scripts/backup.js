@@ -1,7 +1,8 @@
 // Backup do Postgres do EngajaDev com o pg_dump, lendo o endereço do banco da variável DATABASE_URL.
-// Uso:  DATABASE_URL='<endereço EXTERNO do banco, no painel da Render>' node scripts/backup.js [pasta]
+// Uso:  DATABASE_URL='<endereço EXTERNO do banco, no painel da Render>' node scripts/backup.js [pasta] [--sem-previas]
 //       (ou: npm run backup)
 // A pasta padrão é ./backups (fora do git). Sai `engajadev-AAAAMMDD-HHMMSS.dump`, no formato custom do pg_dump.
+// --sem-previas, para a cópia do dia a dia: vão as tabelas da prévia do link, mas vazias. Sem a opção, vai tudo.
 // Na mesma pasta atualiza o excluidas.json, a lista das contas excluídas que o scripts/repetir-exclusoes.js usa depois de restaurar.
 // O endereço do banco é um segredo: nunca é mostrado, e a senha vai ao pg_dump por PGPASSWORD, nunca na linha de comando.
 // Sem o pg_dump no PATH o script não faz nada e mostra o passo a passo do backup pela Render.
@@ -16,6 +17,12 @@ export const SEM_PG_DUMP = `Não achei o pg_dump neste computador. Duas saídas:
   2. Faça o backup pela Render (sem instalar nada): painel > engajadev-banco > Recovery > Export (ou Backups, no plano pago) >
      "Create export" e baixe o arquivo quando ficar pronto. No banco grátis não há essa opção: use a saída 1.
 Passo a passo completo em docs/operacao.md, seção "Backup e restauração".`;
+
+/**
+ * Só o que a rede do link informa (src/previas.js): nada enviado por pessoa. Depois de restaurar, a API busca de novo, aos
+ * poucos, a prévia dos posts que alguém abrir. A foto de perfil não entra aqui: ela só existe no banco.
+ */
+export const TABELAS_DA_PREVIA = ['previas', 'previa_imagens'];
 
 /** Separa o DATABASE_URL nas variáveis PG* do pg_dump. Nunca devolve nem escreve o endereço inteiro. */
 export function ambienteDoUrl(url) {
@@ -95,7 +102,7 @@ function guardarExcluidas({ env, ambiente, pg, pasta, agora }) {
 }
 
 /** Roda o backup. Devolve { codigo, mensagem } (0 = ok) e nunca inclui o DATABASE_URL na mensagem. */
-export function fazerBackup({ env = process.env, pasta = 'backups', agora = new Date() } = {}) {
+export function fazerBackup({ env = process.env, pasta = 'backups', agora = new Date(), semPrevias = false } = {}) {
   const url = env.DATABASE_URL;
   if (!url) return { codigo: 1, mensagem: 'Falta o DATABASE_URL (o endereço EXTERNO do banco, no painel da Render > engajadev-banco > Connections).' };
   let pg;
@@ -108,19 +115,20 @@ export function fazerBackup({ env = process.env, pasta = 'backups', agora = new 
 
   const ambiente = ambientePg(env, pg);
   mkdirSync(pasta, { recursive: true });
-  const copia = gerarCopia({ env, ambiente, pg, pasta, agora });
+  const copia = gerarCopia({ env, ambiente, pg, pasta, agora, semPrevias });
   // Depois da cópia, para quem excluiu a conta enquanto ela era feita entrar na lista. E mesmo que a cópia falhe: num banco
   // estragado, a lista ainda pode sair.
   const lista = guardarExcluidas({ env, ambiente, pg, pasta, agora });
   return { codigo: copia.codigo || lista.codigo, mensagem: `${copia.mensagem}\n${lista.mensagem}` };
 }
 
-function gerarCopia({ env, ambiente, pg, pasta, agora }) {
+function gerarCopia({ env, ambiente, pg, pasta, agora, semPrevias }) {
   const arquivo = join(pasta, nomeDoArquivo(agora));
   const parcial = `${arquivo}.parcial`;
   try {
     // --no-owner/--no-privileges: o arquivo restaura em qualquer banco, sem depender do usuário da Render.
-    const dump = spawnSync('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', '--file', parcial], { env: ambiente, encoding: 'utf8' });
+    const semDados = semPrevias ? TABELAS_DA_PREVIA.map((t) => `--exclude-table-data=public.${t}`) : [];
+    const dump = spawnSync('pg_dump', ['--format=custom', '--no-owner', '--no-privileges', ...semDados, '--file', parcial], { env: ambiente, encoding: 'utf8' });
     if (dump.status !== 0) {
       return { codigo: 1, mensagem: `O pg_dump falhou: ${erroDoComando(dump, pg)}` };
     }
@@ -133,14 +141,20 @@ function gerarCopia({ env, ambiente, pg, pasta, agora }) {
     try { chmodSync(arquivo, 0o600); } catch { /* Windows */ }
     const resumo = temComando('psql', env) ? resumoDoBanco(ambiente) : null;
     const contagem = resumo ? `\nNo banco: ${resumo}. Anote esta linha junto do arquivo: ela serve para conferir a restauração.` : '';
-    return { codigo: 0, mensagem: `Backup pronto: ${arquivo} (${statSync(arquivo).size} bytes). Guarde uma cópia fora deste computador; o arquivo tem dados das contas.${contagem}` };
+    return { codigo: 0, mensagem: `Backup pronto: ${arquivo} (${statSync(arquivo).size} bytes). Guarde uma cópia fora deste computador; o arquivo tem dados das contas.${semPrevias ? '\nSem as prévias dos links: depois de restaurar, a API busca de novo.' : ''}${contagem}` };
   } finally {
     if (existsSync(parcial)) rmSync(parcial, { force: true });
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const r = fazerBackup({ pasta: process.argv[2] ?? 'backups' });
+  const args = process.argv.slice(2);
+  const errada = args.find((a) => a.startsWith('-') && a !== '--sem-previas');
+  if (errada) {
+    console.error(`Não conheço a opção ${errada}. Uso: node scripts/backup.js [pasta] [--sem-previas]`);
+    process.exit(2);
+  }
+  const r = fazerBackup({ pasta: args.find((a) => !a.startsWith('-')) ?? 'backups', semPrevias: args.includes('--sem-previas') });
   (r.codigo === 0 ? console.log : console.error)(r.mensagem);
   process.exit(r.codigo);
 }

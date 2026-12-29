@@ -74,14 +74,14 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(status.textContent).toBe('Nenhuma mudança');
     expect(barraEl.className).toMatch(/barra-aplicar--parada/); // sem mudança, não cobre campo
     const aplicar = within(barraEl).getByRole('button', { name: 'Revisar e aplicar' });
-    expect(aplicar.disabled).toBe(true);
+    expect(aplicar.getAttribute('aria-disabled')).toBe('true');
     fireEvent.change(screen.getByLabelText('Curtir um post'), { target: { value: '2' } });
     expect(status.textContent).toBe('1 mudança para revisar');
     expect(barraEl.className).not.toMatch(/barra-aplicar--parada/);
     expect(aplicar.disabled).toBe(false);
     fireEvent.change(screen.getByLabelText('Comentar um post'), { target: { value: '0' } }); // menos que curtir (2): erro
     expect(status.textContent).toBe('Um valor tem erro: corrija para aplicar');
-    expect(aplicar.disabled).toBe(true);
+    expect(aplicar.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(within(barraEl).getByRole('button', { name: 'Desfazer' }));
     expect(status.textContent).toBe('Nenhuma mudança');
   });
@@ -103,7 +103,7 @@ describe('Admin: sem aviso interno e com a barra "Revisar e aplicar" fixa (A1, A
     expect(aplicar.disabled).toBe(false);
     fireEvent.change(min, { target: { value: '501' } });
     expect(min.closest('.campo').textContent).toContain('Não pode passar do tamanho máximo do comentário (500).');
-    expect(aplicar.disabled).toBe(true);
+    expect(aplicar.getAttribute('aria-disabled')).toBe('true');
     fireEvent.change(min, { target: { value: '20' } });
     expect(aplicar.disabled).toBe(false);
     fireEvent.change(min, { target: { value: '400' } });

@@ -75,7 +75,7 @@ for (const viewport of TAMANHOS) {
       assert.equal(new URL(page.url()).pathname, '/p/1');
     });
 
-    test('comentário curto: o segundo toque publica sem pontuar, e a barra volta ao rolar', async (t) => {
+    test('comentário curto: a barra espera o segundo toque, que publica sem pontuar, e volta quando ele termina', async (t) => {
       const page = await celular(t);
       await criarContaNoFeed(page, amb.site, pessoaNova('curto'));
       await irPara(page, `${amb.site}/p/1`);
@@ -83,13 +83,25 @@ for (const viewport of TAMANHOS) {
       const botao = page.locator('.comentar-caixa__pe button');
       await porNaFaixaDaBarra(page, campo, botao, 'Boa').then(({ x, y }) => page.touchscreen.tap(x, y));
       await page.getByRole('button', { name: 'Publicar sem pontuar' }).waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('.barra-baixo').isVisible(), false, 'nada foi enviado ainda: a barra continua fora');
       // o aviso empurrou o botão para baixo: ele volta para a mesma faixa, e o foco continua nele
       await botao.evaluate((el, h) => window.scrollBy({ top: el.getBoundingClientRect().bottom - h + 40, behavior: 'instant' }), viewport.height);
       const r = await botao.boundingBox();
       await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
       await page.locator('.comentario', { hasText: 'Boa' }).first().waitFor();
       assert.equal(new URL(page.url()).pathname, '/p/1');
-      assert.equal(await page.locator('.barra-baixo').isVisible(), false, 'com o foco no formulário, a barra continua fora');
+      await page.locator('.barra-baixo').waitFor();
+    });
+
+    test('comentário curto e a pessoa desiste: a barra volta ao rolar', async (t) => {
+      const page = await celular(t);
+      await criarContaNoFeed(page, amb.site, pessoaNova('rolar'));
+      await irPara(page, `${amb.site}/p/1`);
+      await porNaFaixaDaBarra(page, page.locator('.comentar-caixa__campo'), page.locator('.comentar-caixa__pe button'), 'Boa').then(({ x, y }) => page.touchscreen.tap(x, y));
+      await page.getByRole('button', { name: 'Publicar sem pontuar' }).waitFor();
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('.barra-baixo').isVisible(), false);
       const cdp = await page.context().newCDPSession(page);
       const dedo = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 180, y }] : [] });
       await dedo('touchStart', 300);
@@ -109,6 +121,32 @@ for (const viewport of TAMANHOS) {
       assert.equal(new URL(page.url()).pathname, '/conta');
       assert.equal(await campo.inputValue(), 'Escrevo sobre filas');
     });
+
+    // O foco fica no botão depois do envio, e nem sempre o teclado fecha com o toque: a pessoa pode ter fechado antes (o voltar do
+    // Android) ou usar um teclado de verdade. A tela mais baixa faz as vezes do teclado aberto.
+    const FORMULARIOS = {
+      'Salvar perfil': { rota: '/conta', pedido: '**/api/auth/perfil', campo: '#conta-bio', botao: (p) => p.getByRole('button', { name: 'Salvar perfil' }), certo: (p) => p.getByText('Perfil salvo.') },
+      Comentar: { rota: '/p/2', pedido: '**/api/posts/2/comentarios', campo: '.comentar-caixa__campo', botao: (p) => p.locator('.comentar-caixa__pe button'), certo: (p) => p.locator('.comentario', { hasText: 'escrito no celular' }) },
+    };
+    for (const [acao, { rota, pedido, campo, botao, certo }] of Object.entries(FORMULARIOS)) {
+      for (const [teclado, falha] of [['fecha com o toque'], ['já estava fechado'], ['nunca abriu'], ['já estava fechado', true]]) {
+        test(`${acao}${falha ? ' com erro do servidor' : ''}, teclado que ${teclado}: a barra volta sem rolar a página`, async (t) => {
+          const page = await celular(t);
+          await criarContaNoFeed(page, amb.site, pessoaNova('volta'));
+          await irPara(page, `${amb.site}${rota}`);
+          if (falha) await page.route(pedido, (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 500, json: { erro: 'Algo deu errado no servidor.' } })));
+          await page.locator(campo).tap();
+          if (teclado !== 'nunca abriu') await page.setViewportSize({ ...viewport, height: 500 });
+          await page.locator(campo).fill('Um comentário escrito no celular');
+          assert.equal(await page.locator('.barra-baixo').isVisible(), false);
+          if (teclado === 'já estava fechado') await page.setViewportSize(viewport);
+          await botao(page).tap();
+          if (teclado === 'fecha com o toque') await page.setViewportSize(viewport);
+          await (falha ? page.getByText('Algo deu errado no servidor.') : certo(page)).first().waitFor();
+          await page.locator('.barra-baixo').waitFor();
+        });
+      }
+    }
 
     // Uma tela por teste: todo botão e link da página, na faixa da barra, com toque rápido e com o dedo demorando.
     for (const [rota, abrir] of [

@@ -164,6 +164,11 @@ describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', ()
     const completo = await visita.get(`/api/posts/${post}`);
     assert.deepEqual(completo.body.post, so.body.post);
     assert.deepEqual(completo.body.comentarios.map((c) => c.texto), Array.from({ length: 60 }, (_, i) => `c${i + 1}`));
+    // Acima de 100, vêm os 100 mais novos, na mesma ordem; os outros saem pelas páginas.
+    await amb.db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) SELECT ?, ?, 'c' || n, 1 FROM generate_series(61, 130) n", [post, ana.id]);
+    const cheio = await ana.get(`/api/posts/${post}`);
+    assert.deepEqual(cheio.body.comentarios.map((c) => c.texto), Array.from({ length: 100 }, (_, i) => `c${i + 31}`));
+    assert.equal(cheio.body.post.comentarios, 130);
   });
 
   test('post que não existe ou foi removido dá 404', async () => {

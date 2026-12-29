@@ -57,6 +57,23 @@ describe('publicar com texto junto e link que já é seu', () => {
     assert.equal(r.body.post.rede, 'linkedin');
   });
 
+  test('link com letras de outra escrita: o comum entra, e o que fica longo demais no banco leva 400, não erro do servidor', async () => {
+    // Letras sorteadas: o banco comprime as repetidas, e o endereço caberia.
+    const letras = (n, de, quantas) => Array.from({ length: n }, (_, i) => String.fromCodePoint(de + ((i * 7919 + i * i * 31) % quantas))).join('');
+    const mandar = (url) => ana.post('/api/posts', { url, titulo: 'Um título' });
+    const curto = await mandar(`https://ja.wikipedia.org/wiki/${letras(40, 0x4e00, 20000)}`);
+    assert.equal(curto.status, 201, curto.texto);
+    for (const url of [`https://ja.wikipedia.org/wiki/${letras(1900, 0x4e00, 20000)}`, `https://exemplo.com/?q=${letras(1900, 0xc0, 300)}`, `https://exemplo.com/#/${letras(1900, 0x4e00, 20000)}`]) {
+      const r = await mandar(url);
+      assert.deepEqual([r.status, r.body.campo], [400, 'url'], r.texto);
+    }
+    // O maior endereço que passa cabe no índice do banco.
+    const cheio = `https://exemplo.com/${Array.from({ length: 2048 - 20 }, (_, i) => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[(i * 7919 + i * i * 31 + (i >> 3) * 17) % 64]).join('')}`;
+    assert.equal(cheio.length, 2048);
+    assert.equal((await mandar(cheio)).status, 201);
+    assert.equal((await mandar(`${cheio}a`)).status, 400);
+  });
+
   test('link repetido: a quem publicou, diz que o post é dela e está no feed; a outra pessoa, só que já foi divulgado', async () => {
     const minha = await ana.post('/api/posts', { url: LIMPO, titulo: 'De novo' });
     assert.equal(minha.status, 409);

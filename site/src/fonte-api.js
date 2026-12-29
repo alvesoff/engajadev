@@ -722,8 +722,8 @@ Object.assign(servidor, {
       if (!e.status || e.status >= 500) semResposta.set(envio, inicio);
       throw e;
     }
-    semResposta.delete(envio);
     const novo = comentarioDe(r.comentario);
+    semResposta.delete(envio); // só com a resposta inteira na mão
     // Repetido que já estava na página de comentários: a contagem da tela já o tem.
     r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
     COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];

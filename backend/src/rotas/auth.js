@@ -2,8 +2,10 @@ import { Router } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { erro, naoConectado } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
-import { criarLimitador, criarContadorJanela } from '../limite.js';
+import { criarLimitador, criarContadorJanela, redeDoIp } from '../limite.js';
+import { emailDeConta } from '../ambiente.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
+import { limparNome, temLink } from '../nome.js';
 import { transacao, travarPessoas } from '../db.js';
 import { fotosDaPessoa } from '../fotos.js';
 import { registrarFalhaDeEmail } from '../email.js';
@@ -35,10 +37,10 @@ const LINK_EMAIL_INVALIDO = 'Este link não vale mais: ele já foi usado, foi tr
  */
 const RESERVADOS = new Set(Object.getOwnPropertyNames(Object.prototype).map((n) => n.toLowerCase()));
 
-/** Confere o formato do e-mail (já sem espaços e em minúsculas). */
+/** Confere o formato de um e-mail novo (já sem espaços e em minúsculas). Entrar e recuperar a senha não passam por aqui: conta antiga vale com o e-mail que tem. */
 function validarEmail(email, campo) {
   if (!email) throw erro(400, 'Informe seu e-mail.', { campo });
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !emailDeConta(email)) {
     throw erro(400, 'Este e-mail não parece válido. Confira se digitou certo.', { campo });
   }
 }
@@ -74,12 +76,19 @@ export const usuarioPublico = (u) => ({
 
 export const BIO_MAX = 160;
 
-/** Confere nome e bio do perfil. A bio vira uma linha só (sem quebras nem espaços repetidos). */
-function validarPerfil(corpo) {
-  const nome = texto(corpo?.nome);
-  const bio = texto(corpo?.bio).replace(/\s+/g, ' ');
+/** Confere o nome (no cadastro e no perfil) e o devolve como vai aparecer. */
+function validarNome(corpo) {
+  const nome = limparNome(texto(corpo?.nome));
   if (!nome) throw erro(400, 'Informe seu nome.', { campo: 'nome' });
   if (nome.length < 2 || nome.length > 60) throw erro(400, 'O nome deve ter de 2 a 60 caracteres.', { campo: 'nome' });
+  if (temLink(nome)) throw erro(400, 'O nome não pode ter um link.', { campo: 'nome' });
+  return nome;
+}
+
+/** Confere nome e bio do perfil. A bio vira uma linha só (sem quebras nem espaços repetidos). */
+function validarPerfil(corpo) {
+  const nome = validarNome(corpo);
+  const bio = texto(corpo?.bio).replace(/\s+/g, ' ');
   if (bio.length > BIO_MAX) throw erro(400, `A bio pode ter até ${BIO_MAX} caracteres.`, { campo: 'bio' });
   return { nome, bio };
 }
@@ -134,6 +143,15 @@ function cookie(valor, maxAge, nome = nomeDoCookie()) {
   return `${nome}=${valor}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${seguro}`;
 }
 
+/**
+ * Sessão nova no lugar da que este navegador tinha, da mesma conta ou de outra: o cookie dela é trocado e ninguém mais
+ * sairia dela. As dos outros aparelhos continuam.
+ */
+async function trocarSessao(tx, agora, usuarioId, req) {
+  await tx.run('DELETE FROM sessoes WHERE token_hash = ?', [tokenAtual(req)]);
+  return criarSessao(tx, agora, usuarioId);
+}
+
 /** Grava uma sessão nova e devolve o Set-Cookie dela (posto na resposta só depois de a transação dar certo). */
 async function criarSessao(db, agora, usuarioId) {
   const token = randomBytes(32).toString('base64url');
@@ -150,13 +168,11 @@ const limparSessoesVencidas = (ctx) => ctx.db.run('DELETE FROM sessoes WHERE exp
 
 /** Confere os campos do cadastro. Lança erro 400 com o campo e a mensagem. */
 function validarCadastro(corpo) {
-  const nome = texto(corpo?.nome);
+  const nome = validarNome(corpo);
   const usuario = texto(corpo?.usuario).replace(/^@/, '');
   const email = texto(corpo?.email).toLowerCase();
   const senha = typeof corpo?.senha === 'string' ? corpo.senha : '';
 
-  if (!nome) throw erro(400, 'Informe seu nome.', { campo: 'nome' });
-  if (nome.length < 2 || nome.length > 60) throw erro(400, 'O nome deve ter de 2 a 60 caracteres.', { campo: 'nome' });
   if (!usuario) throw erro(400, 'Escolha um @usuário.', { campo: 'usuario' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(usuario)) {
     throw erro(400, 'O @usuário deve ter de 3 a 20 caracteres, só letras sem acento, números ou _.', { campo: 'usuario' });
@@ -180,9 +196,9 @@ export function validarSenhaNova(senha, campo) {
 /**
  * Rotas de conta: cadastro, entrar, sair e "quem sou eu".
  * @param {object} ctx { db, agora }
- * @param {object} limites { porEmail, porIp, janelaMs }
+ * @param {object} limites { porEmail (por rede), porEmailTotal (somando as redes), porIp, janelaMs }
  */
-export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20, conflitosDeCadastroPorIpHora = 20 } = {}) {
+export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20, conflitosDeCadastroPorIpHora = 20 } = {}) {
   const r = Router();
   /** O e-mail novo que espera confirmação (o pedido mais novo ainda válido), ou null. */
   const emailPendente = async (id) =>
@@ -201,10 +217,18 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     termos: aceiteDosTermos(u),
     emailPendente: await emailPendente(u.id),
   });
+  // Os erros com um e-mail contam por rede: quem erra de outro lugar não impede a dona da conta de entrar. Somando todas as
+  // redes há um teto, bem mais alto, para que trocar de rede não dê tentativas sem fim.
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
+  const limiteEmailTotal = criarLimitador({ maximo: porEmailTotal, janelaMs, agora: ctx.agora });
+  const chaveNaRede = (rede, email) => `${rede}|${email}`; // o endereço de uma rede nunca tem "|"
   // Quem criou a senha nova pelo link do e-mail (recuperar.js) provou que a conta é dela: as tentativas erradas com aquele
-  // e-mail deixam de contar. O limite da rede continua.
-  ctx.liberarEntrada = (email) => limiteEmail.limpar(`email:${email.toLowerCase()}`);
+  // e-mail deixam de contar, em todas as redes. O limite de cada rede continua.
+  ctx.liberarEntrada = (email) => {
+    const dela = email.toLowerCase();
+    limiteEmail.limparOnde((chave) => chave.slice(chave.indexOf('|') + 1) === dela);
+    limiteEmailTotal.limpar(dela);
+  };
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
   // Tentativas desta rede que ainda estão conferindo a senha: contam no limite, mas ainda não são erros.
   const entrandoPorIp = new Map();
@@ -249,7 +273,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (RESERVADOS.has(usuario.toLowerCase())) throw jaExisteMsg('usuario');
     let devolver;
     try {
-      devolver = reservarCadastro(req.ip);
+      devolver = reservarCadastro(redeDoIp(req.ip));
     } catch (e) {
       res.setHeader('Retry-After', String(e.retryAfter));
       throw e;
@@ -260,7 +284,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         usuario,
         email,
       ]);
-      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario', req.ip);
+      if (existe) throw jaExiste(existe.email.toLowerCase() === email ? 'email' : 'usuario', redeDoIp(req.ip));
       const senhaHash = await gerarHash(senha);
       try {
         const agora = ctx.agora();
@@ -271,7 +295,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         ));
       } catch (e) {
         // Duas contas com o mesmo e-mail ou @usuário criadas ao mesmo tempo: o índice único segura a segunda.
-        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario', req.ip);
+        if (e.code === '23505') throw jaExiste(String(e.constraint ?? e.message).includes('email') ? 'email' : 'usuario', redeDoIp(req.ip));
         throw e;
       }
     } catch (e) {
@@ -279,7 +303,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       if (e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter));
       throw e;
     }
-    res.setHeader('Set-Cookie', await criarSessao(ctx.db, ctx.agora(), id));
+    res.setHeader('Set-Cookie', await transacao(ctx.db, (tx) => trocarSessao(tx, ctx.agora(), id, req)));
     await limparSessoesVencidas(ctx);
     const u = await ctx.db.get('SELECT * FROM usuarios WHERE id = ?', [id]);
     res.status(201).json(await eu(u));
@@ -291,15 +315,24 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (!email) throw erro(400, 'Informe seu e-mail.', { campo: 'email' });
     if (!senha) throw erro(400, 'Informe sua senha.', { campo: 'senha' });
 
-    const chaveEmail = `email:${email}`;
-    const chaveIp = `ip:${req.ip}`;
-    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite). Se um dos dois limites barrar,
-    // a vaga do outro volta.
-    const esperaEmail = limiteEmail.tentar(chaveEmail);
+    const rede = redeDoIp(req.ip);
+    const chaveEmail = chaveNaRede(rede, email);
+    const chaveIp = `ip:${rede}`;
+    const devolverEmail = () => {
+      limiteEmail.desfazer(chaveEmail);
+      limiteEmailTotal.desfazer(email);
+    };
+    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite). Se um dos limites barrar, a vaga dos
+    // outros volta.
+    let esperaEmail = limiteEmail.tentar(chaveEmail);
+    if (!esperaEmail) {
+      esperaEmail = limiteEmailTotal.tentar(email);
+      if (esperaEmail) limiteEmail.desfazer(chaveEmail);
+    }
     const esperaIp = esperaEmail ? 0 : limiteIp.tentar(chaveIp);
-    if (esperaIp) limiteEmail.desfazer(chaveEmail);
+    if (esperaIp) devolverEmail();
     // Muita gente da mesma rede entrando junto (uma turma, um evento): ninguém errou a senha, é só esperar a vez.
-    if (esperaIp && !limiteIp.bloqueadoPor(chaveIp, entrandoPorIp.get(req.ip) ?? 0)) {
+    if (esperaIp && !limiteIp.bloqueadoPor(chaveIp, entrandoPorIp.get(rede) ?? 0)) {
       res.setHeader('Retry-After', String(ESPERA_FILA_S));
       throw erro(429, 'Muita gente entrando ao mesmo tempo nesta rede. Espere alguns segundos e tente de novo.', { esperarSegundos: ESPERA_FILA_S });
     }
@@ -312,7 +345,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       });
     }
 
-    entrandoPorIp.set(req.ip, (entrandoPorIp.get(req.ip) ?? 0) + 1);
+    entrandoPorIp.set(rede, (entrandoPorIp.get(rede) ?? 0) + 1);
     let u;
     let sessao = null;
     try {
@@ -323,21 +356,23 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         sessao = await transacao(ctx.db, async (tx) => {
           await travarPessoas(tx, u.id);
           const atual = await tx.get('SELECT senha_hash FROM usuarios WHERE id = ? AND lower(email) = ? AND excluido_em IS NULL', [u.id, email]);
-          return atual?.senha_hash === u.senha_hash ? criarSessao(tx, ctx.agora(), u.id) : null;
+          return atual?.senha_hash === u.senha_hash ? trocarSessao(tx, ctx.agora(), u.id, req) : null;
         });
       }
     } catch (e) {
       // O servidor falhou, não a pessoa: a tentativa não conta.
-      limiteEmail.desfazer(chaveEmail);
+      devolverEmail();
       limiteIp.desfazer(chaveIp);
       throw e;
     } finally {
-      const restam = entrandoPorIp.get(req.ip) - 1;
-      if (restam) entrandoPorIp.set(req.ip, restam);
-      else entrandoPorIp.delete(req.ip);
+      const restam = entrandoPorIp.get(rede) - 1;
+      if (restam) entrandoPorIp.set(rede, restam);
+      else entrandoPorIp.delete(rede);
     }
     if (!sessao) throw erro(401, 'E-mail ou senha incorretos.');
     limiteEmail.limpar(chaveEmail);
+    // No teto só esta vaga volta: a dona entrar não dá tentativas novas a quem está errando de outras redes.
+    limiteEmailTotal.desfazer(email);
     limiteIp.desfazer(chaveIp);
     res.setHeader('Set-Cookie', sessao);
     await limparSessoesVencidas(ctx);
@@ -506,6 +541,15 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     }
     const outra = await ctx.db.get('SELECT id FROM usuarios WHERE lower(email) = ? AND id <> ?', [emailNovo, req.usuario.id]);
     if (outra) throw erro(409, 'Já existe uma conta com este e-mail.', { campo: 'email' });
+    // Depois de conferir que ninguém usa o endereço: assim os links de senha nova da dona de uma conta não são gastos aqui.
+    const vagaDoEndereco = ctx.reservarLinkPara(emailNovo);
+    if (vagaDoEndereco.esperaSegundos) {
+      res.setHeader('Retry-After', String(vagaDoEndereco.esperaSegundos));
+      const minutos = Math.ceil(vagaDoEndereco.esperaSegundos / 60);
+      throw erro(429, `Já mandamos muitos e-mails para este endereço. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
+        esperarSegundos: vagaDoEndereco.esperaSegundos,
+      });
+    }
 
     const token = randomBytes(32).toString('base64url');
     const agora = ctx.agora();
@@ -546,6 +590,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
         }
       });
       vaga.desfazer();
+      vagaDoEndereco.desfazer();
       registrarFalhaDeEmail('enviar a confirmação do e-mail novo', e);
       throw erro(502, 'Não deu para enviar o e-mail agora. Tente de novo em alguns minutos.');
     }
@@ -569,7 +614,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
 
   /** Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho). */
   r.post('/confirmar-email', async (req, res) => {
-    const vaga = confirmacoesPorIp.reservar(req.ip, confirmacoesPorIpHora);
+    const vaga = confirmacoesPorIp.reservar(redeDoIp(req.ip), confirmacoesPorIpHora);
     if (vaga.esperaSegundos) {
       res.setHeader('Retry-After', String(vaga.esperaSegundos));
       const minutos = Math.ceil(vaga.esperaSegundos / 60);

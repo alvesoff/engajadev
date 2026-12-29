@@ -132,11 +132,10 @@ describe('seguir no perfil', () => {
       const botao = page.getByRole('button', { name: new RegExp(`^(Seguir|Seguindo) ${outra.p.nome}$`) });
       const numero = page.getByRole('link', { name: /^\d+ seguidore?s?$/ });
       await visivel(botao);
-      assert.equal(await botao.getAttribute('aria-pressed'), 'false');
+      assert.match(await botao.innerText(), /^Seguir\b/);
       const largura = (await botao.boundingBox()).width;
       await botao.click();
-      await ateSer(() => botao.getAttribute('aria-pressed'), 'true');
-      assert.match(await botao.innerText(), /^Seguindo/);
+      await visivel(page.getByRole('button', { name: `Seguindo ${outra.p.nome}` }));
       assert.equal((await botao.boundingBox()).width, largura, 'a largura não muda');
       await ateSer(async () => (await numero.innerText()).replace(/\s+/g, ' ').trim(), '1 seguidor');
       await ateSer(() => segue(eu, outra.p.usuario), true, 'o servidor guardou');
@@ -150,11 +149,11 @@ describe('seguir no perfil', () => {
       await page.waitForURL(`**/u/${outra.p.usuario}`);
 
       await botao.click();
-      await ateSer(() => botao.getAttribute('aria-pressed'), 'false');
+      await visivel(page.getByRole('button', { name: `Seguir ${outra.p.nome}` }));
       await ateSer(() => segue(eu, outra.p.usuario), false, 'o servidor tirou');
       await page.reload();
       await visivel(botao);
-      assert.equal(await botao.getAttribute('aria-pressed'), 'false');
+      assert.match(await botao.innerText(), /^Seguir\b/);
       // no próprio perfil não há o que seguir
       await page.goto(`${amb.site}/u/${eu.p.usuario}`);
       await visivel(page.getByRole('heading', { level: 1, name: eu.p.nome }));
@@ -176,10 +175,10 @@ describe('medidas das telas', () => {
     for (const [width, height, coluna] of [[1366, 768, 860], [1440, 900, 920], [1920, 1080, 1040], [390, 844, 370]]) {
       await page.setViewportSize({ width, height });
       await page.goto(`${amb.site}/feed`);
-      const noFeed = await caixa('.capa');
+      const noFeed = await caixa('.capa:not(.esqueleto)');
       assert.equal(Math.round(noFeed.width), coluna, `Feed em ${width}`);
       await page.goto(`${amb.site}/p/${post.id}`);
-      const noPost = await caixa('.capa');
+      const noPost = await caixa('.capa:not(.esqueleto)');
       for (const m of ['x', 'width', 'height']) assert.ok(Math.abs(noPost[m] - noFeed[m]) < 1, `capa do post em ${width}, ${m}: ${noPost[m]} e ${noFeed[m]}`);
       for (const quem of [eu, outra]) {
         await page.goto(`${amb.site}/u/${quem.p.usuario}`);

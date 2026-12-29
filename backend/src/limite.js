@@ -1,3 +1,5 @@
+import { isIPv6 } from 'node:net';
+
 /**
  * Limites em memória (login, troca de senha, contas novas por IP).
  *
@@ -7,6 +9,22 @@
  *   como num ataque espalhado), as mais antigas saem primeiro.
  */
 const TETO_PADRAO = 50_000;
+
+/**
+ * A rede de um endereço IP, que é como os limites contam. No IPv6 é o /64 (os 4 primeiros grupos): é o que a operadora
+ * entrega a uma casa ou a um celular, que troca o resto do endereço quando quer. IPv4 fica como está, também quando chega
+ * escrito como IPv6 (::ffff:1.2.3.4). O que não é um IP volta como veio.
+ */
+export function redeDoIp(ip) {
+  if (!isIPv6(ip ?? '')) return ip;
+  // O URL escreve o endereço sempre do mesmo jeito: minúsculas, sem zeros à esquerda, com ::.
+  const certo = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1);
+  const v4 = certo.match(/^::ffff:([\da-f]+):([\da-f]+)$/);
+  if (v4) return v4.slice(1).flatMap((g) => [parseInt(g, 16) >> 8, parseInt(g, 16) & 255]).join('.');
+  const [inicio, fim] = certo.split('::').map((lado) => (lado ? lado.split(':') : []));
+  const grupos = fim ? [...inicio, ...Array(8 - inicio.length - fim.length).fill('0'), ...fim] : inicio;
+  return `${grupos.slice(0, 4).join(':')}::/64`;
+}
 
 /** Varre `mapa` apagando o que `vencida(valor)` disser, no máximo uma vez a cada `intervaloMs`. */
 function criarFaxina({ mapa, agora, intervaloMs, teto, vencida }) {
@@ -81,6 +99,10 @@ export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) 
     falhou,
     limpar(chave) {
       falhas.delete(chave);
+    },
+    /** Limpa todas as chaves que `serve(chave)` disser. */
+    limparOnde(serve) {
+      for (const chave of falhas.keys()) if (serve(chave)) falhas.delete(chave);
     },
     /** Quantas chaves estão guardadas (para os testes). */
     get tamanho() {

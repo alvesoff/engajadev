@@ -40,7 +40,7 @@ const ehRastreio = (nome, rede) => {
  * da frase no fim. Colado sozinho, o link fica inteiro. Sem http(s) no texto, devolve o texto como veio.
  */
 export function acharLink(bruto) {
-  const texto = String(bruto ?? '').trim();
+  const texto = typeof bruto === 'string' ? bruto.trim() : '';
   if (/^https?:\/\/\w\S*$/i.test(texto)) return texto; // só o link: nada a tirar (o ! de /wiki/Yahoo! faz parte dele)
   let link = texto.match(/https?:\/\/[^\s<>"“”«»]+/i)?.[0];
   if (!link) return texto;
@@ -90,7 +90,9 @@ export function analisarLink(bruto) {
   params.sort(([a, va], [b, vb]) => (a < b ? -1 : a > b ? 1 : va < vb ? -1 : va > vb ? 1 : 0));
   u.search = new URLSearchParams(params).toString();
   if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, '') || '/';
-  return { url: u.toString(), rede };
+  // Letra de outra escrita vira %E6%97%A5: o endereço cresce até 9 vezes, e é ele que o banco guarda e indexa.
+  const url = u.toString();
+  return url.length > URL_MAX ? null : { url, rede };
 }
 
 /**

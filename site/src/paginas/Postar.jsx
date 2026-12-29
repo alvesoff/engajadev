@@ -132,6 +132,12 @@ export default function Postar() {
     }
   };
 
+  const noEnter = (acao) => (e) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    acao();
+  };
+
   const editar = () => {
     setEditando(true);
     setFeito(false);
@@ -250,6 +256,7 @@ export default function Postar() {
               disabled={!!bloqueio}
               onChange={(e) => preencher(e.target.value)}
               onBlur={() => setTocado(true)}
+              onKeyDown={noEnter(continuar)}
               // O campo de link apaga as quebras de linha e emenda o texto no link: aqui o texto ainda está inteiro.
               onPaste={(e) => {
                 const texto = e.clipboardData?.getData('text') || '';
@@ -291,7 +298,7 @@ export default function Postar() {
                 {link.replace(/^https?:\/\//, '')}
               </span>
             </p>
-            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erroTitulo} readOnly={publicando} />
+            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} onKeyDown={noEnter(publicar)} erro={erroTitulo} readOnly={publicando} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha={editando ? 'Não deu para salvar: a conexão falhou. O título e a descrição continuam aqui; é só tentar de novo.' : 'Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo.'} />
             <div className="acoes-form">

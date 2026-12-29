@@ -36,6 +36,21 @@ const retrato = async ({ amb, ana, post }) => ({
 });
 
 describe('devolver ao ar um post removido por engano', () => {
+  test('quem administra não devolve o próprio post que a moderação tirou: outra pessoa decide', async () => {
+    const amb = await criarAmbiente({ admins: ['chefe@exemplo.com', 'dona@exemplo.com'] });
+    try {
+      const [chefe, dona] = [await amb.pessoa('chefe'), await amb.pessoa('dona')];
+      const post = await amb.postar(chefe);
+      assert.equal((await dona.del(`/api/posts/${post}`)).body.motivo, 'moderacao');
+      const r = await chefe.post(`/api/admin/posts/${post}/devolver`);
+      assert.deepEqual([r.status, r.body.erro], [403, 'O post é seu: outra pessoa que administra precisa decidir.']);
+      assert.equal((await chefe.get(`/api/posts/${post}`)).status, 404);
+      assert.equal((await dona.post(`/api/admin/posts/${post}/devolver`)).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('post, contadores, pontos e placares voltam como estavam, e fica registrado quem devolveu', com({}, async (m) => {
     const antes = await retrato(m);
     assert.equal(await m.criador(), 3);

@@ -348,6 +348,16 @@ describe('Denúncias de comentários (modo api)', () => {
     expect(container.querySelector('.equacao__termo').textContent).toBe('1item para conferir');
   });
 
+  it('no próprio post e no próprio comentário não dá para decidir: a tela diz que é com outra pessoa', async () => {
+    const eu = { id: 1, nome: 'Ana Dev', usuario: 'anadev' };
+    const meuPost = { ...FILA[0], post: { ...FILA[0].post, autor: eu } };
+    rotas['GET /api/admin/denuncias'] = [200, { fila: [meuPost], comentarios: [{ ...DE_COMENTARIO, comentario: { ...DE_COMENTARIO.comentario, autor: eu } }], motivos: MOTIVOS }];
+    await abrir('/admin/denuncias');
+    await screen.findByText('“Compre seguidores no meu perfil.”', {}, ESPERA);
+    expect(screen.getAllByText('É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: /^(Manter|Remover) / })).toBeNull();
+  });
+
   it('remover diz quem perde e quem mantém os pontos, e apaga pelo DELETE do comentário', async () => {
     rotas['DELETE /api/posts/8/comentarios/7'] = [200, { apagado: true, motivo: 'moderacao', post: POST_8 }];
     await abrir('/admin/denuncias');

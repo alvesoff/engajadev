@@ -59,7 +59,7 @@ Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 | `NODE_ENV` | `development` | Em `production` o cookie sai com `Secure` (só HTTPS) |
 | `REGRAS_PATH` | `./config/regras.json` | Arquivo com as regras do jogo |
 | `ADMIN_EMAILS` | vazio | E-mail e @ de quem administra (`dona@exemplo.com=@dona`), separados por vírgula. Só essas pessoas mudam as regras pela tela de admin, e só se a conta já existia quando o e-mail entrou na lista (crie a conta, ponha o e-mail e o @ na lista e reinicie a API; veja [docs/seguranca.md](../docs/seguranca.md)) |
-| `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
+| `TRUST_PROXY` | desligado | Número de proxies na frente da API (ex.: `1`), para os limites por IP (login e contas novas) verem o IP real. No IPv6, todo limite por IP ou por rede conta o `/64`. **Configure sempre que houver proxy** (nginx, Render, Railway...): sem isso todo mundo parece vir do mesmo IP e o limite vale para o site inteiro. Obrigatória em produção |
 | `PROXY_SEGREDO` | vazia (desligado) | Segredo que o site manda no cabeçalho `x-engajadev-proxy` em todo pedido (`site/middleware.js`, variável `ENGAJADEV_PROXY_SEGREDO` na Vercel). Com ela, a API recusa (403) quem a chama direto, menos `/api/saude`. Pelo menos 32 caracteres. Obrigatória em produção |
 | `SITE_URL` | `http://localhost:5410` | Endereço do site, para os links dos e-mails. O remetente dos e-mails sai deste domínio |
 | `CONTATO_EMAIL` | vazio | E-mail de contato, citado nos avisos de e-mail trocado e de conta excluída (quem não pediu sabe a quem escrever). Valor que não é e-mail é ignorado, com aviso no log |
@@ -92,12 +92,12 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/auth/entrar` | Entra com `email` e `senha`. `200` |
 | `POST` | `/api/auth/sair` | Encerra a sessão. `204` |
 | `GET` | `/api/auth/eu` | Devolve quem está conectado (com `termos`: versão aceita, quando e se está `pendente`), ou `401` |
-| `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público |
+| `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público. Do `nome`, aqui e no cadastro, sai o que não se vê, e link dá `400` |
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
 | `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
 | `POST` | `/api/conta/copia` | A pessoa baixa uma cópia dos próprios dados. Corpo `{ senha }`; responde um arquivo JSON como anexo, sem cache. O que entra e o que não entra está em `src/copia-dos-dados.js`. 5 senhas erradas em 15 min (contadas junto com as da exclusão) ou 3 cópias em 24 h: 429 |
-| `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 409 com `campo: 'email'` se outra conta usa o e-mail |
+| `POST` | `/api/auth/mudar-email` | `{ senhaAtual, emailNovo }`: manda o link de confirmação ao e-mail novo (vale 24 h) e avisa o e-mail atual. 5 pedidos por conta por hora, e 3 links por hora para um mesmo endereço, contando os de senha nova. 409 com `campo: 'email'` se outra conta usa o e-mail |
 | `POST` | `/api/auth/confirmar-email` | `{ token }`, sem login: troca o e-mail, sai de todos os aparelhos e avisa o e-mail antigo. 20 tentativas por IP por hora |
 | `POST` | `/api/auth/cancelar-email` | Cancela a troca de e-mail pendente. Trocar a senha (logado ou pelo link) também cancela |
 | `POST` | `/api/auth/esqueci-senha` | Manda para o `email` um link de senha nova (vale 1 hora, uma vez). A resposta é a mesma com ou sem conta. 3 pedidos por e-mail e 20 por rede por hora |
@@ -108,7 +108,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/previa/imagens/:nome` | A capa guardada (JPEG), tão pública quanto o feed. Fica fora do limite geral de leituras, com teto próprio de 1.500 por minuto por IP |
 | `POST` | `/api/posts` | Publica um link (`url`, `titulo`, `descricao`). A rede é descoberta pelo endereço. Prévia mandada no corpo é ignorada: vale a que o servidor buscou. Todo post devolvido pela API traz `previa`: `{ site, titulo, descricao, imagem, imagemLargura, imagemAltura, duracao, repositorio }`, com `null` no que a rede não informa. `repositorio` é `{ nome, linguagem, estrelas, forks, arquivos: [{ nome, pasta }] }`, com até 6 arquivos. LinkedIn, Instagram, X, Medium e os outros sites só têm `site`. `duracao` é sempre `null`: nenhuma API sem chave a informa. O feed nunca espera a rede: o que falta é buscado depois da resposta e aparece na próxima carga |
 | `GET` | `/api/posts/destaque` | Post Destaque da tela principal: `{ destaque }` com o post, `motivo` (`premio` ou `semana`) e `destaqueAte`, ou `null`. Critério: primeiro o prêmio "Post em destaque" ainda no prazo; senão, o post publicado na semana do Placar com mais curtidas + comentários de outras pessoas (empate: mais comentários de outras pessoas, depois o mais antigo). Curtida e comentário do próprio autor não contam na escolha, como nos pontos, mas continuam na contagem mostrada. Só posts no ar de contas ativas; sem nenhuma curtida ou comentário de outra pessoa na semana, não há destaque |
-| `GET` | `/api/posts/:id` | Um post com todos os comentários, do mais antigo para o mais novo. Com `?comentarios=0` vem só o post. `pontosGerados` (`curtidas` e `comentarios`) é quanto ele rendeu de verdade a quem engajou, somado do livro-razão; as listas não trazem |
+| `GET` | `/api/posts/:id` | Um post com os 100 comentários mais novos, do mais antigo para o mais novo. Com `?comentarios=0` vem só o post; todos saem em páginas na rota abaixo. `pontosGerados` (`curtidas` e `comentarios`) é quanto ele rendeu de verdade a quem engajou, somado do livro-razão; as listas não trazem |
 | `GET` | `/api/posts/:id/comentarios` | Comentários do post em páginas, do mais novo para o mais antigo. Filtros: `antes` (cursor), `limite`. Detalhes [abaixo](#comentários-em-páginas) |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
@@ -120,11 +120,11 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/usuarios/:usuario/denuncias` | Denuncia o perfil (nome e bio), com o mesmo limite por dia. Nunca o próprio. Depois de decidida, a mesma pessoa pode denunciar outra vez |
 | `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado); com `?de=perfil`, os de um perfil |
 | `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`), comentários (`comentarios`) e perfis (`perfis`) com denúncias abertas, os mais denunciados primeiro (só admin) |
-| `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). Para remover, use `DELETE /api/posts/:id` |
-| `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
+| `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). `403` se o post é de quem decide. Para remover, use `DELETE /api/posts/:id` |
+| `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). `403` se o comentário é de quem decide. Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
 | `POST` | `/api/admin/denuncias/perfis/:perfilId/manter` e `/limpar` | Encerra as denúncias do perfil (só admin). `limpar` troca o nome por "Participante" e esvazia a bio; a conta, o @, os posts e os pontos ficam. `403` se o perfil é de quem decide |
 | `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
-| `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin) |
+| `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin). `403` se o post é de quem decide |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais). No geral, `tipo=total` soma os dois papéis antes do mínimo e do limite: é o Top geral do site |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, posts publicados hoje (`hoje.posts`, a mesma conta do limite do dia: o removido também conta) e extrato |
@@ -353,7 +353,7 @@ O dia vira à meia-noite de Brasília.
 
 - Senha com hash **scrypt** (N=2^15, r=8, p=3, parâmetros da OWASP) e sal aleatório. A senha nunca sai do servidor.
 - Sessão por cookie `httpOnly` e `SameSite=Lax`, válida por 30 dias. No banco fica só o hash do token.
-- Limite de tentativas de login: 5 erros por e-mail ou 50 por IP em 15 minutos bloqueiam até a janela acabar (`429`). Mais de 50 pessoas da mesma rede entrando no mesmo instante, sem errar a senha, esperam só alguns segundos.
+- Limite de tentativas de login: em 15 minutos, 5 erros no mesmo e-mail a partir da mesma rede, 50 no mesmo e-mail somando todas as redes ou 50 por IP bloqueiam até a janela acabar (`429`). Quem erra de outra rede não impede a dona da conta de entrar. Mais de 50 pessoas da mesma rede entrando no mesmo instante, sem errar a senha, esperam só alguns segundos.
 - E-mail inexistente e senha errada dão a mesma resposta, no mesmo tempo, para não revelar quem tem conta.
 - Os limites de tentativas ficam na memória do servidor e não crescem sem fim: as entradas vencidas são apagadas a cada janela, e há um teto de 50 mil chaves por limite. Passou do teto, as mais antigas saem primeiro. Com mais de uma instância do backend, cada uma conta as suas tentativas.
 - A API não tem CORS: o site fica no mesmo endereço (em produção, a Vercel repassa `/api` para a API).

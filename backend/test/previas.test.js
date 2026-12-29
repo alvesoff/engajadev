@@ -361,6 +361,49 @@ describe('busca da prévia', () => {
     }
   });
 
+  test('GitHub: repositório que mudou de nome traz os dados, com um redirecionamento só', async () => {
+    const vai = (destino, segundo) => redes.responder((req, res) => {
+      if (req.url === '/repos/ana/velho') return res.writeHead(301, { location: destino, 'content-type': 'application/json' }).end('{}');
+      if (req.url === '/repositories/77' && !segundo) return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ full_name: 'ana/novo', stargazers_count: 5 }));
+      if (req.url === '/repositories/77') return res.writeHead(301, { location: segundo }).end();
+      res.writeHead(404).end();
+    });
+    const dados = () => redes.chamadas.filter((e) => !e.endsWith('/contents/'));
+    const [velho, novo] = ['https://api.github.com/repos/ana/velho', 'https://api.github.com/repositories/77'];
+    redes.zerar();
+    vai(novo);
+    const veio = await montar().obter('https://github.com/ana/velho');
+    assert.equal(veio.titulo, 'ana/novo');
+    assert.equal(veio.repositorio.estrelas, 5);
+    assert.deepEqual(dados(), [velho, novo]);
+
+    redes.zerar();
+    vai(novo, 'https://api.github.com/repositories/78');
+    assert.equal(await montar().obter('https://github.com/ana/velho'), null, 'o segundo redirecionamento não é seguido');
+    assert.deepEqual(dados(), [velho, novo]);
+
+    for (const fora of [
+      'http://api.github.com/repositories/77', 'https://api.github.com:8443/repositories/77', 'https://api.github.com:443/repositories/77', 'https://127.0.0.1/repositories/77',
+      'https://github.com/repositories/77', 'https://dev.to/repositories/77', 'https://api.github.com.exemplo.com/repositories/77', 'https://a@api.github.com/repositories/77', '//exemplo.com/repositories/77',
+      '/repositories/77', 'https://api.github.com/repositories/77/issues/1', 'https://api.github.com/repositories/77?a=1', 'https://api.github.com/repositories/77#a', 'https://api.github.com/repositories/x',
+      'https://api.github.com/repositories/../user', 'https://api.github.com/repos/ana/novo', '',
+    ]) {
+      redes.zerar();
+      vai(fora);
+      assert.equal(await montar().obter('https://github.com/ana/velho'), null, fora);
+      assert.deepEqual(dados(), [velho], fora);
+    }
+  });
+
+  test('só o GitHub segue o repositório renomeado: nas outras redes o mesmo destino é recusado', async () => {
+    for (const link of [VIDEO, 'https://dev.to/ana/um', 'https://www.tabnews.com.br/ana/um']) {
+      redes.zerar();
+      redes.responder((_req, res) => res.writeHead(301, { location: 'https://api.github.com/repositories/77' }).end());
+      assert.equal(await montar().obter(link), null, link);
+      assert.equal(redes.chamadas.length, 1, link);
+    }
+  });
+
   test('resposta infinita, gigante ou bomba compactada: para no limite de bytes', async () => {
     let enviados = 0;
     let fechou = false;
@@ -864,7 +907,7 @@ describe('prévia desligada', () => {
     const { url, fechar } = await bancoComUrl();
     try {
       const { stdout } = await promisify(execFile)(process.execPath, ['--import', new URL('./previas-sem-rede.mjs', import.meta.url).href, fileURLToPath(new URL('../src/index.js', import.meta.url))], {
-        env: { ...process.env, NODE_ENV: 'production', PREVIA_BUSCA: busca, DATABASE_URL: url, PGLITE_DIR: '', PORT: '0', PROXY_SEGREDO: 'segredo-de-teste-com-mais-de-32-letras', LOG_PEDIDOS: '0', ADMIN_EMAILS: '', RESEND_API_KEY: '', EMAIL_TRANSPORTE: 'resend', TRUST_PROXY: '1', SITE_URL: 'https://engajadev.exemplo' },
+        env: { ...process.env, NODE_ENV: 'production', PREVIA_BUSCA: busca, DATABASE_URL: url, PGLITE_DIR: '', PORT: '0', PROXY_SEGREDO: 'segredo-de-teste-com-mais-de-32-letras', LOG_PEDIDOS: '0', ADMIN_EMAILS: '', RESEND_API_KEY: '', EMAIL_TRANSPORTE: 'resend', TRUST_PROXY: '1', SITE_URL: 'https://engajadev.exemplo', ...(POSTGRES_REAL ? {} : { DATABASE_POOL_MAX: '1' }) }, // o PGlite recusa a segunda conexão, e quem a pediu levaria um 503
         timeout: 30_000,
       });
       const r = JSON.parse(stdout.split('\n').find((l) => l.startsWith('RESULTADO ')).slice(10));

@@ -1,5 +1,6 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
-import { useEffect, useRef, useId, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { useEnvio } from '../estado.jsx';
@@ -122,6 +123,8 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, 
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
+  // o contador fica dentro do rótulo na tela, mas não no nome do campo: ele muda a cada letra, e o leitor o lê na descrição
+  const [idRotulo, idContador] = contador ? [`${idCampo}-rotulo`, `${idCampo}-contador`] : [];
   // erro = texto (mostra a frase) ou true (campo marcado com erro sem frase, quando o que falta já está na tela, como os requisitos da senha)
   const textoErro = typeof erro === 'string' ? erro : '';
   const mensagem = textoErro || ajuda;
@@ -129,13 +132,13 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, 
   return (
     <div className={`campo ${emLinha ? 'campo--linha' : ''} ${erro ? 'campo--erro' : ''} ${ok && !erro ? 'campo--ok' : ''}`}>
       <label className="campo__rotulo" htmlFor={idCampo}>
-        <span>{rotulo}</span>
-        {contador && <span className="campo__contador">{contador}</span>}
+        <span id={idRotulo}>{rotulo}</span>
+        {contador && <span className="campo__contador" id={idContador}>{contador}</span>}
       </label>
       <div className="campo__caixa">
         {inicio}
         {icone && <Icone nome={icone} />}
-        <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-describedby={mensagem ? idAjuda : undefined} {...resto} />
+        <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-labelledby={idRotulo} aria-describedby={[mensagem && idAjuda, idContador].filter(Boolean).join(' ') || undefined} {...resto} />
         {sufixo && <span className="campo__sufixo" aria-hidden="true">{sufixo}</span>}
         {acao}
       </div>
@@ -298,10 +301,11 @@ export function Adesivos({ classe = '' }) {
 
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
+// O nome não muda com a curtida: quem diz se está curtido é o aria-pressed.
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
 export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
   return (
-    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`${curtido ? 'Descurtir' : 'Curtir'}, ${plural(total, 'curtida', 'curtidas')}`}>
+    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`Curtir, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="app-curtir" cheio={curtido} />
       <span className="num">{formatar(total)}</span>
     </button>
@@ -426,6 +430,8 @@ export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
     let novo = null;
     if (e.key === 'ArrowRight') novo = (i + 1) % abas.length;
     if (e.key === 'ArrowLeft') novo = (i - 1 + abas.length) % abas.length;
+    if (e.key === 'Home') novo = 0;
+    if (e.key === 'End') novo = abas.length - 1;
     if (novo !== null) {
       e.preventDefault();
       onChange(abas[novo].valor);
@@ -534,10 +540,28 @@ export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2, children
   );
 }
 
+// Esta parte da tela saiu com o foco dentro (o "Tentar de novo" que deu lugar ao carregando): ele vai para a janela ou para o conteúdo
+// em volta, e o Tab segue dali em vez de recomeçar no alto da página.
+function useFocoAoSair() {
+  const ref = useRef(null);
+  useLayoutEffect(
+    () => () => {
+      const el = ref.current;
+      if (!el?.contains(document.activeElement)) return;
+      const janela = el.closest('[role="dialog"]');
+      const destino = janela ? janela.querySelector('[data-foco-inicial], button') : el.closest('main');
+      requestAnimationFrame(() => document.activeElement === document.body && destino?.focus({ preventScroll: true }));
+    },
+    [],
+  );
+  return ref;
+}
+
 export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar, nivel = 2, reconectando = false, acao }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
+  const ref = useFocoAoSair();
   return (
-    <div className="estado estado--erro" role="alert">
+    <div className="estado estado--erro" role="alert" ref={ref}>
       {/* o pulso da marca partido, com um raio vermelho no meio: a conexão caiu (enfeite, o leitor de tela pula) */}
       <svg className="estado__pulso" viewBox="0 0 160 40" aria-hidden="true" focusable="false">
         <path d="M2 24h52l6-12 6 18 4-6" />
@@ -703,12 +727,13 @@ export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '', te
   );
 }
 
+// No fim do body: dentro de uma página (.pagina isola as camadas dela), o topo e a barra de baixo ficariam por cima da janela.
 export function Modal({ titulo, onFechar, children }) {
   const ref = useRef(null);
   const idTitulo = useId();
   useCamada(true, onFechar, ref);
-  return (
-    <>
+  return createPortal(
+    <div className="sobre-tudo">
       <div className="veu" onClick={onFechar} aria-hidden="true" />
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref}>
         <div className="linha entre modal__cabeca">
@@ -719,7 +744,8 @@ export function Modal({ titulo, onFechar, children }) {
         </div>
         {children}
       </div>
-    </>
+    </div>,
+    document.body,
   );
 }
 

@@ -130,6 +130,7 @@ export async function devolverPost(ctx, admin, postId) {
     const t = { ...ctx, db };
     const achado = await db.get('SELECT usuario_id FROM posts WHERE id = ?', [id]);
     if (!achado) throw erro(404, 'Post não encontrado.');
+    if (achado.usuario_id === admin.id) throw erro(403, 'O post é seu: outra pessoa que administra precisa decidir.');
     // Com o autor travado, nada muda no post nem nos pontos dele no meio (a remoção e a exclusão da conta travam igual).
     await travarPessoas(db, admin.id, achado.usuario_id);
     const post = await db.get('SELECT p.*, u.excluido_em FROM posts p JOIN usuarios u ON u.id = p.usuario_id WHERE p.id = ?', [id]);

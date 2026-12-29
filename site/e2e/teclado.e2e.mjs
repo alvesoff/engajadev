@@ -92,7 +92,7 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     const curtir = page.getByRole('button', { name: /^Curtir, \d+ curtidas?/ });
     await curtir.focus();
     await page.keyboard.press('Space');
-    await page.getByRole('button', { name: /^Descurtir/ }).waitFor();
+    await page.getByRole('button', { name: /^Curtir, /, pressed: true }).waitFor();
   });
 
   test('gaveta do post no celular: Esc fecha e o foco volta ao link que abriu', async (t) => {

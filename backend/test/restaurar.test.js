@@ -183,6 +183,57 @@ describe('ensaio de backup e restauração num Postgres de verdade', { skip: bin
     }
   });
 
+  test('--sem-previas: a cópia restaura sem as prévias, o Feed abre assim mesmo e a capa volta sozinha', async () => {
+    await comBanco('postgres', (db) => db.exec('CREATE DATABASE diaria TEMPLATE origem'));
+    await comBanco('postgres', (db) => db.exec('CREATE DATABASE diaria_nova'));
+    // Um post com capa e uma foto de perfil, que ninguém consegue refazer.
+    const foto = Buffer.from(FOTOS[320], 'base64');
+    await comBanco('diaria', async (db) => {
+      const { id } = await db.get("INSERT INTO posts (usuario_id, url, titulo, descricao, rede, criado_em) VALUES (1, 'https://dev.to/ana/capa-do-ensaio', 'Post com capa', 'x', 'devto', ?) RETURNING id", [Date.now()]);
+      await db.run("INSERT INTO previas (post_id, titulo, descricao, tentativas, buscada_em) VALUES (?, 'Artigo', 'Resumo', 0, ?) ON CONFLICT DO NOTHING", [id, Date.now()]);
+      await db.run("INSERT INTO previa_imagens (nome, post_id, dados, largura, altura) VALUES ('capa-do-ensaio.jpg', ?, ?, 320, 320)", [id, foto]);
+    });
+    const completo = await retrato('diaria');
+    assert.ok(completo.previas.length > 0 && completo.previa_imagens.length > 0);
+
+    const copiar = (nome, opcoes) => {
+      const r = fazerBackup({ env: { ...env, DATABASE_URL: url('diaria') }, pasta: join(pasta, nome), ...opcoes });
+      assert.equal(r.codigo, 0, r.mensagem);
+      return { mensagem: r.mensagem, dump: join(pasta, nome, readdirSync(join(pasta, nome)).find((a) => a.endsWith('.dump'))) };
+    };
+    const comDados = (dump) => spawnSync(join(bin, `pg_restore${exe}`), ['--list', dump], { encoding: 'utf8' }).stdout.match(/TABLE DATA public \S+/g).map((l) => l.split(' ').at(-1)).sort();
+    const inteira = copiar('completa');
+    const diaria = copiar('do dia', { semPrevias: true });
+    assert.doesNotMatch(inteira.mensagem, /Sem as prévias/);
+    assert.match(diaria.mensagem, /Sem as prévias dos links/);
+    // Sem a opção vai tudo; com ela só faltam os dados destas duas.
+    assert.deepEqual(comDados(inteira.dump).filter((t) => !comDados(diaria.dump).includes(t)), ['previa_imagens', 'previas']);
+    assert.ok(comDados(diaria.dump).includes('fotos_perfil'));
+
+    const r = restaurar({ env: { ...env, DATABASE_URL: url('diaria_nova') }, arquivo: diaria.dump, confirmar: true });
+    assert.equal(r.codigo, 0, r.mensagem);
+    assert.deepEqual(await retrato('diaria_nova'), { ...completo, previas: [], previa_imagens: [] });
+
+    await noSite('diaria_nova', async (pedir, db) => {
+      const { cookie } = await pedir('POST', '/api/auth/cadastro', { nome: 'Quem Vê', usuario: 'quem_ve', email: 'quem_ve@exemplo.com', senha: 'senha-forte-123', aceitouTermos: true });
+      const feed = async () => {
+        const { status, corpo } = await pedir('GET', '/api/posts', undefined, cookie);
+        assert.equal(status, 200);
+        return corpo.posts;
+      };
+      const posts = await feed();
+      const noAr = (await db.get('SELECT COUNT(*) AS n FROM posts WHERE removido_em IS NULL')).n;
+      assert.equal(posts.length, noAr);
+      const doEnsaio = (lista) => lista.find((p) => p.titulo === 'Post com capa').previa;
+      assert.deepEqual([doEnsaio(posts).titulo, doEnsaio(posts).imagem], [null, null]);
+      // Ter aberto o Feed já basta: a capa volta sozinha.
+      for (const fim = Date.now() + 10_000; !doEnsaio(await feed()).imagem && Date.now() < fim; ) await new Promise((ok) => setTimeout(ok, 50));
+      const previa = doEnsaio(await feed());
+      assert.equal(previa.titulo, 'Artigo');
+      assert.match(previa.imagem, /^\/api\/previa\/imagens\//);
+    });
+  });
+
   test('por cima de um banco estragado: sem --confirmar nada muda; com --confirmar volta tudo', async () => {
     await comBanco('origem', (db) => db.exec("DELETE FROM curtidas; DELETE FROM comentarios; DELETE FROM lancamentos; UPDATE usuarios SET nome = 'estragado'; UPDATE posts SET titulo = 'estragado'; DROP TABLE migracoes"));
     const estragado = await retrato('origem');

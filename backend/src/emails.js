@@ -5,6 +5,7 @@
  * necessário: nome de quem recebe, @usuario e, quando precisa, o e-mail novo.
  */
 import { mensagemComLink } from './email.js';
+import { primeiroNome } from './nome.js';
 
 // O que fazer se não foi a pessoa: com CONTATO_EMAIL, o endereço certo; sem ele, a frase geral (nunca um e-mail inventado).
 const naoFoiVoce = (contato) =>
@@ -12,14 +13,14 @@ const naoFoiVoce = (contato) =>
     ? `Não foi você? Escreva o quanto antes para ${contato}. Este endereço não recebe respostas.`
     : 'Não foi você? Fale com quem administra o EngajaDev o quanto antes. Este endereço não recebe respostas.';
 
-const primeiroNome = (nome) => String(nome).trim().split(/\s+/)[0] || String(nome);
+const oi = (nome) => (primeiroNome(nome) ? `Oi, ${primeiroNome(nome)}.` : 'Oi!');
 
 export function emailSenhaNova({ para, nome, siteUrl, token }) {
   return mensagemComLink({
     para,
     assunto: 'Crie uma senha nova no EngajaDev',
     previa: 'O link vale por 1 hora.',
-    saudacao: `Oi, ${primeiroNome(nome)}.`,
+    saudacao: oi(nome),
     paragrafos: [
       'Recebemos um pedido para criar uma senha nova na sua conta do EngajaDev.',
       'Para continuar, use o botão abaixo. O link vale por 1 hora e só funciona uma vez.',
@@ -35,7 +36,7 @@ export function emailConfirmarEmailNovo({ para, nome, usuario, siteUrl, token })
     para,
     assunto: 'Confirme seu e-mail novo no EngajaDev',
     previa: `Confirme para usar este endereço na conta @${usuario}. O link vale por 24 horas.`,
-    saudacao: `Oi, ${primeiroNome(nome)}.`,
+    saudacao: oi(nome),
     paragrafos: [
       `Pediram para usar este endereço como e-mail da conta @${usuario} no EngajaDev.`,
       'Para confirmar a troca, use o botão abaixo. O link vale por 24 horas e só funciona uma vez.',
@@ -51,7 +52,7 @@ export function emailAvisoTrocaPedida({ para, nome, usuario, emailNovo, siteUrl 
     para,
     assunto: 'Pediram para trocar o e-mail da sua conta no EngajaDev',
     previa: `Pedido de troca para ${emailNovo}. Se não foi você, troque a senha.`,
-    saudacao: `Oi, ${primeiroNome(nome)}.`,
+    saudacao: oi(nome),
     paragrafos: [
       `Alguém conectado na conta @${usuario} pediu para trocar o e-mail dela para ${emailNovo}. A troca só vale se esse endereço confirmar.`,
       'Não foi você? Entre na conta e troque a senha agora: isso cancela a troca e desconecta os outros aparelhos. Em Minha conta também dá para cancelar só a troca.',
@@ -67,7 +68,7 @@ export function emailAvisoEmailMudou({ para, nome, usuario, emailNovo, siteUrl, 
     para,
     assunto: 'O e-mail da sua conta no EngajaDev mudou',
     previa: `A conta @${usuario} agora usa ${emailNovo}.`,
-    saudacao: `Oi, ${primeiroNome(nome)}.`,
+    saudacao: oi(nome),
     paragrafos: [
       `O e-mail da conta @${usuario} no EngajaDev agora é ${emailNovo}. Daqui em diante, entre com ele.`,
       naoFoiVoce(contato),
@@ -83,7 +84,7 @@ export function emailContaExcluida({ para, nome, usuario, siteUrl, contato }) {
     para,
     assunto: 'Sua conta no EngajaDev foi excluída',
     previa: `A conta @${usuario} foi excluída e seus dados pessoais foram apagados.`,
-    saudacao: `Oi, ${primeiroNome(nome)}.`,
+    saudacao: oi(nome),
     paragrafos: [
       `A conta @${usuario} no EngajaDev foi excluída a pedido de quem estava conectado nela. Seu nome, @usuário, e-mail, bio, senha, comentários, curtidas e pontos foram apagados, e seus posts saíram do ar.`,
       naoFoiVoce(contato),

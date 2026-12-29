@@ -168,18 +168,21 @@ const FIM_DO_TOQUE = 50; // ms: o mousedown, o mouseup e o click de um toque che
 // Com um campo de texto focado, a barra de baixo sai da tela (componentes.css). O toque num botão tira o foco do campo antes de
 // o clique chegar: se a barra voltasse nessa hora, ela ficaria embaixo do dedo e o clique se perderia. html.digitando segura a
 // barra fora até o toque terminar e, depois dele, enquanto o foco continuar no mesmo formulário (o segundo toque no botão).
-// Rolar a página ou fechar o teclado também devolvem a barra, sempre com o dedo já fora da tela.
+// Rolar a página, fechar o teclado ou terminar o envio (dando certo ou errado) também devolvem a barra, sempre com o dedo já fora
+// da tela. O envio conta porque o foco fica no botão, e o teclado pode ter fechado antes do toque nele.
 function BarraEsperaOToque() {
   useEffect(() => {
     const raiz = document.documentElement;
     let formulario = null;
     let tocando = false;
-    let terminou = false; // rolou a página ou o teclado fechou: não precisa mais esperar o foco sair do formulário
+    let terminou = false; // rolou a página, o teclado fechou ou o envio acabou: não precisa mais esperar o foco sair do formulário
+    let enviando = false;
     let prazo;
     const conferir = () => {
       const foco = document.activeElement;
       if (tocando || foco?.matches(CAMPO_DE_TEXTO) || (!terminou && formulario?.contains(foco))) return;
       raiz.classList.remove('digitando');
+      envio.disconnect();
     };
     const depois = () => {
       clearTimeout(prazo);
@@ -190,6 +193,7 @@ function BarraEsperaOToque() {
       formulario = e.target.form;
       terminou = false;
       raiz.classList.add('digitando');
+      envio.observe(raiz, { subtree: true, childList: true, attributeFilter: ['aria-busy'] });
     };
     const encostou = () => {
       tocando = true;
@@ -203,6 +207,12 @@ function BarraEsperaOToque() {
       terminou = true;
       depois();
     };
+    // O botão fica com aria-busy enquanto envia (Botao, em ui.jsx). Um formulário que sai da tela também acabou.
+    const envio = new MutationObserver(() => {
+      const antes = enviando;
+      enviando = Boolean(formulario?.isConnected && formulario.querySelector('[aria-busy="true"]'));
+      if (antes && !enviando) terminar();
+    });
     const ouvintes = [
       [document, 'focusin', aoFocar],
       [document, 'focusout', depois],
@@ -214,6 +224,7 @@ function BarraEsperaOToque() {
     ouvintes.forEach(([alvo, nome, fn]) => alvo?.addEventListener(nome, fn, { capture: true, passive: true }));
     return () => {
       clearTimeout(prazo);
+      envio.disconnect();
       ouvintes.forEach(([alvo, nome, fn]) => alvo?.removeEventListener(nome, fn, { capture: true }));
       raiz.classList.remove('digitando');
     };
