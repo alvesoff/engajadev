@@ -62,14 +62,13 @@ export function useLarguraPresa(carregando) {
   return [ref, largura.current ? { width: largura.current, paddingInline: 0 } : undefined];
 }
 
-export function Botao({ tipo = 'primario', icone, iconeFim, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
+export function Botao({ tipo = 'primario', icone, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
   const [ref, presa] = useLarguraPresa(carregando && !bloco);
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
     <>
       {carregando ? <span className="giro" aria-hidden="true" /> : icone && <Icone nome={icone} />}
       <span>{children}</span>
-      {!carregando && iconeFim && <Icone nome={iconeFim} />}
     </>
   );
   if (para) {

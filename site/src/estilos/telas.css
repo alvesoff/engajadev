@@ -6,8 +6,6 @@
 .pilha--junta { gap: 0; }
 .alinha-fim-texto { text-align: right; align-items: flex-end; }
 .linha-ranking__pts { white-space: nowrap; } /* "296 pts" numa linha só */
-.centro { text-align: center; }
-.pilha.centro > :is(.anel, .btn--texto), .legenda.centro { align-self: center; margin-inline: 0; }
 .inteiro { white-space: nowrap; } /* "e-mail" não parte no hífen */
 .num { font-variant-numeric: tabular-nums; }
 .separador { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }

@@ -22,6 +22,23 @@ function useRegras() {
   return tabelaRegras();
 }
 
+/** Uma linha por ação: o nome, o limite e quanto vale. A tela Como pontuar usa só as linhas, em dois grupos. */
+export const LinhasDePontos = ({ regras }) => (
+  <ul className="linhas-pontos">
+    {regras.map((r) => (
+      <li key={r.acao}>
+        <span>
+          <b>{r.nome}</b>
+          <span className="lista-pontos__limite">{r.limite}</span>
+        </span>
+        <strong>
+          {formatar(r.pts)} <span>{r.pts === 1 ? 'ponto' : 'pontos'}</span>
+        </strong>
+      </li>
+    ))}
+  </ul>
+);
+
 /** children: o que vem logo embaixo da lista, no mesmo bloco (na página inicial, Criar conta e Entrar). */
 export function ListaDePontos({ children }) {
   const regras = useRegras();
@@ -29,19 +46,7 @@ export function ListaDePontos({ children }) {
     <section className="post" aria-labelledby="titulo-pontos">
       <div className="post__texto lista-pontos">
         <h2 id="titulo-pontos">Como você ganha pontos</h2>
-        <ul>
-          {regras.map((r) => (
-            <li key={r.acao}>
-              <span>
-                <b>{r.nome}</b>
-                <span className="lista-pontos__limite">{r.limite}</span>
-              </span>
-              <strong>
-                {formatar(r.pts)} <span>{r.pts === 1 ? 'ponto' : 'pontos'}</span>
-              </strong>
-            </li>
-          ))}
-        </ul>
+        <LinhasDePontos regras={regras} />
         <p className="lista-pontos__limite">{fraseTetos()}</p>
         {children}
       </div>

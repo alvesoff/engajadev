@@ -435,10 +435,6 @@ function PadraoCompleto() {
             <Botao tipo="primario">Entrar</Botao>
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Primário de passo (a seta só aparece quando há um próximo passo)</span>
-            <Botao tipo="primario" iconeFim="direita">Continuar</Botao>
-          </div>
-          <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Secundário (contorno)</span>
             <Botao tipo="secundario" icone="premio">Ver prêmios</Botao>
           </div>
@@ -547,7 +543,7 @@ function PadraoCompleto() {
             <p className="legenda">Conteúdo comum de qualquer tela.</p>
           </div>
           <CardAzulDemo />
-          <div className="card pilha pilha--p centro">
+          <div className="card pilha pilha--p">
             <span className="rotulo">Anel</span>
             <Anel tamanho="g" valor={15} max={90} rotulo="Hoje: +15 de +90 pts">
               <span className="anel__numero">+15</span>

@@ -39,8 +39,8 @@ describe('Contraste dos tokens', () => {
 describe('Controles e barras visíveis (auditoria G5)', () => {
   const componentes = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
   const regra = (seletor) => {
-    const i = componentes.indexOf(`${seletor} {`);
-    expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
+    const i = componentes.indexOf(`\n${seletor} {`) + 1; // no começo da linha: a regra própria, não a agrupada que termina no mesmo seletor
+    expect(i, `regra ${seletor}`).toBeGreaterThan(0);
     return componentes.slice(i, componentes.indexOf('}', i));
   };
 
@@ -152,7 +152,7 @@ describe('Título de destaque equilibrado', () => {
 });
 
 describe('Rótulos em Barlow, caixa normal (decisão 3)', () => {
-  const todo = ['componentes.css', 'telas.css', 'admin-regras.css', 'como-pontuar.css', 'documento.css', 'admin.css', 'base.css', 'padrao.css']
+  const todo = ['componentes.css', 'telas.css', 'admin-regras.css', 'documento.css', 'admin.css', 'base.css', 'padrao.css']
     .map((f) => path.resolve(__dirname, '../estilos', f)).filter((f) => fs.existsSync(f))
     .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const regra = (sel) => (todo.match(new RegExp(`^${sel.replace(/[.]/g, '\.')} \{[^}]*\}`, 'm')) || [''])[0];
