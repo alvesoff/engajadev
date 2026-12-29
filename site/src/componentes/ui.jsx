@@ -255,7 +255,7 @@ function useFocoAoSair() {
 }
 
 // O que houve, na primeira frase do erro de uma tela que não carregou. falha = o erro de api.js; sem ela, foi a conexão.
-function causa(falha) {
+export function causa(falha) {
   const { status, dados, message } = falha || {};
   if (!status) return 'A conexão falhou.';
   if (status === 429) return `Muitos pedidos em pouco tempo; espere ${dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto'}.`;

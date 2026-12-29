@@ -134,23 +134,24 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
 
 // Envio que não dá para repetir às cegas (resgatar, atender um resgate): sem resposta (conexão, prazo, erro no meio do
 // caminho) não se sabe se o servidor fez. Antes de deixar a pessoa repetir, confere. conferir() devolve o que o servidor
-// tem desse envio, ou null se ele não aconteceu. O erro sai com incerto: true só quando nem conferir deu.
+// tem desse envio, ou null se ele não aconteceu. O erro sai com incerto: true só quando nem conferir deu, e com causa = o erro
+// do envio (ou o da conferência, se foi só ela), para a tela dizer se foi a conexão ou o servidor.
 export async function enviarConferindo(enviar, conferir) {
   try {
     return (await enviar()) || (await conferirEnvio(conferir));
   } catch (e) {
     if (e.conferido || e.incerto || (e.status > 0 && e.status < 500)) throw e; // já conferido, ou o servidor recusou
-    return conferirEnvio(conferir);
+    return conferirEnvio(conferir, e);
   }
 }
-export async function conferirEnvio(conferir) {
+export async function conferirEnvio(conferir, causa) {
   let feito;
   try {
     feito = await conferir();
-  } catch {
-    throw Object.assign(new Error('Sem resposta do servidor.'), { status: 0, incerto: true });
+  } catch (e) {
+    throw Object.assign(new Error('Sem resposta do servidor.'), { status: 0, incerto: true, causa: causa || e });
   }
-  if (!feito) throw Object.assign(new Error('O envio não chegou ao servidor.'), { status: 0, conferido: true });
+  if (!feito) throw Object.assign(new Error('O envio não chegou ao servidor.'), { status: 0, conferido: true, causa });
   return feito;
 }
 

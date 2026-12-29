@@ -847,7 +847,7 @@ Object.assign(servidor, {
     return r;
   },
   acharLink,
-  conferirResgate: (premioId, chave) => conferirEnvio(() => procurarResgate(premioId, chave)),
+  conferirResgate: (premioId, chave, causa) => conferirEnvio(() => procurarResgate(premioId, chave), causa),
   redeDoLink(texto) {
     const t = String(texto || '').trim();
     if (!t) return null;
