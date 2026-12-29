@@ -105,6 +105,12 @@ describe('Preto, com azul escuro só no cabeçalho, na barra e nos botões', () 
     for (const fundo of ['fundo', 'azul-950', 'marinho-2', 'marinho-3', 'acao']) expect(contraste(cor('escuro', 'cor-foco'), cor('escuro', fundo)), fundo).toBeGreaterThanOrEqual(3);
   });
 
+  it('o ponto de novidade do coração fica na cor do texto, não em turquesa', () => {
+    const css = ler('src/estilos/componentes.css');
+    expect(css.match(/\.coracao__ponto \{[^}]*background: var\(--([\w-]+)\)/)[1]).toBe('branco');
+    expect(cor('escuro', 'branco')).toBe(cor('escuro', 'texto'));
+  });
+
   it('nenhuma cor por rede, todas em azul-marinho, nem por pessoa, todas no mesmo cinza neutro', () => {
     expect(new Set(['rede', 'rede-rosa', 'rede-escuro'].map((n) => cor('escuro', n)))).toEqual(new Set([cor('escuro', 'marinho-3')]));
     const tons = [1, 2, 3, 4, 5, 6].map((n) => `av-${n}`);

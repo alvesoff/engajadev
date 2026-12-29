@@ -276,7 +276,7 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 .coracao { position: relative; }
 .coracao > .btn--icone { border-color: transparent; background: none; color: var(--branco); }
 .coracao__botao { display: none; }
-.coracao__ponto { position: absolute; top: var(--e-2); right: var(--e-2); width: var(--e-3); height: var(--e-3); border-radius: var(--r-total); background: var(--ciano-300); border: var(--linha-forte) solid var(--azul-950); pointer-events: none; }
+.coracao__ponto { position: absolute; top: var(--e-2); right: var(--e-2); width: var(--e-3); height: var(--e-3); border-radius: var(--r-total); background: var(--branco); border: var(--linha-forte) solid var(--azul-950); pointer-events: none; }
 @media (--bp-computador) { .coracao__botao { display: inline-flex; } .coracao__link { display: none; } }
 
 /* --- Chão marinho (v3): o topo e o cabeçalho de cada tela ficam no mesmo marinho pontilhado da entrada;
