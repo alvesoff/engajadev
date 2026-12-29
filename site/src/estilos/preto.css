@@ -33,6 +33,8 @@
   /* --- Botões --- */
   .btn--secundario { background: var(--borda); border-color: transparent; }
   .btn--secundario:active { background: var(--superficie-2); border-color: var(--borda); }
+  .btn--perigo:not([disabled], [aria-disabled="true"]) { background: var(--marinho-2); border: var(--linha) solid var(--erro); color: var(--erro); } /* apagar ou sair sem salvar: a cor do erro na letra e no contorno */
+  .btn--perigo:not([disabled], [aria-disabled="true"]):is(:hover, :active) { box-shadow: inset 0 0 0 var(--linha) var(--erro); }
   :is(.card--azul, .podio-card, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
 
   /* --- Aviso que aparece embaixo --- */
