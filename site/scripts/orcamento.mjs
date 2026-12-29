@@ -15,8 +15,8 @@ const KB = 1024;
 // Cada teto é a medida real de quando foi definido, arredondada para cima até o próximo 0,5 KB. A folga que resta aparece em cada linha.
 // Crescer além disso pede uma conversa, não um ajuste do número. Se a medida cair, baixe o teto junto.
 const LIMITES = {
-  entrada: 104.7 * KB, // medida do lote 3 (104,19) mais 0,5 KB
-  primeiraCarga: 133 * KB, // medida do lote 3 (132,47) mais 0,5 KB
+  entrada: 102.7 * KB, // medida (102,15) mais 0,5 KB
+  primeiraCarga: 131.3 * KB, // medida (130,73) mais 0,5 KB
   tela: 8 * KB,
   css: 18 * KB,
   cssTela: 2 * KB,
