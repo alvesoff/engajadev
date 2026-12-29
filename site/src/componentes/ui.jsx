@@ -3,6 +3,7 @@ import { useEffect, useRef, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { useEnvio } from '../estado.jsx';
+import { useVoltarFecha } from '../voltar.js';
 import { PLATAFORMAS, REGRAS, tabelaRegras, fraseTetos, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
@@ -578,13 +579,15 @@ export function AvisoEnvio({ envio, falha, demora = 'A conexão está lenta. Ain
   return null;
 }
 
-/* ---------- Gaveta e modal (foco preso, Esc fecha, foco volta) ---------- */
+/* ---------- Gaveta e modal (foco preso, Esc e voltar fecham, foco volta) ---------- */
 // Uma camada pode abrir sobre outra (denunciar dentro da gaveta do post): só a de cima ouve o teclado.
+// temEndereco: a camada tem endereço próprio (o post no Feed, os seguidores), e o voltar já sai dele.
 const camadas = [];
-export function useCamada(aberta, onFechar, ref) {
+export function useCamada(aberta, onFechar, ref, { temEndereco = false } = {}) {
   // onFechar costuma ser uma função nova a cada desenho: fica num ref, para digitar num campo da camada não levar o foco embora
   const fechar = useRef(onFechar);
   fechar.current = onFechar;
+  useVoltarFecha(aberta && !temEndereco, onFechar);
   useEffect(() => {
     if (!aberta) return undefined;
     const anterior = document.activeElement;
@@ -679,10 +682,10 @@ function useArrastarFolha(ref, puxador, onFechar) {
 }
 
 // classe: 'gaveta--leve' (post sobre o feed: 640 px, uma coluna) e 'gaveta--folha' (no celular sobe de baixo e fecha ao arrastar).
-export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '' }) {
+export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '', temEndereco }) {
   const ref = useRef(null);
   const puxador = useRef(null);
-  useCamada(true, onFechar, ref);
+  useCamada(true, onFechar, ref, { temEndereco });
   const folha = classe.includes('gaveta--folha');
   const { alca, estilo, veu, arrastando, saindo } = useArrastarFolha(ref, puxador, onFechar);
   const estado = `${arrastando ? ' gaveta--arrastando' : ''}${saindo ? ' gaveta--saindo' : ''}`;

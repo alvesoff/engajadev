@@ -33,7 +33,10 @@ async function abrirPor(nome) {
   fireEvent.click(secao(nome));
 }
 beforeEach(() => window.history.replaceState(null, '', '/'));
-afterEach(cleanup);
+afterEach(async () => {
+  cleanup();
+  await new Promise((ok) => setTimeout(ok, 20)); // a janela que saiu com a tela ainda tira a entrada dela do histórico
+});
 
 describe('Regras com mudança não aplicada', () => {
   const abrirRegras = async () => {

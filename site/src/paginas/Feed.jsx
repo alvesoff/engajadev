@@ -157,6 +157,7 @@ function GavetaPost({ busca, onFechar }) {
     <Gaveta
       titulo={post ? `Post: ${post.titulo}` : 'Post'}
       onFechar={onFechar}
+      temEndereco
       classe="gaveta--leve gaveta--folha"
       cabeca={
         <>

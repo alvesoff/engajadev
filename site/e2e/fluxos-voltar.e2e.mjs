@@ -1,5 +1,5 @@
-// O voltar do aparelho e do navegador, no celular e no computador: volta ao mesmo lugar da lista, e o post
-// aberto pelo perfil volta ao perfil. Contra a API de verdade. Uso: npm run e2e
+// O voltar do aparelho e do navegador, no celular e no computador: volta ao mesmo lugar da lista, fecha primeiro a janela que
+// está aberta, e o post aberto pelo perfil volta ao perfil. Contra a API de verdade. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, visivel } from './ajuda.mjs';
@@ -140,5 +140,158 @@ describe('post aberto pelo perfil', { concurrency: 3 }, () => {
     assert.equal(caminho(page), '/feed');
     await page.goBack();
     await page.waitForURL('**/placar');
+  });
+});
+
+// O voltar com uma janela ou gaveta aberta fecha só ela; o seguinte sai da tela. Fechada pelo botão, não sobra nada no caminho.
+// [nome, tela do aparelho, como chegar nela (por links, como a pessoa), o botão que abre a janela]
+const aoPerfil = async (page) => {
+  await menu(page, 'Perfil').click();
+  await page.waitForURL('**/u/ana_dev');
+};
+const JANELAS = [
+  ['Denunciar um post', 'celular', async (page) => {
+    await page.locator('.post').filter({ hasNot: page.getByRole('button', { name: 'Curtir o seu post' }) }).first().locator('.post__comentar').click();
+    await page.getByRole('button', { name: 'Página inteira' }).click();
+    await page.waitForURL('**/p/*');
+    await visivel(page.locator('.comentar-caixa'));
+  }, (page) => page.locator('.cabeca-post').getByRole('button', { name: 'Denunciar' })],
+  ['Menu da conta', 'celular', aoPerfil, (page) => page.getByRole('button', { name: 'Menu da conta', exact: true })],
+  ['Excluir a conta', 'celular', async (page) => {
+    await aoPerfil(page);
+    await page.getByRole('link', { name: 'Editar perfil' }).click();
+    await page.waitForURL('**/conta');
+  }, (page) => page.getByRole('button', { name: /^Excluir/ })],
+  ['Resgatar um prêmio', 'celular', async (page) => {
+    await menu(page, 'Carteira').click();
+    await page.getByRole('link', { name: 'Ver prêmios' }).first().click();
+    await page.waitForURL('**/premios');
+  }, (page) => page.getByRole('button', { name: /^Resgatar / }).first()],
+  ['Painel do histórico', 'computador', async (page) => {
+    await menu(page, 'Carteira').click();
+    await page.waitForURL('**/carteira');
+  }, (page) => page.getByRole('banner').getByRole('button', { name: /^Histórico/ })],
+];
+describe('voltar com uma janela aberta', { concurrency: 3 }, () => {
+  for (const [nome, tela, chegar, botao] of JANELAS) {
+    test(`${nome}: o voltar fecha a janela, e só o seguinte sai da tela`, async (t) => {
+      const page = await anaNoFeed(t, tela);
+      await chegar(page);
+      const rota = caminho(page);
+      const janela = page.getByRole('dialog');
+      await botao(page).click();
+      await visivel(janela);
+      await page.goBack();
+      await janela.waitFor({ state: 'detached' });
+      assert.equal(caminho(page), rota, 'continua na tela');
+      assert.ok(await botao(page).evaluate((b) => b === document.activeElement), 'o foco volta ao botão que abriu');
+      // de novo, agora fechando no Esc: não sobra um voltar que não faz nada
+      await botao(page).click();
+      await visivel(janela);
+      await page.keyboard.press('Escape');
+      await janela.waitFor({ state: 'detached' });
+      await page.waitForTimeout(100);
+      assert.equal(caminho(page), rota);
+      await page.goBack();
+      await page.waitForURL((u) => u.pathname !== rota);
+    });
+  }
+
+  test('recarregar com a janela aberta: o voltar sai da tela de uma vez', async (t) => {
+    const page = await anaNoFeed(t);
+    await aoPerfil(page);
+    await page.getByRole('button', { name: 'Menu da conta', exact: true }).click();
+    await visivel(page.getByRole('dialog'));
+    await page.reload();
+    await visivel(page.getByRole('button', { name: 'Menu da conta', exact: true }));
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await page.goBack();
+    await page.waitForURL('**/feed');
+  });
+
+  test('Regras do Admin: o voltar com mudança pergunta, o seguinte fecha a pergunta, e sair vai à tela anterior', async (t) => {
+    const page = await anaNoFeed(t);
+    await page.goto(`${amb.site}/admin/denuncias`);
+    await page.getByRole('navigation', { name: 'Seções do Admin' }).getByRole('link', { name: 'Regras' }).click();
+    const campo = page.getByLabel('Curtir um post', { exact: true });
+    await campo.fill('7');
+    const pergunta = page.getByRole('dialog', { name: 'Sair sem aplicar as mudanças?' });
+    await page.goBack();
+    await visivel(pergunta);
+    assert.equal(caminho(page), '/admin/regras');
+    await page.waitForTimeout(200);
+    await page.goBack();
+    await pergunta.waitFor({ state: 'detached' });
+    assert.equal(caminho(page), '/admin/regras');
+    assert.equal(await campo.inputValue(), '7');
+    await page.goBack();
+    await visivel(pergunta);
+    await pergunta.getByRole('button', { name: 'Sair sem aplicar' }).click();
+    await page.waitForURL('**/admin/denuncias');
+    await visivel(page.getByRole('heading', { level: 1, name: /denúncia/i }));
+  });
+
+  test('gaveta de prêmio com texto: o voltar pergunta, e a gaveta continua até a pessoa confirmar', async (t) => {
+    const page = await anaNoFeed(t);
+    await page.goto(`${amb.site}/admin/denuncias`);
+    await page.getByRole('navigation', { name: 'Seções do Admin' }).getByRole('link', { name: 'Prêmios' }).click();
+    await page.getByRole('button', { name: 'Criar prêmio' }).first().click();
+    const gaveta = page.getByRole('dialog', { name: 'Criar prêmio' });
+    await gaveta.getByLabel(/^Nome/).fill('Boné');
+    const pergunta = page.getByRole('dialog', { name: 'Sair sem salvar o prêmio?' });
+    await page.goBack();
+    await visivel(pergunta);
+    await page.waitForTimeout(200);
+    await page.goBack(); // fecha só a pergunta
+    await pergunta.waitFor({ state: 'detached' });
+    assert.equal(await gaveta.getByLabel(/^Nome/).inputValue(), 'Boné');
+    await page.waitForTimeout(200);
+    await page.goBack();
+    await pergunta.getByRole('button', { name: 'Sair sem salvar' }).click();
+    await gaveta.waitFor({ state: 'detached' });
+    await page.waitForTimeout(200);
+    assert.equal(caminho(page), '/admin/premios');
+    await page.goBack();
+    await page.waitForURL('**/admin/denuncias');
+  });
+
+  test('janela dentro da gaveta do post: um voltar para cada uma', async (t) => {
+    const page = await anaNoFeed(t);
+    await page.locator('.post__comentar').nth(1).click();
+    await visivel(page.locator('.gaveta'));
+    await page.locator('.gaveta').getByRole('button', { name: 'Denunciar' }).first().click();
+    await visivel(page.locator('.modal'));
+    await page.goBack();
+    await page.locator('.modal').waitFor({ state: 'detached' });
+    await visivel(page.locator('.gaveta'));
+    await page.goBack();
+    await page.locator('.gaveta').waitFor({ state: 'detached' });
+    assert.equal(caminho(page), '/feed');
+  });
+
+  test('aberta logo na primeira página, sem nada antes, a janela também fecha no voltar', async (t) => {
+    const page = await anaNoFeed(t);
+    const nova = await page.context().newPage();
+    nova.setDefaultTimeout(8_000);
+    await nova.goto(`${amb.site}/p/2`);
+    await nova.locator('.cabeca-post').getByRole('button', { name: 'Denunciar' }).click();
+    await visivel(nova.locator('.modal'));
+    await nova.goBack();
+    await nova.locator('.modal').waitFor({ state: 'detached' });
+    assert.equal(caminho(nova), '/p/2');
+  });
+
+  test('ir a outra tela por um link da janela: o voltar cai na tela, sem parada no meio', async (t) => {
+    const page = await anaNoFeed(t);
+    await menu(page, 'Perfil').click();
+    await page.getByRole('button', { name: 'Menu da conta', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name: 'Minha conta', exact: true }).click();
+    await page.waitForURL('**/conta');
+    await visivel(page.getByRole('heading', { level: 1, name: 'Minha conta' }));
+    await page.goBack();
+    await page.waitForURL('**/u/ana_dev');
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    await page.goBack();
+    await page.waitForURL('**/feed');
   });
 });

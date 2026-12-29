@@ -163,6 +163,7 @@ function GavetaSeguir({ dono, lista, onFechar }) {
     <Gaveta
       titulo={titulo}
       onFechar={onFechar}
+      temEndereco
       classe="gaveta--folha gaveta--janela"
       cabeca={
         <h2 className="subtitulo cresce">
