@@ -241,7 +241,7 @@ function ForaDoAr() {
   const muitos = status === 429;
   const espera = dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto';
   return (
-    <main id="conteudo" className="conteiner pagina modelo modelo--conteudo modelo--estreita" tabIndex={-1}>
+    <main id="conteudo" className="coluna pagina modelo modelo--conteudo" tabIndex={-1}>
       <Erro
         nivel={1}
         titulo={muitos ? 'Muitos pedidos em pouco tempo' : 'O servidor está fora do ar'}

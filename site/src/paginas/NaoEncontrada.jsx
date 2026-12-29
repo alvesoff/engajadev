@@ -31,6 +31,7 @@ export default function NaoEncontrada({ semConta = false }) {
   ];
   return (
     <PaginaConteudo
+      coluna
       titulo="Essa página não existe"
       apoio={<>Você abriu <b>{pathname}</b>. Pode ser um link antigo ou uma letra trocada.</>}
       acoes={
