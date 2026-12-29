@@ -3,6 +3,7 @@ import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
 import { transporteMemoria } from '../src/email.js';
 import { terminarAvisos } from '../src/notificacoes.js';
+import { fecharServidor, manterConexoes } from '../src/servidor.js';
 
 export const MIN = 60_000;
 export const HORA = 60 * MIN;
@@ -62,6 +63,9 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
   const servidor = await new Promise((ok) => {
     const s = app.listen(0, '127.0.0.1', () => ok(s));
   });
+  // Como no servidor de verdade. Com o padrão do Node, a conexão parada fecha em 5 s: o teste que passa disso calculando manda
+  // o pedido seguinte por uma conexão que já fechou e recebe ECONNRESET.
+  manterConexoes(servidor);
   const base = `http://127.0.0.1:${servidor.address().port}`;
 
   /** Um "navegador": guarda o cookie entre as chamadas. */
@@ -159,7 +163,7 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     postar,
     pontosDe,
     fechar: async () => {
-      await new Promise((ok) => servidor.close(ok));
+      await fecharServidor(servidor);
       await avisos();
       await devolverBanco(db);
     },
