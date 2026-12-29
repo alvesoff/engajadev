@@ -92,4 +92,3 @@
   .post__texto { padding-top: 0; }
   .post__texto :is(h1, h2) { font-size: var(--t-post-titulo); }
 }
-.posts > .estado { max-width: none; padding: var(--e-6) var(--e-2); border: 0; background: none; } /* vazio e erro direto no fundo, alinhados com o texto dos posts */

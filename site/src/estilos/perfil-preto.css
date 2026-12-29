@@ -62,4 +62,4 @@
 /* Menu do próprio perfil */
 .menu-perfil :is(a, button) { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: calc(var(--toque) + var(--e-2)); padding: 0; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; text-decoration: none; }
 .menu-perfil li + li { border-top: var(--linha) solid var(--borda); }
-.perfil-preto [role="tabpanel"] > .estado--ingresso { margin-top: var(--e-6); } /* o bloco do vazio não encosta na linha das abas */
+.perfil-preto [role="tabpanel"] > .estado { margin-top: var(--e-6); } /* o bloco do vazio não encosta na linha das abas */
