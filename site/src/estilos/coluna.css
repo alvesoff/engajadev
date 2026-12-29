@@ -23,6 +23,7 @@
 @media (--bp-computador) { :root .coluna.pagina { --r-bloco: var(--ic-g); --dentro-bloco: var(--e-8); } }
 :root .coluna.pagina .card { padding: var(--dentro-bloco); border: 0; border-radius: var(--r-bloco); background: var(--azul-950); }
 :root .coluna.pagina .card .card { padding: 0; border-radius: 0; background: none; }
+:root .coluna.pagina .pilha:has(> .card > .esqueleto, > .card > * > .esqueleto) { gap: var(--vao-posts); } /* carregando: os blocos no lugar dos que chegam */
 
 /* --- Nada claro fora de letra e ícone. O escolhido tem também o contorno, para não depender só da cor --- */
 :root .coluna.pagina :is(.chip, .segmentado button) { border-color: transparent; background: var(--marinho-2); color: var(--texto); }
@@ -44,7 +45,7 @@
 :root .coluna.pagina .segmentado button { border-radius: var(--r-acao); }
 
 /* --- Botões: o principal da tela em turquesa, como o Postar; os outros em azul --- */
-:root:has(.coluna.pagina) .btn--primario { background: var(--ciano-300); color: var(--sobre-postar); }
-:root:has(.coluna.pagina) .btn--primario:is(:hover, :active) { background: var(--postar-ativo); }
-:root .coluna.pagina .btn--secundario { background: var(--marinho-3); border-color: transparent; color: var(--texto); }
-:root .coluna.pagina .btn--secundario:is(:hover, :active) { background: var(--acao-hover); }
+:root:has(.coluna.pagina) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
+:root:has(.coluna.pagina) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
+:root .coluna.pagina .btn--secundario:not([disabled], [aria-disabled="true"]) { background: var(--marinho-3); border-color: transparent; color: var(--texto); }
+:root .coluna.pagina .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); }
