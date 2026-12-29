@@ -349,7 +349,10 @@ describe('Contraste e alvos de toque', () => {
 
   it('links no meio do texto e a caixa de marcar têm área de toque de 44 px', () => {
     abrir('/entrar');
-    expect(document.querySelector('.topo--publico a[href="/cadastro"]').classList.contains('btn')).toBe(true); // o botão tem 44 px de altura
+    expect(document.querySelector('.entrar__topo a[href="/cadastro"]').classList.contains('link-toque')).toBe(true);
+    cleanup();
+    abrir('/cadastro');
+    expect(document.querySelector('.topo--publico a[href="/entrar"]').classList.contains('btn')).toBe(true); // o botão tem 44 px de altura
     expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.btn--texto \{[^}]*min-height: var\(--toque\)/);
     cleanup();
     abrir('/cadastro');
@@ -952,8 +955,8 @@ describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () 
 
   it('o caminho fica só no cabeçalho: "Ainda não tem conta? Criar conta" no Entrar e "Já tem conta? Entrar" no Cadastro, uma vez em cada tela e em toda largura', () => {
     abrir('/entrar');
-    const login = document.querySelector('.topo--publico .entrada__topo-direita');
-    expect(login.textContent).toBe('Ainda não tem conta?Criar conta');
+    const login = document.querySelector('.entrar__topo p');
+    expect(login.textContent).toBe('Ainda não tem conta? Criar conta');
     expect(screen.getAllByRole('link', { name: 'Criar conta' })).toHaveLength(1);
     expect(within(login).getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/cadastro');
     cleanup();

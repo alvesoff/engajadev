@@ -4,7 +4,7 @@
 import { matchPath, useLocation } from 'react-router-dom';
 import Icone from './componentes/Icone.jsx';
 import { BarraBaixo } from './componentes/Menus.jsx';
-import { TopoPublico } from './componentes/TopoPublico.jsx';
+import { MolduraEntrar } from './componentes/MolduraEntrar.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
 import { Botao, Esqueleto, Marca } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
@@ -16,17 +16,35 @@ const Carregando = () => (
 );
 
 // Campos do formulário de cada tela de entrada (as outras: 1), para o cartão já nascer perto da altura final.
-const CAMPOS = { '/entrar': 2, '/redefinir-senha': 2, '/cadastro': 4 };
-const COM_PODIO = ['/entrar', '/esqueci-senha', '/redefinir-senha', '/confirmar-email']; // o mesmo arranjo da tela que vem
+const CAMPOS = { '/redefinir-senha': 2, '/cadastro': 4 };
+const COM_PODIO = ['/esqueci-senha', '/redefinir-senha', '/confirmar-email']; // o mesmo arranjo da tela que vem
+
+const Campos = ({ quantos }) =>
+  Array.from({ length: quantos }, (_, i) => (
+    <div key={i} className="campo">
+      <div className="esqueleto esqueleto--linha esqueleto--curta" />
+      <div className="campo__caixa" />
+    </div>
+  ));
+
+// A raiz e /entrar: a tela que vem, com o cartão só com o título e o lugar dos campos.
+const AberturaEntrar = () => (
+  <MolduraEntrar abrindo>
+    <Carregando />
+    <div className="entrar__cartao" aria-hidden="true">
+      <p className="titulo">Entrar</p>
+      <Campos quantos={2} />
+    </div>
+  </MolduraEntrar>
+);
 
 function AberturaEntrada({ pathname }) {
-  const irPara = pathname === '/entrar' ? ['/cadastro', 'Criar conta'] : ['/entrar', 'Entrar'];
   return (
     <PaginaEntrada
       podio={COM_PODIO.includes(pathname)}
       topoDireita={
-        <Botao tipo="texto" para={irPara[0]}>
-          {irPara[1]}
+        <Botao tipo="texto" para="/entrar">
+          Entrar
         </Botao>
       }
       painel={<div />}
@@ -34,12 +52,7 @@ function AberturaEntrada({ pathname }) {
       <Carregando />
       <div className="form-entrada" aria-hidden="true">
         <Esqueleto linhas={1} />
-        {Array.from({ length: CAMPOS[pathname] || 1 }, (_, i) => (
-          <div key={i} className="campo">
-            <div className="esqueleto esqueleto--linha esqueleto--curta" />
-            <div className="campo__caixa" />
-          </div>
-        ))}
+        <Campos quantos={CAMPOS[pathname] || 1} />
         {CAMPOS[pathname] === 2 && <div className="esqueleto esqueleto--titulo esqueleto--curta" />}
         <div className="campo__caixa esqueleto" />
       </div>
@@ -62,24 +75,11 @@ const AberturaFeed = () => (
   </div>
 );
 
-// A raiz (/): o cabeçalho e o lugar da capa, já no preto.
-const AberturaInicio = () => (
-  <>
-    <div inert>
-      <TopoPublico />
-    </div>
-    <main id="conteudo" aria-busy="true" tabIndex={-1}>
-      <Carregando />
-      <AberturaFeed />
-    </main>
-  </>
-);
-
 export default function Abertura() {
   const { pathname } = useLocation();
   const legal = pathname === '/termos' || pathname === '/privacidade';
   const comConta = COM_CONTA.some((rota) => matchPath(rota, pathname));
-  if (pathname === '/') return <AberturaInicio />;
+  if (pathname === '/' || pathname === '/entrar') return <AberturaEntrar />;
   if (!legal && !comConta) return <AberturaEntrada pathname={pathname} />;
   return (
     <>

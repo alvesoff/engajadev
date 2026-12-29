@@ -1,0 +1,56 @@
+/* A entrada do site (a raiz e /entrar), com MolduraEntrar.jsx. Tudo preso em .entrar: nenhuma outra tela muda. As medidas e as cores
+   só dela estão no fim de tokens.css. */
+.entrar { container-type: inline-size; isolation: isolate; overflow: clip; display: flex; flex-direction: column; min-height: 100svh; background: var(--fundo); color: var(--texto); }
+.entrar :is(.entrar__topo, .entrar__conjunto, .entrada__rodape) { width: min(var(--largura-entrar), 100% - var(--margem-entrar) * 2); margin: 0 auto; }
+.entrar a:not(.marca), .entrar .btn--texto { color: var(--texto); font-weight: var(--p-semi); text-underline-offset: var(--e-1); }
+.entrar__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--e-3); padding-block: var(--topo-entrar); color: var(--texto-2); font-size: var(--t-topo-entrar); }
+.entrar__topo .marca { font-size: var(--t-marca-entrar); }
+.entrar__topo .marca__engaja { font-weight: var(--p-forte); }
+.entrar__topo .marca__dev { font-weight: var(--p-corpo); }
+.entrar__conjunto { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); padding-block: var(--e-3) var(--e-2); }
+
+/* o cartão */
+.entrar__cartao { position: relative; display: flex; flex-direction: column; gap: var(--vao-cartao); padding: var(--dentro-cartao); border-radius: var(--r-cartao); background: var(--azul-950); }
+.entrar__cartao::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-12); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-total); background: var(--fita-cor); transform: rotate(-4deg); }
+.entrar__cartao .titulo { font-size: var(--t-titulo-entrar); line-height: .9; }
+.entrar__cartao .pilha { gap: var(--e-3); }
+.entrar__cartao .campo { gap: var(--vao-campo); }
+.entrar__cartao .campo__rotulo { font-size: var(--t-topo-entrar); }
+.entrar__cartao .campo__caixa { min-height: var(--altura-entrar); padding: 0 var(--e-2) 0 var(--vao-cartao); border-radius: var(--r-botao); }
+.entrar__cartao .campo__acao { padding-inline: var(--e-3); font-weight: var(--p-semi); }
+.entrar__cartao .btn--turquesa { min-height: var(--altura-entrar); margin-top: calc(var(--e-1) * -1); border-radius: var(--r-acao); font-size: var(--t-botao-entrar); }
+
+/* o pulso: no celular, numa faixa entre o cartão e a frase */
+.entrar__pulso { justify-self: center; width: 100cqw; max-width: none; height: var(--pulso-altura); margin: var(--e-5) 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
+.entrar__pulso path { fill: none; stroke: var(--ciano-300); stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.entrar__pulso-largo { display: none; }
+.entrar--abrindo .entrar__pulso { visibility: hidden; animation: none; }
+@keyframes pulso-desenha { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (--bp-sem-movimento) { .entrar__pulso { animation: none; } }
+
+/* a frase e o pódio */
+.entrar .frase-entrada { font-size: var(--t-frase); line-height: .9; letter-spacing: var(--ls-frase); text-wrap: wrap; }
+.entrar .frase-entrada span { display: block; color: inherit; }
+.entrar .frase-entrada + .apoio { font-size: var(--t-botao-entrar); }
+.entrar .placar-mini { margin-top: var(--e-5); }
+.entrar .placar-mini > .rotulo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-3); font-size: var(--t-corpo); }
+.entrar .placar-mini__zera { font-size: var(--t-legenda); font-weight: var(--p-corpo); color: var(--texto-2); }
+.entrar .placar-mini .selo { border: var(--linha) solid var(--borda-campo); background: none; color: var(--texto-2); }
+.entrar .placar-mini .placar-mini__lista { gap: var(--vao-podio); margin: var(--e-2) 0 0; }
+.entrar .placar-mini__lugar { gap: 0; }
+.entrar .placar-mini__avatar .avatar { --tam: var(--e-16); border: 0; box-shadow: inset 0 0 0 var(--linha-forte) var(--fita-cor); }
+.entrar .silhueta { transform: translateY(-7%) scale(.55); }
+.entrar .placar-mini__posicao { margin-top: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-posicao); font-weight: var(--p-extra); line-height: 1; color: var(--texto-2); }
+.entrar .placar-mini .nome-pessoa { margin-top: var(--e-0); font-size: var(--t-topo-entrar); }
+.entrar .placar-mini__pts { font-variant-numeric: normal; }
+.entrar .placar-mini .placar-mini__degrau { margin-top: var(--e-2); border-radius: var(--e-16) var(--e-16) var(--e-4) var(--e-4); background: var(--azul-950); }
+
+.entrar .entrada__rodape { padding: var(--e-4) 0 var(--e-5); border: 0; font-weight: var(--p-corpo); color: var(--texto-2); }
+
+@media (--bp-entrada) {
+  .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); gap: var(--vao-entrar); align-items: center; align-content: center; padding-block: var(--e-3); }
+  .entrar__pulso { position: absolute; z-index: -1; grid-row: 1 / 2; bottom: calc(var(--e-3) * -1); left: calc(var(--largura-cartao) + var(--vao-entrar) / 2); width: 200cqw; margin: 0 0 0 -100cqw; }
+  .entrar__pulso-largo { display: inline; }
+  .entrar__pulso-estreito { display: none; }
+  .entrar .entrada__rodape { text-align: left; }
+}

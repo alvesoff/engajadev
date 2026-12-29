@@ -19,7 +19,8 @@ import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
 import { CabecaPost, PontosPost, Comentarios } from '../componentes/Post.jsx';
-import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
+import { Chamada, PodioExemplo } from '../componentes/Entrada.jsx';
+import { PlacarMini, ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
 import BotaoSeguir from '../componentes/Seguir.jsx';
@@ -184,7 +185,8 @@ const GRADE = [
   ['Celular', 'Uma coluna (abaixo de 768, 1 card por linha); a coluna lateral vem SEMPRE depois do conteúdo principal.'],
 ];
 const MODELOS = [
-  { id: 'entrada', nome: 'a) Entrada', comp: '<PaginaEntrada>', uso: 'Login e Cadastro', esquema: ['cartao', 'painel'] },
+  { id: 'entrada', nome: 'a) Entrar', comp: '<MolduraEntrar>', uso: 'A raiz e /entrar', esquema: ['cartao', 'painel'] },
+  { id: 'entrada', nome: 'a2) Entrada', comp: '<PaginaEntrada>', uso: 'Cadastro, senha e e-mail', esquema: ['cartao', 'painel'] },
   { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Placar, Prêmios, Carteira', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'lista', nome: 'b2) Lista do Admin', comp: '<PaginaAdmin>', uso: 'Resgates, Denúncias, Prêmios e Regras: a Lista com as quatro seções no topo; fechada para quem não administra', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
@@ -192,7 +194,8 @@ const MODELOS = [
   { id: 'conteudo', nome: 'e) Feed', comp: 'Feed.jsx', uso: 'Feed: uma coluna de capas, em todas as larguras', esquema: ['objeto'] },
 ];
 const TELAS_MODELO = [
-  ['Login', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o pódio. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
+  ['Login', 'Entrar', 'O cartão de um lado, a frase e o pódio de exemplo do outro e a linha de pulso por trás; no celular, uma coluna, com o cartão primeiro. É também a primeira tela de quem abre o site sem conta.'],
+  ['Senha e e-mail', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o pódio (Esqueci a senha, Criar senha e Confirmar e-mail).'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase e a lista de pontos.'],
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
   ['Placar', 'Lista na coluna do Feed', 'Título com o período embaixo; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, só para quem está fora do top 10, também depois do último da lista); "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador e sem "Zera em"); "Sua posição" (só com o placar carregado) logo abaixo do pódio, com o link "Como ganhar pontos" no fim. Sem ninguém no placar, o bloco mostra só o texto e a ação.'],
@@ -211,7 +214,7 @@ const TELAS_MODELO = [
 ];
 const AJUSTES = [
   ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
-  ['Login', 'Usa o cabeçalho do Feed, com o nome à esquerda e a outra tela à direita. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
+  ['Login', 'O nome à esquerda e a outra tela à direita. O pódio é sempre o de exemplo, com a etiqueta: nome e pontos de quem usa o site não aparecem para quem não tem conta.'],
   ['Cadastro', '"Já tem conta? Entrar" fica só no cabeçalho, em toda largura, e sai dele quando a conta já foi criada; no Entrar, "Ainda não tem conta? Criar conta" também.'],
   ['Feed', 'Nada é inventado: sem prévia (LinkedIn e Instagram não são lidos), a capa usa só o que a pessoa escreveu. A mesma frase nunca aparece duas vezes: com o título na capa, embaixo fica o resto.'],
   ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
@@ -333,12 +336,13 @@ function PadraoCompleto() {
           </TopoPublico>
         </div>
         <div className="pilha pilha--p ds-placar-mini">
-          <span className="rotulo rotulo--neutro">Entrar, senha e e-mail: chamada, pódio e resultado de um link</span>
+          <span className="rotulo rotulo--neutro">Chamada, pódio (senha e e-mail), pódio de exemplo (Entrar) e resultado de um link</span>
           <div className="entrada__painel">
           <Chamada destaque="Mesmo saldo." apoio="A frase da capa, em Entrar, senha e e-mail.">
             Senha nova.
           </Chamada>
           <PlacarMini />
+          <PodioExemplo />
           </div>
           <ResultadoEntrada nivel={3} tipo="aviso" icone="relogio" titulo="Link vencido" acao={<Botao tipo="turquesa" bloco para="/esqueci-senha">Pedir um link novo</Botao>}>
             Fim de um link do e-mail: um título, uma frase e uma ação.

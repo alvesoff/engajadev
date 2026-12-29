@@ -1,4 +1,4 @@
-/* Ordem: tokens (único arquivo com valores) → fontes → base → componentes → arranjo das telas → forma do tema escuro → coluna central. */
+/* Ordem: tokens (único arquivo com valores) → fontes → base → componentes → arranjo das telas → forma do tema escuro → coluna central → a entrada do site. */
 @import './tokens.css';
 @import './fontes.css';
 @import './base.css';
@@ -6,3 +6,4 @@
 @import './telas.css';
 @import './preto.css';
 @import './coluna.css';
+@import './entrar.css';
