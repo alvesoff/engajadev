@@ -107,6 +107,21 @@ describe('Postar: a prévia preenche o título e a descrição', () => {
     expect(pedidos).toHaveLength(1);
   });
 
+  it('publicar, "Postar outro" e colar o mesmo link: os campos vêm preenchidos de novo, sem outra busca nem o texto do post anterior', async () => {
+    await abrir();
+    await colar(DEVTO);
+    await conferir();
+    escrever(titulo(), 'Filas do meu jeito');
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Postar outro' }, ESPERA));
+    expect((await campoDoLink()).value).toBe('');
+    await colar(DEVTO);
+    await screen.findByText('Dev.to reconhecido · link público. Prévia pronta.', {}, ESPERA);
+    await conferir();
+    expect(textos()).toEqual(['Filas no Node', 'Tentativas com espera.']);
+    expect(pedidos).toHaveLength(1);
+  });
+
   it('quem digita letra a letra faz uma busca só, com o link inteiro', async () => {
     await abrir();
     const campo = await campoDoLink();

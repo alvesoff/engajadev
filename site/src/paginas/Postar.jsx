@@ -61,7 +61,7 @@ export default function Postar() {
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
   const buscaLink = rede && !feito && !editando && limites.posts < limites.postsMax && forcado !== 'limite' ? link : null;
-  const { fase, dados: previa } = usePreviaDoLink(buscaLink, rede?.id, {
+  const { fase, dados: previa, recomecar: recomecarPrevia } = usePreviaDoLink(buscaLink, rede?.id, {
     digitando,
     aoChegar: (doLink, chegou) => {
       // no passo 2 os campos já são da pessoa: a prévia que chega ali (página recarregada) só muda a capa
@@ -203,6 +203,7 @@ export default function Postar() {
     setTitulo('');
     setResumo('');
     setVeio('');
+    recomecarPrevia();
     setTocado(false);
     focarTitulo();
   };

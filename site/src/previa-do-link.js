@@ -11,7 +11,7 @@ const buscar = (link) => (API ? servidor.previaDoLink(link) : new Promise((ok) =
 
 /**
  * link: o que está no campo, ou null quando não há o que buscar. rede: o id da rede dele. digitando: ref, true se a pessoa escreve letra a letra.
- * aoChegar(link, dados, fase): uma vez por link, com a fase final. Devolve { fase, dados }:
+ * aoChegar(link, dados, fase): uma vez por link, com a fase final; depois de recomecar(), o mesmo link conta como novo. Devolve { fase, dados, recomecar }:
  * 'buscando', 'pronta' (veio o título), 'sem' (a rede não informa) ou 'falhou' (não deu, ou demorou).
  */
 export function usePreviaDoLink(link, rede, { digitando, aoChegar }) {
@@ -50,8 +50,9 @@ export function usePreviaDoLink(link, rede, { digitando, aoChegar }) {
       clearTimeout(prazo);
     };
   }, [link, resolvida, temBusca, digitando]);
-  if (!link || resolvida) return busca;
-  return { fase: temBusca ? 'buscando' : 'sem', dados: null };
+  const recomecar = () => setBusca({ link: null, fase: 'pronta', dados: null });
+  if (!link || resolvida) return { ...busca, recomecar };
+  return { fase: temBusca ? 'buscando' : 'sem', dados: null, recomecar };
 }
 
 // O que a rede mandou, no tamanho que o campo aceita, sem partir um emoji.
