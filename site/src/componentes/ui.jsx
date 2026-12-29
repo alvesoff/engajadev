@@ -25,9 +25,9 @@ export function IconeMarca() {
 }
 
 // icone={false}: só o nome (cabeçalho das telas de dentro).
-export function Marca({ clara = false, para = '/', icone = true }) {
+export function Marca({ clara = false, para = '/', icone = true, rotulo = 'EngajaDev, ir para o feed' }) {
   return (
-    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label="EngajaDev, ir para o feed">
+    <Link to={para} className={`marca ${clara ? 'marca--clara' : ''}`} aria-label={rotulo}>
       {icone && <IconeMarca />}
       <span className="marca__texto" aria-hidden="true">
         <span className="marca__engaja">Engaja</span>
@@ -72,7 +72,8 @@ export function MarcaGigante({ compacta = false }) {
 
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
-// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login)
+// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login),
+// 'turquesa' (a ação de quem está sem conta, como Criar conta: a cor e o canto do Postar da barra de baixo)
 // carregando: a largura de antes fica presa, para o botão não encolher nem empurrar o que está ao lado ("Publicar" e "Publicando");
 // o respiro sai junto com ela (e só com ela), para o texto novo caber. Todo botão com aria-busy usa isto: o Botao ou, com miolo próprio, o hook.
 export function useLarguraPresa(carregando) {
