@@ -127,3 +127,19 @@ test('Tentar de novo e Limpar filtros: o foco segue na parte que mudou', async (
   await page.keyboard.press('Enter');
   await focoEm(page, () => busca.evaluate((el) => el === document.activeElement), 'no campo de busca');
 });
+
+test('aviso com Tentar de novo: fica enquanto o foco está nele e some depois', async (t) => {
+  const page = await comoAdmin(t);
+  await page.locator('article').first().waitFor();
+  await page.route('**/api/posts/*/curtida', (r) => r.abort());
+  await page.clock.install();
+  await page.getByRole('button', { name: /^Curtir o post de/ }).first().click();
+  const acao = page.getByRole('button', { name: /^Tentar de novo/ });
+  await acao.waitFor();
+  await acao.focus();
+  await page.clock.runFor(20_000);
+  assert.ok(await acao.isVisible(), 'com o foco nele, o aviso espera');
+  await page.locator('#conteudo').focus();
+  await page.clock.runFor(9_000);
+  assert.equal(await acao.count(), 0, 'sem o foco, some como antes');
+});

@@ -230,7 +230,12 @@ export function ProvedorEstado({ children }) {
     const id = seq.current;
     setAvisos([{ id, texto, pts, ...extra }]);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAvisos([]), extra.acao ? 8000 : 3200);
+    // com o foco no botão do aviso, ele espera: quem usa o teclado ainda está decidindo
+    const sumir = () => {
+      if (document.activeElement?.closest('.avisos')) timer.current = setTimeout(sumir, 1000);
+      else setAvisos([]);
+    };
+    timer.current = setTimeout(sumir, extra.acao ? 8000 : 3200);
   }, []);
   const fecharAviso = useCallback(() => {
     clearTimeout(timer.current);
