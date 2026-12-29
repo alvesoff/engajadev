@@ -59,6 +59,15 @@ https://engajadev.exemplo/entrar
 Foi você? Não precisa fazer nada: este aviso só confirma a exclusão. Para voltar, é só criar uma conta nova.`,
 };
 
+const luz = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => {
+  const [claro, escuro] = [luz(a), luz(b)].sort((x, y) => y - x);
+  return (claro + 0.05) / (escuro + 0.05);
+};
+
 const ASSUNTOS = {
   'senha-nova': 'Crie uma senha nova no EngajaDev',
   'confirmar-email-novo': 'Confirme seu e-mail novo no EngajaDev',
@@ -82,9 +91,16 @@ for (const [nome, msg] of Object.entries(emails)) {
     assert.equal(hrefs.length, 2);
     assert.equal(hrefs[0], hrefs[1]);
     assert.match(msg.html, /Se o botão não abrir, copie este endereço/);
-    // Botão branco sobre azul-escuro (contraste acima de 7:1) e texto de apoio em cinza-escuro.
-    assert.match(msg.html, /bgcolor="#1d4ed8"[^>]*>.*color:#ffffff/s);
-    assert.doesNotMatch(msg.html, /color:#(94a3b8|cbd5e1|9ca3af)/i);
+    // As cores do site: página preta, cartão marinho, botão turquesa com letra escura. Nada claro como fundo.
+    const fundos = [...msg.html.matchAll(/bgcolor="(#\w{6})"/g)].map((m) => m[1]);
+    assert.deepEqual([...new Set(fundos)], ['#000000', '#0a1a33', '#41b9c4']);
+    assert.match(msg.html, /<meta name="color-scheme" content="dark">/);
+    assert.match(msg.html, /bgcolor="#41b9c4"[^>]*>.*color:#03131a/s);
+    // Todo texto passa de 4,5 para 1 no fundo em que está (o do cartão é o mais claro dos dois).
+    const cores = [...msg.html.matchAll(/<(?:p|a|td|body)[^>]*[;"]color:(#\w{6})/g)].map((m) => m[1]);
+    for (const cor of new Set(cores)) assert.ok(contraste(cor, cor === '#03131a' ? '#41b9c4' : '#0a1a33') >= 4.5, cor);
+    // Cada parágrafo diz a própria cor: um programa que troca a do corpo do e-mail não apaga o texto.
+    for (const [p] of msg.html.matchAll(/<p [^>]*>/g)) assert.match(p, /[;"]color:#/);
     // Sem dado pessoal além do combinado: só o e-mail aparece onde é o assunto do aviso.
     assert.doesNotMatch(msg.html + msg.texto, /Souza/);
   });

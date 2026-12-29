@@ -99,29 +99,33 @@ export function transporteDoAmbiente(env) {
 
 const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
+// As cores do site (site/src/estilos/tokens.css, tema escuro), por extenso: programa de e-mail não lê variável de CSS.
+const COR = { pagina: '#000000', cartao: '#0a1a33', texto: '#f2f5fa', apoio: '#9dadc8', link: '#8fa8d3', linha: '#1e3761', botao: '#41b9c4', letraDoBotao: '#03131a' };
+
 /**
  * E-mail com um botão: o mesmo texto em HTML simples e em texto puro (para quem não abre HTML).
  * O HTML não usa imagem nem script; o botão é uma tabela com cor de fundo (aparece também no Outlook)
  * e o endereço aparece por extenso logo abaixo, para quem não vê o botão.
+ * Cada fundo vai também em bgcolor e cada texto leva a própria cor: se o programa ignora ou troca uma delas, nada some.
  * `previa` é a frase que a caixa de entrada mostra ao lado do assunto.
  */
 export function mensagemComLink({ para, assunto, saudacao, paragrafos, rotuloLink, link, rodape, previa }) {
   const texto = [saudacao, '', ...paragrafos, '', `${rotuloLink}:`, link, '', '--', rodape].join('\n');
   const html = `<!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(assunto)}</title></head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
-${previa ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapar(previa)}</div>\n` : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:8px"><tr><td style="padding:28px 28px 24px;font-size:16px;line-height:1.6">
-<p style="margin:0 0 16px;font-size:20px;font-weight:bold">${escapar(saudacao)}</p>
-${paragrafos.map((p) => `<p style="margin:0 0 16px">${escapar(p)}</p>`).join('\n')}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td bgcolor="#1d4ed8" style="background:#1d4ed8;border-radius:8px"><a href="${escapar(link)}" style="display:inline-block;padding:14px 24px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">${escapar(rotuloLink)}</a></td></tr></table>
-<p style="margin:0 0 4px;font-size:14px;color:#334155">Se o botão não abrir, copie este endereço no navegador:</p>
-<p style="margin:0 0 24px;font-size:14px;word-break:break-all"><a href="${escapar(link)}" style="color:#1d4ed8">${escapar(link)}</a></p>
-<hr style="border:0;border-top:1px solid #e2e8f0;margin:0 0 16px">
-<p style="margin:0;font-size:14px;color:#334155">${escapar(rodape)}</p>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${escapar(assunto)}</title></head>
+<body bgcolor="${COR.pagina}" style="margin:0;padding:0;background:${COR.pagina};font-family:Arial,Helvetica,sans-serif;color:${COR.texto}">
+${previa ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapar(previa)}</div>\n` : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${COR.pagina}" style="background:${COR.pagina}"><tr><td align="center" bgcolor="${COR.pagina}" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${COR.cartao}" style="max-width:520px;background:${COR.cartao};border-radius:24px"><tr><td bgcolor="${COR.cartao}" style="padding:28px 28px 24px;border-radius:24px;font-size:16px;line-height:1.6;color:${COR.texto}">
+<p style="margin:0 0 16px;font-size:20px;font-weight:bold;color:${COR.texto}">${escapar(saudacao)}</p>
+${paragrafos.map((p) => `<p style="margin:0 0 16px;color:${COR.texto}">${escapar(p)}</p>`).join('\n')}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0"><tr><td bgcolor="${COR.botao}" style="background:${COR.botao};border-radius:24px"><a href="${escapar(link)}" style="display:inline-block;padding:14px 24px;font-size:16px;font-weight:bold;color:${COR.letraDoBotao};text-decoration:none">${escapar(rotuloLink)}</a></td></tr></table>
+<p style="margin:0 0 4px;font-size:14px;color:${COR.apoio}">Se o botão não abrir, copie este endereço no navegador:</p>
+<p style="margin:0 0 24px;font-size:14px;word-break:break-all;color:${COR.link}"><a href="${escapar(link)}" style="color:${COR.link}">${escapar(link)}</a></p>
+<hr style="border:0;border-top:1px solid ${COR.linha};margin:0 0 16px">
+<p style="margin:0;font-size:14px;color:${COR.apoio}">${escapar(rodape)}</p>
 </td></tr></table>
-<p style="margin:16px 0 0;font-size:12px;color:#475569">EngajaDev. Este e-mail foi enviado por um endereço que não recebe respostas.</p>
+<p style="margin:16px 0 0;font-size:12px;color:${COR.apoio}">EngajaDev. Este e-mail foi enviado por um endereço que não recebe respostas.</p>
 </td></tr></table>
 </body></html>
 `;
