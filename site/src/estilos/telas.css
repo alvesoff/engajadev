@@ -131,7 +131,6 @@
 .linha-post__onde::before { content: '· '; }
 .linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
 .linha-post .linha-post__titulo { font-size: var(--t-corpo); }
-.linha-post__falta { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
 .bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
 .bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
