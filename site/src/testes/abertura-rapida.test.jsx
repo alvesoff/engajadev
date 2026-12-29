@@ -90,6 +90,15 @@ describe('Nenhuma tela espera o que não usa', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Filas no Node' }, ESPERA)).toBeTruthy();
   });
 
+  it.each(['/feed', '/p/8', '/carteira'])('%s: o aviso dos Termos nasce junto com a tela, e não a empurra depois', async (rota) => {
+    rotas['GET /api/auth/eu'] = [200, { ...EU_API, termos: { pendente: true } }];
+    rotas['GET /api/termos'] = [200, { versao: '1' }];
+    await abrir(rota);
+    // sem esperar nada: na primeira vez que a moldura aparece, o aviso já está nela
+    await waitFor(() => expect(document.querySelector('#conteudo:not([aria-busy])')).toBeTruthy(), ESPERA);
+    expect(document.querySelector('.aviso-termos')).toBeTruthy();
+  });
+
   it('quem já tinha entrado e abre o Cadastro com o servidor lento vai ao Feed quando ele responde', async () => {
     let soltar;
     rotas['GET /api/auth/eu'] = () => new Promise((ok) => (soltar = () => ok([200, EU_API])));
