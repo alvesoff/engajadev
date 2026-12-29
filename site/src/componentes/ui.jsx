@@ -1,5 +1,5 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
-import { useEffect, useRef, useId, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
@@ -534,10 +534,28 @@ export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2, children
   );
 }
 
+// Esta parte da tela saiu com o foco dentro (o "Tentar de novo" que deu lugar ao carregando): ele vai para a janela ou para o conteúdo
+// em volta, e o Tab segue dali em vez de recomeçar no alto da página.
+function useFocoAoSair() {
+  const ref = useRef(null);
+  useLayoutEffect(
+    () => () => {
+      const el = ref.current;
+      if (!el?.contains(document.activeElement)) return;
+      const janela = el.closest('[role="dialog"]');
+      const destino = janela ? janela.querySelector('[data-foco-inicial], button') : el.closest('main');
+      requestAnimationFrame(() => document.activeElement === document.body && destino?.focus({ preventScroll: true }));
+    },
+    [],
+  );
+  return ref;
+}
+
 export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar, nivel = 2, reconectando = false, acao }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
+  const ref = useFocoAoSair();
   return (
-    <div className="estado estado--erro" role="alert">
+    <div className="estado estado--erro" role="alert" ref={ref}>
       {/* o pulso da marca partido, com um raio vermelho no meio: a conexão caiu (enfeite, o leitor de tela pula) */}
       <svg className="estado__pulso" viewBox="0 0 160 40" aria-hidden="true" focusable="false">
         <path d="M2 24h52l6-12 6 18 4-6" />

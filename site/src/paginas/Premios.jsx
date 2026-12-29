@@ -382,7 +382,7 @@ export default function Premios() {
               {!semCatalogo && <div className="barra-feed barra-premios">
                 <Chips opcoes={CATEGORIAS.filter((c) => c.valor === 'Todos' || PREMIOS.some((p) => p.tipo === c.valor))} valor={categoria} onChange={setCategoria} rotulo="Filtrar prêmios" />
                 <div className="busca-premio">
-                  <Campo rotulo="Buscar prêmio" icone="busca" type="search" placeholder="Caneca, mentoria…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+                  <Campo id="busca-premio" rotulo="Buscar prêmio" icone="busca" type="search" placeholder="Caneca, mentoria…" value={busca} onChange={(e) => setBusca(e.target.value)} />
                 </div>
               </div>}
               {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
@@ -393,7 +393,7 @@ export default function Premios() {
                 </Vazio>
               )}
               {carregado && !semCatalogo && lista.length === 0 && (
-                <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); }}>Limpar filtros</Botao>} />
+                <Vazio icone="premio" titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca." acao={<Botao tipo="secundario" onClick={() => { setCategoria('Todos'); setBusca(''); document.getElementById('busca-premio')?.focus(); }}>Limpar filtros</Botao>} />
               )}
               {carregado && !semCatalogo && lista.length > 0 && (
                 <>

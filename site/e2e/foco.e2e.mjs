@@ -107,3 +107,23 @@ test('Regras: Desfazer e Aplicar deixam o foco no botão que a pessoa usou', asy
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await focoEm(page, async () => (await noFoco(page)) === 'Revisar e aplicar', 'em Revisar e aplicar');
 });
+
+test('Tentar de novo e Limpar filtros: o foco segue na parte que mudou', async (t) => {
+  const page = await comoAdmin(t);
+  for (const [rota, api] of [['/feed', '**/api/posts?limite=50'], ['/premios', '**/api/premios']]) {
+    await page.route(api, (r) => responder(r, { erro: 'Fora do ar.' }, 500));
+    await page.goto(amb.site + rota);
+    const botao = page.getByRole('button', { name: 'Tentar de novo' });
+    await botao.waitFor();
+    await page.unroute(api);
+    await botao.focus();
+    await page.keyboard.press('Enter');
+    await botao.waitFor({ state: 'detached' });
+    await focoEm(page, () => estaEm(page, 'main'), `dentro do conteúdo de ${rota}`);
+  }
+  const busca = page.getByLabel('Buscar prêmio');
+  await busca.fill('nada com este nome');
+  await page.getByRole('button', { name: 'Limpar filtros' }).focus();
+  await page.keyboard.press('Enter');
+  await focoEm(page, () => busca.evaluate((el) => el === document.activeElement), 'no campo de busca');
+});
