@@ -1,7 +1,6 @@
-/* O Feed: uma coluna de capas largas, uma embaixo da outra. As medidas da capa são em cqi (a largura dela), para a mesma capa
+/* O Feed: uma coluna (coluna.css) de capas largas, uma embaixo da outra. As medidas da capa são em cqi (a largura dela), para a mesma capa
    encolher inteira numa janela menor, sem cortar nada. */
 .posts, .posts > [role="status"] { display: grid; gap: var(--vao-posts); }
-.posts { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding-top: var(--e-3); }
 .post { container-type: inline-size; min-width: 0; }
 .capa, .post__pe { overflow-wrap: anywhere; }
 
@@ -65,7 +64,6 @@
 .posts__mais > [role="status"] { width: 100%; }
 
 @media (--bp-computador) {
-  .posts { padding-top: var(--e-6); }
   .capa, .post__pe { font-size: var(--t-post); }
   .capa, .capa--imagem, .capa--longo { aspect-ratio: auto; min-height: var(--altura-capa); border-radius: var(--ic-g); }
   .capa__imagem { object-position: 50% 25%; }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
+import { Coluna } from '../componentes/Coluna.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { POSTS, postDestaque, post as acharPost, plural, formatar, idadeMin } from '../dados.js';
@@ -202,7 +203,7 @@ export default function Feed() {
     <>
       <h1 className="sr-only">Feed</h1>
       <AzulDoRetrato />
-      <div className="posts">
+      <Coluna classe="posts">
         {fase === 'carregando' && <PostsCarregando />}
         {fase === 'erro' && (
           <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
@@ -223,7 +224,7 @@ export default function Feed() {
           <PostDoFeed key={p.id} post={p} primeira={i === 0} />
         ))}
         {API && posts.length > 0 && servidor.temMaisPosts() && <MaisPosts onChegou={onChegou} />}
-      </div>
+      </Coluna>
       {id && (pedido.post || pronto) && <GavetaPost busca={pedido} onFechar={fechar} />}
     </>
   );
