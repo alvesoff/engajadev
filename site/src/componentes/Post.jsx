@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
 import Icone, { IconeRede } from './Icone.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { useComentarios } from '../comentarios.js';
@@ -12,31 +12,6 @@ import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
 
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
-
-// A prévia do Cadastro: o post como uma linha, com o resumo e o que as outras pessoas ganham, sem nada clicável.
-function LinhaPrevia({ post, autor }) {
-  const { curtir, comentar } = REGRAS.pontos;
-  return (
-    <article className="linha-post" aria-labelledby="post-previa">
-      <span className="bolinha" aria-hidden="true" />
-      <div className="linha-post__corpo">
-        <p className="linha-post__meta">
-          <span className="linha-post__autor nome-pessoa" title={autor.nome}>
-            {autor.nome}
-          </span>{' '}
-          <span className="linha-post__onde">
-            {nomeDaRede(post.plataforma)} · {post.quando}
-          </span>
-        </p>
-        <h2 className="subtitulo linha-post__titulo" id="post-previa">
-          {post.titulo}
-        </h2>
-        {post.resumo && <p className="legenda linha-post__resumo">{post.resumo}</p>}
-        <p className="linha-post__falta">Curtir e comentar · +{comPts(curtir + comentar)}</p>
-      </div>
-    </article>
-  );
-}
 
 // Nome da rede como aparece na linha do post ("LinkedIn", "Dev.to", "Instagram", "X").
 function nomeDaRede(id) {
@@ -437,15 +412,4 @@ export function reconhecerLink(texto) {
   if (host.startsWith('dev.to/')) return { id: 'devto', ...PLATAFORMAS.devto };
   if (host.startsWith('x.com/') || host.startsWith('twitter.com/')) return { id: 'x', ...PLATAFORMAS.x };
   return null;
-}
-
-// Prévia do post no feed (Cadastro etapa 3): vazio ou a linha do post sem nada clicável. A do Postar é PostPrevia.jsx.
-export function Previa({ rede, titulo, resumo, autor = EU }) {
-  if (!rede) return <Vazio icone="olho" titulo="O card aparece aqui" texto="Cole o link de um post público para ver como ele vai ficar." />;
-  const post = { id: 'previa', plataforma: rede.id, quando: 'agora', titulo: titulo || 'Título do seu post', resumo: resumo || '' };
-  return (
-    <div className="card lista-feed previa" role="group" aria-label="Prévia do post no feed">
-      <LinhaPrevia post={post} autor={autor} />
-    </div>
-  );
 }

@@ -183,7 +183,6 @@
 
   /* --- Postar: o formulário direto na página --- */
   .faixa-postar { background: none; --superficie-2: var(--borda); }
-  .previa { color: var(--texto); gap: var(--e-3); overflow: visible; }
   .modelo--passos .passos__item { flex: 1 1 0; border-top-width: var(--anel); border-top-color: var(--borda); }
   .modelo--passos .passos__item--atual, .modelo--passos .passos__item--feito { border-top-color: var(--texto); }
   .modelo--passos .passos__numero { display: none; }

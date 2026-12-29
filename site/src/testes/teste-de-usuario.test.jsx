@@ -243,12 +243,12 @@ describe('Item 12 · iniciais do avatar sem partir emoji', () => {
 
 describe('Item 13 · card sem descrição', () => {
   it('a prévia e o card do post sem descrição não mostram texto de enchimento', async () => {
-    const { Previa } = await import('../componentes/Post.jsx');
+    const { default: PostPrevia } = await import('../componentes/PostPrevia.jsx');
     const { ProvedorEstado } = await import('../estado.jsx');
     render(
       <MemoryRouter>
         <ProvedorEstado>
-          <Previa rede={{ id: 'devto', nome: 'DEV' }} titulo="Meu post" resumo="" />
+          <PostPrevia post={{ id: 'previa', autor: 'eu', plataforma: 'devto', url: 'dev.to/ana/post', quando: 'agora', titulo: 'Meu post', resumo: '' }} />
         </ProvedorEstado>
       </MemoryRouter>,
     );

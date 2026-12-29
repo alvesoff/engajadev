@@ -413,6 +413,19 @@ describe('Feed vazio e com erro, e a prévia do Postar', () => {
     expect(container.querySelector('.previa__forma')).toBeNull();
     expect(screen.getByText('O card aparece aqui')).toBeTruthy();
   });
+
+  it('no Cadastro, com link, a prévia é a capa do Feed: o nome de quem criou a conta, sem foto e sem nada para tocar', () => {
+    const { container } = abrir('/cadastro?etapa=3');
+    fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Filas no Node sem dor' } });
+    fireEvent.change(screen.getByLabelText('Descrição curta'), { target: { value: 'O que monitorar.' } });
+    const previa = screen.getByRole('group', { name: 'Prévia do post no feed' });
+    expect(previa.querySelector('.capa')).toBeTruthy();
+    expect(previa.textContent).toMatch(/Filas no Node sem dor/);
+    expect(previa.textContent).toMatch(/O que monitorar\./);
+    expect(previa.querySelectorAll('a, button, .capa img').length).toBe(0);
+    expect(container.querySelector('.linha-post')).toBeNull();
+  });
 });
 
 describe('Cabeçalho sem números; posição só no Placar', () => {

@@ -48,7 +48,7 @@ const duracaoEm = (s) => {
 // O que a capa mostra e o que sobra para embaixo dela: a mesma frase nunca aparece duas vezes.
 export function partesDoPost(post, falhou) {
   const p = post.previa || {};
-  const autor = pessoa(post.autor);
+  const autor = typeof post.autor === 'object' ? post.autor : pessoa(post.autor); // na prévia do Cadastro vem a própria pessoa
   const repo = p.repositorio;
   const imagem = !repo && p.imagem && !falhou.has(p.imagem) && !(p.imagemLargura < LARGURA_BOA) ? p.imagem : null;
   if (imagem) return { autor, imagem, tituloEmbaixo: post.titulo };

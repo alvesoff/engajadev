@@ -19,7 +19,7 @@ import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
-import { CabecaPost, PontosPost, Comentarios, Previa } from '../componentes/Post.jsx';
+import { CabecaPost, PontosPost, Comentarios } from '../componentes/Post.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
@@ -716,7 +716,7 @@ function PadraoCompleto() {
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>
-            <Previa rede={{ id: 'linkedin', ...PLATAFORMAS.linkedin }} titulo="Filas no Node sem dor de cabeça" resumo="BullMQ, tentativas com espera crescente e o que monitorar." />
+            <PostPrevia post={{ id: 'previa', autor: 'eu', plataforma: 'linkedin', url: 'linkedin.com/posts/ana/filas', quando: 'agora', titulo: 'Filas no Node sem dor de cabeça', resumo: 'BullMQ, tentativas com espera crescente e o que monitorar.' }} />
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · buscando (Postar)</span>
@@ -728,7 +728,7 @@ function PadraoCompleto() {
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · sem link (Cadastro)</span>
-            <Previa />
+            <Vazio icone="olho" titulo="O card aparece aqui" texto="Cole o link de um post público para ver como ele vai ficar." />
           </div>
         </div>
         <div className="card pilha">

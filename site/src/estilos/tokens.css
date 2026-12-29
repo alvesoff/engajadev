@@ -208,7 +208,6 @@
   --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
   --largura-termos: 66ch;       /* linha de até 80 caracteres, na coluna do Feed */
   --largura-lateral: 360px;
-  --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* número do anel e título de lista */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
@@ -226,7 +225,6 @@
   --t-post: max(var(--t-corpo), .72cqi + 10.5px); --t-post-titulo: max(var(--t-secao), min(4.47cqi, 2.1cqi + 18px));
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
-  --linhas-titulo-card: 2;   /* linha do feed: título com no máximo 2 linhas */
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
   --linhas-nome: 2;          /* nome de pessoa: no máximo 2 linhas, com reticências (nome completo no title) */
   --esmaecido: 40px;         /* borda esmaecida de uma fileira que rola para o lado (chips, abas, segmentado) */

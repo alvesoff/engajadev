@@ -111,7 +111,6 @@
 
 /* Barra de etapas */
 
-/* --- Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot) --- */
 /* Barra de filtros comum (Feed e Prêmios) */
 .barra-feed { display: flex; flex-direction: column; gap: var(--e-4); }
 @media (--bp-desktop) { .barra-feed { flex-direction: row; align-items: center; justify-content: space-between; } }
@@ -119,19 +118,6 @@
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
 .card-post__link:hover { text-decoration: underline; }
-.lista-feed { padding: 0; overflow: hidden; }
-.linha-post { display: grid; grid-template-columns: var(--bolinha) minmax(0, 1fr); gap: var(--e-3); padding: var(--e-4) var(--e-5); }
-.linha-post .subtitulo.linha-post__titulo { position: static; }
-.linha-post__corpo { display: flex; flex-direction: column; gap: var(--e-0); min-width: 0; }
-.linha-post__meta { font-size: var(--t-legenda); line-height: var(--a-legenda); }
-.linha-post .linha-post__autor { display: inline; font-weight: var(--p-semi); color: var(--texto); }
-.linha-post__onde { color: var(--texto-3); }
-.linha-post__onde::before { content: '· '; }
-.linha-post__titulo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-titulo-card); line-clamp: var(--linhas-titulo-card); overflow: hidden; }
-.linha-post .linha-post__titulo { font-size: var(--t-corpo); }
-.linha-post__falta { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--azul-700); }
-.bolinha { display: grid; place-items: center; flex: none; width: var(--bolinha); height: var(--bolinha); border: var(--linha-forte) solid var(--borda-campo); border-radius: var(--r-total); }
-.bolinha .ic { width: var(--e-3); height: var(--e-3); }
 .esqueleto.avatar { border-radius: var(--r-total); }
 .esqueleto--curta { width: 40%; }
 
@@ -171,7 +157,6 @@
   .passos__item:not(.passos__item--atual) .passos__texto { position: absolute; width: var(--linha); height: var(--linha); margin: calc(var(--linha) * -1); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .passos__contagem { display: block; }
 }
-.previa { display: flex; flex-direction: column; gap: var(--e-3); }
 .modelo--passos > .cabecalho-pagina { padding-bottom: var(--e-6); }
 .faixa-postar { display: grid; gap: var(--e-6); background: var(--pontilhado), var(--realce); --superficie-2: var(--superficie); }
 .faixa-postar__ganhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-4); }

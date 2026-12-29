@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Avatar, AvisoEnvio } from '../componentes/ui.jsx';
+import { Botao, Campo, Avatar, AvisoEnvio, Vazio } from '../componentes/ui.jsx';
 import { USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
 import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
-import { reconhecerLink, Previa } from '../componentes/Post.jsx';
+import { reconhecerLink } from '../componentes/Post.jsx';
+import PostPrevia from '../componentes/PostPrevia.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 
@@ -165,7 +166,8 @@ function EtapaPost({ dados, concluir }) {
   const envio = useEnvio();
   const rede = reconhecerLink(post.link);
   const mudar = (campo) => (e) => setPost({ ...post, [campo]: e.target.value });
-  const autor = { ...EU, nome: dados.nome || EU.nome, usuario: dados.usuario.replace(/^@/, '') || EU.usuario, iniciais: iniciaisDe(dados.nome || EU.nome) };
+  // conta nova ainda não tem foto
+  const autor = { ...EU, foto: null, fotoGrande: null, nome: dados.nome || EU.nome, usuario: dados.usuario.replace(/^@/, '') || EU.usuario, iniciais: iniciaisDe(dados.nome || EU.nome) };
   const enviar = (e) => {
     e.preventDefault();
     if (envio.enviando) return;
@@ -221,7 +223,11 @@ function EtapaPost({ dados, concluir }) {
       />
       <div className="pilha pilha--p">
         <span className="rotulo rotulo--neutro">Prévia no feed</span>
-        <Previa rede={rede} titulo={post.titulo} resumo={post.descricao} autor={autor} />
+        {rede ? (
+          <PostPrevia post={{ id: 'previa', autor, plataforma: rede.id, url: post.link, quando: 'agora', titulo: post.titulo || 'Título do seu post', resumo: post.descricao }} />
+        ) : (
+          <Vazio icone="olho" titulo="O card aparece aqui" texto="Cole o link de um post público para ver como ele vai ficar." />
+        )}
       </div>
       <AvisoEnvio envio={envio.recusado?.campo === 'url' ? { falhou: false } : envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
       <div className="acoes-form">
