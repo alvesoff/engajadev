@@ -6,6 +6,7 @@
 :root .coluna.pagina { gap: var(--vao-posts); max-width: none; }
 :root .coluna.pagina:not(:has(> .modelo__voltar)) { padding-top: var(--e-3); }
 @media (--bp-computador) { :root .coluna.pagina:not(:has(> .modelo__voltar)) { padding-top: var(--e-6); } }
+@media (--bp-desktop) { :root .coluna.pagina:not(:has(> .modelo__voltar:not(.so-ate-desktop))) { padding-top: var(--e-6); } } /* o Voltar que só existe no celular */
 :root .coluna :is(.modelo__grade, .modelo-passos__grade) { grid-template-columns: minmax(0, 1fr); gap: var(--vao-posts); }
 :root .coluna :is(.modelo__principal, .modelo__lateral, .modelo-passos__previa) { flex-flow: column; gap: var(--vao-posts); }
 :root .coluna .modelo__lateral > * { flex: none; }
@@ -28,3 +29,18 @@
 :root .coluna.pagina .selo { background: var(--marinho-3); color: var(--texto); }
 :root .coluna.pagina .lista-regras .selo--pts { background: none; } /* na lista de regras é só o número */
 :root[data-tema="escuro"]:not(:has(.entrada)) .aviso .selo--pts { background: var(--marinho-3); color: var(--texto); }
+
+/* --- Vazio com explicação: a explicação embaixo da ação, no mesmo bloco --- */
+:root .coluna.pagina .estado--ingresso { grid-template-columns: minmax(0, 1fr); padding: var(--dentro-bloco); border-radius: var(--r-bloco); background: var(--azul-950); }
+:root .coluna.pagina .estado--ingresso > * { padding: 0; }
+:root .coluna.pagina .estado--ingresso > .estado__lado { margin-top: var(--e-6); padding-top: var(--e-6); border: 0; border-top: var(--linha) solid var(--borda); }
+
+/* --- Troca de assunto no título: os mesmos botões, sem a linha embaixo --- */
+:root .coluna.pagina .segmentado { gap: var(--e-2); padding: 0; border-radius: 0; background: none; box-shadow: none; }
+:root .coluna.pagina .segmentado button { border-radius: var(--r-acao); }
+
+/* --- Botões: o principal da tela em turquesa, como o Postar; os outros em azul --- */
+:root:has(.coluna.pagina) .btn--primario { background: var(--ciano-300); color: var(--sobre-postar); }
+:root:has(.coluna.pagina) .btn--primario:is(:hover, :active) { background: var(--postar-ativo); }
+:root .coluna.pagina .btn--secundario { background: var(--marinho-3); border-color: transparent; color: var(--texto); }
+:root .coluna.pagina .btn--secundario:is(:hover, :active) { background: var(--acao-hover); }
