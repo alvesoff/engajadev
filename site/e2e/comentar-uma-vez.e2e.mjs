@@ -66,6 +66,19 @@ describe('Comentar grava uma vez só', () => {
       assert.equal(await naTela(), 1);
     });
 
+    test(`${tela}: comentário curto: o clique duplo mostra o aviso e não publica por cima dele`, async (t) => {
+      const { page, envios, campo, gravados } = await preparar(t, tela);
+      await campo.fill('Curtinho');
+      await page.getByRole('button', { name: 'Comentar', exact: true }).dblclick();
+      await visivel(page.getByText(/^Esse comentário tem 8 caracteres e não pontua/));
+      await page.waitForTimeout(500);
+      assert.equal(envios.length, 0);
+      assert.equal(await gravados(), 0);
+      await page.getByRole('button', { name: 'Publicar sem pontuar' }).click();
+      await visivel(page.locator('.comentario[data-id]').getByText('Curtinho', { exact: true }));
+      assert.equal(envios.length, 1);
+    });
+
     test(`${tela}: a resposta se perde, o texto fica, e o clique duplo em Comentar de novo não duplica`, async (t) => {
       const { page, id, texto, envios, campo, botao, gravados, naTela } = await preparar(t, tela);
       await page.route(`**/api/posts/${id}/comentarios`, async (rota) => {
@@ -76,6 +89,7 @@ describe('Comentar grava uma vez só', () => {
       await visivel(page.getByRole('alert').getByText(/Seu comentário continua aqui/));
       assert.equal(await gravados(), 1, 'o servidor gravou');
       assert.equal(await campo.inputValue(), texto);
+      await page.waitForTimeout(500); // o aviso foi lido: até 350 ms, o toque ainda seria o segundo do primeiro clique
       await botao.dblclick();
       await visivel(page.getByText('Comentário publicado').first());
       await page.waitForTimeout(500);

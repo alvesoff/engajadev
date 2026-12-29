@@ -8,6 +8,7 @@ import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { POSTS, postDestaque, post as acharPost, plural, formatar, idadeMin } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { API, servidor } from '../fonte.js';
 import '../estilos/feed.css';
 
@@ -66,7 +67,7 @@ function PostDoFeed({ post, primeira }) {
       <Capa post={post} partes={partes} onFalha={aoFalhar} primeira={primeira} />
       <div className="post__pe">
         <div className="post__acoes">
-          <button type="button" className="post__acao" aria-pressed={curtiu} aria-busy={pendentes.has(post.id) || undefined} aria-label={`Curtir o ${nome}`} onClick={() => curtir(post.id)}>
+          <button type="button" className="post__acao" aria-pressed={curtiu} aria-busy={pendentes.has(post.id) || undefined} aria-label={`Curtir o ${nome}`} onClick={(e) => !segundoToque(e) && curtir(post.id)}>
             <Icone nome="app-curtir" cheio={curtiu} />
           </button>
           <p className="post__curtidas">
