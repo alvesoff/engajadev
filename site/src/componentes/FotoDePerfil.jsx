@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EU } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { ARQUIVO_MAX_MB, removerFoto, salvarFoto, TIPOS_DE_FOTO } from '../foto.js';
 import { Alerta, Avatar, Botao } from './ui.jsx';
 import '../estilos/foto.css';
@@ -57,7 +58,7 @@ export default function FotoDePerfil() {
           {fazendo === 'enviando' ? 'Enviando' : EU.foto ? 'Trocar foto' : 'Adicionar foto'}
         </Botao>
         {EU.foto && (
-          <Botao tipo="texto" onClick={() => fazer('removendo', removerFoto, () => 'Foto removida')} carregando={fazendo === 'removendo'} aria-disabled={Boolean(fazendo) || undefined}>
+          <Botao tipo="texto" onClick={(e) => !segundoToque(e) && fazer('removendo', removerFoto, () => 'Foto removida')} carregando={fazendo === 'removendo'} aria-disabled={Boolean(fazendo) || undefined}>
             {fazendo === 'removendo' ? 'Removendo' : 'Remover foto'}
           </Botao>
         )}

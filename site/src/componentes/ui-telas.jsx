@@ -7,6 +7,7 @@ import Icone from './Icone.jsx';
 import './icones-das-telas.js';
 import { Alerta, Avatar, Botao, semMovimento, useVisto } from './ui.jsx';
 import { useEnvio } from '../estado.jsx';
+import { INTERVALO, segundoToque } from '../clique-duplo.js';
 import { useVoltarFecha } from '../voltar.js';
 import { PLATAFORMAS, formatar, plural } from '../dados.js';
 
@@ -88,7 +89,7 @@ export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
 // enviando: a curtida já aparece (otimista) e espera a rede; o botão fica ocupado (aria-busy) e não aceita outro toque.
 export function AcaoCurtir({ total, curtido, onClick, enviando = false }) {
   return (
-    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={onClick} aria-label={`Curtir, ${plural(total, 'curtida', 'curtidas')}`}>
+    <button type="button" className={`acao-pts${enviando ? ' acao-pts--enviando' : ''}`} aria-pressed={curtido} aria-busy={enviando || undefined} onClick={(e) => !segundoToque(e) && onClick?.()} aria-label={`Curtir, ${plural(total, 'curtida', 'curtidas')}`}>
       <Icone nome="app-curtir" cheio={curtido} />
       <span className="num">{formatar(total)}</span>
     </button>
@@ -401,7 +402,7 @@ export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '', te
   const estado = `${arrastando ? ' gaveta--arrastando' : ''}${saindo ? ' gaveta--saindo' : ''}`;
   return (
     <>
-      <div className={`veu${saindo ? ' veu--saindo' : ''}`} onClick={onFechar} aria-hidden="true" style={veu} />
+      <Veu onFechar={onFechar} classe={saindo ? ' veu--saindo' : ''} style={veu} />
       <div className={`gaveta ${classe}${estado}`.trim()} role="dialog" aria-modal="true" aria-label={titulo} ref={ref} style={estilo}>
         {folha && (
           <div className="gaveta__puxador" ref={puxador} aria-hidden="true" {...alca}>
@@ -419,6 +420,16 @@ export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '', te
   );
 }
 
+// O fundo escuro atrás da janela: tocar nele fecha. O clique duplo no botão que abre a janela cai aqui, e ela fecharia na hora:
+// logo depois de abrir, o toque não conta.
+function Veu({ onFechar, classe = '', ...resto }) {
+  const abriu = useRef(0);
+  useEffect(() => {
+    abriu.current = performance.now();
+  }, []);
+  return <div className={`veu${classe}`} onClick={(e) => e.timeStamp - abriu.current >= INTERVALO && onFechar()} aria-hidden="true" {...resto} />;
+}
+
 // No fim do body: dentro de uma página (.pagina isola as camadas dela), o topo e a barra de baixo ficariam por cima da janela.
 export function Modal({ titulo, onFechar, children }) {
   const ref = useRef(null);
@@ -426,7 +437,7 @@ export function Modal({ titulo, onFechar, children }) {
   useCamada(true, onFechar, ref);
   return createPortal(
     <div className="sobre-tudo">
-      <div className="veu" onClick={onFechar} aria-hidden="true" />
+      <Veu onFechar={onFechar} />
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref}>
         <div className="linha entre modal__cabeca">
           <h2 className="subtitulo" id={idTitulo}>

@@ -13,6 +13,7 @@ export default function Entrar() {
   const busca = new URLSearchParams(useLocation().search);
   const excluida = busca.get('conta') === 'excluida'; // vindo de Minha conta > Excluir minha conta
   const vencida = busca.get('sessao') === 'vencida'; // a sessão acabou no meio do uso (fonte-api.js)
+  const trocando = busca.get('sessao') === 'senha'; // acabou durante a troca da senha, e a resposta se perdeu
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [ver, setVer] = useState(false);
@@ -76,6 +77,7 @@ export default function Entrar() {
           <p className="apoio">Bom te ver de novo.</p>
         </div>
         {vencida && <Alerta tipo="aviso">Sua sessão terminou. Entre de novo para continuar de onde parou.</Alerta>}
+        {trocando && <Alerta tipo="aviso">Sua sessão terminou durante a troca da senha. Entre com a senha nova. Se ela não for aceita, use a de antes.</Alerta>}
         <Campo
           id="entrar-email"
           rotulo="E-mail"

@@ -8,6 +8,7 @@ import { Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Vazio } from './ui-telas.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
 import { AcoesComentario } from './AcoesComentario.jsx';
@@ -161,6 +162,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
   const rotuloBotao = envio.enviando ? 'Enviando' : avisoCurto ? 'Publicar sem pontuar' : envio.falhou ? 'Tentar de novo' : 'Comentar';
   const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
   const [refBotao, larguraPresa] = useLarguraPresa(envio.enviando && modo === 'barra');
+  const aoTocar = (e) => segundoToque(e) && e.preventDefault(); // o segundo toque não publica por cima do aviso de comentário curto
   if (modo === 'barra') {
     return (
       <form className="comentar-barra" onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
@@ -169,7 +171,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
             {rotulo}
           </label>
           <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={meu ? dicaMinha : `Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
-          <button ref={refBotao} type="submit" className="btn btn--primario comentar-barra__enviar" aria-busy={envio.enviando || undefined} style={larguraPresa}>
+          <button ref={refBotao} type="submit" onClick={aoTocar} className="btn btn--primario comentar-barra__enviar" aria-busy={envio.enviando || undefined} style={larguraPresa}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
             ) : (
@@ -211,7 +213,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
             +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
           </span>
         )}
-        <Botao type="submit" icone={iconeBotao} carregando={envio.enviando}>
+        <Botao type="submit" onClick={aoTocar} icone={iconeBotao} carregando={envio.enviando}>
           {rotuloBotao}
         </Botao>
       </div>

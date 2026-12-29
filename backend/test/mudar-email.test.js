@@ -119,7 +119,7 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     });
   });
 
-  test('o link vale uma vez só, por 24 horas, e só o pedido mais novo vale', async () => {
+  test('o link troca uma vez só, por 24 horas, e só o pedido mais novo vale', async () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'um@exemplo.com' });
@@ -132,7 +132,14 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.equal(r1.status, 400);
       assert.equal(r1.body.campo, 'token');
       assert.equal((await c.post('/api/auth/confirmar-email', { token: novo })).body.email, 'dois@exemplo.com');
-      assert.equal((await c.post('/api/auth/confirmar-email', { token: novo })).status, 400);
+      // Aberto de novo, ou repetido porque a resposta se perdeu: diz que deu certo, e nada muda.
+      const entrou = amb.cliente();
+      await entrou.post('/api/auth/entrar', { email: 'dois@exemplo.com', senha: SENHA });
+      const enviados = (await amb.emails()).length;
+      const deNovo = await c.post('/api/auth/confirmar-email', { token: novo });
+      assert.deepEqual([deNovo.status, deNovo.body.email], [200, 'dois@exemplo.com']);
+      assert.equal((await entrou.get('/api/auth/eu')).status, 200, 'quem já entrou com o e-mail novo continua conectada');
+      assert.equal((await amb.emails()).length, enviados, 'o aviso ao e-mail antigo não sai outra vez');
 
       const ana2 = amb.cliente();
       await ana2.post('/api/auth/entrar', { email: 'dois@exemplo.com', senha: SENHA });
@@ -142,6 +149,11 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
       assert.equal((await ana2.get('/api/auth/eu')).body.emailPendente, null);
       assert.equal((await c.post('/api/auth/confirmar-email', { token: vencido })).status, 400);
       assert.equal(await emailDaConta(amb, 'ana'), 'dois@exemplo.com');
+
+      // A conta já tem outro e-mail: o link que valeu antes não diz mais que deu certo.
+      await ana2.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'quatro@exemplo.com' });
+      assert.equal((await c.post('/api/auth/confirmar-email', { token: tokenDo((await confirmacoes(amb)).at(-1)) })).status, 200);
+      assert.equal((await c.post('/api/auth/confirmar-email', { token: novo })).status, 400);
     });
   });
 
@@ -158,13 +170,31 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     });
   });
 
-  test('dois cliques juntos no mesmo link: só um confirma', async () => {
+  test('link já usado: não abre sessão, não mexe na conta de quem o abre e para de responder no prazo dele', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia');
+      await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' });
+      const token = tokenDo((await confirmacoes(amb))[0]);
+      const visita = amb.cliente();
+      const abrir = async (c) => (await c.post('/api/auth/confirmar-email', { token })).status;
+      assert.deepEqual([await abrir(visita), await abrir(visita), await abrir(bia)], [200, 200, 200]);
+      assert.equal((await visita.get('/api/auth/eu')).status, 401);
+      assert.equal((await bia.get('/api/auth/eu')).body.email, 'bia@exemplo.com');
+      amb.relogio.avancar(24 * HORA + MIN);
+      assert.equal(await abrir(visita), 400, 'passadas as 24 horas');
+      assert.equal(await emailDaConta(amb, 'ana'), 'novo@exemplo.com');
+    });
+  });
+
+  test('dois cliques juntos no mesmo link: a troca é uma só, e os dois dizem que deu certo', async () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
       await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' });
       const token = tokenDo((await confirmacoes(amb))[0]);
       const juntos = await Promise.all([1, 2].map(() => amb.cliente().post('/api/auth/confirmar-email', { token })));
-      assert.deepEqual(juntos.map((r) => r.status).sort(), [200, 400]);
+      assert.deepEqual(juntos.map((r) => [r.status, r.body.email]), Array(2).fill([200, 'novo@exemplo.com']));
+      assert.equal((await amb.emails()).filter((m) => m.assunto === 'O e-mail da sua conta no EngajaDev mudou').length, 1);
     });
   });
 

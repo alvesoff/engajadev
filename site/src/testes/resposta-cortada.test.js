@@ -56,13 +56,10 @@ describe('resposta cortada no meio', () => {
 });
 
 describe('resposta que começa e para', () => {
-  it.each([
-    ['texto', {}, (init) => parado(init), undefined],
-    ['arquivo', { arquivo: true }, undefined, (init) => ({ blob: () => parado(init) })],
-  ])('%s: o aviso fica até o corpo terminar, e aos 70 s a tela é solta', async (_nome, opcoes, texto, extra) => {
-    responder(200, texto, extra);
+  it('o aviso fica até o corpo terminar, e aos 70 s a tela é solta', async () => {
+    responder(200, parado);
     let fim = null;
-    api('/x', { metodo: 'POST', ...opcoes }).then((v) => (fim = v), (e) => (fim = e));
+    api('/x', { metodo: 'POST' }).then((v) => (fim = v), (e) => (fim = e));
     await vi.advanceTimersByTimeAsync(AVISO_APOS_MS + 1);
     expect(avisando()).toBe(true);
     await vi.advanceTimersByTimeAsync(TEMPO_MAX_MS - AVISO_APOS_MS - 1000);
@@ -72,5 +69,72 @@ describe('resposta que começa e para', () => {
     expect(fim.status).toBe(0);
     expect(fim.message).toMatch(/demorou demais.*Tente de novo/);
     expect(avisando()).toBe(false);
+  });
+});
+
+describe('arquivo que chega aos pedaços', () => {
+  const NOME = 'engajadev-meus-dados-2026-12-29.json';
+  let mandar; // o próximo pedaço; sem nada, termina; com um erro, a conexão cai
+  let interrompido;
+  let fim;
+  beforeEach(() => {
+    interrompido = false;
+    fim = null;
+    vi.stubGlobal('fetch', vi.fn(async (_u, { signal }) => {
+      const corpo = new ReadableStream({
+        start(c) {
+          mandar = (parte) => (parte instanceof Error ? c.error(parte) : parte ? c.enqueue(new TextEncoder().encode(parte)) : c.close());
+          signal.addEventListener('abort', () => {
+            interrompido = true;
+            c.error(signal.reason);
+          });
+        },
+      });
+      return new Response(corpo, { status: 200, headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${NOME}"` } });
+    }));
+    api('/conta/copia', { metodo: 'POST', arquivo: true }).then((v) => (fim = v), (e) => (fim = e));
+  });
+  const passar = (ms) => vi.advanceTimersByTimeAsync(ms);
+
+  it('devagar, mas chegando: demora mais de 70 s ao todo e termina inteiro', async () => {
+    const partes = ['{"perfil":', '{"nome":"Ana"},', '"posts":[]', '}'];
+    for (const parte of partes) {
+      await passar(TEMPO_MAX_MS - 1000);
+      expect(fim).toBe(null);
+      expect(avisando()).toBe(true); // 69 s sem chegar nada: a pessoa sabe que ainda está esperando
+      mandar(parte);
+      await passar(1);
+      expect(avisando()).toBe(false); // chegou um pedaço: não está mais parado
+    }
+    mandar();
+    await passar(1);
+    expect(fim.nome).toBe(NOME);
+    expect(JSON.parse(await fim.blob.text())).toEqual({ perfil: { nome: 'Ana' }, posts: [] });
+    await passar(TEMPO_MAX_MS * 2);
+    expect(interrompido).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('para no meio: 70 s depois do último pedaço a tela é solta, e o pedido é interrompido', async () => {
+    await passar(60_000);
+    mandar('{"perfil":');
+    await passar(TEMPO_MAX_MS - 1);
+    expect(fim).toBe(null);
+    await passar(1);
+    expect(fim.status).toBe(0);
+    expect(fim.message).toMatch(/demorou demais.*Tente de novo/);
+    expect(interrompido).toBe(true);
+    expect(avisando()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a conexão cai no meio: falha na hora, e nenhum pedaço vira arquivo', async () => {
+    mandar('{"perfil":');
+    await passar(1);
+    mandar(new TypeError('terminated'));
+    await passar(1);
+    expect(fim.status).toBe(0);
+    expect(fim.message).toBe('A conexão caiu antes do fim do arquivo. Tente de novo.');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

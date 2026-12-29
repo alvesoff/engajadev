@@ -82,6 +82,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
@@ -256,6 +257,78 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(primeiro).toEqual({ texto: TEXTO });
     expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
     expect(screen.getAllByText(TEXTO, { selector: '.comentario p' })).toHaveLength(1);
+  });
+
+  describe('comentário que pode já estar gravado', () => {
+    const TEXTO = 'Explicação direta, usei hoje no trabalho.';
+    const gravado = { id: 90, texto: TEXTO, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };
+    const deNovo = [200, { comentario: gravado, pontos: { engajador: 5, criador: 2 }, repetido: true }];
+    const corpos = () => chamadas.filter((c) => c.chave === 'POST /api/posts/7/comentarios').map((c) => c.corpo);
+    const comentar = async (texto = TEXTO) => {
+      fireEvent.change(await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA), { target: { value: texto } });
+      fireEvent.click(screen.getByRole('button', { name: /^(comentar|tentar de novo)$/i }));
+    };
+    beforeEach(() => {
+      rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
+      rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
+    });
+
+    it('o navegador reenviou sozinho e a resposta que chegou é a espera (429): tentar de novo avisa o servidor', async () => {
+      rotas['POST /api/posts/7/comentarios'] = () => (corpos().length > 1 ? deNovo : [429, { erro: 'Calma! Espere 9 segundos antes da próxima curtida ou comentário.', esperarSegundos: 9 }]);
+      await abrirTela('/p/7');
+      await comentar();
+      await screen.findByText(/Calma! Espere 9 segundos.*Seu comentário continua aqui/, {}, ESPERA);
+      await comentar();
+      await screen.findByText('Comentário publicado', {}, ESPERA);
+      expect(corpos()).toEqual([{ texto: TEXTO }, { texto: TEXTO, repetindoHa: expect.any(Number) }]);
+    });
+
+    it.each([
+      ['a resposta se perdeu', () => { throw new TypeError('Failed to fetch'); }, () => screen.findByText(/Seu comentário continua aqui/, {}, ESPERA)],
+      ['a resposta ainda não tinha chegado', () => null, () => waitFor(() => expect(corpos()).toHaveLength(1), ESPERA)],
+    ])('%s, a pessoa recarrega a página e escreve igual: avisa o servidor', async (_nome, primeira, espera) => {
+      rotas['POST /api/posts/7/comentarios'] = primeira;
+      await abrirTela('/p/7');
+      const inteiro = globalThis.fetch;
+      vi.stubGlobal('fetch', vi.fn((url, init) => (init?.method === 'POST' && !primeira.toString().includes('throw') ? inteiro(url, init).then(() => new Promise(() => {})) : inteiro(url, init))));
+      await comentar();
+      await espera();
+      expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('Explicação'); // o texto não fica guardado
+      cleanup();
+      vi.stubGlobal('fetch', inteiro);
+      rotas['POST /api/posts/7/comentarios'] = deNovo;
+      await abrirTela('/p/7');
+      await comentar();
+      await screen.findByText('Comentário publicado', {}, ESPERA);
+      expect(corpos().at(-1)).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
+      // confirmado, a marca sai: o mesmo texto de novo, de propósito, é outro comentário
+      await comentar();
+      await waitFor(() => expect(corpos()).toHaveLength(3), ESPERA);
+      expect(corpos().at(-1)).toEqual({ texto: TEXTO });
+    });
+
+    it('mudar o texto e voltar ao primeiro ainda avisa o servidor', async () => {
+      const OUTRO = `${TEXTO} E recomendo.`;
+      rotas['POST /api/posts/7/comentarios'] = () => { throw new TypeError('Failed to fetch'); };
+      await abrirTela('/p/7');
+      for (const texto of [TEXTO, OUTRO, TEXTO]) {
+        const antes = corpos().length;
+        await comentar(texto);
+        await waitFor(() => expect(corpos()).toHaveLength(antes + 1), ESPERA);
+        await screen.findByRole('button', { name: /^tentar de novo$/i }, ESPERA);
+      }
+      expect(corpos()).toEqual([{ texto: TEXTO }, { texto: OUTRO }, { texto: TEXTO, repetindoHa: expect.any(Number) }]);
+    });
+
+    it('o servidor recusou de vez: a próxima tentativa é um envio novo', async () => {
+      rotas['POST /api/posts/7/comentarios'] = [400, { erro: 'O comentário não pode ser publicado.', campo: 'texto' }];
+      await abrirTela('/p/7');
+      await comentar();
+      await screen.findByText(/não pode ser publicado/, {}, ESPERA);
+      await comentar();
+      await waitFor(() => expect(corpos()).toHaveLength(2), ESPERA);
+      expect(corpos()[1]).toEqual({ texto: TEXTO });
+    });
   });
 
   it('comentário com a resposta perdida, já na lista ao voltar ao post: repetir não conta duas vezes', async () => {

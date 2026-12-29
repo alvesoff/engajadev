@@ -7,7 +7,7 @@ import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
 import { apagarRascunhos, contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
-import { limparTentativas } from './tentativas.js';
+import { apagarComentario, comentarioSemResposta, guardarComentario, limparComentarios, limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
@@ -396,7 +396,6 @@ function esquecerPost(id) {
   if (DESTAQUE.id === String(id)) DESTAQUE.id = null;
 }
 
-const semResposta = new Map(); // comentários enviados sem resposta: post e texto → quando foi a primeira tentativa
 const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
@@ -591,8 +590,19 @@ Object.assign(servidor, {
     return rotaDeVolta(eu?.id) || '/feed';
   },
   // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
+  // "Já existe uma conta com este e-mail" pode ser a que este cadastro acabou de criar: a resposta de uma tentativa se perdeu, ou
+  // o navegador reenviou sozinho e a que chegou é a do segundo pedido. A recusa só vale se não der para entrar nela.
   async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
-    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
+    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } }).catch(async (e) => {
+      if (ficouSemResposta(e)) {
+        duvidarDoCadastro(email);
+        throw e;
+      }
+      const criada = cadastroIncerto === email || e.campo === 'email' ? await contaCriada({ usuario, email, senha }) : null;
+      if (!criada) throw e;
+      return criada;
+    });
+    cadastroIncerto = null;
     aplicarEu(eu);
     return eu;
   },
@@ -630,9 +640,23 @@ Object.assign(servidor, {
     aplicarEu(eu);
     return eu;
   },
+  // Trocar a senha derruba a sessão desta tela e abre outra, que vem na resposta. Se ela se perde e a sessão caiu, a pessoa entra
+  // de novo, com o Entrar explicando: a senha digitada não fica guardada, e a tela não entra sozinha com ela.
   async trocarSenha({ senhaAtual, senhaNova }) {
-    const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
-    return { encerradas: r?.outrasSessoesEncerradas || 0 };
+    trocaIncerta = true; // antes de enviar: se o navegador reenviar sozinho, o segundo pedido já encontra a sessão caída
+    try {
+      const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
+      trocaIncerta = false;
+      return { encerradas: r.outrasSessoesEncerradas || 0 };
+    } catch (e) {
+      if (e.aceito || !ficouSemResposta(e)) trocaIncerta = false;
+      if (e.aceito) return { encerradas: 0 }; // trocou, e a sessão nova veio no começo da resposta; a contagem se perdeu
+      if (!trocaIncerta) throw e;
+      const { eu, semResposta } = await buscarSessao();
+      if (eu) trocaIncerta = false; // a sessão ainda é a de antes: nada foi trocado
+      else if (!semResposta && (await sessaoVencida())) return new Promise(() => {}); // a página vai ser trocada
+      throw e;
+    }
   },
   // Trocar o e-mail (backend/src/rotas/auth.js): pede o link ao e-mail novo e o confirma pelo link. Telas: Conta.jsx e ConfirmarEmail.jsx.
   async mudarEmail({ senhaAtual, emailNovo }) {
@@ -662,11 +686,19 @@ Object.assign(servidor, {
     EU.emailPendente = null;
   },
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
+  // Se a resposta se perde, ou o navegador reenvia sozinho e o segundo pedido encontra a sessão caída, o perfil que não existe
+  // mais diz que a conta já foi excluída.
   async excluirConta({ senha }) {
-    await api('/conta', { metodo: 'DELETE', corpo: { senha } });
-    esquecerConta();
-    limparTentativas();
-    servidor.recomecar('/entrar?conta=excluida');
+    if (!(await conferirExclusao())) {
+      exclusaoIncerta = true;
+      try {
+        await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+      } catch (e) {
+        if (!ficouSemResposta(e)) exclusaoIncerta = false;
+        if (!(await conferirExclusao())) throw e;
+      }
+    }
+    contaExcluida();
   },
   // Cópia dos próprios dados (POST /api/conta/copia, confirmada com a senha): { blob, nome } do arquivo JSON.
   async baixarCopia({ senha }) {
@@ -719,21 +751,21 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     return { curtidas: post.curtidas, pontosGerados: post.pontosGerados, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
   },
-  // Se a resposta se perdeu, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando (repetindoHa): se
-  // já foi gravado, volta o que está lá, e não outro igual.
+  // Enquanto não chega uma resposta inteira, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando
+  // (repetindoHa): se já foi gravado, volta o que está lá, e não outro igual. Vale para a resposta que se perdeu, para a página
+  // recarregada no meio e para a espera entre comentários (429): o navegador pode ter reenviado sozinho, e o 429 ser do segundo.
   async comentar(id, texto) {
-    const envio = `${id} ${texto}`;
-    const desde = semResposta.get(envio);
-    const inicio = desde ?? Date.now();
+    const desde = comentarioSemResposta(id, texto);
+    guardarComentario(id, texto, desde ?? Date.now());
     let r;
     try {
       r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto, repetindoHa: desde && Date.now() - desde } });
     } catch (e) {
-      if (!e.status || e.status >= 500) semResposta.set(envio, inicio);
+      if (e.status >= 400 && e.status < 500 && e.status !== 429) apagarComentario(id, texto); // recusado de vez: nada foi gravado
       throw e;
     }
     const novo = comentarioDe(r.comentario);
-    semResposta.delete(envio); // só com a resposta inteira na mão
+    apagarComentario(id, texto); // só com a resposta inteira na mão
     // Repetido que já estava na página de comentários: a contagem da tela já o tem.
     r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
     COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
@@ -902,6 +934,56 @@ async function buscarSessao() {
   }
 }
 
+// ---------- Envio que mexe na própria conta e ficou sem resposta ----------
+// O servidor pode ter feito tudo, e a sessão desta tela já não valer. Aqui só fica a dúvida, nunca a senha.
+
+const ficouSemResposta = (e) => !e.status || e.status >= 500;
+let trocaIncerta = false; // a troca de senha
+let exclusaoIncerta = false;
+let cadastroIncerto = null; // o e-mail do cadastro
+let esquecerCadastro;
+const CADASTRO_INCERTO_MS = 2 * 60_000;
+function duvidarDoCadastro(email) {
+  clearTimeout(esquecerCadastro);
+  cadastroIncerto = email;
+  esquecerCadastro = setTimeout(() => (cadastroIncerto = null), CADASTRO_INCERTO_MS);
+}
+
+/**
+ * A conta que este cadastro criou, ou null: entra com o e-mail e a senha que a pessoa acabou de enviar no formulário. Se ela já
+ * tinha outra conta com os dois, sai dela.
+ */
+async function contaCriada({ usuario, email, senha }) {
+  const desteCadastro = cadastroIncerto === email;
+  cadastroIncerto = null;
+  const eu = await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } }).catch(() => null);
+  if (!eu || desteCadastro || eu.usuario.toLowerCase() === usuario.toLowerCase()) return eu;
+  await api('/auth/sair', { metodo: 'POST' }).catch(() => {});
+  return null;
+}
+/**
+ * A exclusão sem resposta aconteceu? Só com a certeza: a sessão desta tela caiu e o perfil da pessoa, que é público, não existe
+ * mais. Quem diz é o nosso servidor: com ele fora do ar, a hospedagem também responde 404.
+ */
+async function conferirExclusao() {
+  if (!exclusaoIncerta || saiuEmOutraAba()) return false;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return false;
+  try {
+    await api(`/usuarios/${encodeURIComponent(EU.usuario)}`);
+    return false;
+  } catch (e) {
+    return e.status === 404 && Boolean(e.dados?.erro);
+  }
+}
+function contaExcluida() {
+  exclusaoIncerta = false;
+  indoAoEntrar = true;
+  esquecerConta();
+  limparTentativas();
+  servidor.recomecar('/entrar?conta=excluida');
+}
+
 // ---------- Fim da sessão ----------
 
 let saida = null; // o pedido de Sair em andamento (ou que já deu certo)
@@ -927,11 +1009,16 @@ async function sessaoVencida() {
   if (!EU.usuario) return false;
   const { eu, semResposta } = await buscarSessao();
   if (eu || semResposta) return false;
+  if (await conferirExclusao()) {
+    contaExcluida();
+    return true;
+  }
   if (!indoAoEntrar) {
     indoAoEntrar = true;
     const saiu = saiuEmOutraAba();
-    if (!saiu) guardarVolta(EU.id, window.location.pathname + window.location.search);
-    servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
+    if (saiu) limparComentarios();
+    else guardarVolta(EU.id, window.location.pathname + window.location.search);
+    servidor.recomecar(saiu ? '/entrar' : trocaIncerta ? '/entrar?sessao=senha' : '/entrar?sessao=vencida');
   }
   return true;
 }
@@ -941,6 +1028,7 @@ function contaTrocada() {
   if (indoAoEntrar || saida) return;
   indoAoEntrar = true;
   apagarRascunhos();
+  limparComentarios();
   servidor.recomecar('/feed');
 }
 
