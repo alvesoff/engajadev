@@ -89,7 +89,7 @@ export function resgatar(contexto, usuario, premioId, { postId, chave = null, cu
     const premio = await db.get('SELECT * FROM premios WHERE id = ?', [paraId(premioId)]);
     if (!premio || !premio.ativo) throw erro(404, 'Prêmio não encontrado.');
 
-    if (custo !== null && Number(custo) !== premio.custo) {
+    if (custo !== null && paraId(custo) !== premio.custo) {
       const agora = `${premio.custo} ${premio.custo === 1 ? 'ponto' : 'pontos'}`;
       throw erro(409, `O preço mudou: agora ${premio.custo === 1 ? 'é' : 'são'} ${agora}. Confira antes de confirmar.`, { campo: 'custo', custo: premio.custo });
     }
