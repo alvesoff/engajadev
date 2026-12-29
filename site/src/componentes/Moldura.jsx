@@ -62,6 +62,12 @@ export default function Moldura() {
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
+      {/* o menu vem depois de todos os posts, e a lista cresce quando se chega ao fim */}
+      {pathname.startsWith('/feed') && (
+        <a className="pular-link" href="#menu">
+          Pular para o menu
+        </a>
+      )}
       <Topo />
       <main id="conteudo" className="com-barra" tabIndex={-1}>
         {API && EU.termosPendente && (
