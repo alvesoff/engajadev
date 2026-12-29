@@ -38,7 +38,7 @@
   :is(.card--azul, .podio-card, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
 
   /* --- Aviso que aparece embaixo --- */
-  .aviso, .aviso-servidor { background: var(--superficie-2); }
+  .aviso, .aviso-servidor { background: var(--marinho-2); } /* um tom acima da capa e da barra, que ficam atrás e embaixo dele */
   /* toda janela e gaveta: preta com a borda; a folha do celular, com a borda só em cima */
   .gaveta { border-top: var(--linha) solid var(--borda); }
   @media (--bp-tablet) { .gaveta { border: var(--linha) solid var(--borda); } }

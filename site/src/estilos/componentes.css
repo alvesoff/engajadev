@@ -356,7 +356,7 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 .aviso--erro > .ic:first-child { color: var(--aviso-erro); } /* falha: mesmo aviso escuro, ícone de alerta em vermelho claro (contraste sobre o azul-950) */
 .aviso__acao { display: inline-flex; align-items: center; gap: var(--e-1); flex: none; min-height: var(--toque); margin: calc(var(--e-2) * -1) calc(var(--e-2) * -1) calc(var(--e-2) * -1) 0; padding: 0 var(--e-2); border: 0; border-radius: var(--r-botao); background: none; color: var(--branco); font: inherit; font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); white-space: nowrap; }
 .aviso__acao:hover { background: var(--aviso-hover); }
-.aviso__acao:active { background: var(--azul-marca); }
+.aviso__acao:active { background: var(--aviso-hover); }
 .aviso__acao:focus-visible { outline: var(--anel) solid var(--ciano-400); outline-offset: 0; box-shadow: none; }
 
 /* Aviso de termos atualizados: por cima do fundo marinho do cabeçalho, que sobe atrás de tudo até o topo da tela, e na largura da coluna central */

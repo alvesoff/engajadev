@@ -257,7 +257,7 @@
   --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--marinho-2); --borda-campo: #5f6878;
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
-  --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
+  --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--marinho-3); --ligado: var(--texto); --balao-seu: var(--fundo);
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
   --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda);
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent;
