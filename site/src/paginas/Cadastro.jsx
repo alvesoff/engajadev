@@ -151,7 +151,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
       </div>
       <Campo
         id="cad-usuario"
-        rotulo="Seu @usuario"
+        rotulo="Seu @usuário"
         icone="perfil"
         autoComplete="username"
         placeholder="anasouza"

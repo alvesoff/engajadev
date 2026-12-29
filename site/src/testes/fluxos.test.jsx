@@ -65,12 +65,12 @@ describe('Cadastro', () => {
     fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
     expect(screen.getByRole('heading', { level: 1, name: /conte o que você faz/i })).toBeTruthy();
     expect(screen.queryByText(/provisório/i)).toBeNull();
-    fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'biaramos' } });
+    fireEvent.change(screen.getByLabelText('Seu @usuário'), { target: { value: 'biaramos' } });
     fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
     expect(screen.getByText(/@biaramos já está em uso/i)).toBeTruthy();
     expect(screen.getByText(/link do linkedin inválido/i)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Seu @usuario'), { target: { value: 'anasouza' } });
+    fireEvent.change(screen.getByLabelText('Seu @usuário'), { target: { value: 'anasouza' } });
     fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'linkedin.com/in/anasouza' } });
     fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
     expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();

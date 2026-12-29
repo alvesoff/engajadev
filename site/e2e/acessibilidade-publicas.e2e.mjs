@@ -31,7 +31,7 @@ for (const tela of [DESKTOP, CELULAR]) {
       await page.getByRole('button', { name: 'Continuar' }).click();
       await page.getByRole('heading', { name: 'Conte o que você faz' }).waitFor();
       await verificar(page, `cadastro etapa 2 @${tela.nome}`);
-      await page.getByLabel('Seu @usuario').fill(p.usuario);
+      await page.getByLabel('Seu @usuário').fill(p.usuario);
       await page.getByRole('button', { name: 'Criar conta' }).click();
       await page.getByRole('heading', { name: 'Seu primeiro post' }).waitFor();
       await verificar(page, `cadastro etapa 3 @${tela.nome}`);

@@ -578,7 +578,7 @@ describe('Entrar e Cadastro com a sessão aberta', () => {
     escrever(screen.getByLabelText('Confirmar senha'), 'senha-forte-123');
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    escrever(await screen.findByLabelText('Seu @usuario', {}, ESPERA), 'anadev');
+    escrever(await screen.findByLabelText('Seu @usuário', {}, ESPERA), 'anadev');
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(await screen.findByRole('heading', { name: 'Seu primeiro post' }, ESPERA)).toBeTruthy();
     expect(servidor.recomecar).not.toHaveBeenCalled();

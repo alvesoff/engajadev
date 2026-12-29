@@ -18,7 +18,7 @@ describe('cadastro, entrar e sair', () => {
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await visivel(page.getByRole('heading', { name: 'Conte o que você faz' }));
-    await page.getByLabel('Seu @usuario').fill(p.usuario);
+    await page.getByLabel('Seu @usuário').fill(p.usuario);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await visivel(page.getByRole('heading', { name: 'Seu primeiro post' }));
     await page.getByLabel('Link do post').fill(`https://dev.to/${p.usuario}/meu-primeiro-post`);
@@ -39,7 +39,7 @@ describe('cadastro, entrar e sair', () => {
     await criarConta(page, amb.site, outra, { aceitar: false });
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByLabel('Seu @usuario').fill(outra.usuario);
+    await page.getByLabel('Seu @usuário').fill(outra.usuario);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await visivel(page.getByText('Este @usuário já está em uso. Escolha outro.'));
   });
@@ -192,7 +192,7 @@ describe('Cadastro: lista de pontos e altura do passo 2', () => {
       await visivel(page.getByLabel(campo));
       return page.evaluate(() => document.querySelector('.form-entrada').getBoundingClientRect().top - document.querySelector('.topo--publico').getBoundingClientRect().bottom);
     };
-    const [um, dois] = [await espaco('/cadastro', 'Nome'), await espaco('/cadastro?etapa=2', 'Seu @usuario')];
+    const [um, dois] = [await espaco('/cadastro', 'Nome'), await espaco('/cadastro?etapa=2', 'Seu @usuário')];
     assert.equal(dois, um);
     assert.ok(um > 0 && um < 60, `espaço de ${um} px`);
   });
