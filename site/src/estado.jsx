@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, useE
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { EU, POSTS, NOTIFICACOES, REGRAS, EXTRATO, COMENTARIOS, plural } from './dados.js';
 import { API, servidor } from './fonte.js';
-import { MOTIVOS } from './api.js';
+import { MOTIVOS, avisoDeFalha } from './api.js';
 
 const Contexto = createContext(null);
 
@@ -364,7 +364,7 @@ export function ProvedorEstado({ children }) {
           (e) => {
             marcarCoracao(id, ja);
             const titulo = POSTS.find((p) => p.id === id)?.titulo;
-            const texto = e?.status ? e.message : ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.';
+            const texto = avisoDeFalha(ja ? 'Não deu para tirar a curtida' : 'Não deu para curtir', e);
             avisar(texto, null, {
               erro: true,
               sobre: `curtir:${id}`,

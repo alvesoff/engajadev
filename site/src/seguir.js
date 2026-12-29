@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EU, PESSOAS, TEXTOS_LONGOS, mapa, pessoa } from './dados.js';
+import { avisoDeFalha } from './api.js';
 import { esperaRede, useEstado } from './estado.jsx';
 import { API, servidor } from './fonte.js';
 
@@ -79,7 +80,7 @@ export function useSeguir() {
           },
           (e) => {
             marcar(p, ja);
-            avisar(e?.status ? e.message : ja ? 'Não deu para deixar de seguir. Confira a conexão.' : 'Não deu para seguir. Confira a conexão.', null, {
+            avisar(avisoDeFalha(ja ? 'Não deu para deixar de seguir' : 'Não deu para seguir', e), null, {
               erro: true,
               sobre: `seguir:${usuario}`,
               // quem já tentou de novo pelo próprio botão não desfaz sem querer ao tocar aqui

@@ -206,6 +206,21 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(within(outro).queryByRole('button', { name: /^Curtir o post/, pressed: true })).toBeNull();
   });
 
+  it.each([
+    [500, 'Algo deu errado no servidor. Tente de novo em instantes.', 'Não deu para curtir. O servidor teve um problema.'],
+    [503, 'O servidor está sem conexão com o banco.', 'Não deu para curtir. O servidor não está respondendo.'],
+    [404, 'Este post não existe mais.', 'Este post não existe mais.'],
+    [0, '', 'Não deu para curtir. Confira a conexão.'],
+  ])('a curtida falha (%i): o aviso diz o que falhou e por quê', async (status, erro, aviso) => {
+    rotas['POST /api/posts/7/curtida'] = [status, { erro }];
+    await abrirTela('/feed');
+    const post = await screen.findByRole('article', { name: /Testes que não quebram/ }, ESPERA);
+    if (!status) fetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+    fireEvent.click(within(post).getByRole('button', { name: /^Curtir o post/ }));
+    await screen.findByRole('button', { name: /^Tentar de novo: Curtir/ }, ESPERA);
+    expect(document.querySelector('.aviso .cresce').textContent).toBe(aviso);
+  });
+
   it('tirar a curtida falha e o coração, tocado de novo, resolve: o aviso de falha sai e não sobra botão que curta outra vez', async () => {
     rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true }, POST_8] }];
     let cair = true;
@@ -215,6 +230,7 @@ describe('Modo api · feed, curtir e postar', () => {
     const coracao = () => within(post).getByRole('button', { name: /^Curtir o post/ });
     fireEvent.click(coracao());
     await screen.findByRole('button', { name: /^Tentar de novo: Descurtir/ }, ESPERA);
+    expect(document.querySelector('.aviso .cresce').textContent).toBe('Não deu para tirar a curtida. O servidor teve um problema.');
     await waitFor(() => expect(coracao().getAttribute('aria-pressed')).toBe('true'));
     cair = false;
     fireEvent.click(coracao());
