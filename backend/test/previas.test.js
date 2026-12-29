@@ -907,7 +907,7 @@ describe('prévia desligada', () => {
     const { url, fechar } = await bancoComUrl();
     try {
       const { stdout } = await promisify(execFile)(process.execPath, ['--import', new URL('./previas-sem-rede.mjs', import.meta.url).href, fileURLToPath(new URL('../src/index.js', import.meta.url))], {
-        env: { ...process.env, NODE_ENV: 'production', PREVIA_BUSCA: busca, DATABASE_URL: url, PGLITE_DIR: '', PORT: '0', PROXY_SEGREDO: 'segredo-de-teste-com-mais-de-32-letras', LOG_PEDIDOS: '0', ADMIN_EMAILS: '', RESEND_API_KEY: '', EMAIL_TRANSPORTE: 'resend', TRUST_PROXY: '1', SITE_URL: 'https://engajadev.exemplo' },
+        env: { ...process.env, NODE_ENV: 'production', PREVIA_BUSCA: busca, DATABASE_URL: url, PGLITE_DIR: '', PORT: '0', PROXY_SEGREDO: 'segredo-de-teste-com-mais-de-32-letras', LOG_PEDIDOS: '0', ADMIN_EMAILS: '', RESEND_API_KEY: '', EMAIL_TRANSPORTE: 'resend', TRUST_PROXY: '1', SITE_URL: 'https://engajadev.exemplo', ...(POSTGRES_REAL ? {} : { DATABASE_POOL_MAX: '1' }) }, // o PGlite recusa a segunda conexão, e quem a pediu levaria um 503
         timeout: 30_000,
       });
       const r = JSON.parse(stdout.split('\n').find((l) => l.startsWith('RESULTADO ')).slice(10));
