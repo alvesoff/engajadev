@@ -124,13 +124,14 @@ const TERMOS = [
 const PRIVACIDADE = [
   ['Quais dados guardamos', [
     'Da sua conta: nome, nome de usuário, e-mail e senha. A senha é guardada só como um código embaralhado (hash), que ninguém consegue ler de volta, nem a equipe.',
-    'Do que você faz: os links que posta (endereço, título e descrição), curtidas, comentários, quem você segue, pontos ganhos, prêmios resgatados e denúncias que fizer. Dados de perfil que você preencher, como cargo, tecnologias e links das suas redes, também ficam guardados.',
+    'Do que você faz: os links que posta (endereço, título e descrição), curtidas, comentários, quem você segue, pontos ganhos, prêmios resgatados e denúncias que fizer. Sua bio, se você escrever uma, também fica guardada.',
     'Foto de perfil, se você quiser enviar uma. Guardamos só versões quadradas e menores, sem a localização nem outros dados do arquivo original.',
     'Quando você publica um link do YouTube, do Dev.to, do GitHub ou do TabNews, buscamos no site de origem o que ele mostra em público, como título, resumo, imagem ou dados do repositório, e guardamos para mostrar no Feed. Podemos buscar de novo depois, para completar ou atualizar.',
     'O endereço IP de quem cria conta fica só na memória do servidor, por até uma hora, para barrar cadastros em massa. Ele não é gravado no banco de dados.',
   ]],
   ['O que fica público', [
-    'Seu nome, seu nome de usuário, seus posts, seus comentários, seus pontos e sua posição no placar aparecem para quem usa o EngajaDev. Seu e-mail não aparece para outras pessoas.',
+    'Qualquer pessoa, mesmo sem conta, pode ver seu nome, seu nome de usuário, sua bio, sua foto, seus posts, seus comentários, seus pontos, sua posição no placar, quem você segue e quem segue você. Seu e-mail não aparece para outras pessoas.',
+    'O placar da semana aparece também na tela Entrar e nas de recuperar a senha e confirmar o e-mail, com a posição, o nome, a foto e os pontos das três primeiras pessoas.',
     'Sua foto de perfil. Ela aparece junto do seu nome: nos seus posts, nos comentários, no placar, no seu perfil, nas listas de quem segue quem e nas notificações. Você pode trocar ou remover a foto quando quiser, em Minha conta, e ela é apagada junto com a conta.',
     'Quem você segue e quem segue você. As listas aparecem no seu perfil.',
   ]],
@@ -157,7 +158,7 @@ export default function Legal() {
   return privacidade ? (
     <Documento
       titulo="Política de privacidade"
-      apoio="Quais dados o EngajaDev guarda, o que fica público e como pedir para apagar."
+      apoio="Quais dados o EngajaDev guarda, o que fica público e como apagar."
       secoes={PRIVACIDADE}
       atualizado={PRIVACIDADE_ATUALIZADA}
       outro={{ para: '/termos', artigo: 'os', nome: 'Termos de uso' }}
