@@ -663,11 +663,19 @@ Object.assign(servidor, {
     EU.emailPendente = null;
   },
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
+  // Se a resposta se perde, ou o navegador reenvia sozinho e o segundo pedido encontra a sessão caída, o perfil que não existe
+  // mais diz que a conta já foi excluída.
   async excluirConta({ senha }) {
-    await api('/conta', { metodo: 'DELETE', corpo: { senha } });
-    esquecerConta();
-    limparTentativas();
-    servidor.recomecar('/entrar?conta=excluida');
+    if (!(await conferirExclusao())) {
+      exclusaoIncerta = true;
+      try {
+        await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+      } catch (e) {
+        if (!ficouSemResposta(e)) exclusaoIncerta = false;
+        if (!(await conferirExclusao())) throw e;
+      }
+    }
+    contaExcluida();
   },
   // Cópia dos próprios dados (POST /api/conta/copia, confirmada com a senha): { blob, nome } do arquivo JSON.
   async baixarCopia({ senha }) {
@@ -908,6 +916,7 @@ async function buscarSessao() {
 // O servidor pode ter feito tudo, e a sessão desta tela já não valer. Aqui só fica a dúvida, nunca a senha.
 
 const ficouSemResposta = (e) => !e.status || e.status >= 500;
+let exclusaoIncerta = false;
 let cadastroIncerto = null; // o e-mail do cadastro
 let esquecerCadastro;
 const CADASTRO_INCERTO_MS = 2 * 60_000;
@@ -928,6 +937,28 @@ async function contaCriada({ usuario, email, senha }) {
   if (!eu || desteCadastro || eu.usuario.toLowerCase() === usuario.toLowerCase()) return eu;
   await api('/auth/sair', { metodo: 'POST' }).catch(() => {});
   return null;
+}
+/**
+ * A exclusão sem resposta aconteceu? Só com a certeza: a sessão desta tela caiu e o perfil da pessoa, que é público, não existe
+ * mais. Quem diz é o nosso servidor: com ele fora do ar, a hospedagem também responde 404.
+ */
+async function conferirExclusao() {
+  if (!exclusaoIncerta || saiuEmOutraAba()) return false;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return false;
+  try {
+    await api(`/usuarios/${encodeURIComponent(EU.usuario)}`);
+    return false;
+  } catch (e) {
+    return e.status === 404 && Boolean(e.dados?.erro);
+  }
+}
+function contaExcluida() {
+  exclusaoIncerta = false;
+  indoAoEntrar = true;
+  esquecerConta();
+  limparTentativas();
+  servidor.recomecar('/entrar?conta=excluida');
 }
 
 // ---------- Fim da sessão ----------
@@ -955,6 +986,10 @@ async function sessaoVencida() {
   if (!EU.usuario) return false;
   const { eu, semResposta } = await buscarSessao();
   if (eu || semResposta) return false;
+  if (await conferirExclusao()) {
+    contaExcluida();
+    return true;
+  }
   if (!indoAoEntrar) {
     indoAoEntrar = true;
     const saiu = saiuEmOutraAba();

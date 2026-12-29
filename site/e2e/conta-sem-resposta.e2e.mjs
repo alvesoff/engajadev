@@ -1,9 +1,9 @@
-// Cadastro quando o servidor faz e a resposta se perde, no navegador e contra a API de
+// Cadastro e exclusão da conta quando o servidor faz e a resposta se perde, no navegador e contra a API de
 // verdade. Quando só a conexão cai, o navegador reenvia sozinho, e a resposta que chega é a recusa do segundo pedido. Nos casos
 // em que a rede não volta logo, nem conferir dá na hora. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirAba, ambienteDoArquivo, pessoaNova, visivel } from './ajuda.mjs';
+import { abrirAba, ambienteDoArquivo, criarContaNoFeed, pessoaNova, visivel } from './ajuda.mjs';
 import { intermediarioDoArquivo } from './intermediario.mjs';
 
 const amb = ambienteDoArquivo();
@@ -14,6 +14,21 @@ const TELAS = {
 };
 const SEM_CONEXAO = 'Sem conexão com o servidor. Confira sua internet e tente de novo.';
 const entra = async (p, senha) => (await fetch(`${amb.api}/api/auth/entrar`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: p.email, senha }) })).status;
+
+async function comConta(t, tela) {
+  const page = await abrirAba(amb, t, TELAS[tela]);
+  const p = pessoaNova('perde');
+  await criarContaNoFeed(page, inter.site, p);
+  await page.goto(`${inter.site}/conta`);
+  return { page, p };
+}
+async function preencherExclusao(page, p) {
+  await page.getByRole('button', { name: 'Excluir minha conta' }).click();
+  const janela = page.getByRole('dialog');
+  await janela.getByLabel('Confirme com sua senha').fill(p.senha);
+  return janela.getByRole('button', { name: 'Excluir minha conta' });
+}
+const EXCLUIDA = 'Sua conta foi excluída e seus dados pessoais foram apagados.';
 
 describe('Conta: o servidor fez e a resposta se perdeu', () => {
   for (const tela of Object.keys(TELAS)) {
@@ -42,5 +57,25 @@ describe('Conta: o servidor fez e a resposta se perdeu', () => {
       await page.waitForURL('**/feed');
     });
 
+    test(`${tela}: excluir a conta: leva ao Entrar dizendo que foi excluída`, async (t) => {
+      const { page, p } = await comConta(t, tela);
+      const excluir = await preencherExclusao(page, p);
+      inter.estragar.set('DELETE /api/conta', 'some');
+      await excluir.click();
+      await visivel(page.getByText(EXCLUIDA));
+      assert.equal(await entra(p, p.senha), 401);
+    });
+
+    test(`${tela}: excluir a conta e a rede não volta logo: tentar de novo diz que foi excluída`, async (t) => {
+      const { page, p } = await comConta(t, tela);
+      const excluir = await preencherExclusao(page, p);
+      inter.estragar.set('DELETE /api/conta', 'cai');
+      await excluir.click();
+      await visivel(page.getByText(SEM_CONEXAO));
+      inter.semRede = false;
+      await excluir.click();
+      await visivel(page.getByText(EXCLUIDA));
+      assert.equal(await entra(p, p.senha), 401);
+    });
   }
 });
