@@ -69,7 +69,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/notificacoes` | Notificações (no desktop também no painel do sino). No modo api vem em páginas; a contagem do sino é conferida ao abrir o site e, depois, só ao trocar de tela ou voltar à aba, no máximo a cada 5 minutos | — |
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
-| `/como-pontuar` | Como pontuar: quanto vale cada ação e o teto do dia de cada lado, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
+| `/como-pontuar` | Como pontuar: quanto vale cada ação e o teto do dia de cada lado, o seu dia num anel, o que zera e o que fica (abre pela Carteira e pelo Placar) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados; e-mail e senha abrem em "Trocar", e no computador há um índice à esquerda | — |
 | `/admin/resgates` | Atender resgates: total por atender, entregue ou cancelado com confirmação, lista em páginas (`/admin` leva para cá) | Admin do item 252 |
 | `/admin/denuncias` | Denúncias: um card por post ou comentário denunciado, com os motivos; manter ou remover. Na aba Posts removidos, devolver ao feed um que saiu por engano | Admin do item 252 |

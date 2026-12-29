@@ -467,7 +467,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
     expect(document.querySelector('.podio, .podio-card a[href^="/u/"]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ir para o feed' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).getAttribute('href')).toBe('/como-pontuar');
     expect(document.querySelector('.podio-card').textContent).not.toMatch(/livre/i);
     expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
   });
@@ -712,10 +712,10 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.queryByRole('heading', { name: 'Como ganhar pontos' })).toBeNull();
   });
 
-  it('Carteira com poucos lançamentos: "Como ganhar pontos" fica embaixo do extrato, e o próximo prêmio vem do catálogo', async () => {
+  it('Carteira com poucos lançamentos: termina no extrato, e o próximo prêmio vem do catálogo', async () => {
     await abrirTela('/carteira');
-    const titulo = await screen.findByRole('heading', { name: 'Como ganhar pontos' }, ESPERA);
-    expect(titulo.closest('.modelo__principal')).toBeTruthy();
+    await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA);
+    expect([...document.querySelectorAll('.coluna h2[id]')].at(-1).id).toBe('extrato');
     expect(screen.getByText('Próximo prêmio')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Progresso até Adesivo: 9 de 100' })).toBeTruthy();
   });
@@ -869,12 +869,22 @@ describe('Modo api · regras', () => {
     expect(dados.tabelaRegras().find((l) => l.acao === 'comentar').pts).toBe(5);
   });
 
-  it('Como ganhar pontos mostra os valores do servidor', async () => {
+  it.each([['cheio', () => {}], ['vazio', () => { rotas['GET /api/carteira'][1].extrato = []; }], ['com erro', () => { rotas['GET /api/carteira'] = [500, { erro: 'fora do ar' }]; rotas['GET /api/premios'] = [500, { erro: 'fora do ar' }]; }]])('Carteira com o extrato %s: o botão Como pontuar abre a tela, sem a tabela repetida', async (nome, preparar) => {
+    preparar();
     await abrirTela('/carteira');
-    const como = (await screen.findAllByRole('heading', { name: 'Como ganhar pontos' }, ESPERA))[0].closest('section');
+    await screen.findByText({ cheio: /Curtiu “Testes que não quebram”/, vazio: 'Seu extrato está vazio', 'com erro': 'Não deu para carregar o extrato' }[nome], {}, ESPERA);
+    expect(document.getElementById('como-ganhar')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Como pontuar' }));
+    await screen.findByRole('heading', { level: 1, name: 'Como pontuar' }, ESPERA);
+    expect(screen.getByRole('link', { name: 'Voltar à Carteira' }).getAttribute('href')).toBe('/carteira');
+  });
+
+  it('Como pontuar mostra os valores do servidor', async () => {
+    await abrirTela('/como-pontuar');
+    const como = (await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA)).closest('section');
     const linha = within(como).getByText('Comentar um post').closest('li');
-    expect(within(linha).getByText('+5')).toBeTruthy();
-    expect(within(within(como).getByText('Curtir um post').closest('li')).getByText('+2')).toBeTruthy();
+    expect(linha.textContent).toMatch(/5 pontos/);
+    expect(within(como).getByText('Curtir um post').closest('li').textContent).toMatch(/2 pontos/);
   });
 });
 

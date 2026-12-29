@@ -1,5 +1,6 @@
 // Como pontuar, na coluna do Feed, um bloco embaixo do outro: quanto vale cada ação, com o teto do dia de cada lado do jogo
 // (engajar e receber); o que zera; o que fica; e o seu dia num anel.
+import { useLocation } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Anel, Botao, Progresso } from '../componentes/ui.jsx';
 import { LinhasDePontos } from '../componentes/ListaDePontos.jsx';
@@ -49,6 +50,7 @@ function Destino({ id, titulo, icone, itens }) {
 
 export default function ComoPontuar() {
   const { limites } = useNumerosConta();
+  const doPlacar = useLocation().state?.doPlacar;
   const ptsHoje = limites.engajador + limites.criador;
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const { dia, hora, fuso } = resetSemanal();
@@ -59,7 +61,7 @@ export default function ComoPontuar() {
   return (
     <PaginaLista
       coluna
-      voltar={<Voltar para="/carteira">Voltar à Carteira</Voltar>}
+      voltar={doPlacar ? <Voltar para="/placar">Voltar ao Placar</Voltar> : <Voltar para="/carteira">Voltar à Carteira</Voltar>}
       titulo="Como pontuar"
       apoio="O que rende pontos, quanto e até quando. Os números valem igual para todo mundo."
       rotuloLateral="Seu dia"

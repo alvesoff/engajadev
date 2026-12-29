@@ -9,7 +9,7 @@ import { COM_CONTA } from './rotas-telas.js';
 import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
 import { limparTentativas } from './tentativas.js';
 import {
-  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, PREMIOS, RESGATES,
+  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, FORA_DA_LISTA, PONTOS_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
@@ -294,6 +294,19 @@ const topGeral = () =>
     for (const l of listas.flatMap((r) => r.pessoas)) somas.set(l.usuario, { ...l, pontos: l.pontos + (somas.get(l.usuario)?.pontos || 0) });
     return { pessoas: [...somas.values()].sort((a, b) => b.pontos - a.pontos).map((l, i) => ({ ...l, posicao: i + 1 })) };
   });
+// voce = a sua linha, que o servidor manda à parte (a API anterior não manda). Só serve a quem ficou fora da lista.
+function guardarForaDaLista(tipo, voce, lista, pontos) {
+  FORA_DA_LISTA[tipo] = null;
+  if (!voce || lista.includes('eu')) return;
+  const acima = voce.vizinhos.filter((v) => v.posicao < voce.posicao);
+  for (const v of voce.vizinhos) {
+    garantirPessoa(v);
+    pontos[v.usuario] = v.pontos;
+  }
+  pontos.eu = voce.pontos;
+  const abaixo = voce.vizinhos.slice(acima.length);
+  FORA_DA_LISTA[tipo] = { inicio: voce.posicao - 1 - acima.length, ordem: [...acima.map((v) => v.usuario), 'eu', ...abaixo.map((v) => v.usuario)] };
+}
 async function buscarPlacar() {
   const [se, sc, geral] = await Promise.all([
     api('/rankings?periodo=semana&tipo=engajador'),
@@ -313,6 +326,7 @@ async function buscarPlacar() {
       RANKING.semana[tipo].push(quem);
       PONTOS_SEMANA[tipo][quem] = l.pontos;
     }
+    guardarForaDaLista(tipo, r.voce, RANKING.semana[tipo], PONTOS_SEMANA[tipo]);
   }
   EU.lugar = EU.engajador?.lugar;
   // O backend não manda quantas pessoas pontuaram na semana: o placar mostra quantas estão na lista.
@@ -329,6 +343,7 @@ async function buscarPlacar() {
     PONTOS_GERAL[quem] = l.pontos;
   }
   if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
+  guardarForaDaLista('geral', geral.voce, RANKING_GERAL, PONTOS_GERAL);
 }
 
 // ---------- Feed, post e perfil ----------
@@ -885,6 +900,7 @@ function limparExemplo() {
 function limparConta() {
   esvaziarLista(RESGATES);
   esvaziarLista(EXTRATO);
+  Object.assign(FORA_DA_LISTA, { engajador: null, criador: null, geral: null });
   for (const k of ['id', 'email', 'emailPendente', 'admin', 'cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
   Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: null, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
   Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });

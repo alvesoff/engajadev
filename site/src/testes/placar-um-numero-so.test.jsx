@@ -2,12 +2,12 @@
 // guarda o placar por alguns segundos e a Carteira não: quem acabou de pontuar tem um saldo mais novo que a posição, e misturar
 // os dois mostrava 46 pontos em 2º, 43 em 1º e "Faltam -2 pts".
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5, admin: false };
 const NOMES = { anadev: [1, 'Ana Dev'], brunoqa: [2, 'Bruno QA'], carla: [3, 'Carla Ops'], duda: [4, 'Duda Web'] };
-const placar = (...linhas) => [200, { pessoas: linhas.map(([usuario, pontos], i) => ({ posicao: i + 1, id: NOMES[usuario][0], nome: NOMES[usuario][1], usuario, pontos })) }];
+const placar = (...linhas) => [200, { pessoas: linhas.map(([usuario, pontos], i) => ({ posicao: i + 1, id: NOMES[usuario]?.[0] ?? 100 + i, nome: NOMES[usuario]?.[1] ?? usuario, usuario, pontos })) }];
 const carteira = (total, semana = total) => [200, { saldo: total, totalGanho: total, resgatado: 0, porPapel: { engajador: total, criador: 0 }, semana, hoje: { engajador: 0, criador: 0, posts: 0 }, extrato: [], proximo: null, resgates: [] }];
 const ENGAJADOR = 'GET /api/rankings?periodo=semana&tipo=engajador';
 const CRIADOR = 'GET /api/rankings?periodo=semana&tipo=criador';
@@ -107,36 +107,51 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     await abrirPlacar();
     expect(screen.queryByRole('region', { name: /^Sua posição/ })).toBeNull();
     const link = screen.getByRole('link', { name: 'Como ganhar pontos' });
-    expect(link.getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(link.getAttribute('href')).toBe('/como-pontuar');
     expect(document.querySelector('.podio-card').nextElementSibling).toBe(link);
     aba('Top geral'); // aqui ela tem posição: o link fica dentro do bloco
     expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).closest('section').textContent).toMatch(/^Sua posição/);
   });
 
-  it.each([
-    ['quem nunca pontuou, com o extrato vazio', []],
-    ['quem já tem lançamentos', [{ id: 1, tipo: 'curtida', pontos: 1, criadoEm: Date.now(), post: { id: 9, titulo: 'Build do monorepo' } }]],
-  ])('"Como ganhar pontos" leva à lista de pontos da Carteira: %s', async (_, extrato) => {
-    const rolou = vi.fn();
-    const original = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function rolar() {
-      rolou(this);
-    };
-    try {
-      rotas['GET /api/carteira'][1].extrato = extrato;
-      rotas['GET /api/premios'] = [200, { premios: [], saldo: 46 }];
-      await abrirPlacar();
-      fireEvent.click(screen.getByRole('link', { name: 'Como ganhar pontos' }));
-      await screen.findByRole('heading', { name: extrato.length ? 'Extrato' : 'Seu extrato está vazio' }, { timeout: 5000 });
-      await waitFor(() => expect(rolou).toHaveBeenCalled());
-      const alvos = document.querySelectorAll('#como-ganhar');
-      expect(alvos).toHaveLength(1);
-      expect(rolou.mock.lastCall[0]).toBe(alvos[0]);
-      const lista = alvos[0].querySelector('.lista-regras') || alvos[0].parentElement.querySelector('.lista-regras');
-      expect(lista.querySelectorAll('li').length).toBeGreaterThanOrEqual(4);
-    } finally {
-      Element.prototype.scrollIntoView = original;
-    }
+  // o servidor manda só o topo da lista e, à parte, a linha de quem está logado
+  const voce = (posicao, pontos, ...vizinhos) => ({ posicao, pontos, vizinhos: vizinhos.map(([lugar, usuario, pts]) => ({ posicao: lugar, id: lugar, nome: `Pessoa ${lugar}`, usuario, pontos: pts })) });
+  const comVoce = ([status, corpo], v) => [status, { ...corpo, voce: v }];
+
+  it('depois do último da lista: posição, pontos, quanto falta e "Perto de você", sem entrar na lista', async () => {
+    rotas[ENGAJADOR] = comVoce(placar(['brunoqa', 90], ['carla', 80]), voce(57, 6, [55, 'p55', 9], [56, 'p56', 8], [58, 'p58', 6], [59, 'p59', 5]));
+    rotas[CRIADOR] = comVoce(placar(['carla', 80]), null);
+    rotas[GERAL] = comVoce(placar(['brunoqa', 90]), voce(63, 12, [61, 'p61', 14], [62, 'p62', 12]));
+    await abrirPlacar();
+    expect(naTela()).toMatchObject({ lugar: '57º', pontos: '6 pts', frase: 'Faltam 3 pts para passar Pessoa' });
+    const perto = () => [...document.querySelectorAll('.lista-ranking--perto .linha-ranking')].map((l) => `${l.querySelector('.linha-ranking__pos').textContent} ${l.querySelector('.nome-pessoa').textContent}`);
+    expect(perto()).toEqual(['55 Pessoa 55', '56 Pessoa 56', '57 Você', '58 Pessoa 58', '59 Pessoa 59']);
+    expect(document.querySelectorAll('.placar-lista .linha-ranking--eu, .podio a[href$="/anadev"]')).toHaveLength(0);
+    aba('Criador'); // não pontuou aqui
+    expect(screen.queryByRole('region', { name: /^Sua posição/ })).toBeNull();
+    aba('Top geral'); // última pessoa do placar, empatada com quem chegou antes
+    expect(naTela()).toMatchObject({ lugar: '63º', pontos: '12 pts', frase: 'Empate com Pessoa · 1 pt para passar' });
+    expect(perto()).toEqual(['61 Pessoa 61', '62 Pessoa 62', '63 Você']);
+  });
+
+  it('lista cheia não diz que só aquelas pessoas pontuaram', async () => {
+    const gente = Array.from({ length: 50 }, (_, i) => [`p${i}`, 99 - i]);
+    rotas[ENGAJADOR] = comVoce(placar(...gente), voce(57, 6, [56, 'x56', 8]));
+    rotas[CRIADOR] = placar(...gente.slice(0, 49));
+    await abrirPlacar();
+    const conta = () => document.querySelector('.placar-lista .rotulo--neutro').textContent;
+    expect(conta()).toBe('50 primeiros');
+    aba('Criador');
+    expect(conta()).toBe('49 devs pontuaram');
+  });
+
+  it('quem volta para a lista não fica com a posição antiga', async () => {
+    rotas[ENGAJADOR] = comVoce(placar(['brunoqa', 90], ['carla', 80]), voce(57, 6, [56, 'p56', 8]));
+    const { servidor, dados } = await abrirPlacar();
+    expect(dados.FORA_DA_LISTA.engajador).toEqual({ inicio: 55, ordem: ['p56', 'eu'] });
+    rotas[ENGAJADOR] = comVoce(placar(['brunoqa', 90], ['anadev', 85]), voce(2, 85, [1, 'brunoqa', 90]));
+    await act(() => servidor.carregarPlacar());
+    expect(dados.FORA_DA_LISTA.engajador).toBeNull();
+    expect([dados.RANKING.semana.engajador.indexOf('eu'), dados.PONTOS_SEMANA.engajador.eu]).toEqual([1, 85]);
   });
 
   it('quem sai do Top geral perde a posição, e o pódio de Entrar desempata na ordem do placar', async () => {

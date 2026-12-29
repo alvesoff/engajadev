@@ -211,16 +211,15 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     }
   });
 
-  it('"Como ganhar pontos" é um link só, sem seta, que leva à tabela da Carteira', async () => {
+  it('"Como ganhar pontos" é um link só, sem seta, que abre Como pontuar, e de lá se volta ao Placar', async () => {
     abrir('/placar');
     const link = await screen.findByRole('link', { name: 'Como ganhar pontos' }, ESPERA);
-    expect(link.getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(link.getAttribute('href')).toBe('/como-pontuar');
     expect(link.querySelector('svg')).toBeNull();
     expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
-    cleanup();
-    const { container } = abrir('/carteira#como-ganhar');
-    await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
-    expect(container.querySelector('section#como-ganhar')).toBeTruthy();
+    fireEvent.click(link);
+    await screen.findByRole('heading', { level: 1, name: 'Como pontuar' }, ESPERA);
+    expect(screen.getByRole('link', { name: 'Voltar ao Placar' }).getAttribute('href')).toBe('/placar');
   });
 });
 

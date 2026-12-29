@@ -132,6 +132,10 @@ export const RANKING = {
   },
 };
 
+// Modo api: a sua linha quando você ficou fora da lista (o servidor manda só o topo). inicio = quantas pessoas há antes da
+// primeira de ordem; ordem = até 2 vizinhos de cada lado, com 'eu' no meio. null = você está na lista ou não pontuou.
+export const FORA_DA_LISTA = { engajador: null, criador: null, geral: null };
+
 // Pontos da semana por placar: lidos de PESSOAS e EU (fonte única; nenhum número repetido à mão).
 const pontosDe = (tipo, meus) => mapa({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
 export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), criador: pontosDe('criador', EU.criadorSemana) };
@@ -295,7 +299,7 @@ export function resetSemanal() {
   return { dia: DIAS_LONGOS[inicioSemanaDia], hora: `${String(inicioSemanaHora).padStart(2, '0')}:00`, fuso };
 }
 
-// UMA tabela de regras de pontos ("Como ganhar pontos" da Carteira e do Placar), lida na hora de mostrar (no modo api as
+// UMA tabela de regras de pontos (a tela Como pontuar e os estados vazios), lida na hora de mostrar (no modo api as
 // regras chegam do servidor depois que este arquivo carrega). Nada de número de ponto escrito à mão; sem bônus de post.
 export function tabelaRegras() {
   const { pontos: p, limites: l } = REGRAS;
