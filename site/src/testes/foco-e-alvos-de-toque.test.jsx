@@ -284,3 +284,9 @@ describe('Campo com foco: a primeira letra aparece inteira', () => {
     expect(regra(css('telas.css'), '.comentar-caixa:focus-within')).toMatch(/box-shadow: 0 0 0 var\(--anel\) var\(--anel-foco\);/);
   });
 });
+
+describe('Campo de senha', () => {
+  it('no Edge fica só o nosso Mostrar: o botão que o navegador põe no campo não aparece', () => {
+    expect(regra(css('componentes.css'), '.campo__caixa input::-ms-reveal')).toContain('display: none');
+  });
+});

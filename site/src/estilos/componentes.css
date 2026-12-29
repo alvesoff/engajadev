@@ -119,6 +119,7 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 .campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
 /* preenchimento automático: o navegador pinta o campo de claro; aqui ele fica da cor do campo, também com foco */
 .campo__caixa input:is(:-webkit-autofill, :autofill) { -webkit-text-fill-color: var(--texto); caret-color: var(--texto); box-shadow: inset 0 0 0 var(--altura-campo) var(--superficie) !important; }
+.campo__caixa input::-ms-reveal { display: none; } /* o Edge põe um botão dele de mostrar a senha; fica só o nosso Mostrar */
 .campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-rotulo); font-weight: var(--p-forte); min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
