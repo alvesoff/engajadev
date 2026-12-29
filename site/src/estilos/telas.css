@@ -339,9 +339,10 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .comentar-caixa__campo::placeholder, .comentar-barra__campo::placeholder { color: var(--texto-dica); }
 .comentar-caixa__campo:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
 .comentar-caixa__pe { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); flex-wrap: wrap; }
+.comentar-caixa__pe > :only-child { margin-left: auto; } /* no próprio post não há linha de pontos: o botão fica no mesmo lugar */
 .comentar-barra { position: sticky; bottom: 0; display: flex; flex-direction: column; gap: var(--e-2); margin: auto calc(var(--e-8) * -1) 0; padding: var(--e-4) var(--e-8); background: var(--superficie); border-top: var(--linha) solid var(--borda); }
 .comentar-barra__linha { display: flex; gap: var(--e-3); align-items: center; }
-.comentar-barra__campo { flex: 1; min-width: 0; min-height: var(--altura-campo); padding: 0 var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--superficie); font-size: var(--t-corpo); }
+.comentar-barra__campo { flex: 1; min-width: 0; text-overflow: ellipsis; min-height: var(--altura-campo); padding: 0 var(--e-4); border: var(--linha) solid var(--borda-campo); border-radius: var(--r-botao); background: var(--superficie); font-size: var(--t-corpo); }
 .comentar-barra__pts { padding: 0 var(--e-2); border-radius: var(--r-total); background: var(--vidro-forte); font-weight: var(--p-forte); } /* +3 dentro do botão primário: o mesmo ganho da página inteira */
 .comentar-barra__campo:focus { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); outline: var(--anel) solid transparent; }
 @media (--bp-celular) {
