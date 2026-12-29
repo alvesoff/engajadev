@@ -50,7 +50,7 @@ const NOVA_ANTES = `(n.lida_ate IS NULL OR (n.tipo = 'curtida' AND n.lida_ate < 
 describe('consultas que não leem mais a tabela inteira', () => {
   let amb, ctx, agora;
   before(async () => {
-    amb = await criarAmbiente();
+    amb = await criarAmbiente({ admins: ['chefe@exemplo.com'] });
     agora = amb.relogio.agora;
     ctx = { db: amb.db, cache: criarCache(), agora: () => agora, regras: () => REGRAS, seguirNoAr: true };
     // Tudo "sorteado" por conta fixa: sai igual toda vez. Poucos valores diferentes, para haver muitos empates.
@@ -130,6 +130,24 @@ describe('consultas que não leem mais a tabela inteira', () => {
       antes = pagina.proximo;
     } while (antes);
     assert.deepEqual(lidos, (await amb.db.all("SELECT id FROM resgates WHERE status = 'entregue' ORDER BY id DESC")).map((x) => x.id), 'página por página');
+
+    // Pela rota, uma página antiga de cada situação. Sem situação (ou com uma que não existe) o pedido é recusado, como antes:
+    // a ordem mistura situações, o corte de COMECO_DA_FILA não conhece o "antes", e a lista sairia com menos linhas.
+    const chefe = await amb.pessoa('chefe', { email: 'chefe@exemplo.com' });
+    const meio = lidos[Math.floor(lidos.length / 2)];
+    for (const antes of [1, 2, meio, lidos[0], 999999]) {
+      for (const limite of [1, 7, 200]) {
+        for (const status of SITUACOES) {
+          const eram = await amb.db.all("SELECT id FROM resgates WHERE status = @status AND id < @antes ORDER BY status = 'pendente' DESC, id DESC LIMIT @limite", { status, antes, limite });
+          const r = await chefe.get(`/api/admin/resgates?status=${status}&antes=${antes}&limite=${limite}`);
+          assert.deepEqual(r.body.resgates.map((x) => x.id), eram.map((x) => x.id), `${status}, antes de ${antes}, ${limite}`);
+        }
+        for (const sem of ['', 'status=&', 'status=outra&']) {
+          const r = await chefe.get(`/api/admin/resgates?${sem}antes=${antes}&limite=${limite}`);
+          assert.deepEqual([r.status, r.body.campo, r.body.resgates], [400, 'status', undefined], `${sem}antes de ${antes}`);
+        }
+      }
+    }
   });
 
   test('posição no perfil: a mesma do placar inteiro para todas as pessoas', async () => {
