@@ -1,4 +1,5 @@
-// A promessa de pontos do comentário (página do post, gaveta e campo) só aparece para quem ainda pode ganhar ali. O servidor simulado
+// A promessa de pontos do comentário (página do post, gaveta e campo) só aparece para quem ainda pode ganhar ali. O número vem do servidor
+// (pontosAoComentar, em cada post); com a API anterior, o site tira do extrato o que dá para saber. O servidor simulado
 // segue backend/src/pontos.js: o lançamento do comentário apagado fica no extrato, e quem apagou um que pontuou não pontua mais no post.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
@@ -18,10 +19,11 @@ let extrato; // os lançamentos da Ana, do mais novo para o mais antigo
 let hoje; // pontos que ela já ganhou hoje curtindo e comentando
 let pedidos;
 let carteiraFalha;
+let doServidor; // o pontosAoComentar do post; undefined = a API anterior, que não manda
 
 const comentario = (id, autor, pontuou) => ({ id, texto: `Comentário número ${id}`, criadoEm: AGORA - 6e4, autor, ...(autor === ANA && { pontuou }) });
 const lancamento = (id, tipo, post, criadoEm = AGORA - 6e4) => ({ id, tipo, papel: 'engajador', pontos: tipo === 'comentar' ? 3 : 1, criadoEm, post: { id: post, titulo: `Post ${post}` } });
-const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: POSTADO, editadoEm: null, autor: BRUNO, curtidas: 0, comentarios: banco.length, curtiu: false, comentou: banco.some((c) => c.autor === ANA) });
+const post = () => ({ id: 7, url: 'https://dev.to/brunoqa/testes', titulo: 'Testes que não quebram', descricao: '', rede: 'devto', criadoEm: POSTADO, editadoEm: null, autor: BRUNO, curtidas: 0, comentarios: banco.length, curtiu: false, comentou: banco.some((c) => c.autor === ANA), ...(doServidor !== undefined && { pontosAoComentar: doServidor }) });
 
 function resposta(chave, corpo) {
   if (chave === 'GET /api/auth/eu') return [200, { ...ANA, email: 'ana@exemplo.com', bio: '', criadoEm: AGORA, admin: false }];
@@ -35,7 +37,9 @@ function resposta(chave, corpo) {
     const novo = { ...comentario(200 + banco.length, ANA, pontuou), texto: corpo.texto };
     banco = [novo, ...banco];
     if (pontuou) extrato = [lancamento(900, 'comentar', 7, Date.now()), ...extrato];
-    return [201, { comentario: novo, pontos: { engajador: pontuou ? 3 : 0, criador: pontuou ? 2 : 0 } }];
+    if (pontuou && doServidor !== undefined) doServidor = 0;
+    const motivo = corpo.texto.length < 20 ? 'comentario_curto' : 'limite_comentarios_post';
+    return [201, { comentario: novo, pontos: { engajador: pontuou ? 3 : 0, criador: pontuou ? 2 : 0, ...(!pontuou && { motivo }) }, ...(doServidor !== undefined && { pontosAoComentar: doServidor }) }];
   }
   if (chave.startsWith('DELETE /api/posts/7/comentarios/')) {
     banco = banco.filter((c) => c.id !== Number(chave.split('/').at(-1)));
@@ -50,6 +54,7 @@ beforeEach(() => {
   hoje = 0;
   pedidos = [];
   carteiraFalha = false;
+  doServidor = undefined;
   const guardados = new Map(); // o Node deste ambiente não tem localStorage
   vi.stubGlobal('localStorage', { getItem: (k) => guardados.get(k) ?? null, setItem: (k, v) => guardados.set(k, String(v)), removeItem: (k) => guardados.delete(k) });
   vi.stubGlobal('fetch', vi.fn(async (url, init = {}) => {
@@ -95,13 +100,21 @@ const publicar = async (texto) => {
   fireEvent.change(await campo(), { target: { value: texto } });
   fireEvent.submit(await form());
 };
+const CAPRICHE = 'Comentário publicado. Comentários curtos não pontuam: capriche mais no próximo!';
+// O aviso que sobe depois de publicar um comentário curto. Quem ainda pode ganhar confirma no segundo envio.
+const avisoDoCurto = async (texto, ganha) => {
+  await publicar(texto);
+  if (ganha) fireEvent.submit(await form());
+  await waitFor(() => expect(document.querySelector('.aviso')?.textContent).toContain('Comentário publicado'), ESPERA);
+  return document.querySelector('.aviso').textContent.trim();
+};
 const apagarOMeu = async () => {
   fireEvent.click(within(document.querySelector('.comentario--seu')).getByRole('button', { name: /^Apagar/ }));
   fireEvent.click(within(screen.getByRole('dialog', { name: /Apagar/ })).getByRole('button', { name: 'Apagar comentário' }));
   await waitFor(() => expect(document.querySelector('.comentario--seu')).toBeNull(), ESPERA);
 };
 
-describe.each(TELAS)('Pontos ao comentar · %s', (_, rota) => {
+describe.each(TELAS)('Pontos ao comentar, com a API anterior · %s', (_, rota) => {
   it('quem nunca comentou ali continua vendo quanto ganha', async () => {
     await abrir(rota);
     await promete('+3 pts');
@@ -131,6 +144,17 @@ describe.each(TELAS)('Pontos ao comentar · %s', (_, rota) => {
     await publicar('Valeu!');
     await waitFor(() => expect(pedidos).toContain('POST /api/posts/7/comentarios'), ESPERA);
     expect(screen.queryByText(/não pontua: são precisos/)).toBeNull();
+  });
+
+  it('o aviso do curto só fala em pontos para quem ainda pode ganhar ali', async () => {
+    await abrir(rota);
+    await promete('+3 pts');
+    expect(await avisoDoCurto('Valeu!', true)).toBe(CAPRICHE);
+
+    banco = [comentario(101, ANA, true)];
+    extrato = [lancamento(50, 'comentar', 7)];
+    await abrir(rota);
+    expect(await avisoDoCurto('Valeu!', false)).toBe('Comentário publicado');
   });
 
   it('o curto não pontuou: com ele na tela ou apagado, a pessoa ainda pode ganhar', async () => {
@@ -165,6 +189,67 @@ describe.each(TELAS)('Pontos ao comentar · %s', (_, rota) => {
     await promete('+3 pts');
 
     carteiraFalha = true;
+    await abrir(rota);
+    await semPromessa();
+  });
+});
+
+const EXTRATO_CORTADO = Array.from({ length: 30 }, (_, i) => lancamento(100 - i, 'curtir', 1000 + i, AGORA - i * 1000)); // não vai até a data do post
+
+describe.each(TELAS)('Pontos ao comentar, com o número do servidor · %s', (_, rota) => {
+  it('quem é muito ativo vê a promessa também no post mais antigo que o extrato', async () => {
+    doServidor = 3;
+    extrato = EXTRATO_CORTADO;
+    await abrir(rota);
+    await promete('ganhe 3 pts');
+    expect(await falas()).toContain('+3 pts');
+  });
+
+  it('o 0 vale mesmo quando o extrato não mostra nada (comentário removido pela moderação): o texto é o de sempre, sem dizer o motivo', async () => {
+    doServidor = 0;
+    await abrir(rota);
+    expect(screen.getByText('Seja a primeira pessoa a comentar.')).toBeTruthy();
+    await semPromessa();
+    expect(document.body.textContent).not.toMatch(/modera|removid/i);
+  });
+
+  it('comentar zera na hora; apagar e recarregar não traz a promessa de volta', async () => {
+    doServidor = 3;
+    await abrir(rota);
+    await promete('+3 pts');
+    await publicar(LONGO);
+    await waitFor(() => expect(document.querySelector('.comentario--seu')).toBeTruthy(), ESPERA);
+    await semPromessa();
+    await apagarOMeu();
+    await semPromessa();
+    await abrir(rota);
+    await semPromessa();
+  });
+
+  it('o aviso do curto segue o número do servidor: com 0, só confirma o comentário; se ainda dá para ganhar, fala em pontos', async () => {
+    doServidor = 0;
+    await abrir(rota);
+    expect(await avisoDoCurto('Valeu!', false)).toBe('Comentário publicado');
+
+    doServidor = 3;
+    await abrir(rota);
+    await promete('+3 pts');
+    expect(await avisoDoCurto('Valeu!', true)).toBe(CAPRICHE);
+
+    // aberto com 3, mas o servidor responde que ali não dá mais (ela pontuou em outra aba): vale a resposta
+    await abrir(rota);
+    await promete('+3 pts');
+    doServidor = 0;
+    expect(await avisoDoCurto('Valeu!', true)).toBe('Comentário publicado');
+  });
+
+  it('o número parcial é o que aparece, e o limite de hoje já batido em outro post vale mais que o número antigo', async () => {
+    doServidor = 1;
+    await abrir(rota);
+    await promete('ganhe 1 pt.');
+
+    doServidor = 3;
+    hoje = REGRAS_PADRAO.limites.pontosDiariosEngajador;
     await abrir(rota);
     await semPromessa();
   });
