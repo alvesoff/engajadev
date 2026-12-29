@@ -393,7 +393,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 @media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
 /* Cadastro · etapas 2 e 3 */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
-.grade-redes { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1fr); } /* as redes ficam numa coluna: o card do cadastro é estreito */
 /* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
 .lista-admin li:not(:first-child) { padding-top: var(--e-4); }
 .lista-admin li:not(:last-child) { padding-bottom: var(--e-4); }
@@ -401,7 +400,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .lista-admin__mais { align-self: center; }
 .opcao { align-items: center; min-height: var(--toque); font-size: var(--t-corpo); color: var(--texto); cursor: pointer; } /* a linha inteira marca a opção */
 /* Vistoria da etapa 3 */
-/* Título de grupo (Cargo ou área, Sua stack principal, Suas redes): igual em todos os grupos, maior que o rótulo de campo
+/* Título de grupo (Dia do reset semanal): igual em todos os grupos, maior que o rótulo de campo
    e sem o recuo padrão do legend, para alinhar com os rótulos dos campos. */
 .grupo > legend { padding: 0; }
 .grupo__titulo { font-size: var(--t-subtitulo); font-weight: var(--p-subtitulo); line-height: var(--a-subtitulo); color: var(--texto); margin-bottom: var(--e-3); }
@@ -413,7 +412,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
   .modelo-passos__formulario .acoes-form .btn--texto { align-self: flex-start; }
 }
-/* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular por agora): sempre à esquerda, em toda largura,
+/* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular e ir para o feed): sempre à esquerda, em toda largura,
    com o texto na mesma linha dos campos (o respiro do botão fica para fora) */
 .form-entrada .btn--texto { align-self: flex-start; }
 

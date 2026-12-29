@@ -17,8 +17,8 @@ describe('cadastro, entrar e sair', () => {
     assert.ok(page.url().endsWith('/cadastro'), 'sem o aceite não passa da etapa 1');
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await visivel(page.getByRole('heading', { name: 'Conte o que você faz' }));
-    await page.getByLabel('Seu @usuário').fill(p.usuario);
+    await visivel(page.getByRole('heading', { name: 'Escolha seu @usuário' }));
+    await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await visivel(page.getByRole('heading', { name: 'Seu primeiro post' }));
     await page.getByLabel('Link do post').fill(`https://dev.to/${p.usuario}/meu-primeiro-post`);
@@ -39,7 +39,7 @@ describe('cadastro, entrar e sair', () => {
     await criarConta(page, amb.site, outra, { aceitar: false });
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByLabel('Seu @usuário').fill(outra.usuario);
+    await page.getByLabel('Seu @usuário', { exact: true }).fill(outra.usuario);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await visivel(page.getByText('Este @usuário já está em uso. Escolha outro.'));
   });
@@ -189,7 +189,7 @@ describe('Cadastro: lista de pontos e altura do passo 2', () => {
     const page = await abrirAba(amb, t, { viewport: { width: 1920, height: 1080 } });
     const espaco = async (endereco, campo) => {
       await page.goto(`${amb.site}${endereco}`);
-      await visivel(page.getByLabel(campo));
+      await visivel(page.getByLabel(campo, { exact: true }));
       return page.evaluate(() => document.querySelector('.form-entrada').getBoundingClientRect().top - document.querySelector('.topo--publico').getBoundingClientRect().bottom);
     };
     const [um, dois] = [await espaco('/cadastro', 'Nome'), await espaco('/cadastro?etapa=2', 'Seu @usuário')];

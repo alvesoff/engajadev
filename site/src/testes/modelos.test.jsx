@@ -81,7 +81,7 @@ describe('Formulário em passos', () => {
       const { container } = abrir(`/cadastro?etapa=${etapa}`);
       const cartao = container.querySelector('.form-entrada');
       expect(cartao.firstElementChild.classList.contains('passos')).toBe(true);
-      expect(cartao.querySelector('[aria-current="step"]').textContent).toContain(['Sua conta', 'Seu perfil dev', 'Primeiro post'][etapa - 1]);
+      expect(cartao.querySelector('[aria-current="step"]').textContent).toContain(['Sua conta', 'Seu perfil', 'Primeiro post'][etapa - 1]);
       cleanup();
     }
   });
@@ -182,7 +182,7 @@ describe('Vistoria do lote', () => {
     expect(container.querySelector('.form-entrada').textContent.match(/Passo [0-9] de 3/g)).toHaveLength(1);
   });
 
-  it('placeholders curtos: Título do Cadastro, redes do perfil e comentário; a auditoria confere placeholder maior que o campo', async () => {
+  it('placeholders curtos: Título do Cadastro, @usuário e comentário; a auditoria confere placeholder maior que o campo', async () => {
     const { container } = abrir('/cadastro?etapa=3');
     expect(container.querySelector('#cad-post-titulo').getAttribute('placeholder')).toBe('Título do seu post');
     cleanup();

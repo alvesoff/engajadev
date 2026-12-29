@@ -31,7 +31,7 @@ export const CENARIOS = [
   ['cadastro-1', '/cadastro'],
   ['cadastro-1-erros', '/cadastro', clicar('form button[type=submit]')],
   ['cadastro-2', '/cadastro?etapa=2'],
-  ['cadastro-2-erros', '/cadastro?etapa=2', preencher([['#cad-usuario', 'biaramos'], ['#cad-rede-linkedin', 'instagram.com/nao-e-linkedin']], 'form button[type=submit]')],
+  ['cadastro-2-erros', '/cadastro?etapa=2', preencher([['#cad-usuario', 'biaramos']], 'form button[type=submit]')],
   ['cadastro-3', '/cadastro?etapa=3'],
   ['cadastro-3-erros', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://exemplo.com/post'], ['#cad-post-descricao', 'x'.repeat(600)]], 'form button[type=submit]')],
   ['cadastro-3-previa', '/cadastro?etapa=3', preencher([['#cad-post-link', 'https://dev.to/ana/internationalization-accessibility-typescript'], ['#cad-post-titulo', 'Understanding internationalization-ready accessibility patterns for enterprise TypeScript libraries']])],

@@ -226,7 +226,6 @@ const CONQUISTAS = [
   { nome: '1 ano de casa', icone: 'calendario' },
 ];
 
-export const STACKS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Go', 'PostgreSQL', 'Docker', 'Flutter', 'Kotlin', 'AWS'];
 
 export function pessoa(usuario) {
   if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
@@ -359,14 +358,6 @@ export const FAIXAS_REGRAS = {
 
 export const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
 
-// Cadastro · etapa 2 (Seu perfil dev)
-export const CARGOS = ['Front-end', 'Back-end', 'Full stack', 'Mobile', 'Dados', 'DevOps', 'QA', 'Estudante'];
-export const REDES_PERFIL = [
-  { id: 'linkedin', rotulo: 'LinkedIn', prefixo: 'linkedin.com/in/', exemplo: 'anasouza' },
-  { id: 'instagram', rotulo: 'Instagram', prefixo: 'instagram.com/', exemplo: 'anasouza' },
-  { id: 'devto', rotulo: 'Dev.to', prefixo: 'dev.to/', exemplo: 'anasouza' },
-  { id: 'x', rotulo: 'X', prefixo: 'x.com/', exemplo: 'anasouza' },
-];
 // @usuario que já existem (o cadastro avisa "já em uso").
 export const USUARIOS_EM_USO = [...Object.keys(PESSOAS), 'admin', 'engajadev'];
 // Os tetos do dia saem das regras (um número só). No modo api, fonte-api.js chama de novo com as regras do servidor.

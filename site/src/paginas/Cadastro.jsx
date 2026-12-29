@@ -1,18 +1,18 @@
-// Cadastro final: 3 etapas (Sua conta, Seu perfil dev, Primeiro post), sem terminal.
-// Modo api: a conta é criada no backend ao fim da etapa 2 (ele pede o @usuario junto com nome, e-mail e senha); a etapa 3
-// publica o post de verdade. Cargo, stack e redes não existem no backend: no modo api essas partes não aparecem.
+// Cadastro final: 3 etapas (Sua conta, Seu perfil, Primeiro post), sem terminal.
+// A conta é criada ao fim da etapa 2 (o backend pede o @usuario junto com nome, e-mail e senha); a etapa 3 publica o post.
+// As telas são as mesmas na demonstração e com a API: só se pede o que o backend guarda.
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
-import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
+import { Botao, Campo, Avatar, AvisoEnvio } from '../componentes/ui.jsx';
+import { USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
 import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 
-const ETAPAS = ['Sua conta', 'Seu perfil dev', 'Primeiro post'];
+const ETAPAS = ['Sua conta', 'Seu perfil', 'Primeiro post'];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function EtapaConta({ dados, setDados, avancar }) {
@@ -91,7 +91,7 @@ function EtapaConta({ dados, setDados, avancar }) {
         )}
       </div>
       <Botao tipo="turquesa" bloco type="submit">
-        {API ? 'Continuar' : 'Criar conta'}
+        Continuar
       </Botao>
     </form>
   );
@@ -99,14 +99,6 @@ function EtapaConta({ dados, setDados, avancar }) {
 
 // O mesmo @usuario que o backend aceita: 3 a 20 letras, números ou _ (aqui, só minúsculas).
 const USUARIO_OK = /^[a-z0-9_]{3,20}$/;
-
-// Aceita só o nome (anasouza) ou o link completo da própria rede (linkedin.com/in/anasouza).
-function linkDeRedeOk(rede, valor) {
-  const v = valor.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '');
-  if (!v) return true;
-  if (/^[a-z0-9._-]{2,40}$/.test(v)) return true;
-  return v.startsWith(rede.prefixo) && v.length > rede.prefixo.length;
-}
 
 function iniciaisDe(nome) {
   return nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(primeiroGrafema).join('').toUpperCase() || 'VC';
@@ -116,19 +108,12 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
   const [erros, setErros] = useState({});
   const envio = useEnvio();
   const mudar = (campo) => (e) => setDados({ ...dados, [campo]: e.target.value });
-  const mudarRede = (id) => (e) => setDados({ ...dados, redes: { ...dados.redes, [id]: e.target.value } });
-  const alternar = (s) => setDados({ ...dados, stack: dados.stack.includes(s) ? dados.stack.filter((x) => x !== s) : [...dados.stack, s] });
   const enviar = (e) => {
     e.preventDefault();
     const n = {};
     const u = dados.usuario.trim().replace(/^@/, '').toLowerCase();
     if (!USUARIO_OK.test(u)) n.usuario = 'Use de 3 a 20 letras minúsculas, números ou _.';
     else if (!API && USUARIOS_EM_USO.includes(u)) n.usuario = `@${u} já está em uso. Tente outro, como @${u}_dev.`;
-    if (!API) {
-      REDES_PERFIL.forEach((r) => {
-        if (!linkDeRedeOk(r, dados.redes[r.id] || '')) n[`rede-${r.id}`] = `Link do ${r.rotulo} inválido. Use ${r.prefixo}seu-usuario ou só o usuário.`;
-      });
-    }
     setErros(n);
     const primeiro = Object.keys(n)[0];
     if (primeiro) document.getElementById(`cad-${primeiro}`)?.focus();
@@ -161,63 +146,20 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         erro={erroUsuario}
         ajuda="Aparece no seu perfil público e nos comentários."
       />
-      {API ? (
-        <AvisoEnvio envio={recusa?.campo === 'usuario' ? { falhou: false } : envio} falha="Não deu para criar a conta: a conexão falhou. É só tentar de novo." />
-      ) : (
-        <>
-      <fieldset className="grupo">
-        <legend className="grupo__titulo">Cargo ou área</legend>
-        <Chips rotulo="Cargo ou área" opcoes={CARGOS.map((c) => ({ valor: c, nome: c }))} valor={dados.cargo} onChange={(c) => setDados({ ...dados, cargo: c })} />
-      </fieldset>
-      <fieldset className="grupo">
-        <legend className="grupo__titulo">Sua stack principal</legend>
-        <p className="legenda">Escolha até 5. Ajuda a montar o seu feed.</p>
-        <div className="chips">
-          {STACKS.map((s) => (
-            <button key={s} type="button" className="chip" aria-pressed={dados.stack.includes(s)} onClick={() => alternar(s)} disabled={!dados.stack.includes(s) && dados.stack.length >= 5}>
-              {s}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="grupo">
-        <legend className="grupo__titulo">Suas redes (opcional)</legend>
-        <div className="grade-redes">
-          {REDES_PERFIL.map((r) => (
-            <Campo
-              key={r.id}
-              id={`cad-rede-${r.id}`}
-              rotulo={r.rotulo}
-              icone="link"
-              placeholder={`${r.prefixo}${r.exemplo}`}
-              value={dados.redes[r.id] || ''}
-              onChange={mudarRede(r.id)}
-              erro={erros[`rede-${r.id}`]}
-            />
-          ))}
-        </div>
-      </fieldset>
-        </>
-      )}
+      <AvisoEnvio envio={recusa?.campo === 'usuario' ? { falhou: false } : envio} falha="Não deu para criar a conta: a conexão falhou. É só tentar de novo." />
       <div className="acoes-form">
         <Botao tipo="texto" onClick={voltar} disabled={envio.enviando}>
           Voltar
         </Botao>
         <Botao tipo="turquesa" type="submit" carregando={envio.enviando}>
-          {envio.enviando ? 'Criando a conta' : API ? 'Criar conta' : 'Continuar'}
+          {envio.enviando ? 'Criando a conta' : 'Criar conta'}
         </Botao>
       </div>
-      {/* modo api: sem o @usuario não há conta, então não dá para pular */}
-      {!API && (
-        <button type="button" className="btn btn--texto" onClick={avancar}>
-          Pular por agora
-        </button>
-      )}
     </form>
   );
 }
 
-function EtapaPost({ dados, voltar, concluir }) {
+function EtapaPost({ dados, concluir }) {
   const [post, setPost] = useState({ link: '', titulo: '', descricao: '' });
   const [erros, setErros] = useState({});
   const envio = useEnvio();
@@ -283,12 +225,6 @@ function EtapaPost({ dados, voltar, concluir }) {
       </div>
       <AvisoEnvio envio={envio.recusado?.campo === 'url' ? { falhou: false } : envio} falha="Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo." />
       <div className="acoes-form">
-        {/* modo api: a conta já foi criada na etapa 2; voltar não a desfaz */}
-        {!API && (
-        <Botao tipo="texto" onClick={voltar} disabled={envio.enviando}>
-          Voltar
-        </Botao>
-        )}
         <Botao tipo="turquesa" type="submit" icone={envio.falhou ? 'recarregar' : 'raio'} carregando={envio.enviando}>
           {envio.enviando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
         </Botao>
@@ -305,10 +241,9 @@ export default function Cadastro() {
   const [busca] = useSearchParams();
   const pedida = Number(busca.get('etapa')) - 1;
   const [etapa, setEtapa] = useState(pedida >= 0 && pedida <= 2 ? pedida : 0);
-  const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, usuario: '', cargo: '', stack: [], redes: {} });
-  // a conta nasce no passo 1; no modo api, só no fim do passo 2 (com o @usuario). Depois disso, "Já tem conta?" sai do topo
-  const contaCriada = etapa > (API ? 1 : 0);
-  const titulos = ['Comece a pontuar', 'Conte o que você faz', 'Seu primeiro post'];
+  const [dados, setDados] = useState({ nome: '', email: '', senha: '', confirmar: '', termos: false, usuario: '' });
+  const contaCriada = etapa === 2; // nasce no fim do passo 2, com o @usuario: aí "Já tem conta?" sai do topo
+  const titulos = ['Comece a pontuar', 'Escolha seu @usuário', 'Seu primeiro post'];
   const ir = (n) => {
     setEtapa(n);
     setTimeout(() => document.getElementById('titulo-cadastro')?.focus(), 0);
@@ -351,7 +286,7 @@ export default function Cadastro() {
         </div>
         {etapa === 0 && <EtapaConta dados={dados} setDados={setDados} avancar={() => ir(1)} />}
         {etapa === 1 && <EtapaPerfil dados={dados} setDados={setDados} avancar={() => ir(2)} voltar={() => ir(0)} />}
-        {etapa === 2 && <EtapaPost dados={dados} voltar={() => ir(1)} concluir={concluir} />}
+        {etapa === 2 && <EtapaPost dados={dados} concluir={concluir} />}
       </section>
     </PaginaEntrada>
   );

@@ -29,9 +29,9 @@ for (const tela of [DESKTOP, CELULAR]) {
       await page.getByLabel('Confirmar senha').fill(p.senha);
       await page.getByRole('checkbox').check();
       await page.getByRole('button', { name: 'Continuar' }).click();
-      await page.getByRole('heading', { name: 'Conte o que você faz' }).waitFor();
+      await page.getByRole('heading', { name: 'Escolha seu @usuário' }).waitFor();
       await verificar(page, `cadastro etapa 2 @${tela.nome}`);
-      await page.getByLabel('Seu @usuário').fill(p.usuario);
+      await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
       await page.getByRole('button', { name: 'Criar conta' }).click();
       await page.getByRole('heading', { name: 'Seu primeiro post' }).waitFor();
       await verificar(page, `cadastro etapa 3 @${tela.nome}`);

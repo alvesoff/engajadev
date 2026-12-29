@@ -45,7 +45,7 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     for (let k = 0; k < 4 && (await page.evaluate(() => document.activeElement?.textContent?.trim())) !== 'Continuar'; k++) await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Continuar', 'Tab chega ao botão Continuar logo depois da caixa dos termos');
     await page.keyboard.press('Enter');
-    await page.getByRole('heading', { name: 'Conte o que você faz' }).waitFor();
+    await page.getByRole('heading', { name: 'Escolha seu @usuário' }).waitFor();
   });
 
   test('menu: Tab chega a todos os itens, Enter navega e o item atual é anunciado', async (t) => {

@@ -27,11 +27,11 @@ describe('Da página inicial à senha nova', () => {
       await page.getByRole('button', { name: 'Continuar' }).click();
 
       // passo 2: só o @usuário. A conta ainda não existe, então o caminho para Entrar continua no topo
-      await visivel(page.getByRole('heading', { name: 'Conte o que você faz' }));
+      await visivel(page.getByRole('heading', { name: 'Escolha seu @usuário' }));
       assert.equal(await page.locator('.form-entrada input').count(), 1, 'o passo 2 só pede o que o servidor guarda');
       assert.equal(await page.locator('.form-entrada .chip').count(), 0);
       assert.equal(await topo.getByRole('link', { name: 'Entrar' }).count(), 1);
-      await page.getByLabel('Seu @usuário').fill(p.usuario);
+      await page.getByLabel('Seu @usuário', { exact: true }).fill(p.usuario);
       const pedido = page.waitForRequest((r) => r.method() === 'POST' && /cadastr/.test(r.url()));
       await page.getByRole('button', { name: 'Criar conta' }).click();
       assert.deepEqual(Object.keys((await pedido).postDataJSON()).sort(), ['aceitouTermos', 'email', 'nome', 'senha', 'usuario']);

@@ -62,17 +62,14 @@ describe('Cadastro', () => {
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2026' } });
     fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
-    expect(screen.getByRole('heading', { level: 1, name: /conte o que você faz/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Escolha seu @usuário' })).toBeTruthy();
     expect(screen.queryByText(/provisório/i)).toBeNull();
     fireEvent.change(screen.getByLabelText('Seu @usuário'), { target: { value: 'biaramos' } });
-    fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'instagram.com/ana' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(screen.getByText(/@biaramos já está em uso/i)).toBeTruthy();
-    expect(screen.getByText(/link do linkedin inválido/i)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Seu @usuário'), { target: { value: 'anasouza' } });
-    fireEvent.change(screen.getByLabelText('LinkedIn'), { target: { value: 'linkedin.com/in/anasouza' } });
-    fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
     expect(screen.getByRole('heading', { level: 1, name: /seu primeiro post/i })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'https://dev.to/ana/filas' } });
     fireEvent.change(document.getElementById('cad-post-titulo'), { target: { value: 'Filas no Node sem dor' } });
@@ -112,13 +109,13 @@ describe('Admin de regras (provisório)', () => {
   });
 });
 
-describe('Cadastro · etapa 2 (provisória)', () => {
-  it('a stack só tem tecnologias: cargos não se repetem nela', () => {
+describe('Cadastro · passo 2', () => {
+  it('só pede o que o servidor guarda: o @usuário, sem cargo, stack nem redes, e sem pular', () => {
     abrir('/cadastro?etapa=2');
-    const cargos = screen.getAllByRole('group', { name: 'Cargo ou área' })[0];
-    const stack = screen.getByRole('group', { name: /sua stack principal/i });
-    const nomesCargo = within(cargos).getAllByRole('button').map((b) => b.textContent);
-    within(stack).getAllByRole('button').forEach((b) => expect(nomesCargo).not.toContain(b.textContent));
+    const form = document.querySelector('.form-entrada form');
+    expect([...form.querySelectorAll('input, textarea, select')].map((c) => c.id)).toEqual(['cad-usuario']);
+    expect(form.querySelector('.chip, fieldset')).toBeNull();
+    expect([...form.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Voltar', 'Criar conta']);
   });
 });
 
@@ -323,7 +320,7 @@ describe('Textos revisados', () => {
 
   it('cadastro enviado vazio: "Repita a senha." e requisitos da senha em vermelho, sem frase repetida', () => {
     abrir('/cadastro');
-    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('Repita a senha.')).toBeTruthy();
     expect(screen.queryByText(/as duas senhas precisam ser iguais/i)).toBeNull();
     expect(screen.queryByText(/a senha precisa de/i)).toBeNull();
@@ -336,7 +333,7 @@ describe('Textos revisados', () => {
     abrir('/cadastro');
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'engaja2026' } });
     fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'engaja2027' } });
-    fireEvent.click(screen.getByRole('button', { name: /criar conta/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('As duas senhas precisam ser iguais.')).toBeTruthy();
     expect(document.querySelectorAll('#cad-senha-requisitos li[data-erro="true"]')).toHaveLength(0);
   });
@@ -944,19 +941,21 @@ describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () 
     expect(css()).not.toMatch(/\.entrada__topo-direita \{ display: none/);
   });
 
-  it('passos 2 e 3 do Cadastro: conta já criada, sem "Já tem conta?", sem o convite de baixo, avatar neutro e Voltar sem seta', () => {
+  it('passos 2 e 3 do Cadastro: sem o convite de baixo, avatar neutro, Voltar sem seta, e "Já tem conta?" sai quando a conta existe (passo 3)', () => {
     abrir('/cadastro');
     expect(document.querySelector('.entrada__painel .lista-pontos')).toBeTruthy();
-    for (const n of [2, 3]) {
-      cleanup();
-      abrir(`/cadastro?etapa=${n}`);
-      expect(screen.getByText(`Passo ${n} de 3`)).toBeTruthy();
-      expect(screen.queryByText('Já tem conta?')).toBeNull();
-      expect(document.querySelector('.topo--publico a[href="/entrar"]')).toBeNull();
-      expect(document.querySelector('.entrada__painel')).toBeNull();
-      expect(screen.getByRole('button', { name: 'Voltar' }).querySelector('svg')).toBeNull();
-      if (n === 2) expect(document.querySelector('.form-entrada .avatar').textContent).toBe('');
-    }
+    cleanup();
+    abrir('/cadastro?etapa=2');
+    expect(document.querySelector('.topo--publico a[href="/entrar"]')).toBeTruthy();
+    expect(document.querySelector('.entrada__painel')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Voltar' }).querySelector('svg')).toBeNull();
+    expect(document.querySelector('.form-entrada .avatar').textContent).toBe('');
+    cleanup();
+    abrir('/cadastro?etapa=3');
+    expect(screen.queryByText('Já tem conta?')).toBeNull();
+    expect(document.querySelector('.topo--publico a[href="/entrar"]')).toBeNull();
+    expect(document.querySelector('.entrada__painel')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull(); // a conta já foi criada: voltar não a desfaz
   });
 
   it('a barra de passos do Cadastro é sempre a compacta ("Passo 1 de 3"); a do Postar não', () => {
