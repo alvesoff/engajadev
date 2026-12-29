@@ -13,17 +13,21 @@ function aVista(avisos) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || (r.height > ALTO_DEMAIS && el.matches('a, button'))) return [];
     const noMeio = document.elementsFromPoint?.(r.left + r.width / 2, r.top + r.height / 2).find((e) => !avisos.contains(e));
-    return noMeio && (el.contains(noMeio) || noMeio.closest('label')?.control === el) ? [r] : [];
+    if (!noMeio || !(el.contains(noMeio) || noMeio.closest('label')?.control === el)) return [];
+    return [{ left: r.left, right: r.right, top: r.top, bottom: r.bottom, botao: el.matches('a, button') }];
   });
 }
 
-// aviso e controles: { left, right, top, bottom }. Devolve quanto subir: o lugar livre mais baixo, ou 0 se não há nenhum até o limite.
-export function quantoSubir(aviso, controles, limite = 0) {
+// aviso e controles: { left, right, top, bottom }. Devolve quanto subir até o lugar livre mais baixo. Se nenhum serve (celular deitado),
+// deixa livres ao menos os botões; se nem assim, fica onde está.
+export function quantoSubir(aviso, controles) {
   const altura = aviso.bottom - aviso.top;
   const noCaminho = controles.filter((c) => c.right > aviso.left && c.left < aviso.right);
   const livre = (topo) => noCaminho.every((c) => c.bottom <= topo || c.top >= topo + altura);
-  const lugares = [aviso.top, ...noCaminho.map((c) => c.top - altura - FOLGA)].filter((t) => t <= aviso.top && t >= limite && livre(t));
-  return lugares.length ? aviso.top - Math.max(...lugares) : 0;
+  const lugares = [aviso.top, ...noCaminho.map((c) => c.top - altura - FOLGA)].filter((t) => t <= aviso.top && t >= FOLGA && livre(t));
+  if (lugares.length) return aviso.top - Math.max(...lugares);
+  const botoes = controles.filter((c) => c.botao);
+  return botoes.length < controles.length ? quantoSubir(aviso, botoes) : 0;
 }
 
 export function useLugarDoAviso(ref, id) {
@@ -34,7 +38,7 @@ export function useLugarDoAviso(ref, id) {
       // o lugar de sempre é o de agora menos o que ele já subiu; o valor calculado, porque o navegador pode estar a meio da mudança
       const { left, right, top, bottom } = el.getBoundingClientRect();
       const subiu = parseFloat(getComputedStyle(el).translate?.split(' ')[1]) || 0;
-      const subir = quantoSubir({ left, right, top: top - subiu, bottom: bottom - subiu }, aVista(el), window.innerHeight / 4);
+      const subir = quantoSubir({ left, right, top: top - subiu, bottom: bottom - subiu }, aVista(el));
       el.style.translate = subir ? `0 ${-subir}px` : '';
     };
     let espera;

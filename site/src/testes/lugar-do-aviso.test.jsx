@@ -23,8 +23,15 @@ describe('Quanto o aviso sobe', () => {
     expect(topo).toBe(640 - 58);
     for (const c of controles) expect(c.bottom <= topo || c.top >= topo + 50).toBe(true);
   });
-  it('sem lugar livre até o limite, não sai do lugar', () => {
-    expect(quantoSubir(AVISO, [r(120, 720, 80, 44), r(120, 650, 80, 44)], 620)).toBe(0);
+  it('sem lugar livre de tudo (celular deitado), deixa livre o botão, mesmo por cima do campo', () => {
+    const deitado = r(100, 240, 200, 50);
+    const campo = r(100, 40, 200, 180);
+    const comentar = { ...r(220, 230, 80, 44), botao: true };
+    const topo = deitado.top - quantoSubir(deitado, [campo, comentar]);
+    expect(topo).toBe(230 - 58);
+  });
+  it('sem lugar nenhum dentro da tela, não sai do lugar', () => {
+    expect(quantoSubir(r(100, 60, 200, 50), [{ ...r(120, 50, 80, 44), botao: true }])).toBe(0);
   });
 });
 
