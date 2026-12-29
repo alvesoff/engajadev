@@ -90,7 +90,9 @@ export function analisarLink(bruto) {
   params.sort(([a, va], [b, vb]) => (a < b ? -1 : a > b ? 1 : va < vb ? -1 : va > vb ? 1 : 0));
   u.search = new URLSearchParams(params).toString();
   if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, '') || '/';
-  return { url: u.toString(), rede };
+  // Letra de outra escrita vira %E6%97%A5: o endereço cresce até 9 vezes, e é ele que o banco guarda e indexa.
+  const url = u.toString();
+  return url.length > URL_MAX ? null : { url, rede };
 }
 
 /**
