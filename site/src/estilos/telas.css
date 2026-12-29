@@ -74,7 +74,6 @@
 /* passos: azul, e não branco */
 .entrada .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) { border-top-color: var(--quadros); }
-.resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
 @media (--bp-computador) {
   .entrada--podio .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; min-height: var(--placar-altura); }
   .entrada .frase-entrada { font-size: var(--t-capa); }
@@ -83,31 +82,18 @@
 /* Placar da semana na capa: pessoa, posição, nome, pontos e um degrau que sobe do pé da capa.
    Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
 .placar-mini { --esqueleto: var(--marinho-2); }
-.placar-mini > .rotulo { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-2); align-items: center; }
-.placar-mini > .rotulo .selo { justify-self: start; }
-.placar-mini__zera { grid-area: 2 / 1 / 3 / -1; font-size: var(--t-corpo); font-weight: var(--p-corpo); color: var(--capa-texto); }
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-2); margin: var(--e-5) 0 calc(var(--e-5) * -1); text-align: center; }
 .placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
 .placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
 .placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
 .placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
-.placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--capa-texto); }
 .placar-mini .nome-pessoa { font-size: var(--t-legenda); }
 .placar-mini__pts { font-family: var(--fonte-titulo); --t-cabe: min(var(--t-pts), var(--t-podio-cabe) / var(--letras, 1)); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: var(--t-pts); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-2); border-radius: var(--r-campo) var(--r-campo) 0 0; background: var(--marinho-2); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
-.placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
 .placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
 .placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
-/* lugar vago: só o contorno. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
-.placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; box-shadow: inset 0 0 0 var(--linha) var(--borda-seguir); }
-.placar-mini__lugar--livre .nome-pessoa { color: var(--capa-texto); }
-.placar-mini--aviso .placar-mini__lista { margin-bottom: 0; }
-.placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso) - var(--e-4)); }
-.placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); text-align: center; }
-.placar-mini__aviso .btn { display: flex; margin: auto; }
-@media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }
 
 /* Barra de etapas */
 

@@ -1,8 +1,7 @@
-// Entrar: o formulário no alto da coluna e, embaixo, a capa com a chamada e o placar da semana.
+// Entrar, a primeira tela de quem abre o site sem conta (a raiz e /entrar): o cartão, a frase do site e o pódio da semana.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
-import { PaginaEntrada } from '../componentes/Paginas.jsx';
+import { MolduraEntrar } from '../componentes/MolduraEntrar.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
 
@@ -49,27 +48,8 @@ export default function Entrar() {
   };
 
   return (
-    <PaginaEntrada
-      topoDireita={
-        <>
-          <span className="apoio esconde-celular">Ainda não tem conta?</span>
-          <Botao tipo="texto" para="/cadastro">
-            Criar conta
-          </Botao>
-        </>
-      }
-      podio
-      painel={<PlacarMini />}
-      lateral={
-        <Chamada
-          destaque="lido por quem programa."
-          apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar."
-        >
-          Seu post de tecnologia,
-        </Chamada>
-      }
-    >
-      <form className="form-entrada" onSubmit={enviar} noValidate aria-labelledby="titulo-entrar">
+    <MolduraEntrar>
+      <form className="entrar__cartao" onSubmit={enviar} noValidate aria-labelledby="titulo-entrar">
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-entrar">
             Entrar
@@ -122,6 +102,6 @@ export default function Entrar() {
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
       </form>
-    </PaginaEntrada>
+    </MolduraEntrar>
   );
 }

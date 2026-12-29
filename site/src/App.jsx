@@ -19,7 +19,6 @@ import Entrar from './paginas/Entrar.jsx';
 const carregarMoldura = () => import('./componentes/Moldura.jsx');
 const Moldura = lazy(() => comEstilos(carregarMoldura));
 const TELAS = {
-  Inicio: () => import('./paginas/Inicio.jsx'),
   Feed: () => import('./paginas/Feed.jsx'),
   PostPagina: () => import('./paginas/PostPagina.jsx'),
   Postar: () => import('./paginas/Postar.jsx'),
@@ -41,7 +40,6 @@ const TELAS = {
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
   ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
-const Inicio = lazy(() => comEstilos(TELAS.Inicio));
 const Feed = lazy(() => comEstilos(TELAS.Feed));
 const PostPagina = lazy(() => comEstilos(TELAS.PostPagina));
 const Postar = lazy(() => comEstilos(TELAS.Postar));
@@ -304,12 +302,8 @@ function SemSessao({ children }) {
 
 export default function App() {
   const { pathname } = useLocation();
-  // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado. Na raiz não: quem só está conhecendo o
-  // site não baixa as telas de dentro.
-  const naRaiz = pathname === '/';
-  useEffect(() => {
-    if (!naRaiz) baixarTelasLogadas();
-  }, [naRaiz]);
+  // Também na entrada (a raiz e /entrar): quem entra vai direto para o Feed, que já estará baixado.
+  useEffect(baixarTelasLogadas, []);
   // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
   if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
   const semConta = API && !EU.usuario; // sem sessão: a página não encontrada abre fora da moldura (sem menu, saldo nem perfil)
@@ -321,7 +315,7 @@ export default function App() {
       <Fronteira geral chave={pathname}>
       <Suspense fallback={<Abertura />}>
       <Routes>
-        <Route path="/" element={<SemSessao><Inicio /></SemSessao>} />
+        <Route path="/" element={<SemSessao><Entrar /></SemSessao>} />
         <Route path="/entrar" element={<SemSessao><Entrar /></SemSessao>} />
         <Route path="/cadastro" element={<SemSessao><Cadastro /></SemSessao>} />
         <Route path="/confirmar-email" element={<ConfirmarEmail />} />

@@ -15,6 +15,7 @@
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
+@custom-media --bp-entrada (min-width: 1100px); /* Entrar: o cartão de um lado, a frase e o pódio do outro */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
 @custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
@@ -285,3 +286,19 @@
   --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
   --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
 }
+
+/* ---------- Entrar (a raiz e /entrar): as medidas do arranjo e as poucas cores só dela ---------- */
+.entrar {
+  --borda-campo: #64779b; --fita-cor: #1b3157; --foto-chao: var(--azul-950); --foto-letra: var(--texto);
+  --largura-entrar: 520px; --margem-entrar: 16px; --topo-entrar: 4px; --t-topo-entrar: 14px; --t-marca-entrar: 22px;
+  --p-forte: 700; --a-corpo: 1.5;
+  --largura-cartao: 480px; --vao-cartao: 18px; --vao-campo: 6px; --dentro-cartao: 32px 22px 28px; --r-cartao: 36px 12px; --altura-entrar: 52px; --t-titulo-entrar: 52px; --t-botao-entrar: 17px;
+  --fita: 92px; --fita-altura: 28px; --vao-entrar: 80px;
+  --pulso-altura: 84px; --pulso-traco: 2.5px; --pulso-duracao: 1.6s;
+  --t-frase: clamp(48px, 15.4cqw, 68px); --ls-frase: -.015em;
+  --vao-podio: 8px; --t-posicao: 20px; --t-podio: 40px; --t-podio-1: 52px; --placar-pessoa: 117px; --degrau-arco-1: 136px; --degrau-arco-2: 104px; --degrau-arco-3: 88px;
+}
+@media (--bp-tablet) {
+  .entrar { --topo-entrar: 10px; --t-topo-entrar: 15px; --t-marca-entrar: 24px; --dentro-cartao: 40px; --r-cartao: 48px 16px; --t-titulo-entrar: 64px; --t-frase: 84px; --vao-podio: 16px; --t-podio: 48px; --t-podio-1: 64px; }
+}
+@media (--bp-entrada) { .entrar { --largura-entrar: 1120px; --margem-entrar: 48px; --pulso-altura: 300px; --pulso-traco: 3px; } }

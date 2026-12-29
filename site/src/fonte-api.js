@@ -1086,7 +1086,8 @@ async function carregarDados(eu) {
   const caminho = window.location.pathname;
   const prontas = new Set();
   servidor.abertura = { caminho, prontas };
-  const pedidos = { regras: carregarRegras(), placar: carregarPlacar() };
+  const pedidos = { regras: carregarRegras() };
+  if (eu || !ehLogin(caminho)) pedidos.placar = carregarPlacar(); // Entrar mostra só o pódio de exemplo
   if (eu) {
     pedidos.feed = carregarFeed();
     pedidos.carteira = carregarCarteira();
@@ -1107,7 +1108,7 @@ async function carregarDados(eu) {
 }
 
 // A Login, o Cadastro, os Termos e a Privacidade não precisam de dado nenhum para abrir: com a API dormindo (até ~50 s), esperam
-// a sessão só este tempo e aparecem, a Login com o pódio em "carregando". Se depois a resposta disser que já há sessão, a Login
+// a sessão só este tempo e aparecem. Se depois a resposta disser que já há sessão, a Login
 // e o Cadastro vão para o feed. A raiz (/) não espera nada: quem já entrou neste navegador nem chega aqui por ela (raiz.js).
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';

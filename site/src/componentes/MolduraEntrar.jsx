@@ -1,0 +1,39 @@
+// A entrada do site (a raiz e /entrar): o cartão de Entrar à esquerda, a frase e o pódio à direita e a linha de pulso passando por trás,
+// com o pico no vão. No celular, uma coluna só: cartão, pulso, frase e pódio. Só essas duas telas usam este arranjo (entrar.css); as
+// outras de entrada seguem Entrada.jsx.
+import { Link } from 'react-router-dom';
+import { Chamada, PodioExemplo, RodapeEntrada } from './Entrada.jsx';
+import { Marca } from './ui.jsx';
+
+export function MolduraEntrar({ children }) {
+  return (
+    <div className="entrar">
+      <a className="pular-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <header className="entrar__topo">
+        <Marca icone={false} rotulo="EngajaDev, página inicial" />
+        <p>
+          Ainda não tem conta? <Link to="/cadastro" className="link-toque">Criar conta</Link>
+        </p>
+      </header>
+      <div className="entrar__conjunto">
+        <main id="conteudo" tabIndex={-1}>
+          {children}
+        </main>
+        {/* enfeite: o leitor de tela pula */}
+        <svg className="entrar__pulso" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path className="entrar__pulso-largo" d="M0 200H699L706 110L717 262L728 40L737 200H1440" />
+          <path className="entrar__pulso-estreito" d="M0 160H600L630 60L672 250L716 20L752 160H820L846 118L872 160H1440" />
+        </svg>
+        <section aria-label="Sobre o EngajaDev">
+          <Chamada destaque="lido por quem programa." apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar.">
+            Seu post de tecnologia,
+          </Chamada>
+          <PodioExemplo />
+        </section>
+      </div>
+      <RodapeEntrada />
+    </div>
+  );
+}
