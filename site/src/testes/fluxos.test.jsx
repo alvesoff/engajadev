@@ -389,18 +389,19 @@ describe('Feed vazio e com erro, e a prévia do Postar', () => {
     expect(screen.queryByText(/não carregaram/i)).toBeNull();
   });
 
-  it('a prévia do Postar link é o cartão do link da página do post, sem nada clicável', async () => {
+  it('a prévia do Postar link é o post do Feed, sem nada clicável', async () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     await screen.findByText(/filas no node sem dor de cabeça/i, {}, ESPERA);
-    const previa = container.querySelector('.previa');
-    expect(previa.querySelector('.cartao-link').textContent).toMatch(/filas no node sem dor de cabeça.*linkedin\.com/i);
+    const previa = container.querySelector('.post--previa');
+    expect(previa.querySelector('.capa').textContent).toMatch(/linkedin\.com.*filas no node sem dor de cabeça/i);
+    expect(previa.querySelector('.post__curtidas').textContent).toBe('0 curtidas');
     expect(previa.querySelectorAll('a, button').length).toBe(0);
   });
 
   it('sem link, a prévia do Postar é a forma do post, parada e sem título inventado; buscando, a mesma forma pulsa', async () => {
     const { container } = abrir('/postar');
-    const previa = () => container.querySelector('.previa');
+    const previa = () => container.querySelector('.post--previa');
     expect(previa().querySelector('.previa__forma--parada')).toBeTruthy();
     expect(previa().querySelectorAll('.esqueleto')).toHaveLength(2);
     expect(previa().textContent).toMatch(/O título e a descrição do seu post entram aqui\./);
@@ -651,7 +652,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     const { container } = abrir('/postar');
     fireEvent.change(screen.getByLabelText('Link do post'), { target: { value: 'linkedin.com/posts/ana/filas' } });
     expect(screen.getByRole('button', { name: /buscando a prévia/i }).disabled).toBe(true);
-    expect(container.querySelector('.previa[role="status"]')).toBeTruthy();
+    expect(container.querySelector('.post--previa[role="status"]')).toBeTruthy();
   });
 
   it('Conferir e publicar tem título, descrição, prévia e Publicar; publicar leva ao sucesso', async () => {
@@ -659,7 +660,7 @@ describe('Postar link em 2 passos (decisão 7)', () => {
     fireEvent.click(await colarLink());
     expect(screen.getByDisplayValue(/filas no node/i)).toBeTruthy();
     expect(screen.getByLabelText(/^descrição curta/i)).toBeTruthy();
-    expect(container.querySelector('.previa .cartao-link')).toBeTruthy();
+    expect(container.querySelector('.post--previa .capa')).toBeTruthy();
     expect(screen.queryByLabelText('Link do post')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^publicar$/i }));
     expect(screen.getByRole('button', { name: /publicando/i })).toBeTruthy();
@@ -709,11 +710,14 @@ describe('Barra de passos com uma coluna por passo', () => {
 });
 
 describe('Postar: limite, campo travado e rede inteira (vistoria da decisão 7)', () => {
-  it('no limite do dia, o aviso e a faixa "Limite de hoje" mostram o mesmo dado (5 de 5, barra cheia)', () => {
+  it('no limite do dia, só o aviso diz quantos foram: "Limite de hoje" não repete', () => {
     const { container } = abrir('/postar?estado=limite');
     expect(screen.getByText(/você já postou os 5 links de hoje/i)).toBeTruthy();
-    expect(screen.getByText('Você postou 5 de 5')).toBeTruthy();
-    expect(container.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(5);
+    expect(screen.queryByText('Limite de hoje')).toBeNull();
+    cleanup();
+    abrir('/postar');
+    expect(screen.getByText('Você postou 1 de 5')).toBeTruthy();
+    expect(document.querySelectorAll('.segmentos .segmentos__cheio')).toHaveLength(1);
   });
 
   it('campo travado: desativado, sem Colar e sem a ajuda de sempre; o aviso diz quando libera', () => {

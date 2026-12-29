@@ -164,7 +164,8 @@ describe('A /padrao mostra as variantes que as telas usam, e só elas', () => {
     ['Botao', ['carregando', 'bloco', 'disabled', 'icone', 'iconeFim']],
     ['Comentarios', ['vazio', 'modo']],
     ['BarraPassos', ['compacta']],
-    ['Previa', ['carregando', 'rede', 'forma']],
+    ['Previa', ['rede']],
+    ['PostPrevia', ['buscando', 'textoVazio']],
   ])('%s: os estados das telas estão na /padrao e vice-versa', (comp, attrs) => {
     for (const a of attrs) expect(usaAttr(PADRAO, comp, a), `<${comp} ${a}> falta na /padrao`).toBe(usaAttr(TEXTO_TELAS, comp, a));
   });

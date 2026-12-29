@@ -18,6 +18,7 @@ import { AzulDoRetrato, Capa, partesDoPost } from '../componentes/Capa.jsx';
 import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
+import PostPrevia from '../componentes/PostPrevia.jsx';
 import { CabecaPost, PontosPost, Comentarios, Previa } from '../componentes/Post.jsx';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { useEstado } from '../estado.jsx';
@@ -726,12 +727,12 @@ function PadraoCompleto() {
             <Previa rede={{ id: 'linkedin', ...PLATAFORMAS.linkedin }} titulo="Filas no Node sem dor de cabeça" resumo="BullMQ, tentativas com espera crescente e o que monitorar." />
           </div>
           <div className="pilha pilha--p">
-            <span className="rotulo rotulo--neutro">Prévia no feed · buscando</span>
-            <Previa carregando />
+            <span className="rotulo rotulo--neutro">Prévia no feed · buscando (Postar)</span>
+            <PostPrevia buscando />
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · sem link (Postar)</span>
-            <Previa forma textoVazio="O título e a descrição do seu post entram aqui." />
+            <PostPrevia textoVazio="O título e a descrição do seu post entram aqui." />
           </div>
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · sem link (Cadastro)</span>

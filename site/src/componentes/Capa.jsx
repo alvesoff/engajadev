@@ -90,12 +90,16 @@ export const AzulDoRetrato = () => (
 );
 
 // exemplo: o post da página inicial. Não é de ninguém nem abre link; no lugar do nome, diz "Exemplo".
-export function Capa({ post, partes, onFalha, primeira = false, exemplo = false }) {
+// parada = a mesma capa sem abrir nada (a prévia do Postar).
+export function Capa({ post, partes, onFalha, primeira = false, exemplo = false, parada = false }) {
   const { autor, imagem, retrato, repo, titulo, longo, corpo, trecho, arquivos } = partes;
   const lado = trecho || arquivos;
   const classes = ['capa', imagem ? 'capa--imagem' : longo && 'capa--longo', exemplo && 'capa--azul', lado && 'capa--com-folha', !imagem && !retrato && !lado && 'capa--so-texto'].filter(Boolean).join(' ');
   const [dono, projeto] = repo ? repo.nome.split('/') : [];
   const rede = redeDoPost(post);
+  const [Quem, Abrir] = parada ? ['span', 'span'] : [Link, 'a'];
+  const irAoPerfil = parada || exemplo ? {} : { to: `/u/${autor.usuario}` };
+  const abrirLink = parada ? {} : { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${rede}: ${titulo || post.titulo}` };
   return (
     <div className={classes}>
       {imagem && <img className="capa__imagem" src={imagem} alt="" loading={primeira ? 'eager' : 'lazy'} onError={() => onFalha?.(imagem)} />}
@@ -136,7 +140,7 @@ export function Capa({ post, partes, onFalha, primeira = false, exemplo = false 
       ) : (
         <>
           {/* o nome leva ao perfil; o resto do quadro abre o link original */}
-          <Link className="capa__quem" to={`/u/${autor.usuario}`}>
+          <Quem className="capa__quem" {...irAoPerfil}>
             {!retrato && <Avatar pessoa={autor} />}
             <span>
               <b>{autor.eu ? 'Você' : autor.nome}</b>
@@ -147,8 +151,8 @@ export function Capa({ post, partes, onFalha, primeira = false, exemplo = false 
                 </span>
               </span>
             </span>
-          </Link>
-          <a className="capa__link" href={`https://${post.url}`} target="_blank" rel="noreferrer" aria-label={`Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${rede}: ${titulo || post.titulo}`}>
+          </Quem>
+          <Abrir className="capa__link" {...abrirLink}>
             {!imagem && (
               <span className="capa__texto">
                 <span className="capa__site">{siteDoPost(post)}</span>
@@ -165,7 +169,7 @@ export function Capa({ post, partes, onFalha, primeira = false, exemplo = false 
                 {corpo && <span className="capa__corpo">{corpo}</span>}
               </span>
             )}
-          </a>
+          </Abrir>
         </>
       )}
       {imagem && post.previa.duracao > 0 && <span className="capa__duracao">{duracaoEm(post.previa.duracao)}</span>}

@@ -1,0 +1,24 @@
+/* Postar, na coluna do Feed (coluna.css): o formulário, a prévia igual ao post do Feed e o que o post rende. */
+.modelo--passos { --sucesso-fundo: var(--marinho-2); --sucesso-borda: var(--marinho-3); --aviso-fundo: var(--marinho-2); --aviso-borda: var(--marinho-3); --erro-fundo: var(--marinho-2); }
+.modelo--passos .modelo-passos__formulario .acoes-form { position: static; padding-block: 0; border: 0; background: none; }
+.modelo--passos .modelo-passos__formulario .btn[disabled] { background: var(--marinho-2); color: var(--capa-texto); }
+.modelo--passos :is(.legenda, .campo__ajuda, .campo__contador) { color: var(--capa-texto); }
+.modelo--passos .campo--erro .campo__ajuda { color: var(--erro); }
+
+/* passos: o que falta tem linha fina; o de agora e os feitos, linha grossa em azul */
+.modelo--passos .passos .passos__item { border-top: var(--linha) solid var(--marinho-3); color: var(--capa-texto); }
+.modelo--passos .passos .passos__item--feito, .modelo--passos .passos .passos__item--atual { border-top: var(--anel) solid var(--quadros); }
+.modelo--passos .passos .passos__item--atual { color: var(--texto); }
+
+.postar__previa { display: grid; gap: var(--e-4); }
+.postar__previa > .rotulo { padding-inline: var(--e-2); }
+@media (--bp-computador) { .postar__previa > .rotulo { padding-inline: var(--e-1); } }
+.post--previa { pointer-events: none; }
+.previa__barras { display: grid; gap: var(--e-3); width: 60%; padding-bottom: var(--e-2); }
+.previa__barras .esqueleto--titulo { width: 100%; }
+.previa__barras .esqueleto--linha { width: 35%; }
+.previa__forma--parada .esqueleto { animation: none; }
+
+.modelo--passos .faixa-postar { grid-template-columns: minmax(0, 1fr); }
+.modelo--passos .segmentos span { background: var(--marinho-3); }
+.modelo--passos .segmentos .segmentos__cheio { background: var(--quadros); }
