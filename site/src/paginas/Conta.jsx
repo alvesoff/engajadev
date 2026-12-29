@@ -686,7 +686,7 @@ function CartaoExcluir() {
       <Cabeca
         id="conta-excluir"
         titulo="Excluir conta"
-        legenda="Apaga seu nome, @usuário, e-mail, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer."
+        legenda="Apaga seu nome, @usuário, e-mail, foto, bio, comentários, curtidas e pontos, e tira seus posts do ar. Não dá para desfazer."
         acao={
           <Botao tipo="secundario" onClick={() => setAberto(true)} aria-haspopup="dialog">
             Excluir minha conta
@@ -698,7 +698,7 @@ function CartaoExcluir() {
           <form className="pilha pilha--g" onSubmit={excluir} noValidate>
             <p className="apoio">Isto não pode ser desfeito. Ao confirmar:</p>
             <ul className="pilha pilha--p apoio">
-              <li>seu nome, @usuário, e-mail, bio e senha são apagados, e você sai de todos os aparelhos;</li>
+              <li>seu nome, @usuário, e-mail, foto, bio e senha são apagados, e você sai de todos os aparelhos;</li>
               <li>seus posts saem do ar e seus comentários e curtidas são apagados;</li>
               <li>seus pontos e sua carteira são zerados, e prêmios pendentes são cancelados;</li>
               <li>os pontos que outras pessoas ganharam com você continuam com elas.</li>

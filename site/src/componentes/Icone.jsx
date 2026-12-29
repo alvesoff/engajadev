@@ -28,7 +28,6 @@ const CAMINHOS = {
   email: 'M3 5h18v14H3zM3 6l9 7 9-7',
   compartilhar: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   coroa: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
-  calendario: 'M4 6h16v15H4zM4 10h16M9 3v4M15 3v4',
   busca: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   caneca: 'M5 8h11v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM16 10h2a2 2 0 0 1 0 4h-2M8 3v2M11 3v2M14 3v2',
   camiseta: 'M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z',

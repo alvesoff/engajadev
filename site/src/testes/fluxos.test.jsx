@@ -226,14 +226,11 @@ describe('Navegação e padrão', () => {
     expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
   });
 
-  it('o selo de variação tem largura fixa (token) para alinhar os avatares', async () => {
-    abrir('/placar');
+  it('o Placar mostra só o que o servidor manda: sem variação do dia nem contagem de curtidas e comentários por pessoa', async () => {
+    const { container } = abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const selos = document.querySelectorAll('.lista-ranking .selo');
-    expect(selos.length).toBeGreaterThan(0);
-    selos.forEach((s) => expect(s.classList.contains('selo--variacao')).toBe(true));
-    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-    expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
+    expect(container.querySelector('.lista-ranking .selo, .placar__posicao .selo')).toBeNull();
+    expect(container.querySelector('.modelo__principal').textContent).not.toMatch(/[▲▼]|curt\.|coment\.|\d curtidas/);
   });
 
   it('"Como ganhar pontos" com +1, +3, +1 e +2 fica na Carteira; não no Feed nem nos Prêmios', async () => {
@@ -907,7 +904,7 @@ describe('Admin em uma coluna (vistoria do lote 3)', () => {
   });
 });
 
-describe('Perfil sem repetir posição e conquistas (revisão de design)', () => {
+describe('Perfil sem repetir posição (revisão de design)', () => {
   it('pontos e posição na semana aparecem uma vez só, numa linha que leva ao Placar, sem coluna ao lado', async () => {
     const { container } = abrir('/u/biaramos');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
@@ -917,11 +914,10 @@ describe('Perfil sem repetir posição e conquistas (revisão de design)', () =>
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
-  it('sem card de conquistas na lateral (fica só a aba)', async () => {
-    const { container } = abrir('/u/biaramos');
+  it('as abas são só Posts e Atividade, como no site real', async () => {
+    abrir('/u/biaramos');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.querySelector('.conquistas-mini')).toBeNull();
-    expect(screen.getByRole('tab', { name: /conquistas/i })).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((a) => a.textContent)).toEqual(['Posts', 'Atividade']);
   });
 });
 
@@ -1298,13 +1294,10 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     expect(screen.getByRole('region', { name: 'Seu saldo' }).querySelector('.numero').textContent).toBe('0pts');
   });
 
-  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: sem posição de Criador, sem conquista nem atividade de post', async (rota) => {
+  it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: sem posição de Criador nem atividade de post', async (rota) => {
     const { container } = abrir(rota);
     await screen.findByText(/ainda não postou/i, {}, ESPERA);
     expect(container.querySelector('.perfil-topo__placar').textContent).not.toMatch(/Criador/);
-    fireEvent.click(screen.getByRole('tab', { name: /conquistas/i }));
-    const primeiro = [...container.querySelectorAll('.conquista')].find((c) => c.textContent.includes('Primeiro link'));
-    expect(primeiro.textContent).toMatch(/Bloqueada/);
     fireEvent.click(screen.getByRole('tab', { name: /atividade/i }));
     expect(container.textContent).not.toMatch(/Postou “/);
   });

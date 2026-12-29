@@ -132,11 +132,21 @@ describe('Minha conta', () => {
     await visivel(page.getByText('Cópia baixada.'));
   });
 
-  test('excluir a minha conta: Cancelar e senha errada não excluem, a certa exclui, sai da sessão e não entra mais', async (t) => {
+  test('excluir a minha conta: Cancelar e senha errada não excluem, a certa exclui, a foto some, sai da sessão e não entra mais', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('excl');
     await criarContaNoFeed(page, amb.site, p);
     await page.goto(`${amb.site}/conta`);
+    const imagem = await page.evaluate(() => {
+      const tela = Object.assign(document.createElement('canvas'), { width: 800, height: 800 });
+      tela.getContext('2d').fillRect(0, 0, 800, 800);
+      return tela.toDataURL('image/jpeg').split(',')[1];
+    });
+    await page.getByLabel('Escolher a foto de perfil').setInputFiles({ name: 'eu.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(imagem, 'base64') });
+    await visivel(page.getByRole('button', { name: 'Trocar foto' }));
+    const { foto, fotoGrande } = (await (await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).json()).usuario;
+    const respondem = () => Promise.all([foto, fotoGrande].map(async (f) => (await fetch(amb.api + f)).status));
+    assert.deepEqual(await respondem(), [200, 200], 'a foto está no ar');
     await page.getByRole('button', { name: 'Excluir minha conta' }).click();
     const dialogo = page.getByRole('dialog', { name: 'Excluir sua conta?' });
     await visivel(dialogo);
@@ -146,6 +156,7 @@ describe('Minha conta', () => {
     await dialogo.getByRole('button', { name: 'Cancelar' }).click();
     await dialogo.waitFor({ state: 'detached' });
     assert.equal((await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).status(), 200, 'Cancelar não pode excluir');
+    assert.deepEqual(await respondem(), [200, 200], 'Cancelar não pode tirar a foto');
     await page.getByRole('button', { name: 'Excluir minha conta' }).click();
 
     // senha errada: a conta continua, o erro aparece no campo e o diálogo segue aberto
@@ -162,6 +173,7 @@ describe('Minha conta', () => {
     await page.waitForURL('**/entrar?conta=excluida');
     await visivel(page.getByText('Sua conta foi excluída e seus dados pessoais foram apagados.'));
     assert.equal((await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).status(), 404, 'o perfil público some');
+    assert.deepEqual(await respondem(), [404, 404], 'o endereço da foto deixa de responder');
 
     // sem sessão: páginas de quem está logada mandam para o login
     await page.goto(`${amb.site}/carteira`);

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { EU, PESSOAS, POSTS, COMENTARIOS, EXTRATO, RESGATES, NOTIFICACOES, AGORA, RANKING_GERAL, REGRAS, idadeMin, conquistasDe, pessoa } from '../dados.js';
+import { EU, PESSOAS, POSTS, COMENTARIOS, EXTRATO, RESGATES, NOTIFICACOES, AGORA, RANKING_GERAL, REGRAS, idadeMin } from '../dados.js';
 
 const ESPERA = { timeout: 3000 };
 const abrir = (rota) =>
@@ -113,7 +113,7 @@ describe('Comentários: contagem e lista nunca se contradizem', () => {
   });
 });
 
-describe('Pontos totais, Top geral e conquistas saem dos mesmos números', () => {
+describe('Pontos totais, Top geral e pódio saem dos mesmos números', () => {
   it('pontos totais da Ana = saldo + resgates', () => {
     expect(EU.pontosTotais).toBe(EU.saldo + RESGATES.reduce((s, r) => s + r.pts, 0));
   });
@@ -124,14 +124,6 @@ describe('Pontos totais, Top geral e conquistas saem dos mesmos números', () =>
       if (i) expect(pts(RANKING_GERAL[i - 1])).toBeGreaterThanOrEqual(pts(u));
       expect(u === 'eu' ? EU.topGeral : PESSOAS[u].topGeral).toBe(i + 1);
     });
-  });
-
-  it('a conquista Pódio vale para quem está do 1º ao 3º, e só para eles', () => {
-    for (const u of [...Object.keys(PESSOAS), EU.usuario]) {
-      const p = pessoa(u);
-      const podio = [p.engajador.lugar, p.criador.lugar].some((l) => l <= 3);
-      expect(conquistasDe(p).find((c) => c.icone === 'coroa').feita).toBe(podio);
-    }
   });
 
   it('Perfil de quem não chegou ao pódio não diz "Entrou no pódio da semana"', async () => {

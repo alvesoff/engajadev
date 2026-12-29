@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
-import { AGORA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { AGORA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -14,40 +14,13 @@ function quem(u) {
 }
 
 // Top da semana: pontos do Engajador ou do Criador nesta semana. Top geral: pontos totais desde o início (não zera),
-// numa lista só (sem Engajador/Criador e sem variação do dia). Nos dois, a ordem, o total e a frase saem dos pontos do
+// numa lista só (sem Engajador/Criador). Nos dois, a ordem, o total e a frase saem dos pontos do
 // próprio placar, nunca do saldo ou do perfil.
 const pontosBase = (tipo, u) => (tipo === 'geral' ? PONTOS_GERAL : PONTOS_SEMANA[tipo])[u];
 const ordemBase = (tipo) => (tipo === 'geral' ? RANKING_GERAL : RANKING.semana[tipo]);
 // ?placar=lider: você em 1º, 40 pts à frente de quem era o 1º (só para ver o card de quem lidera).
 const ordemDe = (tipo) => (EXEMPLO_LIDER ? ['eu', ...ordemBase(tipo).filter((u) => u !== 'eu')] : ordemBase(tipo));
 const pontosDe = (tipo, u) => (EXEMPLO_LIDER && u === 'eu' ? pontosBase(tipo, ordemDe(tipo)[1]) + 40 : pontosBase(tipo, u));
-
-// Variação e curtidas/comentários da semana são do modo exemplo: o backend não manda esses números, e no modo api
-// essas partes não aparecem (nada de "=" ou "0 curtidas" inventados).
-// Selo de variação com largura fixa (igual ao Penpot): "▲ 2", "▼ 1" e "=" ocupam o mesmo espaço e os avatares ficam alinhados.
-function Variacao({ v }) {
-  if (v === undefined) return null;
-  if (v > 0)
-    return (
-      <span className="selo selo--pts selo--variacao">
-        <span aria-hidden="true">▲ {v}</span>
-        <span className="sr-only">subiu {v}</span>
-      </span>
-    );
-  if (v < 0)
-    return (
-      <span className="selo selo--erro selo--variacao">
-        <span aria-hidden="true">▼ {-v}</span>
-        <span className="sr-only">caiu {-v}</span>
-      </span>
-    );
-  return (
-    <span className="selo selo--neutro selo--variacao">
-      <span aria-hidden="true">=</span>
-      <span className="sr-only">manteve a posição</span>
-    </span>
-  );
-}
 
 // Placar sem ninguém: o que falta para o pódio abrir, com os valores das regras. O Top geral não zera e tem um mínimo de
 // pontos para entrar, somando os dois papéis: o texto dele não fala da semana. No Criador, o que abre o pódio é postar.
@@ -88,46 +61,22 @@ function useContagem(aoVirar) {
 
 function LinhaRanking({ u, pos, tipo }) {
   const p = quem(u);
-  const acoes = ACOES_SEMANA[u];
   const geral = tipo === 'geral';
   const conteudo = (
     <>
       <span className="subtitulo texto-2 linha-ranking__pos">{String(pos).padStart(2, '0')}</span>
-      {!geral && VARIACAO[u] !== undefined && (
-        <span className="oculto-celular">
-          <Variacao v={VARIACAO[u]} />
-        </span>
-      )}
       <Avatar pessoa={p} />
       <span className="pilha pilha--junta cresce">
         <span className="pessoa__nome nome-pessoa" title={p.nome}>
           {p.nome}
         </span>
-        {geral ? (
-          p.posts !== undefined && <span className="legenda linha-ranking__legenda-geral">{plural(p.posts, 'post', 'posts')}</span>
-        ) : (
-          acoes && (
-            <>
-              <span className="legenda oculto-celular">
-                {plural(acoes[0], 'curtida', 'curtidas')} · {plural(acoes[1], 'comentário', 'comentários')}
-              </span>
-              <span className="legenda so-celular">
-                {plural(acoes[0], 'curt.', 'curt.')} · {plural(acoes[1], 'coment.', 'coment.')}
-              </span>
-            </>
-          )
-        )}
+        {geral && p.posts !== undefined && <span className="legenda linha-ranking__legenda-geral">{plural(p.posts, 'post', 'posts')}</span>}
       </span>
       <span className="pilha pilha--junta alinha-fim-texto">
         <span className="linha-ranking__pts">
           <span className="subtitulo">{formatar(pontosDe(tipo, u))}</span>
           <span className="rotulo rotulo--neutro oculto-celular"> {umOuVarios(pontosDe(tipo, u), 'pt', 'pts')}</span>
         </span>
-        {!geral && VARIACAO[u] !== undefined && (
-          <span className="so-celular">
-            <Variacao v={VARIACAO[u]} />
-          </span>
-        )}
       </span>
     </>
   );
@@ -195,14 +144,7 @@ function SuaPosicao({ tipo, posEu, frase, ordem }) {
       </h2>
       <div className="linha">
         <span className="numero">{posEu + 1}º</span>
-        <div className="pilha pilha--junta">
-          <span className="subtitulo num">{comPts(pontosDe(tipo, 'eu'))}</span>
-          {tipo !== 'geral' && VARIACAO.eu !== undefined && (
-            <span className="linha linha--p">
-              <Variacao v={VARIACAO.eu} /> <span className="rotulo rotulo--neutro">hoje</span>
-            </span>
-          )}
-        </div>
+        <span className="subtitulo num">{comPts(pontosDe(tipo, 'eu'))}</span>
       </div>
       {frase && (
         <div className="pilha pilha--p separador">

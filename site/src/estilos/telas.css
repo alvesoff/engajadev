@@ -201,11 +201,7 @@
 .icone-quadro--ciano { color: var(--ciano-700); }
 .icone-quadro--curtir { color: var(--curtir); }
 .lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
-.conquista--bloqueada .icone-quadro { color: var(--texto-dica); }
 .atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
-.grade-conquistas { display: grid; gap: var(--e-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (--bp-medio) { .grade-conquistas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.conquista { display: flex; flex-direction: column; gap: var(--e-2); align-items: flex-start; }
 .atividade li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 
 /* --- Ranking --- */
@@ -239,7 +235,7 @@
 .linha-ranking__miolo { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
 a.linha-ranking__miolo:hover { background: var(--fundo); }
 .linha-ranking--eu .linha-ranking__miolo { background: var(--azul-marca); color: var(--branco); }
-.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo, .linha-ranking--eu .selo--variacao { color: var(--branco); }
+.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo { color: var(--branco); }
 .linha-ranking--eu .legenda, .linha-ranking--eu .rotulo--neutro, .linha-ranking--eu .texto-2 { color: var(--azul-100); }
 .linha-ranking--eu .avatar { background: var(--voce-chao); color: var(--voce-letra); }
 .linha-ranking__pos { width: var(--e-6); } /* posição na letra de placar (.subtitulo + Barlow Condensed) */
@@ -409,10 +405,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .form-entrada .btn--texto { align-self: flex-start; }
 
 
-/* Placar: selo de variação com largura fixa ("▲ 2", "▼ 1" e "=" do mesmo tamanho), avatares alinhados */
-.selo--variacao { justify-content: center; min-width: var(--largura-variacao); }
-:is(.alinha-fim-texto, .linha--p) > * > .selo--variacao, .linha--p > .selo--variacao { min-width: 0; } /* sem avatar para alinhar: a seta encosta no número de cima */
-.selo.selo--variacao { padding: 0; background: none; } /* só a seta e o número na cor, sem pílula */
 
 /* Prêmios: chips e busca na mesma linha; os chips ficam numa linha só (rolam com a borda esmaecida se não couberem)
    e a busca ocupa o resto, sem passar da largura da lateral */

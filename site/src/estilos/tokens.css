@@ -62,7 +62,7 @@
   --sobre-acao: var(--branco); /* letra e ícone em cima do azul-700, do erro e do sucesso cheios */
   --acao: var(--azul-700); --acao-hover: var(--azul-600); --acao-ativa: var(--azul-900); --sobre-botao: var(--branco); /* botão primário: parado, sob o mouse, apertado e a letra */
   --azul-marca: var(--azul-700); /* cartão azul, linha "Você", degraus e logo: azul com letra branca nos dois temas */
-  --superficie-alta: var(--superficie); /* janela de confirmação: no escuro, um tom acima do cartão */
+  --superficie-alta: var(--superficie); /* janela de confirmação: no escuro, preta com borda, como as gavetas */
   --aviso-erro: var(--erro-borda); /* ícone de falha no aviso escuro */
   --aba-ativa: var(--superficie); /* aba ligada do segmentado, sobre a trilha */
   --aviso-hover: var(--azul-900); /* botão do aviso escuro ao passar o mouse */
@@ -74,7 +74,6 @@
   --capa: var(--chao);          /* capa de um post, igual para toda rede */
   --rede: var(--azul-700); --rede-rosa: var(--curtir); --rede-escuro: var(--azul-950); /* selo pequeno da rede */
   --curtido-fundo: var(--erro-fundo); --curtido-borda: var(--erro-borda); /* botão de curtir ligado */
-  --desceu: var(--erro);        /* seta de quem caiu no placar */
   --perigo: var(--erro); --perigo-hover: var(--erro-texto); /* botão que apaga ou cancela */
   --sobre-avatar: var(--azul-950); --adesivo: var(--branco); /* letra das iniciais e dos adesivos; cor do 1º adesivo */
   --voce: var(--azul-700); --voce-chao: var(--branco); --voce-letra: var(--azul-marca); --contorno-avatar: transparent; /* suas iniciais, no cartão e no marinho */
@@ -198,7 +197,6 @@
   --t-numero-g: 56px;       /* número de destaque grande ("84 pts gerados") */
   --puxador: 40px;          /* tracinho de arrastar da folha */
   --largura-indice: 2ch;     /* número de lista ("01"): coluna fixa, nunca parte em "0" e "1" */
-  --largura-variacao: 40px;  /* selo de variação do Placar: largura fixa para alinhar os avatares */
   --largura-modal: 480px;
   --altura-janela: 560px;       /* janela com lista (Seguidores e Seguindo): altura fixa, para não pular quando a lista cresce */
   --largura-seguir: 112px;      /* botão de seguir na lista e no perfil: cabe "Seguindo", para a troca do texto não mudar a largura */
@@ -258,14 +256,14 @@
 :root[data-tema="escuro"] {
   color-scheme: dark; -webkit-tap-highlight-color: transparent; /* cada controle tem o seu :active */
   --branco: #f2f5fa; --texto: #f2f5fa; --texto-2: #9dadc8; --texto-3: var(--texto-2); --texto-dica: var(--texto-2);
-  --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--superficie-2); --azul-50: var(--superficie-2);
+  --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--fundo); --azul-50: var(--superficie-2);
   --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--borda); --borda-campo: #5f6878;
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-900: var(--texto-2); --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
   --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda);
-  --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent; --desceu: var(--texto-2);
+  --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent;
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
   --sobre-avatar: var(--texto-2); --adesivo: var(--borda); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);
   --sucesso: var(--texto); --sucesso-fundo: var(--superficie-2); --sucesso-borda: var(--borda); --sucesso-texto: var(--texto);

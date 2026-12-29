@@ -21,8 +21,6 @@
 :root:has(.em-preto) .lista-pessoas .btn--seguir:active::before { background: var(--botao-hover); }
 
 /* --- Listas e menu: folha preta com a linha em cima --- */
-:root:has(.em-preto) .gaveta { background: var(--fundo); border-top: var(--linha) solid var(--borda); }
-@media (--bp-tablet) { :root:has(.em-preto) .gaveta--janela { border: var(--linha) solid var(--borda); } }
 :root:has(.em-preto) .gaveta--janela .gaveta__corpo { padding-top: 0; }
 :root:has(.em-preto) .lista-pessoas .pessoa__nome { font-weight: var(--p-semi); line-height: var(--a-subtitulo); }
 .gaveta .lista-pessoas > li + li { position: relative; border: 0; }

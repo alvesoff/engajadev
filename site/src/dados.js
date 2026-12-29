@@ -24,7 +24,7 @@ export const EU = SEM_EXEMPLO ? { usuario: '', nome: '', iniciais: '', cor: 'voc
   bio: 'Dev back-end. Escrevo sobre Node, filas e testes que não quebram a cada refatoração.',
   stack: ['Node.js', 'TypeScript', 'PostgreSQL'],
   posts: 9,
-  // pontosTotais (saldo + o que já resgatou), topGeral e conquistas saem dos outros dados (fim do arquivo).
+  // pontosTotais (saldo + o que já resgatou) e topGeral saem dos outros dados (fim do arquivo).
   // Hoje, o mesmo do extrato: 10 pts engajando (1 curtida e 3 comentários), 5 pts recebidos no post dela e 1 post publicado.
   // Os tetos (engajadorMax, criadorMax, postsMax) saem das regras, no fim do arquivo.
   limites: { engajador: 10, criador: 5, posts: 1 },
@@ -136,8 +136,6 @@ export const RANKING = {
 const pontosDe = (tipo, meus) => mapa({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
 export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), criador: pontosDe('criador', EU.criadorSemana) };
 
-export const VARIACAO = mapa(SEM_EXEMPLO ? {} : { biaramos: 0, caiomendes: 1, eu: 2, dudaalves: -1, theolima: -2, rafanunes: 1, liatorres: 0, marcosvieira: 1, julianaprado: -1, pedrocosta: 0 });
-export const ACOES_SEMANA = mapa(SEM_EXEMPLO ? {} : { biaramos: [132, 70], caiomendes: [126, 68], eu: [105, 69], dudaalves: [101, 65], theolima: [110, 57], rafanunes: [96, 56], liatorres: [88, 53], marcosvieira: [83, 50], julianaprado: [81, 46], pedrocosta: [78, 42] });
 
 export const PREMIOS = SEM_EXEMPLO ? [] : [
   { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650, icone: 'caneca', selo: 'Poucas unidades' },
@@ -213,19 +211,6 @@ export const EXTRATO = SEM_EXEMPLO ? [] : [
     { tipo: 'curtida', post: 'open-source-sem-medo', texto: 'Curtiu “Primeira contribuição open source, sem medo”', meta: 'Post de Duda Alves · 16:45', pts: 1 },
   ] },
 ].map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) })); // total do dia = soma dos itens (nunca escrito à mão)
-
-const CONQUISTAS = [
-  { nome: 'Primeiro link', icone: 'link' },
-  { nome: 'Comentarista', icone: 'comentario' },
-  { nome: '10 conversas', icone: 'atividade' },
-  { nome: 'Top 10 da semana', icone: 'placar' },
-  { nome: '100 curtidas', icone: 'coracao' },
-  { nome: 'Pódio', icone: 'coroa' },
-  { nome: '50 posts', icone: 'grade' },
-  { nome: 'Mentoria', icone: 'video' },
-  { nome: '1 ano de casa', icone: 'calendario' },
-];
-
 
 export function pessoa(usuario) {
   if (usuario === 'eu' || usuario === EU.usuario) return { ...EU, eu: true };
@@ -429,7 +414,6 @@ if (TEXTOS_LONGOS) {
   PREMIOS.forEach((p) => Object.assign(p, { nome: `${p.nome} edição especial de colecionador internacional`, descricao: RESUMO, pts: 1234567 }));
   // o título do post vai dentro das aspas (no lugar do título curto); a do sistema já é um texto fechado do app
   NOTIFICACOES.forEach((n) => n.texto.includes('“') && Object.assign(n, { texto: n.texto.replace(/“.*”/, `“${TITULO_EN}”`) }));
-  CONQUISTAS.forEach((c) => Object.assign(c, { nome: `${c.nome} internacionalização` }));
   EXTRATO.forEach((d) => d.itens.forEach((it) => Object.assign(it, { texto: `${it.texto} · ${TITULO_PT}` })));
   Object.values(COMENTARIOS).forEach((l) => l.forEach((c) => Object.assign(c, { texto: `${c.texto} ${RESUMO}` })));
   Object.assign(PONTOS_SEMANA.engajador, pontosDe('engajador', EU.semana));
@@ -460,27 +444,6 @@ RANKING_GERAL.forEach((u, i) => {
 // Os pontos com que essa ordem foi feita, como PONTOS_SEMANA. No modo api vêm na mesma resposta que a ordem: EU.pontos (Carteira)
 // e o total do Perfil chegam em outra hora e podem já ser outros.
 export const PONTOS_GERAL = mapa(Object.fromEntries(RANKING_GERAL.map((u) => [u, (u === 'eu' ? EU : PESSOAS[u]).pontos])));
-
-// Conquistas de cada pessoa saem dos próprios números (nada marcado à mão):
-// pódio = 1º a 3º no Engajador ou no Criador; sem post não há conquista de post nem lugar de criador.
-const CURTIDAS_SEMANA = (u) => ACOES_SEMANA[u === EU.usuario ? 'eu' : u]?.[0] ?? 0;
-const COMENTARIOS_SEMANA = (u) => ACOES_SEMANA[u === EU.usuario ? 'eu' : u]?.[1] ?? 0;
-export function conquistasDe(p, semPosts = false) {
-  const posts = semPosts ? 0 : p.posts;
-  const lugares = [p.engajador?.lugar, semPosts ? null : p.criador?.lugar].filter(Boolean);
-  const regra = {
-    link: posts >= 1,
-    comentario: COMENTARIOS_SEMANA(p.usuario) >= 1,
-    atividade: COMENTARIOS_SEMANA(p.usuario) >= 10,
-    placar: lugares.some((l) => l <= 10),
-    coracao: CURTIDAS_SEMANA(p.usuario) >= 100,
-    coroa: lugares.some((l) => l <= 3),
-    grade: posts >= 50,
-    video: false,
-    calendario: false,
-  };
-  return CONQUISTAS.map((c) => ({ ...c, feita: regra[c.icone] ?? false }));
-}
 
 // Top da semana (Feed e Login): as pessoas e você, em ordem de pontos.
 export function placarDaSemana(meus) {

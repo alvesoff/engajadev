@@ -146,21 +146,7 @@ describe('Caixa dos termos com um rótulo só', () => {
   });
 });
 
-describe('Marcação: selos do Placar e página não encontrada', () => {
-  it('os selos de variação não usam aria-label em <span>: o leitor lê "subiu", "caiu" ou "manteve a posição"', async () => {
-    const { container } = abrir('/placar');
-    await waitFor(() => expect(container.querySelectorAll('.selo--variacao').length).toBeGreaterThan(0), ESPERA);
-    const selos = [...container.querySelectorAll('.selo--variacao')];
-    const textos = selos.map((s) => s.querySelector('.sr-only').textContent);
-    expect(textos.some((t) => t.startsWith('subiu'))).toBe(true);
-    expect(textos.some((t) => t.startsWith('caiu'))).toBe(true);
-    for (const s of selos) {
-      expect(s.hasAttribute('aria-label')).toBe(false);
-      expect(s.querySelector('.sr-only').textContent).toMatch(/^(subiu \d+|caiu \d+|manteve a posição)$/);
-      expect(s.querySelector('[aria-hidden="true"]').textContent).toMatch(/^(▲ \d+|▼ \d+|=)$/);
-    }
-  });
-
+describe('Marcação: página não encontrada', () => {
   it('a página não encontrada tem o título visível como h1, sem h1 escondido', async () => {
     const { container } = abrir('/essa-pagina-nao-existe');
     const h1 = await screen.findByRole('heading', { level: 1 }, ESPERA);

@@ -9,7 +9,7 @@ import { COM_CONTA } from './rotas-telas.js';
 import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
 import { limparTentativas } from './tentativas.js';
 import {
-  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, PREMIOS, RESGATES,
+  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
@@ -870,8 +870,6 @@ function limparExemplo() {
   esvaziarLista(POSTS);
   esvaziarObjeto(PESSOAS);
   esvaziarObjeto(COMENTARIOS);
-  esvaziarObjeto(VARIACAO);
-  esvaziarObjeto(ACOES_SEMANA);
   esvaziarLista(PREMIOS);
   esvaziarLista(NOTIFICACOES); // as de verdade são buscadas quando o sino ou a tela abre
   esvaziarLista(RANKING_GERAL);

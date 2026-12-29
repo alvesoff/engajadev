@@ -39,7 +39,10 @@
 
   /* --- Aviso que aparece embaixo --- */
   .aviso, .aviso-servidor { background: var(--superficie-2); }
-  .modal { padding: var(--e-5); }
+  /* toda janela e gaveta: preta com a borda; a folha do celular, com a borda só em cima */
+  .gaveta { border-top: var(--linha) solid var(--borda); }
+  @media (--bp-tablet) { .gaveta { border: var(--linha) solid var(--borda); } }
+  .modal { padding: var(--e-5); border: var(--linha) solid var(--borda); }
   .modal .btn--icone { background: none; border-color: transparent; }
   .modal__cabeca { align-items: center; margin-bottom: var(--e-2); }
   .modal__cabeca .btn--icone { margin: calc(var(--e-2) * -1) calc(var(--e-3) * -1) calc(var(--e-2) * -1) 0; } /* o X termina na margem do texto */

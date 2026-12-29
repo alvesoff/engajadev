@@ -110,11 +110,10 @@ describe.each(NOMES)('Conta com o @ %s', (usuario) => {
   });
 
   it('Placar: os pontos são os dela, sem variação nem contagem inventada', async () => {
-    const { PONTOS_SEMANA, PONTOS_GERAL, VARIACAO, ACOES_SEMANA } = await abrir('/placar', usuario);
+    const { PONTOS_SEMANA, PONTOS_GERAL } = await abrir('/placar', usuario);
     expect((await screen.findAllByText('Bruno Reis', undefined, ESPERA)).length).toBeGreaterThan(0);
     expect(PONTOS_SEMANA.engajador[usuario]).toBe(12);
     expect(PONTOS_GERAL[usuario]).toBe(40);
-    expect([VARIACAO[usuario], ACOES_SEMANA[usuario]]).toEqual([undefined, undefined]); // a API não manda: a linha não mostra
     expect(document.body.textContent).not.toMatch(/NaN|undefined/);
   });
 
