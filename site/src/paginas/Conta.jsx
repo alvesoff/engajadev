@@ -151,8 +151,9 @@ function CartaoPerfil() {
     const r = await executar(() => acoes().salvarPerfil({ nome: nomeLimpo, bio: bioLimpa }));
     if (r.ignorado) return;
     if (r.ok) {
-      setNome(nomeLimpo);
-      setBio(bioLimpa);
+      // o servidor ainda limpa o texto (espaços repetidos, caracteres invisíveis): os campos mostram o que ficou guardado
+      setNome(r.valor?.nome ?? nomeLimpo);
+      setBio(r.valor?.bio ?? bioLimpa);
       setResultado({ tipo: 'ok', texto: 'Perfil salvo. Seu nome e sua bio já aparecem assim para a comunidade.' });
       return;
     }

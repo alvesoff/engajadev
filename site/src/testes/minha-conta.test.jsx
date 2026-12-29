@@ -96,6 +96,18 @@ describe('Minha conta · modo api', () => {
     expect(dados.EU).toMatchObject({ nome: 'Ana Maria', bio: 'Filas e testes.', iniciais: 'AM' });
   });
 
+  it('depois de salvar, os campos mostram o que o servidor guardou', async () => {
+    rotas['PUT /api/auth/perfil'] = [200, { ...EU_API, nome: 'Ana Maria', bio: 'Filas.' }];
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    digitar('Nome', 'Ana \u200b  Maria');
+    digitar(/^Bio/, 'Filas.\u200b');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText(/Perfil salvo/, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByLabelText('Nome').value).toBe('Ana Maria');
+    expect(screen.getByLabelText(/^Bio/).value).toBe('Filas.');
+  });
+
   it('nome vazio não chama o servidor e leva o foco ao campo', async () => {
     await abrirApi();
     await screen.findByLabelText('Nome', {}, ESPERA);
