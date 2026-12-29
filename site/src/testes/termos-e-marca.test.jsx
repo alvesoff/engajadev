@@ -70,7 +70,7 @@ describe('Termos de uso e Política de privacidade', () => {
   // cada página tem a sua data: a Privacidade mudou depois, sem mudar os Termos
   it.each([
     ['/termos', 'Atualizado em 18 de dezembro de 2026. Veja também a Política de privacidade.'],
-    ['/privacidade', 'Atualizado em 30 de dezembro de 2026. Veja também os Termos de uso.'],
+    ['/privacidade', 'Atualizado em 29 de dezembro de 2026. Veja também os Termos de uso.'],
   ])('o pé de %s mostra a data da própria página e o link para a outra', async (rota, pe) => {
     abrir(rota);
     expect((await screen.findByText(/Atualizado em/, {}, ESPERA)).textContent).toBe(pe);

@@ -18,4 +18,4 @@ export const CANAL_DE_CONTATO = CONTATO_EMAIL || '(canal de contato a definir)';
 // A dos Termos muda junto com TERMOS_VERSAO em backend/src/termos.js (o mesmo dia, no formato 2026-12-18), e aí todo mundo
 // precisa aceitar de novo. A da Privacidade muda sozinha e não pede novo aceite.
 export const TERMOS_ATUALIZADOS = '18 de dezembro de 2026';
-export const PRIVACIDADE_ATUALIZADA = '30 de dezembro de 2026';
+export const PRIVACIDADE_ATUALIZADA = '29 de dezembro de 2026';
