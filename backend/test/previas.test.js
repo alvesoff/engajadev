@@ -699,7 +699,7 @@ describe('prévia na API', () => {
     }
     const r = await fetch(amb.base + p.imagem);
     assert.equal(r.status, 200);
-    assert.deepEqual([r.headers.get('content-type'), r.headers.get('x-content-type-options'), r.headers.get('cache-control')], ['image/jpeg', 'nosniff', 'private, max-age=86400, immutable']);
+    assert.deepEqual([r.headers.get('content-type'), r.headers.get('x-content-type-options'), r.headers.get('cache-control')], ['image/jpeg', 'nosniff', 'public, max-age=86400, s-maxage=86400, immutable']);
     assert.ok(Buffer.from(await r.arrayBuffer()).equals(jpeg(1280, 720)));
     for (const nome of ['x.jpg', 'a'.repeat(22) + '.jpg', '..%2f..%2fx', 'a'.repeat(22)]) assert.equal((await fetch(`${amb.base}/api/previa/imagens/${nome}`)).status, 404, nome);
     await ana.del(`/api/posts/${id}`);
