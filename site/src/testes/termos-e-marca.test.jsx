@@ -106,7 +106,16 @@ describe('Termos de uso e Política de privacidade', () => {
     const publico = secao('O que fica público');
     expect(publico).toContain('Sua foto de perfil.');
     expect(publico).toContain('ela é apagada junto com a conta');
-    expect(publico).toContain('Quem você segue e quem segue você.');
+    expect(publico.match(/quem você segue/gi)).toHaveLength(1); // dito uma vez só
+    // com quem os dados são compartilhados: os serviços da configuração do repositório
+    const raiz = path.resolve(__dirname, '../../..');
+    const usamos = secao('Para que usamos');
+    for (const servico of ['Vercel', 'Render', 'Resend']) expect(usamos).toContain(servico);
+    expect(fs.readFileSync(path.join(raiz, 'render.yaml'), 'utf8')).toMatch(/RESEND_API_KEY/);
+    // o navegador só carrega arquivos do próprio site: se isso mudar, a página precisa dizer
+    const csp = fs.readFileSync(path.join(raiz, 'site/vercel.json'), 'utf8').match(/"default-src[^"]*"/)[0];
+    expect(csp).not.toMatch(/https?:/);
+    expect(guardamos).toMatch(/endereço IP por até uma hora.*Não gravamos o IP no nosso banco/);
   });
 
   it('o menu da conta (quem entrou) e o rodapé das telas de entrada levam aos dois documentos', async () => {

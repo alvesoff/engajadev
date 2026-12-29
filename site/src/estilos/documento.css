@@ -1,6 +1,6 @@
 /* Só Termos e Privacidade baixam este arquivo (importado por Legal.jsx). Na coluna do Feed: o índice em cima e o texto embaixo. */
 #conteudo:last-child:has(> .modelo--documento) { padding-bottom: var(--e-12); } /* Termos e Privacidade de quem está logado: sem rodapé embaixo */
-#conteudo + .entrada__rodape { margin-top: var(--e-12); }
+#conteudo + .entrada__rodape { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: var(--e-12) auto 0; padding-inline: 0; } /* a linha tem a largura da coluna */
 .documento { gap: var(--e-10); }
 .documento h2 { font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-extra); line-height: var(--a-titulo); }
 .documento p { max-width: var(--largura-termos); }
