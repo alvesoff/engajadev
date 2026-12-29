@@ -38,7 +38,7 @@ describe('Feed: capa inteira clicável (F1)', () => {
   it('o anel de foco fica na camada que cobre a capa, não no título que corta (line-clamp)', () => {
     const feed = css('feed.css');
     expect(regra(feed, '.capa__link:focus-visible')).toMatch(/box-shadow: none !important/);
-    expect(regra(feed, '.capa__link:focus-visible::after')).toMatch(/outline: inherit; box-shadow: inset 0 0 0 var\(--anel\) var\(--texto\)/);
+    expect(regra(feed, '.capa__link:focus-visible::after')).toMatch(/outline: inherit; box-shadow: inset 0 0 0 var\(--anel\) var\(--cor-foco\)/);
   });
 
   it('cada capa tem dois destinos só: o perfil de quem publicou e o link do post', async () => {
