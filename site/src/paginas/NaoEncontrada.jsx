@@ -2,7 +2,8 @@ import { useLocation } from 'react-router-dom';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 import { EU } from '../dados.js';
 import { Botao } from '../componentes/ui.jsx';
-import { PaginaConteudo, PaginaEntrada, Voltar } from '../componentes/Paginas.jsx';
+import { PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
+import { PaginaEntrada, Voltar } from '../componentes/Paginas.jsx';
 
 // semConta (modo api, sem sessão): no arranjo das telas de entrada, com o caminho para entrar. "Voltar" só quando há tela anterior.
 export default function NaoEncontrada({ semConta = false }) {

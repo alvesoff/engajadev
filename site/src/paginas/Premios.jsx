@@ -4,10 +4,12 @@ import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/Escolh
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Erro, Alerta, Campo } from '../componentes/ui.jsx';
 import { Chips, Segmentado, Progresso, Vazio, Modal, AvisoEnvio, LinhasAcao } from '../componentes/ui-telas.jsx';
-import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, plural, umOuVarios } from '../dados.js';
+import { PREMIOS, REGRAS, RESGATES, comPts, formatar, plural, umOuVarios } from '../dados.js';
+import { bastamComentarios } from '../contas-do-jogo.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { falhaDoServidor } from '../api.js';
-import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
+import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import '../estilos/carteira.css';
 import { API, servidor } from '../fonte.js';
 import { apagarTentativa, guardarTentativa, lerTentativa } from '../tentativas.js';

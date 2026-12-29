@@ -2,7 +2,7 @@
 .coluna { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding-top: var(--e-3); }
 @media (--bp-computador) { .coluna { padding-top: var(--e-6); } }
 
-/* --- Nas outras telas (prop "coluna" dos modelos de Paginas.jsx): sem lateral, e entre os blocos o vão dos posts --- */
+/* --- Nas outras telas (prop "coluna" dos modelos de ModelosDePagina.jsx): sem lateral, e entre os blocos o vão dos posts --- */
 :root .coluna.pagina { gap: var(--vao-posts); max-width: none; }
 :root .coluna.pagina:not(:has(> .modelo__voltar)) { padding-top: var(--e-3); }
 @media (--bp-computador) { :root .coluna.pagina:not(:has(> .modelo__voltar)) { padding-top: var(--e-6); } }

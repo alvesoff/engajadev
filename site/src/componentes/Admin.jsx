@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Botao } from './ui.jsx';
 import { Segmentado, Vazio } from './ui-telas.jsx';
-import { PaginaConteudo, PaginaLista } from './Paginas.jsx';
+import { PaginaConteudo, PaginaLista } from './ModelosDePagina.jsx';
 import { API } from '../fonte.js';
 import { useEstadoTela } from '../estado.jsx';
 import { acoesAdmin, podeAdministrar } from '../admin-acoes.js';

@@ -598,10 +598,11 @@ Object.assign(servidor, {
     servidor.recomecando = true; // é o site que recarrega: ninguém precisa confirmar que quer sair da página
     window.location.assign((rota === '/feed' && telaPedida) || rota);
   },
-  // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
+  // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se ela não vier, oferece "Tentar de novo"; o aviso de
+  // termos atualizados mostra a frase do erro, e o toque em "Li e aceito" busca de novo antes de aceitar.
   async versaoTermos() {
     const r = await api('/termos');
-    if (!r?.versao) throw new Error('Resposta sem a versão dos termos.');
+    if (!r?.versao) throw new Error('Não deu para conferir a versão dos termos. Tente de novo.');
     return r.versao;
   },
   // Devolve a tela para onde ir: a de antes, se a sessão desta conta venceu nesta aba; senão, o feed.
@@ -701,10 +702,7 @@ Object.assign(servidor, {
     await conferirSessao();
     return { email: r?.email || '' };
   },
-  // Termos: a versão em vigor (a data da última mudança) e o aceite dela.
-  async versaoTermos() {
-    return (await api('/termos')).versao;
-  },
+  // Aceite dos termos: vai a versão que a tela leu.
   async aceitarTermos(versao) {
     aplicarEu(await api('/auth/termos', { metodo: 'POST', corpo: { versao } }));
   },

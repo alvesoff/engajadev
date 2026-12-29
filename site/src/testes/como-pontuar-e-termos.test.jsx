@@ -4,7 +4,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { REGRAS, tabelaRegras } from '../dados.js';
+import { REGRAS } from '../dados.js';
+import { tabelaRegras } from '../contas-do-jogo.js';
 import App from '../App.jsx';
 
 afterEach(cleanup);

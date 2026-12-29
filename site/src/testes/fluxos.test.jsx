@@ -8,7 +8,8 @@ import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { IconeOrigem } from '../componentes/Capa.jsx';
 import { CartaoLink } from '../componentes/Post.jsx';
-import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa, frasePlacar } from '../dados.js';
+import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa } from '../dados.js';
+import { frasePlacar } from '../contas-do-jogo.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -498,7 +499,8 @@ describe('Prêmios no celular volta à Carteira', () => {
 
 describe('Tabela única de regras de pontos (decisão 5)', () => {
   it('a tabela segue o backend: curtir +1, comentar +3 (20+ caracteres, 1 por post), curtida recebida +1, comentário recebido +2, postar 0 e tetos de 30/60', async () => {
-    const { tabelaRegras, REGRAS } = await import('../dados.js');
+    const { REGRAS } = await import('../dados.js');
+    const { tabelaRegras } = await import('../contas-do-jogo.js');
     expect(tabelaRegras().map((r) => [r.acao, r.pts, r.limite])).toEqual([
       ['curtir', 1, 'pontua uma vez por post'],
       ['comentar', 3, 'com 20+ caracteres · 1 comentário pontua por post'],

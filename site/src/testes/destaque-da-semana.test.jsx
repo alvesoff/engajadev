@@ -1,6 +1,7 @@
 // Post Destaque no modo exemplo: a mesma regra do backend. Curtida e comentário do próprio autor não contam.
 import { describe, it, expect, afterEach } from 'vitest';
-import { POSTS, COMENTARIOS, EXTRATO, postDestaque } from '../dados.js';
+import { POSTS, COMENTARIOS, EXTRATO } from '../dados.js';
+import { postDestaque } from '../post-destaque.js';
 
 const originais = [...POSTS];
 const usar = (...posts) => POSTS.splice(0, POSTS.length, ...posts);

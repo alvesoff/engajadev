@@ -3,7 +3,8 @@
 // incompleto) troca o formulário por um título, uma frase e uma ação só.
 import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
+import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
+import { ResultadoEntrada } from '../componentes/ResultadoEntrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
