@@ -12,6 +12,8 @@
 :root:has(.em-preto) .btn--secundario:is(:hover, :active) { background: var(--botao-quieto); border-color: var(--borda-campo); }
 /* Tentar de novo: o mesmo canto e ícone das outras telas */
 :root:has(.em-preto) .estado--erro .btn--secundario { border-radius: var(--r-acao); }
+/* Postar link, Ir para o feed: o canto do Placar. Seguir fica como está */
+:root:has(.em-preto) .estado .btn--primario:not(.btn--seguir) { border-radius: var(--r-acao); }
 :root:has(.em-preto) .estado--erro .btn--secundario .ic { width: var(--e-5); height: var(--e-5); }
 :root:has(.em-preto) .btn--icone { background: none; border-color: transparent; color: var(--texto); }
 :root:has(.em-preto) .btn--icone:active { background: var(--borda); }

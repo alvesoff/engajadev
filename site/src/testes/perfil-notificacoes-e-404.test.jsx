@@ -1,5 +1,7 @@
 // Perfil, Histórico e página não encontrada: o que cada tela mostra quando não há o que listar, e as saídas de cada uma.
 import { afterEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
@@ -26,6 +28,11 @@ describe('Perfil sem posts', () => {
     const nomes = { LinkedIn: 'linkedin', Instagram: 'instagram', 'Dev.to': 'devto', X: 'x', YouTube: 'youtube', GitHub: 'github', TabNews: 'tabnews' };
     expect(redes.map((r) => r.textContent)).toEqual(Object.keys(nomes));
     for (const r of redes) expect(r.querySelector('svg').outerHTML).toBe(render(<IconeOrigem nome={nomes[r.textContent]} />).container.innerHTML);
+  });
+
+  it('Postar link e Ir para o feed têm o canto do botão do Placar', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/pessoas-preto.css'), 'utf8');
+    expect(css).toMatch(/\.estado \.btn--primario:not\(\.btn--seguir\) \{ border-radius: var\(--r-acao\); \}/);
   });
 
   it('no de outra pessoa: só a frase, sem convite para postar', async () => {
