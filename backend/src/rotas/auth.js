@@ -615,7 +615,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
   /**
    * Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho).
    * Link já usado cujo e-mail é o da conta: a troca já aconteceu (a resposta se perdeu, ou a pessoa abriu o link de novo).
-   * Diz que deu certo, sem mexer em nada nem avisar o endereço antigo outra vez.
+   * Diz que deu certo, dentro do prazo do link, sem mexer em nada nem avisar o endereço antigo outra vez.
    */
   r.post('/confirmar-email', async (req, res) => {
     const vaga = confirmacoesPorIp.reservar(redeDoIp(req.ip), confirmacoesPorIpHora);
@@ -643,8 +643,9 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
         if (!t) {
           const jaTrocou = await tx.get(
             `SELECT u.* FROM tokens_conta t JOIN usuarios u ON u.id = t.usuario_id
-             WHERE t.token_hash = ? AND t.tipo = 'email' AND t.usado_em IS NOT NULL AND lower(u.email) = lower(t.email_novo)`,
-            [hashToken(token)],
+             WHERE t.token_hash = ? AND t.tipo = 'email' AND t.usado_em IS NOT NULL AND t.expira_em > ?
+               AND lower(u.email) = lower(t.email_novo)`,
+            [hashToken(token), agora],
           );
           if (!jaTrocou) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
           return { antes: null, u: jaTrocou };

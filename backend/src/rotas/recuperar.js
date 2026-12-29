@@ -26,6 +26,8 @@ export const RESPOSTA_ESQUECI = 'Se houver uma conta com este e-mail, enviamos u
 const LINK_INVALIDO = 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.';
 /** Tokens usados ou vencidos ficam guardados por este tempo e depois são apagados. */
 const GUARDAR_TOKENS_MS = 7 * 24 * HORA;
+/** Quantas vezes o link já usado ainda responde, certo ou errado. Poucas: ele não pode servir para adivinhar a senha. */
+const REPETICOES = 5;
 
 /** Apaga os links que já venceram há mais de uma semana (a tabela não cresce sem fim). */
 export const limparTokensVelhos = (db, agora) => db.run('DELETE FROM tokens_conta WHERE expira_em < ?', [agora - GUARDAR_TOKENS_MS]);
@@ -101,9 +103,18 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
 
   /**
    * O link já foi usado e a senha enviada é a que vale na conta: é o mesmo pedido outra vez, porque a resposta se perdeu.
-   * Só dentro do prazo do link. Um link usado com outra senha continua recusado.
+   * Só dentro do prazo do link. Um link usado com outra senha continua recusado, e um derrubado sem uso (por outro mais novo,
+   * ou pela troca na conta) também. Fica na memória: se o servidor reinicia, o link usado volta a ser só recusado.
    */
+  const usados = new Map(); // hash do link que trocou a senha -> { em, vezes }
+  function lembrarUso(link, em) {
+    for (const [outro, uso] of usados) if (em - uso.em > VALIDADE_LINK_MS) usados.delete(outro);
+    usados.set(link, { em, vezes: 0 });
+  }
   async function jaCriouEsta(token, nova) {
+    const uso = usados.get(hashToken(token));
+    if (!uso || uso.vezes >= REPETICOES) return false;
+    uso.vezes += 1;
     const t = await ctx.db.get(
       `SELECT u.senha_hash FROM tokens_conta t JOIN usuarios u ON u.id = t.usuario_id
        WHERE t.token_hash = ? AND t.tipo = 'senha' AND t.usado_em IS NOT NULL AND t.expira_em > ?`,
@@ -141,6 +152,7 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
         [agora, hashToken(token), agora],
       );
       if (!t) return null;
+      lembrarUso(hashToken(token), agora);
       const dona = await tx.get('UPDATE usuarios SET senha_hash = ? WHERE id = ? RETURNING email', [hash, t.usuario_id]);
       // Quem pediu a senha nova pode ter perdido o aparelho: sai de todos.
       await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [t.usuario_id]);

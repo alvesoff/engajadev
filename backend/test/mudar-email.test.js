@@ -170,6 +170,23 @@ describe('trocar o e-mail com confirmação no e-mail novo', () => {
     });
   });
 
+  test('link já usado: não abre sessão, não mexe na conta de quem o abre e para de responder no prazo dele', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia');
+      await ana.post('/api/auth/mudar-email', { senhaAtual: SENHA, emailNovo: 'novo@exemplo.com' });
+      const token = tokenDo((await confirmacoes(amb))[0]);
+      const visita = amb.cliente();
+      const abrir = async (c) => (await c.post('/api/auth/confirmar-email', { token })).status;
+      assert.deepEqual([await abrir(visita), await abrir(visita), await abrir(bia)], [200, 200, 200]);
+      assert.equal((await visita.get('/api/auth/eu')).status, 401);
+      assert.equal((await bia.get('/api/auth/eu')).body.email, 'bia@exemplo.com');
+      amb.relogio.avancar(24 * HORA + MIN);
+      assert.equal(await abrir(visita), 400, 'passadas as 24 horas');
+      assert.equal(await emailDaConta(amb, 'ana'), 'novo@exemplo.com');
+    });
+  });
+
   test('dois cliques juntos no mesmo link: a troca é uma só, e os dois dizem que deu certo', async () => {
     await comAmbiente({}, async (amb) => {
       const ana = await amb.pessoa('ana');
