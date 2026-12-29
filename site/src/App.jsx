@@ -178,10 +178,13 @@ function BarraEsperaOToque() {
     let tocando = false;
     let terminou = false; // rolou a página, o teclado fechou ou o envio acabou: não precisa mais esperar o foco sair do formulário
     let enviando = false;
+    let tocado = null; // o que o último toque acertou
     let prazo;
     const conferir = () => {
       const foco = document.activeElement;
-      if (tocando || foco?.matches(CAMPO_DE_TEXTO) || (!terminou && formulario?.contains(foco))) return;
+      // no Safari o botão tocado não recebe o foco: quem fica com ele é algo em volta (o <main>, o <body>)
+      const onde = !foco || foco.contains(tocado) ? tocado : foco;
+      if (tocando || foco?.matches(CAMPO_DE_TEXTO) || (!terminou && formulario?.contains(onde))) return;
       raiz.classList.remove('digitando');
       envio.disconnect();
     };
@@ -196,8 +199,9 @@ function BarraEsperaOToque() {
       raiz.classList.add('digitando');
       envio.observe(raiz, { subtree: true, childList: true, attributeFilter: ['aria-busy'] });
     };
-    const encostou = () => {
+    const encostou = (e) => {
       tocando = true;
+      tocado = e.target;
     };
     const largou = () => {
       tocando = false;

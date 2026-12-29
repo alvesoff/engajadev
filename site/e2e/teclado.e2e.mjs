@@ -168,6 +168,6 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.gaveta')), 'foco entra na gaveta');
     await page.keyboard.press('Escape');
     await page.locator('.gaveta').first().waitFor({ state: 'hidden' });
-    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.post')), 'foco volta ao post do Feed');
+    await page.waitForFunction(() => !!document.activeElement?.closest('.post')); // foco volta ao post do Feed
   });
 });
