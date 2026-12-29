@@ -7,7 +7,8 @@ import { BotaoIcone, Pontos, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips,
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
 import { tabelaRegras } from '../contas-do-jogo.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
-import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
+import { IndicePagina, PaginaConteudo, BarraPassos } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta, { MenuPerfil } from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
@@ -20,7 +21,8 @@ import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
 import { CabecaPost, PontosPost, Comentarios } from '../componentes/Post.jsx';
-import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
+import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
+import { ResultadoEntrada } from '../componentes/ResultadoEntrada.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
 import BotaoSeguir from '../componentes/Seguir.jsx';
@@ -170,7 +172,7 @@ const NA_MOLDURA = [
   ['Avisos', 'Aviso (toast) de baixo: 1 por vez. Os botões "Mostrar aviso" e "Mostrar aviso de falha" da seção 10 abrem os dois estados.'],
 ];
 
-// Modelos de página (componentes em componentes/Paginas.jsx): toda tela usa um deles.
+// Modelos de página (componentes em componentes/ModelosDePagina.jsx): toda tela usa um deles.
 const GRADE = [
   ['Largura máxima', 'Nenhuma: o .conteiner ocupa a tela toda.'],
   ['Margens laterais', '16 px no celular · 32 px a partir de 768, também dentro do painel branco a partir de 1280 (menu lateral de 232 px e 8 px em volta do painel).'],

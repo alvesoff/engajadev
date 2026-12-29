@@ -12,7 +12,7 @@ import '../estilos/pessoas-preto.css';
 import '../estilos/perfil-preto.css';
 import { useEstado, useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
-import { PaginaConteudo } from '../componentes/Paginas.jsx';
+import { PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
 import { MenuPerfil } from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';

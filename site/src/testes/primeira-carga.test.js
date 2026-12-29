@@ -33,7 +33,10 @@ describe('Primeira carga', () => {
   });
 
   it('não traz os componentes que só as telas de dentro usam', () => {
-    expect(PRIMEIRA).not.toContain('componentes/ui-telas.jsx');
+    for (const arq of ['componentes/ui-telas.jsx', 'componentes/ModelosDePagina.jsx', 'componentes/ResultadoEntrada.jsx']) {
+      expect(TODOS).toContain(arq);
+      expect(PRIMEIRA).not.toContain(arq);
+    }
   });
 
   it('não traz as contas e as frases que só as telas de dentro mostram', () => {

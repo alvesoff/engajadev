@@ -8,7 +8,8 @@ import { PREMIOS, REGRAS, RESGATES, comPts, formatar, plural, umOuVarios } from 
 import { bastamComentarios } from '../contas-do-jogo.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { falhaDoServidor } from '../api.js';
-import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
+import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import '../estilos/carteira.css';
 import { API, servidor } from '../fonte.js';
 import { apagarTentativa, guardarTentativa, lerTentativa } from '../tentativas.js';

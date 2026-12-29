@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import Abertura from '../Abertura.jsx';
 import App from '../App.jsx';
 import { ProvedorEstado } from '../estado.jsx';
-import { PaginaConteudo, PaginaLista, PaginaPassos } from '../componentes/Paginas.jsx';
+import { PaginaConteudo, PaginaLista, PaginaPassos } from '../componentes/ModelosDePagina.jsx';
 
 const css = (nome) => readFileSync(`src/estilos/${nome}.css`, 'utf8');
 const abrir = (tela) => render(<MemoryRouter>{tela}</MemoryRouter>).container.firstChild;

@@ -8,7 +8,7 @@ import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMA
 import { bastamComentarios, frasePlacar, fraseReset, segundosAteReset, tempoQueFalta } from '../contas-do-jogo.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
-import { PaginaLista } from '../componentes/Paginas.jsx';
+import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
 import '../estilos/placar.css';
 
 function quem(u) {

@@ -5,7 +5,8 @@
 // conexão (tentar de novo com o mesmo link).
 // Modo api: POST /auth/confirmar-email. Modo exemplo: simulado em conta-acoes.js (token "expirado" ou "usado" é link vencido).
 import { useEffect, useRef, useState } from 'react';
-import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
+import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
+import { ResultadoEntrada } from '../componentes/ResultadoEntrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao } from '../componentes/ui.jsx';
 import { acoesConta } from '../conta-acoes.js';
