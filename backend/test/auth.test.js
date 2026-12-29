@@ -222,6 +222,43 @@ describe('entrar, eu e sair', () => {
   });
 });
 
+describe('e-mail em formato estranho', () => {
+  const ESTRANHOS = ['ana@exemplo..com', 'ana@.exemplo.com', 'ana@exemplo.com.', '<ana@exemplo.com>', 'ana,bia@exemplo.com', 'ana@exemplo.com,bia.com', '"ana"@exemplo.com', 'ana@-exemplo.com', 'ana@exemplo-.com', 'ana@exem_plo.com', 'ana@10.0.0.1', 'ana\u200b@exemplo.com', 'ana@exemplo.com;bia.com', 'ana@[exemplo.com]'];
+  const DE_VERDADE = ["o'brien@exemplo.com", 'ana+teste@exemplo.com.br', 'josé@exemplo.com', 'ana@ação.com.br', 'ana@xn--ao-xja.com.br', 'ana_b-c.d%e@sub.exemplo.technology', 'a/b=c!#$&*~@exemplo.com', 'ana..b.@docomo.ne.jp', '田中@例え.テスト', 'a@b.co'];
+
+  test('o cadastro e a troca de e-mail recusam; os de verdade passam', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const bia = await amb.pessoa('bia');
+      const cadastrar = (email, usuario) => amb.cliente().post('/api/auth/cadastro', { ...ANA, email, usuario });
+      for (const [i, email] of ESTRANHOS.entries()) {
+        const r = await cadastrar(email, `estranho${i}`);
+        assert.deepEqual([r.status, r.body.campo], [400, 'email'], email);
+        const t = await bia.post('/api/auth/mudar-email', { senhaAtual: 'senha-forte-123', emailNovo: email });
+        assert.deepEqual([t.status, t.body.campo], [400, 'emailNovo'], email);
+      }
+      for (const [i, email] of DE_VERDADE.entries()) assert.equal((await cadastrar(email, `verdade${i}`)).status, 201, email);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('conta antiga com um e-mail assim continua entrando, recuperando a senha e trocando de e-mail', async () => {
+    const amb = await criarAmbiente();
+    try {
+      const ana = await amb.pessoa('ana');
+      await amb.db.run("UPDATE usuarios SET email = 'ana,velha@exemplo..com' WHERE id = ?", [ana.id]);
+      const c = amb.cliente();
+      assert.equal((await c.post('/api/auth/entrar', { email: 'ana,velha@exemplo..com', senha: 'senha-forte-123' })).status, 200);
+      assert.equal((await c.post('/api/auth/esqueci-senha', { email: 'ana,velha@exemplo..com' })).status, 200);
+      assert.deepEqual((await amb.emails()).map((m) => m.para), ['ana,velha@exemplo..com']);
+      assert.equal((await c.post('/api/auth/mudar-email', { senhaAtual: 'senha-forte-123', emailNovo: 'ana@exemplo.com' })).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+});
+
 describe('limite de tentativas de login', () => {
   test('bloqueia o e-mail depois de 5 erros, mesmo com a senha certa, e libera depois de 15 minutos', async () => {
     const amb = await criarAmbiente();

@@ -7,6 +7,12 @@ export const lista = (valor) =>
 
 const limpo = (valor) => String(valor ?? '').trim();
 const EMAIL = /^[^\s@<>"',;:()]+@([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i;
+/**
+ * O e-mail de quem cria a conta ou troca de e-mail: a regra de cima, mais o que existe em endereço de verdade (o apóstrofo
+ * de o'brien e letras de qualquer escrita, antes e depois do @). Fora ficam os sinais que fariam dele uma lista ou um
+ * "Nome <endereço>", letra invisível e domínio que não existe (dois pontos seguidos, ponto no fim, hífen na ponta).
+ */
+export const emailDeConta = (v) => /^[^\s\p{C}@<>",;:()[\]\\]+@(?:[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])?\.)+\p{L}(?:[\p{L}\p{M}\p{N}-]*[\p{L}\p{M}\p{N}])?$/u.test(v);
 // "nome@dominio" ou "Nome <nome@dominio>", os dois formatos que o Resend aceita.
 const remetenteValido = (v) => EMAIL.test(v) || EMAIL.test(v.match(/^[^<>]+<([^<>]+)>$/)?.[1] ?? '');
 

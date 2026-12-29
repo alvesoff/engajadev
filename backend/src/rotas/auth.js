@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { erro, naoConectado } from '../erros.js';
 import { conferirSenha, conferirSenhaFalsa, gerarHash } from '../senha.js';
 import { criarLimitador, criarContadorJanela } from '../limite.js';
+import { emailDeConta } from '../ambiente.js';
 import { TERMOS_VERSAO, aceiteDosTermos } from '../termos.js';
 import { transacao, travarPessoas } from '../db.js';
 import { fotosDaPessoa } from '../fotos.js';
@@ -35,10 +36,10 @@ const LINK_EMAIL_INVALIDO = 'Este link não vale mais: ele já foi usado, foi tr
  */
 const RESERVADOS = new Set(Object.getOwnPropertyNames(Object.prototype).map((n) => n.toLowerCase()));
 
-/** Confere o formato do e-mail (já sem espaços e em minúsculas). */
+/** Confere o formato de um e-mail novo (já sem espaços e em minúsculas). Entrar e recuperar a senha não passam por aqui: conta antiga vale com o e-mail que tem. */
 function validarEmail(email, campo) {
   if (!email) throw erro(400, 'Informe seu e-mail.', { campo });
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !emailDeConta(email)) {
     throw erro(400, 'Este e-mail não parece válido. Confira se digitou certo.', { campo });
   }
 }
