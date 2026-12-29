@@ -163,4 +163,17 @@ describe('O texto escrito e não enviado fica no lugar dele', () => {
     expect((await comentar()).value).toBe('texto do nove');
     expect(Object.values(textos()).sort()).toEqual(['texto do nove', 'texto do oito']);
   });
+
+  it.each(['/termos', '/privacidade'])('%s com a resposta da sessão atrasada: os textos guardados continuam', async (rota) => {
+    localStorage.setItem('engajadev:conta', '1');
+    sessionStorage.setItem(GUARDADOS, JSON.stringify({ id: '1', textos: { 'postar:titulo': 'Meu título' } }));
+    let soltar;
+    rotas['GET /api/auth/eu'] = () => new Promise((ok) => (soltar = () => ok([200, EU_API])));
+    const { EU } = await abrir(rota);
+    await act(async () => soltar());
+    await waitFor(() => expect(EU.usuario).toBe('anadev'), ESPERA);
+    await act(async () => navegar('/p/8'));
+    fireEvent.change(await comentar(), { target: { value: 'novo' } });
+    expect(Object.values(textos()).sort()).toEqual(['Meu título', 'novo']);
+  });
 });

@@ -1112,6 +1112,12 @@ const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
 const ehEntrada = (caminho) => ehLogin(caminho) || caminho === '/cadastro'; // telas de quem não tem sessão
 const abreSemServidor = (caminho) => ehEntrada(caminho) || caminho === '/termos' || caminho === '/privacidade';
 
+// Há sessão: a conta entra na tela e o que ela tinha escrito e não enviou volta, chegue a resposta na hora ou atrasada.
+const entrou = (eu) => {
+  aplicarEu(eu);
+  recuperarTextos(eu.id);
+};
+
 export default async function iniciar() {
   AGORA.setTime(Date.now());
   limparExemplo();
@@ -1127,7 +1133,7 @@ export default async function iniciar() {
   if (!resposta) {
     sessao.then(({ eu }) => {
       if (eu && ehEntrada(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
-      if (eu) aplicarEu(eu);
+      if (eu) entrou(eu);
       return carregarDados(eu);
     });
     return;
@@ -1145,10 +1151,7 @@ export default async function iniciar() {
     window.history.replaceState(null, '', antes ? '/entrar?sessao=vencida' : '/entrar');
   }
   if (eu && ehEntrada(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
-  if (eu) {
-    aplicarEu(eu);
-    recuperarTextos(eu.id);
-  }
+  if (eu) entrou(eu);
   await carregarDados(eu);
   if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;
 }
