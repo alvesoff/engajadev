@@ -1,5 +1,6 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useRef, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { useEnvio } from '../estado.jsx';
@@ -706,12 +707,13 @@ export function Gaveta({ titulo, onFechar, cabeca, pe, children, classe = '' }) 
   );
 }
 
+// No fim do body: dentro de uma página (.pagina isola as camadas dela), o topo e a barra de baixo ficariam por cima da janela.
 export function Modal({ titulo, onFechar, children }) {
   const ref = useRef(null);
   const idTitulo = useId();
   useCamada(true, onFechar, ref);
-  return (
-    <>
+  return createPortal(
+    <div className="sobre-tudo">
       <div className="veu" onClick={onFechar} aria-hidden="true" />
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref}>
         <div className="linha entre modal__cabeca">
@@ -722,7 +724,8 @@ export function Modal({ titulo, onFechar, children }) {
         </div>
         {children}
       </div>
-    </>
+    </div>,
+    document.body,
   );
 }
 
