@@ -63,6 +63,19 @@ A migration 6 também troca `lanc_usuario_tempo` e `lanc_papel_tempo` (índices 
 
 10. **Comentários em páginas (migration 11).** `GET /api/posts/:id/comentarios` devolve até 50 comentários por vez, por `id` ("antes"), e o total sai do contador do post. O índice `comentarios_post_id` (post e id) entrega a página já em ordem, sem ler os outros comentários do post, e substitui o `comentarios_post`, que só tinha o post.
 
+11. **O que ainda lia a tabela inteira.** Medido num Postgres 18 local com 10 mil contas, 20 mil posts, 200 mil curtidas, 50 mil comentários e contas com 5 mil seguidores, e de novo com o resto do site quatro vezes maior. Nenhuma mudança no banco:
+
+| Consulta | Antes, no maior | Depois, no maior | O que mudou |
+|---|---:|---:|---|
+| Resgates do admin, por situação | 77 ms | 2,6 ms | a ordem é a do índice `resgates_status`; antes lia resgates, pessoas e posts inteiros para mostrar uma página |
+| Resgates do admin, todas as situações | 55 ms | 3,4 ms | os mais novos de cada situação saem do índice, e só eles são ordenados |
+| Destaque da semana | 33 ms | 5,5 ms | só os posts que ainda podem ganhar têm o engajamento do próprio autor descontado |
+| Bolinha de não lidas | 34 ms | 13 ms | cada aviso busca só a linha para a qual aponta |
+| Posição no perfil | 17 mil linhas | 8,6 mil linhas | conta só o pedaço do índice acima da pessoa |
+| Avisos na cópia dos dados (medido no menor) | 45 ms | 13 ms | não lê mais os seguidores do site inteiro |
+
+`backend/test/mesmo-resultado-com-volume.test.js` compara cada uma com a consulta de antes.
+
 ## Migrations novas (as antigas não foram mexidas)
 
 - **6, índices de desempenho:** só `CREATE INDEX IF NOT EXISTS` / `DROP INDEX IF EXISTS`. Nenhum dado muda.

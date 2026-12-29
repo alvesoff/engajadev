@@ -122,11 +122,12 @@ export async function posicaoNoRanking(ctx, usuarioId, { periodo, tipo }) {
       { id: usuarioId, tipo, inicio, fim },
     );
     if (!eu || eu.total === null || eu.total < minimo) return null;
+    // O corte por total (já dito em A_FRENTE) deixa o banco ler só o pedaço do índice acima da pessoa.
     const { n } = await ctx.db.get(
       geral
-        ? `SELECT COUNT(*) AS n FROM placar_geral t WHERE t.papel = @tipo AND t.total >= @minimo AND ${A_FRENTE}`
-        : `SELECT COUNT(*) AS n FROM placar_semana t WHERE t.papel = @tipo AND t.total >= @minimo AND ${A_FRENTE}`,
-      { id: usuarioId, tipo, inicio, fim, minimo, total: eu.total, ultimo: eu.ultimo },
+        ? `SELECT COUNT(*) AS n FROM placar_geral t WHERE t.papel = @tipo AND t.total >= @total AND ${A_FRENTE}`
+        : `SELECT COUNT(*) AS n FROM placar_semana t WHERE t.papel = @tipo AND t.total >= @total AND ${A_FRENTE}`,
+      { id: usuarioId, tipo, total: eu.total, ultimo: eu.ultimo },
     );
     return { posicao: n + 1, pontos: eu.total };
   });

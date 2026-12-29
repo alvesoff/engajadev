@@ -13,15 +13,24 @@ import { idsEmDestaque } from './premios.js';
  * Só entra post no ar (não removido) de conta ativa (não excluída). Sem destaque comprado e sem post da semana com
  * pelo menos uma curtida ou um comentário de outra pessoa, não há destaque (null): a tela esconde o bloco.
  */
-const DA_SEMANA = `
-  SELECT p.id FROM posts p JOIN usuarios u ON u.id = p.usuario_id
-  CROSS JOIN LATERAL (SELECT
+const DE_OUTROS = `CROSS JOIN LATERAL (SELECT
     p.n_curtidas - (SELECT COUNT(*) FROM curtidas c WHERE c.post_id = p.id AND c.usuario_id = p.usuario_id AND c.ativa = 1) AS curtidas,
     p.n_comentarios - (SELECT COUNT(*) FROM comentarios co WHERE co.post_id = p.id AND co.usuario_id = p.usuario_id) AS comentarios
-  ) outros
-  WHERE p.removido_em IS NULL AND u.excluido_em IS NULL
-    AND p.criado_em >= @inicio AND p.criado_em < @fim
-    AND p.n_curtidas + p.n_comentarios > 0 AND outros.curtidas + outros.comentarios > 0
+    WHERE (SELECT u.excluido_em IS NULL FROM usuarios u WHERE u.id = p.usuario_id)
+    OFFSET 0) outros`;
+// Conferir a conta e descontar o que é do próprio autor custa três buscas por post, então só passa por isso quem ainda pode
+// ganhar: `corte` é o melhor número entre os 20 posts com mais engajamento, e quem não chega a ele nem com tudo o que
+// recebeu já perdeu.
+const DA_SEMANA = `
+  WITH semana AS MATERIALIZED (
+    SELECT p.id, p.usuario_id, p.criado_em, p.n_curtidas, p.n_comentarios FROM posts p
+    WHERE p.removido_em IS NULL AND p.criado_em >= @inicio AND p.criado_em < @fim AND p.n_curtidas + p.n_comentarios > 0
+  ), corte AS MATERIALIZED (
+    SELECT MAX(outros.curtidas + outros.comentarios) AS n
+    FROM (SELECT * FROM semana ORDER BY n_curtidas + n_comentarios DESC LIMIT 20) p ${DE_OUTROS}
+  )
+  SELECT p.id FROM (SELECT * FROM semana WHERE n_curtidas + n_comentarios >= (SELECT COALESCE(n, 0) FROM corte)) p ${DE_OUTROS}
+  WHERE outros.curtidas + outros.comentarios > 0
   ORDER BY outros.curtidas + outros.comentarios DESC, outros.comentarios DESC, p.criado_em ASC, p.id ASC
   LIMIT 1`;
 
