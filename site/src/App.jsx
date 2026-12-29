@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { EU, pessoa, plural, post } from './dados.js';
 import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
+import { useLugarNaLista } from './lugar-na-lista.js';
 import './voltar.js'; // antes de o roteador montar
 import { Erro } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
@@ -109,24 +110,27 @@ function tituloDaTela(pathname) {
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
-// Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
-// tela não lê a troca do título num SPA). A gaveta do feed e as listas de seguir sobre o perfil não contam como troca, nem ao
-// abrir nem ao fechar; a carga da página não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
+// A gaveta do feed e as listas de seguir abrem por cima de uma tela: o endereço muda, a tela não.
+const gavetaDoFeed = (p) => p.startsWith('/feed/p/');
+const telaDe = (p) => (gavetaDoFeed(p) ? '/feed' : p.match(LISTA_DO_PERFIL)?.[1] || p);
+const mesmaTela = (de, para) => telaDe(de) === telaDe(para);
+
+// Ao trocar de tela: abre no alto ou, ao voltar, onde a pessoa estava (lugar-na-lista.js); atualiza o título da aba e anuncia a
+// tela nova numa região viva escondida (o leitor de tela não lê a troca do título num SPA). O que abre por cima da tela não conta
+// como troca, nem ao abrir nem ao fechar; a carga da página não anuncia. Região própria, e não o avisar(): o aviso apareceria
+// na tela a cada troca.
 function AoNavegar() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const voltou = useNavigationType() === 'POP';
   const anterior = useRef(null);
   const [anuncio, setAnuncio] = useState('');
+  useLugarNaLista({ chave: key, pathname, voltou, mesmaTela });
   useEffect(() => {
     const titulo = tituloDaTela(pathname);
     aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
-    const gaveta = (p) => p?.startsWith('/feed/p/');
-    if (gaveta(pathname)) return;
-    const perfil = (p) => p?.match(LISTA_DO_PERFIL)?.[1] || p;
-    if (de !== null && de !== pathname && perfil(de) === perfil(pathname)) return;
-    window.scrollTo(0, 0);
-    if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
+    if (de !== null && !mesmaTela(de, pathname) && !gavetaDoFeed(pathname)) setAnuncio(titulo);
   }, [pathname]);
   return (
     <p className="sr-only" role="status">
