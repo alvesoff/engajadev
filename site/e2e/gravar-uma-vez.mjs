@@ -90,7 +90,7 @@ export function gravarUmaVez(tela, opcoes) {
     seguir: {
       abrir: ({ page, outra }) => page.goto(`${amb.site}/u/${outra.p.usuario}`),
       alvo: ({ page }) => page.locator('.btn--seguir').first(),
-      pronto: ({ page }) => visivel(page.locator('.btn--seguir[aria-pressed="true"]').first()),
+      pronto: ({ page }) => visivel(page.locator('.btn--seguindo').first()),
       falhou: ({ page }) => visivel(page.getByText('Não deu para seguir. Confira a conexão.')),
       gravado: async ({ outra }) => assert.equal((await outra.chamar('GET', `/usuarios/${outra.p.usuario}/seguidores`)).corpo.total, 1),
     },
@@ -201,7 +201,7 @@ export function gravarUmaVez(tela, opcoes) {
         const alvo = nome === 'curtir no post' ? botao(page, /^Curtir, \d+ curtidas?/) : CASOS[nome].alvo(c);
         await doisToques(page, alvo, 700);
         await page.waitForTimeout(400);
-        assert.equal(await alvo.getAttribute('aria-pressed'), 'false', nome);
+        assert.ok((await alvo.getAttribute('aria-pressed')) === 'false' || /^Seguir\b/.test(await alvo.innerText()), nome);
       }
       assert.equal((await c.outra.chamar('GET', `/posts/${c.post.id}?comentarios=0`)).corpo.post.curtidas, 0);
       assert.equal((await c.outra.chamar('GET', `/usuarios/${c.outra.p.usuario}/seguidores`)).corpo.total, 0);
