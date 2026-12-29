@@ -4,7 +4,8 @@
 // A API grátis da Render dorme depois de 15 min parada e o 1º pedido pode levar até ~50 s. Quando um pedido passa de
 // AVISO_APOS_MS sem resposta, aparece um aviso embaixo (região viva, sem bloquear a tela) que some quando o servidor responde.
 // O limite de espera é folgado (TEMPO_MAX_MS): passou dele, o pedido falha como falta de conexão e cada tela oferece "Tentar de novo".
-// O aviso e o limite valem até o corpo terminar de chegar: resposta que começa e para no meio também solta a tela.
+// O aviso e o limite valem até o corpo terminar de chegar: resposta que começa e para no meio também solta a tela. Num arquivo,
+// contam só o tempo sem chegar nada: em conexão lenta ele pode levar minutos, e cada pedaço recomeça a conta.
 export const AVISO_APOS_MS = 4000;
 export const TEMPO_MAX_MS = 70000;
 export const TEXTO_ACORDANDO = 'O servidor estava dormindo e está acordando, isso leva até 1 minuto na primeira visita.';
@@ -68,12 +69,21 @@ async function lerDados(res) {
     return null;
   }
 }
-async function lerArquivo(res) {
+async function lerArquivo(res, chegouAlgo) {
   const nome = res.headers.get('content-disposition')?.match(/filename="?([\w.-]+)/)?.[1];
-  const blob = await res.blob().catch(() => {
+  const partes = [];
+  try {
+    const leitor = res.body.getReader();
+    for (;;) {
+      chegouAlgo();
+      const { done, value } = await leitor.read();
+      if (done) break;
+      partes.push(value);
+    }
+  } catch {
     throw semResposta('A conexão caiu antes do fim do arquivo. Tente de novo.');
-  });
-  return { blob, nome };
+  }
+  return { blob: new Blob(partes, { type: res.headers.get('content-type') ?? '' }), nome };
 }
 
 // arquivo: true devolve o corpo como veio, para salvar no aparelho: { blob, nome }. Erro continua igual.
@@ -81,9 +91,17 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
   let res;
   let dados;
   const controle = new AbortController();
-  const limite = setTimeout(() => controle.abort(), TEMPO_MAX_MS);
+  const contarLimite = () => setTimeout(() => controle.abort(), TEMPO_MAX_MS);
+  let limite = contarLimite();
   const conta = metodo === 'GET' ? undefined : contaDaTela();
   if (!quieto) comecouEspera();
+  const chegouAlgo = () => {
+    clearTimeout(limite);
+    limite = contarLimite();
+    if (quieto) return;
+    terminouEspera();
+    comecouEspera();
+  };
   try {
     res = await fetch(`/api${caminho}`, {
       method: metodo,
@@ -92,7 +110,7 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
       signal: controle.signal,
     });
-    dados = await (arquivo && res.ok ? lerArquivo : lerDados)(res);
+    dados = await (arquivo && res.ok ? lerArquivo(res, chegouAlgo) : lerDados(res));
   } catch (e) {
     if (controle.signal.aborted) throw semResposta(DEMOROU);
     throw res ? e : semResposta('Sem conexão com o servidor. Confira sua internet e tente de novo.');
