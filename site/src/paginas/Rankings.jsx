@@ -137,6 +137,7 @@ function LinkComoGanhar() {
 // "Sua posição": logo abaixo do pódio, sem esperar as linhas da lista. Termina com o link para a tabela da Carteira.
 function SuaPosicao({ tipo, posEu, frase, ordem }) {
   const [ref, visto] = useVisto();
+  const comentarios = frase?.falta > 0 && bastamComentarios(frase.falta, tipo);
   return (
     <section ref={ref} className="card pilha placar__posicao" aria-labelledby="sua-posicao">
       <h2 className="rotulo" id="sua-posicao">
@@ -152,9 +153,7 @@ function SuaPosicao({ tipo, posEu, frase, ordem }) {
           {frase.falta > 0 && (
             <>
               <Progresso valor={frase.valor} max={frase.max} rotulo="Progresso até a próxima posição" visto={visto} />
-              <p className="legenda">
-                {bastamComentarios(frase.falta)}
-              </p>
+              {comentarios && <p className="legenda">{comentarios}</p>}
             </>
           )}
         </div>

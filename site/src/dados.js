@@ -248,11 +248,16 @@ export const umOuVarios = (n, um, varios) => (Math.abs(n) === 1 ? um : varios);
 export const plural = (n, um, varios) => `${formatar(n)} ${umOuVarios(n, um, varios)}`;
 // Todo número de pontos passa por aqui: 1.234.567 pts, 1 pt.
 export const comPts = (n) => plural(n, 'pt', 'pts');
-// Quantos comentários (+3 cada) cobrem os pontos que faltam.
-export const bastamComentarios = (faltaPts) => {
-  const c = REGRAS.pontos.comentar;
+// Quantos comentários (+3 cada) cobrem os pontos que faltam. No placar de criador só conta o que os seus posts recebem:
+// são comentários recebidos (+2 cada). Comentário sem ponto nas regras não cobre nada: devolve vazio.
+export const bastamComentarios = (faltaPts, tipo) => {
+  const recebido = tipo === 'criador';
+  const c = recebido ? REGRAS.pontos.comentarioRecebido : REGRAS.pontos.comentar;
+  if (!(c > 0)) return '';
   const n = Math.ceil(faltaPts / c);
-  return n === 1 ? `Basta 1 comentário (+${c}).` : `Bastam ${plural(n, 'comentário', 'comentários')} (+${c} cada).`;
+  const vale = n === 1 ? `(+${c})` : `(+${c} cada)`;
+  if (recebido) return `Basta receber ${plural(n, 'comentário', 'comentários')} ${vale}.`;
+  return `${umOuVarios(n, 'Basta', 'Bastam')} ${plural(n, 'comentário', 'comentários')} ${vale}.`;
 };
 // Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
 export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));

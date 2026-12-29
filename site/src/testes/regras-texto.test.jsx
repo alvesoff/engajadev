@@ -1,10 +1,10 @@
 // Regras de texto e números: placar em ordem, frase do que falta, pontos formatados, nome e título em até 2 linhas.
 import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { placarDaSemana, frasePlacar, comPts, formatar, plural, umOuVarios, bastamComentarios, EU, POSTS, RANKING, PONTOS_SEMANA } from '../dados.js';
+import { placarDaSemana, frasePlacar, comPts, formatar, plural, umOuVarios, bastamComentarios, EU, POSTS, RANKING, REGRAS, PONTOS_SEMANA } from '../dados.js';
 import App from '../App.jsx';
 
 afterEach(cleanup);
@@ -57,6 +57,23 @@ describe('Singular e plural', () => {
     expect(bastamComentarios(1)).toBe('Basta 1 comentário (+3).');
     expect(bastamComentarios(3)).toBe('Basta 1 comentário (+3).');
     expect(bastamComentarios(13)).toBe('Bastam 5 comentários (+3 cada).');
+  });
+
+  it('no placar de criador a conta é a do comentário recebido, que é o que soma pontos ali', async () => {
+    const { comentarioRecebido } = REGRAS.pontos;
+    expect(bastamComentarios(1, 'criador')).toBe('Basta receber 1 comentário (+2).');
+    expect(bastamComentarios(3, 'criador')).toBe('Basta receber 2 comentários (+2 cada).');
+    expect(bastamComentarios(3, 'geral')).toBe('Basta 1 comentário (+3).'); // o geral soma os dois
+    REGRAS.pontos.comentarioRecebido = 0;
+    expect(bastamComentarios(3, 'criador')).toBe('');
+    REGRAS.pontos.comentarioRecebido = comentarioRecebido;
+
+    render(<MemoryRouter initialEntries={['/placar']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /^Criador/ }, { timeout: 4000 }));
+    const cartao = (await screen.findByRole('heading', { name: /Sua posição · criador/i }, { timeout: 4000 })).closest('section');
+    const falta = Number(cartao.textContent.match(/([\d.]+) pts? para passar/)[1].replace('.', ''));
+    expect(cartao.textContent).toContain(bastamComentarios(falta, 'criador'));
+    expect(cartao.textContent).not.toMatch(/Bastam? \d/);
   });
 
   it('o card Sua posição do Placar nunca diz "Bastam 1 comentários"', () => {
