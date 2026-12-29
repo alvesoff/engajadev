@@ -74,7 +74,6 @@
 /* passos: azul, e não branco */
 .entrada .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) { border-top-color: var(--quadros); }
-.entrada .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
 .resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
 @media (--bp-computador) {
   .entrada--podio .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; min-height: var(--placar-altura); }
@@ -180,7 +179,7 @@
 @media (--bp-tablet) { .faixa-postar { grid-template-columns: 3fr 2fr; } }
 .segmentos { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--e-1); }
 .segmentos span { height: var(--barra); border-radius: var(--r-total); background: var(--superficie-2); }
-.segmentos .segmentos__cheio { background: var(--azul-700); }
+.segmentos .segmentos__cheio { background: var(--cheio); }
 
 /* Menu da conta (Perfil e Minha conta): dois por linha no celular, uma linha só a partir de 600 */
 .menu-conta { display: grid; grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: var(--e-2); }
@@ -359,7 +358,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Placar final (Penpot "Ranking - final") */
 .podio-card .segmentado { background: var(--superficie); }
 .podio-card .segmentado button { color: var(--texto-2); }
-.podio-card .segmentado button[aria-pressed="true"] { background: var(--azul-700); color: var(--sobre-acao); }
+.podio-card .segmentado button[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
 @media (--bp-ate-desktop) {
   :is(.cabecalho-pagina, .podio-card) .segmentado { display: flex; width: 100%; }
 }
