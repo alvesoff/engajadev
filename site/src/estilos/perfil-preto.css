@@ -17,7 +17,9 @@
 .perfil-topo__placar { display: flex; align-items: center; gap: var(--e-2); min-height: var(--toque); color: var(--texto-2); font-size: var(--t-legenda); text-decoration: none; }
 .perfil-topo__placar:hover { color: var(--texto); }
 .perfil-topo .btn--texto { color: var(--texto-2); font-weight: var(--p-corpo); }
-.perfil-topo__acoes { --botao: var(--ciano-300); --botao-hover: var(--postar-ativo); display: flex; flex-direction: column; }
+.perfil-topo__acoes { display: flex; flex-direction: column; }
+:root .perfil-preto.coluna.pagina :is(.perfil-topo__acoes, .estado:not(.estado--ingresso)) .btn--primario { background: var(--botao); color: var(--texto); } /* turquesa é só para postar e salvar */
+:root .perfil-preto.coluna.pagina :is(.perfil-topo__acoes, .estado:not(.estado--ingresso)) .btn--primario:is(:hover, :active) { background: var(--botao-hover); }
 @media (--bp-computador) {
   /* foto à esquerda; à direita dela, o nome com os botões pequenos ao lado, os números e a bio */
   .perfil-topo { display: grid; grid-template-columns: var(--foto) auto auto minmax(0, 1fr) auto; column-gap: var(--e-5); padding-bottom: var(--e-6); }
@@ -29,7 +31,7 @@
   .perfil-topo__bio { padding-bottom: 0; }
   .perfil-topo__acoes { grid-column: 3; flex-direction: row; align-items: center; gap: var(--e-2); }
   /* aparecem com 34 e respondem em 44, como os da lista de seguidores */
-  :root .perfil-preto .perfil-topo__acoes :is(.btn--primario, .btn--secundario).btn { position: relative; isolation: isolate; width: auto; min-width: var(--largura-seguir); min-height: var(--toque); padding: 0 var(--e-4); border: 0; background: none; font-size: var(--t-legenda); }
+  :root .perfil-preto.coluna.pagina .perfil-topo__acoes :is(.btn--primario, .btn--secundario).btn.btn { position: relative; isolation: isolate; width: auto; min-width: var(--largura-seguir); min-height: var(--toque); padding: 0 var(--e-4); border: 0; background: none; font-size: var(--t-legenda); }
   .perfil-topo__acoes .btn:not(.btn--texto)::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
   .perfil-topo__acoes .btn--secundario.btn::before { background: var(--botao-quieto); }
   .perfil-topo__acoes .btn--primario.btn:is(:hover, :active)::before { background: var(--botao-hover); }

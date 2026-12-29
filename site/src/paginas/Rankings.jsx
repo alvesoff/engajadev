@@ -176,6 +176,15 @@ function PertoDeVoce({ tipo, ordem, posEu }) {
   );
 }
 
+// Para todos: quem ainda não pontuou é quem mais precisa. Fica no fim de "Sua posição" ou, sem posição, logo abaixo do pódio.
+function LinkComoGanhar() {
+  return (
+    <Link to="/carteira#como-ganhar" className="btn btn--texto placar__como-ganhar">
+      Como ganhar pontos
+    </Link>
+  );
+}
+
 // "Sua posição": logo abaixo do pódio, sem esperar as linhas da lista. Termina com o link para a tabela da Carteira.
 function SuaPosicao({ tipo, posEu, frase, ordem }) {
   const [ref, visto] = useVisto();
@@ -209,9 +218,7 @@ function SuaPosicao({ tipo, posEu, frase, ordem }) {
         </div>
       )}
       {posEu >= TOPO && <PertoDeVoce tipo={tipo} ordem={ordem} posEu={posEu} />}
-      <Link to="/carteira#como-ganhar" className="btn btn--texto">
-        Como ganhar pontos
-      </Link>
+      <LinkComoGanhar />
     </section>
   );
 }
@@ -321,7 +328,7 @@ export default function Rankings() {
                 {fase === 'pronto' && <Podio podio={podio} tipo={tipo} visto={podioVisto} />}
               </section>
 
-              {fase === 'pronto' && naLista && <SuaPosicao tipo={tipo} posEu={posEu} frase={frase} ordem={ordem} />}
+              {fase === 'pronto' && naLista ? <SuaPosicao tipo={tipo} posEu={posEu} frase={frase} ordem={ordem} /> : <LinkComoGanhar />}
 
               {fase === 'pronto' && resto.length > 0 && (
               <section className="card placar-lista" aria-labelledby="lista-completa">

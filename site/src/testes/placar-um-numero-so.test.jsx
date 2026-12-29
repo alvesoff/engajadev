@@ -102,6 +102,17 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     expect(naTela()).toEqual({ lugar: '1º', pontos: '10 pts', frase: 'Empate com Carla no 1º lugar · 1 pt para ficar na frente', podio: [['Você', 10], ['Carla Ops', 10]] });
   });
 
+  it('quem ainda não pontuou não tem "Sua posição", mas tem o "Como ganhar pontos" logo abaixo do pódio, uma vez só', async () => {
+    rotas[ENGAJADOR] = placar(['brunoqa', 7], ['carla', 5]);
+    await abrirPlacar();
+    expect(screen.queryByRole('region', { name: /^Sua posição/ })).toBeNull();
+    const link = screen.getByRole('link', { name: 'Como ganhar pontos' });
+    expect(link.getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(document.querySelector('.podio-card').nextElementSibling).toBe(link);
+    aba('Top geral'); // aqui ela tem posição: o link fica dentro do bloco
+    expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).closest('section').textContent).toMatch(/^Sua posição/);
+  });
+
   it('quem sai do Top geral perde a posição, e o pódio de Entrar desempata na ordem do placar', async () => {
     rotas[ENGAJADOR] = placar(['brunoqa', 7], ['carla', 7], ['duda', 7]);
     const { servidor, dados } = await abrirPlacar();
