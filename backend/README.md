@@ -120,11 +120,11 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/usuarios/:usuario/denuncias` | Denuncia o perfil (nome e bio), com o mesmo limite por dia. Nunca o próprio. Depois de decidida, a mesma pessoa pode denunciar outra vez |
 | `GET` | `/api/denuncias/motivos` | Os motivos de denúncia de um post, com o texto de cada um. Com `?de=comentario`, os que valem para um comentário (sem o de link quebrado); com `?de=perfil`, os de um perfil |
 | `GET` | `/api/admin/denuncias` | Fila da moderação: posts (`fila`), comentários (`comentarios`) e perfis (`perfis`) com denúncias abertas, os mais denunciados primeiro (só admin) |
-| `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). Para remover, use `DELETE /api/posts/:id` |
-| `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
+| `POST` | `/api/admin/denuncias/:postId/manter` | Encerra as denúncias e mantém o post (só admin). `403` se o post é de quem decide. Para remover, use `DELETE /api/posts/:id` |
+| `POST` | `/api/admin/denuncias/comentarios/:comentarioId/manter` | Encerra as denúncias e mantém o comentário (só admin). `403` se o comentário é de quem decide. Para remover, use `DELETE /api/posts/:id/comentarios/:comentarioId` |
 | `POST` | `/api/admin/denuncias/perfis/:perfilId/manter` e `/limpar` | Encerra as denúncias do perfil (só admin). `limpar` troca o nome por "Participante" e esvazia a bio; a conta, o @, os posts e os pontos ficam. `403` se o perfil é de quem decide |
 | `GET` | `/api/admin/posts-removidos` | Posts que a moderação tirou do ar, o último primeiro (`antes`, `limite`). Só admin |
-| `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin) |
+| `POST` | `/api/admin/posts/:postId/devolver` | Devolve ao ar um post removido pela moderação (só admin). `403` se o post é de quem decide |
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais). No geral, `tipo=total` soma os dois papéis antes do mínimo e do limite: é o Top geral do site |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, posts publicados hoje (`hoje.posts`, a mesma conta do limite do dia: o removido também conta) e extrato |

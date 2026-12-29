@@ -183,6 +183,10 @@ describe('denúncias de comentários', () => {
     await m.denunciar(m.caio, { motivo: 'outro', detalhe: 'Aqui é o Caio.' }, dele);
     const [item] = (await m.fila()).comentarios;
     assert.deepEqual([item.total, item.denuncias[0].quem, item.denuncias[0].detalhe], [1, null, '']);
+    // nem decide sobre ele
+    const r = await m.manter(m.chefe, dele);
+    assert.deepEqual([r.status, r.body.erro], [403, 'A denúncia é do seu comentário: outra pessoa que administra precisa decidir.']);
+    assert.equal((await m.fila()).comentarios.length, 1);
   }));
 
   test('com o post fora do ar o comentário não recebe denúncia e sai da fila', com({}, async (m) => {

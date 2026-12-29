@@ -137,6 +137,21 @@ describe('denúncias de posts', () => {
       await m.amb.fechar();
     }
   });
+  test('quem administra não decide a denúncia do próprio post: outra pessoa decide', async () => {
+    const amb = await criarAmbiente({ admins: [ADMIN, 'dona@exemplo.com'] });
+    try {
+      const [chefe, dona, ana] = [await amb.pessoa('chefe'), await amb.pessoa('dona'), await amb.pessoa('ana')];
+      const post = await amb.postar(chefe);
+      await ana.post(`/api/posts/${post}/denuncias`, { motivo: 'spam' });
+      const r = await chefe.post(`/api/admin/denuncias/${post}/manter`);
+      assert.deepEqual([r.status, r.body.erro], [403, 'A denúncia é do seu post: outra pessoa que administra precisa decidir.']);
+      assert.equal((await chefe.get('/api/admin/denuncias')).body.fila.length, 1);
+      assert.equal((await dona.post(`/api/admin/denuncias/${post}/manter`)).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('denúncias ao mesmo tempo em posts diferentes não passam do limite do dia', async () => {
     const m = await montar({ limites: { denunciasPorDia: 2 } });
     try {

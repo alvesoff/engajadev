@@ -293,8 +293,8 @@ export default soAdmin(function AdminDenuncias() {
                     </li>
                   ))}
                 </ul>
-                {meu && <p className="legenda">É sobre você, então quem denunciou não aparece.{perfil && ' Outra pessoa que administra precisa decidir.'}</p>}
-                {!(meu && perfil) && (
+                {meu && <p className="legenda">É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.</p>}
+                {!meu && (
                   <div className="acoes-form">
                     <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
                       Manter {oQue}

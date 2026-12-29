@@ -31,12 +31,7 @@ export function rotasDenuncias(ctx) {
     if (!u) throw erro(404, 'Pessoa não encontrada.');
     return { id: u.id, usuario_id: u.id };
   };
-  // Quem administra e foi denunciado não decide o próprio caso.
-  const perfilParaDecidir = async (req) => {
-    const alvo = comoAlvo(await ctx.db.get('SELECT id FROM usuarios WHERE id = ? AND excluido_em IS NULL', [paraId(req.params.perfilId)]));
-    if (alvo.id === req.usuario.id) throw erro(403, 'A denúncia é do seu perfil: outra pessoa que administra precisa decidir.');
-    return alvo;
-  };
+  const perfilNoAr = async (id) => comoAlvo(await ctx.db.get('SELECT id FROM usuarios WHERE id = ? AND excluido_em IS NULL', [paraId(id)]));
 
   // ?de=comentario ou ?de=perfil: os motivos que valem para um comentário ou para um perfil.
   r.get('/denuncias/motivos', (req, res) => res.json({ motivos: motivosDe(['comentario', 'perfil'].includes(req.query.de) ? req.query.de : 'post') }));
@@ -74,6 +69,8 @@ export function rotasDenuncias(ctx) {
   const decidir = (tipo, nome, acao, resultado, buscar, mudar) => async (req, res) => {
     const alvo = await buscar(req);
     const por = req.usuario.id;
+    // Quem administra e foi denunciado não decide o próprio caso.
+    if (alvo.usuario_id === por) throw erro(403, `A denúncia é do seu ${nome}: outra pessoa que administra precisa decidir.`);
     const denunciaram = await transacao(ctx.db, async (db) => {
       const t = { ...ctx, db };
       // Na mesma ordem de excluir a conta: a pessoa, depois as denúncias dela.
@@ -98,14 +95,14 @@ export function rotasDenuncias(ctx) {
     admin,
     decidir('comentario', 'comentário', 'denuncias_de_comentario_mantidas', 'mantido', (req) => comentarioNoAr(req.params.comentarioId)),
   );
-  r.post('/admin/denuncias/perfis/:perfilId/manter', admin, decidir('perfil', 'perfil', 'denuncias_de_perfil_mantidas', 'mantido', perfilParaDecidir));
+  r.post('/admin/denuncias/perfis/:perfilId/manter', admin, decidir('perfil', 'perfil', 'denuncias_de_perfil_mantidas', 'mantido', (req) => perfilNoAr(req.params.perfilId)));
 
   // "Limpar": o nome vira um texto neutro, a bio fica vazia e a foto é apagada. A conta, o @usuário, os posts e os pontos continuam, e a
   // pessoa pode escrever outro nome em Minha conta.
   r.post(
     '/admin/denuncias/perfis/:perfilId/limpar',
     admin,
-    decidir('perfil', 'perfil', 'perfil_limpo', 'removido', perfilParaDecidir, async (t, alvo) => {
+    decidir('perfil', 'perfil', 'perfil_limpo', 'removido', (req) => perfilNoAr(req.params.perfilId), async (t, alvo) => {
       await t.db.run("UPDATE usuarios SET nome = ?, bio = '' WHERE id = ?", [NOME_NEUTRO, alvo.id]);
       await apagarFoto(t.db, alvo.id);
     }),
@@ -114,7 +111,7 @@ export function rotasDenuncias(ctx) {
   r.post(
     '/admin/denuncias/perfis/:perfilId/remover-foto',
     admin,
-    decidir('perfil', 'perfil', 'foto_removida', 'removido', perfilParaDecidir, async (t, alvo) => {
+    decidir('perfil', 'perfil', 'foto_removida', 'removido', (req) => perfilNoAr(req.params.perfilId), async (t, alvo) => {
       if (!(await apagarFoto(t.db, alvo.id))) throw erro(404, 'Este perfil não tem mais foto.');
     }),
   );
