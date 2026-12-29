@@ -95,6 +95,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
