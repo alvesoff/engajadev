@@ -43,6 +43,18 @@
   .gaveta { border-top: var(--linha) solid var(--borda); }
   @media (--bp-tablet) { .gaveta { border: var(--linha) solid var(--borda); } }
   .modal { padding: var(--e-5); border: var(--linha) solid var(--borda); }
+  /* o botão que conclui a tarefa na janela, em turquesa; o de apoio, em azul (na gaveta do post, Comentar continua como está) */
+  :is(.modal, .gaveta__pe, .aviso-termos) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
+  :is(.modal, .gaveta__pe, .aviso-termos) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
+  :is(.modal, .gaveta__pe) .btn:is(.btn--primario, .btn--secundario) { border-radius: var(--r-acao); font-weight: var(--p-forte); } /* a mesma forma em qualquer tela */
+  :is(.modal, .gaveta__pe) .btn.btn--primario { min-height: var(--altura-primario); }
+  .modal__cabeca .btn--icone .ic { width: var(--e-5); height: var(--e-5); }
+  .modal .btn--secundario:not([disabled], [aria-disabled="true"]) { background: var(--marinho-3); }
+  .modal .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); }
+  /* recado dentro da tela: azul-marinho; o de erro fica com o contorno vermelho */
+  .alerta:is(.alerta--ok, .alerta--aviso) { border-color: transparent; }
+  .alerta:not(.alerta--info) { background: var(--marinho-2); }
+  :is(.modal, .gaveta, .aviso-termos) .alerta:not(.alerta--info) { background: var(--azul-950); } /* sobre o preto, a cor dos cartões */
   .modal .btn--icone { background: none; border-color: transparent; }
   .modal__cabeca { align-items: center; margin-bottom: var(--e-2); }
   .modal__cabeca .btn--icone { margin: calc(var(--e-2) * -1) calc(var(--e-3) * -1) calc(var(--e-2) * -1) 0; } /* o X termina na margem do texto */

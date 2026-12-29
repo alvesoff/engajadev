@@ -155,7 +155,18 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
   .caixa-marcar .link-toque + .link-toque { padding-block: 0 calc(var(--toque) - 1lh); margin-block: 0 calc(1lh - var(--toque)); }
 }
 .caixa-marcar__alvo { display: grid; place-items: center; flex: none; width: var(--toque); height: var(--toque); margin: calc((var(--toque) - var(--marcador)) / -2); cursor: pointer; } /* caixa de marcar: 44 x 44 clicável, o quadradinho continua com 24 */
-.caixa-marcar input { width: var(--marcador); height: var(--marcador); margin: 0; flex: none; accent-color: var(--azul-700); }
+/* a mesma caixa e a mesma bolinha no site todo: preta com borda; escolhida, em turquesa com o sinal dentro */
+.caixa-marcar input { appearance: none; display: grid; place-items: center; flex: none; width: var(--marcador); height: var(--marcador); margin: 0; border: var(--linha) solid var(--borda-campo); border-radius: var(--r-mini); background: var(--superficie); cursor: pointer; }
+.caixa-marcar input::before { content: ''; width: 60%; height: 60%; clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 24%, 86% 10%, 37% 65%); }
+.caixa-marcar input:checked { border-color: var(--ciano-300); background: var(--ciano-300); }
+.caixa-marcar input:checked::before { background: var(--sobre-postar); }
+.caixa-marcar input[type="radio"] { border-radius: var(--r-total); }
+.caixa-marcar input[type="radio"]::before { width: 50%; height: 50%; border-radius: var(--r-total); clip-path: none; }
+.caixa-marcar input[type="radio"]:checked { background: var(--superficie); }
+.caixa-marcar input[type="radio"]:checked::before { background: var(--ciano-300); }
+.caixa-marcar input[aria-invalid="true"] { border-color: var(--erro); }
+.caixa-marcar input:disabled { border-color: var(--borda); cursor: default; }
+@media (forced-colors: active) { .caixa-marcar input { appearance: auto; } }
 .requisitos { display: flex; gap: var(--e-3); flex-wrap: wrap; font-family: var(--fonte); font-size: var(--t-rotulo); color: var(--texto-3); }
 .requisitos li { display: flex; gap: var(--e-1); align-items: center; }
 .requisitos li[data-ok="true"] { color: var(--sucesso); }

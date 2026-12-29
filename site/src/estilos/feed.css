@@ -76,7 +76,7 @@
   .capa--longo .capa__texto strong { font-size: var(--t-capa-longo); }
   .capa__corpo { text-wrap: balance; }
   .capa__rosto { right: -6%; width: auto; aspect-ratio: 1.17; } /* a foto acompanha a altura da capa: o rosto aparece igual em toda largura */
-  .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; }
+  .capa--longo .capa__rosto { --some: linear-gradient(90deg, transparent 20%, var(--fundo) 56%); --luz: radial-gradient(56% 74% at 48% 56%, var(--fundo) 62%, var(--capa-penumbra)); right: -8%; bottom: 0; width: 62%; aspect-ratio: auto; } /* a foto só começa a aparecer onde o texto (59%) termina */
   .capa--com-folha::before { height: 13.7cqi; }
   .capa__folha { inset: 0 -15% 0 58%; padding: 3.2cqi 0 0 3.4cqi; border-radius: var(--r-balao) 0 0 0; font-size: var(--t-folha); }
   .capa--longo .capa__folha { left: 66%; bottom: 0; }

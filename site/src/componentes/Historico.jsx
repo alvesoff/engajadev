@@ -64,7 +64,7 @@ function Seguidor({ quem, quando }) {
   return (
     <li>
       <Link className="historico__pessoa" to={`/u/${p.usuario}`}>
-        <span className="historico__foto">{foto ? <img src={foto} alt="" onError={() => setFalhas((f) => [...f, foto])} /> : <Icone nome="app-perfil" />}</span>
+        <span className={`historico__foto ${foto && foto !== p.fotoGrande ? 'historico__foto--pequena' : ''}`.trim()}>{foto ? <img src={foto} alt="" onError={() => setFalhas((f) => [...f, foto])} /> : <Icone nome="app-perfil" />}</span>
         <span className="historico__nome">
           <b>{p.nome}</b>
           <span className="historico__quando">{quando}</span>

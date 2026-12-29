@@ -149,11 +149,11 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
       />
       <AvisoEnvio envio={recusa?.campo === 'usuario' ? { falhou: false } : envio} falha="Não deu para criar a conta: a conexão falhou. É só tentar de novo." />
       <div className="acoes-form">
-        <Botao tipo="texto" onClick={voltar} disabled={envio.enviando}>
-          Voltar
-        </Botao>
         <Botao tipo="turquesa" type="submit" carregando={envio.enviando}>
           {envio.enviando ? 'Criando a conta' : 'Criar conta'}
+        </Botao>
+        <Botao tipo="texto" onClick={voltar} disabled={envio.enviando}>
+          Voltar
         </Botao>
       </div>
     </form>
