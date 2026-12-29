@@ -102,7 +102,7 @@ export function oQueRodar(raiz, mudados) {
       pede.motivos.push(`${f}: site inteiro`);
     } else pede.motivos.push(`${f}: só os testes que falam dele`);
   }
-  if (pede.partes.has('estouro') || pede.partes.has('acessibilidade') || pede.partes.has('orcamento')) pede.partes.add('build');
+  if (pede.partes.has('estouro') || pede.partes.has('acessibilidade')) pede.partes.add('build');
   if (pede.vitest === 'tudo' || pede.vitest.size) pede.partes.add('vitest');
   if (pede.backend === 'tudo' || pede.backend.size) pede.partes.add('servidor');
   if (pede.e2e === 'tudo' || pede.e2e.size) pede.partes.add('e2e');

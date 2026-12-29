@@ -70,7 +70,7 @@ function montar(pede) {
   rapida('tokens', [['scripts/conferir-tokens.mjs']]);
   rapida('sobras', [['scripts/auditar-sobras.mjs'], ['scripts/auditar-sobras-js.mjs']]);
   rapida('build', [[vite, 'build', '--logLevel', 'warn']], { primeiro: true });
-  rapida('orcamento', [['scripts/orcamento.mjs']], { depende: ['build'] });
+  rapida('orcamento', [['scripts/orcamento.mjs']]);
 
   if (tem('vitest')) {
     const saida = path.join(PASTA, 'vitest.json');
