@@ -31,6 +31,7 @@
 :root .coluna.pagina .progresso__valor { background: var(--quadros); }
 :root .coluna.pagina .anel__valor { stroke: var(--quadros); }
 :root .coluna.pagina .selo { background: var(--marinho-3); color: var(--texto); }
+:root .coluna.pagina .plataforma { border-color: transparent; background: var(--marinho-2); }
 :root .coluna.pagina .lista-regras .selo--pts { background: none; } /* na lista de regras é só o número */
 :root[data-tema="escuro"]:not(:has(.entrada)) .aviso .selo--pts { background: var(--marinho-3); color: var(--texto); }
 

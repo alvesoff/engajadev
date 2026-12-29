@@ -259,7 +259,7 @@
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--marinho-3); --ligado: var(--texto); --balao-seu: var(--fundo);
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
-  --rede: var(--borda); --rede-rosa: var(--borda); --rede-escuro: var(--borda);
+  --rede: var(--marinho-3); --rede-rosa: var(--marinho-3); --rede-escuro: var(--marinho-3);
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent;
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
   --sobre-avatar: var(--texto-2); --adesivo: var(--borda); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);
