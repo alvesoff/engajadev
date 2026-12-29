@@ -122,6 +122,7 @@ const lerVolta = (id) => {
 /** Guarda a tela e os textos da conta que perdeu a sessão. Sem texto novo, o que já estava guardado para ela continua. */
 export function guardarVolta(id, rota) {
   const textos = Object.fromEntries([...abertos.values()].map(({ chave, valor }) => [chave, valor]));
+  if (rota.split(/[?#]/)[0] === '/cadastro') rota = '/postar'; // o primeiro post do Cadastro: a conta já existe, e o texto está no Postar
   if (!Object.keys(textos).length && Object.keys(lerVolta(id)?.textos || {}).length) return;
   tentar(() => sessionStorage.setItem(VOLTA, JSON.stringify({ id: String(id), rota, textos })));
 }

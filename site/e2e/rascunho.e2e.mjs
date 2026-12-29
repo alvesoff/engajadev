@@ -2,7 +2,7 @@
 // quando é enviado e quando ela sai da conta, e nunca aparece para outra pessoa. Contra a API de verdade. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, sair, visivel } from './ajuda.mjs';
+import { abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, pessoaNova, sair, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const CELULAR = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -188,5 +188,41 @@ describe('rascunho', { concurrency: 4 }, () => {
     await page.waitForFunction(() => !JSON.stringify({ ...sessionStorage }).includes('Escrito numa aba'));
     await campo.pressSequentially(' mais');
     assert.ok(!(await guardado(page)).includes('Escrito numa aba'), 'voltou a guardar sem conta');
+  });
+
+  test('primeiro post do Cadastro: a sessão vence, a pessoa entra de novo e o texto está no Postar', async (t) => {
+    const page = await abrirAba(amb, t, CELULAR);
+    page.setDefaultTimeout(8_000);
+    const p = pessoaNova('cad');
+    await criarConta(page, amb.site, p);
+    const link = `https://dev.to/${p.usuario}/meu-primeiro-post`;
+    await page.locator('#cad-post-link').fill(link);
+    await page.locator('#cad-post-titulo').fill('Meu primeiro post');
+    await page.locator('#cad-post-descricao').fill('O que aprendi na primeira semana.');
+    await page.context().clearCookies();
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.waitForURL('**/entrar?sessao=vencida');
+    await page.getByLabel('E-mail').fill(p.email);
+    await page.getByLabel('Senha', { exact: true }).fill(p.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL('**/postar');
+    await temTexto(page.getByLabel('Link do post'), link, 'o link');
+    await page.getByRole('button', { name: 'Conferir o post' }).click();
+    await temTexto(page.getByRole('textbox', { name: /^Título/ }), 'Meu primeiro post', 'o título');
+    await temTexto(page.getByRole('textbox', { name: /^Descrição/ }), 'O que aprendi na primeira semana.', 'a descrição');
+  });
+
+  test('primeiro post do Cadastro: publicado, não fica nada no Postar', async (t) => {
+    const page = await abrirAba(amb, t, CELULAR);
+    page.setDefaultTimeout(8_000);
+    const p = pessoaNova('cadp');
+    await criarConta(page, amb.site, p);
+    await page.locator('#cad-post-link').fill(`https://dev.to/${p.usuario}/publicado-no-cadastro`);
+    await page.locator('#cad-post-titulo').fill('Publicado no cadastro');
+    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.waitForURL('**/feed');
+    await visivel(page.locator('.post').first());
+    await menu(page, 'Postar').click();
+    await temTexto(page.getByLabel('Link do post'), '', 'publicado');
   });
 });

@@ -10,6 +10,7 @@ import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts, prim
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 
 const ETAPAS = [
   { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
@@ -250,11 +251,15 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
 }
 
 function EtapaPost({ dados, voltar, concluir }) {
-  const [post, setPost] = useState({ link: '', titulo: '', descricao: '' });
+  // Os mesmos rascunhos do Postar: se a sessão vence aqui, a conta já existe, e é lá que o texto volta.
+  const [link, setLink] = useRascunho('postar:link', '', { fica: true });
+  const [titulo, setTitulo] = useRascunho('postar:titulo', '', { fica: true });
+  const [descricao, setDescricao] = useRascunho('postar:resumo', '', { fica: true });
+  const post = { link, titulo, descricao };
   const [erros, setErros] = useState({});
   const envio = useEnvio();
   const rede = reconhecerLink(post.link);
-  const mudar = (campo) => (e) => setPost({ ...post, [campo]: e.target.value });
+  const mudar = (campo) => (e) => ({ link: setLink, titulo: setTitulo, descricao: setDescricao })[campo](e.target.value);
   const autor = { ...EU, nome: dados.nome || EU.nome, usuario: dados.usuario.replace(/^@/, '') || EU.usuario, iniciais: iniciaisDe(dados.nome || EU.nome) };
   const enviar = (e) => {
     e.preventDefault();
@@ -271,6 +276,7 @@ function EtapaPost({ dados, voltar, concluir }) {
     // com ?rede=falha o post não sai: link, título e descrição ficam no formulário e o botão vira "Tentar de novo"
     else {
       const espera = API ? servidor.postar({ url: post.link, titulo: post.titulo.trim(), descricao: post.descricao.trim() }) : undefined;
+      espera?.then(() => esquecerRascunho('postar:link', 'postar:titulo', 'postar:resumo'), () => {});
       envio.enviar('cadastro-postar', () => concluir(true), espera);
     }
   };
