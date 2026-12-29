@@ -18,6 +18,7 @@ const PODIO_EXEMPLO = [
 
 // Prévia do placar na Login: o pódio da semana (v3), com as 3 primeiras pessoas pelo nome (sem "Você": quem ainda não
 // entrou não tem posição). A lista segue a ordem do placar (1º, 2º, 3º) para o leitor de tela; o CSS põe o 1º no meio.
+// Todo mundo com o avatar neutro: a foto de quem usa o site não aparece para quem está sem conta.
 // Os degraus sobem e os pontos contam quando o pódio aparece. A 3ª é a Ana Souza com os mesmos pontos do Placar.
 // O bloco aparece sempre, com os 3 lugares e do mesmo tamanho: com 1 ou 2 pessoas, o lugar vago diz "pode ser você"; sem
 // ninguém, mostra o pódio de exemplo com o selo "Exemplo" (só com `exemplo`, na tela Entrar) ou diz que ninguém pontuou.
@@ -48,7 +49,7 @@ export function PlacarMini({ exemplo = false }) {
           return (
             <li key={i} className={`placar-mini__lugar placar-mini__lugar--${i + 1} ${l ? '' : 'placar-mini__lugar--livre'}`.trim()}>
               <span className="placar-mini__avatar">
-                {l ? <Avatar pessoa={l.p} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
+                {l ? <Avatar pessoa={{ ...l.p, foto: undefined }} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
               </span>
               <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
               {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está vago */}
@@ -132,7 +133,7 @@ export function ResultadoEntrada({ tipo = '', icone, titulo, acao, nivel = 1, ch
 }
 
 // Uma coluna só, na largura dos posts do Feed: o formulário e, embaixo dele, a capa em marinho com a frase (lateral) e o
-// placar ou os passos (painel). podio: telas com o placar (Entrar, senha e e-mail), em que os degraus saem do pé da capa.
+// placar ou a lista de pontos (painel). podio: telas com o placar (Entrar, senha e e-mail), em que os degraus saem do pé da capa.
 // Sem lateral nem painel (página não encontrada), não há capa.
 export default function Entrada({ painel, topoDireita, lateral, podio = false, children }) {
   return (

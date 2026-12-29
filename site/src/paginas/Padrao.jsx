@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, Assinatura, AvisoCarregando, ComoGanhar, LinhasAcao, useVisto, NumeroSobe, Anel, Adesivos } from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, Assinatura, AvisoCarregando, ComoGanhar, LinhasAcao, useVisto, NumeroSobe, Anel } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
@@ -195,7 +195,7 @@ const MODELOS = [
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o pódio. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
-  ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase, os selos e a trilha das etapas.'],
+  ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase e a lista de pontos.'],
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
   ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
@@ -212,9 +212,9 @@ const TELAS_MODELO = [
   ['Termos de uso e Política de privacidade', 'Conteúdo único com índice', 'Telas públicas: topo só com a marca; no computador, índice tirado das seções à esquerda.'],
 ];
 const AJUSTES = [
-  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto, escuro e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
-  ['Login', 'Usa a marca Batimento na versão de fundo azul (Engaja branco, Dev e seta em ciano claro, sem brilho); no celular a marca fica menor e centralizada no topo. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
-  ['Cadastro', '"Já tem conta? Entrar" usa o botão escuro do topo da Login a partir de 1280 e fica no card abaixo disso.'],
+  ['/padrao (Design System)', 'Botões: tabela de estados com as 4 colunas rotuladas (Normal, Hover, Desabilitado, Carregando) para primário, secundário, texto e só ícone. Marca: cada versão sobre o seu fundo e com rótulo (fundo claro sobre o claro; fundo azul sobre o azul).'],
+  ['Login', 'Usa o cabeçalho do Feed, com o nome à esquerda e a outra tela à direita. A prévia do Placar da semana mostra as 3 primeiras pessoas, sem "Você" (quem não entrou não tem posição).'],
+  ['Cadastro', '"Já tem conta? Entrar" fica só no cabeçalho, em toda largura; no Entrar, "Ainda não tem conta? Criar conta" também.'],
   ['Feed', 'Nada é inventado: sem prévia (LinkedIn e Instagram não são lidos), a capa usa só o que a pessoa escreveu. A mesma frase nunca aparece duas vezes: com o título na capa, embaixo fica o resto.'],
   ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', '"Colar" é ação de campo (como o "Mostrar" da Login). As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
@@ -554,10 +554,6 @@ function PadraoCompleto() {
               <span className="anel__numero">+15</span>
               <span className="anel__legenda">de 90 possíveis</span>
             </Anel>
-          </div>
-          <div className="card pilha pilha--p">
-            <span className="rotulo">Adesivos</span>
-            <Adesivos />
           </div>
         </div>
       </Secao>

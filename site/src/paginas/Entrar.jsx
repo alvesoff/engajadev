@@ -62,7 +62,7 @@ export default function Entrar() {
       lateral={
         <Chamada
           destaque="lido por quem programa."
-          apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar, que zera toda segunda."
+          apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar."
         >
           Seu post de tecnologia,
         </Chamada>
@@ -76,7 +76,6 @@ export default function Entrar() {
           <p className="apoio">Bom te ver de novo.</p>
         </div>
         {vencida && <Alerta tipo="aviso">Sua sessão terminou. Entre de novo para continuar de onde parou.</Alerta>}
-        <div className="form-entrada__par">
         <Campo
           id="entrar-email"
           rotulo="E-mail"
@@ -111,7 +110,6 @@ export default function Entrar() {
             Esqueci a senha
           </Link>
         </div>
-        </div>
         {excluida && <Alerta tipo="ok">Sua conta foi excluída e seus dados pessoais foram apagados.</Alerta>}
         {recusa && (
           <Alerta tipo="erro">
@@ -121,9 +119,6 @@ export default function Entrar() {
         <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
-        <p className="legenda centro troca-entrada">
-          Ainda não tem conta? <Link to="/cadastro" className="link-toque">Criar conta</Link>
-        </p>
       </form>
     </PaginaEntrada>
   );

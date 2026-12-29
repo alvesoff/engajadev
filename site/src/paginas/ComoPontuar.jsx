@@ -7,7 +7,7 @@ import { REGRAS, resetSemanal, formatar, comPts, plural, tabelaRegras } from '..
 import { useNumerosConta } from '../estado.jsx';
 import '../estilos/como-pontuar.css';
 
-const CORES = ['--adesivo', '--av-1', '--av-2', '--av-6']; // as mesmas dos adesivos do Cadastro, na mesma ordem
+const CORES = ['--adesivo', '--av-1', '--av-2', '--av-6']; // uma por linha, na ordem da tabela
 const ENGAJANDO = ['curtir', 'comentar']; // o resto rende para quem postou
 
 function Ganhos({ id, titulo, acoes, aviso, hoje, max }) {

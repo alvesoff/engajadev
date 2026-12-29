@@ -2,7 +2,7 @@
 // Mesmo arranjo do Entrar: a chamada, o formulário e o pódio. Cada resultado (link mandado, senha criada, link vencido, link
 // incompleto) troca o formulário por um título, uma frase e uma ação só.
 import { useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
@@ -22,9 +22,6 @@ function Cartao({ id, titulo, apoio, onSubmit, children }) {
         <p className="apoio">{apoio}</p>
       </div>
       {children}
-      <p className="legenda centro troca-entrada">
-        Lembrou a senha? <Link to="/entrar" className="link-toque">Entrar</Link>
-      </p>
     </form>
   );
 }
@@ -193,7 +190,6 @@ function CriarSenha({ token }) {
 
   return (
     <Cartao id="titulo-redefinir" titulo="Criar senha nova" apoio="Depois de criar, entre com ela em todos os aparelhos." onSubmit={enviar}>
-      <div className="form-entrada__par">
       <Campo
         id="redefinir-senha"
         rotulo="Senha nova"
@@ -222,7 +218,6 @@ function CriarSenha({ token }) {
         erro={erros.confirmar}
         required
       />
-      </div>
       {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
       <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
         {enviando ? 'Salvando' : 'Criar senha nova'}
@@ -236,9 +231,12 @@ export default function RecuperarSenha() {
   return (
     <PaginaEntrada
       topoDireita={
-        <Botao tipo="texto" para="/entrar">
-          Entrar
-        </Botao>
+        <>
+          <span className="apoio esconde-celular">Lembrou a senha?</span>
+          <Botao tipo="texto" para="/entrar">
+            Entrar
+          </Botao>
+        </>
       }
       podio
       painel={<PlacarMini />}

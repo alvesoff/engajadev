@@ -208,7 +208,6 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     // o Ver placar fica dentro de .linha, onde .linha > * zera o min-width: a regra mais específica devolve os 44
     expect(regra(componentes, '.linha > .btn--texto')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(componentes, '.campo__acao')).toMatch(/min-width: var\(--toque\);/);
-    expect(regra(css('telas.css'), '.troca-entrada .link-toque')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(componentes, '.btn--icone')).toMatch(/min-height: var\(--toque\);/);
     expect(componentes).toMatch(/\.btn--icone \{ flex: none; width: var\(--toque\); height: var\(--toque\);/);
     expect(regra(componentes, '.barra-baixo a')).toMatch(/height: var\(--altura-primario\);/);

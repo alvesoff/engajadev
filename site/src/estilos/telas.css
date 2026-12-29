@@ -15,8 +15,6 @@
 .grupo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .esconde-celular { display: none; }
 @media (--bp-tablet) { .esconde-celular { display: inline; } }
-.troca-entrada .link-toque { min-width: var(--toque); text-align: center; } /* "Entrar" e "Criar conta" com 44 de largura clicável */
-@media (--bp-largo) { .troca-entrada { display: none; } } /* "Ainda não tem conta?" / "Já tem conta?" no card até 1279; a partir de 1280 fica no topo */
 
 /* --- Página (moldura logada) --- */
 .pagina { display: flex; flex-direction: column; gap: var(--e-6); padding-top: var(--e-6); }
@@ -27,12 +25,12 @@
 .cabecalho-pagina__acoes { display: flex; gap: var(--e-3); flex-wrap: wrap; }
 .acoes-form { display: flex; gap: var(--e-3); align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
 .modelo-passos__formulario .acoes-form > :only-child { margin-left: auto; } /* só a ação principal (primeiro passo): fica à direita */
-/* computador: em formulário mais alto que a janela (cadastro, passos 2 e 3, e Postar, Conferir), Voltar e a ação principal ficam no pé da janela até o lugar delas aparecer */
+/* computador: em formulário mais alto que a janela (Postar, Conferir), Voltar e a ação principal ficam no pé da janela até o lugar delas aparecer */
 @media (--bp-desktop) {
-  :is(.form-entrada, .modelo-passos__formulario) .acoes-form { position: sticky; z-index: 1; bottom: 0; padding-block: var(--e-4); background: var(--superficie); }
-  html:has(:is(.form-entrada, .modelo-passos__formulario) .acoes-form) { scroll-padding-bottom: var(--barra-aplicar); } /* o campo focado rola para cima delas */
+  .modelo-passos__formulario .acoes-form { position: sticky; z-index: 1; bottom: 0; padding-block: var(--e-4); background: var(--superficie); }
+  html:has(.modelo-passos__formulario .acoes-form) { scroll-padding-bottom: var(--barra-aplicar); } /* o campo focado rola para cima delas */
 }
-@media (--bp-janela-baixa) { :is(.form-entrada, .modelo-passos__formulario) .acoes-form { position: static; } } /* janela baixa: não come a tela */
+@media (--bp-janela-baixa) { .modelo-passos__formulario .acoes-form { position: static; } } /* janela baixa: não come a tela */
 
 /* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
    Tela toda (sem largura máxima) e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
@@ -65,10 +63,10 @@
 .entrada .pular-link { background: var(--acao); color: var(--sobre-botao); }
 .entrada__topo-direita { display: flex; align-items: center; gap: var(--e-1); }
 .entrada__grade { container-type: inline-size; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--vao-posts); width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: 0 auto; padding: var(--e-6) 0 var(--vao-posts); }
-.form-entrada { display: flex; flex-direction: column; gap: var(--e-5); padding-inline: var(--e-2); }
-.form-entrada__par { display: grid; gap: var(--e-5); align-items: start; }
-.entrada__painel { display: grid; gap: var(--e-10); padding: var(--e-5) var(--e-4) var(--e-4); overflow: clip; border-radius: var(--e-6); background: var(--azul-950); }
-.entrada__painel :is(.apoio, .legenda) { color: var(--capa-texto); }
+.form-entrada { display: flex; flex-direction: column; gap: var(--e-5); width: min(var(--largura-form), 100% - var(--e-2) * 2); margin: 0 auto; }
+.form-entrada .acoes-form { flex-direction: column-reverse; align-items: stretch; padding-top: 0; border: 0; } /* a ação na largura dos campos e Voltar embaixo */
+.entrada__painel { --borda: var(--marinho-3); display: grid; gap: var(--e-8); padding: var(--e-5) var(--e-4) var(--e-4); overflow: clip; border-radius: var(--e-6); background: var(--azul-950); }
+.entrada__painel :is(.apoio, .lista-pontos__limite) { color: var(--capa-texto); }
 .entrada .frase-entrada { font-size: var(--t-entrada-g); line-height: 1.02; letter-spacing: 0; }
 .entrada .frase-entrada .destaque { color: inherit; }
 .entrada .selo--vidro { background: var(--marinho-2); color: var(--texto); }
@@ -77,23 +75,20 @@
 .entrada .estado__icone--mancha::before { content: none; }
 /* escolhas ligadas, caixa marcada e passos: azul, e não branco */
 .entrada .form-entrada .chip[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
-.entrada .caixa-marcar input { accent-color: var(--acao-hover); }
+.entrada .caixa-marcar input { appearance: none; display: grid; place-items: center; border: var(--linha) solid var(--borda-campo); border-radius: var(--r-mini); background: var(--superficie); cursor: pointer; }
+.entrada .caixa-marcar input::before { content: ''; width: 60%; height: 60%; clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 24%, 86% 10%, 37% 65%); }
+.entrada .caixa-marcar input:checked { border-color: var(--ciano-300); background: var(--ciano-300); }
+.entrada .caixa-marcar input:checked::before { background: var(--sobre-postar); }
+.entrada .caixa-marcar input[aria-invalid="true"] { border-color: var(--erro); }
+@media (forced-colors: active) { .entrada .caixa-marcar input { appearance: auto; } }
 .entrada .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) { border-top-color: var(--quadros); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
-.entrada .adesivos { gap: var(--e-2); }
-.entrada .adesivo { background: var(--marinho-2); color: var(--texto); box-shadow: none; transform: none; }
-.entrada .adesivo span { color: var(--capa-texto); }
 .resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
-@media (--bp-medio) {
-  .form-entrada__par { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .form-entrada > .campo, .form-entrada > .btn--bloco, .form-entrada form > .btn--bloco, .resultado .btn--bloco { width: calc(50% - var(--e-5) / 2); }
-}
 @media (--bp-computador) {
   .entrada__grade { padding-top: var(--e-8); }
-  .form-entrada { padding-inline: var(--e-1); }
-  .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-8); align-items: end; min-height: 36cqi; padding: 3.4cqi 3.9cqi 3.9cqi; border-radius: var(--ic-g); }
-  .entrada--podio .entrada__painel { min-height: var(--placar-altura); }
+  .entrada__painel { padding: 3.4cqi 3.9cqi 3.9cqi; border-radius: var(--ic-g); }
+  .entrada--podio .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; min-height: var(--placar-altura); }
   .entrada .frase-entrada { font-size: var(--t-capa); }
 }
 
@@ -126,14 +121,8 @@
 .placar-mini__aviso .btn { display: flex; margin: auto; }
 @media (--bp-computador) { .placar-mini__lista { margin-bottom: -3.9cqi; } }
 
-/* Cadastro: trilha das etapas e barra de etapas */
+/* Barra de etapas */
 .cadastro-painel { align-items: flex-start; color: var(--azul-100); }
-.trilha { display: flex; flex-direction: column; }
-.trilha__passo { display: flex; gap: var(--e-4); position: relative; padding-bottom: var(--e-6); }
-.trilha__passo:last-child { padding-bottom: 0; }
-.trilha__passo:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--av) / 2); top: var(--av); bottom: 0; width: var(--linha); background: var(--marinho-3); }
-.trilha__numero { width: var(--av); height: var(--av); border-radius: var(--r-total); display: grid; place-items: center; flex: none; border: var(--linha) solid var(--marinho-3); font-weight: var(--p-forte); color: var(--capa-texto); }
-.trilha__passo:not(.trilha__passo--futura) .trilha__numero { background: var(--marinho-3); color: var(--texto); }
 
 /* --- Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot) --- */
 /* Barra de filtros comum (Feed e Prêmios) */
@@ -420,8 +409,8 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .campo__caixa textarea { field-sizing: content; }
 /* Celular: no Cadastro e no Postar link, como no Login, o botão principal ocupa a largura toda e o Voltar fica embaixo, à esquerda. */
 @media (--bp-celular) {
-  .form-entrada .acoes-form, .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
-  .form-entrada .acoes-form .btn--primario, .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
+  .modelo-passos__formulario .acoes-form { flex-direction: column-reverse; align-items: stretch; }
+  .modelo-passos__formulario .acoes-form .btn--primario { width: 100%; }
   .modelo-passos__formulario .acoes-form .btn--texto { align-self: flex-start; }
 }
 /* botão de texto no formulário de entrada (Esqueci a senha, Voltar, Pular por agora): sempre à esquerda, em toda largura,

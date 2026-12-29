@@ -928,17 +928,19 @@ describe('Perfil sem repetir posição e conquistas (revisão de design)', () =>
 describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () => {
   const css = () => require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../estilos/telas.css'), 'utf8');
 
-  it('o card do Login tem "Ainda não tem conta? Criar conta" e o do Cadastro "Já tem conta? Entrar", escondidos só a partir de 1280', () => {
+  it('o caminho fica só no cabeçalho: "Ainda não tem conta? Criar conta" no Entrar e "Já tem conta? Entrar" no Cadastro, uma vez em cada tela e em toda largura', () => {
     abrir('/entrar');
-    const login = document.querySelector('.form-entrada .troca-entrada');
-    expect(login.textContent).toBe('Ainda não tem conta? Criar conta');
+    const login = document.querySelector('.topo--publico .entrada__topo-direita');
+    expect(login.textContent).toBe('Ainda não tem conta?Criar conta');
+    expect(screen.getAllByRole('link', { name: 'Criar conta' })).toHaveLength(1);
     expect(within(login).getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/cadastro');
     cleanup();
     abrir('/cadastro');
-    const cadastro = document.querySelector('.form-entrada .troca-entrada');
-    expect(cadastro.textContent).toBe('Já tem conta? Entrar');
+    const cadastro = document.querySelector('.topo--publico .entrada__topo-direita');
+    expect(cadastro.textContent).toBe('Já tem conta?Entrar');
+    expect(screen.getAllByRole('link', { name: 'Entrar' })).toHaveLength(1);
     expect(within(cadastro).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
-    expect(css()).toMatch(/@media \(--bp-largo\) \{ \.troca-entrada \{ display: none; \} \}/);
+    expect(css()).not.toMatch(/\.entrada__topo-direita \{ display: none/);
   });
 
   it('a barra de passos do Cadastro é sempre a compacta ("Passo 1 de 3"); a do Postar não', () => {

@@ -172,6 +172,7 @@
   --assinatura: 14px;        /* altura do batimento como assinatura (pódio e aviso de carregando) */
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
+  --largura-form: 440px; /* formulário de Entrar, Cadastro e senha: coluna estreita no centro */
   --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura da capa com o pódio, igual em todos os estados */
   --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
   --t-numero-longo: clamp(18px, 6.4vw, 28px); /* número com 7 letras ou mais no pódio do Placar no celular: 1.234.567 cabe numa linha desde 320 */

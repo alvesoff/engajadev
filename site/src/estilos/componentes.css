@@ -465,7 +465,6 @@ nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="t
 .card--azul .anel__legenda { color: var(--azul-100); }
 
 /* --- Adesivos (v3): selos redondos, levemente tortos, com borda tracejada por dentro --- */
-.adesivos { display: flex; flex-wrap: wrap; gap: var(--e-3); }
 .adesivo { --cor: var(--adesivo); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-3); border-radius: var(--r-total); background: var(--cor); color: var(--sobre-avatar); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--sobre-avatar), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
 .adesivo b { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1; }
 .adesivo span, .anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }

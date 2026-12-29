@@ -5,42 +5,15 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Adesivos, Botao, Campo, Selo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
+import { Botao, Campo, Avatar, Chips, AvisoEnvio } from '../componentes/ui.jsx';
 import { STACKS, CARGOS, REDES_PERFIL, USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
+import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
 import { reconhecerLink, Previa } from '../componentes/Post.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 
-const ETAPAS = [
-  { nome: 'Sua conta', texto: 'Nome, e-mail e senha. Leva menos de um minuto.' },
-  { nome: 'Seu perfil dev', texto: '@usuario, área, stack e redes. Dá para fazer depois.' },
-  { nome: 'Primeiro post', texto: 'Poste o link de um post seu e entre no placar de criador.' },
-];
+const ETAPAS = ['Sua conta', 'Seu perfil dev', 'Primeiro post'];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function Trilha({ atual }) {
-  return (
-    <ol className="trilha" aria-label="Etapas do cadastro">
-      {ETAPAS.map((e, i) => {
-        const estado = i < atual ? 'feita' : i === atual ? 'atual' : 'futura';
-        return (
-          <li key={e.nome} className={`trilha__passo trilha__passo--${estado}`} aria-current={i === atual ? 'step' : undefined}>
-            <span className="trilha__numero" aria-hidden="true">
-              {estado === 'feita' ? <Icone nome="check" classe="ic--p" /> : i + 1}
-            </span>
-            <span className="pilha pilha--p">
-              <span className="subtitulo">
-                {e.nome} {i === atual && <Selo tipo="vidro">agora</Selo>}
-                {estado === 'feita' && <span className="sr-only">(feita)</span>}
-              </span>
-              <span className="legenda">{e.texto}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 function EtapaConta({ dados, setDados, avancar }) {
   const [erros, setErros] = useState({});
@@ -68,12 +41,8 @@ function EtapaConta({ dados, setDados, avancar }) {
   };
   return (
     <form className="pilha pilha--g" onSubmit={enviar} noValidate>
-      {/* no computador os campos vêm em pares (nome e e-mail, senha e confirmação), para o formulário não ficar alto como no celular */}
-      <div className="form-entrada__par">
       <Campo id="cad-nome" rotulo="Nome" icone="perfil" autoComplete="name" placeholder="Ana Souza" value={dados.nome} onChange={mudar('nome')} erro={erros.nome} />
       <Campo id="cad-email" rotulo="E-mail" icone="email" type="email" autoComplete="email" placeholder="ana.souza@email.com" value={dados.email} onChange={mudar('email')} erro={erros.email} />
-      </div>
-      <div className="form-entrada__par">
       <div className="pilha pilha--p">
         <Campo
           id="cad-senha"
@@ -103,7 +72,6 @@ function EtapaConta({ dados, setDados, avancar }) {
         </ul>
       </div>
       <Campo id="cad-confirmar" rotulo="Confirmar senha" icone="cadeado" type={ver ? 'text' : 'password'} autoComplete="new-password" placeholder="Repita a senha" value={dados.confirmar} onChange={mudar('confirmar')} erro={erros.confirmar} />
-      </div>
       <div className="pilha pilha--p">
         <div className="caixa-marcar">
           <label className="caixa-marcar__alvo">
@@ -122,7 +90,7 @@ function EtapaConta({ dados, setDados, avancar }) {
           </p>
         )}
       </div>
-      <Botao tipo="turquesa" bloco type="submit" iconeFim="direita">
+      <Botao tipo="turquesa" bloco type="submit">
         {API ? 'Continuar' : 'Criar conta'}
       </Botao>
     </form>
@@ -235,7 +203,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         <Botao tipo="texto" icone="esquerda" onClick={voltar} disabled={envio.enviando}>
           Voltar
         </Botao>
-        <Botao tipo="turquesa" type="submit" iconeFim="direita" carregando={envio.enviando}>
+        <Botao tipo="turquesa" type="submit" carregando={envio.enviando}>
           {envio.enviando ? 'Criando a conta' : API ? 'Criar conta' : 'Continuar'}
         </Botao>
       </div>
@@ -365,23 +333,15 @@ export default function Cadastro() {
           </Botao>
         </>
       }
-      painel={
-        <div className="pilha pilha--g cadastro-painel">
-          <Selo tipo="vidro">O placar zera toda segunda</Selo>
-          <Trilha atual={etapa} />
-        </div>
-      }
+      painel={<ListaDePontos />}
       lateral={
-        <div className="pilha pilha--g">
-          <p className="frase-entrada">
-            Crie sua conta. <span className="destaque">Entre no placar.</span>
-          </p>
-          <Adesivos />
-        </div>
+        <p className="frase-entrada">
+          Crie sua conta. <span className="destaque">Entre no placar.</span>
+        </p>
       }
     >
       <section className="form-entrada" aria-labelledby="titulo-cadastro">
-        <BarraPassos passos={ETAPAS.map((e) => e.nome)} atual={etapa} rotulo="Passos do cadastro" compacta />
+        <BarraPassos passos={ETAPAS} atual={etapa} rotulo="Passos do cadastro" compacta />
         <div className="pilha pilha--p">
           <h1 className="titulo" id="titulo-cadastro" tabIndex={-1}>
             {titulos[etapa]}
@@ -390,9 +350,6 @@ export default function Cadastro() {
         {etapa === 0 && <EtapaConta dados={dados} setDados={setDados} avancar={() => ir(1)} />}
         {etapa === 1 && <EtapaPerfil dados={dados} setDados={setDados} avancar={() => ir(2)} voltar={() => ir(0)} />}
         {etapa === 2 && <EtapaPost dados={dados} voltar={() => ir(1)} concluir={concluir} />}
-        <p className="legenda centro troca-entrada">
-          Já tem conta? <Link to="/entrar" className="link-toque">Entrar</Link>
-        </p>
       </section>
     </PaginaEntrada>
   );

@@ -263,20 +263,6 @@ export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
   );
 }
 
-// Adesivos (v3): quanto vale cada ação, em selos redondos e um pouco tortos, como adesivo colado no notebook.
-export function Adesivos({ classe = '' }) {
-  return (
-    <ul className={`adesivos ${classe}`.trim()} aria-label="Quanto vale cada ação">
-      {tabelaRegras().map((r) => (
-        <li key={r.nome} className="adesivo">
-          <b>+{formatar(r.pts)}</b>
-          <span>{r.nome}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
 // O nome não muda com a curtida: quem diz se está curtido é o aria-pressed.
