@@ -1,13 +1,11 @@
 // A página de quem ainda não tem conta (/), no desenho do Feed: a capa com o título por cima, um post de exemplo, quanto vale
-// cada ação e Criar conta. Os pontos saem das regras (dados.js e, no modo api, o servidor).
-import { useEffect, useState } from 'react';
+// cada ação (ListaDePontos.jsx) e Criar conta.
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { AzulDoRetrato, Capa } from '../componentes/Capa.jsx';
+import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
 import { TopoPublico } from '../componentes/TopoPublico.jsx';
 import { Botao } from '../componentes/ui.jsx';
-import { formatar, fraseTetos, tabelaRegras } from '../dados.js';
-import { servidor } from '../fonte.js';
 import maos from '../imagens/maos-no-laptop.webp';
 import codigo from '../imagens/codigo-na-tela.webp';
 import '../estilos/feed.css';
@@ -26,24 +24,7 @@ const Acoes = () => (
   </div>
 );
 
-// As regras de agora, sem segurar a página: se o servidor demorar ou falhar, valem as que vêm com o site.
-function useRegras() {
-  const [, redesenhar] = useState(0);
-  useEffect(() => {
-    let vivo = true;
-    servidor.carregarRegras?.().then(
-      () => vivo && redesenhar((n) => n + 1),
-      () => {},
-    );
-    return () => {
-      vivo = false;
-    };
-  }, []);
-  return tabelaRegras();
-}
-
 export default function Inicio() {
-  const regras = useRegras();
   return (
     <>
       <a className="pular-link" href="#conteudo">
@@ -94,26 +75,17 @@ export default function Inicio() {
           </div>
         </article>
 
-        <section className="post" aria-labelledby="titulo-pontos">
-          <div className="inicio__pontos">
-            <h2 id="titulo-pontos">Como você ganha pontos</h2>
-            <ul>
-              {regras.map((r) => (
-                <li key={r.acao}>
-                  <span>
-                    <b>{r.nome}</b>
-                    <span className="inicio__limite">{r.limite}</span>
-                  </span>
-                  <strong>
-                    {formatar(r.pts)} <span>{r.pts === 1 ? 'ponto' : 'pontos'}</span>
-                  </strong>
-                </li>
-              ))}
-            </ul>
-            <p className="inicio__limite">{fraseTetos()}</p>
-            <Acoes />
-          </div>
-        </section>
+        <ListaDePontos>
+          <Acoes />
+          <p className="inicio__legais">
+            <Link to="/termos" className="link-toque">
+              Termos
+            </Link>
+            <Link to="/privacidade" className="link-toque">
+              Privacidade
+            </Link>
+          </p>
+        </ListaDePontos>
       </main>
     </>
   );

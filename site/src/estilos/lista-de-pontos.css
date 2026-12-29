@@ -1,0 +1,8 @@
+/* A lista "Como você ganha pontos" (ListaDePontos.jsx). O título e a coluna são os do Feed (feed.css). */
+.lista-pontos { padding-inline: var(--e-2); }
+.lista-pontos li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-bottom: var(--linha) solid var(--borda); }
+.lista-pontos li b { display: block; font-weight: var(--p-semi); }
+.lista-pontos li strong { flex: none; font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; }
+.lista-pontos__limite { color: var(--texto-2); }
+.lista-pontos > .lista-pontos__limite { margin-top: var(--e-4); }
+@media (--bp-computador) { .lista-pontos { padding-inline: var(--e-1); font-size: var(--t-post); } }

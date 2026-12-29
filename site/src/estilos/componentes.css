@@ -71,7 +71,7 @@
 .btn--perigo:hover, .btn--perigo:active { background: var(--perigo-hover); }
 .btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); margin-inline-start: calc(var(--e-1) * -1); } /* o respiro fica para fora: a letra alinha com o título e os campos */
 .btn--turquesa { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-campo); background: var(--ciano-300); color: var(--sobre-postar); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
-.btn--turquesa:hover, .btn--turquesa:active { background: var(--postar-ativo); }
+.btn--turquesa:is(:hover, :active, .btn--mostra-hover, .btn--mostra-ativo) { background: var(--postar-ativo); }
 .btn--bloco { width: 100%; }
 .btn > .ic:last-child:not(:first-child) { transition: transform var(--rapido) var(--curva); }
 @media (hover: hover) { .btn:hover > .ic:last-child:not(:first-child) { transform: translateX(var(--e-0)); } } /* a seta do botão anda 2 px: resposta discreta, sem pulo */

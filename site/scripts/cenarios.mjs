@@ -22,6 +22,7 @@ const resgatar = async (p) => {
 };
 
 export const CENARIOS = [
+  ['inicio', '/'],
   ['login', '/entrar'],
   ['login-erros', '/entrar', clicar('form button[type=submit]')],
   ['login-placar-carregando', '/entrar?estado=carregando'],

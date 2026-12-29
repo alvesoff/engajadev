@@ -217,7 +217,7 @@ describe('Link aberto por quem não entrou', () => {
     await waitFor(() => expect(ir).toHaveBeenCalled(), ESPERA);
     return ir.mock.calls[0][0];
   }
-  it.each([['/p/7', '/p/7'], ['/feed/p/7', '/feed/p/7'], ['/u/brunoqa', '/u/brunoqa'], ['/entrar', '/feed'], ['/', '/feed']])('%s: depois de entrar, vai para %s', async (rota, destino) => {
+  it.each([['/p/7', '/p/7'], ['/feed/p/7', '/feed/p/7'], ['/u/brunoqa', '/u/brunoqa'], ['/entrar', '/feed']])('%s: depois de entrar, vai para %s', async (rota, destino) => {
     expect(await entrarVindoDe(rota)).toBe(destino);
   });
 });

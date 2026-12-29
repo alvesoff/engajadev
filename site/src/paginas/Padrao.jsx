@@ -12,6 +12,8 @@ import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta, { MenuPerfil } from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import '../estilos/perfil-preto.css';
+import { TopoPublico } from '../componentes/TopoPublico.jsx';
+import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
 import { AzulDoRetrato, Capa, partesDoPost } from '../componentes/Capa.jsx';
 import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
@@ -326,6 +328,12 @@ function PadraoCompleto() {
             <AvisoCarregando />
           </div>
         </div>
+        <div className="card pilha">
+          <span className="rotulo rotulo--neutro">Cabeçalho de quem está sem conta</span>
+          <TopoPublico>
+            <Botao tipo="texto" para="/entrar">Entrar</Botao>
+          </TopoPublico>
+        </div>
         <div className="pilha pilha--p ds-placar-mini">
           <span className="rotulo rotulo--neutro">Entrar, senha e e-mail: chamada, pódio e resultado de um link</span>
           <div className="entrada__painel">
@@ -440,6 +448,10 @@ function PadraoCompleto() {
             <Botao tipo="turquesa">Criar conta</Botao>
           </div>
           <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Turquesa (Criar conta, na página de quem ainda não tem conta)</span>
+            <Botao tipo="turquesa">Criar conta</Botao>
+          </div>
+          <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Perigo (só confirma uma ação sem volta, como excluir a conta)</span>
             <Botao tipo="perigo">Excluir minha conta</Botao>
           </div>
@@ -469,6 +481,7 @@ function PadraoCompleto() {
             ['secundario', 'Ver prêmios', 'Carregando', { icone: 'premio' }],
             ['texto', 'Esqueci a senha', 'Carregando', {}],
             ['escuro', 'Criar conta', 'Criando', {}],
+            ['turquesa', 'Criar conta', 'Criando', {}],
           ].map(([tipo, nome, carregando, extra]) => (
             <div key={tipo} className="ds-estados-botao__linha" role="row">
               <span role="cell">
@@ -710,6 +723,7 @@ function PadraoCompleto() {
           })}
         </ul>
         <p className="legenda">Capa do Feed: a foto de quem publicou em azul, a imagem do link, os arquivos do repositório e o título longo com um pedaço do texto.</p>
+        <ListaDePontos />
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">
             <span className="rotulo rotulo--neutro">Prévia no feed · pronta</span>

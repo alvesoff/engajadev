@@ -11,7 +11,7 @@ const abrir = (rota) => render(<MemoryRouter initialEntries={[rota]}><Abertura /
 afterEach(cleanup);
 
 describe('Abertura', () => {
-  it.each(['/', '/entrar', '/cadastro', '/esqueci-senha', '/nada-aqui'])('%s: casca das telas de entrada, sem placar e sem menu', (rota) => {
+  it.each(['/entrar', '/cadastro', '/esqueci-senha', '/nada-aqui'])('%s: casca das telas de entrada, sem placar e sem menu', (rota) => {
     const c = abrir(rota);
     expect(c.querySelector('.topo--publico')).toBeTruthy();
     expect(c.querySelectorAll('.esqueleto').length).toBeGreaterThan(2);
@@ -24,6 +24,13 @@ describe('Abertura', () => {
     expect(c.querySelector('.barra-baixo').closest('[inert]')).toBeTruthy();
     expect(c.querySelector('main#conteudo').getAttribute('aria-busy')).toBe('true');
     expect(c.textContent).not.toMatch(/\d/);
+  });
+
+  it('raiz (/): o cabeçalho e o lugar da capa, no preto, sem formulário nem menu', () => {
+    const c = abrir('/');
+    expect(c.querySelector('header.topo').closest('[inert]')).toBeTruthy();
+    expect(c.querySelector('.capa.esqueleto')).toBeTruthy();
+    expect(c.querySelector('.entrada, .campo, .barra-baixo')).toBeNull();
   });
 
   it('termos: só a marca no topo, sem menu', () => {
@@ -42,6 +49,6 @@ describe('Abertura', () => {
     const app = fs.readFileSync(path.resolve(__dirname, '../App.jsx'), 'utf8');
     const moldura = app.slice(app.indexOf('<Route element={<Moldura />}>'), app.indexOf('</Routes>'));
     const rotas = [...moldura.matchAll(/<Route path="(\/[^"]*)"/g)].map((m) => m[1]);
-    expect(['/', ...rotas].sort()).toEqual([...COM_CONTA].sort());
+    expect([...rotas].sort()).toEqual([...COM_CONTA].sort());
   });
 });

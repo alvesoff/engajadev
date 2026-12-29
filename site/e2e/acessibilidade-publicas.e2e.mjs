@@ -5,7 +5,7 @@ import { CELULAR, DESKTOP, abrirTela, irPara, verificar } from './acessibilidade
 import { ambienteDoArquivo, pessoaNova } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha#token=abc', '/confirmar-email#token=abc', '/pagina-que-nao-existe'];
+const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha#token=abc', '/confirmar-email#token=abc', '/pagina-que-nao-existe'];
 
 for (const tela of [DESKTOP, CELULAR]) {
   describe(`acessibilidade no modo api (${tela.nome}): sem sessão`, () => {
