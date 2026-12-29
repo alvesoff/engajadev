@@ -40,9 +40,8 @@
 .tela-carregando, #conteudo > .conteiner:has(.assinatura--carregando) { min-height: var(--altura-tela-carregando); } /* enquanto carrega (arquivo da tela ou dados), a tela já tem a altura da janela: a barra de rolagem não some e volta (CLS) */
 .modelo__grade { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .modelo__grade:has(> .modelo__principal .assinatura--carregando) > .modelo__lateral { display: none; } /* a lateral espera o principal carregar: sem número antes do dado e sem pular de lugar (CLS) */
-/* lateral com todos os cards escondidos nessa largura some inteira: sem região vazia nem o vão do grid (Feed e Placar abaixo de 1080 e 1280) */
-@media (--bp-ate-largo) { .modelo__lateral:not(:has(> :not(.oculto-ate-largo))) { display: none; } }
-@media (--bp-ate-desktop) { .modelo__lateral:not(:has(> :not(.oculto-ate-desktop, .oculto-ate-largo))) { display: none; } }
+/* lateral com todos os cards escondidos nessa largura some inteira: sem região vazia nem o vão do grid (abaixo de 1080) */
+@media (--bp-ate-desktop) { .modelo__lateral:not(:has(> :not(.oculto-ate-desktop))) { display: none; } }
 .modelo__voltar { align-self: flex-start; margin-bottom: calc(var(--e-4) * -1); } /* o Voltar fica mais perto do título do que o cabeçalho fica do conteúdo */
 .modelo--estreita { max-width: var(--largura-pagina-estreita); }
 .modelo--post { width: min(var(--largura-posts), 100% - var(--e-4) * 2); max-width: none; padding-inline: 0; } /* o Post aberto tem a largura do Feed */

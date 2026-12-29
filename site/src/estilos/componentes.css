@@ -368,8 +368,6 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
 @media (--bp-desktop) { .so-ate-desktop { display: none !important; } }
-@media (--bp-ate-largo) { .oculto-ate-largo { display: none !important; } } /* abaixo de 1280 a lateral desce para depois do principal */
-@media (--bp-largo) { .so-ate-largo { display: none !important; } }
 
 /* --- Número grande, barras e botões sem sublinhado --- */
 .numero--g { font-size: var(--t-numero-g); line-height: 1; }

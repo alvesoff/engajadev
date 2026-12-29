@@ -23,7 +23,6 @@
 @media (--bp-tablet) { .ds-grade--duas { grid-template-columns: minmax(0, 1fr); } }
 @media (--bp-desktop) { .ds-grade--duas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ds-placar-mini .placar-mini { max-width: var(--largura-lateral); padding: var(--e-6); border-radius: var(--r-folha); background: var(--pontilhado), var(--chao); } /* o pódio da Login, no marinho dele */
-.ds-como-ganhar { max-width: var(--largura-lateral); } /* o card da Carteira, na largura da lateral */
 .ds-raio, .ds-sombra { width: var(--e-16); height: var(--e-16); background: var(--superficie-2); border: var(--linha) solid var(--borda-campo); }
 .ds-sombra { background: var(--superficie); border-color: var(--borda); border-radius: var(--r-botao); }
 .campo--demo-foco .campo__caixa { border-color: var(--azul-700); box-shadow: 0 0 0 var(--anel) var(--anel-foco); }

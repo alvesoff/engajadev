@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
   Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
-  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, Assinatura, AvisoCarregando, ComoGanhar, LinhasAcao, useVisto, NumeroSobe, Anel } from '../componentes/ui.jsx';
+  Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, Assinatura, AvisoCarregando, LinhasAcao, useVisto, NumeroSobe, Anel } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
@@ -198,11 +198,11 @@ const TELAS_MODELO = [
   ['Login', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o pódio. O mesmo em Esqueci a senha, Criar senha e Confirmar e-mail.'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase e a lista de pontos.'],
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
-  ['Placar', 'Lista com coluna lateral', 'Título com o período à direita, alinhado ao topo do título; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, também quando você está no pódio ou fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) na lateral a partir de 1280 e logo abaixo do pódio abaixo disso; "Como ganhar pontos" na lateral a partir de 1080 (abaixo disso, link no fim de "Sua posição"); 32 px entre colunas.'],
+  ['Placar', 'Lista na coluna do Feed', 'Título com o período embaixo; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, só para quem está fora do top 10); selo de variação com largura fixa de 40 px, avatares alinhados; "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador, sem variação e sem "Zera em"); "Sua posição" (só com o placar carregado) logo abaixo do pódio, com o link "Como ganhar pontos" no fim. Sem ninguém no placar, o bloco mostra só o texto e a ação.'],
   ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, com "Como ganhar pontos" embaixo dele quando há poucos lançamentos; 32 px entre colunas.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal; mudanças, ação e teto do dia na lateral.'],
-  ['Minha conta', 'Conteúdo único com índice', 'Índice à esquerda só no computador; e-mail e senha abrem em "Trocar"; Excluir conta no fim.'],
+  ['Minha conta', 'Conteúdo único na coluna do Feed', 'Um bloco embaixo do outro, sem índice; e-mail e senha abrem em "Trocar"; Excluir conta no fim.'],
   ['Postar link', 'Formulário em passos', 'Barra de passos no topo do formulário; uma saída só ("Voltar ao feed"); voltar um passo = "Passo anterior". Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado e o botão diz "Buscando a prévia"); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite de posts do dia (aviso e campo travado; ?estado=limite mostra), link já divulgado (aviso no campo, vindo do servidor), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
   ['Detalhe do post (página)', 'Conteúdo único com lateral', '"Voltar ao feed" acima de tudo; pontos, autor e limites na lateral.'],
   ['Detalhe do post (gaveta)', 'Gaveta leve sobre o Feed', 'Gaveta de 640 px com uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam só na lateral da página inteira ("Abrir em página inteira").'],
@@ -799,9 +799,6 @@ function PadraoCompleto() {
         </div>
       </Secao>
 <Secao id="ds-regras" titulo="15 · Regras de uso">
-        <div className="ds-como-ganhar">
-          <ComoGanhar />
-        </div>
         <ol className="ds-regras">
           {REGRAS.map((r) => (
             <li key={r}>{r}</li>

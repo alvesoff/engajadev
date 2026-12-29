@@ -1,10 +1,10 @@
 // Componentes do Design System. Todas as telas montam a interface só com estes blocos.
 import { useEffect, useLayoutEffect, useRef, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { useEnvio } from '../estado.jsx';
-import { PLATAFORMAS, REGRAS, tabelaRegras, fraseTetos, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { PLATAFORMAS, REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
    A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
@@ -790,29 +790,6 @@ export function LinhasAcao({ rotulo, itens }) {
         ))}
       </ul>
     </>
-  );
-}
-
-// id="como-ganhar": o link "Como ganhar pontos" do Placar no celular leva até ele na Carteira (/carteira#como-ganhar).
-export function ComoGanhar({ children, classe = '' }) {
-  const id = useId();
-  const { hash } = useLocation();
-  const ref = useRef(null);
-  useEffect(() => {
-    if (hash === '#como-ganhar') ref.current?.scrollIntoView?.({ block: 'start' });
-  }, [hash]);
-  return (
-    <section ref={ref} id="como-ganhar" className={`card pilha ${classe}`.trim()} aria-labelledby={id}>
-      <h2 className="rotulo" id={id}>
-        Como ganhar pontos
-      </h2>
-      <LinhasAcao itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
-      <p className="legenda">{fraseTetos()}</p>
-      {children}
-      <Link to="/feed" className="btn btn--texto">
-        Ganhar pontos no feed <Icone nome="direita" />
-      </Link>
-    </section>
   );
 }
 
