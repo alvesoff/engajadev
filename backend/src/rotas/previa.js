@@ -22,7 +22,8 @@ export function rotasPrevia(ctx) {
  * GET /api/previa/imagens/:nome: a capa guardada, tão pública quanto o feed. Fica fora do limite geral de leituras (uma
  * página do feed pede várias), com um teto próprio por IP. O nome é sorteado e muda quando a imagem muda, então ela pode ficar
  * guardada no navegador e na Vercel, que fica no meio (s-maxage): sai daqui uma vez para todo mundo, e não uma por pessoa. Só
- * uma hora, porque o post pode sair do ar. A foto de perfil não: precisa sumir na hora em que a pessoa a remove (fotos.js).
+ * meia hora em cada um, porque o post pode sair do ar: os tempos somam, e a capa some em até uma hora. A foto de
+ * perfil não: precisa sumir na hora em que a pessoa a remove (fotos.js).
  */
 export function rotasImagensDaPrevia(ctx, { porMinuto = 1500 } = {}) {
   const r = Router();
@@ -35,7 +36,7 @@ export function rotasImagensDaPrevia(ctx, { porMinuto = 1500 } = {}) {
     }
     const imagem = /^[\w-]{22}\.jpg$/.test(req.params.nome) ? await lerImagem(ctx.db, req.params.nome) : undefined;
     if (!imagem) throw erro(404, 'Imagem não encontrada.');
-    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600, s-maxage=3600, immutable' });
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=1800, s-maxage=1800, immutable' });
     res.send(Buffer.from(imagem.dados));
   });
   return r;

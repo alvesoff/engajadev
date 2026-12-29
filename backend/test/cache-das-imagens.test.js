@@ -46,7 +46,7 @@ async function com(fn) {
   }
 }
 
-test('capa: vinte pessoas veem, conectadas ou não, e ela sai da API uma vez por hora', () =>
+test('capa: vinte pessoas veem, conectadas ou não, e ela sai da API uma vez a cada meia hora', () =>
   com(async (amb, cdn) => {
     const ana = await amb.pessoa('ana');
     const id = await amb.postar(ana);
@@ -63,14 +63,17 @@ test('capa: vinte pessoas veem, conectadas ou não, e ela sai da API uma vez por
     }
     assert.deepEqual(cdn.saiu, { vezes: 1, bytes: CAPA.length });
 
-    // Os dois tempos, o do navegador e o da Vercel, são de uma hora.
-    assert.equal((await fetch(amb.base + capa)).headers.get('cache-control'), 'public, max-age=3600, s-maxage=3600, immutable');
+    // Os tempos somam: o navegador pode receber a cópia da Vercel no último instante dela. Juntos, dão no máximo uma hora.
+    const regra = (await fetch(amb.base + capa)).headers.get('cache-control');
+    assert.equal(regra, 'public, max-age=1800, s-maxage=1800, immutable');
+    const [noNavegador, noCaminho] = [/ max-age=(\d+)/, /s-maxage=(\d+)/].map((r) => Number(r.exec(regra)[1]));
+    assert.ok(noNavegador + noCaminho <= 3600, `${noNavegador} + ${noCaminho}`);
 
-    // O post sai do ar: quem pede direto à API já não acha, e o que ficou guardado no caminho acaba em uma hora.
+    // O post sai do ar: quem pede direto à API já não acha, e o que ficou guardado no caminho acaba em meia hora.
     await ana.del(`/api/posts/${id}`);
     assert.equal((await fetch(amb.base + capa)).status, 404);
-    assert.equal((await cdn.ver(capa, { agora: 3_600_000 - 1 })).status, 200);
-    assert.equal((await cdn.ver(capa, { agora: 3_600_000 })).status, 404);
+    assert.equal((await cdn.ver(capa, { agora: 1_800_000 - 1 })).status, 200);
+    assert.equal((await cdn.ver(capa, { agora: 1_800_000 })).status, 404);
   }));
 
 test('capa que não existe: o 404 não fica guardado', () =>
