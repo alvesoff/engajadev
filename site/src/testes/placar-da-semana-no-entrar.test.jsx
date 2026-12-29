@@ -3,6 +3,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const ESPERA = { timeout: 3000 };
 const NINGUEM = /ninguém pontuou nesta semana/i;
@@ -167,6 +169,19 @@ describe('Entrar · placar da semana no modo api', () => {
     await modoApi({ placar: pessoas([]), rota });
     await screen.findByText(NINGUEM, {}, ESPERA);
     confereExemplo();
+  });
+
+  // uma palavra só não encolhe a caixa do nome: sem o teto da coluna, ela passava por cima dos vizinhos
+  it('nome comprido sem espaço fica na coluna dele, e o nome inteiro aparece ao passar o mouse', async () => {
+    const comprido = 'Wolfeschlegelsteinhausenbergerdorff';
+    await modoApi({ placar: pessoas(TODOS.map((p, i) => (i === 2 ? { ...p, nome: comprido } : p))) });
+    const nome = await screen.findByText(comprido, {}, ESPERA);
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
+    const estilo = document.head.appendChild(document.createElement('style'));
+    estilo.textContent = css.match(/^\.placar-mini[^{\n]*\{[^}\n]*\}/gm).join('\n');
+    expect(getComputedStyle(nome).maxWidth).toBe('100%');
+    expect(nome.title).toBe(comprido);
+    estilo.remove();
   });
 
   it('vazio: diz que ninguém pontuou só depois que o servidor responde', async () => {
