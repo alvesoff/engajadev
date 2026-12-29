@@ -42,6 +42,7 @@ describe('Esqueci a senha', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Confira seu e-mail' })));
     // a única ação volta ao formulário, com o e-mail digitado
     expect(document.querySelectorAll('.form-entrada .btn')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Pedir outro link' }).className).toMatch(/btn--turquesa/); // a mesma cor e o mesmo canto do "Mandar o link"
     fireEvent.click(screen.getByRole('button', { name: 'Pedir outro link' }));
     expect(screen.getByLabelText('E-mail da conta').value).toBe('ana@exemplo.com');
   });

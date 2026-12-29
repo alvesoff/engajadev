@@ -77,7 +77,7 @@ function EsqueciSenha() {
         icone="email"
         titulo="Confira seu e-mail"
         acao={
-          <Botao tipo="secundario" bloco onClick={() => setEnviado(null)}>
+          <Botao tipo="turquesa" bloco onClick={() => setEnviado(null)}>
             Pedir outro link
           </Botao>
         }
