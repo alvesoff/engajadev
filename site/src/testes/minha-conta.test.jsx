@@ -106,6 +106,18 @@ describe('Minha conta · modo api', () => {
     expect(chamadas.some((c) => c.chave === 'PUT /api/auth/perfil')).toBe(false);
   });
 
+  it('salvar perfil com a resposta cortada: a tela explica em português e guarda o que foi escrito', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    const inteiro = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url, init) => (init?.method === 'PUT' ? Promise.resolve(new Response('{"id":1,"no', { status: 200 })) : inteiro(url, init))));
+    digitar('Nome', 'Ana Maria');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText('A conexão caiu antes do fim da resposta. Confira sua internet e tente de novo.', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/Cannot read|undefined|null/)).toBeNull();
+    expect(screen.getByLabelText('Nome').value).toBe('Ana Maria');
+  });
+
   it('recusa do servidor no perfil aparece no campo', async () => {
     rotas['PUT /api/auth/perfil'] = [400, { erro: 'O nome deve ter de 2 a 60 caracteres.', campo: 'nome' }];
     await abrirApi();
