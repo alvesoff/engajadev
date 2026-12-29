@@ -2,7 +2,8 @@
 import { useRef, useState } from 'react';
 import { useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
-import Icone, { IconeRede } from './Icone.jsx';
+import { IconeOrigem } from './Capa.jsx';
+import Icone from './Icone.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Vazio, Erro, useLarguraPresa } from './ui.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
@@ -46,13 +47,13 @@ const siteDo = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/
 // De onde é o post: a rede ou, em blog e site ("outra"), o endereço dele.
 const deOnde = (post) => (post.plataforma === 'outra' ? siteDo(post.url) || nomeDaRede('outra') : nomeDaRede(post.plataforma));
 
-// O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
+// O link do post num cartão, como na tela inicial: o ícone da rede, o mesmo do Feed, de um lado; o título e o site do outro. O cartão inteiro abre o link.
 export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
   const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${deOnde(post)}: ${post.titulo}` };
   return (
     <a className="cartao-link" {...abrir}>
       <span className="cartao-link__rede">
-        <IconeRede id={post.plataforma} />
+        <IconeOrigem nome={post.plataforma} />
       </span>
       <span className="cartao-link__texto">
         <Titulo className="titulo">
