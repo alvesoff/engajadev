@@ -31,7 +31,7 @@ const REDES = [
   ['github', /(^|\.)github\.com$/],
   ['tabnews', /(^|\.)tabnews\.com\.br$/],
 ];
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
+const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha', '/confirmar-email'];
 
 // ---------- Formatos ----------
 
@@ -167,6 +167,15 @@ const esvaziarObjeto = (o) => Object.keys(o).forEach((k) => delete o[k]);
 
 // ---------- Regras ----------
 
+// A abertura e a página inicial pedem as regras: um pedido só. Se falhar, o próximo tenta de novo.
+let regrasPedidas = null;
+function carregarRegras() {
+  regrasPedidas ||= api('/regras').then(aplicarRegras).catch((e) => {
+    regrasPedidas = null;
+    throw e;
+  });
+  return regrasPedidas;
+}
 function aplicarRegras(r) {
   for (const grupo of ['pontos', 'limites', 'ranking', 'periodo', 'texto']) if (r?.[grupo]) Object.assign(REGRAS[grupo], r[grupo]);
   comTetos(EU.limites);
@@ -682,6 +691,7 @@ Object.assign(servidor, {
   },
   carregarCarteira,
   carregarPlacar,
+  carregarRegras,
   carregarFeed,
   carregarMaisPosts,
   temMaisPosts,
@@ -960,7 +970,7 @@ function vigiarVoltar() {
 
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
 async function carregarDados(eu) {
-  const partes = [api('/regras').then(aplicarRegras), carregarPlacar()];
+  const partes = [carregarRegras(), carregarPlacar()];
   if (eu) {
     // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
     partes.push(
@@ -975,7 +985,8 @@ async function carregarDados(eu) {
 }
 
 // A Login não precisa de dado nenhum para abrir: com a API dormindo (até ~50 s), ela espera a sessão só este tempo e
-// aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed.
+// aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed. A raiz (/) não espera nada:
+// quem já entrou neste navegador nem chega aqui por ela (raiz.js).
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
 const ehEntrada = (caminho) => ehLogin(caminho) || caminho === '/cadastro'; // telas de quem não tem sessão
@@ -990,7 +1001,7 @@ export default async function iniciar() {
   const caminho = window.location.pathname;
   const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
   const sessao = buscarSessao();
-  const limite = ehLogin(caminho) && new Promise((ok) => setTimeout(ok, ESPERA_LOGIN_MS));
+  const limite = ehLogin(caminho) && new Promise((ok) => setTimeout(ok, caminho === '/' ? 0 : ESPERA_LOGIN_MS));
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {

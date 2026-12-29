@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { EU, pessoa, plural, post } from './dados.js';
-import { DA_ROTA, SEM_MOLDURA } from './rotas-telas.js';
+import './raiz.js'; // antes de tudo que lê o endereço
+import { DA_ROTA, SEM_MOLDURA, abreEm } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
 import './voltar.js'; // antes de o roteador montar
@@ -15,6 +16,7 @@ import Entrar from './paginas/Entrar.jsx';
 const carregarMoldura = () => import('./componentes/Moldura.jsx');
 const Moldura = lazy(carregarMoldura);
 const TELAS = {
+  Inicio: () => import('./paginas/Inicio.jsx'),
   Feed: () => import('./paginas/Feed.jsx'),
   PostPagina: () => import('./paginas/PostPagina.jsx'),
   Postar: () => import('./paginas/Postar.jsx'),
@@ -36,6 +38,7 @@ const TELAS = {
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
   ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
+const Inicio = lazy(TELAS.Inicio);
 const Feed = lazy(TELAS.Feed);
 const PostPagina = lazy(TELAS.PostPagina);
 const Postar = lazy(TELAS.Postar);
@@ -57,7 +60,7 @@ const Legal = lazy(TELAS.Legal);
 const RecuperarSenha = lazy(TELAS.RecuperarSenha);
 const ComoPontuar = lazy(TELAS.ComoPontuar);
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
-const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => window.location.pathname.startsWith(inicio));
+const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => abreEm(inicio, window.location.pathname));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
 if (atual && !SEM_MOLDURA.includes(atual[0])) carregarMoldura();
 // Telas logadas prováveis depois do Feed: baixa em segundo plano quando o navegador está ocioso (nunca disputa com a tela atual).
@@ -70,6 +73,7 @@ function baixarTelasLogadas() {
 }
 
 const TITULOS = {
+  '/': 'Mostre seu post para outros devs',
   '/admin/regras': 'Regras do jogo',
   '/admin/resgates': 'Atender resgates',
   '/admin/denuncias': 'Denúncias',
@@ -105,7 +109,7 @@ function tituloDaTela(pathname) {
     const lista = pathname.match(LISTA_DO_PERFIL)?.[2];
     return lista ? `${lista === 'seguidores' ? 'Seguidores' : 'Seguindo'} · ${nome}` : nome;
   }
-  const base = Object.keys(TITULOS).find((k) => pathname.startsWith(k));
+  const base = Object.keys(TITULOS).find((k) => abreEm(k, pathname));
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
@@ -228,7 +232,7 @@ function BarraEsperaOToque() {
   return null;
 }
 
-const PUBLICAS = ['/entrar', '/cadastro', '/termos', '/privacidade'];
+const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
 // Não dá para saber se há sessão: o texto serve também a quem nunca entrou. 429 = ele respondeu, mas pediu para esperar.
@@ -252,7 +256,7 @@ function ForaDoAr() {
   );
 }
 
-// Entrar e Cadastro com a sessão aberta vão ao Feed (modo api). Só confere ao abrir a tela: a conta nasce na etapa 2 do
+// A raiz, Entrar e Cadastro com a sessão aberta vão ao Feed (modo api). Só confere ao abrir a tela: a conta nasce na etapa 2 do
 // Cadastro, e quem está nas etapas seguintes continua nele.
 function SemSessao({ children }) {
   const [conectada] = useState(() => API && !!EU.usuario);
@@ -261,10 +265,12 @@ function SemSessao({ children }) {
 
 export default function App() {
   const { pathname } = useLocation();
-  // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado.
+  // Também no Login (/entrar): quem entra vai direto para o Feed, que já estará baixado. Na raiz não: quem só está conhecendo o
+  // site não baixa as telas de dentro.
+  const naRaiz = pathname === '/';
   useEffect(() => {
-    baixarTelasLogadas();
-  }, []);
+    if (!naRaiz) baixarTelasLogadas();
+  }, [naRaiz]);
   // modo api: o servidor não respondeu na abertura (fonte-api.js). Nas telas logadas avisa e não manda para o login.
   if (servidor.foraDoAr && !PUBLICAS.includes(pathname)) return <ForaDoAr />;
   const semConta = API && !EU.usuario; // sem sessão: a página não encontrada abre fora da moldura (sem menu, saldo nem perfil)
@@ -276,7 +282,7 @@ export default function App() {
       <Fronteira geral chave={pathname}>
       <Suspense fallback={<Abertura />}>
       <Routes>
-        <Route path="/" element={<Navigate to="/entrar" replace />} />
+        <Route path="/" element={<SemSessao><Inicio /></SemSessao>} />
         <Route path="/entrar" element={<SemSessao><Entrar /></SemSessao>} />
         <Route path="/cadastro" element={<SemSessao><Cadastro /></SemSessao>} />
         <Route path="/confirmar-email" element={<ConfirmarEmail />} />

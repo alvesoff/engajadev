@@ -1,0 +1,24 @@
+/* Só a página de quem ainda não tem conta baixa este arquivo (importado por Inicio.jsx, depois de feed.css): a capa, o texto
+   embaixo dela e as medidas são os do Feed. */
+.inicio { padding-bottom: var(--e-16); }
+.inicio__titulo { flex: 1; display: flex; align-items: flex-end; padding: 0 var(--e-4) var(--e-4); }
+.capa--azul .capa__imagem { filter: url(#azul-do-retrato); }
+.inicio__pe { display: grid; gap: var(--e-3); padding: var(--e-4) var(--e-2) 0; }
+.inicio__pe > p { max-width: var(--largura-leitura); color: var(--capa-texto); text-wrap: balance; }
+.inicio__acoes { display: flex; align-items: center; gap: var(--e-3); }
+.inicio__acoes .btn--texto { margin: 0; padding: 0 var(--e-3); text-decoration: none; }
+.inicio__acoes .btn--texto:hover { text-decoration: underline; }
+
+.inicio__pontos { padding-inline: var(--e-2); }
+.inicio__pontos h2 { margin-bottom: var(--e-2); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; }
+.inicio__pontos li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-bottom: var(--linha) solid var(--borda); }
+.inicio__pontos li b { display: block; font-weight: var(--p-semi); }
+.inicio__limite { color: var(--texto-2); }
+.inicio__pontos li strong { flex: none; font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; }
+.inicio__pontos > p { margin-block: var(--e-4) var(--e-6); }
+
+@media (--bp-computador) {
+  .inicio__titulo { padding: 0 3.9cqi 3.9cqi; }
+  .inicio__pe, .inicio__pontos { padding-inline: var(--e-1); font-size: var(--t-post); }
+  .inicio__pontos h2 { font-size: var(--t-post-titulo); }
+}

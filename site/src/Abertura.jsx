@@ -4,6 +4,7 @@
 import { matchPath, useLocation } from 'react-router-dom';
 import Icone from './componentes/Icone.jsx';
 import { BarraBaixo } from './componentes/Menus.jsx';
+import { TopoPublico } from './componentes/TopoPublico.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
 import { Botao, Esqueleto, Marca } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
@@ -15,11 +16,11 @@ const Carregando = () => (
 );
 
 // Campos do formulário de cada tela de entrada (as outras: 1), para o cartão já nascer perto da altura final.
-const CAMPOS = { '/': 2, '/entrar': 2, '/redefinir-senha': 2, '/cadastro': 4 };
-const COM_PODIO = ['/', '/entrar', '/esqueci-senha', '/redefinir-senha', '/confirmar-email']; // o mesmo arranjo da tela que vem
+const CAMPOS = { '/entrar': 2, '/redefinir-senha': 2, '/cadastro': 4 };
+const COM_PODIO = ['/entrar', '/esqueci-senha', '/redefinir-senha', '/confirmar-email']; // o mesmo arranjo da tela que vem
 
 function AberturaEntrada({ pathname }) {
-  const irPara = pathname === '/' || pathname === '/entrar' ? ['/cadastro', 'Criar conta'] : ['/entrar', 'Entrar'];
+  const irPara = pathname === '/entrar' ? ['/cadastro', 'Criar conta'] : ['/entrar', 'Entrar'];
   return (
     <PaginaEntrada
       podio={COM_PODIO.includes(pathname)}
@@ -56,10 +57,24 @@ const AberturaFeed = () => (
   </div>
 );
 
+// A raiz (/): o cabeçalho e o lugar da capa, já no preto.
+const AberturaInicio = () => (
+  <>
+    <div inert>
+      <TopoPublico />
+    </div>
+    <main id="conteudo" aria-busy="true" tabIndex={-1}>
+      <Carregando />
+      <AberturaFeed />
+    </main>
+  </>
+);
+
 export default function Abertura() {
   const { pathname } = useLocation();
   const legal = pathname === '/termos' || pathname === '/privacidade';
-  const comConta = pathname !== '/' && COM_CONTA.some((rota) => matchPath(rota, pathname));
+  const comConta = COM_CONTA.some((rota) => matchPath(rota, pathname));
+  if (pathname === '/') return <AberturaInicio />;
   if (!legal && !comConta) return <AberturaEntrada pathname={pathname} />;
   return (
     <>
