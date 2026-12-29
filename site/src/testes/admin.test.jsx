@@ -409,6 +409,15 @@ describe('Posts removidos (modo api)', () => {
     await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(filas + 1));
   });
 
+  it('no post de quem está vendo não há Devolver: a tela diz que é com outra pessoa', async () => {
+    const meu = { ...removido(24, 'Meu post', 5), autor: { id: 1, nome: 'Ana Dev', usuario: 'anadev' } };
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [meu, removido(21, 'Git para quem começa', 5)], proximo: null }];
+    await abrirAba();
+    expect(await screen.findByRole('button', { name: 'Devolver ao feed: Git para quem começa' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Devolver ao feed: Meu post' })).toBeNull();
+    expect(screen.getAllByText('O post é seu: outra pessoa que administra precisa decidir.')).toHaveLength(1);
+  });
+
   it('avisa quando os pontos não voltam ou não existiam, e traz a página seguinte', async () => {
     await abrirAba();
     await devolver('Post antigo');

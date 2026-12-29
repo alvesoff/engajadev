@@ -91,9 +91,13 @@ function PostsRemovidos({ aoMudar, aoSair }) {
                 <span className="sr-only">(abre em nova aba)</span>
               </a>
             </div>
-            <Botao tipo="secundario" icone="recarregar" aria-label={`Devolver ao feed: ${p.titulo}`} onClick={() => setEscolhido(p)}>
-              Devolver ao feed
-            </Botao>
+            {p.autor.usuario === EU.usuario ? (
+              <p className="legenda">O post é seu: outra pessoa que administra precisa decidir.</p>
+            ) : (
+              <Botao tipo="secundario" icone="recarregar" aria-label={`Devolver ao feed: ${p.titulo}`} onClick={() => setEscolhido(p)}>
+                Devolver ao feed
+              </Botao>
+            )}
           </li>
         ))}
       </ul>
