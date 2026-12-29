@@ -1,5 +1,5 @@
 // Moldura das telas logadas, igual em todas as larguras: cabeçalho, barra de baixo e avisos. Sem rodapé: o que era dele fica no MenuConta.
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useRef } from 'react';
 import Fronteira from './Fronteira.jsx';
 import { Outlet, useLocation } from 'react-router-dom';
 import Icone from './Icone.jsx';
@@ -7,6 +7,7 @@ import { Marca } from './ui.jsx';
 import { Coracao } from './Coracao.jsx';
 import { BarraBaixo } from './Menus.jsx';
 import { useEstado } from '../estado.jsx';
+import { useLugarDoAviso } from './lugar-do-aviso.js';
 import { EU, comPts } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 
@@ -29,8 +30,10 @@ export function Topo() {
 // Aviso de falha (erro): ícone de alerta e, quando dá para repetir, o botão "Tentar de novo" dentro do aviso.
 export function Avisos() {
   const { avisos, fecharAviso } = useEstado();
+  const ref = useRef(null);
+  useLugarDoAviso(ref, avisos[0]?.id);
   return (
-    <div className="avisos" role="status" aria-live="polite">
+    <div className="avisos" ref={ref} role="status" aria-live="polite">
       {avisos.map((a) => (
         <div key={a.id} className={`aviso ${a.erro ? 'aviso--erro' : ''}`.trim()}>
           <Icone nome={a.erro ? 'alerta' : a.pts ? 'check' : 'info'} />
