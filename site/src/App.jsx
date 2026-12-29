@@ -5,6 +5,7 @@ import './raiz.js'; // antes de tudo que lê o endereço
 import { DA_ROTA, SEM_MOLDURA, abreEm } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
+import { api } from './api.js';
 import { useLugarNaLista } from './lugar-na-lista.js';
 import './voltar.js'; // antes de o roteador montar
 import { Erro, Marca } from './componentes/ui.jsx';
@@ -240,9 +241,32 @@ const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
 // Não dá para saber se há sessão: o texto serve também a quem nunca entrou. 429 = ele respondeu, mas pediu para esperar.
+// 503 = ele está no ar, ainda iniciando ou esperando o banco. Fora o 429, a tela confere de tempos em tempos e recomeça sozinha
+// quando ele responde quem está conectado (401 também é resposta: não há ninguém).
+const CONFERIR_MS = 5000 * (Number(import.meta.env.VITE_ESCALA_NOVA_TENTATIVA) || 1);
+const CONFERIR_RAPIDO = 24; // 2 minutos de 5 em 5 segundos; depois, a cada 30
 function ForaDoAr() {
   const { status, dados } = servidor.falhaInicial || {};
   const muitos = status === 429;
+  const iniciando = status === 503;
+  useEffect(() => {
+    if (muitos) return undefined;
+    let vivo = true;
+    let t;
+    const marcar = (n) => {
+      t = setTimeout(conferir, n < CONFERIR_RAPIDO ? CONFERIR_MS : CONFERIR_MS * 6, n);
+    };
+    const voltou = () => vivo && servidor.recomecar(window.location.pathname + window.location.search);
+    const conferir = (n) => {
+      if (document.hidden) return marcar(n); // ninguém está olhando
+      return api('/auth/eu', { quieto: true }).then(voltou, (e) => (e.status === 401 ? voltou() : vivo && marcar(n + 1)));
+    };
+    marcar(0);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [muitos]);
   const espera = dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto';
   return (
     <>
@@ -255,11 +279,13 @@ function ForaDoAr() {
       <main id="conteudo" className="coluna pagina modelo modelo--conteudo" tabIndex={-1}>
         <Erro
           nivel={1}
-          titulo={muitos ? 'Muitos pedidos em pouco tempo' : 'O servidor está fora do ar'}
+          titulo={muitos ? 'Muitos pedidos em pouco tempo' : iniciando ? 'O servidor ainda não está pronto' : 'O servidor está fora do ar'}
           texto={
             muitos
               ? `Eles podem ser seus ou de quem usa a mesma rede. Espere ${espera} e tente de novo.`
-              : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
+              : iniciando
+                ? 'Isso costuma levar até um minuto. Esta tela abre sozinha quando ele responder. Se você já tinha entrado, isso não encerra a sua sessão.'
+                : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
           }
           onTentar={() => window.location.reload()}
         />

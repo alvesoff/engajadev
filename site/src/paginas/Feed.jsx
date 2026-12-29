@@ -29,19 +29,19 @@ function usePostDoEndereco(id) {
     setBusca({ id, fase: 'buscando' });
     servidor.carregarPost(id, { soPost: true }).then(
       (p) => terminou(p ? 'pronto' : 'sumiu'),
-      () => terminou('falhou'),
+      (e) => vivo && setBusca({ id, fase: 'falhou', falha: e }),
     );
     return () => {
       vivo = false;
     };
   }, [id, falta, tentativa]);
-  return { post, fase: post ? 'pronto' : !API ? 'sumiu' : fase === 'pronto' ? 'buscando' : fase, tentar: () => setTentativa((n) => n + 1) };
+  return { post, fase: post ? 'pronto' : !API ? 'sumiu' : fase === 'pronto' ? 'buscando' : fase, falha: busca.falha, tentar: () => setTentativa((n) => n + 1) };
 }
 
 // O lugar do post enquanto ele é buscado, se a busca falha ou se ele não existe mais (os mesmos textos da página inteira).
-function SemPost({ fase, tentar }) {
+function SemPost({ fase, falha, tentar }) {
   if (fase === 'buscando') return <Carregando texto="Carregando o post" blocos={1} solto />;
-  if (fase === 'falhou') return <Erro titulo="Não deu para abrir o post" onTentar={tentar} />;
+  if (fase === 'falhou') return <Erro titulo="Não deu para abrir o post" falha={falha} onTentar={tentar} />;
   return (
     <Vazio
       icone="busca"
@@ -191,7 +191,7 @@ function GavetaPost({ busca, onFechar }) {
 export default function Feed() {
   const { id } = useParams();
   const navegar = useNavigate();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
+  const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarFeed(), undefined, ['feed']);
   const [, chegou] = useState(0);
   const onChegou = useCallback(() => chegou((n) => n + 1), []);
   // Aberto numa lista (a do Feed ou a do perfil), fechar é voltar para ela. Aberto pelo endereço, fica o Feed no lugar (replace:
@@ -212,7 +212,7 @@ export default function Feed() {
       <Coluna classe="posts">
         {fase === 'carregando' && <PostsCarregando />}
         {fase === 'erro' && (
-          <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
+          <Erro titulo="Não deu para carregar o feed" falha={falha} texto="Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
         )}
         {pronto && !posts.length && (
           <Vazio

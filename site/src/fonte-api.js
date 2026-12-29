@@ -1071,28 +1071,46 @@ function vigiarVoltar() {
   });
 }
 
+// O que cada tela precisa ter para aparecer; o resto dos dados chega com ela já aberta (o saldo entra por aoCarregarConta, em
+// estado.jsx). O post busca o dele, e as telas sem conta não usam nada daqui. Quem não está na lista espera tudo.
+const PRECISA = [
+  ['/feed', ['regras', 'feed']],
+  ['/p', ['regras']],
+];
+const eDaTela = (tela, caminho) => caminho === tela || caminho.startsWith(`${tela}/`);
+const ehPublica = (caminho) => PUBLICAS.some((p) => eDaTela(p, caminho));
+
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
+// servidor.abertura = o que já chegou, para a primeira tela não pedir de novo (useEstadoTela, em estado.jsx).
 async function carregarDados(eu) {
-  const partes = [carregarRegras(), carregarPlacar()];
+  const caminho = window.location.pathname;
+  const prontas = new Set();
+  servidor.abertura = { caminho, prontas };
+  const pedidos = { regras: carregarRegras(), placar: carregarPlacar() };
   if (eu) {
-    // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
-    partes.push(
-      carregarFeed().then(() => Promise.all([carregarCarteira(), carregarPerfil(eu.usuario)])),
-      carregarCatalogo(),
-    );
+    pedidos.feed = carregarFeed();
+    pedidos.carteira = carregarCarteira();
+    pedidos.premios = carregarCatalogo();
+    pedidos.perfil = pedidos.feed.then(() => carregarPerfil(eu.usuario)); // depois do feed: junta os seus posts aos dele
   }
-  const resultados = await Promise.allSettled(partes);
-  const falha = resultados.find((r) => r.status === 'rejected');
-  if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;
-  comTetos(EU.limites);
+  for (const nome of Object.keys(pedidos)) pedidos[nome] = pedidos[nome].then(() => prontas.add(nome));
+  const tudo = Promise.allSettled(Object.values(pedidos)).then((resultados) => {
+    const falha = resultados.find((r) => r.status === 'rejected');
+    if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;
+    comTetos(EU.limites);
+  });
+  if (!eu || ehPublica(caminho)) return;
+  const precisa = PRECISA.find(([tela]) => eDaTela(tela, caminho))?.[1];
+  await (precisa ? Promise.allSettled(precisa.map((nome) => pedidos[nome])) : tudo);
 }
 
-// A Login não precisa de dado nenhum para abrir: com a API dormindo (até ~50 s), ela espera a sessão só este tempo e
-// aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed. A raiz (/) não espera nada:
-// quem já entrou neste navegador nem chega aqui por ela (raiz.js).
+// A Login, o Cadastro, os Termos e a Privacidade não precisam de dado nenhum para abrir: com a API dormindo (até ~50 s), esperam
+// a sessão só este tempo e aparecem, a Login com o pódio em "carregando". Se depois a resposta disser que já há sessão, a Login
+// e o Cadastro vão para o feed. A raiz (/) não espera nada: quem já entrou neste navegador nem chega aqui por ela (raiz.js).
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
 const ehEntrada = (caminho) => ehLogin(caminho) || caminho === '/cadastro'; // telas de quem não tem sessão
+const abreSemServidor = (caminho) => ehEntrada(caminho) || caminho === '/termos' || caminho === '/privacidade';
 
 export default async function iniciar() {
   AGORA.setTime(Date.now());
@@ -1102,13 +1120,13 @@ export default async function iniciar() {
   vigiarOutrasAbas(contaTrocada);
   ouvirContaTrocada(() => EU.id, contaTrocada);
   const caminho = window.location.pathname;
-  const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
+  const publica = ehPublica(caminho);
   const sessao = buscarSessao();
-  const limite = ehLogin(caminho) && new Promise((ok) => setTimeout(ok, caminho === '/' ? 0 : ESPERA_LOGIN_MS));
+  const limite = abreSemServidor(caminho) && new Promise((ok) => setTimeout(ok, caminho === '/' ? 0 : ESPERA_LOGIN_MS));
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {
-      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
+      if (eu && ehEntrada(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
       if (eu) aplicarEu(eu);
       return carregarDados(eu);
     });
@@ -1131,7 +1149,6 @@ export default async function iniciar() {
     aplicarEu(eu);
     recuperarTextos(eu.id);
   }
-  const dados = carregarDados(eu);
-  if (!ehLogin(window.location.pathname)) await dados;
+  await carregarDados(eu);
   if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;
 }

@@ -296,7 +296,7 @@ describe('Item 14 · comentário curto avisa antes de enviar', () => {
 
   it('na gaveta, com o aviso de comentário curto, o botão não promete os +3 pts', async () => {
     await abrirTela('/feed/p/7');
-    const campo = await screen.findByLabelText(/Comentar no post de Bruno/, {}, ESPERA);
+    const campo = await screen.findByRole('textbox', { name: /Comentar no post de Bruno/ }, ESPERA);
     const botao = () => within(document.querySelector('.comentar-barra')).getByRole('button', { name: /^Comentar|^Publicar sem pontuar/ });
     fireEvent.change(campo, { target: { value: 'curto' } });
     expect(botao().textContent).toMatch(/\+\d/);

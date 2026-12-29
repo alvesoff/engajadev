@@ -31,7 +31,7 @@ function respostasPadrao({ logado = true } = {}) {
     'GET /api/rankings?periodo=semana&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }])],
     'GET /api/rankings?periodo=semana&tipo=criador': [200, ranking([{ posicao: 1, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 3 }])],
     'GET /api/rankings?periodo=geral&tipo=total': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
-    'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, resgatado: 0, porPapel: { engajador: 6, criador: 3 }, semana: 9, hoje: { engajador: 2, criador: 1 }, extrato: [{ id: 3, tipo: 'curtir', papel: 'engajador', pontos: 2, criadoEm: AGORA - 6e4, post: { id: 7, titulo: 'Testes que não quebram' } }], proximo: 3, resgates: [] }],
+    'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, resgatado: 0, porPapel: { engajador: 6, criador: 3 }, semana: 9, hoje: { engajador: 2, criador: 1, posts: 1 }, extrato: [{ id: 3, tipo: 'curtir', papel: 'engajador', pontos: 2, criadoEm: AGORA - 6e4, post: { id: 7, titulo: 'Testes que não quebram' } }], proximo: 3, resgates: [] }],
     'GET /api/notificacoes/nao-lidas': [200, { naoLidas: 0 }],
     'GET /api/premios': [200, { premios: [{ id: 1, nome: 'Adesivo', descricao: 'Um adesivo.', custo: 100, estoque: null, tipo: 'brinde', diasDestaque: null, ativo: true }] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 9, semana: 9, porPapel: { engajador: 6, criador: 3 } }, posicoes: { semana: { engajador: { posicao: 2, pontos: 6 }, criador: { posicao: 1, pontos: 3 } }, geral: { engajador: null, criador: null } }, numeros: { posts: 1, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 3, comentariosFeitos: 0 }, posts: [POST_8] }],
@@ -102,6 +102,7 @@ describe('Modo api · menu', () => {
     const { ProvedorEstado } = await import('../estado.jsx');
     const { default: App } = await import('../App.jsx');
     Object.assign(m.dados.EU, { usuario: 'outra_pessoa' });
+    m.servidor.abertura = null; // o que a abertura trouxe era da outra conta
     render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
     await screen.findAllByText('Filas no Node', {}, ESPERA);
     const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
@@ -444,6 +445,35 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     expect(n).toBe(3);
   });
 
+  it.each([
+    [429, { erro: 'Muitos pedidos.', esperarSegundos: 42 }, /^Muitos pedidos em pouco tempo; espere 42 segundos\. Seus pontos estão salvos; tente de novo\.$/],
+    [429, { erro: 'Muitos pedidos.' }, /^Muitos pedidos em pouco tempo; espere um minuto\./],
+    [500, { erro: 'Algo deu errado no servidor.' }, /^O servidor teve um problema\. Seus pontos estão salvos/],
+  ])('erro %i diz o que houve, não fala em conexão e não insiste sozinho', async (status, corpo, texto) => {
+    let n = 0;
+    const certo = rotas['GET /api/premios'];
+    rotas['GET /api/premios'] = () => (n++, [status, corpo]);
+    await abrirTela('/premios');
+    expect(await screen.findByText(texto, {}, ESPERA)).toBeTruthy();
+    const antes = n;
+    await new Promise((ok) => setTimeout(ok, 300)); // as três novas tentativas caberiam aqui
+    expect(n).toBe(antes);
+    expect(screen.queryByText('Tentando reconectar sozinho…')).toBeNull();
+    expect(document.querySelector('main').textContent).not.toMatch(/conexão/);
+    rotas['GET /api/premios'] = certo;
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+
+  it('servidor iniciando (503): diz que ele não está respondendo e continua tentando sozinha', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n < 4 ? [503, { erro: 'O servidor está iniciando.' }] : premiosOk);
+    await abrirTela('/premios');
+    expect(await screen.findByText(/^O servidor não está respondendo\./, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+
   it('a API não volta: tenta só 3 vezes, o aviso some e sobra o "Tentar de novo" (sem laço infinito)', async () => {
     let n = 0;
     rotas['GET /api/premios'] = () => (++n, [502, { erro: 'fora do ar' }]);
@@ -473,12 +503,15 @@ describe('Modo api · catálogo de prêmios', () => {
   it('prêmio que saiu do catálogo some de /premios quando a tela recarrega', async () => {
     const [, { premios: [adesivo] }] = rotas['GET /api/premios'];
     const caneca = { ...adesivo, id: 2, nome: 'Caneca' };
-    // a abertura do site ainda traz a caneca; a recarga da tela já vem sem ela
+    // a abertura do site ainda traz a caneca; quem volta aos Prêmios depois já não a encontra
     let pedidos = 0;
     rotas['GET /api/premios'] = () => [200, { premios: pedidos++ === 0 ? [adesivo, caneca] : [adesivo] }];
     const { dados } = await abrirTela('/premios');
+    expect(await screen.findByRole('heading', { name: 'Caneca' }, ESPERA)).toBeTruthy();
+    fireEvent.click(within(document.querySelector('.barra-baixo')).getByText('Carteira').closest('a'));
+    fireEvent.click(await screen.findByRole('link', { name: 'Ver prêmios' }, ESPERA));
     expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
-    expect(pedidos).toBe(2);
+    await waitFor(() => expect(dados.PREMIOS).toHaveLength(1), ESPERA);
     expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
     expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
   });
@@ -849,8 +882,8 @@ describe('Modo api · vazios dizem o que está vazio', () => {
   it('se só o extrato falha, o próprio perfil abre e a Atividade diz que não carregou', async () => {
     rotas['GET /api/carteira'] = carteira();
     rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
-    await carregar({ rota: '/u/anadev' });
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    await carregar({ rota: '/u/anadev' });
     const { ProvedorEstado } = await import('../estado.jsx');
     const { default: App } = await import('../App.jsx');
     render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
@@ -863,7 +896,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
   it('Atividade do próprio perfil usa o extrato de agora, e não o do começo da sessão', async () => {
     const comLancamento = rotas['GET /api/carteira'];
     rotas['GET /api/carteira'] = carteira();
-    await carregar({ rota: '/u/anadev' });
+    await carregar({ rota: '/notificacoes' }); // o site abriu em outra tela, antes do lançamento
     rotas['GET /api/carteira'] = comLancamento;
     const { ProvedorEstado } = await import('../estado.jsx');
     const { default: App } = await import('../App.jsx');

@@ -38,7 +38,7 @@ function sobreOsPontos({ pontos, autor }) {
 function PostsRemovidos({ aoMudar, aoSair }) {
   const itens = useRef(null);
   const { avisar } = useEstado();
-  const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.removidos);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(acoesAdmin.removidos);
   const [escolhido, setEscolhido] = useState(null);
   const [buscandoMais, setBuscandoMais] = useState(false);
   const lista = fase === 'vazio' ? [] : dados?.posts || [];
@@ -74,7 +74,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
   };
 
   if (fase === 'carregando') return <Carregando texto="Carregando os posts removidos" blocos={2} />;
-  if (fase === 'erro') return <Erro titulo="Não deu para carregar os posts removidos" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />;
+  if (fase === 'erro') return <Erro titulo="Não deu para carregar os posts removidos" falha={falha} texto="Nada mudou; tente de novo." onTentar={tentar} />;
   if (!lista.length) return <Vazio icone="check" titulo="Nenhum post removido" texto="Os posts que a moderação tirar do ar ficam aqui e podem voltar." />;
   return (
     <>
@@ -129,7 +129,7 @@ const idDoItem = ({ post, comentario, perfil }) => (perfil ? `denuncia-perfil-${
 
 export default soAdmin(function AdminDenuncias() {
   const { avisar } = useEstado();
-  const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(acoesAdmin.denuncias);
   const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' | 'foto' }
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
@@ -244,7 +244,7 @@ export default soAdmin(function AdminDenuncias() {
       ) : (
         <>
           {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" falha={falha} texto="Nada mudou; tente de novo." onTentar={tentar} />}
           {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post, um comentário ou um perfil, ele aparece aqui." />}
           {fila.map((item) => {
             const { post, comentario, perfil, denuncias, motivos } = item;

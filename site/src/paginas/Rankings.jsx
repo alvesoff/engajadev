@@ -200,7 +200,7 @@ function Podio({ podio, tipo, visto }) {
 }
 
 export default function Rankings() {
-  const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar());
+  const { fase: faseTela, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar(), undefined, ['placar']);
   // a aba escolhida fica no endereço (?periodo=geral, ?tipo=criador), no lugar do anterior: Voltar abre o Placar nela
   const [params, setParams] = useSearchParams();
   const periodo = params.get('periodo') === 'geral' ? 'geral' : 'semana';
@@ -246,7 +246,7 @@ export default function Rankings() {
           />
         }>
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} reconectando={reconectando} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" falha={falha} onTentar={tentar} reconectando={reconectando} />}
           {(fase === 'pronto' || fase === 'vazio') && (
             <>
               <section ref={refPodio} className={`card card--azul podio-card ${fase === 'vazio' ? 'podio-card--livre' : ''} ${podioVisto ? 'visto' : ''}`} aria-label={`Pódio ${tipo}`}>

@@ -498,6 +498,7 @@ function CartaoSenha({ aoTrocar }) {
 function CartaoAparelhos({ versao }) {
   const [fase, setFase] = useState('carregando'); // carregando | pronto | erro
   const [outras, setOutras] = useState(0);
+  const [falha, setFalha] = useState(null);
   const [resultado, setResultado] = useState(null);
   const [tentativa, setTentativa] = useState(0);
   const { enviando, executar } = useAcao();
@@ -513,7 +514,11 @@ function CartaoAparelhos({ versao }) {
           setOutras(r.outras);
           setFase('pronto');
         },
-        () => vivo && setFase('erro'),
+        (e) => {
+          if (!vivo) return;
+          setFalha(e);
+          setFase('erro');
+        },
       );
     return () => {
       vivo = false;
@@ -547,7 +552,7 @@ function CartaoAparelhos({ versao }) {
         }
       />
       {fase === 'carregando' && <Carregando texto="Buscando os aparelhos" blocos={1} solto />}
-      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
+      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" falha={falha} texto="Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
       {fase === 'pronto' && (
         <Resultado resultado={resultado} />
       )}

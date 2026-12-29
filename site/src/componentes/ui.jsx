@@ -3,7 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { TEXTOS_LONGOS, ERRO_LONGO, formatar } from '../dados.js';
+import { TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
    A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
@@ -254,7 +254,18 @@ function useFocoAoSair() {
   return ref;
 }
 
-export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS ? ERRO_LONGO : 'A conexão falhou. Seus pontos estão salvos; tente de novo.', onTentar, nivel = 2, reconectando = false, acao }) {
+// O que houve, na primeira frase do erro de uma tela que não carregou. falha = o erro de api.js; sem ela, foi a conexão.
+function causa(falha) {
+  const { status, dados, message } = falha || {};
+  if (!status) return 'A conexão falhou.';
+  if (status === 429) return `Muitos pedidos em pouco tempo; espere ${dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto'}.`;
+  if (status === 500) return 'O servidor teve um problema.';
+  return status > 500 ? 'O servidor não está respondendo.' : message;
+}
+
+// falha (null = conexão) põe o que houve na frente do texto, que fica com o que não se perdeu e o que fazer.
+export function Erro({ titulo = 'Não deu para carregar', falha, texto, onTentar, nivel = 2, reconectando = false, acao }) {
+  const oQueHouve = texto === undefined || falha !== undefined ? `${causa(falha)} ` : '';
   const Titulo = `h${nivel}`; // nivel 1 quando o erro ocupa a página toda (sem outro título)
   const ref = useFocoAoSair();
   return (
@@ -266,7 +277,7 @@ export function Erro({ titulo = 'Não deu para carregar', texto = TEXTOS_LONGOS 
         <path d="M94 24h14l6-10 6 18 4-8h34" />
       </svg>
       <Titulo className="subtitulo">{titulo}</Titulo>
-      <p className="estado__texto">{texto}</p>
+      <p className="estado__texto">{texto === undefined && TEXTOS_LONGOS ? ERRO_LONGO : `${oQueHouve}${texto ?? 'Seus pontos estão salvos; tente de novo.'}`}</p>
       {reconectando && <p className="estado__texto">Tentando reconectar sozinho…</p>}
       {onTentar && (
         <Botao tipo="secundario" icone="recarregar" onClick={onTentar}>
