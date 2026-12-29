@@ -96,8 +96,10 @@ for (const [nome, msg] of Object.entries(emails)) {
     assert.deepEqual([...new Set(fundos)], ['#000000', '#0a1a33', '#41b9c4']);
     assert.match(msg.html, /<meta name="color-scheme" content="dark">/);
     assert.match(msg.html, /bgcolor="#41b9c4"[^>]*>.*color:#03131a/s);
+    // O nome no alto, em texto, com as duas cores do logo.
+    assert.match(msg.html, /color:#f2f5fa">Engaja<span style="font-weight:normal;color:#41b9c4">Dev<\/span><\/p>/);
     // Todo texto passa de 4,5 para 1 no fundo em que está (o do cartão é o mais claro dos dois).
-    const cores = [...msg.html.matchAll(/<(?:p|a|td|body)[^>]*[;"]color:(#\w{6})/g)].map((m) => m[1]);
+    const cores = [...msg.html.matchAll(/<(?:p|a|td|body|span)[^>]*[;"]color:(#\w{6})/g)].map((m) => m[1]);
     for (const cor of new Set(cores)) assert.ok(contraste(cor, cor === '#03131a' ? '#41b9c4' : '#0a1a33') >= 4.5, cor);
     // Cada parágrafo diz a própria cor: um programa que troca a do corpo do e-mail não apaga o texto.
     for (const [p] of msg.html.matchAll(/<p [^>]*>/g)) assert.match(p, /[;"]color:#/);

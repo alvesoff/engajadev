@@ -116,6 +116,7 @@ export function mensagemComLink({ para, assunto, saudacao, paragrafos, rotuloLin
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${escapar(assunto)}</title></head>
 <body bgcolor="${COR.pagina}" style="margin:0;padding:0;background:${COR.pagina};font-family:Arial,Helvetica,sans-serif;color:${COR.texto}">
 ${previa ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapar(previa)}</div>\n` : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${COR.pagina}" style="background:${COR.pagina}"><tr><td align="center" bgcolor="${COR.pagina}" style="padding:24px 12px">
+<p style="margin:0 0 20px;font-size:26px;line-height:1.2;font-weight:bold;color:${COR.texto}">Engaja<span style="font-weight:normal;color:${COR.botao}">Dev</span></p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${COR.cartao}" style="max-width:520px;background:${COR.cartao};border-radius:24px"><tr><td bgcolor="${COR.cartao}" style="padding:28px 28px 24px;border-radius:24px;font-size:16px;line-height:1.6;color:${COR.texto}">
 <p style="margin:0 0 16px;font-size:20px;font-weight:bold;color:${COR.texto}">${escapar(saudacao)}</p>
 ${paragrafos.map((p) => `<p style="margin:0 0 16px;color:${COR.texto}">${escapar(p)}</p>`).join('\n')}
