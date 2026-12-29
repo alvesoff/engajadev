@@ -272,6 +272,55 @@ describe('páginas e servidor', () => {
     }
   });
 
+  test('"e-mail" não parte no hífen: Privacidade e avisos da troca de e-mail, do celular ao computador', async (t) => {
+    const page = await abrir(t);
+    const p = pessoaNova('hifen');
+    await criarContaNoFeed(page, amb.site, p);
+    // a linha de cada letra: a palavra partida tem o "e" numa linha e o "l" na outra
+    const partidos = () => page.locator('body').evaluate((raiz) => {
+      const textos = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+      const linha = (no, i) => {
+        const letra = document.createRange();
+        letra.setStart(no, i);
+        letra.setEnd(no, i + 1);
+        return letra.getBoundingClientRect().top;
+      };
+      const achados = [];
+      while (textos.nextNode()) {
+        const no = textos.currentNode;
+        for (const { index } of no.data.matchAll(/e-mail/gi)) if (Math.abs(linha(no, index) - linha(no, index + 5)) > 1) achados.push(no.data.slice(Math.max(0, index - 30), index + 12));
+      }
+      return achados;
+    });
+    const conferir = async (onde) => {
+      await page.evaluate(() => document.fonts.ready);
+      for (let width = 320; width <= 440; width += 5) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.deepEqual(await partidos(), [], `${onde} em ${width}`);
+      }
+      for (const width of [600, 900, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.deepEqual(await partidos(), [], `${onde} em ${width}`);
+      }
+    };
+    await page.goto(`${amb.site}/privacidade`);
+    await visivel(page.getByRole('heading', { level: 1, name: 'Política de privacidade' }));
+    await conferir('Privacidade');
+    await page.goto(`${amb.site}/conta`);
+    await visivel(page.getByRole('heading', { level: 1, name: 'Minha conta' }));
+    await conferir('Minha conta');
+    await page.getByRole('button', { name: 'Trocar e-mail' }).click();
+    await page.getByLabel('E-mail novo').fill(`novo.${p.email}`);
+    await page.getByLabel('Sua senha').fill(p.senha);
+    await page.getByRole('button', { name: 'Enviar link ao e-mail novo' }).click();
+    await visivel(page.getByText(`Enviamos um link para novo.${p.email}.`));
+    await conferir('Minha conta, link enviado');
+    await page.getByRole('button', { name: 'Fechar a troca de e-mail' }).click();
+    await page.getByRole('button', { name: 'Cancelar troca' }).click();
+    await visivel(page.getByText('Troca cancelada.'));
+    await conferir('Minha conta, troca cancelada');
+  });
+
   test('endereço que não existe mostra a página 404 com caminho de volta', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('n404'));

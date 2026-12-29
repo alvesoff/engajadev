@@ -15,6 +15,7 @@ import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import { CONTATO_EMAIL } from '../contato.js';
+import { semPartir } from '../sem-partir.jsx';
 import { CANAL_DE_CONTATO, IDADE_MINIMA, PRIVACIDADE_ATUALIZADA, TERMOS_ATUALIZADOS } from '../textos-legais.js';
 import '../estilos/documento.css';
 
@@ -75,7 +76,7 @@ function Documento({ titulo, apoio, secoes, atualizado, outro, versao = false })
                 <h2>{subtitulo}</h2>
                 <div className="pilha">
                   {paragrafos.map((p) => (
-                    <p key={p}>{p}</p>
+                    <p key={p}>{semPartir(p)}</p>
                   ))}
                 </div>
               </section>

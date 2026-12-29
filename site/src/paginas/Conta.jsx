@@ -10,6 +10,7 @@ import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
+import { semPartir } from '../sem-partir.jsx';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
 import '../estilos/conta.css';
 
@@ -309,7 +310,7 @@ function CartaoEmail() {
         </Alerta>
       )}
       {pendente && !resultado && naoCancelou && <Alerta tipo="erro">{naoCancelou}</Alerta>}
-      {!aberta && resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+      {!aberta && resultado && <Alerta tipo={resultado.tipo}>{semPartir(resultado.texto)}</Alerta>}
       {aberta && (
         <form className="pilha pilha--g" onSubmit={trocar} noValidate>
           <div className="grade-2">
@@ -343,7 +344,7 @@ function CartaoEmail() {
               }
             />
           </div>
-          {resultado && <Alerta tipo={resultado.tipo}>{resultado.texto}</Alerta>}
+          {resultado && <Alerta tipo={resultado.tipo}>{semPartir(resultado.texto)}</Alerta>}
           <div className="linha">
             <Botao tipo="secundario" type="submit" carregando={enviando} aria-disabled={enviando || undefined}>
               {enviando ? 'Enviando' : 'Enviar link ao e-mail novo'}
