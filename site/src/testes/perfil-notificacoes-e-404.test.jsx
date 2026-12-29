@@ -1,4 +1,6 @@
 // Perfil, Histórico e página não encontrada: o que cada tela mostra quando não há o que listar, e as saídas de cada uma.
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -71,5 +73,24 @@ describe('Não encontrados', () => {
     abrir('/u/ninguem-aqui');
     expect(await screen.findByRole('heading', { level: 1, name: 'Perfil não encontrado' }, ESPERA)).toBeTruthy();
     expect(cheios()).toEqual(['Ver placar']);
+  });
+
+  it('perfil: a frase de cada atalho quebra dentro do bloco em tela estreita; a hora do aviso continua sem quebrar', async () => {
+    abrir('/u/ninguem-aqui');
+    const lista = await screen.findByRole('navigation', { name: 'Outras telas' }, ESPERA);
+    const frase = within(lista).getByText('Os posts da comunidade para curtir e comentar');
+    // as regras de quebra de linha do arquivo, na ordem: vale a de mais classes e, no empate, a última
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/pessoas-preto.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const quebra = (alvo) =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*white-space: (\w+)[^{}]*)\}/g)]
+        .map(([, seletor, , valor]) => ({ seletor: seletor.trim().replace(':root:has(.em-preto) ', ''), valor }))
+        .filter(({ seletor }) => alvo.matches(seletor))
+        .sort((a, b) => a.seletor.split('.').length - b.seletor.split('.').length)
+        .at(-1)?.valor;
+    expect(quebra(frase)).toBe('normal');
+    const aviso = document.createElement('a');
+    aviso.className = 'notif';
+    aviso.innerHTML = '<span class="legenda">há 2 h</span>';
+    expect(quebra(aviso.firstChild)).toBe('nowrap');
   });
 });
