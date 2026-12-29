@@ -10,6 +10,7 @@ import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
 import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
+import { depoisDeDesenhar } from '../depois-de-desenhar.js';
 
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 
@@ -276,14 +277,14 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
     const botao = e.currentTarget;
     carregarMais((primeiro) => {
       if (document.activeElement !== botao) return;
-      requestAnimationFrame(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
+      depoisDeDesenhar(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
     });
   };
   // O balão sai da lista: o foco vai para o que ficou no lugar dele (ou o anterior; sem nenhum, o campo de comentar).
   const saiu = (id) => (jaTinhaSaido) => {
     const i = lista.findIndex((c) => c.id === id);
     retirar(id, jaTinhaSaido);
-    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1] || campo.current)?.focus({ preventScroll: true }));
+    depoisDeDesenhar(() => (itens.current?.children[i] || itens.current?.children[i - 1] || campo.current)?.focus({ preventScroll: true }));
   };
   const responder = (c) => {
     const el = campo.current;

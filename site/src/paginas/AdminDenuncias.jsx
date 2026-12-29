@@ -12,6 +12,7 @@ import { RemoverPost } from '../componentes/AcoesPost.jsx';
 import { acoesAdmin, dataHora, NOME_NEUTRO } from '../admin-acoes.js';
 import { comPts, EU, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { depoisDeDesenhar } from '../depois-de-desenhar.js';
 import '../estilos/foto.css';
 
 const ABAS = [
@@ -61,7 +62,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
     if (dados.posts.length === 1 && dados.proximo) return tentar();
     // o foco vai para o post que ficou no lugar do devolvido (ou o anterior)
     const i = dados.posts.indexOf(escolhido);
-    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1])?.focus({ preventScroll: true }));
+    depoisDeDesenhar(() => (itens.current?.children[i] || itens.current?.children[i - 1])?.focus({ preventScroll: true }));
     return mudar((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== escolhido.id) }));
   };
   const jaMudou = (e) => {
@@ -122,7 +123,7 @@ export default soAdmin(function AdminDenuncias() {
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
   const abas = useRef(null);
-  const focarAba = () => requestAnimationFrame(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
+  const focarAba = () => depoisDeDesenhar(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
   const [feitas, setFeitas] = useState(0);
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
@@ -130,7 +131,7 @@ export default soAdmin(function AdminDenuncias() {
     // o item decidido some com o botão que tinha o foco: ele vai para o seguinte (ou o anterior) e, sem nenhum, para a aba
     const i = fila.indexOf(escolha.item);
     const vizinho = fila[i + 1] || fila[i - 1];
-    if (vizinho) requestAnimationFrame(() => document.getElementById(idDoItem(vizinho))?.closest('section').focus({ preventScroll: true }));
+    if (vizinho) depoisDeDesenhar(() => document.getElementById(idDoItem(vizinho))?.closest('section').focus({ preventScroll: true }));
     else focarAba();
     avisar(texto);
     setFeitas((n) => n + 1);

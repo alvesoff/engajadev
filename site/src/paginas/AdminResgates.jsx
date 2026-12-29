@@ -7,6 +7,7 @@ import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { acoesAdmin, dataHora } from '../admin-acoes.js';
 import { comPts, formatar, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { depoisDeDesenhar } from '../depois-de-desenhar.js';
 
 const FILTROS = [
   { valor: 'pendente', nome: 'Por atender' },
@@ -47,7 +48,7 @@ export default soAdmin(function AdminResgates() {
   // o pedido atendido some com o botão que tinha o foco: ele vai para o que ficou no lugar (ou o anterior) e, sem nenhum, para o filtro
   const itens = useRef(null);
   const filtros = useRef(null);
-  const focar = (achar) => requestAnimationFrame(() => achar()?.focus({ preventScroll: true }));
+  const focar = (achar) => depoisDeDesenhar(() => achar()?.focus({ preventScroll: true }));
   const focarFiltro = () => focar(() => filtros.current?.querySelector('[aria-pressed="true"]'));
   const feito = () => {
     const { resgate, novo } = escolha;

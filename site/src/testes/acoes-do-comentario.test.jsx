@@ -95,6 +95,15 @@ describe('Apagar o próprio comentário (modo api)', () => {
     await waitFor(() => expect(document.activeElement.dataset.id).toBe('101'), ESPERA);
   });
 
+  it('o foco vai para o vizinho mesmo quando o quadro do navegador chega antes de a lista ser redesenhada', async () => {
+    vi.stubGlobal('requestAnimationFrame', (f) => f() ?? 0); // o Safari pode chamar antes de o React desenhar
+    await abrir();
+    fireEvent.click(balao(102).getByRole('button', APAGAR));
+    fireEvent.click(modal().getByRole('button', { name: 'Apagar comentário' }));
+    await waitFor(() => expect(baloes()).toEqual(['104', '103', '101']), ESPERA);
+    await waitFor(() => expect(document.activeElement.dataset.id).toBe('101'), ESPERA);
+  });
+
   it('o que não rendeu pontos (curto, por exemplo) não fala deles, nem o que acabou de ser publicado', async () => {
     await abrir();
     const SEM_PONTOS = 'Ele sai do post para todo mundo e não tem volta.';
