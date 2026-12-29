@@ -55,6 +55,14 @@ describe('Histórico aberto pelo coração', () => {
     await waitFor(() => expect(botao.getAttribute('aria-pressed')).toBe('true'), ESPERA);
   });
 
+  it('quem só tem a foto do avatar aparece em círculo dentro do quadro; a foto grande enche o quadro', async () => {
+    abrir('/notificacoes');
+    const foto = async (nome) => (await screen.findByRole('link', { name: new RegExp(`^${nome}`) }, ESPERA)).querySelector('.historico__foto').className;
+    expect(await foto('Caio Mendes')).toContain('historico__foto--pequena');
+    expect(await foto('Rafa Nunes')).not.toContain('--pequena');
+    expect(await foto('Juliana Prado')).not.toContain('--pequena'); // sem foto: o ícone
+  });
+
   it('na tela do celular, tocar no coração volta ao Feed', async () => {
     abrir('/notificacoes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Histórico' }, ESPERA)).toBeTruthy();
