@@ -112,8 +112,10 @@ export async function api(caminho, { metodo = 'GET', corpo, quieto = false, arqu
     });
     dados = await (arquivo && res.ok ? lerArquivo(res, chegouAlgo) : lerDados(res));
   } catch (e) {
-    if (controle.signal.aborted) throw semResposta(DEMOROU);
-    throw res ? e : semResposta('Sem conexão com o servidor. Confira sua internet e tente de novo.');
+    const falha = controle.signal.aborted ? semResposta(DEMOROU) : res ? e : semResposta('Sem conexão com o servidor. Confira sua internet e tente de novo.');
+    // aceito: o começo da resposta chegou, e era a do servidor dizendo que fez. Só o resto se perdeu.
+    falha.aceito = Boolean(res?.ok && res.headers.get('content-type')?.includes('json'));
+    throw falha;
   } finally {
     clearTimeout(limite);
     if (!quieto) terminouEspera();

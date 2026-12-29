@@ -160,6 +160,11 @@ describe('Excluir minha conta (Minha conta)', () => {
     expect(screen.queryByRole('button', { name: 'Excluir minha conta' })).toBeNull();
   });
 
+  it('Entrar explica a sessão que terminou durante a troca da senha', async () => {
+    await abrirApi('/entrar?sessao=senha', { logado: false });
+    expect(await screen.findByText(/^Sua sessão terminou durante a troca da senha\. Entre com a senha nova\. Se ela não for aceita, use a de antes\.$/)).toBeTruthy();
+  });
+
   it('Entrar mostra o aviso de conta excluída vindo de ?conta=excluida', async () => {
     await abrirApi('/entrar?conta=excluida', { logado: false });
     expect(await screen.findByText('Sua conta foi excluída e seus dados pessoais foram apagados.', {}, ESPERA)).toBeTruthy();

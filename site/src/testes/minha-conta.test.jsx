@@ -330,7 +330,7 @@ describe('Minha conta · envio e erros', () => {
     rotas['GET /api/auth/eu'] = [401, { erro: 'Você não está conectado.' }];
     await preencher();
     fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
-    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
+    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar?sessao=senha'), ESPERA);
   });
 
   it('429 mostra até que horas esperar e desliga Trocar senha', async () => {

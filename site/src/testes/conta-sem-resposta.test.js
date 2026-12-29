@@ -1,4 +1,4 @@
-// Cadastro e exclusão da conta com a resposta perdida (modo api): o servidor fez, a tela não soube. Um
+// Cadastro, troca de senha e exclusão da conta com a resposta perdida (modo api): o servidor fez, a tela não soube. Um
 // servidor pequeno, com contas e sessões de verdade, responde ao fetch; `perder` faz a próxima resposta de uma rota sumir.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -147,6 +147,77 @@ describe('cadastro com a resposta perdida', () => {
     await falha(servidor.cadastrar(dela));
     const e = await falha(servidor.cadastrar(dela));
     expect([e.status, e.campo]).toEqual([409, 'email']);
+  });
+});
+
+describe('troca de senha com a resposta perdida', () => {
+  const TROCA = { senhaAtual: 'senha-antiga', senhaNova: 'senha-nova-1' };
+
+  const ENTRAR = '/entrar?sessao=senha';
+  const foiAoEntrar = () => vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([[ENTRAR]]));
+  const naoEntrouSozinha = () => expect([quantos('POST /api/auth/entrar'), valida]).toEqual([0, false]);
+
+  it('a troca valeu e só o fim da resposta se perdeu: diz que trocou e continua conectada', async () => {
+    perder['PUT /api/auth/senha'] = 'cortada';
+    expect(await servidor.trocarSenha(TROCA)).toEqual({ encerradas: 0 });
+    expect([contas[EMAIL].senha, valida]).toEqual([TROCA.senhaNova, true]);
+    expect(quantos('POST /api/auth/entrar')).toBe(0);
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+  });
+
+  it.each(['depois', 'reenvia'])('a troca valeu e a resposta se perdeu (%s): leva ao Entrar explicando, e não entra sozinha', async (como) => {
+    perder['PUT /api/auth/senha'] = como;
+    servidor.trocarSenha(TROCA);
+    await foiAoEntrar();
+    naoEntrouSozinha();
+    expect(contas[EMAIL].senha).toBe(TROCA.senhaNova);
+  });
+
+  it.each([
+    ['tentar de novo', () => void servidor.trocarSenha(TROCA)],
+    ['ir a outra tela', () => void servidor.carregarCarteira()],
+  ])('sem rede nem para conferir: %s, com a rede de volta, leva ao Entrar explicando, e não entra sozinha', async (_nome, fazer) => {
+    perder['PUT /api/auth/senha'] = 'depois e sem rede';
+    expect((await falha(servidor.trocarSenha(TROCA))).status).toBe(0);
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+    semRede = false;
+    fazer();
+    await foiAoEntrar();
+    naoEntrouSozinha();
+  });
+
+  it('nada foi trocado, e a sessão cai depois por outro motivo: sessão vencida, sem falar em troca de senha', async () => {
+    perder['PUT /api/auth/senha'] = 'antes';
+    await falha(servidor.trocarSenha(TROCA));
+    valida = false;
+    servidor.carregarCarteira();
+    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([['/entrar?sessao=vencida']]));
+    naoEntrouSozinha();
+  });
+
+  it('o pedido nem chegou: a falha aparece, a senha é a de antes, e tentar de novo troca', async () => {
+    perder['PUT /api/auth/senha'] = 'antes';
+    expect((await falha(servidor.trocarSenha(TROCA))).status).toBe(0);
+    expect(contas[EMAIL].senha).toBe('senha-antiga');
+    expect(await servidor.trocarSenha(TROCA)).toEqual({ encerradas: 1 });
+    expect(quantos('PUT /api/auth/senha')).toBe(2);
+  });
+
+  it('a senha atual estava errada, a nova é a que já vale e a resposta se perdeu: mostra a falha, e não que trocou', async () => {
+    perder['PUT /api/auth/senha'] = 'depois';
+    expect((await falha(servidor.trocarSenha({ senhaAtual: 'errada', senhaNova: 'senha-antiga' }))).status).toBe(0);
+  });
+
+  it('o 200 não é do nosso servidor (uma página da hospedagem): mostra a falha, e não que trocou', async () => {
+    vi.stubGlobal('fetch', vi.fn((url, init) => (url === '/api/auth/senha' ? new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } }) : responder(url, init))));
+    expect((await falha(servidor.trocarSenha(TROCA))).status).toBe(0);
+    expect(contas[EMAIL].senha).toBe('senha-antiga');
+  });
+
+  it('senha atual errada continua sendo recusa', async () => {
+    const e = await falha(servidor.trocarSenha({ ...TROCA, senhaAtual: 'outra' }));
+    expect([e.status, e.campo]).toEqual([400, 'senhaAtual']);
+    expect(quantos('POST /api/auth/entrar')).toBe(0);
   });
 });
 

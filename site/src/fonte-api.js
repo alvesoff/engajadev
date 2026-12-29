@@ -631,9 +631,23 @@ Object.assign(servidor, {
     aplicarEu(eu);
     return eu;
   },
+  // Trocar a senha derruba a sessão desta tela e abre outra, que vem na resposta. Se ela se perde e a sessão caiu, a pessoa entra
+  // de novo, com o Entrar explicando: a senha digitada não fica guardada, e a tela não entra sozinha com ela.
   async trocarSenha({ senhaAtual, senhaNova }) {
-    const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
-    return { encerradas: r?.outrasSessoesEncerradas || 0 };
+    trocaIncerta = true; // antes de enviar: se o navegador reenviar sozinho, o segundo pedido já encontra a sessão caída
+    try {
+      const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
+      trocaIncerta = false;
+      return { encerradas: r.outrasSessoesEncerradas || 0 };
+    } catch (e) {
+      if (e.aceito || !ficouSemResposta(e)) trocaIncerta = false;
+      if (e.aceito) return { encerradas: 0 }; // trocou, e a sessão nova veio no começo da resposta; a contagem se perdeu
+      if (!trocaIncerta) throw e;
+      const { eu, semResposta } = await buscarSessao();
+      if (eu) trocaIncerta = false; // a sessão ainda é a de antes: nada foi trocado
+      else if (!semResposta && (await sessaoVencida())) return new Promise(() => {}); // a página vai ser trocada
+      throw e;
+    }
   },
   // Trocar o e-mail (backend/src/rotas/auth.js): pede o link ao e-mail novo e o confirma pelo link. Telas: Conta.jsx e ConfirmarEmail.jsx.
   async mudarEmail({ senhaAtual, emailNovo }) {
@@ -916,6 +930,7 @@ async function buscarSessao() {
 // O servidor pode ter feito tudo, e a sessão desta tela já não valer. Aqui só fica a dúvida, nunca a senha.
 
 const ficouSemResposta = (e) => !e.status || e.status >= 500;
+let trocaIncerta = false; // a troca de senha
 let exclusaoIncerta = false;
 let cadastroIncerto = null; // o e-mail do cadastro
 let esquecerCadastro;
@@ -995,7 +1010,7 @@ async function sessaoVencida() {
     const saiu = saiuEmOutraAba();
     if (saiu) limparComentarios();
     else guardarVolta(EU.id, window.location.pathname + window.location.search);
-    servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
+    servidor.recomecar(saiu ? '/entrar' : trocaIncerta ? '/entrar?sessao=senha' : '/entrar?sessao=vencida');
   }
   return true;
 }
