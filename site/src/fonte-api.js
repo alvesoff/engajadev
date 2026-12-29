@@ -598,10 +598,10 @@ Object.assign(servidor, {
     window.location.assign((rota === '/feed' && telaPedida) || rota);
   },
   // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se ela não vier, oferece "Tentar de novo"; o aviso de
-  // termos atualizados mostra a frase do erro, porque sem a versão não há o que aceitar.
+  // termos atualizados mostra a frase do erro, e o toque em "Li e aceito" busca de novo antes de aceitar.
   async versaoTermos() {
     const r = await api('/termos');
-    if (!r?.versao) throw new Error('Não deu para conferir a versão dos termos. Recarregue a página e tente de novo.');
+    if (!r?.versao) throw new Error('Não deu para conferir a versão dos termos. Tente de novo.');
     return r.versao;
   },
   // Devolve a tela para onde ir: a de antes, se a sessão desta conta venceu nesta aba; senão, o feed.
