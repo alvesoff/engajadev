@@ -180,9 +180,9 @@ export function validarSenhaNova(senha, campo) {
 /**
  * Rotas de conta: cadastro, entrar, sair e "quem sou eu".
  * @param {object} ctx { db, agora }
- * @param {object} limites { porEmail, porIp, janelaMs }
+ * @param {object} limites { porEmail (por rede), porEmailTotal (somando as redes), porIp, janelaMs }
  */
-export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20, conflitosDeCadastroPorIpHora = 20 } = {}) {
+export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, janelaMs = 15 * MIN, trocasDeEmailHora = 5, confirmacoesPorIpHora = 20, conflitosDeCadastroPorIpHora = 20 } = {}) {
   const r = Router();
   /** O e-mail novo que espera confirmação (o pedido mais novo ainda válido), ou null. */
   const emailPendente = async (id) =>
@@ -201,10 +201,18 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     termos: aceiteDosTermos(u),
     emailPendente: await emailPendente(u.id),
   });
+  // Os erros com um e-mail contam por rede: quem erra de outro lugar não impede a dona da conta de entrar. Somando todas as
+  // redes há um teto, bem mais alto, para que trocar de rede não dê tentativas sem fim.
   const limiteEmail = criarLimitador({ maximo: porEmail, janelaMs, agora: ctx.agora });
+  const limiteEmailTotal = criarLimitador({ maximo: porEmailTotal, janelaMs, agora: ctx.agora });
+  const chaveNaRede = (rede, email) => `${rede}|${email}`; // o endereço de uma rede nunca tem "|"
   // Quem criou a senha nova pelo link do e-mail (recuperar.js) provou que a conta é dela: as tentativas erradas com aquele
-  // e-mail deixam de contar. O limite da rede continua.
-  ctx.liberarEntrada = (email) => limiteEmail.limpar(`email:${email.toLowerCase()}`);
+  // e-mail deixam de contar, em todas as redes. O limite de cada rede continua.
+  ctx.liberarEntrada = (email) => {
+    const dela = email.toLowerCase();
+    limiteEmail.limparOnde((chave) => chave.slice(chave.indexOf('|') + 1) === dela);
+    limiteEmailTotal.limpar(dela);
+  };
   const limiteIp = criarLimitador({ maximo: porIp, janelaMs, agora: ctx.agora });
   // Tentativas desta rede que ainda estão conferindo a senha: contam no limite, mas ainda não são erros.
   const entrandoPorIp = new Map();
@@ -291,13 +299,21 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     if (!email) throw erro(400, 'Informe seu e-mail.', { campo: 'email' });
     if (!senha) throw erro(400, 'Informe sua senha.', { campo: 'senha' });
 
-    const chaveEmail = `email:${email}`;
+    const chaveEmail = chaveNaRede(req.ip, email);
     const chaveIp = `ip:${req.ip}`;
-    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite). Se um dos dois limites barrar,
-    // a vaga do outro volta.
-    const esperaEmail = limiteEmail.tentar(chaveEmail);
+    const devolverEmail = () => {
+      limiteEmail.desfazer(chaveEmail);
+      limiteEmailTotal.desfazer(email);
+    };
+    // Conta a tentativa antes do hash da senha (pedidos juntos não passam do limite). Se um dos limites barrar, a vaga dos
+    // outros volta.
+    let esperaEmail = limiteEmail.tentar(chaveEmail);
+    if (!esperaEmail) {
+      esperaEmail = limiteEmailTotal.tentar(email);
+      if (esperaEmail) limiteEmail.desfazer(chaveEmail);
+    }
     const esperaIp = esperaEmail ? 0 : limiteIp.tentar(chaveIp);
-    if (esperaIp) limiteEmail.desfazer(chaveEmail);
+    if (esperaIp) devolverEmail();
     // Muita gente da mesma rede entrando junto (uma turma, um evento): ninguém errou a senha, é só esperar a vez.
     if (esperaIp && !limiteIp.bloqueadoPor(chaveIp, entrandoPorIp.get(req.ip) ?? 0)) {
       res.setHeader('Retry-After', String(ESPERA_FILA_S));
@@ -328,7 +344,7 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
       }
     } catch (e) {
       // O servidor falhou, não a pessoa: a tentativa não conta.
-      limiteEmail.desfazer(chaveEmail);
+      devolverEmail();
       limiteIp.desfazer(chaveIp);
       throw e;
     } finally {
@@ -338,6 +354,8 @@ export function rotasAuth(ctx, { porEmail = 5, porIp = 50, janelaMs = 15 * MIN, 
     }
     if (!sessao) throw erro(401, 'E-mail ou senha incorretos.');
     limiteEmail.limpar(chaveEmail);
+    // No teto só esta vaga volta: a dona entrar não dá tentativas novas a quem está errando de outras redes.
+    limiteEmailTotal.desfazer(email);
     limiteIp.desfazer(chaveIp);
     res.setHeader('Set-Cookie', sessao);
     await limparSessoesVencidas(ctx);

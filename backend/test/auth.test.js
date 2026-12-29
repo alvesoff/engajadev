@@ -263,6 +263,42 @@ describe('limite de tentativas de login', () => {
     }
   });
 
+  /** Entrar como a Ana a partir de uma rede. */
+  const daRede = (amb, rede, senha) => amb.cliente().post('/api/auth/entrar', { email: ANA.email, senha }, { cabecalhos: { 'x-forwarded-for': rede } });
+
+  test('erros de uma rede não impedem a dona da conta de entrar por outra', async () => {
+    const amb = await criarAmbiente({ trustProxy: 1 });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      for (let i = 0; i < 5; i++) assert.equal((await daRede(amb, '203.0.113.7', `errada-${i}`)).status, 401);
+      assert.equal((await daRede(amb, '203.0.113.7', ANA.senha)).status, 429);
+      assert.equal((await daRede(amb, '198.51.100.9', ANA.senha)).status, 200);
+      // Ela ter entrado não devolve tentativas à outra rede.
+      assert.equal((await daRede(amb, '203.0.113.7', 'errada-de-novo')).status, 429);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
+  test('muitas redes na mesma conta: a soma delas tem um teto, que a dona entrar não zera', async () => {
+    const amb = await criarAmbiente({ trustProxy: 1, limites: { porEmailTotal: 12 } });
+    try {
+      await amb.cliente().post('/api/auth/cadastro', ANA);
+      const status = [];
+      for (let rede = 1; rede <= 3; rede++) {
+        for (let i = 0; i < 5; i++) status.push((await daRede(amb, `203.0.113.${rede}`, `errada-${i}`)).status);
+        if (rede === 2) assert.equal((await daRede(amb, '198.51.100.9', ANA.senha)).status, 200);
+      }
+      assert.deepEqual(status, [...Array(12).fill(401), 429, 429, 429]);
+      const r = await daRede(amb, '198.51.100.9', ANA.senha);
+      assert.deepEqual([r.status, r.body.erro], [429, 'Muitas tentativas de entrar. Espere 15 minutos e tente de novo.']);
+      amb.relogio.avancar(15 * MIN);
+      assert.equal((await daRede(amb, '198.51.100.9', ANA.senha)).status, 200);
+    } finally {
+      await amb.fechar();
+    }
+  });
+
   test('30 senhas erradas ao mesmo tempo: só 5 são conferidas, o resto dá 429', async () => {
     const amb = await criarAmbiente();
     try {

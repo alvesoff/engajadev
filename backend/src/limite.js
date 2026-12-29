@@ -82,6 +82,10 @@ export function criarLimitador({ maximo, janelaMs, agora, teto = TETO_PADRAO }) 
     limpar(chave) {
       falhas.delete(chave);
     },
+    /** Limpa todas as chaves que `serve(chave)` disser. */
+    limparOnde(serve) {
+      for (const chave of falhas.keys()) if (serve(chave)) falhas.delete(chave);
+    },
     /** Quantas chaves estão guardadas (para os testes). */
     get tamanho() {
       return falhas.size;

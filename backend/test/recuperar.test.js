@@ -121,6 +121,19 @@ describe('recuperar a senha por e-mail', () => {
     });
   });
 
+  test('criar a senha nova pelo link libera a entrada em qualquer rede, mesmo com o teto do e-mail estourado', async () => {
+    await comAmbiente({ trustProxy: 1, limites: { porEmail: 2, porEmailTotal: 4 } }, async (amb) => {
+      await amb.pessoa('ana');
+      const entrar = (rede, senha) => amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha }, { cabecalhos: { 'x-forwarded-for': rede } });
+      for (const rede of ['203.0.113.1', '203.0.113.2']) for (let i = 0; i < 2; i++) assert.equal((await entrar(rede, 'senha-errada-1')).status, 401);
+      for (const rede of ['203.0.113.1', '203.0.113.3']) assert.equal((await entrar(rede, 'senha-forte-123')).status, 429);
+      await amb.cliente().post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      const token = tokenDo((await amb.emails())[0]);
+      assert.equal((await amb.cliente().post('/api/auth/redefinir-senha', { token, senhaNova: 'senha-nova-789' })).status, 200);
+      for (const rede of ['203.0.113.1', '203.0.113.3']) assert.equal((await entrar(rede, 'senha-nova-789')).status, 200);
+    });
+  });
+
   test('limite por e-mail: passou, a resposta é a mesma mas nada é enviado; limite por rede dá 429', async () => {
     await comAmbiente({ limitesEmail: { porEmailHora: 2, porIpHora: 4 } }, async (amb) => {
       await amb.pessoa('ana');

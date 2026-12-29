@@ -353,7 +353,7 @@ O dia vira à meia-noite de Brasília.
 
 - Senha com hash **scrypt** (N=2^15, r=8, p=3, parâmetros da OWASP) e sal aleatório. A senha nunca sai do servidor.
 - Sessão por cookie `httpOnly` e `SameSite=Lax`, válida por 30 dias. No banco fica só o hash do token.
-- Limite de tentativas de login: 5 erros por e-mail ou 50 por IP em 15 minutos bloqueiam até a janela acabar (`429`). Mais de 50 pessoas da mesma rede entrando no mesmo instante, sem errar a senha, esperam só alguns segundos.
+- Limite de tentativas de login: em 15 minutos, 5 erros no mesmo e-mail a partir da mesma rede, 50 no mesmo e-mail somando todas as redes ou 50 por IP bloqueiam até a janela acabar (`429`). Quem erra de outra rede não impede a dona da conta de entrar. Mais de 50 pessoas da mesma rede entrando no mesmo instante, sem errar a senha, esperam só alguns segundos.
 - E-mail inexistente e senha errada dão a mesma resposta, no mesmo tempo, para não revelar quem tem conta.
 - Os limites de tentativas ficam na memória do servidor e não crescem sem fim: as entradas vencidas são apagadas a cada janela, e há um teto de 50 mil chaves por limite. Passou do teto, as mais antigas saem primeiro. Com mais de uma instância do backend, cada uma conta as suas tentativas.
 - A API não tem CORS: o site fica no mesmo endereço (em produção, a Vercel repassa `/api` para a API).
