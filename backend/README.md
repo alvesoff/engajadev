@@ -36,7 +36,7 @@ node bench/concorrencia.js --banco=postgres://postgres@127.0.0.1:5432/postgres  
 
 Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 
-`npm run test:postgres` roda a mesma suíte num Postgres de verdade (baixado para uma pasta temporária e apagado no fim), com os testes de ações ao mesmo tempo, que o PGlite não consegue fazer. Use antes de publicar mudança de migration, SQL ou transação: veja [docs/deploy.md](../docs/deploy.md#antes-de-publicar-testar-num-postgres-de-verdade).
+`npm run test:postgres` roda a mesma suíte num Postgres de verdade (baixado para uma pasta temporária e apagado no fim), com os testes de ações ao mesmo tempo, que o PGlite não consegue fazer. Use antes de publicar mudança de migration, SQL ou transação: veja [docs/deploy.md](../docs/deploy.md#antes-de-publicar-testar-num-postgres-de-verdade). Ela também entra na bateria inteira: `npm run bateria -- --postgres`, em [`site/`](../site/README.md#bateria-inteira-e-só-o-que-mudou).
 
 ## Banco e migrations
 

@@ -32,7 +32,7 @@ export async function rodarFila(tarefas, { lugares, juntas = {}, rodar }) {
       const [t] = espera.splice(i, 1);
       const faltou = (t.depende ?? []).find((id) => !resultados.get(id).ok);
       if (faltou) {
-        resultados.set(t.id, { ok: false, ms: 0, falhas: [{ falhou: t.id, erro: `não rodou: ${faltou} falhou antes` }] });
+        resultados.set(t.id, { ok: false, naoRodou: true, ms: 0, falhas: [{ falhou: t.id, erro: `não rodou: ${faltou} falhou antes` }] });
         continue;
       }
       ocupados += Math.min(t.peso, lugares);
