@@ -1,8 +1,9 @@
-// Arranjo das telas de entrada (Login e Cadastro): formulário centrado e vitrine azul da marca à direita.
+// Arranjo das telas de entrada (Entrar, Cadastro, senha e e-mail): o cabeçalho do Feed, o formulário direto no preto e, embaixo, uma capa como a dos posts.
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { MarcaGigante, Avatar, Botao, NumeroSobe, Selo, useVisto } from './ui.jsx';
+import { TopoPublico } from './TopoPublico.jsx';
+import { Avatar, Botao, NumeroSobe, Selo, useVisto } from './ui.jsx';
 import { EU, formatar, placarDaSemana } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
@@ -47,7 +48,7 @@ export function PlacarMini({ exemplo = false }) {
           return (
             <li key={i} className={`placar-mini__lugar placar-mini__lugar--${i + 1} ${l ? '' : 'placar-mini__lugar--livre'}`.trim()}>
               <span className="placar-mini__avatar">
-                {l ? <Avatar pessoa={l.p} iniciais /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
+                {l ? <Avatar pessoa={l.p} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
               </span>
               <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
               {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está vago */}
@@ -130,33 +131,26 @@ export function ResultadoEntrada({ tipo = '', icone, titulo, acao, nivel = 1, ch
   );
 }
 
-// Arranjo no estilo das telas de entrada do ProLineVoice: página branca, topo enxuto (marca à esquerda, troca de tela
-// à direita), formulário à esquerda e, a partir de 1080, a vitrine marinho com o pulso do Batimento no pé.
-// A marca é a mesma (Batimento), na versão escura sobre o branco.
-// podio: telas com o placar ao lado (Entrar, senha e e-mail). No computador, o pódio tem a altura do formulário e o pulso corre
-// numa faixa só dele, embaixo. Sem podio (Cadastro, página não encontrada), o arranjo é o de sempre.
+// Uma coluna só, na largura dos posts do Feed: o formulário e, embaixo dele, a capa em marinho com a frase (lateral) e o
+// placar ou os passos (painel). podio: telas com o placar (Entrar, senha e e-mail), em que os degraus saem do pé da capa.
+// Sem lateral nem painel (página não encontrada), não há capa.
 export default function Entrada({ painel, topoDireita, lateral, podio = false, children }) {
   return (
     <div className={`entrada ${podio ? 'entrada--podio' : ''}`.trim()}>
       <a className="pular-link" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <header className="entrada__topo">
-        <MarcaGigante compacta />
-        <div className="entrada__topo-direita">{topoDireita}</div>
-      </header>
+      <TopoPublico>{topoDireita && <div className="entrada__topo-direita">{topoDireita}</div>}</TopoPublico>
       <div className="entrada__grade">
         <main id="conteudo" className="entrada__centro" tabIndex={-1}>
           {children}
         </main>
-        <section className="entrada__painel" aria-label="Sobre o EngajaDev">
-          {lateral}
-          {painel}
-          {/* o pulso: a linha do Batimento atravessando o fundo, com o batimento à direita do formulário (enfeite, o leitor de tela pula) */}
-          <svg className="entrada__pulso" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path pathLength="1" d="M0 64 H400 L410 64 L420 28 L432 84 L446 12 L458 64 H484 L494 46 L504 64 H600" />
-          </svg>
-        </section>
+        {(lateral || painel) && (
+          <section className="entrada__painel" aria-label="Sobre o EngajaDev">
+            {lateral}
+            {painel}
+          </section>
+        )}
       </div>
       <footer className="entrada__rodape rotulo rotulo--neutro">
         Iniciativa independente · comunidade AceleraDev · <Link to="/termos" className="link-toque">Termos</Link> · <Link to="/privacidade" className="link-toque">Privacidade</Link>

@@ -1,10 +1,9 @@
 /* =====================================================================
    A forma do tema escuro: preto, linha fina e pouca caixa, como um app.
    As cores estão em tokens.css; aqui, só o que muda de forma em relação
-   ao claro. Só tokens; nenhum valor solto. Entrar, Cadastro e senha
-   (.entrada) ficam de fora, no claro de sempre.
+   ao claro. Só tokens; nenhum valor solto. 
    ===================================================================== */
-[data-tema="escuro"]:where(:not(:has(.entrada))) {
+[data-tema="escuro"] {
   /* --- Pessoa sem foto --- */
   .avatar:has(.silhueta) { background: var(--foto-chao); color: var(--foto-letra); }
   .silhueta { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; transform: translateY(-9%) scale(.68); }

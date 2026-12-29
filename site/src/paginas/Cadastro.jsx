@@ -122,7 +122,7 @@ function EtapaConta({ dados, setDados, avancar }) {
           </p>
         )}
       </div>
-      <Botao tipo="primario" bloco type="submit" iconeFim="direita">
+      <Botao tipo="turquesa" bloco type="submit" iconeFim="direita">
         {API ? 'Continuar' : 'Criar conta'}
       </Botao>
     </form>
@@ -235,7 +235,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         <Botao tipo="texto" icone="esquerda" onClick={voltar} disabled={envio.enviando}>
           Voltar
         </Botao>
-        <Botao tipo="primario" type="submit" iconeFim="direita" carregando={envio.enviando}>
+        <Botao tipo="turquesa" type="submit" iconeFim="direita" carregando={envio.enviando}>
           {envio.enviando ? 'Criando a conta' : API ? 'Criar conta' : 'Continuar'}
         </Botao>
       </div>
@@ -321,7 +321,7 @@ function EtapaPost({ dados, voltar, concluir }) {
           Voltar
         </Botao>
         )}
-        <Botao tipo="primario" type="submit" icone={envio.falhou ? 'recarregar' : 'raio'} carregando={envio.enviando}>
+        <Botao tipo="turquesa" type="submit" icone={envio.falhou ? 'recarregar' : 'raio'} carregando={envio.enviando}>
           {envio.enviando ? 'Publicando' : envio.falhou ? 'Tentar de novo' : ganho > 0 ? `Publicar e ganhar +${ganho}` : 'Publicar'}
         </Botao>
       </div>
@@ -360,7 +360,7 @@ export default function Cadastro() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Já tem conta?</span>
-          <Botao tipo="escuro" para="/entrar">
+          <Botao tipo="texto" para="/entrar">
             Entrar
           </Botao>
         </>

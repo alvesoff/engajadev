@@ -5,7 +5,7 @@
    Base: Tela de Login ("Login - Escolhido" no Penpot), linha Oceano
    Profundo, marca Batimento duas cores. Dois temas: o claro, em :root, e o escuro,
    no fim do arquivo. Qual vale: tema-do-site.js (o único interruptor).
-   Forma (desde o estilo ProLine): telas de entrada brancas e enxutas,
+   Forma:
    botões em pílula, campos de canto 14, menu lateral no desktop largo
    com a tela num painel branco recuado. As cores continuam as mesmas.
    ===================================================================== */
@@ -16,7 +16,6 @@
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
-@custom-media --bp-entrada (min-width: 900px); /* Entrar e Criar conta: formulário no meio e desenhos dos lados */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
 @custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
@@ -98,7 +97,6 @@
   --esqueleto: #e3e9f2;
   --vidro-forte: rgba(255, 255, 255, .14);   /* degraus do pódio */
 
-  --pulso-traco: 3px; --pulso-altura: 96px; --pulso-duracao: 1400ms; /* o pulso da vitrine */ /* azul escuro com grade de linhas, como papel milimetrado: sem degradê */
 
   /* ---------- Chão marinho, textura e onda (v3) ---------- */
   --chao: var(--azul-950);   /* topo e cabeçalho das telas: o mesmo marinho da entrada */
@@ -107,7 +105,6 @@
   --granulado: radial-gradient(rgba(10, 26, 51, .05) 1px, transparent 1.5px) 0 0 / 22px 22px; /* grão leve no fundo claro */
   --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1440v20c-120 8-260-6-380 4-40 3-52-20-62-20-12 0-14 34-30 34-14 0-16-26-28-26-16 0-40 18-100 14C640 20 400 34 200 22 120 18 60 26 0 22z'/%3E%3C/svg%3E"); /* borda de baixo do chão: uma onda com o pulso da marca no meio */
   --altura-onda: 40px;
-  --fita: 92px; --fita-altura: 22px; /* fita ciano colada no topo da folha de entrada */
   --anel-g: 148px; --anel-m: 96px; --anel-p: 64px; --anel-traco: 10px; /* anéis de progresso: saldo, limites, pontos */
   --serra: 10px; /* dente da borda serrilhada do recibo */
   --picote: 14px; /* meia-lua do picote do ingresso */
@@ -118,10 +115,7 @@
   --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /*                 tamanho              peso                  altura de linha        */
   --t-entrada: 52px;    --p-entrada: 800;   --a-entrada: 1;      /* frase de entrada (só Login e Cadastro) e iniciais do avatar grande da capa do perfil */
-  --t-entrada-g: clamp(40px, 4.6vw, 88px); /* frase da entrada (v3): ao lado do formulário no desktop, embaixo dele no celular */
-  --t-entrada-podio: clamp(38px, 7vw - 35px, 88px); /* a mesma frase ao lado do pódio: a maior letra que ainda cabe em 4 linhas, de 900 a 1920 */
-  --largura-vitrine: 560px; /* chamada e pódio da entrada embaixo do formulário (celular e tablet) */
-  --largura-frase-entrada: 14ch; /* frase da entrada em quatro linhas curtas ao lado do formulário, como no desenho v3 */
+  --t-entrada-g: 9cqi; /* frase da entrada no celular: acompanha a largura da capa; no computador é a letra da capa (--t-capa) */
   --t-entrada-coluna: clamp(40px, 19cqi, var(--t-entrada)); /* frase de entrada na coluna da direita: 52 px; só diminui quando a coluna fica estreita (1080 a 1279), para não sobrar palavra curta sozinha na linha */
   --t-titulo: 32px;     --p-titulo: 800;    --a-titulo: 1.05;    /* números de destaque (saldo, pontos, degrau do pódio) */
   --t-titulo-pagina: clamp(34px, calc(3vw + 20px), 56px); /* o h1 da tela ("Entrar", "Placar"): 28 no celular, 40 no desktop, um degrau acima dos números */
@@ -131,12 +125,9 @@
   --t-legenda: 14px;    --p-legenda: 400;   --a-legenda: 1.5;    /* ajudas e metadados */
   --t-rotulo: 14px;     --p-rotulo: 600;    --a-rotulo: 1.4;     /* rótulo Barlow 14 semibold, caixa normal ("Comunidade AceleraDev"); mono só em número */
   --t-sigla: 12px;     /* letra ou número dentro de bolinha de 20 a 32 px (logo da rede, passo, pódio, iniciais pequenas); não é texto corrido */
-  --t-marca: clamp(56px, 34cqi, 112px); /* marca gigante (Login e Cadastro): acompanha a largura da coluna azul, para "Engaja" caber inteiro (1080, 1280, 1440) */
-  --a-marca: .86; --marca-vao: .1em; --marca-icone-gigante: .6em; /* marca gigante */
   --t-marca-menu: 24px; /* marca no menu */
-  --t-marca-compacta: 26px; /* marca no topo do Login e do Cadastro, escura sobre o branco */
   --p-medio: 500; --p-semi: 600; --p-forte: 700; --p-extra: 800;
-  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-marca: -0.04em; --ls-leve: -0.01em;
+  --ls-titulo: -0.01em; --ls-entrada: -0.01em; --ls-leve: -0.01em;
 
   /* ---------- Espaços (base 4) ---------- */
   --e-0: 2px; --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 20px; --e-6: 24px;
@@ -171,7 +162,6 @@
   --ic-p: 16px; --ic: 20px; --ic-g: 28px;
   --av-p: 32px; --av: 40px; --av-g: 56px; --av-xg: 128px;
   --marca-icone: 20px;          /* altura do Batimento no cabeçalho (a largura sai da proporção) */
-  --marca-icone-compacta: 20px; /* altura do Batimento na marca do topo do Login e do Cadastro */
   --marca-proporcao: 734 / 390; /* largura / altura do desenho do Batimento */
   --logo-rede: 20px;
   --marcador: 24px;          /* caixa de marcar */
@@ -182,8 +172,7 @@
   --assinatura: 14px;        /* altura do batimento como assinatura (pódio e aviso de carregando) */
   --degrau-arco-1: 150px; --degrau-arco-2: 118px; --degrau-arco-3: 96px; /* pódio em arco da Login (v3) */
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
-  --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura do pódio e do formulário ao lado, igual em todos os estados */
-  --pulso-faixa: clamp(96px, 14svh, 192px); /* a faixa do pulso embaixo deles */
+  --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura da capa com o pódio, igual em todos os estados */
   --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
   --t-numero-longo: clamp(18px, 6.4vw, 28px); /* número com 7 letras ou mais no pódio do Placar no celular: 1.234.567 cabe numa linha desde 320 */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
@@ -224,9 +213,6 @@
   --bolinha: 22px;           /* estado de cada post na fila: vazia, meia ou feita */
   --t-fila: 22px;            /* número do anel e título de lista */
   --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
-  --largura-form: 380px;
-  --largura-form-g: 600px; /* formulário da entrada no computador: largo e baixo, com campos em pares */     /* coluna do formulário do Login e do Cadastro */
-  --largura-entrada: none; /* Login e Cadastro: topo e grade na tela toda, como o app */
   /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
   --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --dentro-topo: 0 6px 0 14px; --r-topo: 20px; --t-marca-topo: 27px; --t-historico: 30px;
   --topo: calc(var(--vao-topo) + var(--altura-topo) + env(safe-area-inset-top, 0px));
@@ -266,10 +252,10 @@
    Preto, como o Instagram no modo escuro. Fundo, cartão e folha em preto, separados por uma linha fina; a superfície #0c0e12 só quando precisa.
    O azul escuro aparece pouco: cabeçalho e barra de baixo (--azul-950) e botões (--acao). A turquesa (--ciano-300) fica só no logo e no Postar;
    o vermelho, só no erro e no contorno de campo com erro. O resto é branco e cinza: rede, pessoa, curtida, gráfico e ponto não têm cor própria.
-   Entrar, Cadastro e senha (.entrada) não mudam. A forma das telas (sem caixa, com linha fina) fica em preto.css.
+   A forma das telas (sem caixa, com linha fina) fica em preto.css.
    Contraste no preto, com a superfície e o --realce entre parênteses: texto 19,2 (17,6 e 14,2), apoio 9,2 (8,5 e 6,8), erro 7,6 (7 e 5,6),
    contorno de campo 3,7 (3,5); letra no botão 10,3. */
-:root[data-tema="escuro"]:not(:has(.entrada)) {
+:root[data-tema="escuro"] {
   color-scheme: dark; -webkit-tap-highlight-color: transparent; /* cada controle tem o seu :active */
   --branco: #f2f5fa; --texto: #f2f5fa; --texto-2: #9dadc8; --texto-3: var(--texto-2); --texto-dica: var(--texto-2);
   --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--superficie-2); --azul-50: var(--superficie-2);

@@ -15,7 +15,7 @@ export default function NaoEncontrada({ semConta = false }) {
             <h1 className="titulo">Essa página não existe</h1>
             <p className="apoio">Confira o endereço ou entre na sua conta para ver o feed.</p>
           </div>
-          <Botao tipo="primario" bloco para="/entrar">
+          <Botao tipo="turquesa" bloco para="/entrar">
             Entrar
           </Botao>
           {window.history.length > 1 && <Voltar />}

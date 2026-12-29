@@ -126,7 +126,7 @@ describe('Modo api · sessão e entrar', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Essa página não existe' }, ESPERA)).toBeTruthy();
     expect(window.location.pathname).toBe('/nada-aqui');
     expect(within(document.getElementById('conteudo')).getByRole('link', { name: 'Entrar' }).getAttribute('href')).toBe('/entrar');
-    expect(document.querySelector('.topo, .barra-baixo')).toBeNull();
+    expect(document.querySelector('.topo:not(.topo--publico), .barra-baixo')).toBeNull();
   });
 
   it('com sessão, a 404 continua dentro da moldura e leva ao feed', async () => {

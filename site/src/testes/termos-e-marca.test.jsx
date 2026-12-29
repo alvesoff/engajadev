@@ -113,23 +113,14 @@ describe('Termos de uso e Política de privacidade', () => {
 });
 
 describe('Uma marca só: Batimento duas cores', () => {
-  it('Login e Cadastro mostram o desenho do Batimento; o cabeçalho do app, só o nome, nas mesmas duas cores', async () => {
-    for (const rota of ['/entrar', '/cadastro']) {
-      const { container } = abrir(rota);
-      await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-      const icones = container.querySelectorAll('svg.marca__icone');
-      expect(icones.length, rota).toBeGreaterThan(0);
-      for (const svg of icones) {
-        expect(svg.querySelector('.marca__linha')).toBeTruthy();
-        expect(svg.querySelector('.marca__seta')).toBeTruthy();
-      }
-      expect(container.querySelector('.marca-a, .marca__quadro, .marca__pulso')).toBeNull();
+  it('Entrar, Cadastro e o Feed têm o mesmo cabeçalho: só o nome, nas duas cores', async () => {
+    for (const rota of ['/entrar', '/cadastro', '/feed']) {
+      abrir(rota);
+      const marca = within(await screen.findByRole('banner', {}, ESPERA)).getByRole('link', { name: /^EngajaDev/ });
+      expect(marca.querySelector('svg'), rota).toBeNull();
+      expect([...marca.querySelectorAll('.marca__engaja, .marca__dev')].map((x) => x.textContent), rota).toEqual(['Engaja', 'Dev']);
       cleanup();
     }
-    abrir('/feed');
-    const marca = within(await screen.findByRole('banner', {}, ESPERA)).getByRole('link', { name: /^EngajaDev/ });
-    expect(marca.querySelector('svg')).toBeNull();
-    expect([...marca.querySelectorAll('.marca__engaja, .marca__dev')].map((x) => x.textContent)).toEqual(['Engaja', 'Dev']);
   });
 
   it('o ícone do site (aba e tela inicial) é o Batimento, sem metadados soltos', () => {

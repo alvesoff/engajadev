@@ -264,12 +264,12 @@ describe('páginas e servidor', () => {
       await rota.continue();
     });
     await page.goto(`${amb.site}/cadastro`);
-    await visivel(page.locator('.entrada__topo'));
+    await visivel(page.locator('.topo--publico'));
     await visivel(page.locator('.form-entrada .esqueleto').first());
     const aviso = page.locator('.aviso-servidor');
     await visivel(aviso);
     // discreto: não cobre a marca
-    const [caixa, marca] = [await aviso.boundingBox(), await page.locator('.entrada__topo').boundingBox()];
+    const [caixa, marca] = [await aviso.boundingBox(), await page.locator('.topo--publico').boundingBox()];
     assert.ok(caixa.y > marca.y + marca.height, 'o aviso não cobre o cabeçalho');
     soltar();
     await visivel(page.getByLabel('E-mail'));

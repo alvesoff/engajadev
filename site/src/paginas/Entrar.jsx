@@ -1,4 +1,4 @@
-// Login no estilo ProLine: formulário centrado na página branca; à direita, a vitrine azul com a chamada e o placar.
+// Entrar: o formulário no alto da coluna e, embaixo, a capa com a chamada e o placar da semana.
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Chamada, PlacarMini } from '../componentes/Entrada.jsx';
@@ -52,7 +52,7 @@ export default function Entrar() {
       topoDireita={
         <>
           <span className="apoio esconde-celular">Ainda não tem conta?</span>
-          <Botao tipo="escuro" para="/cadastro">
+          <Botao tipo="texto" para="/cadastro">
             Criar conta
           </Botao>
         </>
@@ -76,6 +76,7 @@ export default function Entrar() {
           <p className="apoio">Bom te ver de novo.</p>
         </div>
         {vencida && <Alerta tipo="aviso">Sua sessão terminou. Entre de novo para continuar de onde parou.</Alerta>}
+        <div className="form-entrada__par">
         <Campo
           id="entrar-email"
           rotulo="E-mail"
@@ -110,13 +111,14 @@ export default function Entrar() {
             Esqueci a senha
           </Link>
         </div>
+        </div>
         {excluida && <Alerta tipo="ok">Sua conta foi excluída e seus dados pessoais foram apagados.</Alerta>}
         {recusa && (
           <Alerta tipo="erro">
             {recusa}
           </Alerta>
         )}
-        <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+        <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
           {enviando ? 'Entrando' : 'Entrar'}
         </Botao>
         <p className="legenda centro troca-entrada">

@@ -47,19 +47,11 @@
 .marca__seta { stroke: var(--marca-dev); }
 .marca__engaja { font-weight: var(--p-extra); }
 .marca__dev { font-weight: var(--p-medio); color: var(--marca-dev); }
-.marca-gigante { font-size: var(--t-marca); font-weight: var(--p-entrada); line-height: var(--a-marca); letter-spacing: var(--ls-marca); white-space: nowrap; overflow-wrap: normal; } /* a marca nunca quebra no meio da palavra */
 /* versão de fundo escuro (sobre o azul): Engaja branco, Dev e seta em ciano claro, linha azul-100 */
-.marca--clara, .marca-gigante { color: var(--branco); }
-.marca--clara .marca__dev, .marca-gigante .marca__dev { color: var(--ciano-300); }
-.marca--clara .marca__linha, .marca-gigante .marca__linha { stroke: var(--azul-100); }
-.marca--clara .marca__seta, .marca-gigante .marca__seta { stroke: var(--ciano-300); }
-.marca-gigante > span { display: block; }
-.marca-gigante .marca__dev { font-weight: var(--p-medio); display: flex; align-items: center; gap: var(--marca-vao); }
-.marca-gigante .marca__icone { height: var(--marca-icone-gigante); }
-/* celular: uma linha só, ícone à esquerda, menor e centralizada no topo */
-.marca-gigante--compacta { display: inline-flex; align-items: center; font-size: var(--t-marca-compacta); }
-.marca-gigante--compacta > span, .marca-gigante--compacta .marca__dev { display: inline; }
-.marca-gigante--compacta .marca__icone { height: var(--marca-icone-compacta); margin-right: var(--marca-vao); }
+.marca--clara { color: var(--branco); }
+.marca--clara .marca__dev { color: var(--ciano-300); }
+.marca--clara .marca__linha { stroke: var(--azul-100); }
+.marca--clara .marca__seta { stroke: var(--ciano-300); }
 
 /* --- Ícones --- */
 .ic { width: var(--ic); height: var(--ic); flex: none; }
@@ -77,8 +69,6 @@
 /* Escuro = só no topo das telas de entrada (Criar conta / Entrar), como na Login. */
 .btn--perigo { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-acao); background: var(--perigo); color: var(--sobre-acao); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--perigo:hover, .btn--perigo:active { background: var(--perigo-hover); }
-.btn--escuro { min-height: var(--altura-secundario); padding: 0 var(--e-5); border-radius: var(--r-acao); background: var(--ligado); color: var(--sobre-acao); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); }
-.btn--escuro:hover, .btn--escuro.btn--mostra-hover { background: var(--azul-900); }
 .btn--texto { min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); background: none; color: var(--azul-700); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); text-decoration: underline; text-underline-offset: var(--e-1); margin-inline-start: calc(var(--e-1) * -1); } /* o respiro fica para fora: a letra alinha com o título e os campos */
 .btn--turquesa { min-height: var(--altura-primario); padding: 0 var(--e-6); border-radius: var(--r-campo); background: var(--ciano-300); color: var(--sobre-postar); font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-forte); }
 .btn--turquesa:hover, .btn--turquesa:active { background: var(--postar-ativo); }
@@ -127,6 +117,8 @@ nav.segmentado [aria-current="page"] { background: var(--azul-700); color: var(-
 .campo__caixa textarea { resize: vertical; min-height: var(--area-texto); }
 .campo__caixa input::placeholder, .campo__caixa textarea::placeholder { color: var(--texto-dica); }
 .campo__caixa input:focus-visible, .campo__caixa textarea:focus-visible { box-shadow: none !important; outline: none; } /* o anel fica na caixa (:focus-within) */
+/* preenchimento automático: o navegador pinta o campo de claro; aqui ele fica da cor do campo, também com foco */
+.campo__caixa input:is(:-webkit-autofill, :autofill) { -webkit-text-fill-color: var(--texto); caret-color: var(--texto); box-shadow: inset 0 0 0 var(--altura-campo) var(--superficie) !important; }
 .campo__acao { background: none; border: 0; color: var(--azul-700); font-size: var(--t-rotulo); font-weight: var(--p-forte); min-height: var(--toque); min-width: var(--toque); padding: 0 var(--e-1); }
 .campo__ajuda { font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); display: flex; gap: var(--e-2); align-items: flex-start; }
 /* Campo desativado (travado): fundo e borda de desativado, cursor bloqueado */
@@ -440,7 +432,6 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
    Desativado não reage ao hover (nem borda nem fundo mudam). */
 .btn--primario:active, .btn--primario.btn--mostra-ativo { background: var(--acao-ativa); box-shadow: var(--sombra-leve); }
 .btn--secundario:active, .btn--icone:active, .btn--secundario.btn--mostra-ativo, .btn--icone.btn--mostra-ativo { background: var(--realce); border-color: var(--azul-700); }
-.btn--escuro:active, .btn--escuro.btn--mostra-ativo { background: var(--azul-700); }
 .btn--texto:active, .btn--texto.btn--mostra-ativo { color: var(--texto); }
 .btn[disabled]:hover, .btn[disabled]:active, .btn[aria-disabled="true"]:hover, .btn[aria-disabled="true"]:active { background: var(--superficie-2); color: var(--texto-3); box-shadow: none; }
 .btn--secundario[disabled]:hover, .btn--secundario[disabled]:active { border-color: var(--borda-campo); }

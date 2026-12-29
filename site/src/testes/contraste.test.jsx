@@ -93,7 +93,6 @@ describe('Escala de tokens', () => {
   it('azul-suave foi fundido no azul-300 (um tom só)', () => {
     expect(tokens).not.toMatch(/--azul-suave/);
     expect(css).not.toMatch(/--azul-suave/);
-    expect(css).toMatch(/\.trilha__passo--atual \.trilha__numero \{ background: var\(--azul-300\);/);
   });
 
   it('sem --t-mini: a letra do logo da rede usa a sigla (12 px), não o rótulo de 14', () => {
@@ -104,7 +103,7 @@ describe('Escala de tokens', () => {
 
   it('em só para espaçamento de letras e medidas presas à letra, nunca em tamanho de letra', () => {
     const comEm = [...tokens.matchAll(/(--[a-z0-9-]+):\s*[-.0-9]+em\b/g)].map((m) => m[1]);
-    for (const nome of comEm) expect(nome).toMatch(/^--(ls-|marca-vao|marca-icone-gigante)/);
+    for (const nome of comEm) expect(nome).toMatch(/^--ls-/);
   });
 });
 
@@ -116,12 +115,12 @@ describe('Palavra nunca quebra no meio', () => {
     expect(i, `regra ${seletor}`).toBeGreaterThanOrEqual(0);
     return css.slice(i, css.indexOf('}', i));
   };
-  it('a Marca não quebra e o tamanho acompanha a coluna azul', () => {
-    const r = regra(ler('componentes.css'), '.marca-gigante');
-    expect(r).toMatch(/white-space:\s*nowrap/);
-    expect(r).toMatch(/overflow-wrap:\s*normal/);
-    expect(tokens).toMatch(/--t-marca:\s*clamp\([^)]*cqi[^)]*\)/);
-    expect(ler('telas.css')).toMatch(/\.entrada__painel \{ display: contents; \}/); // v3: a chamada e o pódio ficam embaixo do formulário, tudo no meio da tela
+  it('Entrar e Cadastro são uma coluna só, na largura dos posts do Feed', () => {
+    const grade = regra(ler('telas.css'), '.entrada__grade');
+    expect(grade).toMatch(/grid-template-columns: minmax\(0, 1fr\)/);
+    const largura = /width: min\(var\(--largura-posts\), 100% - var\(--lado-topo\) \* 2\)/;
+    expect(grade).toMatch(largura);
+    expect(regra(ler('feed.css'), '.posts')).toMatch(largura);
   });
   it('o número de lista tem coluna fixa e não parte', () => {
     const r = regra(ler('componentes.css'), '.indice-lista');

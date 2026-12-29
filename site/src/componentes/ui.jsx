@@ -48,31 +48,9 @@ export function Assinatura({ classe = '' }) {
   );
 }
 
-/* Marca grande, sobre o azul do Login e do Cadastro (versão de fundo escuro da logo).
-   compacta = celular: uma linha só, ícone à esquerda, centralizada no topo. */
-export function MarcaGigante({ compacta = false }) {
-  if (compacta) {
-    return (
-      <p className="marca-gigante marca-gigante--compacta" role="img" aria-label="EngajaDev">
-        <IconeMarca />
-        <span className="marca__engaja" aria-hidden="true">Engaja</span>
-        <span className="marca__dev" aria-hidden="true">Dev</span>
-      </p>
-    );
-  }
-  return (
-    <p className="marca-gigante" role="img" aria-label="EngajaDev">
-      <span className="marca__engaja" aria-hidden="true">Engaja</span>
-      <span className="marca__dev" aria-hidden="true">
-        Dev <IconeMarca />
-      </span>
-    </p>
-  );
-}
-
 /* ---------- Botão ---------- */
 // tipo: 'primario' (a UMA ação principal da tela), 'secundario' (contorno, ação de apoio),
-// 'texto' (Cancelar, Voltar, links leves), 'escuro' (só o topo das telas de entrada, como na Login),
+// 'texto' (Cancelar, Voltar, links leves),
 // 'turquesa' (a ação de quem está sem conta, como Criar conta: a cor e o canto do Postar da barra de baixo)
 // carregando: a largura de antes fica presa, para o botão não encolher nem empurrar o que está ao lado ("Publicar" e "Publicando");
 // o respiro sai junto com ela (e só com ela), para o texto novo caber. Todo botão com aria-busy usa isto: o Botao ou, com miolo próprio, o hook.

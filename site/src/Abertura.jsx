@@ -24,10 +24,11 @@ function AberturaEntrada({ pathname }) {
     <PaginaEntrada
       podio={COM_PODIO.includes(pathname)}
       topoDireita={
-        <Botao tipo="escuro" para={irPara[0]}>
+        <Botao tipo="texto" para={irPara[0]}>
           {irPara[1]}
         </Botao>
       }
+      painel={<div />}
     >
       <Carregando />
       <div className="form-entrada" aria-hidden="true">

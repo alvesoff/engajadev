@@ -178,15 +178,16 @@ describe('Cadastro: selos de pontos e altura do passo 2', () => {
     });
   }
 
-  test('passo 2 curto fica no meio da tela, como o passo 1', async (t) => {
+  test('passo 2 começa logo embaixo do cabeçalho, como o passo 1', async (t) => {
     const page = await abrirAba(amb, t, { viewport: { width: 1920, height: 1080 } });
-    await page.goto(`${amb.site}/cadastro?etapa=2`);
-    await visivel(page.getByLabel('Seu @usuario'));
-    const [acima, abaixo] = await page.evaluate(() => {
-      const [folha, topo, rodape] = ['.form-entrada', '.entrada__topo', '.entrada__rodape'].map((s) => document.querySelector(s).getBoundingClientRect());
-      return [folha.top - topo.bottom, rodape.top - folha.bottom];
-    });
-    assert.ok(Math.abs(acima - abaixo) < 60, `espaço acima ${acima} e abaixo ${abaixo}`);
+    const espaco = async (endereco, campo) => {
+      await page.goto(`${amb.site}${endereco}`);
+      await visivel(page.getByLabel(campo));
+      return page.evaluate(() => document.querySelector('.form-entrada').getBoundingClientRect().top - document.querySelector('.topo--publico').getBoundingClientRect().bottom);
+    };
+    const [um, dois] = [await espaco('/cadastro', 'Nome'), await espaco('/cadastro?etapa=2', 'Seu @usuario')];
+    assert.equal(dois, um);
+    assert.ok(um > 0 && um < 60, `espaço de ${um} px`);
   });
 });
 

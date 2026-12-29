@@ -17,7 +17,7 @@ import { useTokenDoLink } from '../token-do-link.js';
 const topoEntrar = () => (
   <>
     <span className="apoio esconde-celular">Já confirmou?</span>
-    <Botao tipo="escuro" para="/entrar">
+    <Botao tipo="texto" para="/entrar">
       Entrar
     </Botao>
   </>
@@ -25,7 +25,7 @@ const topoEntrar = () => (
 
 // O link novo sai de Minha conta, que pede sessão: sem ela, vai direto ao Entrar.
 const pedirOutro = () => (
-  <Botao tipo="primario" bloco para={API && !EU.usuario ? '/entrar' : '/conta'}>
+  <Botao tipo="turquesa" bloco para={API && !EU.usuario ? '/entrar' : '/conta'}>
     Pedir outro link
   </Botao>
 );
@@ -90,7 +90,7 @@ export default function ConfirmarEmail() {
           icone="check"
           titulo="E-mail confirmado"
           acao={
-            <Botao tipo="primario" bloco para="/entrar">
+            <Botao tipo="turquesa" bloco para="/entrar">
               Entrar
             </Botao>
           }
@@ -114,7 +114,7 @@ export default function ConfirmarEmail() {
           icone="recarregar"
           titulo="Não deu para confirmar"
           acao={
-            <Botao tipo="primario" bloco onClick={() => setTentativa((n) => n + 1)}>
+            <Botao tipo="turquesa" bloco onClick={() => setTentativa((n) => n + 1)}>
               Tentar de novo
             </Botao>
           }

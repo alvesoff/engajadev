@@ -31,7 +31,7 @@ function Cartao({ id, titulo, apoio, onSubmit, children }) {
 
 const LINK_VENCIDO = 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.'; // o mesmo texto do servidor
 const pedirLink = (
-  <Botao tipo="primario" bloco para="/esqueci-senha">
+  <Botao tipo="turquesa" bloco para="/esqueci-senha">
     Pedir um link novo
   </Botao>
 );
@@ -105,7 +105,7 @@ function EsqueciSenha() {
         required
       />
       {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
-      <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+      <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
         {enviando ? 'Enviando' : 'Mandar o link'}
       </Botao>
     </Cartao>
@@ -174,7 +174,7 @@ function CriarSenha({ token }) {
         icone="check"
         titulo="Senha nova criada"
         acao={
-          <Botao tipo="primario" bloco para="/entrar">
+          <Botao tipo="turquesa" bloco para="/entrar">
             Entrar
           </Botao>
         }
@@ -193,6 +193,7 @@ function CriarSenha({ token }) {
 
   return (
     <Cartao id="titulo-redefinir" titulo="Criar senha nova" apoio="Depois de criar, entre com ela em todos os aparelhos." onSubmit={enviar}>
+      <div className="form-entrada__par">
       <Campo
         id="redefinir-senha"
         rotulo="Senha nova"
@@ -221,8 +222,9 @@ function CriarSenha({ token }) {
         erro={erros.confirmar}
         required
       />
+      </div>
       {recusa && <Alerta tipo="erro">{recusa}</Alerta>}
-      <Botao tipo="primario" bloco type="submit" carregando={enviando}>
+      <Botao tipo="turquesa" bloco type="submit" carregando={enviando}>
         {enviando ? 'Salvando' : 'Criar senha nova'}
       </Botao>
     </Cartao>
@@ -234,7 +236,7 @@ export default function RecuperarSenha() {
   return (
     <PaginaEntrada
       topoDireita={
-        <Botao tipo="escuro" para="/entrar">
+        <Botao tipo="texto" para="/entrar">
           Entrar
         </Botao>
       }

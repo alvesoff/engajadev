@@ -13,7 +13,7 @@ afterEach(cleanup);
 describe('Abertura', () => {
   it.each(['/', '/entrar', '/cadastro', '/esqueci-senha', '/nada-aqui'])('%s: casca das telas de entrada, sem placar e sem menu', (rota) => {
     const c = abrir(rota);
-    expect(c.querySelector('.entrada__topo')).toBeTruthy();
+    expect(c.querySelector('.topo--publico')).toBeTruthy();
     expect(c.querySelectorAll('.esqueleto').length).toBeGreaterThan(2);
     expect(c.querySelector('.placar-mini, .menu')).toBeNull();
   });
