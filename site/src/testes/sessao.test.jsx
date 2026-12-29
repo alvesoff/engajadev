@@ -69,6 +69,8 @@ function Navegar() {
 /** Abre um endereço como uma página nova do navegador (o que ele guarda continua). Devolve o servidor da página. */
 async function abrir(rota) {
   cleanup();
+  // uma página nova não herda o que a anterior pôs no histórico (voltar.js)
+  for (const nome of ['pushState', 'replaceState', 'go']) delete window.history[nome];
   window.history.replaceState(null, '', rota);
   vi.resetModules();
   vi.stubEnv('VITE_FONTE', 'api');
@@ -111,8 +113,9 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', vi.fn((url, init) => responder(url, init)));
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await new Promise((ok) => setTimeout(ok, 20)); // a janela que saiu com a tela ainda tira a entrada dela do histórico
   vi.restoreAllMocks();
   for (const [tipo, fn, o] of ouvintes) window.removeEventListener(tipo, fn, o);
   vi.unstubAllEnvs();

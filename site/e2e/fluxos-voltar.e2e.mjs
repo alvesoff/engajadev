@@ -2,6 +2,7 @@
 // está aberta, e o post aberto pelo perfil volta ao perfil. Contra a API de verdade. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SENHA_EXEMPLO } from './ambiente.mjs';
 import { abrirAba, ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
@@ -207,6 +208,30 @@ describe('voltar com uma janela aberta', { concurrency: 3 }, () => {
     assert.equal(await page.getByRole('dialog').count(), 0);
     await page.goBack();
     await page.waitForURL('**/feed');
+  });
+
+  test('a sessão vence com a janela aberta: depois de entrar, ela volta com o texto, e o voltar a fecha', async (t) => {
+    const page = await anaNoFeed(t);
+    const [, , chegar, botao] = JANELAS.find(([nome]) => nome === 'Denunciar um post');
+    await chegar(page);
+    const rota = caminho(page);
+    await botao(page).click();
+    const janela = page.getByRole('dialog').filter({ has: page.getByLabel('Outro') });
+    await janela.getByLabel('Outro').check();
+    await janela.getByLabel(/^O que aconteceu/).fill('O link leva a um golpe.');
+    await page.context().clearCookies();
+    await janela.getByRole('button', { name: 'Enviar denúncia' }).click();
+    await page.waitForURL('**/entrar?sessao=vencida');
+    await page.getByLabel('E-mail').fill('anadev@exemplo.com');
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_EXEMPLO);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await page.waitForURL(`**${rota}`);
+    await visivel(janela);
+    assert.equal(await janela.getByLabel(/^O que aconteceu/).inputValue(), 'O link leva a um golpe.');
+    await page.waitForTimeout(100);
+    await page.goBack();
+    await janela.waitFor({ state: 'detached' });
+    assert.equal(caminho(page), rota, 'continua na tela');
   });
 
   test('Regras do Admin: o voltar com mudança pergunta, o seguinte fecha a pergunta, e sair vai à tela anterior', async (t) => {
