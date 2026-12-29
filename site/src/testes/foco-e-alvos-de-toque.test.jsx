@@ -223,3 +223,20 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     expect(regra(css('padrao.css'), '.ds-indice-telas .link-toque')).toMatch(/min-width: var\(--toque\);/);
   });
 });
+
+describe('Campo com foco: a primeira letra aparece inteira', () => {
+  it('o canto redondo do foco não vale para campo; o anel de foco continua em todos', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    doc.body.innerHTML = '<input><textarea></textarea><select></select><button>a</button><a href="/">b</a>';
+    const regras = [...css('base.css').matchAll(/(?:^|\n)(:focus-visible[^{]*) \{([^}]*)\}/g)].map(([, seletor, corpo]) => ({ alvo: seletor.replace(':focus-visible', '') || '*', corpo }));
+    const recebe = (el, propriedade) => regras.some((r) => el.matches(r.alvo) && r.corpo.includes(`${propriedade}:`));
+    for (const el of doc.body.children) {
+      const campo = /^(input|textarea|select)$/i.test(el.tagName);
+      expect(recebe(el, 'border-radius'), el.tagName).toBe(!campo);
+      expect(recebe(el, 'box-shadow'), el.tagName).toBe(true);
+    }
+    // o anel dos campos com caixa fica na caixa
+    expect(regra(css('componentes.css'), '.campo__caixa:focus-within')).toMatch(/box-shadow: 0 0 0 var\(--anel\) var\(--anel-foco\);/);
+    expect(regra(css('telas.css'), '.comentar-caixa:focus-within')).toMatch(/box-shadow: 0 0 0 var\(--anel\) var\(--anel-foco\);/);
+  });
+});
