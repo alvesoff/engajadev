@@ -10,13 +10,14 @@ import { useLugarNaLista } from './lugar-na-lista.js';
 import './voltar.js'; // antes de o roteador montar
 import { Erro, Marca } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
+import { comEstilos } from './estilos-das-telas.js';
 import Abertura from './Abertura.jsx';
 // Na entrada fica só o Login (primeira tela). As demais ficam em arquivo próprio: o build pede o arquivo
 // da tela do endereço atual no index.html, junto com o JS de entrada (sem cascata), e as outras telas logadas
 // (Feed e demais) são baixadas em segundo plano (prefetch) quando o navegador está ocioso.
 import Entrar from './paginas/Entrar.jsx';
 const carregarMoldura = () => import('./componentes/Moldura.jsx');
-const Moldura = lazy(carregarMoldura);
+const Moldura = lazy(() => comEstilos(carregarMoldura));
 const TELAS = {
   Inicio: () => import('./paginas/Inicio.jsx'),
   Feed: () => import('./paginas/Feed.jsx'),
@@ -40,27 +41,27 @@ const TELAS = {
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
   ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
-const Inicio = lazy(TELAS.Inicio);
-const Feed = lazy(TELAS.Feed);
-const PostPagina = lazy(TELAS.PostPagina);
-const Postar = lazy(TELAS.Postar);
-const Perfil = lazy(TELAS.Perfil);
-const Rankings = lazy(TELAS.Rankings);
-const Notificacoes = lazy(TELAS.Notificacoes);
-const Premios = lazy(TELAS.Premios);
-const Carteira = lazy(TELAS.Carteira);
-const Cadastro = lazy(TELAS.Cadastro);
-const Padrao = lazy(TELAS.Padrao);
-const AdminRegras = lazy(TELAS.AdminRegras);
-const AdminResgates = lazy(TELAS.AdminResgates);
-const AdminDenuncias = lazy(TELAS.AdminDenuncias);
-const AdminPremios = lazy(TELAS.AdminPremios);
-const Conta = lazy(TELAS.Conta);
-const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
-const NaoEncontrada = lazy(TELAS.NaoEncontrada);
-const Legal = lazy(TELAS.Legal);
-const RecuperarSenha = lazy(TELAS.RecuperarSenha);
-const ComoPontuar = lazy(TELAS.ComoPontuar);
+const Inicio = lazy(() => comEstilos(TELAS.Inicio));
+const Feed = lazy(() => comEstilos(TELAS.Feed));
+const PostPagina = lazy(() => comEstilos(TELAS.PostPagina));
+const Postar = lazy(() => comEstilos(TELAS.Postar));
+const Perfil = lazy(() => comEstilos(TELAS.Perfil));
+const Rankings = lazy(() => comEstilos(TELAS.Rankings));
+const Notificacoes = lazy(() => comEstilos(TELAS.Notificacoes));
+const Premios = lazy(() => comEstilos(TELAS.Premios));
+const Carteira = lazy(() => comEstilos(TELAS.Carteira));
+const Cadastro = lazy(() => comEstilos(TELAS.Cadastro));
+const Padrao = lazy(() => comEstilos(TELAS.Padrao));
+const AdminRegras = lazy(() => comEstilos(TELAS.AdminRegras));
+const AdminResgates = lazy(() => comEstilos(TELAS.AdminResgates));
+const AdminDenuncias = lazy(() => comEstilos(TELAS.AdminDenuncias));
+const AdminPremios = lazy(() => comEstilos(TELAS.AdminPremios));
+const Conta = lazy(() => comEstilos(TELAS.Conta));
+const ConfirmarEmail = lazy(() => comEstilos(TELAS.ConfirmarEmail));
+const NaoEncontrada = lazy(() => comEstilos(TELAS.NaoEncontrada));
+const Legal = lazy(() => comEstilos(TELAS.Legal));
+const RecuperarSenha = lazy(() => comEstilos(TELAS.RecuperarSenha));
+const ComoPontuar = lazy(() => comEstilos(TELAS.ComoPontuar));
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => abreEm(inicio, window.location.pathname));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
