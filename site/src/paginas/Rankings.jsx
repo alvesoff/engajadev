@@ -1,6 +1,6 @@
 // Placar: Layout 1 "Pódio + lista": top 3 só no pódio, lista do 4º em diante com a sua linha em destaque.
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
@@ -201,8 +201,18 @@ function Podio({ podio, tipo, visto }) {
 
 export default function Rankings() {
   const { fase: faseTela, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPlacar());
-  const [periodo, setPeriodo] = useState('semana');
-  const [tipoSemana, setTipo] = useState('engajador');
+  // a aba escolhida fica no endereço (?periodo=geral, ?tipo=criador), no lugar do anterior: Voltar abre o Placar nela
+  const [params, setParams] = useSearchParams();
+  const periodo = params.get('periodo') === 'geral' ? 'geral' : 'semana';
+  const tipoSemana = params.get('tipo') === 'criador' ? 'criador' : 'engajador';
+  const escolher = (nome, valor, padrao) =>
+    setParams((antes) => {
+      if (valor === padrao) antes.delete(nome);
+      else antes.set(nome, valor);
+      return antes;
+    }, { replace: true });
+  const setPeriodo = (v) => escolher('periodo', v, 'semana');
+  const setTipo = (v) => escolher('tipo', v, 'engajador');
   const zeraEm = useContagem(() => API && tentar());
   const geral = periodo === 'geral';
   const tipo = geral ? 'geral' : tipoSemana;

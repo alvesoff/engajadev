@@ -50,7 +50,7 @@ function Destino({ id, titulo, icone, itens }) {
 
 export default function ComoPontuar() {
   const { limites } = useNumerosConta();
-  const doPlacar = useLocation().state?.doPlacar;
+  const doPlacar = useLocation().state?.doPlacar; // volta à tela anterior, que é o Placar na aba em que estava
   const ptsHoje = limites.engajador + limites.criador;
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const { dia, hora, fuso } = resetSemanal();
@@ -61,7 +61,7 @@ export default function ComoPontuar() {
   return (
     <PaginaLista
       coluna
-      voltar={doPlacar ? <Voltar para="/placar">Voltar ao Placar</Voltar> : <Voltar para="/carteira">Voltar à Carteira</Voltar>}
+      voltar={doPlacar ? <Voltar>Voltar ao Placar</Voltar> : <Voltar para="/carteira">Voltar à Carteira</Voltar>}
       titulo="Como pontuar"
       apoio="O que rende pontos, quanto e até quando. Os números valem igual para todo mundo."
       rotuloLateral="Seu dia"

@@ -253,6 +253,25 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
 });
 
 describe('páginas e servidor', () => {
+  test('aviso dos Termos: em cada largura, tocar na letra de cada link abre o documento dele', async (t) => {
+    const page = await abrir(t);
+    await entrar(page, amb.site, 'brunolima@exemplo.com'); // conta de exemplo, que ainda não aceitou os termos em vigor
+    await visivel(page.getByRole('region', { name: 'Termos atualizados' }));
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 345, 360, 390, 599, 600, 900, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const errados = await page.locator('.aviso-termos :is(a, button)').evaluateAll((alvos) => alvos.flatMap((alvo) => {
+        const texto = document.createRange();
+        texto.selectNodeContents(alvo);
+        const r = texto.getBoundingClientRect();
+        const pontos = [0.05, 0.5, 0.95].flatMap((f) => Array.from({ length: Math.floor(r.height) - 2 }, (_, i) => [r.left + r.width * f, r.top + 1.5 + i]));
+        const altura = alvo.getBoundingClientRect().height;
+        return [...(altura < 43.5 ? [`${alvo.textContent}: ${altura} px`] : []), ...new Set(pontos.map(([x, y]) => document.elementFromPoint(x, y)).filter((e) => !alvo.contains(e)).map((e) => `${alvo.textContent} coberto por ${e?.textContent.slice(0, 30)}`))];
+      }));
+      assert.deepEqual(errados, [], `em ${width}`);
+    }
+  });
+
   test('endereço que não existe mostra a página 404 com caminho de volta', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('n404'));

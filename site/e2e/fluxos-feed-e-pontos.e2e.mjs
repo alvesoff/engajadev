@@ -195,6 +195,28 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     assert.ok(caixa.y + caixa.height <= 768, `o Publicar termina em ${caixa.y + caixa.height}`);
   });
 
+  test('o Placar volta na aba escolhida: pelo Voltar do navegador e por Voltar ao Placar', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('aba'));
+    const marcada = (nome) => visivel(page.locator('.placar [aria-pressed="true"]', { hasText: nome }));
+    await page.goto(`${amb.site}/placar`);
+    await page.getByRole('button', { name: 'Top geral' }).click();
+    await page.locator('.placar a[href^="/u/"]').first().click();
+    await visivel(page.locator('.perfil-topo__acoes')); // o Perfil já no lugar do Placar
+    await page.goBack();
+    await marcada('Top geral');
+    await page.getByRole('button', { name: 'Top da semana' }).click();
+    await page.getByRole('button', { name: 'Criador' }).click();
+    await page.getByRole('link', { name: 'Como ganhar pontos' }).click();
+    await visivel(page.getByRole('heading', { name: 'Como pontuar', level: 1 }));
+    await page.getByRole('button', { name: 'Voltar ao Placar' }).click();
+    await marcada('Criador');
+    await marcada('Top da semana');
+    // pela barra de baixo é uma visita nova: começa na primeira aba
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Placar', exact: true }).click();
+    await marcada('Engajador');
+  });
+
   test('placar mostra o top da semana e o top geral', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('placar'));
