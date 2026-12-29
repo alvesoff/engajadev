@@ -62,6 +62,7 @@ describe('Termos de uso e Política de privacidade', () => {
     for (const p of artigo.querySelectorAll('p')) expect(p.textContent.trim()).not.toMatch(/^$|: ?\.?$/); // nenhuma frase vazia sem o e-mail de contato
     expect(artigo.textContent).toContain('baixa um arquivo com uma cópia dos seus dados e exclui a conta');
     expect(artigo.textContent).toContain('ninguém pode postar o mesmo link de novo');
+    expect(artigo.textContent).toMatch(/fica guardado sem prazo depois da exclusão.*O endereço do link pode conter o seu nome/);
     expect(artigo.textContent).toMatch(/pontos que outras pessoas ganharam .* ficam com elas/);
     expect(artigo.textContent).not.toMatch(/Para outros pedidos/);
   });

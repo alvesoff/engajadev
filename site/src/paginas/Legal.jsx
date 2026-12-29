@@ -144,7 +144,8 @@ const PRIVACIDADE = [
   ['Por quanto tempo', [
     'Os dados ficam guardados enquanto a sua conta existir.',
     'Quando você exclui a conta, saem do site na hora: seu nome, seu nome de usuário, seu e-mail, sua bio, sua foto, suas curtidas, seus comentários, as denúncias que você fez, quem você segue, quem segue você, seus pontos e seus resgates.',
-    'Seus posts também saem do ar na hora, sem o título e a descrição. O link de cada um continua guardado e bloqueado: ninguém pode postar o mesmo link de novo. Os pontos que outras pessoas ganharam curtindo ou comentando com você ficam com elas.',
+    'Seus posts também saem do ar na hora, sem o título e a descrição. Os pontos que outras pessoas ganharam curtindo ou comentando com você ficam com elas.',
+    'O link de cada post fica guardado sem prazo depois da exclusão, só para impedir a repetição: ninguém pode postar o mesmo link de novo. O endereço do link pode conter o seu nome, como nos posts do LinkedIn.',
     'As cópias de segurança feitas antes da exclusão ainda guardam os seus dados até serem apagadas.',
   ]],
 ];
