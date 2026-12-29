@@ -57,6 +57,17 @@ export async function excluirConta(ctx, usuario) {
     await tx.run('DELETE FROM lancamentos WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM posts_removidos WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM placar_geral WHERE usuario_id = ?', [id]);
+    // Apagar curtida e comentário mexe no contador do post. Todos os posts são travados antes, do menor id para o maior: duas contas
+    // que curtiram ou comentaram os mesmos posts, saindo juntas, esperam a vez em vez de travarem uma à outra. A lista não muda no
+    // meio, porque a pessoa já está travada. Depois dos pontos, que podem demorar: quem curte estes posts espera menos.
+    await tx.all(
+      `SELECT id FROM posts WHERE id = ANY(ARRAY(
+         SELECT id FROM posts WHERE usuario_id = @id
+         UNION SELECT post_id FROM curtidas WHERE usuario_id = @id
+         UNION SELECT post_id FROM comentarios WHERE usuario_id = @id
+       )) ORDER BY id FOR NO KEY UPDATE`,
+      { id },
+    );
     await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
     // Primeiro saem os comentários, depois fecham as denúncias deles: a que entrou no meio também é achada.
     const { rows: apagados } = await tx.run('DELETE FROM comentarios WHERE usuario_id = ? RETURNING id', [id]);
