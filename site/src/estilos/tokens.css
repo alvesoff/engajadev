@@ -89,6 +89,7 @@
   --veu: rgba(10, 26, 51, .45);              /* fundo atrás da gaveta e do modal */
   --vidro: rgba(255, 255, 255, .08);         /* selos sobre azul */
   --vidro-borda: rgba(227, 236, 250, .45);
+  --selecao: var(--azul-100); --rolagem: var(--azul-300); /* texto selecionado e barra de rolagem */
   --cor-foco: var(--azul-700); --anel-foco: rgba(18, 60, 122, .2); /* contorno do que está com o foco, e o halo do campo */
   --anel-erro: rgba(180, 35, 24, .12);       /* campo com erro */
   --esqueleto: #e3e9f2;
@@ -267,7 +268,7 @@
   --aviso: var(--texto); --aviso-fundo: var(--superficie-2); --aviso-borda: var(--borda); --aviso-texto: var(--texto);
   --erro: #ff6b6b; --erro-fundo: var(--superficie-2); --erro-borda: var(--erro); --erro-texto: var(--texto); --aviso-erro: var(--erro);
   --perigo: var(--texto); --perigo-hover: var(--azul-600);
-  --veu: rgba(0, 0, 0, .72); --cor-foco: #8db4f2; --anel-foco: rgba(141, 180, 242, .3); /* um azul só para o foco: 9,9 no preto, 8,2 no marinho e 5,6 no marinho mais claro */ --anel-erro: rgba(255, 107, 107, .25);
+  --veu: rgba(0, 0, 0, .72); --selecao: var(--acao-hover); --rolagem: #4a6699; --cor-foco: #8db4f2; --anel-foco: rgba(141, 180, 242, .3); /* um azul só para o foco: 9,9 no preto, 8,2 no marinho e 5,6 no marinho mais claro */ --anel-erro: rgba(255, 107, 107, .25);
   --pontilhado: none; --granulado: none;
   /* capas do Feed e barra: marinho, com o texto claro que passa no AA em cima dele */
   --marinho-2: #152a4c; --marinho-3: #1e3761; --capa-folha: #132747; --capa-folha-texto: #8fa8d3; --capa-texto: #d3ddee; --foto-chao: #1c3154; --foto-letra: #a9bada; --quadros: #6f93cf; --capa-penumbra: rgba(0, 0, 0, .4);
