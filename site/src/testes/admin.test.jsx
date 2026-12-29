@@ -356,6 +356,9 @@ describe('Denúncias de comentários (modo api)', () => {
     await screen.findByText('“Compre seguidores no meu perfil.”', {}, ESPERA);
     expect(screen.getAllByText('É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /^(Manter|Remover) / })).toBeNull();
+    // com uma só pessoa administrando, a tela diz como resolver
+    expect(screen.getByText('Se só você administra, ela fica nesta lista até você remover o post: abra o post no Feed e toque em Remover post.')).toBeTruthy();
+    expect(screen.getByText('Se só você administra, ela fica nesta lista até você apagar o comentário: abra o post no Feed e toque em Apagar no seu comentário.')).toBeTruthy();
   });
 
   it('remover diz quem perde e quem mantém os pontos, e apaga pelo DELETE do comentário', async () => {

@@ -116,6 +116,13 @@ function PostsRemovidos({ aoMudar, aoSair }) {
   );
 }
 
+// Denúncia sobre a única pessoa que administra: o que tira o item da fila (remover o que é seu encerra a denúncia).
+const SOZINHO = {
+  post: 'você remover o post: abra o post no Feed e toque em Remover post.',
+  comentário: 'você apagar o comentário: abra o post no Feed e toque em Apagar no seu comentário.',
+  perfil: 'outra pessoa passar a administrar.',
+};
+
 // O id do título do item na fila.
 const idDoItem = ({ post, comentario, perfil }) => (perfil ? `denuncia-perfil-${perfil.id}` : comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`);
 
@@ -306,7 +313,12 @@ export default soAdmin(function AdminDenuncias() {
                     </li>
                   ))}
                 </ul>
-                {meu && <p className="legenda">É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.</p>}
+                {meu && (
+                  <>
+                    <p className="legenda">É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.</p>
+                    <p className="legenda">Se só você administra, ela fica nesta lista até {SOZINHO[oQue]}</p>
+                  </>
+                )}
                 {!meu && (
                   <div className="acoes-form">
                     <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>
