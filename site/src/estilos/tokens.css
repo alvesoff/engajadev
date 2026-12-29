@@ -254,7 +254,7 @@
   color-scheme: dark; -webkit-tap-highlight-color: transparent; /* cada controle tem o seu :active */
   --branco: #f2f5fa; --texto: #f2f5fa; --texto-2: #9dadc8; --texto-3: var(--texto-2); --texto-dica: var(--texto-2);
   --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--fundo); --azul-50: var(--superficie-2);
-  --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--borda); --borda-campo: #5f6878;
+  --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--marinho-2); --borda-campo: #5f6878;
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
   --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--borda); --ligado: var(--texto); --balao-seu: var(--fundo);
