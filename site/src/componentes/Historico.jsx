@@ -8,6 +8,7 @@ import { IconeOrigem, siteDoPost } from './Capa.jsx';
 import Icone from './Icone.jsx';
 import { NOTIFICACOES, COMENTARIOS, POSTS, formatar, pessoa } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { useSeguir } from '../seguir.js';
 import { API } from '../fonte.js';
 import { historicoDeExemplo } from '../exemplo-retrato.js';
@@ -52,7 +53,7 @@ function Seguir({ quem }) {
   const { seguir, enviando } = useSeguir();
   if (typeof quem.sigo !== 'boolean') return null;
   return (
-    <button type="button" className="historico__seguir" aria-pressed={quem.sigo} aria-label={`Seguir ${quem.nome}`} aria-busy={enviando.has(quem.usuario) || undefined} onClick={() => seguir(quem.usuario)}>
+    <button type="button" className="historico__seguir" aria-pressed={quem.sigo} aria-label={`Seguir ${quem.nome}`} aria-busy={enviando.has(quem.usuario) || undefined} onClick={(e) => !segundoToque(e) && seguir(quem.usuario)}>
       <Icone nome={quem.sigo ? 'app-seguindo' : 'app-seguir'} />
     </button>
   );
