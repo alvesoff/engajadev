@@ -75,3 +75,24 @@ describe('Campo com contador', () => {
     expect(document.querySelector('label').contains(document.querySelector('.campo__contador'))).toBe(true); // o lugar na tela é o mesmo
   });
 });
+
+describe('Postar: Enter avança', () => {
+  it('no link, vai ao passo 2; link que não serve mostra o erro; no título, publica', async () => {
+    abrir('/postar');
+    const link = screen.getByLabelText('Link do post');
+    fireEvent.change(link, { target: { value: 'isto não é um link' } });
+    fireEvent.keyDown(link, { key: 'Enter' });
+    expect(within(link.closest('.campo')).getByRole('alert').textContent).toMatch(/link/);
+    fireEvent.change(link, { target: { value: 'linkedin.com/posts/ana/filas' } });
+    await screen.findByRole('button', { name: /^conferir o post$/i }, ESPERA);
+    fireEvent.keyDown(link, { key: 'Enter' });
+    await screen.findByRole('heading', { level: 1, name: 'Confira e publique' }, ESPERA);
+    const titulo = screen.getByRole('textbox', { name: /^Título/ });
+    fireEvent.change(titulo, { target: { value: '' } });
+    fireEvent.keyDown(titulo, { key: 'Enter' });
+    expect(within(titulo.closest('.campo')).getByRole('alert').textContent).toBe('Dê um título ao post.');
+    fireEvent.change(titulo, { target: { value: 'Filas no Node' } });
+    fireEvent.keyDown(titulo, { key: 'Enter' });
+    await screen.findByRole('heading', { level: 1, name: 'Seu post está no feed' }, ESPERA);
+  });
+});
