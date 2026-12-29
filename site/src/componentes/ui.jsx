@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { useEnvio } from '../estado.jsx';
-import { PLATAFORMAS, REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
+import { REGRAS, TEXTOS_LONGOS, ERRO_LONGO, formatar, plural } from '../dados.js';
 
 /* ---------- Marca: Batimento duas cores ----------
    A logo aprovada (engajadev-logo/final): a linha de batimento sobe numa seta.
@@ -141,16 +141,6 @@ export function Selo({ tipo = 'neutro', icone, children }) {
 
 export function Pontos({ valor }) {
   return <span className="selo selo--pts">+{formatar(valor)}</span>;
-}
-
-export function Plataforma({ id }) {
-  const p = PLATAFORMAS[id];
-  return (
-    <span className="plataforma">
-      <span className={`plataforma__logo ${p.classe}`} aria-hidden="true">{p.sigla}</span>
-      {p.nome}
-    </span>
-  );
 }
 
 /* ---------- Avatar e pessoa ---------- */

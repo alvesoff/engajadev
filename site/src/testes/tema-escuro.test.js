@@ -111,8 +111,7 @@ describe('Preto, com azul escuro só no cabeçalho, na barra e nos botões', () 
     expect(cor('escuro', 'branco')).toBe(cor('escuro', 'texto'));
   });
 
-  it('nenhuma cor por rede, todas em azul-marinho, nem por pessoa, todas no mesmo cinza neutro', () => {
-    expect(new Set(['rede', 'rede-rosa', 'rede-escuro'].map((n) => cor('escuro', n)))).toEqual(new Set([cor('escuro', 'marinho-3')]));
+  it('nenhuma cor por pessoa: todas no mesmo cinza neutro', () => {
     const tons = [1, 2, 3, 4, 5, 6].map((n) => `av-${n}`);
     expect(new Set(tons.map((n) => cor('escuro', n)))).toEqual(new Set([cor('escuro', 'borda')]));
     const [r, g, b] = canais('borda');

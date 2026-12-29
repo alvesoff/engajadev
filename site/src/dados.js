@@ -43,11 +43,11 @@ export const PESSOAS = mapa(SEM_EXEMPLO ? {} : {
 });
 
 export const PLATAFORMAS = {
-  linkedin: { nome: 'LinkedIn', sigla: 'in', classe: '' },
-  instagram: { nome: 'Instagram', sigla: 'IG', classe: 'plataforma__logo--rosa' },
-  devto: { nome: 'Dev.to', sigla: 'DEV', classe: 'plataforma__logo--escuro' },
-  x: { nome: 'X', sigla: 'X', classe: 'plataforma__logo--escuro' },
-  ...(SEM_EXEMPLO ? {} : { youtube: { nome: 'YouTube', sigla: 'YT', classe: '' }, github: { nome: 'GitHub', sigla: 'GH', classe: 'plataforma__logo--escuro' }, tabnews: { nome: 'TabNews', sigla: 'TN', classe: 'plataforma__logo--escuro' } }),
+  linkedin: { nome: 'LinkedIn' },
+  instagram: { nome: 'Instagram' },
+  devto: { nome: 'Dev.to' },
+  x: { nome: 'X' },
+  ...(SEM_EXEMPLO ? {} : { youtube: { nome: 'YouTube' }, github: { nome: 'GitHub' }, tabnews: { nome: 'TabNews' } }),
 };
 if (!SEM_EXEMPLO) for (const [usuario, fotos] of Object.entries(FOTOS)) Object.assign(PESSOAS[usuario], fotos);
 

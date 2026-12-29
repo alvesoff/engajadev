@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, Plataforma, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
+import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
+import { Plataforma } from '../componentes/Capa.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
 import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts } from '../dados.js';
 import { useListaSeguir, useSeguir } from '../seguir.js';

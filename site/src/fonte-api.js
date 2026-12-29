@@ -15,11 +15,11 @@ import {
 
 // Redes que o backend reconhece (backend/src/redes.js); o que não for nenhuma delas é "outra".
 Object.assign(PLATAFORMAS, {
-  youtube: { nome: 'YouTube', sigla: 'YT', classe: 'plataforma__logo--rosa' },
-  medium: { nome: 'Medium', sigla: 'M', classe: 'plataforma__logo--escuro' },
-  github: { nome: 'GitHub', sigla: 'GH', classe: 'plataforma__logo--escuro' },
-  tabnews: { nome: 'TabNews', sigla: 'TN', classe: 'plataforma__logo--escuro' },
-  outra: { nome: 'Link', nomeLongo: 'Blog ou site', sigla: '↗', classe: 'plataforma__logo--escuro' },
+  youtube: { nome: 'YouTube' },
+  medium: { nome: 'Medium' },
+  github: { nome: 'GitHub' },
+  tabnews: { nome: 'TabNews' },
+  outra: { nome: 'Link', nomeLongo: 'Blog ou site' },
 });
 const REDES = [
   ['linkedin', /(^|\.)(linkedin\.com|lnkd\.in)$/],

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import {
-  Botao, BotaoIcone, Campo, Selo, Pontos, Plataforma, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
+  Botao, BotaoIcone, Campo, Selo, Pontos, Avatar, Pessoa, Progresso, AcaoCurtir, AcaoComentar,
   Chips, Segmentado, Abas, Carregando, Vazio, Erro, Alerta, AvisoEnvio, Gaveta, Modal, IconeMarca, Marca, Assinatura, AvisoCarregando, LinhasAcao, useVisto, NumeroSobe, Anel } from '../componentes/ui.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
@@ -14,7 +14,7 @@ import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import '../estilos/perfil-preto.css';
 import { TopoPublico } from '../componentes/TopoPublico.jsx';
 import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
-import { AzulDoRetrato, Capa, partesDoPost } from '../componentes/Capa.jsx';
+import { AzulDoRetrato, Capa, Plataforma, partesDoPost } from '../componentes/Capa.jsx';
 import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';

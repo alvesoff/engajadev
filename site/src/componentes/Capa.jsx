@@ -25,6 +25,16 @@ export function IconeOrigem({ nome }) {
   );
 }
 
+// A etiqueta de uma rede: o mesmo ícone do Feed e o nome.
+export function Plataforma({ id }) {
+  return (
+    <span className="plataforma">
+      <IconeOrigem nome={id} />
+      {PLATAFORMAS[id].nome}
+    </span>
+  );
+}
+
 export const siteDoPost = (post) => post.previa?.site || String(post.url).replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0].toLowerCase();
 const redeDoPost = (post) => (post.plataforma === 'outra' ? siteDoPost(post) : PLATAFORMAS[post.plataforma]?.nome || siteDoPost(post));
 
