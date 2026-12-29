@@ -52,7 +52,7 @@ export default function Carteira() {
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
   const semCatalogo = PREMIOS.length === 0; // sem prêmio para ver, a ação principal da tela é ganhar pontos
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
-  // o link "Como ganhar pontos" do Placar no celular traz até /carteira#como-ganhar
+  // o link "Como ganhar pontos" do Placar traz até /carteira#como-ganhar: o bloco Como ganhar pontos ou, com o extrato vazio, a lista de pontos dele
   const { hash } = useLocation();
   useEffect(() => {
     if (hash === '#como-ganhar') document.getElementById('como-ganhar')?.scrollIntoView?.({ block: 'start' });
@@ -136,7 +136,7 @@ export default function Carteira() {
         {vazio ? (
           // o recibo de hoje, por preencher: as ações que pontuam, cada uma com o que vale nas regras
           <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>}>
-            <p className="linha entre rotulo extrato__dia">
+            <p className="linha entre rotulo extrato__dia" id="como-ganhar">
               Hoje · {diaCurto(0)} <span className="extrato__pts">0 pts</span>
             </p>
             <LinhasAcao rotulo="Ainda não aconteceu" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />

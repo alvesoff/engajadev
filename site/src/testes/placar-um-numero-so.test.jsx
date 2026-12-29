@@ -2,7 +2,7 @@
 // guarda o placar por alguns segundos e a Carteira não: quem acabou de pontuar tem um saldo mais novo que a posição, e misturar
 // os dois mostrava 46 pontos em 2º, 43 em 1º e "Faltam -2 pts".
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, act, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const EU_API = { id: 1, nome: 'Ana Dev', usuario: 'anadev', email: 'anadev@exemplo.com', bio: '', criadoEm: Date.now() - 864e5, admin: false };
@@ -111,6 +111,32 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     expect(document.querySelector('.podio-card').nextElementSibling).toBe(link);
     aba('Top geral'); // aqui ela tem posição: o link fica dentro do bloco
     expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).closest('section').textContent).toMatch(/^Sua posição/);
+  });
+
+  it.each([
+    ['quem nunca pontuou, com o extrato vazio', []],
+    ['quem já tem lançamentos', [{ id: 1, tipo: 'curtida', pontos: 1, criadoEm: Date.now(), post: { id: 9, titulo: 'Build do monorepo' } }]],
+  ])('"Como ganhar pontos" leva à lista de pontos da Carteira: %s', async (_, extrato) => {
+    const rolou = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function rolar() {
+      rolou(this);
+    };
+    try {
+      rotas['GET /api/carteira'][1].extrato = extrato;
+      rotas['GET /api/premios'] = [200, { premios: [], saldo: 46 }];
+      await abrirPlacar();
+      fireEvent.click(screen.getByRole('link', { name: 'Como ganhar pontos' }));
+      await screen.findByRole('heading', { name: extrato.length ? 'Extrato' : 'Seu extrato está vazio' }, { timeout: 5000 });
+      await waitFor(() => expect(rolou).toHaveBeenCalled());
+      const alvos = document.querySelectorAll('#como-ganhar');
+      expect(alvos).toHaveLength(1);
+      expect(rolou.mock.lastCall[0]).toBe(alvos[0]);
+      const lista = alvos[0].querySelector('.lista-regras') || alvos[0].parentElement.querySelector('.lista-regras');
+      expect(lista.querySelectorAll('li').length).toBeGreaterThanOrEqual(4);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   it('quem sai do Top geral perde a posição, e o pódio de Entrar desempata na ordem do placar', async () => {
