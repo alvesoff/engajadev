@@ -33,7 +33,7 @@ const opcao = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : un
 const LUGARES = Number(process.env.BATERIA_PROCESSOS) || processosDestePC();
 // Um arquivo do navegador são o teste, a API, o site e uma janela, que quase nunca trabalham todos juntos.
 const PESO = { servidor: 1, e2e: 2, vitest: Math.min(4, LUGARES), auditoria: 4, rapida: 1 };
-const NAVEGADORES = Math.max(1, Math.min(4, Math.floor(LUGARES / PESO.e2e)));
+const NAVEGADORES = Math.max(1, Math.floor(LUGARES / PESO.e2e));
 const NOMES = { rapida: 'Código e build', vitest: 'Site', servidor: 'Servidor', e2e: 'Navegador', estouro: 'Estouro', acessibilidade: 'Acessibilidade' };
 
 const lerJson = (arquivo, senao) => {

@@ -60,12 +60,14 @@ const COMECAR_LIMPA = () => {
   window.name = 'limpa';
 };
 
-// Os dados de exemplo chegam 450 ms depois da tela (useEstadoTela, comentários e seguidores), só para o carregando aparecer. Aqui
-// eles chegam logo: são umas 2 mil aberturas. O carregando tem cenário próprio (?estado=carregando), que não depende deste tempo.
-const ESPERA_DO_EXEMPLO = 450;
-const SEM_ESPERA_DO_EXEMPLO = (espera) => {
+// O modo exemplo finge a demora da rede. Com ela, o que a auditoria mede dependeria de quem chega antes, e num PC ocupado mudaria:
+// - 450 ms (telas, comentários e seguidores) e 300 ms (histórico): os dados chegam logo. O carregando tem cenário próprio
+//   (?estado=carregando), que não depende deste tempo, e são umas 2 mil aberturas;
+// - 700 ms (a prévia do link no Postar): não chega. O cenário postar-link é o da busca; a prévia pronta é o postar-conferir.
+const DEMORA_DO_EXEMPLO = { 300: 0, 450: 0, 700: null };
+const SEM_DEMORA_DO_EXEMPLO = (demora) => {
   const original = window.setTimeout;
-  window.setTimeout = (fazer, ms, ...resto) => original(fazer, ms === espera ? 0 : ms, ...resto);
+  window.setTimeout = (fazer, ms, ...resto) => (demora[ms] === null ? 0 : original(fazer, demora[ms] ?? ms, ...resto));
 };
 
 /**
@@ -85,7 +87,7 @@ export async function emParalelo(trabalhos, grupo, abrir, fazer) {
         atendendo.set(g, atendendo.get(g) + 1);
         const pagina = await abrir(g);
         await pagina.addInitScript(COMECAR_LIMPA);
-        await pagina.addInitScript(SEM_ESPERA_DO_EXEMPLO, ESPERA_DO_EXEMPLO);
+        await pagina.addInitScript(SEM_DEMORA_DO_EXEMPLO, DEMORA_DO_EXEMPLO);
         try {
           for (let t = filas.get(g).shift(); t; t = filas.get(g).shift()) await fazer(pagina, t);
         } finally {
