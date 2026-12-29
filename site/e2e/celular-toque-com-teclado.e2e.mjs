@@ -53,6 +53,16 @@ const anotarCliques = (page) =>
     );
   });
 
+/** No Safari, tocar num botão tira o foco do campo e não o dá ao botão: ele vai para o que aceita foco em volta (o <main>). */
+const botaoSemFoco = () =>
+  addEventListener('mousedown', (e) => {
+    const botao = e.target.closest('button');
+    if (!botao) return;
+    e.preventDefault();
+    document.activeElement?.blur();
+    botao.parentElement.closest('[tabindex]')?.focus({ preventScroll: true });
+  });
+
 for (const viewport of TAMANHOS) {
   const nome = `${viewport.width}x${viewport.height}`;
   const celular = async (t) => {
@@ -75,24 +85,27 @@ for (const viewport of TAMANHOS) {
       assert.equal(new URL(page.url()).pathname, '/p/1');
     });
 
-    test('comentário curto: a barra espera o segundo toque, que publica sem pontuar, e volta quando ele termina', async (t) => {
-      const page = await celular(t);
-      await criarContaNoFeed(page, amb.site, pessoaNova('curto'));
-      await irPara(page, `${amb.site}/p/1`);
-      const campo = page.locator('.comentar-caixa__campo');
-      const botao = page.locator('.comentar-caixa__pe button');
-      await porNaFaixaDaBarra(page, campo, botao, 'Boa').then(({ x, y }) => page.touchscreen.tap(x, y));
-      await page.getByRole('button', { name: 'Publicar sem pontuar' }).waitFor();
-      await page.waitForTimeout(400); // até 350 ms, o segundo toque seria clique duplo e não contaria
-      assert.equal(await page.locator('.barra-baixo').isVisible(), false, 'nada foi enviado ainda: a barra continua fora');
-      // o aviso empurrou o botão para baixo: ele volta para a mesma faixa, e o foco continua nele
-      await botao.evaluate((el, h) => window.scrollBy({ top: el.getBoundingClientRect().bottom - h + 40, behavior: 'instant' }), viewport.height);
-      const r = await botao.boundingBox();
-      await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
-      await page.locator('.comentario', { hasText: 'Boa' }).first().waitFor();
-      assert.equal(new URL(page.url()).pathname, '/p/1');
-      await page.locator('.barra-baixo').waitFor();
-    });
+    for (const safari of [false, true]) {
+      test(`comentário curto${safari ? ' (botão sem foco, como no Safari)' : ''}: a barra espera o segundo toque, que publica sem pontuar, e volta quando ele termina`, async (t) => {
+        const page = await celular(t);
+        if (safari) await page.addInitScript(botaoSemFoco);
+        await criarContaNoFeed(page, amb.site, pessoaNova('curto'));
+        await irPara(page, `${amb.site}/p/1`);
+        const campo = page.locator('.comentar-caixa__campo');
+        const botao = page.locator('.comentar-caixa__pe button');
+        await porNaFaixaDaBarra(page, campo, botao, 'Boa').then(({ x, y }) => page.touchscreen.tap(x, y));
+        await page.getByRole('button', { name: 'Publicar sem pontuar' }).waitFor();
+        await page.waitForTimeout(400); // até 350 ms, o segundo toque seria clique duplo e não contaria
+        assert.equal(await page.locator('.barra-baixo').isVisible(), false, 'nada foi enviado ainda: a barra continua fora');
+        // o aviso empurrou o botão para baixo: ele volta para a mesma faixa, e o foco continua nele
+        await botao.evaluate((el, h) => window.scrollBy({ top: el.getBoundingClientRect().bottom - h + 40, behavior: 'instant' }), viewport.height);
+        const r = await botao.boundingBox();
+        await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+        await page.locator('.comentario', { hasText: 'Boa' }).first().waitFor();
+        assert.equal(new URL(page.url()).pathname, '/p/1');
+        await page.locator('.barra-baixo').waitFor();
+      });
+    }
 
     test('comentário curto e a pessoa desiste: a barra volta ao rolar', async (t) => {
       const page = await celular(t);
@@ -181,8 +194,8 @@ for (const viewport of TAMANHOS) {
               await page.mouse.up();
             } else await page.touchscreen.tap(x, y);
             await page.waitForFunction(() => window.cliques.length, null, { timeout: 500 }).catch(() => {});
-            // um clique só, e no que estava embaixo do dedo: num pai dele, o toque se perdeu
-            const onde = await page.evaluate(() => (window.cliques.length === 1 && window.cliques[0] === window.embaixo ? 'certo' : window.cliques.map((c) => c.id || c.className || c.tagName).join(', ') || 'nenhum'));
+            // um clique só, e no botão que estava embaixo do dedo (o desenho dentro dele também é ele): num pai dele, o toque se perdeu
+            const onde = await page.evaluate(() => (window.cliques.length === 1 && window.cliques[0].closest('button, a') === (window.embaixo.closest('button, a') ?? window.embaixo) ? 'certo' : window.cliques.map((c) => c.id || c.className || c.tagName).join(', ') || 'nenhum'));
             conferidos += 1;
             if (onde !== 'certo') perdidos.push(`"${rotulo}"${demora ? ' (demorando)' : ''}: ${onde}`);
           }
