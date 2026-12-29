@@ -175,10 +175,10 @@ describe('medidas das telas', () => {
     for (const [width, height, coluna] of [[1366, 768, 860], [1440, 900, 920], [1920, 1080, 1040], [390, 844, 370]]) {
       await page.setViewportSize({ width, height });
       await page.goto(`${amb.site}/feed`);
-      const noFeed = await caixa('.capa');
+      const noFeed = await caixa('.capa:not(.esqueleto)');
       assert.equal(Math.round(noFeed.width), coluna, `Feed em ${width}`);
       await page.goto(`${amb.site}/p/${post.id}`);
-      const noPost = await caixa('.capa');
+      const noPost = await caixa('.capa:not(.esqueleto)');
       for (const m of ['x', 'width', 'height']) assert.ok(Math.abs(noPost[m] - noFeed[m]) < 1, `capa do post em ${width}, ${m}: ${noPost[m]} e ${noFeed[m]}`);
       for (const quem of [eu, outra]) {
         await page.goto(`${amb.site}/u/${quem.p.usuario}`);
