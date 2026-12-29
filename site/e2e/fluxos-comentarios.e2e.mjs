@@ -40,7 +40,7 @@ describe('comentários em páginas', () => {
     assert.ok(pedidos.some((u) => u.search === '?comentarios=0'), 'o post vem sem os comentários');
     assert.equal(pedidos.filter((u) => u.pathname.endsWith('/comentarios')).length, 1, 'a primeira página é pedida uma vez');
 
-    await page.getByRole('textbox', { name: /^Comentar no post/ }).fill('Um comentário novo, escrito agora.');
+    await page.getByRole('textbox', { name: 'Comentar no seu post' }).fill('Um comentário novo, escrito agora.');
     await page.getByRole('button', { name: 'Comentar', exact: true }).click();
     await visivel(baloes(page).first().getByText('Um comentário novo, escrito agora.'));
     await visivel(contador(page, 46));

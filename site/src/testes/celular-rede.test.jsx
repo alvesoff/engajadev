@@ -47,7 +47,7 @@ describe('Comentar com falha e com rede lenta', () => {
   it('lenta: depois de um instante avisa que a conexão está lenta, sem cor de erro', async () => {
     comRede('lenta');
     abrir('/p/filas-sem-dor');
-    const campo = await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA);
+    const campo = await screen.findByRole('textbox', { name: /comentar no seu post/i }, ESPERA);
     fireEvent.change(campo, { target: { value: COMENTARIO } });
     fireEvent.click(screen.getByRole('button', { name: /^comentar$/i }));
     const aviso = await screen.findByText(/a conexão está lenta/i, {}, ESPERA);
