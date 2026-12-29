@@ -2,7 +2,7 @@
 // já com os dados de exemplo) e o site em modo api (VITE_FONTE=api), cada um numa porta livre. Nada de dados de exemplo
 // do site e nenhum mock: o navegador fala com a API real. Cada arquivo de teste sobe o seu, então eles rodam em paralelo.
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -14,6 +14,13 @@ const SITE = path.resolve(AQUI, '..');
 const BACKEND = path.resolve(SITE, '../backend');
 
 export const SENHA_EXEMPLO = 'senha-forte-123';
+
+// A bateria (scripts/bateria.mjs) prepara uma vez só o que é igual em todo arquivo e diz aqui onde está:
+// - E2E_PRONTO: pasta com site/ (o build do modo api, o que vai ao ar) e banco/ (já semeado). Cada arquivo usa a sua cópia do
+//   banco e a sua API, então um não vê o que o outro fez;
+// - E2E_NAVEGADOR: endereço de um navegador já aberto, usado por um arquivo de cada vez.
+// Sem elas (npm run e2e, ou um arquivo só) o ambiente faz tudo sozinho, com o Vite de desenvolvimento.
+const PRONTO = process.env.E2E_PRONTO;
 
 // Regras do jogo dos testes: curtir vale bastante e não há espera entre ações nem limite de contas novas por IP, para um
 // teste não depender do relógio nem do outro. Os limites dos posts por dia continuam os do jogo.
@@ -88,6 +95,23 @@ async function parar(filho) {
   if (filho.exitCode === null) filho.kill('SIGKILL');
 }
 
+const ambienteDoBanco = (banco) => ({ PGLITE_DIR: banco, DATABASE_URL: '', NODE_ENV: 'development', ADMIN_EMAILS: 'anadev@exemplo.com=@ana_dev' });
+
+/** Põe os dados de exemplo do backend no banco dos testes. */
+export async function semear(env, filhos = []) {
+  const semeadura = rodar(process.execPath, ['src/semear.js'], { cwd: BACKEND, env, nome: 'semear' });
+  filhos.push(semeadura);
+  const codigo = await new Promise((r) => semeadura.once('exit', r));
+  if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
+}
+
+/** Deixa numa pasta o que todo arquivo usa igual (veja E2E_PRONTO, no começo). */
+export async function preparar(pasta) {
+  const vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', path.join(pasta, 'site'), '--emptyOutDir', '--logLevel', 'error'], { cwd: SITE, env: { VITE_FONTE: 'api' }, nome: 'build do site' });
+  const [codigo] = await Promise.all([new Promise((r) => vite.once('exit', r)), semear(ambienteDoBanco(path.join(pasta, 'banco')))]);
+  if (codigo !== 0) throw new Error(`Não deu para gerar o site dos testes:\n${vite.saida()}`);
+}
+
 /** Sobe backend + site e devolve { site, api, navegador, parar(), reiniciarApi(), derrubarApi() }. `limites` troca os de REGRAS. */
 export async function subir({ limites } = {}) {
   const pasta = mkdtempSync(path.join(tmpdir(), 'engajadev-e2e-'));
@@ -115,12 +139,10 @@ export async function subir({ limites } = {}) {
   const [reservaApi, reservaSite] = [await reservarPorta(), await reservarPorta()];
   const [portaApi, portaSite] = [reservaApi.porta, reservaSite.porta];
   const envApi = {
+    ...ambienteDoBanco(path.join(pasta, 'banco')),
     PORT: String(portaApi),
-    PGLITE_DIR: path.join(pasta, 'banco'),
     REGRAS_PATH: arquivoRegras,
     LOG_PEDIDOS: '0',
-    NODE_ENV: 'development',
-    ADMIN_EMAILS: 'anadev@exemplo.com=@ana_dev',
     // O limite geral por IP (300 leituras/min) é para quem martela a API; aqui todos os testes saem do mesmo IP.
     LIMITE_API_LEITURAS_POR_MIN: '100000',
     LIMITE_API_ESCRITAS_POR_MIN: '100000',
@@ -130,8 +152,7 @@ export async function subir({ limites } = {}) {
     EMAIL_TRANSPORTE: 'console',
     SITE_URL: `http://127.0.0.1:${portaSite}`,
   };
-  delete envApi.DATABASE_URL;
-  const ambiente = { ...envApi, DATABASE_URL: '' };
+  const ambiente = envApi;
 
   const registroApi = [];
   let api;
@@ -144,16 +165,14 @@ export async function subir({ limites } = {}) {
   };
 
   try {
-    const semeadura = rodar(process.execPath, ['src/semear.js'], { cwd: BACKEND, env: ambiente, nome: 'semear' });
-    filhos.push(semeadura);
-    const codigo = await new Promise((r) => semeadura.once('exit', r));
-    if (codigo !== 0) throw new Error(`Não deu para semear o banco de teste:\n${semeadura.saida()}`);
+    if (PRONTO) cpSync(path.join(PRONTO, 'banco'), path.join(pasta, 'banco'), { recursive: true });
+    else await semear(ambiente, filhos);
 
     await reservaApi.liberar();
     await subirApi();
 
     await reservaSite.liberar();
-    vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1'], {
+    vite = rodar(process.execPath, [path.join(SITE, 'node_modules/vite/bin/vite.js'), ...(PRONTO ? ['preview', '--outDir', path.join(PRONTO, 'site')] : []), '--host', '127.0.0.1'], {
       cwd: SITE,
       env: { VITE_FONTE: 'api', VITE_CACHE_DIR: cacheVite, SITE_PORT: String(portaSite), ENGAJADEV_API: `http://127.0.0.1:${portaApi}` },
       nome: 'site',
@@ -163,9 +182,12 @@ export async function subir({ limites } = {}) {
     navegador = await abrirNavegador();
     // A primeira página é a mais lenta: o Vite ainda prepara as dependências e os módulos. Abrir uma vez aqui deixa esse
     // tempo na subida do ambiente, e não no limite de 15 s da primeira ação do primeiro teste.
-    const aquecer = await navegador.newPage();
-    await aquecer.goto(`http://127.0.0.1:${portaSite}/entrar`, { waitUntil: 'networkidle', timeout: 60_000 });
-    await aquecer.close();
+    // O build já está pronto: não há o que esquentar.
+    if (!PRONTO) {
+      const aquecer = await navegador.newPage();
+      await aquecer.goto(`http://127.0.0.1:${portaSite}/entrar`, { waitUntil: 'networkidle', timeout: 60_000 });
+      await aquecer.close();
+    }
   } catch (e) {
     await navegador?.close().catch(() => {});
     // As portas reservadas também: abertas, elas seguram o processo vivo e o arquivo de teste nunca termina.
@@ -204,6 +226,7 @@ export async function subir({ limites } = {}) {
 // Navegador headless: usa o que já existe na máquina (E2E_CANAL=chrome|msedge|chromium) ou, sem isso, tenta o Chrome, o
 // Edge e o Chromium do Playwright, nessa ordem.
 async function abrirNavegador() {
+  if (process.env.E2E_NAVEGADOR) return chromium.connect(process.env.E2E_NAVEGADOR);
   const pedido = process.env.E2E_CANAL;
   const canais = pedido ? [pedido] : ['chrome', 'msedge', undefined];
   let ultimo;

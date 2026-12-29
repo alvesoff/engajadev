@@ -7,22 +7,18 @@
 // - com prefers-reduced-motion, nada se mexe sem parar (pulso, giros) nem com transição longa.
 // Falha (código 1) se achar qualquer problema.
 // Uso: npm run acessibilidade      (gera o build antes: npm run build)
-import { chromium } from 'playwright-core';
-import { preview } from 'vite';
+//      npm run acessibilidade -- --rotas /feed,/placar      (só essas telas)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { CENARIOS, clicar } from './cenarios.mjs';
+import { abrirAuditoria, abrirTela, agir, cenarios, emParalelo, guardarJson, opcao, telaParada } from './auditoria.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const args = process.argv.slice(2);
-const iRel = args.indexOf('--relatorio');
-const RELATORIO = iRel >= 0 ? args[iRel + 1] : path.join(os.tmpdir(), 'engajadev-auditoria-acessibilidade.md');
+const RELATORIO = opcao('--relatorio') ?? path.join(os.tmpdir(), 'engajadev-auditoria-acessibilidade.md');
 const LARGURAS = [390, 1280];
-const PORTA = Number(process.env.PORTA_AUDITORIA) || 5421; // PORTA_AUDITORIA: outra porta, se a padrão estiver ocupada
 const PARADAS_TAB = 60;
 
 // Roda dentro da página: contraste de ícone e de botão desativado.
@@ -151,102 +147,106 @@ function movimento() {
 // se uma tela precisar de algo que a política proíbe (script ou estilo inline, imagem ou fonte de fora), o console acusa e a auditoria falha.
 const vercel = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'vercel.json'), 'utf8'));
 const cabecalhosDoSite = Object.fromEntries(vercel.headers.find((h) => h.source.startsWith('/((?!api/)')).headers.map((h) => [h.key, h.value]));
-const servidor = await preview({ preview: { port: PORTA, strictPort: true, headers: cabecalhosDoSite }, logLevel: 'silent' });
-const BASE = `http://localhost:${PORTA}`;
-const navegador = await chromium.launch({ channel: 'msedge', headless: true });
+const { base: BASE, novoContexto, fechar } = await abrirAuditoria({ headers: cabecalhosDoSite });
 const linhas = [];
 const erros = [];
 const anota = (base, a) => linhas.push({ ...base, ...a });
 
 async function abrir(p, rota, acao) {
-  await p.goto(BASE + rota, { waitUntil: 'networkidle' });
-  await p.waitForTimeout(rota.includes('estado=carregando') ? 100 : 450);
-  if (acao) await acao(p);
+  await abrirTela(p, BASE + rota);
+  if (acao) await agir(p, acao);
 }
 
-async function rodarLargura(largura) {
+async function abrirPagina(largura) {
   const toque = largura < 1080;
-  const ctx = await navegador.newContext({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque, reducedMotion: 'reduce' });
+  const ctx = await novoContexto({ viewport: { width: largura, height: 900 }, hasTouch: toque, isMobile: toque, reducedMotion: 'reduce' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => erros.push(`${largura}px: ${e.message}`));
   p.on('console', (m) => {
     if (/Content Security Policy|Refused to/i.test(m.text())) erros.push(`${largura}px CSP: ${m.text().slice(0, 160)}`);
   });
-  for (const [nome, rota, acao, minimo] of CENARIOS) {
-    if (minimo && largura < minimo) continue;
-    const base = { cenario: nome, rota, largura };
-    try {
-      await abrir(p, rota, acao);
-      await p.evaluate(AXE); // evaluate (e não script na página): a CSP não aceita script inline
-      const r = await p.evaluate(async () => {
-        const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
-        return res.violations.map((v) => ({ id: v.id, ajuda: v.help, alvos: v.nodes.map((n) => `${n.target.join(' ')}${n.any[0]?.data?.contrastRatio ? ` (${n.any[0].data.contrastRatio}:1)` : ''}`) }));
-      });
-      for (const v of r) for (const alvo of v.alvos) anota(base, { tipo: `axe: ${v.id}`, el: alvo, texto: v.ajuda });
-      for (const a of await p.evaluate(contrastes)) anota(base, a);
-      for (const a of await p.evaluate(movimento)) anota(base, a);
-      // Tab: todas as paradas visíveis e com anel (também com erro, modal e painel abertos: o foco fica preso na camada)
-      {
-        await abrir(p, rota, acao);
-        // sem transição: mede o estado final do foco, não o meio da troca de sombra
-        await p.evaluate(() => {
-          const folha = new CSSStyleSheet(); // folha construída: a CSP não aceita <style> inline
-          folha.replaceSync('*, *::before, *::after { transition: none !important; }');
-          document.adoptedStyleSheets = [...document.adoptedStyleSheets, folha];
-        });
-        if (!acao) await p.locator('body').click({ position: { x: 1, y: 1 } }).catch(() => {});
-        const vistas = new Set();
-        for (let i = 0; i < PARADAS_TAB; i++) {
-          await p.keyboard.press('Tab');
-          const t = await p.evaluate(paradaDoTab);
-          if (t.fim || vistas.has(t.chave)) break;
-          vistas.add(t.chave);
-          if (t.problema) anota(base, { tipo: t.problema, el: t.rotulo, texto: '' });
-        }
-      }
-    } catch (e) {
-      erros.push(`${largura}px ${rota}: ${e.message.split('\n')[0]}`);
-    }
-  }
-
-  // Esc fecha a camada e o foco volta ao que abriu
-  const camadas = [
-    ['gaveta do post', '/feed', '.post__comentar', '.gaveta'],
-    ['modal de resgate', '/premios', '.grade-premios button:not([disabled])', '.modal'],
-    ...(largura >= 768 ? [['painel do histórico', '/carteira', '.coracao__botao', '.painel-historico']] : []), // no celular o coração leva a /notificacoes
-  ];
-  for (const [nome, rota, abre, camada] of camadas) {
-    const base = { cenario: `esc-${nome}`, rota, largura };
-    try {
-      await abrir(p, rota);
-      const gatilho = p.locator(abre).first();
-      await gatilho.focus();
-      await p.keyboard.press('Enter');
-      await p.waitForTimeout(500);
-      if (!(await p.locator(camada).first().isVisible())) {
-        anota(base, { tipo: 'Enter no gatilho não abriu a camada', el: abre, texto: camada });
-        continue;
-      }
-      const focoDentro = await p.evaluate((sel) => !!document.activeElement?.closest(sel), camada);
-      if (!focoDentro) anota(base, { tipo: 'foco não entrou na camada aberta', el: camada, texto: '' });
-      await p.keyboard.press('Escape');
-      await p.waitForTimeout(500);
-      if (await p.locator(camada).first().isVisible().catch(() => false)) anota(base, { tipo: 'Esc não fechou a camada', el: camada, texto: '' });
-      const voltou = await p.evaluate((sel) => {
-        const a = document.activeElement;
-        return !!a && a !== document.body && (a.matches(sel) || [...document.querySelectorAll(sel)].some((x) => x.contains(a)));
-      }, abre);
-      if (!voltou) anota(base, { tipo: 'foco não voltou ao que abriu', el: abre, texto: await p.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) || 'body') });
-    } catch (e) {
-      erros.push(`${largura}px ${nome}: ${e.message.split('\n')[0]}`);
-    }
-  }
-  await ctx.close();
+  return p;
 }
 
-await Promise.all(LARGURAS.map(rodarLargura));
-await navegador.close();
-await new Promise((r) => servidor.httpServer.close(r));
+async function auditarCenario(p, { largura, cenario: [nome, rota, acao] }) {
+  const base = { cenario: nome, rota, largura };
+  try {
+    await abrir(p, rota, acao);
+    await p.evaluate(AXE); // evaluate (e não script na página): a CSP não aceita script inline
+    const r = await p.evaluate(async () => {
+      const res = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
+      return res.violations.map((v) => ({ id: v.id, ajuda: v.help, alvos: v.nodes.map((n) => `${n.target.join(' ')}${n.any[0]?.data?.contrastRatio ? ` (${n.any[0].data.contrastRatio}:1)` : ''}`) }));
+    });
+    for (const v of r) for (const alvo of v.alvos) anota(base, { tipo: `axe: ${v.id}`, el: alvo, texto: v.ajuda });
+    for (const a of await p.evaluate(contrastes)) anota(base, a);
+    for (const a of await p.evaluate(movimento)) anota(base, a);
+    // Tab: todas as paradas visíveis e com anel (também com erro, modal e painel abertos: o foco fica preso na camada)
+    {
+      await abrir(p, rota, acao);
+      // sem transição: mede o estado final do foco, não o meio da troca de sombra
+      await p.evaluate(() => {
+        const folha = new CSSStyleSheet(); // folha construída: a CSP não aceita <style> inline
+        folha.replaceSync('*, *::before, *::after { transition: none !important; }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, folha];
+      });
+      if (!acao) await p.locator('body').click({ position: { x: 1, y: 1 } }).catch(() => {});
+      const vistas = new Set();
+      for (let i = 0; i < PARADAS_TAB; i++) {
+        await p.keyboard.press('Tab');
+        const t = await p.evaluate(paradaDoTab);
+        if (t.fim || vistas.has(t.chave)) break;
+        vistas.add(t.chave);
+        if (t.problema) anota(base, { tipo: t.problema, el: t.rotulo, texto: '' });
+      }
+    }
+  } catch (e) {
+    erros.push(`${largura}px ${rota}: ${e.message.split('\n')[0]}`);
+  }
+}
+
+// Esc fecha a camada e o foco volta ao que abriu
+const CAMADAS = [
+  ['gaveta do post', '/feed', '.post__comentar', '.gaveta'],
+  ['modal de resgate', '/premios', '.grade-premios button:not([disabled])', '.modal'],
+  ['painel do histórico', '/carteira', '.coracao__botao', '.painel-historico', 768], // no celular o coração leva a /notificacoes
+];
+
+async function auditarCamada(p, { largura, camada: [nome, rota, abre, camada] }) {
+  const base = { cenario: `esc-${nome}`, rota, largura };
+  try {
+    await abrir(p, rota);
+    const gatilho = p.locator(abre).first();
+    await gatilho.focus();
+    await p.keyboard.press('Enter');
+    await p.locator(camada).first().waitFor({ timeout: 3000 }).catch(() => {});
+    await telaParada(p);
+    if (!(await p.locator(camada).first().isVisible())) {
+      anota(base, { tipo: 'Enter no gatilho não abriu a camada', el: abre, texto: camada });
+      return;
+    }
+    const focoDentro = await p.evaluate((sel) => !!document.activeElement?.closest(sel), camada);
+    if (!focoDentro) anota(base, { tipo: 'foco não entrou na camada aberta', el: camada, texto: '' });
+    await p.keyboard.press('Escape');
+    await p.locator(camada).first().waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+    await telaParada(p);
+    if (await p.locator(camada).first().isVisible().catch(() => false)) anota(base, { tipo: 'Esc não fechou a camada', el: camada, texto: '' });
+    const voltou = await p.evaluate((sel) => {
+      const a = document.activeElement;
+      return !!a && a !== document.body && (a.matches(sel) || [...document.querySelectorAll(sel)].some((x) => x.contains(a)));
+    }, abre);
+    if (!voltou) anota(base, { tipo: 'foco não voltou ao que abriu', el: abre, texto: await p.evaluate(() => document.activeElement?.outerHTML.slice(0, 80) || 'body') });
+  } catch (e) {
+    erros.push(`${largura}px ${nome}: ${e.message.split('\n')[0]}`);
+  }
+}
+
+const cabe = (largura) => (item) => !item.minimo || largura >= item.minimo;
+const trabalhos = LARGURAS.flatMap((largura) => [
+  ...cenarios.map((cenario) => ({ largura, cenario, minimo: cenario[3] })),
+  ...CAMADAS.filter(([, rota]) => cenarios.some((c) => c[1] === rota)).map((camada) => ({ largura, camada, minimo: camada[4] })),
+].filter(cabe(largura)));
+await emParalelo(trabalhos, (t) => t.largura, abrirPagina, (p, t) => (t.camada ? auditarCamada(p, t) : auditarCenario(p, t)));
+await fechar();
 
 // agrupa o mesmo problema em várias telas/larguras
 const grupos = new Map();
@@ -264,5 +264,6 @@ const md = [
   ...(erros.length ? ['', '## Erros', ...erros.map((e) => `- ${e}`)] : []),
 ];
 fs.writeFileSync(RELATORIO, md.join('\n'));
+guardarJson(linhas, erros);
 console.log(`Auditoria de acessibilidade: ${linhas.length} problema(s) em ${grupos.size} grupo(s), ${erros.length} cenário(s) com erro. Relatório: ${RELATORIO}`);
 process.exit(linhas.length || erros.length ? 1 : 0);

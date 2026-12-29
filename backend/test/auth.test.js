@@ -1,5 +1,6 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import './senha-de-verdade.js';
 import { criarAmbiente, ANA, MIN } from './ajuda.js';
 
 describe('cadastro', () => {

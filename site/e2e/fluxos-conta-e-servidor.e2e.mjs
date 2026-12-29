@@ -3,8 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, lerBaixado, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -126,7 +125,7 @@ describe('Minha conta', () => {
     await page.getByLabel('Sua senha').fill(p.senha);
     const [arquivo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar arquivo' }).click()]);
     assert.match(arquivo.suggestedFilename(), /^engajadev-meus-dados-\d{4}-\d{2}-\d{2}\.json$/);
-    const dados = JSON.parse(readFileSync(await arquivo.path(), 'utf8'));
+    const dados = await lerBaixado(arquivo);
     assert.equal(dados.email, p.email);
     assert.equal(dados.perfil.usuario, p.usuario);
     await visivel(page.getByText('Cópia baixada.'));
@@ -374,11 +373,12 @@ describe('páginas e servidor', () => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('erro'));
     // o site atualizou no meio da visita: o arquivo da tela de Minha conta não baixa
-    await page.route('**/paginas/Conta*', (rota) => rota.abort());
+    const arquivoDaTela = /\/(paginas|assets)\/Conta[^/]*$/; // no Vite de desenvolvimento e no build
+    await page.route(arquivoDaTela, (rota) => rota.abort());
     await irPeloMenuDaConta(page, 'Minha conta');
     await visivel(page.getByRole('heading', { name: 'Não deu para abrir esta página' }));
     await visivel(page.getByRole('link', { name: 'Voltar' }));
-    await page.unroute('**/paginas/Conta*');
+    await page.unroute(arquivoDaTela);
     // recarregar a página (com o arquivo disponível de novo) abre a tela
     await page.reload();
     await visivel(page.getByRole('heading', { name: 'Minha conta', level: 1 }));

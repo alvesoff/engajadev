@@ -39,12 +39,12 @@ export function testarLogadas(tela) {
       await page.getByLabel('Link do post').fill(`https://dev.to/${p.usuario}/estados-a11y`);
       await page.getByRole('button', { name: 'Conferir o post' }).click();
       await page.getByRole('textbox', { name: /^Título/ }).waitFor();
-      await page.waitForTimeout(400);
+      await assentar(page);
       await verificar(page, `postar passo 2 @${tela.nome}`);
       await page.goto(`${amb.site}/conta`, { waitUntil: 'networkidle' });
       for (const nome of ['Trocar e-mail', 'Trocar senha']) await page.getByRole('button', { name: nome }).click(); // abre os campos
       for (const nome of ['Salvar perfil', 'Enviar link ao e-mail novo', 'Trocar senha']) await page.getByRole('button', { name: nome }).click();
-      await page.waitForTimeout(400);
+      await assentar(page);
       await verificar(page, `Minha conta com erros @${tela.nome}`);
       // conta de exemplo com pontos: o resgate abre o modal de confirmação
       await page.context().clearCookies();
@@ -62,7 +62,7 @@ export function testarLogadas(tela) {
         await page.goto(`${amb.site}/carteira`, { waitUntil: 'networkidle' });
         await page.locator('.coracao__botao').click();
         await page.locator('.painel-historico').waitFor();
-        await page.waitForTimeout(500);
+        await assentar(page);
         await verificar(page, `painel do histórico @${tela.nome}`);
       }
     });
@@ -74,7 +74,7 @@ export function testarLogadas(tela) {
       await page.locator('.post__comentar').first().click();
       await page.waitForURL('**/feed/p/*');
       await page.locator('.gaveta').first().waitFor();
-      await page.waitForTimeout(500);
+      await assentar(page);
       await verificar(page, `post aberto @${tela.nome}`);
     });
   });

@@ -15,7 +15,9 @@ Outra porta: `SITE_PORT=5420 npm run dev`.
 ## Verificar
 
 ```bash
-npm run verificar  # tudo abaixo, nesta ordem; para no primeiro que falhar
+npm run tocados    # só o que a sua mudança pede
+npm run bateria    # tudo: site, servidor, navegador, estouro e acessibilidade
+npm run verificar  # tudo abaixo menos o navegador e o servidor, um por vez; para no primeiro que falhar
 ```
 
 O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xml` e `robots.txt`) vem de `VITE_SITE_URL`; sem ela, do domínio que a Vercel informa; sem os dois, do `ENDERECO_PADRAO` de [`endereco-do-site.js`](endereco-do-site.js), que é o site atual. Nenhuma variável é obrigatória, mas `VITE_SITE_URL` preenchida errado (`http://`, `localhost`, IP ou caminho no fim) para o build com o motivo. Para trocar o domínio, preencha `VITE_SITE_URL` na Vercel e `SITE_URL` na Render ([Trocar de domínio](../docs/deploy.md#trocar-de-domínio)). O e-mail de contato dos Termos e da Privacidade vem de `VITE_CONTATO_EMAIL`, também opcional ([`src/contato.js`](src/contato.js)).
@@ -30,6 +32,14 @@ O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xm
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
 | `npm run e2e` | Fora do `verificar` (inclui `e2e/acessibilidade-*.e2e.mjs` e `e2e/teclado.e2e.mjs`: axe em todas as rotas, públicas e logadas, com conta comum e admin, em 1280 e 390 px, mais Tab, Enter, Espaço e Esc nos fluxos principais): sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, Esqueci a senha e Criar senha nova (o link é lido do e-mail de log do backend, nada é enviado), Mudar e-mail com Confirmar e Cancelar troca, aviso de termos pendentes, troca de senha que derruba os outros aparelhos, denunciar post, telas de administrador (denúncias, prêmios e resgates), página de erro, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
+
+### Bateria inteira e só o que mudou
+
+`npm run bateria` roda tudo ao mesmo tempo e termina com um resumo: testes por etapa, os dez arquivos mais lentos, o que falhou e onde está o registro. Ela usa no máximo 70% dos processadores (`BATERIA_PROCESSOS=6` muda), em prioridade baixa e só com portas livres. Começa pelo que falhou nas últimas vezes e não repete teste que falha. Duas baterias não rodam juntas no mesmo PC: a segunda espera a primeira.
+
+`npm run tocados` olha as mudanças ainda sem commit (ou o último commit, se não houver nenhuma) e roda só o que elas pedem. Mudou uma tela: testes do site, essa tela nas auditorias e os arquivos do navegador que passam por ela. Mudou o servidor: os testes dele e os do navegador. Com `-- --desde develop`, vale tudo o que mudou desde a develop; com `-- --mostrar`, só diz o que rodaria. Antes de publicar, rode a bateria inteira.
+
+As auditorias comparam o que acham com `scripts/bateria/achados-conhecidos.json` e só reprovam o que for novo. Para aceitar os achados de hoje, `npm run bateria -- --etapas estouro,acessibilidade --aceitar-auditorias`, e confira o arquivo no commit.
 
 ### Testes no navegador: tempo e arquivos
 

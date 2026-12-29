@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import './rapido.js';
 import { abrirBanco as abrir } from '../src/db.js';
 
 const SERVIDOR = process.env.TESTE_POSTGRES_URL || '';
