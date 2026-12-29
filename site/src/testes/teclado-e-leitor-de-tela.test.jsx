@@ -65,3 +65,13 @@ describe('Botões de ligar e desligar: o nome ou o estado, nunca os dois', () =>
     expect(botao.hasAttribute('aria-pressed')).toBe(false);
   });
 });
+
+describe('Campo com contador', () => {
+  it('o nome é só o rótulo; o contador vem na descrição, junto da ajuda', () => {
+    render(<Campo rotulo="Bio" contador="12/160" ajuda="Uma frase sobre você." defaultValue="" />);
+    const campo = screen.getByRole('textbox', { name: 'Bio' });
+    const descricao = campo.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent);
+    expect(descricao).toEqual(['Uma frase sobre você.', '12/160']);
+    expect(document.querySelector('label').contains(document.querySelector('.campo__contador'))).toBe(true); // o lugar na tela é o mesmo
+  });
+});

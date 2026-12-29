@@ -122,6 +122,8 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, 
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
+  // o contador fica dentro do rótulo na tela, mas não no nome do campo: ele muda a cada letra, e o leitor o lê na descrição
+  const [idRotulo, idContador] = contador ? [`${idCampo}-rotulo`, `${idCampo}-contador`] : [];
   // erro = texto (mostra a frase) ou true (campo marcado com erro sem frase, quando o que falta já está na tela, como os requisitos da senha)
   const textoErro = typeof erro === 'string' ? erro : '';
   const mensagem = textoErro || ajuda;
@@ -129,13 +131,13 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, 
   return (
     <div className={`campo ${emLinha ? 'campo--linha' : ''} ${erro ? 'campo--erro' : ''} ${ok && !erro ? 'campo--ok' : ''}`}>
       <label className="campo__rotulo" htmlFor={idCampo}>
-        <span>{rotulo}</span>
-        {contador && <span className="campo__contador">{contador}</span>}
+        <span id={idRotulo}>{rotulo}</span>
+        {contador && <span className="campo__contador" id={idContador}>{contador}</span>}
       </label>
       <div className="campo__caixa">
         {inicio}
         {icone && <Icone nome={icone} />}
-        <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-describedby={mensagem ? idAjuda : undefined} {...resto} />
+        <Elemento id={idCampo} aria-invalid={erro ? true : undefined} aria-labelledby={idRotulo} aria-describedby={[mensagem && idAjuda, idContador].filter(Boolean).join(' ') || undefined} {...resto} />
         {sufixo && <span className="campo__sufixo" aria-hidden="true">{sufixo}</span>}
         {acao}
       </div>
