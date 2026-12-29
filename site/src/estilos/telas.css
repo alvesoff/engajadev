@@ -55,7 +55,6 @@
 /* --- Entrada (Entrar, Cadastro, senha e e-mail): a coluna do Feed. O formulário fica direto no preto, sem cartão; embaixo
    dele vem uma capa em marinho, com o canto, o respiro e a letra da capa de um post (feed.css). --- */
 .entrada { min-height: 100svh; display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); }
-.entrada .pular-link { background: var(--acao); color: var(--sobre-botao); }
 .entrada__topo-direita { display: flex; align-items: center; gap: var(--e-1); }
 .entrada__grade { container-type: inline-size; flex: 1; padding-bottom: var(--vao-posts); }
 .entrada__centro { padding-top: var(--e-3); }
