@@ -1,6 +1,7 @@
 // Detalhe do post em página inteira: a capa do Feed (que abre o link original), o texto, a linha de pontos e a conversa.
 import { useParams } from 'react-router-dom';
-import { Botao, Carregando, Erro, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Vazio } from '../componentes/ui-telas.jsx';
 import { CabecaPost, Comentarios, PontosPost } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { post as acharPost } from '../dados.js';
@@ -37,14 +38,14 @@ function PostAberto({ post, semComentarios }) {
 export default function PostPagina() {
   const { id } = useParams();
   // modo api: o post (e os comentários) vêm do servidor; enquanto chegam, a página mostra o carregando
-  const { fase, tentar } = useEstadoTela(450, () => servidor.carregarPost(id), id);
+  const { fase, falha, tentar } = useEstadoTela(450, () => servidor.carregarPost(id), id);
   const p = acharPost(id);
 
   if ((API && !p && fase !== 'pronto') || (p && ['carregando', 'erro'].includes(fase))) {
     return (
       <PaginaConteudo coluna classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
         {fase === 'erro' ? (
-          <Erro titulo="Não deu para abrir o post" onTentar={tentar} nivel={1} />
+          <Erro titulo="Não deu para abrir o post" falha={falha} onTentar={tentar} nivel={1} />
         ) : (
           <>
             <h1 className="sr-only">Post</h1>
@@ -68,7 +69,7 @@ export default function PostPagina() {
       <div className="pilha pilha--g detalhe-post">
         <PostAberto post={p} semComentarios={fase === 'vazio'} />
         <div className="card">
-          <Comentarios key={fase} post={p} vazio={fase === 'vazio'} />
+          <Comentarios key={`${p.id}-${fase}`} post={p} vazio={fase === 'vazio'} />
         </div>
       </div>
     </PaginaConteudo>

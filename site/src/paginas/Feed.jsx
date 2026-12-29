@@ -1,14 +1,16 @@
 // Feed: uma coluna de posts, um embaixo do outro. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
 // Comentar abre a conversa numa gaveta por cima (/feed/p/:id); tocar na capa abre o link original.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Erro, Vazio, Gaveta } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Vazio, Gaveta } from '../componentes/ui-telas.jsx';
 import { Coluna } from '../componentes/Coluna.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
 import { POSTS, postDestaque, post as acharPost, plural, formatar, idadeMin } from '../dados.js';
 import { useEstado, useEstadoTela } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { API, servidor } from '../fonte.js';
 import '../estilos/feed.css';
 
@@ -27,19 +29,19 @@ function usePostDoEndereco(id) {
     setBusca({ id, fase: 'buscando' });
     servidor.carregarPost(id, { soPost: true }).then(
       (p) => terminou(p ? 'pronto' : 'sumiu'),
-      () => terminou('falhou'),
+      (e) => vivo && setBusca({ id, fase: 'falhou', falha: e }),
     );
     return () => {
       vivo = false;
     };
   }, [id, falta, tentativa]);
-  return { post, fase: post ? 'pronto' : !API ? 'sumiu' : fase === 'pronto' ? 'buscando' : fase, tentar: () => setTentativa((n) => n + 1) };
+  return { post, fase: post ? 'pronto' : !API ? 'sumiu' : fase === 'pronto' ? 'buscando' : fase, falha: busca.falha, tentar: () => setTentativa((n) => n + 1) };
 }
 
 // O lugar do post enquanto ele é buscado, se a busca falha ou se ele não existe mais (os mesmos textos da página inteira).
-function SemPost({ fase, tentar }) {
+function SemPost({ fase, falha, tentar }) {
   if (fase === 'buscando') return <Carregando texto="Carregando o post" blocos={1} solto />;
-  if (fase === 'falhou') return <Erro titulo="Não deu para abrir o post" onTentar={tentar} />;
+  if (fase === 'falhou') return <Erro titulo="Não deu para abrir o post" falha={falha} onTentar={tentar} />;
   return (
     <Vazio
       icone="busca"
@@ -67,14 +69,14 @@ function PostDoFeed({ post, primeira }) {
       <Capa post={post} partes={partes} onFalha={aoFalhar} primeira={primeira} />
       <div className="post__pe">
         <div className="post__acoes">
-          <button type="button" className="post__acao" aria-pressed={curtiu} aria-busy={pendentes.has(post.id) || undefined} aria-label={`Curtir o ${nome}`} onClick={() => curtir(post.id)}>
+          <button type="button" className="post__acao" aria-pressed={curtiu} aria-busy={pendentes.has(post.id) || undefined} aria-label={`Curtir o ${nome}`} onClick={(e) => !segundoToque(e) && curtir(post.id)}>
             <Icone nome="app-curtir" cheio={curtiu} />
           </button>
           <p className="post__curtidas">
             {formatar(curtidas)}
             <span> {curtidas === 1 ? 'curtida' : 'curtidas'}</span>
           </p>
-          <Link className="post__acao post__comentar" to={`/feed/p/${post.id}`} aria-label={`Comentar no ${nome}, ${plural(comentarios, 'comentário', 'comentários')}`}>
+          <Link className="post__acao post__comentar" to={`/feed/p/${post.id}`} state={{ volta: true }} aria-label={`Comentar no ${nome}, ${plural(comentarios, 'comentário', 'comentários')}`}>
             <Icone nome="app-comentar" />
           </Link>
         </div>
@@ -158,6 +160,7 @@ function GavetaPost({ busca, onFechar }) {
     <Gaveta
       titulo={post ? `Post: ${post.titulo}` : 'Post'}
       onFechar={onFechar}
+      temEndereco
       classe="gaveta--leve gaveta--folha"
       cabeca={
         <>
@@ -188,10 +191,13 @@ function GavetaPost({ busca, onFechar }) {
 export default function Feed() {
   const { id } = useParams();
   const navegar = useNavigate();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarFeed());
+  const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarFeed(), undefined, ['feed']);
   const [, chegou] = useState(0);
   const onChegou = useCallback(() => chegou((n) => n + 1), []);
-  const fechar = useCallback(() => navegar('/feed', { replace: true }), [navegar]); // replace: o Voltar do navegador não reabre a gaveta
+  // Aberto numa lista (a do Feed ou a do perfil), fechar é voltar para ela. Aberto pelo endereço, fica o Feed no lugar (replace:
+  // o voltar do navegador não reabre a gaveta).
+  const deUmaLista = !!useLocation().state?.volta;
+  const fechar = useCallback(() => (deUmaLista ? navegar(-1) : navegar('/feed', { replace: true })), [navegar, deUmaLista]);
   const pedido = usePostDoEndereco(id);
   const pronto = fase !== 'carregando' && fase !== 'erro';
   // modo api: POSTS guarda também os posts abertos pelo id e os dos perfis; na lista entram só os das páginas já trazidas
@@ -206,7 +212,7 @@ export default function Feed() {
       <Coluna classe="posts">
         {fase === 'carregando' && <PostsCarregando />}
         {fase === 'erro' && (
-          <Erro titulo="Não deu para carregar o feed" texto="A conexão falhou. Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
+          <Erro titulo="Não deu para carregar o feed" falha={falha} texto="Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
         )}
         {pronto && !posts.length && (
           <Vazio

@@ -5,13 +5,15 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Carregando, Chips, Confirmar, Erro, Selo, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro, Selo } from '../componentes/ui.jsx';
+import { Chips, Confirmar, Vazio } from '../componentes/ui-telas.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { RemoverComentario, trecho } from '../componentes/AcoesComentario.jsx';
 import { RemoverPost } from '../componentes/AcoesPost.jsx';
 import { acoesAdmin, dataHora, NOME_NEUTRO } from '../admin-acoes.js';
 import { comPts, EU, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { depoisDeDesenhar } from '../depois-de-desenhar.js';
 import '../estilos/foto.css';
 
 const ABAS = [
@@ -37,7 +39,7 @@ function sobreOsPontos({ pontos, autor }) {
 function PostsRemovidos({ aoMudar, aoSair }) {
   const itens = useRef(null);
   const { avisar } = useEstado();
-  const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.removidos);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(acoesAdmin.removidos);
   const [escolhido, setEscolhido] = useState(null);
   const [buscandoMais, setBuscandoMais] = useState(false);
   const lista = fase === 'vazio' ? [] : dados?.posts || [];
@@ -61,7 +63,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
     if (dados.posts.length === 1 && dados.proximo) return tentar();
     // o foco vai para o post que ficou no lugar do devolvido (ou o anterior)
     const i = dados.posts.indexOf(escolhido);
-    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1])?.focus({ preventScroll: true }));
+    depoisDeDesenhar(() => (itens.current?.children[i] || itens.current?.children[i - 1])?.focus({ preventScroll: true }));
     return mudar((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== escolhido.id) }));
   };
   const jaMudou = (e) => {
@@ -73,7 +75,7 @@ function PostsRemovidos({ aoMudar, aoSair }) {
   };
 
   if (fase === 'carregando') return <Carregando texto="Carregando os posts removidos" blocos={2} />;
-  if (fase === 'erro') return <Erro titulo="Não deu para carregar os posts removidos" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />;
+  if (fase === 'erro') return <Erro titulo="Não deu para carregar os posts removidos" falha={falha} texto="Nada mudou; tente de novo." onTentar={tentar} />;
   if (!lista.length) return <Vazio icone="check" titulo="Nenhum post removido" texto="Os posts que a moderação tirar do ar ficam aqui e podem voltar." />;
   return (
     <>
@@ -91,9 +93,13 @@ function PostsRemovidos({ aoMudar, aoSair }) {
                 <span className="sr-only">(abre em nova aba)</span>
               </a>
             </div>
-            <Botao tipo="secundario" icone="recarregar" aria-label={`Devolver ao feed: ${p.titulo}`} onClick={() => setEscolhido(p)}>
-              Devolver ao feed
-            </Botao>
+            {p.autor.usuario === EU.usuario ? (
+              <p className="legenda">O post é seu: outra pessoa que administra precisa decidir.</p>
+            ) : (
+              <Botao tipo="secundario" icone="recarregar" aria-label={`Devolver ao feed: ${p.titulo}`} onClick={() => setEscolhido(p)}>
+                Devolver ao feed
+              </Botao>
+            )}
           </li>
         ))}
       </ul>
@@ -112,17 +118,24 @@ function PostsRemovidos({ aoMudar, aoSair }) {
   );
 }
 
+// Denúncia sobre a única pessoa que administra: o que tira o item da fila (remover o que é seu encerra a denúncia).
+const SOZINHO = {
+  post: 'você remover o post: abra o post no Feed e toque em Remover post.',
+  comentário: 'você apagar o comentário: abra o post no Feed e toque em Apagar no seu comentário.',
+  perfil: 'outra pessoa passar a administrar.',
+};
+
 // O id do título do item na fila.
 const idDoItem = ({ post, comentario, perfil }) => (perfil ? `denuncia-perfil-${perfil.id}` : comentario ? `denuncia-comentario-${comentario.id}` : `denuncia-${post.id}`);
 
 export default soAdmin(function AdminDenuncias() {
   const { avisar } = useEstado();
-  const { fase, dados, mudar, tentar } = useListaAdmin(acoesAdmin.denuncias);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(acoesAdmin.denuncias);
   const [escolha, setEscolha] = useState(null); // { item, acao: 'manter' | 'remover' | 'foto' }
   const fila = fase === 'vazio' || !dados ? [] : naFila(dados);
   const [aba, setAba] = useState('conferir');
   const abas = useRef(null);
-  const focarAba = () => requestAnimationFrame(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
+  const focarAba = () => depoisDeDesenhar(() => abas.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }));
   const [feitas, setFeitas] = useState(0);
   const fechar = () => setEscolha(null);
   const saiuDaFila = (texto) => () => {
@@ -130,7 +143,7 @@ export default soAdmin(function AdminDenuncias() {
     // o item decidido some com o botão que tinha o foco: ele vai para o seguinte (ou o anterior) e, sem nenhum, para a aba
     const i = fila.indexOf(escolha.item);
     const vizinho = fila[i + 1] || fila[i - 1];
-    if (vizinho) requestAnimationFrame(() => document.getElementById(idDoItem(vizinho))?.closest('section').focus({ preventScroll: true }));
+    if (vizinho) depoisDeDesenhar(() => document.getElementById(idDoItem(vizinho))?.closest('section').focus({ preventScroll: true }));
     else focarAba();
     avisar(texto);
     setFeitas((n) => n + 1);
@@ -232,7 +245,7 @@ export default soAdmin(function AdminDenuncias() {
       ) : (
         <>
           {fase === 'carregando' && <Carregando texto="Carregando as denúncias" blocos={2} />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" texto="A conexão falhou. Nada mudou; tente de novo." onTentar={tentar} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar as denúncias" falha={falha} texto="Nada mudou; tente de novo." onTentar={tentar} />}
           {(fase === 'pronto' || fase === 'vazio') && fila.length === 0 && <Vazio icone="check" titulo="Nenhuma denúncia para conferir" texto="Quando alguém denunciar um post, um comentário ou um perfil, ele aparece aqui." />}
           {fila.map((item) => {
             const { post, comentario, perfil, denuncias, motivos } = item;
@@ -302,7 +315,12 @@ export default soAdmin(function AdminDenuncias() {
                     </li>
                   ))}
                 </ul>
-                {meu && <p className="legenda">É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.</p>}
+                {meu && (
+                  <>
+                    <p className="legenda">É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.</p>
+                    <p className="legenda">Se só você administra, ela fica nesta lista até {SOZINHO[oQue]}</p>
+                  </>
+                )}
                 {!meu && (
                   <div className="acoes-form">
                     <Botao tipo="secundario" icone="check" aria-label={`Manter ${nome}`} onClick={() => setEscolha({ item, acao: 'manter' })}>

@@ -339,6 +339,12 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 /* Gaveta do post (decisão 6): leve, uma coluna só; pontos, autor e limites só na página inteira */
 .detalhe-gaveta { display: flex; flex-direction: column; gap: var(--e-6); flex: 1; min-height: 100%; padding: var(--e-6) var(--e-4) 0; }
 @media (--bp-tablet) { .detalhe-gaveta { padding: var(--e-6) var(--e-8) 0; } }
+/* Deitado, os comentários começam abaixo da tela, e a barra só gruda dentro do bloco dela. Sem a caixa do bloco, ela gruda na gaveta
+   inteira, desde a abertura; o vão entre os comentários e o que vem antes deles continua o do bloco. */
+@media (--bp-celular-deitado) {
+  .comentarios-bloco--gaveta { display: contents; }
+  .comentarios-bloco--gaveta > * + :not(.comentar-barra) { margin-top: calc(var(--e-5) - var(--e-6)); }
+}
 
 /* Placar final (Penpot "Ranking - final") */
 .podio-card .segmentado { background: var(--superficie); }

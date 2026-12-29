@@ -43,9 +43,10 @@
   .gaveta { border-top: var(--linha) solid var(--borda); }
   @media (--bp-tablet) { .gaveta { border: var(--linha) solid var(--borda); } }
   .modal { padding: var(--e-5); border: var(--linha) solid var(--borda); }
-  /* o botão que conclui a tarefa na janela, em turquesa; o de apoio, em azul (na gaveta do post, Comentar continua como está) */
-  :is(.modal, .gaveta__pe, .aviso-termos) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
-  :is(.modal, .gaveta__pe, .aviso-termos) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
+  /* o botão que conclui a tarefa na janela, em turquesa; o de apoio, em azul */
+  :is(.modal, .gaveta__pe, .aviso-termos, .comentar-barra) .btn--primario:not([disabled], [aria-disabled="true"]) { background: var(--ciano-300); color: var(--sobre-postar); }
+  :is(.modal, .gaveta__pe, .aviso-termos, .comentar-barra) .btn--primario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--postar-ativo); }
+  .comentar-barra__pts { background: var(--azul-950); color: var(--texto); } /* o +3 dentro do Comentar */
   :is(.modal, .gaveta__pe) .btn:is(.btn--primario, .btn--secundario) { border-radius: var(--r-acao); font-weight: var(--p-forte); } /* a mesma forma em qualquer tela */
   :is(.modal, .gaveta__pe) .btn.btn--primario { min-height: var(--altura-primario); }
   .modal__cabeca .btn--icone .ic { width: var(--e-5); height: var(--e-5); }

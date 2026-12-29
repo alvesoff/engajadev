@@ -100,7 +100,11 @@ describe('histórico', () => {
       await visivel(historico.getByRole('heading', { name: 'Começaram a seguir você' }));
       await visivel(historico.getByRole('link', { name: new RegExp(fa.p.nome) }));
       const [quadro, foto] = await Promise.all(['.historico__foto', '.historico__foto > img'].map((s) => historico.locator(s).boundingBox()));
-      assert.deepEqual(foto, quadro, 'mesmo pequena, a foto enche o quadro');
+      // a foto do avatar não tem tamanho para encher o quadro: fica num círculo, no meio dele
+      const lado = tela === 'celular' ? 88 : 44;
+      assert.deepEqual([foto.width, foto.height], [lado, lado], 'a foto pequena não estica');
+      assert.equal(await historico.locator('.historico__foto > img').evaluate((i) => parseFloat(getComputedStyle(i).borderRadius) * (getComputedStyle(i).borderRadius.endsWith('%') ? i.offsetWidth / 100 : 1) >= i.offsetWidth / 2), true, 'em círculo');
+      for (const [eixo, medida] of [['x', 'width'], ['y', 'height']]) assert.ok(Math.abs(foto[eixo] + foto[medida] / 2 - quadro[eixo] - quadro[medida] / 2) <= 1, 'no meio do quadro');
       const seguir = historico.getByRole('button', { name: `Seguir ${fa.p.nome}` });
       assert.equal(await seguir.getAttribute('aria-pressed'), 'false');
       assert.ok(await semRolagemLateral(page), 'sem rolagem lateral');
@@ -148,6 +152,7 @@ describe('seguir no perfil', () => {
       await page.keyboard.press('Escape');
       await page.waitForURL(`**/u/${outra.p.usuario}`);
 
+      await page.waitForTimeout(400); // até 350 ms do primeiro, o segundo clique seria clique duplo e não contaria
       await botao.click();
       await visivel(page.getByRole('button', { name: `Seguir ${outra.p.nome}` }));
       await ateSer(() => segue(eu, outra.p.usuario), false, 'o servidor tirou');

@@ -1,20 +1,23 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { EU, pessoa, plural, post } from './dados.js';
 import './raiz.js'; // antes de tudo que lê o endereço
 import { DA_ROTA, SEM_MOLDURA, abreEm } from './rotas-telas.js';
 import { aplicarMetadados } from './metadados.js';
 import { API, servidor } from './fonte.js';
+import { api } from './api.js';
+import { useLugarNaLista } from './lugar-na-lista.js';
 import './voltar.js'; // antes de o roteador montar
 import { Erro, Marca } from './componentes/ui.jsx';
 import Fronteira from './componentes/Fronteira.jsx';
+import { comEstilos } from './estilos-das-telas.js';
 import Abertura from './Abertura.jsx';
 // Na entrada fica só o Login (primeira tela). As demais ficam em arquivo próprio: o build pede o arquivo
 // da tela do endereço atual no index.html, junto com o JS de entrada (sem cascata), e as outras telas logadas
 // (Feed e demais) são baixadas em segundo plano (prefetch) quando o navegador está ocioso.
 import Entrar from './paginas/Entrar.jsx';
 const carregarMoldura = () => import('./componentes/Moldura.jsx');
-const Moldura = lazy(carregarMoldura);
+const Moldura = lazy(() => comEstilos(carregarMoldura));
 const TELAS = {
   Inicio: () => import('./paginas/Inicio.jsx'),
   Feed: () => import('./paginas/Feed.jsx'),
@@ -38,27 +41,27 @@ const TELAS = {
   RecuperarSenha: () => import('./paginas/RecuperarSenha.jsx'),
   ComoPontuar: () => import('./paginas/ComoPontuar.jsx'),
 };
-const Inicio = lazy(TELAS.Inicio);
-const Feed = lazy(TELAS.Feed);
-const PostPagina = lazy(TELAS.PostPagina);
-const Postar = lazy(TELAS.Postar);
-const Perfil = lazy(TELAS.Perfil);
-const Rankings = lazy(TELAS.Rankings);
-const Notificacoes = lazy(TELAS.Notificacoes);
-const Premios = lazy(TELAS.Premios);
-const Carteira = lazy(TELAS.Carteira);
-const Cadastro = lazy(TELAS.Cadastro);
-const Padrao = lazy(TELAS.Padrao);
-const AdminRegras = lazy(TELAS.AdminRegras);
-const AdminResgates = lazy(TELAS.AdminResgates);
-const AdminDenuncias = lazy(TELAS.AdminDenuncias);
-const AdminPremios = lazy(TELAS.AdminPremios);
-const Conta = lazy(TELAS.Conta);
-const ConfirmarEmail = lazy(TELAS.ConfirmarEmail);
-const NaoEncontrada = lazy(TELAS.NaoEncontrada);
-const Legal = lazy(TELAS.Legal);
-const RecuperarSenha = lazy(TELAS.RecuperarSenha);
-const ComoPontuar = lazy(TELAS.ComoPontuar);
+const Inicio = lazy(() => comEstilos(TELAS.Inicio));
+const Feed = lazy(() => comEstilos(TELAS.Feed));
+const PostPagina = lazy(() => comEstilos(TELAS.PostPagina));
+const Postar = lazy(() => comEstilos(TELAS.Postar));
+const Perfil = lazy(() => comEstilos(TELAS.Perfil));
+const Rankings = lazy(() => comEstilos(TELAS.Rankings));
+const Notificacoes = lazy(() => comEstilos(TELAS.Notificacoes));
+const Premios = lazy(() => comEstilos(TELAS.Premios));
+const Carteira = lazy(() => comEstilos(TELAS.Carteira));
+const Cadastro = lazy(() => comEstilos(TELAS.Cadastro));
+const Padrao = lazy(() => comEstilos(TELAS.Padrao));
+const AdminRegras = lazy(() => comEstilos(TELAS.AdminRegras));
+const AdminResgates = lazy(() => comEstilos(TELAS.AdminResgates));
+const AdminDenuncias = lazy(() => comEstilos(TELAS.AdminDenuncias));
+const AdminPremios = lazy(() => comEstilos(TELAS.AdminPremios));
+const Conta = lazy(() => comEstilos(TELAS.Conta));
+const ConfirmarEmail = lazy(() => comEstilos(TELAS.ConfirmarEmail));
+const NaoEncontrada = lazy(() => comEstilos(TELAS.NaoEncontrada));
+const Legal = lazy(() => comEstilos(TELAS.Legal));
+const RecuperarSenha = lazy(() => comEstilos(TELAS.RecuperarSenha));
+const ComoPontuar = lazy(() => comEstilos(TELAS.ComoPontuar));
 // Começa a baixar o arquivo da tela separada do endereço atual assim que o JS de entrada roda, sem esperar o React montar.
 const atual = typeof window === 'undefined' ? undefined : DA_ROTA.find(([inicio]) => abreEm(inicio, window.location.pathname));
 if (atual && TELAS[atual[1]]) TELAS[atual[1]]();
@@ -113,24 +116,27 @@ function tituloDaTela(pathname) {
   return base ? TITULOS[base] : 'Página não encontrada';
 }
 
-// Ao trocar de tela: volta ao topo, atualiza o título da aba e anuncia a tela nova numa região viva escondida (o leitor de
-// tela não lê a troca do título num SPA). A gaveta do feed e as listas de seguir sobre o perfil não contam como troca, nem ao
-// abrir nem ao fechar; a carga da página não anuncia. Região própria, e não o avisar(): o aviso apareceria na tela a cada troca.
+// A gaveta do feed e as listas de seguir abrem por cima de uma tela: o endereço muda, a tela não.
+const gavetaDoFeed = (p) => p.startsWith('/feed/p/');
+const telaDe = (p) => (gavetaDoFeed(p) ? '/feed' : p.match(LISTA_DO_PERFIL)?.[1] || p);
+const mesmaTela = (de, para) => telaDe(de) === telaDe(para);
+
+// Ao trocar de tela: abre no alto ou, ao voltar, onde a pessoa estava (lugar-na-lista.js); atualiza o título da aba e anuncia a
+// tela nova numa região viva escondida (o leitor de tela não lê a troca do título num SPA). O que abre por cima da tela não conta
+// como troca, nem ao abrir nem ao fechar; a carga da página não anuncia. Região própria, e não o avisar(): o aviso apareceria
+// na tela a cada troca.
 function AoNavegar() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const voltou = useNavigationType() === 'POP';
   const anterior = useRef(null);
   const [anuncio, setAnuncio] = useState('');
+  useLugarNaLista({ chave: key, pathname, voltou, mesmaTela });
   useEffect(() => {
     const titulo = tituloDaTela(pathname);
     aplicarMetadados(titulo, pathname);
     const de = anterior.current;
     anterior.current = pathname;
-    const gaveta = (p) => p?.startsWith('/feed/p/');
-    if (gaveta(pathname)) return;
-    const perfil = (p) => p?.match(LISTA_DO_PERFIL)?.[1] || p;
-    if (de !== null && de !== pathname && perfil(de) === perfil(pathname)) return;
-    window.scrollTo(0, 0);
-    if (de !== null && de !== pathname && !(gaveta(de) && pathname === '/feed')) setAnuncio(titulo);
+    if (de !== null && !mesmaTela(de, pathname) && !gavetaDoFeed(pathname)) setAnuncio(titulo);
   }, [pathname]);
   return (
     <p className="sr-only" role="status">
@@ -236,9 +242,32 @@ const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade'];
 
 // Modo api com o servidor fora do ar na abertura: avisa, mantém a sessão (nada é apagado nem redirecionado) e deixa tentar de novo.
 // Não dá para saber se há sessão: o texto serve também a quem nunca entrou. 429 = ele respondeu, mas pediu para esperar.
+// 503 = ele está no ar, ainda iniciando ou esperando o banco. Fora o 429, a tela confere de tempos em tempos e recomeça sozinha
+// quando ele responde quem está conectado (401 também é resposta: não há ninguém).
+const CONFERIR_MS = 5000 * (Number(import.meta.env.VITE_ESCALA_NOVA_TENTATIVA) || 1);
+const CONFERIR_RAPIDO = 24; // 2 minutos de 5 em 5 segundos; depois, a cada 30
 function ForaDoAr() {
   const { status, dados } = servidor.falhaInicial || {};
   const muitos = status === 429;
+  const iniciando = status === 503;
+  useEffect(() => {
+    if (muitos) return undefined;
+    let vivo = true;
+    let t;
+    const marcar = (n) => {
+      t = setTimeout(conferir, n < CONFERIR_RAPIDO ? CONFERIR_MS : CONFERIR_MS * 6, n);
+    };
+    const voltou = () => vivo && servidor.recomecar(window.location.pathname + window.location.search);
+    const conferir = (n) => {
+      if (document.hidden) return marcar(n); // ninguém está olhando
+      return api('/auth/eu', { quieto: true }).then(voltou, (e) => (e.status === 401 ? voltou() : vivo && marcar(n + 1)));
+    };
+    marcar(0);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [muitos]);
   const espera = dados?.esperarSegundos ? plural(dados.esperarSegundos, 'segundo', 'segundos') : 'um minuto';
   return (
     <>
@@ -251,11 +280,13 @@ function ForaDoAr() {
       <main id="conteudo" className="coluna pagina modelo modelo--conteudo" tabIndex={-1}>
         <Erro
           nivel={1}
-          titulo={muitos ? 'Muitos pedidos em pouco tempo' : 'O servidor está fora do ar'}
+          titulo={muitos ? 'Muitos pedidos em pouco tempo' : iniciando ? 'O servidor ainda não está pronto' : 'O servidor está fora do ar'}
           texto={
             muitos
               ? `Eles podem ser seus ou de quem usa a mesma rede. Espere ${espera} e tente de novo.`
-              : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
+              : iniciando
+                ? 'Isso costuma levar até um minuto. Esta tela abre sozinha quando ele responder. Se você já tinha entrado, isso não encerra a sua sessão.'
+                : 'Não deu para falar com o EngajaDev agora. Tente de novo em instantes. Se você já tinha entrado, isso não encerra a sua sessão.'
           }
           onTentar={() => window.location.reload()}
         />

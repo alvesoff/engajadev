@@ -29,13 +29,13 @@ function VersaoEmVigor() {
     setErro(false);
     servidor.versaoTermos().then(
       (v) => vivo && setVersao(v),
-      () => vivo && setErro(true),
+      (e) => vivo && setErro(e),
     );
     return () => {
       vivo = false;
     };
   }, [tentativa]);
-  if (erro) return <Erro titulo="Não deu para ver a versão em vigor" texto="A conexão falhou. O texto abaixo continua valendo; tente de novo para conferir a versão." onTentar={() => setTentativa((n) => n + 1)} />;
+  if (erro) return <Erro titulo="Não deu para ver a versão em vigor" falha={erro} texto="O texto abaixo continua valendo; tente de novo para conferir a versão." onTentar={() => setTentativa((n) => n + 1)} />;
   return versao ? <p className="legenda">Versão em vigor: {versao}</p> : null;
 }
 
@@ -144,7 +144,8 @@ const PRIVACIDADE = [
   ['Por quanto tempo', [
     'Os dados ficam guardados enquanto a sua conta existir.',
     'Quando você exclui a conta, saem do site na hora: seu nome, seu nome de usuário, seu e-mail, sua bio, sua foto, suas curtidas, seus comentários, as denúncias que você fez, quem você segue, quem segue você, seus pontos e seus resgates.',
-    'Seus posts também saem do ar na hora, sem o título e a descrição. O link de cada um continua guardado e bloqueado: ninguém pode postar o mesmo link de novo. Os pontos que outras pessoas ganharam curtindo ou comentando com você ficam com elas.',
+    'Seus posts também saem do ar na hora, sem o título e a descrição. Os pontos que outras pessoas ganharam curtindo ou comentando com você ficam com elas.',
+    'O link de cada post fica guardado sem prazo depois da exclusão, só para impedir a repetição: ninguém pode postar o mesmo link de novo. O endereço do link pode conter o seu nome, como nos posts do LinkedIn.',
     'As cópias de segurança feitas antes da exclusão ainda guardam os seus dados até serem apagadas.',
   ]],
 ];

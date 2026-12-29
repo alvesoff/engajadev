@@ -126,6 +126,35 @@ describe('Botão de seguir no perfil', () => {
     expect(pedidos(`POST ${SEGUIR}`)).toBe(2);
   });
 
+  it('a nova tentativa pelo próprio botão dá certo: o aviso de falha some da tela', async () => {
+    rotas[`POST ${SEGUIR}`] = () => 'caiu';
+    await abrir('/u/biaramos');
+    const bt = await botao('Seguir Bia Ramos');
+    fireEvent.click(bt);
+    await botao(/Tentar de novo/);
+    await waitFor(() => expect(bt.getAttribute('aria-busy')).toBeNull());
+    const [resposta, soltar] = segurada([200, { seguindo: true, numeros: { seguidores: 13, seguindo: 5 } }]);
+    rotas[`POST ${SEGUIR}`] = resposta;
+    fireEvent.click(bt);
+    await soltar();
+    await waitFor(() => expect(screen.queryByText(/Não deu para seguir/)).toBeNull());
+    expect(bt.textContent).toBe('Seguindo Bia Ramos');
+    expect(pedidos(`POST ${SEGUIR}`)).toBe(2);
+  });
+
+  it('seguir outra pessoa não tira o aviso de quem ainda falhou', async () => {
+    rotas[`POST ${SEGUIR}`] = () => 'caiu';
+    rotas['POST /api/usuarios/dudaalves/seguir'] = [200, { seguindo: true, numeros: { seguidores: 1, seguindo: 0 } }];
+    await abrir('/u/biaramos/seguidores');
+    const duda = await botao('Seguir Duda Alves');
+    fireEvent.click(await botao('Seguir Bia Ramos'));
+    await botao(/Tentar de novo/);
+    fireEvent.click(duda);
+    await waitFor(() => expect(duda.textContent).toBe('Seguindo Duda Alves'));
+    await waitFor(() => expect(duda.getAttribute('aria-busy')).toBeNull());
+    expect(screen.getByText(/Não deu para seguir/)).toBeTruthy();
+  });
+
   it('uma leitura do perfil que saiu antes do toque não desfaz o que a pessoa fez', async () => {
     await abrir('/u/biaramos');
     await botao('Seguir Bia Ramos');

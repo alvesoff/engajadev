@@ -4,7 +4,8 @@
 // Modo exemplo: valores fictícios que ficam só nesta aba (o aviso disso mora no README, não na tela).
 // Modo api: lê e grava em /api/admin/regras (só para contas de admin); o servidor confere tudo de novo.
 import { useEffect, useState } from 'react';
-import { Botao, Campo, Modal, Alerta, Chips, Carregando, Erro } from '../componentes/ui.jsx';
+import { Botao, Campo, Alerta, Carregando, Erro } from '../componentes/ui.jsx';
+import { Modal, Chips } from '../componentes/ui-telas.jsx';
 import { REGRAS, FAIXAS_REGRAS, DIAS_SEMANA, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';

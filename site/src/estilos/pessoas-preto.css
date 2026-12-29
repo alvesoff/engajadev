@@ -39,6 +39,9 @@
 :root:has(.em-preto) .notif :is(.legenda) { display: inline; font-size: inherit; line-height: inherit; font-weight: var(--p-corpo); overflow-wrap: anywhere; }
 :root:has(.em-preto) .notif .legenda { white-space: nowrap; color: var(--texto-2); }
 :root:has(.em-preto) .notif .legenda::before { content: ' '; }
+/* nos atalhos, a frase desce inteira para baixo do nome e quebra dentro do bloco; no aviso, a hora continua sem quebrar */
+:root:has(.em-preto) .atalhos .notif .pessoa__nome::after { content: ' '; }
+:root:has(.em-preto) .atalhos .notif .legenda { display: inline-block; white-space: normal; }
 
 /* seguir de volta: botão redondo no fim da linha, fora do link dela */
 

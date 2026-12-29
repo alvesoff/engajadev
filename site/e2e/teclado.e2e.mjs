@@ -3,7 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CELULAR, DESKTOP, abrirTela, percorrerTab } from './acessibilidade.mjs';
-import { ambienteDoArquivo, criarContaNoFeed, pessoaNova } from './ajuda.mjs';
+import { ambienteDoArquivo, criarContaNoFeed, entrar, pessoaNova } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 
@@ -169,5 +169,35 @@ describe('navegação só pelo teclado, nos fluxos principais', () => {
     await page.keyboard.press('Escape');
     await page.locator('.gaveta').first().waitFor({ state: 'hidden' });
     assert.ok(await page.evaluate(() => !!document.activeElement?.closest('.post')), 'foco volta ao post do Feed');
+  });
+
+  test('painel do histórico: o Tab e o Shift+Tab não saem dele, nem enquanto ele carrega', async (t) => {
+    const page = await abrirTela(amb, t, DESKTOP);
+    await entrar(page, amb.site, 'anadev@exemplo.com');
+    let soltar;
+    const segurar = new Promise((ok) => (soltar = ok));
+    await page.route('**/api/historico*', async (rota) => {
+      await segurar;
+      await rota.continue();
+    });
+    const onde = () => page.evaluate(() => (document.activeElement?.closest('.painel-historico') ? 'painel' : document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName));
+    await page.getByRole('banner').getByRole('button', { name: /^Histórico/ }).click();
+    await page.getByText('Carregando o histórico').waitFor({ state: 'attached' });
+    const carregando = [await onde()];
+    for (const tecla of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(tecla);
+      carregando.push(await onde());
+    }
+    soltar();
+    await page.locator('.painel-historico a').first().waitFor();
+    assert.deepEqual(carregando, Array(5).fill('painel'), 'enquanto carrega');
+    const pronto = [];
+    await page.keyboard.press('Shift+Tab'); // do próprio painel, onde o foco começa, para trás
+    pronto.push(await onde());
+    await page.keyboard.press('Tab');
+    pronto.push(await onde());
+    await page.keyboard.press('Shift+Tab');
+    pronto.push(await onde());
+    assert.deepEqual(pronto, Array(3).fill('painel'), 'com o histórico na tela');
   });
 });

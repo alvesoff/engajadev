@@ -112,11 +112,11 @@ export async function preparar(pasta) {
   if (codigo !== 0) throw new Error(`Não deu para gerar o site dos testes:\n${vite.saida()}`);
 }
 
-/** Sobe backend + site e devolve { site, api, navegador, parar(), reiniciarApi(), derrubarApi() }. */
-export async function subir() {
+/** Sobe backend + site e devolve { site, api, navegador, parar(), reiniciarApi(), derrubarApi() }. `limites` troca os de REGRAS. */
+export async function subir({ limites } = {}) {
   const pasta = mkdtempSync(path.join(tmpdir(), 'engajadev-e2e-'));
   const arquivoRegras = path.join(pasta, 'regras.json');
-  writeFileSync(arquivoRegras, JSON.stringify(REGRAS));
+  writeFileSync(arquivoRegras, JSON.stringify({ ...REGRAS, limites: { ...REGRAS.limites, ...limites } }));
   // Cache do Vite só deste ambiente: dois Vites preparando as dependências na mesma pasta atrapalham um ao outro.
   mkdirSync(path.join(SITE, 'node_modules/.vite-e2e'), { recursive: true });
   const cacheVite = mkdtempSync(path.join(SITE, 'node_modules/.vite-e2e/'));

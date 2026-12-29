@@ -2,7 +2,8 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import EscolherPost, { ateQuando, useEscolhaDePost } from '../componentes/EscolherPost.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Segmentado, Progresso, Carregando, Erro, Vazio, Modal, Alerta, AvisoEnvio, Campo, LinhasAcao } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro, Alerta, Campo } from '../componentes/ui.jsx';
+import { Chips, Segmentado, Progresso, Vazio, Modal, AvisoEnvio, LinhasAcao } from '../componentes/ui-telas.jsx';
 import { PREMIOS, REGRAS, RESGATES, bastamComentarios, comPts, formatar, plural, umOuVarios } from '../dados.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
@@ -168,7 +169,7 @@ const COMO_RESGATAR = [
 
 export default function Premios() {
   const { saldo, versaoConta, gastar, avisar, sincronizar } = useEstado();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios());
+  const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPremios(), undefined, ['premios', 'carteira']);
   const [categoria, setCategoria] = useState('Todos');
   const [aba, setAba] = useState('catalogo');
   // ?estado=vazio = uma busca sem resultado: o vazio diz "tente outra busca", então a busca vem preenchida e "Limpar filtros" traz o catálogo.
@@ -391,7 +392,7 @@ export default function Premios() {
                 </div>
               </div>}
               {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
-              {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" onTentar={tentar} reconectando={reconectando} />}
+              {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" falha={falha} onTentar={tentar} reconectando={reconectando} />}
               {semCatalogo && (
                 <Vazio icone="premio" titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir." acao={<Botao tipo="primario" para="/feed">Ganhar pontos</Botao>}>
                   <SaldoGuardado saldo={saldo} />
@@ -427,7 +428,7 @@ export default function Premios() {
             fase === 'carregando' ? (
               <Carregando texto="Carregando seus resgates" blocos={1} />
             ) : fase === 'erro' ? (
-              <Erro titulo="Não deu para carregar seus resgates" onTentar={tentar} reconectando={reconectando} />
+              <Erro titulo="Não deu para carregar seus resgates" falha={falha} onTentar={tentar} reconectando={reconectando} />
             ) : (
               <Vazio icone="premio" titulo="Você ainda não resgatou" texto="Quando você trocar pontos por um prêmio, o pedido aparece aqui." acao={<Botao tipo="secundario" onClick={() => setAba('catalogo')}>Ver catálogo</Botao>}>
                 <LinhasAcao rotulo="Como funciona" itens={COMO_RESGATAR} />

@@ -96,6 +96,18 @@ describe('Minha conta · modo api', () => {
     expect(dados.EU).toMatchObject({ nome: 'Ana Maria', bio: 'Filas e testes.', iniciais: 'AM' });
   });
 
+  it('depois de salvar, os campos mostram o que o servidor guardou', async () => {
+    rotas['PUT /api/auth/perfil'] = [200, { ...EU_API, nome: 'Ana Maria', bio: 'Filas.' }];
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    digitar('Nome', 'Ana \u200b  Maria');
+    digitar(/^Bio/, 'Filas.\u200b');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText(/Perfil salvo/, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByLabelText('Nome').value).toBe('Ana Maria');
+    expect(screen.getByLabelText(/^Bio/).value).toBe('Filas.');
+  });
+
   it('nome vazio não chama o servidor e leva o foco ao campo', async () => {
     await abrirApi();
     await screen.findByLabelText('Nome', {}, ESPERA);
@@ -104,6 +116,18 @@ describe('Minha conta · modo api', () => {
     expect(await screen.findByText('Informe seu nome.')).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByLabelText('Nome'));
     expect(chamadas.some((c) => c.chave === 'PUT /api/auth/perfil')).toBe(false);
+  });
+
+  it('salvar perfil com a resposta cortada: a tela explica em português e guarda o que foi escrito', async () => {
+    await abrirApi();
+    await screen.findByLabelText('Nome', {}, ESPERA);
+    const inteiro = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url, init) => (init?.method === 'PUT' ? Promise.resolve(new Response('{"id":1,"no', { status: 200 })) : inteiro(url, init))));
+    digitar('Nome', 'Ana Maria');
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar perfil' }));
+    expect(await screen.findByText('A conexão caiu antes do fim da resposta. Confira sua internet e tente de novo.', {}, ESPERA)).toBeTruthy();
+    expect(screen.queryByText(/Cannot read|undefined|null/)).toBeNull();
+    expect(screen.getByLabelText('Nome').value).toBe('Ana Maria');
   });
 
   it('recusa do servidor no perfil aparece no campo', async () => {
@@ -319,7 +343,7 @@ describe('Minha conta · envio e erros', () => {
     rotas['GET /api/auth/eu'] = [401, { erro: 'Você não está conectado.' }];
     await preencher();
     fireEvent.click(screen.getByRole('button', { name: 'Trocar senha' }));
-    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar?sessao=vencida'), ESPERA);
+    await waitFor(() => expect(recomecar).toHaveBeenCalledWith('/entrar?sessao=senha'), ESPERA);
   });
 
   it('429 mostra até que horas esperar e desliga Trocar senha', async () => {

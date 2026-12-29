@@ -3,11 +3,12 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { useCamada } from './ui.jsx';
+import { useCamada } from './ui-telas.jsx';
 import { plural } from '../dados.js';
+import { comEstilos } from '../estilos-das-telas.js';
 import { useEstado } from '../estado.jsx';
 
-const Historico = lazy(() => import('./Historico.jsx'));
+const Historico = lazy(() => comEstilos(() => import('./Historico.jsx')));
 
 function Painel({ onFechar }) {
   const ref = useRef(null);

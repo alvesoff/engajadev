@@ -1,6 +1,7 @@
 // Foco que não se perde quando a tela troca sem trocar de rota, foco visível no contraste alto, Admin sem rolar
 // para o lado em 320 e com o espaçamento de texto da 1.4.12, Responder livre da barra de comentar, um rótulo só na
 // caixa dos termos, botões que quebram linha com letra grande e alvos de toque de 44.
+import { useRef } from 'react';
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -8,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
+import { useCamada } from '../componentes/ui-telas.jsx';
 
 const ESPERA = { timeout: 3000 };
 const css = (arquivo) => fs.readFileSync(path.resolve(__dirname, '../estilos', arquivo), 'utf8');
@@ -112,6 +114,48 @@ describe('Histórico: o foco entra no painel e volta ao coração', () => {
     fireEvent.keyDown(focado(), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), ESPERA);
     await waitFor(() => expect(focado()).toBe(screen.getByRole('button', { name: /^Histórico/ })), ESPERA);
+  });
+});
+
+describe('Camada aberta: o Tab não anda na página de trás', () => {
+  // O jsdom não move o foco no Tab: a trava impediu a saída quando cancelou a tecla.
+  function Camada({ children }) {
+    const ref = useRef(null);
+    useCamada(true, () => {}, ref);
+    return (
+      <div ref={ref}>
+        <div tabIndex={-1} data-foco-inicial data-testid="corpo">
+          {children}
+        </div>
+      </div>
+    );
+  }
+  const saiu = (shiftKey) => fireEvent.keyDown(focado(), { key: 'Tab', shiftKey });
+  const montar = (conteudo) => render(<><button type="button">Atrás</button><Camada>{conteudo}</Camada></>);
+
+  it.each([['Tab', false], ['Shift+Tab', true]])('ainda carregando, sem nada para focar: %s fica no corpo', (_, shift) => {
+    montar(null);
+    expect(saiu(shift)).toBe(false);
+    expect(focado()).toBe(screen.getByTestId('corpo'));
+    screen.getByRole('button', { name: 'Atrás' }).focus(); // foco que foi parar atrás volta
+    expect(saiu(shift)).toBe(false);
+    expect(focado()).toBe(screen.getByTestId('corpo'));
+  });
+
+  it('no corpo, Shift+Tab vai ao último e Tab segue o caminho normal', () => {
+    montar(<><button type="button">Um</button><button type="button">Dois</button></>);
+    expect(saiu(false)).toBe(true);
+    expect(saiu(true)).toBe(false);
+    expect(focado().textContent).toBe('Dois');
+    expect(saiu(false)).toBe(false);
+    expect(focado().textContent).toBe('Um');
+  });
+
+  it('com o foco num trecho sem botões depois, Tab volta ao primeiro', () => {
+    montar(<><button type="button">Um</button><p tabIndex={-1}>Fim da lista</p></>);
+    screen.getByText('Fim da lista').focus();
+    expect(saiu(false)).toBe(false);
+    expect(focado().textContent).toBe('Um');
   });
 });
 
@@ -221,5 +265,22 @@ describe('CSS: foco no contraste alto, 320 px, 1.4.12, barra de comentar e alvos
     // em 320 a marca mostra só o ícone (32 px): o mínimo de 44 vale para o link inteiro
     expect(regra(css('componentes.css'), '.marca')).toMatch(/min-width: var\(--toque\);/);
     expect(regra(css('padrao.css'), '.ds-indice-telas .link-toque')).toMatch(/min-width: var\(--toque\);/);
+  });
+});
+
+describe('Campo com foco: a primeira letra aparece inteira', () => {
+  it('o canto redondo do foco não vale para campo; o anel de foco continua em todos', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    doc.body.innerHTML = '<input><textarea></textarea><select></select><button>a</button><a href="/">b</a>';
+    const regras = [...css('base.css').matchAll(/(?:^|\n)(:focus-visible[^{]*) \{([^}]*)\}/g)].map(([, seletor, corpo]) => ({ alvo: seletor.replace(':focus-visible', '') || '*', corpo }));
+    const recebe = (el, propriedade) => regras.some((r) => el.matches(r.alvo) && r.corpo.includes(`${propriedade}:`));
+    for (const el of doc.body.children) {
+      const campo = /^(input|textarea|select)$/i.test(el.tagName);
+      expect(recebe(el, 'border-radius'), el.tagName).toBe(!campo);
+      expect(recebe(el, 'box-shadow'), el.tagName).toBe(true);
+    }
+    // o anel dos campos com caixa fica na caixa
+    expect(regra(css('componentes.css'), '.campo__caixa:focus-within')).toMatch(/box-shadow: 0 0 0 var\(--anel\) var\(--anel-foco\);/);
+    expect(regra(css('telas.css'), '.comentar-caixa:focus-within')).toMatch(/box-shadow: 0 0 0 var\(--anel\) var\(--anel-foco\);/);
   });
 });

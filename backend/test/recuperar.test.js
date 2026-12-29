@@ -111,6 +111,85 @@ describe('recuperar a senha por e-mail', () => {
     });
   });
 
+  test('a resposta se perdeu: o mesmo link com a mesma senha diz que deu certo, sem mexer em nada; com outra senha, não vale', async () => {
+    await comAmbiente({}, async (amb) => {
+      await amb.pessoa('ana');
+      const c = amb.cliente();
+      await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      const token = tokenDo((await amb.emails())[0]);
+      const criar = (senhaNova) => c.post('/api/auth/redefinir-senha', { token, senhaNova });
+      const primeira = await criar('senha-nova-789');
+      assert.equal(primeira.status, 200);
+      const ana = amb.cliente();
+      assert.equal((await ana.post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-nova-789' })).status, 200);
+      const antes = await amb.db.get('SELECT senha_hash FROM usuarios WHERE email = ?', ['ana@exemplo.com']);
+
+      const deNovo = await criar('senha-nova-789');
+      assert.deepEqual([deNovo.status, deNovo.body], [200, primeira.body]);
+      assert.deepEqual(await amb.db.get('SELECT senha_hash FROM usuarios WHERE email = ?', ['ana@exemplo.com']), antes);
+      assert.equal((await ana.get('/api/auth/eu')).status, 200, 'quem já entrou com a senha nova continua conectada');
+
+      const outra = await criar('senha-do-invasor-1');
+      assert.deepEqual([outra.status, outra.body.campo], [400, 'token']);
+      assert.equal((await amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-nova-789' })).status, 200);
+
+      // Passada a hora do link, nem com a mesma senha.
+      amb.relogio.avancar(HORA + MIN);
+      assert.equal((await criar('senha-nova-789')).status, 400);
+    });
+  });
+
+  test('link já usado: não serve à conta de outra pessoa, não abre sessão e não deixa adivinhar a senha', async () => {
+    await comAmbiente({}, async (amb) => {
+      await amb.pessoa('ana');
+      const bia = await amb.pessoa('bia', { senha: 'senha-da-bia-1' });
+      const visita = amb.cliente();
+      await visita.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      const token = tokenDo((await amb.emails())[0]);
+      const criar = (c, senhaNova) => c.post('/api/auth/redefinir-senha', { token, senhaNova });
+      assert.equal((await criar(visita, 'senha-nova-789')).status, 200);
+      const hashes = () => amb.db.all('SELECT usuario, senha_hash FROM usuarios ORDER BY id', []);
+      const antes = await hashes();
+
+      assert.equal((await criar(bia, 'senha-da-bia-1')).status, 400, 'com a senha de outra conta');
+      assert.equal((await bia.get('/api/auth/eu')).body.usuario, 'bia', 'a sessão dela não muda');
+      assert.equal((await criar(visita, 'senha-nova-789')).status, 200);
+      assert.equal((await visita.get('/api/auth/eu')).status, 401, 'dizer que deu certo não conecta ninguém');
+
+      for (let i = 0; i < 3; i += 1) assert.equal((await criar(visita, `chute-numero-${i}`)).status, 400);
+      assert.equal((await criar(visita, 'senha-nova-789')).status, 400, 'depois de 5 repetições o link não responde mais nada');
+      assert.deepEqual(await hashes(), antes);
+    });
+  });
+
+  test('link derrubado sem ter sido usado não diz que criou a senha, nem com a senha que já vale', async () => {
+    await comAmbiente({}, async (amb) => {
+      const ana = await amb.pessoa('ana');
+      const c = amb.cliente();
+      const pedir = async () => {
+        await c.post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+        return tokenDo((await amb.emails()).at(-1));
+      };
+      const criar = (token, senhaNova) => c.post('/api/auth/redefinir-senha', { token, senhaNova });
+      const primeiro = await pedir();
+      const segundo = await pedir();
+      assert.equal((await criar(primeiro, 'senha-forte-123')).status, 400, 'um link mais novo o derrubou');
+      assert.equal((await ana.put('/api/auth/senha', { senhaAtual: 'senha-forte-123', senhaNova: 'senha-nova-789' })).status, 200);
+      assert.equal((await criar(segundo, 'senha-nova-789')).status, 400, 'a troca pela conta o derrubou');
+    });
+  });
+
+  test('dois envios juntos com o mesmo link e a mesma senha: os dois dizem que deu certo', async () => {
+    await comAmbiente({}, async (amb) => {
+      await amb.pessoa('ana');
+      await amb.cliente().post('/api/auth/esqueci-senha', { email: 'ana@exemplo.com' });
+      const token = tokenDo((await amb.emails())[0]);
+      const juntos = await Promise.all([1, 2].map(() => amb.cliente().post('/api/auth/redefinir-senha', { token, senhaNova: 'senha-nova-789' })));
+      assert.deepEqual(juntos.map((r) => r.status), [200, 200]);
+      assert.equal((await amb.cliente().post('/api/auth/entrar', { email: 'ana@exemplo.com', senha: 'senha-nova-789' })).status, 200);
+    });
+  });
+
   test('valida e-mail, token e senha nova', async () => {
     await comAmbiente({}, async (amb) => {
       const c = amb.cliente();

@@ -132,6 +132,10 @@ export const RANKING = {
   },
 };
 
+// Modo api: a sua linha quando você ficou fora da lista (o servidor manda só o topo). inicio = quantas pessoas há antes da
+// primeira de ordem; ordem = até 2 vizinhos de cada lado, com 'eu' no meio. null = você está na lista ou não pontuou.
+export const FORA_DA_LISTA = { engajador: null, criador: null, geral: null };
+
 // Pontos da semana por placar: lidos de PESSOAS e EU (fonte única; nenhum número repetido à mão).
 const pontosDe = (tipo, meus) => mapa({ ...Object.fromEntries(Object.values(PESSOAS).map((p) => [p.usuario, p[tipo].pts])), eu: meus });
 export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), criador: pontosDe('criador', EU.criadorSemana) };
@@ -248,11 +252,16 @@ export const umOuVarios = (n, um, varios) => (Math.abs(n) === 1 ? um : varios);
 export const plural = (n, um, varios) => `${formatar(n)} ${umOuVarios(n, um, varios)}`;
 // Todo número de pontos passa por aqui: 1.234.567 pts, 1 pt.
 export const comPts = (n) => plural(n, 'pt', 'pts');
-// Quantos comentários (+3 cada) cobrem os pontos que faltam.
-export const bastamComentarios = (faltaPts) => {
-  const c = REGRAS.pontos.comentar;
+// Quantos comentários (+3 cada) cobrem os pontos que faltam. No placar de criador só conta o que os seus posts recebem:
+// são comentários recebidos (+2 cada). Comentário sem ponto nas regras não cobre nada: devolve vazio.
+export const bastamComentarios = (faltaPts, tipo) => {
+  const recebido = tipo === 'criador';
+  const c = recebido ? REGRAS.pontos.comentarioRecebido : REGRAS.pontos.comentar;
+  if (!(c > 0)) return '';
   const n = Math.ceil(faltaPts / c);
-  return n === 1 ? `Basta 1 comentário (+${c}).` : `Bastam ${plural(n, 'comentário', 'comentários')} (+${c} cada).`;
+  const vale = n === 1 ? `(+${c})` : `(+${c} cada)`;
+  if (recebido) return `Basta receber ${plural(n, 'comentário', 'comentários')} ${vale}.`;
+  return `${umOuVarios(n, 'Basta', 'Bastam')} ${plural(n, 'comentário', 'comentários')} ${vale}.`;
 };
 // Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
 export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
@@ -295,7 +304,7 @@ export function resetSemanal() {
   return { dia: DIAS_LONGOS[inicioSemanaDia], hora: `${String(inicioSemanaHora).padStart(2, '0')}:00`, fuso };
 }
 
-// UMA tabela de regras de pontos ("Como ganhar pontos" da Carteira e do Placar), lida na hora de mostrar (no modo api as
+// UMA tabela de regras de pontos (a tela Como pontuar e os estados vazios), lida na hora de mostrar (no modo api as
 // regras chegam do servidor depois que este arquivo carrega). Nada de número de ponto escrito à mão; sem bônus de post.
 export function tabelaRegras() {
   const { pontos: p, limites: l } = REGRAS;

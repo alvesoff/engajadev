@@ -8,7 +8,7 @@ De onde vêm os dados e as ações de cada parte. Nada aqui depende de cor, medi
 
 | Parte | Já pronto |
 | --- | --- |
-| Autor | `pessoa(post.autor)`: `nome`, `usuario`, `iniciais`, `cor`, `eu`. Desenho com `<Avatar>` ou `<Pessoa>` (`ui.jsx`); o link é `/u/:usuario` |
+| Autor | `pessoa(post.autor)`: `nome`, `usuario`, `iniciais`, `cor`, `eu`. Desenho com `<Avatar>` (`ui.jsx`) ou `<Pessoa>` (`ui-telas.jsx`); o link é `/u/:usuario` |
 | Rede | `PLATAFORMAS[post.plataforma]`: `nome`; o ícone é `IconeOrigem`, em `Capa.jsx`. No modo api traz todas as redes que o servidor reconhece |
 | Tempo | `post.quando` ("há 2 h", "ontem"). `idadeMin(post.quando, post.hora)` ordena do mais novo para o mais antigo |
 | Título e descrição | `post.titulo` e `post.resumo` (pode vir vazio) |

@@ -37,6 +37,17 @@ const TOP_SEMANA = `
 
 /** Quem está à frente de (total, ultimo, id) na ordem do placar: mais pontos, quem chegou lá primeiro, menor id. */
 const A_FRENTE = `(t.total > @total OR (t.total = @total AND (t.ultimo < @ultimo OR (t.ultimo = @ultimo AND t.usuario_id < @id))))`;
+/** O contrário de A_FRENTE: menos pontos, quem chegou lá depois, maior id. */
+const ATRAS = `(t.total < @total OR (t.total = @total AND (t.ultimo > @ultimo OR (t.ultimo = @ultimo AND t.usuario_id > @id))))`;
+
+/** Uma linha por pessoa no placar pedido. No total, os dois papéis somados. */
+const linhasDoPlacar = (periodo, tipo) =>
+  tipo === TOTAL
+    ? 'SELECT usuario_id, SUM(total)::bigint AS total, MAX(ultimo) AS ultimo FROM placar_geral GROUP BY usuario_id'
+    : `SELECT usuario_id, total, ultimo FROM ${periodo === 'geral' ? 'placar_geral' : 'placar_semana'} WHERE papel = @tipo`;
+
+const linhaDaPessoa = (l, posicao) => ({ posicao, id: l.id, nome: l.nome, usuario: l.usuario, ...fotosDe(l.foto), pontos: l.total });
+const VIZINHOS = 2; // de cada lado, em "Perto de você"
 
 function janelaDoPeriodo(ctx, periodo) {
   const r = ctx.regras();
@@ -90,7 +101,7 @@ export async function calcularRanking(ctx, { periodo, tipo, limite }) {
       inicio,
       fim,
       minimo,
-      pessoas: linhas.map((l, i) => ({ posicao: i + 1, id: l.id, nome: l.nome, usuario: l.usuario, ...fotosDe(l.foto), pontos: l.total })),
+      pessoas: linhas.map((l, i) => linhaDaPessoa(l, i + 1)),
     };
   });
 }
@@ -118,5 +129,51 @@ export async function posicaoNoRanking(ctx, usuarioId, { periodo, tipo }) {
       { id: usuarioId, tipo, inicio, fim, minimo, total: eu.total, ultimo: eu.ultimo },
     );
     return { posicao: n + 1, pontos: eu.total };
+  });
+}
+
+/**
+ * A linha de quem está logado, para quem ficou fora da lista também se achar: posição, pontos e até 2 vizinhos de cada
+ * lado, ou null se a pessoa não aparece no placar. `ranking` é a resposta de calcularRanking para o mesmo placar.
+ * Fica guardada por pessoa, separada do placar, que é o mesmo para todos: a linha de uma nunca vai na resposta de outra.
+ */
+export async function voceNoRanking(ctx, usuarioId, { periodo, tipo }, ranking) {
+  const { pessoas, minimo, inicio, fim } = ranking;
+  // Com os vizinhos já na lista, a resposta sai dela, sem outra consulta e sem poder discordar dela.
+  const i = pessoas.findIndex((p) => p.id === usuarioId);
+  const { tamanho } = janelaDoPeriodo(ctx, periodo);
+  if (i >= 0 && (i + VIZINHOS < pessoas.length || pessoas.length < tamanho)) {
+    const { posicao, pontos } = pessoas[i];
+    return { posicao, pontos, vizinhos: [...pessoas.slice(Math.max(0, i - VIZINHOS), i), ...pessoas.slice(i + 1, i + 1 + VIZINHOS)] };
+  }
+  return ctx.cache.obter(`voce|${periodo}|${tipo}|${inicio}|${minimo}|${usuarioId}`, async () => {
+    const placar = linhasDoPlacar(periodo, tipo);
+    const chaves = { id: usuarioId, tipo, inicio, fim, minimo };
+    const eu = await ctx.db.get(`SELECT t.total, t.ultimo FROM (${placar}) t WHERE t.usuario_id = @id AND t.total >= @minimo`, chaves);
+    if (!eu) return null;
+    // Uma consulta só: a contagem e os vizinhos saem do mesmo instante. O corte por total deixa o banco começar o índice
+    // na altura da pessoa; a ordem dos vizinhos de cima é a do placar ao contrário, do mais perto para o mais longe.
+    const linhas = await ctx.db.all(
+      `WITH placar AS ${tipo === TOTAL ? 'MATERIALIZED' : 'NOT MATERIALIZED'} (${placar}),
+        acima AS (SELECT t.* FROM placar t WHERE t.total >= @total AND ${A_FRENTE}
+                  ORDER BY t.total ASC, t.ultimo DESC, t.usuario_id DESC LIMIT ${VIZINHOS}),
+        abaixo AS (SELECT t.* FROM placar t WHERE t.total <= @total AND t.total >= @minimo AND ${ATRAS}
+                   ORDER BY t.total DESC, t.ultimo ASC, t.usuario_id ASC LIMIT ${VIZINHOS}),
+        frente AS (SELECT COUNT(*) AS n FROM placar t WHERE t.total >= @total AND ${A_FRENTE})
+      SELECT v.lado, frente.n, u.id, u.nome, u.usuario, ${FOTO('u.id')} AS foto, v.total
+      FROM frente
+      LEFT JOIN (SELECT 0 AS lado, * FROM acima UNION ALL SELECT 1, * FROM abaixo) v ON true
+      LEFT JOIN usuarios u ON u.id = v.usuario_id
+      ORDER BY v.total DESC, v.ultimo ASC, v.usuario_id ASC`,
+      { ...chaves, total: eu.total, ultimo: eu.ultimo },
+    );
+    const posicao = linhas[0].n + 1;
+    const acima = linhas.filter((l) => l.lado === 0);
+    const abaixo = linhas.filter((l) => l.lado === 1);
+    return {
+      posicao,
+      pontos: eu.total,
+      vizinhos: [...acima.map((l, k) => linhaDaPessoa(l, posicao - acima.length + k)), ...abaixo.map((l, k) => linhaDaPessoa(l, posicao + 1 + k))],
+    };
   });
 }

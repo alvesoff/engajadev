@@ -28,7 +28,7 @@ O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xm
 | `npm run sobras` | Procura token de `tokens.css` ou classe CSS que nenhuma tela usa (só a /padrao usar não conta); no código, export que ninguém importa, ícone que nenhuma tela desenha, chave de `dados.js` que ninguém lê e cenário das auditorias que aponta para tela, post, pessoa ou estado que não existe |
 | `npm test` | Testes dos fluxos principais (login, cadastro, feed, gaveta, postar, resgate, menu) |
 | `npm run build` | Gera `site/dist` |
-| `npm run orcamento` | Falha se o build (gzip) passar do limite de tamanho de cada parte |
+| `npm run orcamento` | Gera o build que vai ao ar (`build:api`) à parte e falha se ele (gzip) passar do limite de tamanho de cada parte ou levar dados de exemplo |
 | `npm run estouro` | Abre todas as telas e estados de 320 a 1440 px e falha se algum texto sair do bloco |
 | `npm run acessibilidade` | Abre todas as telas e estados em 390 e 1280 px: axe-core (WCAG 2.1 AA), contraste de ícone e foco pelo teclado |
 | `npm run e2e` | Fora do `verificar` (inclui `e2e/acessibilidade-*.e2e.mjs` e `e2e/teclado.e2e.mjs`: axe em todas as rotas, públicas e logadas, com conta comum e admin, em 1280 e 390 px, mais Tab, Enter, Espaço e Esc nos fluxos principais): sobe o backend (banco PGlite descartável, já com os dados de exemplo) e o site em modo api em portas livres e percorre no navegador headless (Playwright) cadastro com aceite dos termos, entrar e sair, feed, postar link (e link repetido com variantes), curtir e comentar, placar, perfil público, prêmios e resgate, carteira, Minha conta, Esqueci a senha e Criar senha nova (o link é lido do e-mail de log do backend, nada é enviado), Mudar e-mail com Confirmar e Cancelar troca, aviso de termos pendentes, troca de senha que derruba os outros aparelhos, denunciar post, telas de administrador (denúncias, prêmios e resgates), página de erro, API fora do ar e 404. Usa o Chrome ou o Edge da máquina (`E2E_CANAL=chrome\|msedge\|chromium` escolhe) |
@@ -79,7 +79,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/notificacoes` | Notificações (no desktop também no painel do sino). No modo api vem em páginas; a contagem do sino é conferida ao abrir o site e, depois, só ao trocar de tela ou voltar à aba, no máximo a cada 5 minutos | — |
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |
-| `/como-pontuar` | Como pontuar: quanto vale cada ação e o teto do dia de cada lado, o seu dia num anel, o que zera e o que fica (abre pela Carteira) | — |
+| `/como-pontuar` | Como pontuar: quanto vale cada ação e o teto do dia de cada lado, o seu dia num anel, o que zera e o que fica (abre pela Carteira e pelo Placar) | — |
 | `/conta` | Minha conta: perfil, e-mail (pede a senha atual e confirma pelo link no e-mail novo), senha e aparelhos conectados; e-mail e senha abrem em "Trocar", e no computador há um índice à esquerda | — |
 | `/admin/resgates` | Atender resgates: total por atender, entregue ou cancelado com confirmação, lista em páginas (`/admin` leva para cá) | Admin do item 252 |
 | `/admin/denuncias` | Denúncias: um card por post ou comentário denunciado, com os motivos; manter ou remover. Na aba Posts removidos, devolver ao feed um que saiu por engano | Admin do item 252 |
@@ -97,6 +97,6 @@ Em Prêmios há também `/premios?estado=sem-premios`: catálogo sem nenhum prê
 ## Design System
 
 - `src/estilos/tokens.css`: o **único** arquivo com valores (cores, tipografia, espaços, raios, sombras, breakpoints).
-- `src/estilos/componentes.css` e `src/componentes/ui.jsx`: os componentes, feitos só com os tokens.
+- `src/estilos/componentes.css` e `src/componentes/ui.jsx`: os componentes, feitos só com os tokens. Os que só as telas de dentro usam ficam em `src/componentes/ui-telas.jsx`, para não pesar na primeira visita.
 - `src/estilos/telas.css`: só o arranjo das telas (grades), também só com tokens.
 - Os breakpoints ficam em `tokens.css` como `@custom-media` e o PostCSS os aplica nas `@media`.

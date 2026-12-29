@@ -6,10 +6,10 @@ import { api, conferirEnvio, enviarConferindo, ouvirContaTrocada, ouvirSessaoVen
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
-import { contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
-import { limparTentativas } from './tentativas.js';
+import { apagarRascunhos, contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
+import { apagarComentario, comentarioSemResposta, guardarComentario, limparComentarios, limparTentativas } from './tentativas.js';
 import {
-  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, PONTOS_SEMANA, PREMIOS, RESGATES,
+  EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, FORA_DA_LISTA, PONTOS_SEMANA, PREMIOS, RESGATES,
   AGORA, EXTRATO, NOTIFICACOES, REGRAS, DESTAQUE, RANKING_GERAL, PONTOS_GERAL, USUARIOS_EM_USO, comTetos, diaCurto, iniciaisDe, plural,
 } from './dados.js';
 
@@ -294,6 +294,19 @@ const topGeral = () =>
     for (const l of listas.flatMap((r) => r.pessoas)) somas.set(l.usuario, { ...l, pontos: l.pontos + (somas.get(l.usuario)?.pontos || 0) });
     return { pessoas: [...somas.values()].sort((a, b) => b.pontos - a.pontos).map((l, i) => ({ ...l, posicao: i + 1 })) };
   });
+// voce = a sua linha, que o servidor manda à parte (a API anterior não manda). Só serve a quem ficou fora da lista.
+function guardarForaDaLista(tipo, voce, lista, pontos) {
+  FORA_DA_LISTA[tipo] = null;
+  if (!voce || lista.includes('eu')) return;
+  const acima = voce.vizinhos.filter((v) => v.posicao < voce.posicao);
+  for (const v of voce.vizinhos) {
+    garantirPessoa(v);
+    pontos[v.usuario] = v.pontos;
+  }
+  pontos.eu = voce.pontos;
+  const abaixo = voce.vizinhos.slice(acima.length);
+  FORA_DA_LISTA[tipo] = { inicio: voce.posicao - 1 - acima.length, ordem: [...acima.map((v) => v.usuario), 'eu', ...abaixo.map((v) => v.usuario)] };
+}
 async function buscarPlacar() {
   const [se, sc, geral] = await Promise.all([
     api('/rankings?periodo=semana&tipo=engajador'),
@@ -313,6 +326,7 @@ async function buscarPlacar() {
       RANKING.semana[tipo].push(quem);
       PONTOS_SEMANA[tipo][quem] = l.pontos;
     }
+    guardarForaDaLista(tipo, r.voce, RANKING.semana[tipo], PONTOS_SEMANA[tipo]);
   }
   EU.lugar = EU.engajador?.lugar;
   // O backend não manda quantas pessoas pontuaram na semana: o placar mostra quantas estão na lista.
@@ -329,6 +343,7 @@ async function buscarPlacar() {
     PONTOS_GERAL[quem] = l.pontos;
   }
   if (!RANKING_GERAL.includes('eu')) EU.topGeral = undefined;
+  guardarForaDaLista('geral', geral.voce, RANKING_GERAL, PONTOS_GERAL);
 }
 
 // ---------- Feed, post e perfil ----------
@@ -396,7 +411,6 @@ function esquecerPost(id) {
   if (DESTAQUE.id === String(id)) DESTAQUE.id = null;
 }
 
-const semResposta = new Map(); // comentários enviados sem resposta: post e texto → quando foi a primeira tentativa
 const postsCarregando = new Map();
 // Uma página dos comentários, dos mais novos para os mais antigos; antes = o cursor (proximo) da página anterior.
 async function pedirComentarios(id, antes) {
@@ -591,8 +605,19 @@ Object.assign(servidor, {
     return rotaDeVolta(eu?.id) || '/feed';
   },
   // aceitouTermos: a caixa "Li e aceito" da etapa 1. O backend guarda a versão aceita e quando.
+  // "Já existe uma conta com este e-mail" pode ser a que este cadastro acabou de criar: a resposta de uma tentativa se perdeu, ou
+  // o navegador reenviou sozinho e a que chegou é a do segundo pedido. A recusa só vale se não der para entrar nela.
   async cadastrar({ nome, usuario, email, senha, aceitouTermos }) {
-    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } });
+    const eu = await api('/auth/cadastro', { metodo: 'POST', corpo: { nome, usuario, email, senha, aceitouTermos } }).catch(async (e) => {
+      if (ficouSemResposta(e)) {
+        duvidarDoCadastro(email);
+        throw e;
+      }
+      const criada = cadastroIncerto === email || e.campo === 'email' ? await contaCriada({ usuario, email, senha }) : null;
+      if (!criada) throw e;
+      return criada;
+    });
+    cadastroIncerto = null;
     aplicarEu(eu);
     return eu;
   },
@@ -630,9 +655,23 @@ Object.assign(servidor, {
     aplicarEu(eu);
     return eu;
   },
+  // Trocar a senha derruba a sessão desta tela e abre outra, que vem na resposta. Se ela se perde e a sessão caiu, a pessoa entra
+  // de novo, com o Entrar explicando: a senha digitada não fica guardada, e a tela não entra sozinha com ela.
   async trocarSenha({ senhaAtual, senhaNova }) {
-    const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
-    return { encerradas: r?.outrasSessoesEncerradas || 0 };
+    trocaIncerta = true; // antes de enviar: se o navegador reenviar sozinho, o segundo pedido já encontra a sessão caída
+    try {
+      const r = await api('/auth/senha', { metodo: 'PUT', corpo: { senhaAtual, senhaNova } });
+      trocaIncerta = false;
+      return { encerradas: r.outrasSessoesEncerradas || 0 };
+    } catch (e) {
+      if (e.aceito || !ficouSemResposta(e)) trocaIncerta = false;
+      if (e.aceito) return { encerradas: 0 }; // trocou, e a sessão nova veio no começo da resposta; a contagem se perdeu
+      if (!trocaIncerta) throw e;
+      const { eu, semResposta } = await buscarSessao();
+      if (eu) trocaIncerta = false; // a sessão ainda é a de antes: nada foi trocado
+      else if (!semResposta && (await sessaoVencida())) return new Promise(() => {}); // a página vai ser trocada
+      throw e;
+    }
   },
   // Trocar o e-mail (backend/src/rotas/auth.js): pede o link ao e-mail novo e o confirma pelo link. Telas: Conta.jsx e ConfirmarEmail.jsx.
   async mudarEmail({ senhaAtual, emailNovo }) {
@@ -662,11 +701,19 @@ Object.assign(servidor, {
     EU.emailPendente = null;
   },
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
+  // Se a resposta se perde, ou o navegador reenvia sozinho e o segundo pedido encontra a sessão caída, o perfil que não existe
+  // mais diz que a conta já foi excluída.
   async excluirConta({ senha }) {
-    await api('/conta', { metodo: 'DELETE', corpo: { senha } });
-    esquecerConta();
-    limparTentativas();
-    servidor.recomecar('/entrar?conta=excluida');
+    if (!(await conferirExclusao())) {
+      exclusaoIncerta = true;
+      try {
+        await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+      } catch (e) {
+        if (!ficouSemResposta(e)) exclusaoIncerta = false;
+        if (!(await conferirExclusao())) throw e;
+      }
+    }
+    contaExcluida();
   },
   // Cópia dos próprios dados (POST /api/conta/copia, confirmada com a senha): { blob, nome } do arquivo JSON.
   async baixarCopia({ senha }) {
@@ -719,21 +766,21 @@ Object.assign(servidor, {
     const post = guardarPost(r.post);
     return { curtidas: post.curtidas, pontosGerados: post.pontosGerados, pontos: { pts: r.pontos?.engajador || 0, motivo: r.pontos?.motivo } };
   },
-  // Se a resposta se perdeu, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando (repetindoHa): se
-  // já foi gravado, volta o que está lá, e não outro igual.
+  // Enquanto não chega uma resposta inteira, o mesmo comentário de novo diz ao servidor há quanto tempo ele vem tentando
+  // (repetindoHa): se já foi gravado, volta o que está lá, e não outro igual. Vale para a resposta que se perdeu, para a página
+  // recarregada no meio e para a espera entre comentários (429): o navegador pode ter reenviado sozinho, e o 429 ser do segundo.
   async comentar(id, texto) {
-    const envio = `${id} ${texto}`;
-    const desde = semResposta.get(envio);
-    const inicio = desde ?? Date.now();
+    const desde = comentarioSemResposta(id, texto);
+    guardarComentario(id, texto, desde ?? Date.now());
     let r;
     try {
       r = await api(`/posts/${encodeURIComponent(id)}/comentarios`, { metodo: 'POST', corpo: { texto, repetindoHa: desde && Date.now() - desde } });
     } catch (e) {
-      if (!e.status || e.status >= 500) semResposta.set(envio, inicio);
+      if (e.status >= 400 && e.status < 500 && e.status !== 429) apagarComentario(id, texto); // recusado de vez: nada foi gravado
       throw e;
     }
     const novo = comentarioDe(r.comentario);
-    semResposta.delete(envio); // só com a resposta inteira na mão
+    apagarComentario(id, texto); // só com a resposta inteira na mão
     // Repetido que já estava na página de comentários: a contagem da tela já o tem.
     r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
     COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
@@ -885,6 +932,7 @@ function limparExemplo() {
 function limparConta() {
   esvaziarLista(RESGATES);
   esvaziarLista(EXTRATO);
+  Object.assign(FORA_DA_LISTA, { engajador: null, criador: null, geral: null });
   for (const k of ['id', 'email', 'emailPendente', 'admin', 'cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
   Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: null, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });
   Object.assign(EU.limites, { engajador: 0, criador: 0, posts: 0 });
@@ -900,6 +948,56 @@ async function buscarSessao() {
     servidor.falhaInicial = e;
     return { eu: null, semResposta: true };
   }
+}
+
+// ---------- Envio que mexe na própria conta e ficou sem resposta ----------
+// O servidor pode ter feito tudo, e a sessão desta tela já não valer. Aqui só fica a dúvida, nunca a senha.
+
+const ficouSemResposta = (e) => !e.status || e.status >= 500;
+let trocaIncerta = false; // a troca de senha
+let exclusaoIncerta = false;
+let cadastroIncerto = null; // o e-mail do cadastro
+let esquecerCadastro;
+const CADASTRO_INCERTO_MS = 2 * 60_000;
+function duvidarDoCadastro(email) {
+  clearTimeout(esquecerCadastro);
+  cadastroIncerto = email;
+  esquecerCadastro = setTimeout(() => (cadastroIncerto = null), CADASTRO_INCERTO_MS);
+}
+
+/**
+ * A conta que este cadastro criou, ou null: entra com o e-mail e a senha que a pessoa acabou de enviar no formulário. Se ela já
+ * tinha outra conta com os dois, sai dela.
+ */
+async function contaCriada({ usuario, email, senha }) {
+  const desteCadastro = cadastroIncerto === email;
+  cadastroIncerto = null;
+  const eu = await api('/auth/entrar', { metodo: 'POST', corpo: { email, senha } }).catch(() => null);
+  if (!eu || desteCadastro || eu.usuario.toLowerCase() === usuario.toLowerCase()) return eu;
+  await api('/auth/sair', { metodo: 'POST' }).catch(() => {});
+  return null;
+}
+/**
+ * A exclusão sem resposta aconteceu? Só com a certeza: a sessão desta tela caiu e o perfil da pessoa, que é público, não existe
+ * mais. Quem diz é o nosso servidor: com ele fora do ar, a hospedagem também responde 404.
+ */
+async function conferirExclusao() {
+  if (!exclusaoIncerta || saiuEmOutraAba()) return false;
+  const { eu, semResposta } = await buscarSessao();
+  if (eu || semResposta) return false;
+  try {
+    await api(`/usuarios/${encodeURIComponent(EU.usuario)}`);
+    return false;
+  } catch (e) {
+    return e.status === 404 && Boolean(e.dados?.erro);
+  }
+}
+function contaExcluida() {
+  exclusaoIncerta = false;
+  indoAoEntrar = true;
+  esquecerConta();
+  limparTentativas();
+  servidor.recomecar('/entrar?conta=excluida');
 }
 
 // ---------- Fim da sessão ----------
@@ -927,11 +1025,16 @@ async function sessaoVencida() {
   if (!EU.usuario) return false;
   const { eu, semResposta } = await buscarSessao();
   if (eu || semResposta) return false;
+  if (await conferirExclusao()) {
+    contaExcluida();
+    return true;
+  }
   if (!indoAoEntrar) {
     indoAoEntrar = true;
     const saiu = saiuEmOutraAba();
-    if (!saiu) guardarVolta(EU.id, window.location.pathname + window.location.search);
-    servidor.recomecar(saiu ? '/entrar' : '/entrar?sessao=vencida');
+    if (saiu) limparComentarios();
+    else guardarVolta(EU.id, window.location.pathname + window.location.search);
+    servidor.recomecar(saiu ? '/entrar' : trocaIncerta ? '/entrar?sessao=senha' : '/entrar?sessao=vencida');
   }
   return true;
 }
@@ -940,6 +1043,8 @@ async function sessaoVencida() {
 function contaTrocada() {
   if (indoAoEntrar || saida) return;
   indoAoEntrar = true;
+  apagarRascunhos();
+  limparComentarios();
   servidor.recomecar('/feed');
 }
 
@@ -966,28 +1071,54 @@ function vigiarVoltar() {
   });
 }
 
+// O que cada tela precisa ter para aparecer; o resto dos dados chega com ela já aberta (o saldo entra por aoCarregarConta, em
+// estado.jsx). O post busca o dele, e as telas sem conta não usam nada daqui. Quem não está na lista espera tudo.
+const PRECISA = [
+  ['/feed', ['regras', 'feed', 'aviso']],
+  ['/p', ['regras', 'aviso']],
+];
+const eDaTela = (tela, caminho) => caminho === tela || caminho.startsWith(`${tela}/`);
+const ehPublica = (caminho) => PUBLICAS.some((p) => eDaTela(p, caminho));
+
 // O que falhar aqui deixa a tela vazia (e cada tela tenta de novo quando abre), nunca com dados de exemplo.
+// servidor.abertura = o que já chegou, para a primeira tela não pedir de novo (useEstadoTela, em estado.jsx).
 async function carregarDados(eu) {
-  const partes = [carregarRegras(), carregarPlacar()];
+  const caminho = window.location.pathname;
+  const prontas = new Set();
+  servidor.abertura = { caminho, prontas };
+  const pedidos = { regras: carregarRegras(), placar: carregarPlacar() };
   if (eu) {
-    // o feed vem antes: a carteira conta os posts de hoje e o perfil junta os seus posts aos do feed
-    partes.push(
-      carregarFeed().then(() => Promise.all([carregarCarteira(), carregarPerfil(eu.usuario)])),
-      carregarCatalogo(),
-    );
+    pedidos.feed = carregarFeed();
+    pedidos.carteira = carregarCarteira();
+    pedidos.premios = carregarCatalogo();
+    pedidos.perfil = pedidos.feed.then(() => carregarPerfil(eu.usuario)); // depois do feed: junta os seus posts aos dele
+    // o aviso dos termos fica no alto da tela: já baixado, nasce junto com ela e não empurra o conteúdo depois
+    if (EU.termosPendente) pedidos.aviso = import('./componentes/AvisoTermos.jsx').then((m) => (servidor.AvisoTermos = m.default));
   }
-  const resultados = await Promise.allSettled(partes);
-  const falha = resultados.find((r) => r.status === 'rejected');
-  if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;
-  comTetos(EU.limites);
+  for (const nome of Object.keys(pedidos)) pedidos[nome] = pedidos[nome].then(() => prontas.add(nome));
+  const tudo = Promise.allSettled(Object.values(pedidos)).then((resultados) => {
+    const falha = resultados.find((r) => r.status === 'rejected');
+    if (falha && !servidor.falhaInicial) servidor.falhaInicial = falha.reason;
+    comTetos(EU.limites);
+  });
+  if (!eu || ehPublica(caminho)) return;
+  const precisa = PRECISA.find(([tela]) => eDaTela(tela, caminho))?.[1];
+  await (precisa ? Promise.allSettled(precisa.map((nome) => pedidos[nome])) : tudo);
 }
 
-// A Login não precisa de dado nenhum para abrir: com a API dormindo (até ~50 s), ela espera a sessão só este tempo e
-// aparece, com o pódio em "carregando". Se depois a resposta disser que já há sessão, vai para o feed. A raiz (/) não espera nada:
-// quem já entrou neste navegador nem chega aqui por ela (raiz.js).
+// A Login, o Cadastro, os Termos e a Privacidade não precisam de dado nenhum para abrir: com a API dormindo (até ~50 s), esperam
+// a sessão só este tempo e aparecem, a Login com o pódio em "carregando". Se depois a resposta disser que já há sessão, a Login
+// e o Cadastro vão para o feed. A raiz (/) não espera nada: quem já entrou neste navegador nem chega aqui por ela (raiz.js).
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
 const ehEntrada = (caminho) => ehLogin(caminho) || caminho === '/cadastro'; // telas de quem não tem sessão
+const abreSemServidor = (caminho) => ehEntrada(caminho) || caminho === '/termos' || caminho === '/privacidade';
+
+// Há sessão: a conta entra na tela e o que ela tinha escrito e não enviou volta, chegue a resposta na hora ou atrasada.
+const entrou = (eu) => {
+  aplicarEu(eu);
+  recuperarTextos(eu.id);
+};
 
 export default async function iniciar() {
   AGORA.setTime(Date.now());
@@ -997,14 +1128,14 @@ export default async function iniciar() {
   vigiarOutrasAbas(contaTrocada);
   ouvirContaTrocada(() => EU.id, contaTrocada);
   const caminho = window.location.pathname;
-  const publica = PUBLICAS.some((p) => caminho === p || caminho.startsWith(`${p}/`));
+  const publica = ehPublica(caminho);
   const sessao = buscarSessao();
-  const limite = ehLogin(caminho) && new Promise((ok) => setTimeout(ok, caminho === '/' ? 0 : ESPERA_LOGIN_MS));
+  const limite = abreSemServidor(caminho) && new Promise((ok) => setTimeout(ok, caminho === '/' ? 0 : ESPERA_LOGIN_MS));
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {
-      if (eu && ehLogin(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
-      if (eu) aplicarEu(eu);
+      if (eu && ehEntrada(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
+      if (eu) entrou(eu);
       return carregarDados(eu);
     });
     return;
@@ -1022,11 +1153,7 @@ export default async function iniciar() {
     window.history.replaceState(null, '', antes ? '/entrar?sessao=vencida' : '/entrar');
   }
   if (eu && ehEntrada(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
-  if (eu) {
-    aplicarEu(eu);
-    recuperarTextos(eu.id);
-  }
-  const dados = carregarDados(eu);
-  if (!ehLogin(window.location.pathname)) await dados;
+  if (eu) entrou(eu);
+  await carregarDados(eu);
   if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;
 }

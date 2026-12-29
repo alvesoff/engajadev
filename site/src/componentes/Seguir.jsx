@@ -3,6 +3,7 @@
 // Não aparece para você nem enquanto não se sabe se você segue a pessoa. A largura é a do texto maior nos dois estados: nada pula.
 import { Botao } from './ui.jsx';
 import { useSeguir } from '../seguir.js';
+import { segundoToque } from '../clique-duplo.js';
 import '../estilos/seguir.css';
 
 export default function BotaoSeguir({ pessoa, grande = false }) {
@@ -14,7 +15,7 @@ export default function BotaoSeguir({ pessoa, grande = false }) {
       tipo={grande && !sigo ? 'primario' : 'secundario'}
       classe={`btn--seguir ${grande ? 'btn--seguir-g' : ''} ${sigo ? 'btn--seguindo' : ''}`}
       aria-busy={enviando.has(pessoa.usuario) || undefined}
-      onClick={() => seguir(pessoa.usuario)}
+      onClick={(e) => !segundoToque(e) && seguir(pessoa.usuario)}
     >
       {sigo ? 'Seguindo' : 'Seguir'} <span className="sr-only">{pessoa.nome}</span>
     </Botao>

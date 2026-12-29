@@ -2,14 +2,15 @@
 // E-mail e senha ficam em uma linha cada; os campos só abrem em "Trocar". Modo api: PUT /auth/perfil, PUT /auth/senha,
 // GET /auth/sessoes e POST /auth/sair-dos-outros. Modo exemplo: as mesmas ações simuladas aqui, sem servidor.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alerta, Botao, Campo, Carregando, Erro, Modal } from '../componentes/ui.jsx';
+import { Alerta, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
+import { Modal } from '../componentes/ui-telas.jsx';
 import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';
 import { API, servidor } from '../fonte.js';
 import { acoesConta } from '../conta-acoes.js';
-import { useRascunho } from '../sessao.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 import '../estilos/conta.css';
 
 const NOME_MIN = 2;
@@ -128,8 +129,8 @@ function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
 }
 
 function CartaoPerfil() {
-  const [nome, setNome] = useRascunho('conta:nome', EU.nome || '');
-  const [bio, setBio] = useRascunho('conta:bio', EU.bio || '');
+  const [nome, setNome] = useRascunho('conta:nome', EU.nome || '', { fica: true });
+  const [bio, setBio] = useRascunho('conta:bio', EU.bio || '', { fica: true });
   const [erros, setErros] = useState({});
   const [resultado, setResultado] = useState(null); // { tipo: 'ok' | 'erro', texto }
   const { enviando, executar } = useAcao();
@@ -151,8 +152,10 @@ function CartaoPerfil() {
     const r = await executar(() => acoes().salvarPerfil({ nome: nomeLimpo, bio: bioLimpa }));
     if (r.ignorado) return;
     if (r.ok) {
-      setNome(nomeLimpo);
-      setBio(bioLimpa);
+      // o servidor ainda limpa o texto (espaços repetidos, caracteres invisíveis): os campos mostram o que ficou guardado
+      setNome(r.valor?.nome ?? nomeLimpo);
+      setBio(r.valor?.bio ?? bioLimpa);
+      esquecerRascunho('conta:nome', 'conta:bio');
       setResultado({ tipo: 'ok', texto: 'Perfil salvo. Seu nome e sua bio já aparecem assim para a comunidade.' });
       return;
     }
@@ -495,6 +498,7 @@ function CartaoSenha({ aoTrocar }) {
 function CartaoAparelhos({ versao }) {
   const [fase, setFase] = useState('carregando'); // carregando | pronto | erro
   const [outras, setOutras] = useState(0);
+  const [falha, setFalha] = useState(null);
   const [resultado, setResultado] = useState(null);
   const [tentativa, setTentativa] = useState(0);
   const { enviando, executar } = useAcao();
@@ -510,7 +514,11 @@ function CartaoAparelhos({ versao }) {
           setOutras(r.outras);
           setFase('pronto');
         },
-        () => vivo && setFase('erro'),
+        (e) => {
+          if (!vivo) return;
+          setFalha(e);
+          setFase('erro');
+        },
       );
     return () => {
       vivo = false;
@@ -544,7 +552,7 @@ function CartaoAparelhos({ versao }) {
         }
       />
       {fase === 'carregando' && <Carregando texto="Buscando os aparelhos" blocos={1} solto />}
-      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" texto="A conexão falhou. Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
+      {fase === 'erro' && <Erro titulo="Não deu para ver os aparelhos" falha={falha} texto="Tente de novo." onTentar={() => setTentativa((n) => n + 1)} nivel={3} />}
       {fase === 'pronto' && (
         <Resultado resultado={resultado} />
       )}
@@ -646,16 +654,22 @@ function CartaoExcluir() {
   const [senha, setSenha] = useState('');
   const [ver, setVer] = useState(false);
   const [erro, setErro] = useState('');
+  const [resultado, setResultado] = useState(null); // o que não é da senha (sem conexão, espera, recusa): aviso da janela
   const [bloqueado, setBloqueado] = useState(false); // 429: o botão fica desligado até o fim da espera
   const esperaRef = useRef(null);
   const { enviando, executar } = useAcao();
   useEffect(() => () => clearTimeout(esperaRef.current), []);
+  // o botão ficou desligado durante o envio e perdeu o foco: na falha ele volta, pronto para repetir
+  useEffect(() => {
+    if (resultado?.tipo === 'erro') document.getElementById('conta-excluir-confirmar')?.focus();
+  }, [resultado]);
 
   const fechar = () => {
     if (enviando) return;
     setAberto(false);
     setSenha('');
     setErro('');
+    if (!bloqueado) setResultado(null);
     setVer(false);
   };
 
@@ -667,18 +681,26 @@ function CartaoExcluir() {
       return;
     }
     setErro('');
+    setResultado(null);
     const r = await executar(() => servidor.excluirConta({ senha }));
     if (r.ignorado || r.ok) return; // ok: a página recarrega em /entrar
-    const { message, status, dados } = r.erro;
+    const { message, status, campo, dados } = r.erro;
+    if (campo === 'senha') {
+      setErro(message);
+      document.getElementById('conta-excluir-senha')?.focus();
+      return;
+    }
     if (status === 429) {
       const segundos = Number(dados?.esperarSegundos);
       if (segundos > 0) {
         setBloqueado(true);
-        esperaRef.current = setTimeout(() => setBloqueado(false), segundos * 1000);
+        esperaRef.current = setTimeout(() => {
+          setBloqueado(false);
+          setResultado(null);
+        }, segundos * 1000);
       }
     }
-    setErro(message);
-    if (status !== 429) document.getElementById('conta-excluir-senha')?.focus();
+    setResultado({ tipo: status === 429 ? 'aviso' : 'erro', texto: message });
   };
 
   return (
@@ -700,6 +722,7 @@ function CartaoExcluir() {
             <ul className="pilha pilha--p apoio">
               <li>seu nome, @usuário, e-mail, foto, bio e senha são apagados, e você sai de todos os aparelhos;</li>
               <li>seus posts saem do ar e seus comentários e curtidas são apagados;</li>
+              <li>o link de cada post fica guardado, só para ninguém postar o mesmo link de novo;</li>
               <li>seus pontos e sua carteira são zerados, e prêmios pendentes são cancelados;</li>
               <li>os pontos que outras pessoas ganharam com você continuam com elas.</li>
             </ul>
@@ -713,7 +736,7 @@ function CartaoExcluir() {
               data-foco-inicial
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              erro={erro && !bloqueado ? erro : undefined}
+              erro={erro}
               required
               acao={
                 <button type="button" className="campo__acao" onClick={() => setVer((v) => !v)} aria-pressed={ver}>
@@ -721,12 +744,12 @@ function CartaoExcluir() {
                 </button>
               }
             />
-            <div role="alert">{bloqueado && erro && <Alerta tipo="aviso" papel={false}>{erro}</Alerta>}</div>
+            <Resultado resultado={resultado} />
             <div className="acoes-form">
               <Botao tipo="texto" onClick={fechar} disabled={enviando}>
                 Cancelar
               </Botao>
-              <Botao tipo="perigo" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
+              <Botao id="conta-excluir-confirmar" tipo="perigo" type="submit" carregando={enviando} disabled={enviando || bloqueado}>
                 {enviando ? 'Excluindo' : 'Excluir minha conta'}
               </Botao>
             </div>

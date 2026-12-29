@@ -5,13 +5,15 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Avatar, AvisoEnvio, Vazio } from '../componentes/ui.jsx';
+import { Botao, Campo, Avatar } from '../componentes/ui.jsx';
+import { AvisoEnvio, Vazio } from '../componentes/ui-telas.jsx';
 import { USUARIOS_EM_USO, REGRAS, EU, comPts, primeiroGrafema } from '../dados.js';
 import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
 import { reconhecerLink } from '../componentes/Post.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 
 const ETAPAS = ['Sua conta', 'Seu perfil', 'Primeiro post'];
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -161,11 +163,15 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
 }
 
 function EtapaPost({ dados, concluir }) {
-  const [post, setPost] = useState({ link: '', titulo: '', descricao: '' });
+  // Os mesmos rascunhos do Postar: se a sessão vence aqui, a conta já existe, e é lá que o texto volta.
+  const [link, setLink] = useRascunho('postar:link', '', { fica: true });
+  const [titulo, setTitulo] = useRascunho('postar:titulo', '', { fica: true });
+  const [descricao, setDescricao] = useRascunho('postar:resumo', '', { fica: true });
+  const post = { link, titulo, descricao };
   const [erros, setErros] = useState({});
   const envio = useEnvio();
   const rede = reconhecerLink(post.link);
-  const mudar = (campo) => (e) => setPost({ ...post, [campo]: e.target.value });
+  const mudar = (campo) => (e) => ({ link: setLink, titulo: setTitulo, descricao: setDescricao })[campo](e.target.value);
   // conta nova ainda não tem foto
   const autor = { ...EU, foto: null, fotoGrande: null, nome: dados.nome || EU.nome, usuario: dados.usuario.replace(/^@/, '') || EU.usuario, iniciais: iniciaisDe(dados.nome || EU.nome) };
   const enviar = (e) => {
@@ -183,6 +189,7 @@ function EtapaPost({ dados, concluir }) {
     // com ?rede=falha o post não sai: link, título e descrição ficam no formulário e o botão vira "Tentar de novo"
     else {
       const espera = API ? servidor.postar({ url: post.link, titulo: post.titulo.trim(), descricao: post.descricao.trim() }) : undefined;
+      espera?.then(() => esquecerRascunho('postar:link', 'postar:titulo', 'postar:resumo'), () => {});
       envio.enviar('cadastro-postar', () => concluir(true), espera);
     }
   };

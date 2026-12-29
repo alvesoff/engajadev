@@ -257,6 +257,24 @@ describe('Item 13 · card sem descrição', () => {
   });
 });
 
+describe('Prévia do próprio post', () => {
+  it('no Cadastro e no Postar, a prévia não promete pontos por curtir ou comentar', async () => {
+    const { default: PostPrevia } = await import('../componentes/PostPrevia.jsx');
+    const { POSTS } = await import('../dados.js');
+    const { ProvedorEstado } = await import('../estado.jsx');
+    const { container } = render(
+      <MemoryRouter>
+        <ProvedorEstado>
+          <PostPrevia post={{ id: 'previa', autor: { nome: 'Ana Dev', usuario: 'anadev', iniciais: 'AD', foto: null }, plataforma: 'devto', url: 'dev.to/ana/post', quando: 'agora', titulo: 'Meu post', resumo: 'Uma linha.' }} />
+          <PostPrevia post={{ ...POSTS[0], autor: 'eu', titulo: 'Meu post', resumo: 'Uma linha.' }} />
+        </ProvedorEstado>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText('Meu post').length).toBeGreaterThan(1);
+    expect(container.textContent).not.toMatch(/\+\s?\d|\bpts?\b|curtir e comentar/i);
+  });
+});
+
 describe('Item 14 · comentário curto avisa antes de enviar', () => {
   it('o primeiro envio só avisa; enviar de novo publica sem pontuar; escrever mais zera o aviso', async () => {
     rotas['POST /api/posts/7/comentarios'] = [201, { comentario: { id: 9, texto: 'curto', criadoEm: AGORA, autor: autor(1, 'Ana Dev', 'anadev') }, pontos: { engajador: 0, motivo: 'comentario_curto' } }];
@@ -277,7 +295,7 @@ describe('Item 14 · comentário curto avisa antes de enviar', () => {
 
   it('na gaveta, com o aviso de comentário curto, o botão não promete os +3 pts', async () => {
     await abrirTela('/feed/p/7');
-    const campo = await screen.findByLabelText(/Comentar no post de Bruno/, {}, ESPERA);
+    const campo = await screen.findByRole('textbox', { name: /Comentar no post de Bruno/ }, ESPERA);
     const botao = () => within(document.querySelector('.comentar-barra')).getByRole('button', { name: /^Comentar|^Publicar sem pontuar/ });
     fireEvent.change(campo, { target: { value: 'curto' } });
     expect(botao().textContent).toMatch(/\+\d/);

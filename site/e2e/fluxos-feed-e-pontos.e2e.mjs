@@ -94,6 +94,11 @@ describe('feed e posts', () => {
     ];
     for (const v of variantes) {
       await page.goto(`${amb.site}/postar`);
+      // o recusado não foi enviado: ao recarregar, o rascunho dele continua no passo 2
+      if (v !== variantes[0]) {
+        assert.equal(await page.getByRole('textbox', { name: /^Título/ }).inputValue(), 'Tentando divulgar de novo');
+        await page.getByRole('button', { name: 'Passo anterior' }).click();
+      }
       await page.getByLabel('Link do post').fill(v);
       await page.getByRole('button', { name: 'Conferir o post' }).click();
       await page.getByRole('textbox', { name: /^Título/ }).fill('Tentando divulgar de novo');
@@ -137,6 +142,7 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await visivel(page.getByText('Curti!', { exact: true }));
     await esperarSaldo(page, 20);
     await caixa.fill('Muito bom, aprendi bastante com esse texto, obrigada!');
+    await page.waitForTimeout(400); // dois toques no mesmo botão em menos de 350 ms contam como clique duplo (clique-duplo.js)
     await page.getByRole('button', { name: 'Comentar', exact: true }).click();
     await visivel(page.getByText('Muito bom, aprendi bastante com esse texto, obrigada!'));
     await esperarSaldo(page, 23);
@@ -193,6 +199,28 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); // o clique do teste pode ter rolado a tela
     const caixa = await page.getByRole('button', { name: 'Publicar' }).boundingBox();
     assert.ok(caixa.y + caixa.height <= 768, `o Publicar termina em ${caixa.y + caixa.height}`);
+  });
+
+  test('o Placar volta na aba escolhida: pelo Voltar do navegador e por Voltar ao Placar', async (t) => {
+    const page = await abrir(t);
+    await criarContaNoFeed(page, amb.site, pessoaNova('aba'));
+    const marcada = (nome) => visivel(page.locator('.placar [aria-pressed="true"]', { hasText: nome }));
+    await page.goto(`${amb.site}/placar`);
+    await page.getByRole('button', { name: 'Top geral' }).click();
+    await page.locator('.placar a[href^="/u/"]').first().click();
+    await visivel(page.locator('.perfil-topo__acoes')); // o Perfil já no lugar do Placar
+    await page.goBack();
+    await marcada('Top geral');
+    await page.getByRole('button', { name: 'Top da semana' }).click();
+    await page.getByRole('button', { name: 'Criador' }).click();
+    await page.getByRole('link', { name: 'Como ganhar pontos' }).click();
+    await visivel(page.getByRole('heading', { name: 'Como pontuar', level: 1 }));
+    await page.getByRole('button', { name: 'Voltar ao Placar' }).click();
+    await marcada('Criador');
+    await marcada('Top da semana');
+    // pela barra de baixo é uma visita nova: começa na primeira aba
+    await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Placar', exact: true }).click();
+    await marcada('Engajador');
   });
 
   test('placar mostra o top da semana e o top geral', async (t) => {

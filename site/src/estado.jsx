@@ -237,9 +237,9 @@ export function ProvedorEstado({ children }) {
     };
     timer.current = setTimeout(sumir, extra.acao ? 8000 : 3200);
   }, []);
-  const fecharAviso = useCallback(() => {
-    clearTimeout(timer.current);
-    setAvisos([]);
+  // extra.sobre = de que envio é o aviso de falha. fecharAviso(sobre) tira só esse: o envio que falhou deu certo depois.
+  const fecharAviso = useCallback((sobre) => {
+    setAvisos((l) => (sobre && l[0]?.sobre !== sobre ? l : []));
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
   // Modo api: avisos que nascem fora das telas (o Sair que não deu certo, em fonte-api.js).
@@ -354,6 +354,7 @@ export function ProvedorEstado({ children }) {
       espera
         .then(
           (r) => {
+            fecharAviso(`curtir:${id}`);
             if (!API) return aplicar();
             setTotais((t) => ({ ...t, [id]: { ...totaisDe(t, id), curtidas: r.curtidas, pontosGerados: r.pontosGerados } }));
             if (!ja) avisarPontos('Curtida registrada', r.pontos);
@@ -365,6 +366,7 @@ export function ProvedorEstado({ children }) {
             const texto = e?.status ? e.message : ja ? 'Não deu para tirar a curtida. Confira a conexão.' : 'Não deu para curtir. Confira a conexão.';
             avisar(texto, null, {
               erro: true,
+              sobre: `curtir:${id}`,
               acao: { rotulo: 'Tentar de novo', descricao: titulo ? `${ja ? 'Descurtir' : 'Curtir'} ${titulo}` : undefined, onClick: () => curtirAtual.current(id) },
             });
           },
@@ -377,7 +379,7 @@ export function ProvedorEstado({ children }) {
           }),
         );
     },
-    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, avisarPontos, sincronizar],
+    [pendentes, curtidos, marcarCoracao, pontosEngajando, ganhou, avisar, fecharAviso, avisarPontos, sincronizar],
   );
   curtirAtual.current = curtir;
 
@@ -437,18 +439,26 @@ export const useEstado = () => useContext(Contexto);
 // carregar (modo api) = função que busca no servidor o que a tela precisa; a tela fica em 'carregando' até ela
 // terminar e vai para 'erro' se ela falhar; chave = o que muda o que carregar busca (o id do post, o @ do perfil).
 // No modo exemplo, carregar é ignorado.
-// jaTem = o dado já chegou antes da tela (placar da Login): começa em 'pronto', sem passar pelo carregando.
+// jaTem = o dado já chegou antes da tela (placar da Login): começa em 'pronto', sem passar pelo carregando. Em lista, são as
+// partes da abertura (servidor.abertura, em fonte-api.js) que a tela mostra: se vieram todas, ela não pede de novo. Vale só
+// para a tela em que o site abriu, e uma vez: quem volta a ela depois busca de novo.
 // No modo api, depois de uma falha a tela tenta de novo sozinha (ATRASOS_NOVA_TENTATIVA, no máximo 3 vezes, sem piscar o
 // carregando) e tenta na hora quando o navegador avisa que a rede voltou. Acabadas as tentativas, só "Tentar de novo".
-// reconectando = true enquanto ainda há tentativa sozinha por vir (a tela avisa).
+// reconectando = true enquanto ainda há tentativa sozinha por vir (a tela avisa). falha = o erro que veio, para a tela dizer o que
+// houve. Só insiste sozinha quando insistir adianta: sem conexão, ou com o servidor fora do ar ou iniciando (502, 503, 504). Quando
+// ele responde que são pedidos demais (429) ou que teve um problema (500), quem decide a hora de tentar é a pessoa.
 // VITE_ESCALA_NOVA_TENTATIVA encurta as esperas nos testes (0.01 = 1/100); sem ela, valem os 2, 5 e 10 s.
 const ESCALA_NOVA_TENTATIVA = Number(import.meta.env.VITE_ESCALA_NOVA_TENTATIVA) || 1;
+const adiantaInsistir = (falha) => !falha?.status || [502, 503, 504].includes(falha.status);
 const ATRASOS_NOVA_TENTATIVA = [2000, 5000, 10000].map((ms) => ms * ESCALA_NOVA_TENTATIVA);
 export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
   const [params] = useSearchParams();
   const forcado = params.get('estado');
-  const [fase, setFase] = useState(forcado || (jaTem ? 'pronto' : 'carregando'));
-  const [pulaCarga] = useState(jaTem);
+  const { pathname } = useLocation();
+  const [veio] = useState(() => (Array.isArray(jaTem) ? servidor.abertura?.caminho === pathname && jaTem.every((parte) => servidor.abertura.prontas.has(parte)) : jaTem));
+  const [fase, setFase] = useState(forcado || (veio ? 'pronto' : 'carregando'));
+  const pulaCarga = useRef(veio && { chave }); // só a primeira carga, e só a desta chave (no Perfil, a pessoa)
+  const [falha, setFalha] = useState(null);
   const [tentativa, setTentativa] = useState(0);
   const [sozinhas, setSozinhas] = useState(0); // novas tentativas sozinhas já feitas desde a última falha pedida pela pessoa
   const carregarAtual = useRef(carregar);
@@ -458,10 +468,10 @@ export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
     const g = geracao.current;
     carregarAtual.current().then(
       () => g === geracao.current && setFase('pronto'),
-      () => {},
+      (e) => g === geracao.current && setFalha(e),
     );
   }, []);
-  const automatica = API && !!carregar && !forcado;
+  const automatica = API && !!carregar && !forcado && adiantaInsistir(falha);
   useEffect(() => {
     if (!automatica || fase !== 'erro') return undefined;
     window.addEventListener('online', tentarQuieta);
@@ -482,10 +492,12 @@ export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
       setFase(forcado);
       return undefined;
     }
-    if (pulaCarga && tentativa === 0) {
+    servidor.abertura = null; // o que veio na abertura serve só à primeira tela
+    if (pulaCarga.current && pulaCarga.current.chave === chave && tentativa === 0) {
       setFase('pronto');
       return undefined;
     }
+    pulaCarga.current = null;
     setFase('carregando');
     setSozinhas(0);
     if (API && carregarAtual.current) {
@@ -493,7 +505,11 @@ export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
       geracao.current += 1;
       carregarAtual.current().then(
         () => vivo && setFase('pronto'),
-        () => vivo && setFase('erro'),
+        (e) => {
+          if (!vivo) return;
+          setFalha(e);
+          setFase('erro');
+        },
       );
       return () => {
         vivo = false;
@@ -502,9 +518,9 @@ export function useEstadoTela(espera = 450, carregar, chave, jaTem = false) {
     }
     const t = setTimeout(() => setFase('pronto'), espera);
     return () => clearTimeout(t);
-  }, [forcado, espera, tentativa, chave, pulaCarga]);
+  }, [forcado, espera, tentativa, chave]);
   const tentar = useCallback(() => setTentativa((n) => n + 1), []);
-  return { fase, tentar, reconectando: automatica && fase === 'erro' && sozinhas < ATRASOS_NOVA_TENTATIVA.length };
+  return { fase, falha, tentar, reconectando: automatica && fase === 'erro' && sozinhas < ATRASOS_NOVA_TENTATIVA.length };
 }
 
 // Números da conta como a tela deve mostrar. A Carteira vazia (?estado=vazio, extrato sem nada) é a conta

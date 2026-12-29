@@ -2,11 +2,13 @@
 // Entregue e cancelado não têm volta, então os dois pedem confirmação. A lista vem em páginas ("Ver mais resgates").
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Botao, Carregando, Chips, Confirmar, Erro, Vazio } from '../componentes/ui.jsx';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Chips, Confirmar, Vazio } from '../componentes/ui-telas.jsx';
 import { PaginaAdmin, soAdmin, useListaAdmin } from '../componentes/Admin.jsx';
 import { acoesAdmin, dataHora } from '../admin-acoes.js';
 import { comPts, formatar, umOuVarios } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { depoisDeDesenhar } from '../depois-de-desenhar.js';
 
 const FILTROS = [
   { valor: 'pendente', nome: 'Por atender' },
@@ -22,7 +24,7 @@ const VAZIOS = {
 export default soAdmin(function AdminResgates() {
   const { avisar } = useEstado();
   const [status, setStatus] = useState('pendente');
-  const { fase, dados, mudar, tentar } = useListaAdmin(() => acoesAdmin.resgates({ status }), status);
+  const { fase, dados, mudar, falha, tentar } = useListaAdmin(() => acoesAdmin.resgates({ status }), status);
   const [pendentes, setPendentes] = useState();
   const [escolha, setEscolha] = useState(null); // { resgate, novo: 'entregue' | 'cancelado' }
   const [buscandoMais, setBuscandoMais] = useState(false);
@@ -47,7 +49,7 @@ export default soAdmin(function AdminResgates() {
   // o pedido atendido some com o botão que tinha o foco: ele vai para o que ficou no lugar (ou o anterior) e, sem nenhum, para o filtro
   const itens = useRef(null);
   const filtros = useRef(null);
-  const focar = (achar) => requestAnimationFrame(() => achar()?.focus({ preventScroll: true }));
+  const focar = (achar) => depoisDeDesenhar(() => achar()?.focus({ preventScroll: true }));
   const focarFiltro = () => focar(() => filtros.current?.querySelector('[aria-pressed="true"]'));
   const feito = () => {
     const { resgate, novo } = escolha;
@@ -107,7 +109,7 @@ export default soAdmin(function AdminResgates() {
         <Chips rotulo="Situação dos resgates" opcoes={FILTROS} valor={status} onChange={trocar} />
       </div>
       {fase === 'carregando' && <Carregando texto="Carregando os resgates" blocos={2} />}
-      {fase === 'erro' && <Erro titulo="Não deu para carregar os resgates" texto="A conexão falhou. Nenhum pedido mudou; tente de novo." onTentar={tentar} />}
+      {fase === 'erro' && <Erro titulo="Não deu para carregar os resgates" falha={falha} texto="Nenhum pedido mudou; tente de novo." onTentar={tentar} />}
       {(fase === 'pronto' || fase === 'vazio') &&
         (lista.length === 0 ? (
           <Vazio icone="premio" titulo={VAZIOS[status][0]} texto={VAZIOS[status][1]} />

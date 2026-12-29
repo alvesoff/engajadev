@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Campo, Alerta, Vazio, AvisoEnvio } from '../componentes/ui.jsx';
+import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
+import { Vazio, AvisoEnvio } from '../componentes/ui-telas.jsx';
 import { REGRAS, comPts, umOuVarios, post as acharPost } from '../dados.js';
-import { useRascunho } from '../sessao.js';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
+import { useVoltarFecha } from '../voltar.js';
 import { useEstado, useEnvio, esperaRede, REDE_NORMAL } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaPassos, BarraPassos, Voltar } from '../componentes/Paginas.jsx';
@@ -30,14 +32,19 @@ export default function Postar() {
   const forcado = params.get('estado'); // ?estado=limite e ?estado=conferir abrem esses estados (vistoria e auditoria)
   const conferir = forcado === 'conferir';
   const [feito, setFeito] = useState(false);
-  // o que já foi publicado não é rascunho
+  // modo api: o link já era de um post desta pessoa, com o mesmo título e outra descrição. Nada mudou no post: a tela diz isso
+  // e deixa editar. editando = o formulário está salvando esse post, não publicando.
+  const [jaPublicado, setJaPublicado] = useState(null);
+  const [editando, setEditando] = useState(false);
+  // o que já foi publicado não é rascunho; a edição dele só volta se a sessão vencer, para não abrir depois como um post novo
   const rascunho = (campo) => (feito ? null : `postar:${campo}`);
-  const [passo, setPasso] = useRascunho(rascunho('passo'), conferir ? 1 : 0);
-  const [link, setLink] = useRascunho(rascunho('link'), conferir ? EXEMPLO : '');
+  const guardar = { fica: !editando };
+  const [passo, setPasso] = useRascunho(rascunho('passo'), conferir ? 1 : 0, guardar);
+  const [link, setLink] = useRascunho(rascunho('link'), conferir ? EXEMPLO : '', guardar);
   const [tocado, setTocado] = useState(false);
   const [carregandoPrevia, setCarregandoPrevia] = useState(false);
-  const [titulo, setTitulo] = useRascunho(rascunho('titulo'), conferir ? 'Filas no Node sem dor de cabeça' : '');
-  const [resumo, setResumo] = useRascunho(rascunho('resumo'), conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '');
+  const [titulo, setTitulo] = useRascunho(rascunho('titulo'), conferir ? 'Filas no Node sem dor de cabeça' : '', guardar);
+  const [resumo, setResumo] = useRascunho(rascunho('resumo'), conferir ? 'BullMQ, tentativas com espera crescente e o que monitorar em produção.' : '', guardar);
   const envio = useEnvio();
   const publicando = envio.enviando;
   // Recusa que não muda repetindo (link repetido, título inválido, limite do dia): sem "Tentar de novo", que só vale para
@@ -45,10 +52,6 @@ export default function Postar() {
   const { status, dados } = envio.recusado || {};
   const tentarDeNovo = envio.falhou && (!status || status >= 500 || (status === 429 && dados?.motivo !== 'limite_posts'));
   const saiu = useRef(false); // dois cliques no mesmo instante: o segundo chega antes de o botão travar
-  // modo api: o link já era de um post desta pessoa, com o mesmo título e outra descrição. Nada mudou no post: a tela diz isso
-  // e deixa editar. editando = o formulário está salvando esse post, não publicando.
-  const [jaPublicado, setJaPublicado] = useState(null);
-  const [editando, setEditando] = useState(false);
   const [publicado, setPublicado] = useState(null); // modo api: o id do post que saiu, para o cartão ser o que está no Feed
   const reconhecida = reconhecerLink(link);
   const rede = reconhecida && { ...reconhecida, nome: reconhecida.nomeLongo || reconhecida.nome }; // site comum: "Blog ou site", como no filtro do Feed
@@ -104,7 +107,11 @@ export default function Postar() {
 
   const publicar = () => {
     setTocado(true);
-    if (titulo.trim().length < 3 || publicando || saiu.current) return;
+    if (publicando || saiu.current) return;
+    if (titulo.trim().length < 3) {
+      document.getElementById('postar-titulo')?.focus();
+      return;
+    }
     // sem ?rede=, a publicação leva REDE_NORMAL ms; com falha (ou link repetido, no modo api), link, título e descrição
     // ficam como estão
     const textos = { titulo: titulo.trim(), descricao: resumo.trim() };
@@ -112,6 +119,7 @@ export default function Postar() {
     saiu.current = true;
     const terminou = () => { saiu.current = false; };
     espera.then(terminou, terminou);
+    if (API && !editando) espera.then(() => esquecerRascunho('postar:passo', 'postar:link', 'postar:titulo', 'postar:resumo'), () => {});
     envio.enviar(
       'postar',
       (r) => {
@@ -155,6 +163,19 @@ export default function Postar() {
     setFeito(false);
     focarTitulo();
   };
+
+  const cancelarEdicao = () => {
+    envio.limpar();
+    setEditando(false);
+    setFeito(true);
+    focarTitulo();
+  };
+  const passoAnterior = () => {
+    setPasso(0);
+    focarTitulo();
+  };
+  // O voltar do aparelho faz o mesmo que o botão da esquerda; com a publicação a caminho, espera por ela, como ele.
+  useVoltarFecha(passo === 1 && !feito, () => !publicando && (editando ? cancelarEdicao() : passoAnterior()));
 
   const recomecar = () => {
     setFeito(false);
@@ -224,11 +245,11 @@ export default function Postar() {
     restam <= 0 ? <Alerta tipo="aviso">Você já postou os {limites.postsMax} links de hoje. O limite zera à meia-noite.</Alerta> : null;
 
   const botaoVoltar = editando ? (
-    <Botao key="voltar" tipo="texto" onClick={() => { envio.limpar(); setEditando(false); setFeito(true); focarTitulo(); }} disabled={publicando}>
+    <Botao key="voltar" tipo="texto" onClick={cancelarEdicao} disabled={publicando}>
       Cancelar
     </Botao>
   ) : (
-    <Botao key="voltar" tipo="texto" onClick={() => { setPasso(0); focarTitulo(); }} disabled={publicando}>
+    <Botao key="voltar" tipo="texto" onClick={passoAnterior} disabled={publicando}>
       Passo anterior
     </Botao>
   );
@@ -310,7 +331,7 @@ export default function Postar() {
                 {link.replace(/^https?:\/\//, '')}
               </span>
             </p>
-            <Campo rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} onKeyDown={noEnter(publicar)} erro={erroTitulo} readOnly={publicando} />
+            <Campo id="postar-titulo" rotulo="Título" contador={`${titulo.length}/${REGRAS.texto.tituloMax}`} maxLength={REGRAS.texto.tituloMax} placeholder="Título do seu post" value={titulo} onChange={(e) => setTitulo(e.target.value)} onKeyDown={noEnter(publicar)} erro={erroTitulo} readOnly={publicando} />
             <Campo rotulo="Descrição curta" multilinha contador={`${resumo.length}/${REGRAS.texto.descricaoMax}`} maxLength={REGRAS.texto.descricaoMax} placeholder="Em uma ou duas frases, o que a pessoa vai aprender." value={resumo} onChange={(e) => setResumo(e.target.value)} readOnly={publicando} />
             <AvisoEnvio envio={envio} falha={editando ? 'Não deu para salvar: a conexão falhou. O título e a descrição continuam aqui; é só tentar de novo.' : 'Não deu para publicar: a conexão falhou. O link, o título e a descrição continuam aqui; é só tentar de novo.'} />
             <div className="acoes-form" ref={refAcoes}>

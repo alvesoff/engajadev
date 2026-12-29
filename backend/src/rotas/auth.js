@@ -544,6 +544,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
     // Depois de conferir que ninguém usa o endereço: assim os links de senha nova da dona de uma conta não são gastos aqui.
     const vagaDoEndereco = ctx.reservarLinkPara(emailNovo);
     if (vagaDoEndereco.esperaSegundos) {
+      vaga.desfazer(); // o limite é do endereço, e nada foi enviado: o pedido não conta para a conta
       res.setHeader('Retry-After', String(vagaDoEndereco.esperaSegundos));
       const minutos = Math.ceil(vagaDoEndereco.esperaSegundos / 60);
       throw erro(429, `Já mandamos muitos e-mails para este endereço. Espere ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'} e tente de novo.`, {
@@ -612,7 +613,11 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
     res.json(await eu(req.usuario));
   });
 
-  /** Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho). */
+  /**
+   * Confirmar o e-mail novo pelo link. Funciona sem estar conectado (o link pode abrir em outro aparelho).
+   * Link já usado cujo e-mail é o da conta: a troca já aconteceu (a resposta se perdeu, ou a pessoa abriu o link de novo).
+   * Diz que deu certo, dentro do prazo do link, sem mexer em nada nem avisar o endereço antigo outra vez.
+   */
   r.post('/confirmar-email', async (req, res) => {
     const vaga = confirmacoesPorIp.reservar(redeDoIp(req.ip), confirmacoesPorIpHora);
     if (vaga.esperaSegundos) {
@@ -636,7 +641,16 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
            RETURNING usuario_id, email_novo`,
           [agora, hashToken(token), agora],
         );
-        if (!t) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
+        if (!t) {
+          const jaTrocou = await tx.get(
+            `SELECT u.* FROM tokens_conta t JOIN usuarios u ON u.id = t.usuario_id
+             WHERE t.token_hash = ? AND t.tipo = 'email' AND t.usado_em IS NOT NULL AND t.expira_em > ?
+               AND lower(u.email) = lower(t.email_novo)`,
+            [hashToken(token), agora],
+          );
+          if (!jaTrocou) throw erro(400, LINK_EMAIL_INVALIDO, { campo: 'token' });
+          return { antes: null, u: jaTrocou };
+        }
         const velho = await tx.get('SELECT email FROM usuarios WHERE id = ?', [t.usuario_id]);
         const novo = await tx.get('UPDATE usuarios SET email = ? WHERE id = ? RETURNING *', [t.email_novo, t.usuario_id]);
         // Um link de senha nova mandado ao e-mail antigo deixa de valer.
@@ -651,7 +665,7 @@ export function rotasAuth(ctx, { porEmail = 5, porEmailTotal = 50, porIp = 50, j
       throw e;
     }
     // Avisa o endereço antigo (quem tomou a conta não apaga o aviso). O envio sai depois da resposta.
-    setImmediate(() =>
+    if (antes) setImmediate(() =>
       ctx.email
         .enviar(
           emailAvisoEmailMudou({ para: antes, nome: u.nome, usuario: u.usuario, emailNovo: u.email, siteUrl: ctx.siteUrl, contato: ctx.contato }),

@@ -99,6 +99,7 @@ describe('Excluir minha conta (Minha conta)', () => {
     const dialogo = await screen.findByRole('dialog', { name: 'Excluir sua conta?' });
     expect(dialogo.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement.id).toBe('conta-excluir-senha');
+    expect(dialogo.textContent).toMatch(/o link de cada post fica guardado, só para ninguém postar o mesmo link de novo;/);
     expect(dialogo.textContent).toMatch(/pontos que outras pessoas ganharam com você continuam com elas/);
     // Esc fecha sem excluir
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -141,6 +142,42 @@ describe('Excluir minha conta (Minha conta)', () => {
     expect(servidor.recomecar).not.toHaveBeenCalled();
   });
 
+  it('sem conexão: o aviso fica na janela, o campo da senha não vira erro, a senha continua e dá para tentar de novo', async () => {
+    let cair = true;
+    rotas['DELETE /api/conta'] = () => {
+      if (cair) throw new TypeError('Failed to fetch');
+      return [204, undefined];
+    };
+    const servidor = await abrirConta();
+    clicar('Excluir minha conta');
+    const janela = within(await screen.findByRole('dialog'));
+    const campo = janela.getByLabelText('Confirme com sua senha');
+    digitar(campo, 'minhasenha1');
+    fireEvent.click(janela.getByRole('button', { name: 'Excluir minha conta' }));
+    const aviso = await janela.findByText(/Confira sua internet/, {}, ESPERA);
+    expect(aviso.closest('.alerta--erro')).toBeTruthy();
+    expect(aviso.closest('.campo')).toBeNull();
+    expect(campo.getAttribute('aria-invalid')).not.toBe('true');
+    expect(campo.value).toBe('minhasenha1');
+    const confirmar = janela.getByRole('button', { name: 'Excluir minha conta' });
+    await waitFor(() => expect(document.activeElement).toBe(confirmar));
+    expect(servidor.recomecar).not.toHaveBeenCalled();
+    cair = false;
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/entrar?conta=excluida'), ESPERA);
+  });
+
+  it('recusa que não é da senha (a única pessoa admin): o aviso fica na janela', async () => {
+    rotas['DELETE /api/conta'] = [409, { erro: 'Você é a única pessoa admin.' }];
+    await abrirConta();
+    clicar('Excluir minha conta');
+    const janela = within(await screen.findByRole('dialog'));
+    digitar(janela.getByLabelText('Confirme com sua senha'), 'minhasenha1');
+    fireEvent.click(janela.getByRole('button', { name: 'Excluir minha conta' }));
+    expect((await janela.findByText('Você é a única pessoa admin.', {}, ESPERA)).closest('.alerta--erro')).toBeTruthy();
+    expect(janela.getByLabelText('Confirme com sua senha').getAttribute('aria-invalid')).not.toBe('true');
+  });
+
   it('muitas tentativas (429): avisa, desliga o botão e a sessão continua', async () => {
     rotas['DELETE /api/conta'] = [429, { erro: 'Muitas tentativas com a senha errada. Espere 15 minutos e tente de novo.', esperarSegundos: 900 }];
     await abrirConta();
@@ -158,6 +195,11 @@ describe('Excluir minha conta (Minha conta)', () => {
     await screen.findByRole('button', { name: 'Trocar e-mail' }, ESPERA);
     expect(screen.queryByRole('heading', { name: 'Excluir conta' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Excluir minha conta' })).toBeNull();
+  });
+
+  it('Entrar explica a sessão que terminou durante a troca da senha', async () => {
+    await abrirApi('/entrar?sessao=senha', { logado: false });
+    expect(await screen.findByText(/^Sua sessão terminou durante a troca da senha\. Entre com a senha nova\. Se ela não for aceita, use a de antes\.$/)).toBeTruthy();
   });
 
   it('Entrar mostra o aviso de conta excluída vindo de ?conta=excluida', async () => {

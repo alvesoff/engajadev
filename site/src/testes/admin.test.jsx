@@ -356,6 +356,9 @@ describe('Denúncias de comentários (modo api)', () => {
     await screen.findByText('“Compre seguidores no meu perfil.”', {}, ESPERA);
     expect(screen.getAllByText('É sobre você, então quem denunciou não aparece. Outra pessoa que administra precisa decidir.')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /^(Manter|Remover) / })).toBeNull();
+    // com uma só pessoa administrando, a tela diz como resolver
+    expect(screen.getByText('Se só você administra, ela fica nesta lista até você remover o post: abra o post no Feed e toque em Remover post.')).toBeTruthy();
+    expect(screen.getByText('Se só você administra, ela fica nesta lista até você apagar o comentário: abra o post no Feed e toque em Apagar no seu comentário.')).toBeTruthy();
   });
 
   it('remover diz quem perde e quem mantém os pontos, e apaga pelo DELETE do comentário', async () => {
@@ -407,6 +410,15 @@ describe('Posts removidos (modo api)', () => {
     expect(screen.getByText('Post antigo')).toBeTruthy();
     await waitFor(() => expect(document.activeElement.textContent).toMatch(/^Post antigo/)); // o foco segue na lista
     await waitFor(() => expect(pedidos('GET /api/admin/denuncias')).toHaveLength(filas + 1));
+  });
+
+  it('no post de quem está vendo não há Devolver: a tela diz que é com outra pessoa', async () => {
+    const meu = { ...removido(24, 'Meu post', 5), autor: { id: 1, nome: 'Ana Dev', usuario: 'anadev' } };
+    rotas['GET /api/admin/posts-removidos?limite=20'] = [200, { posts: [meu, removido(21, 'Git para quem começa', 5)], proximo: null }];
+    await abrirAba();
+    expect(await screen.findByRole('button', { name: 'Devolver ao feed: Git para quem começa' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Devolver ao feed: Meu post' })).toBeNull();
+    expect(screen.getAllByText('O post é seu: outra pessoa que administra precisa decidir.')).toHaveLength(1);
   });
 
   it('avisa quando os pontos não voltam ou não existiam, e traz a página seguinte', async () => {

@@ -1,8 +1,9 @@
 // Perfil público: a capa no chão marinho junta quem é a pessoa, os números e a posição na semana; embaixo, as abas (Posts e Atividade).
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, BotaoIcone, Avatar, Abas, Carregando, Erro, Vazio, Esqueleto, Gaveta, Pessoa, AcaoCurtir, AcaoComentar } from '../componentes/ui.jsx';
+import { Botao, Avatar, Carregando, Erro, Esqueleto } from '../componentes/ui.jsx';
+import { BotaoIcone, Abas, Vazio, Gaveta, Pessoa, AcaoCurtir, AcaoComentar } from '../componentes/ui-telas.jsx';
 import { Plataforma } from '../componentes/Capa.jsx';
 import BotaoSeguir from '../componentes/Seguir.jsx';
 import { POSTS, PLATAFORMAS, COMENTARIOS, EXTRATO, REGRAS, pessoa, formatar, formatarCurto, umOuVarios, plural, comPts } from '../dados.js';
@@ -16,7 +17,17 @@ import { MenuPerfil } from '../componentes/MenuConta.jsx';
 import Atalhos, { ATALHOS } from '../componentes/Atalhos.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 
+// O post aberto por último numa destas listas: ao voltar dele, o foco vai para o título, de onde a pessoa saiu.
+let aberto = null;
+
 function ItemPost({ post }) {
+  const link = useRef(null);
+  const voltou = useNavigationType() === 'POP';
+  useEffect(() => {
+    if (aberto !== post.id) return;
+    aberto = null;
+    if (voltou && document.activeElement === document.body) link.current.focus({ preventScroll: true });
+  }, [post.id, voltou]);
   const { curtidos, pendentes, totais, curtir } = useEstado();
   const t = totais[post.id] || { curtidas: post.curtidas || 0, comentarios: post.comentarios || 0 };
   return (
@@ -25,7 +36,15 @@ function ItemPost({ post }) {
         {PLATAFORMAS[post.plataforma]?.nome}, {post.quando}
       </p>
       <h2 className="post-linha__titulo">
-        <Link className="card-post__link" to={`/feed/p/${post.id}`}>
+        <Link
+          className="card-post__link"
+          to={`/feed/p/${post.id}`}
+          state={{ volta: true }}
+          ref={link}
+          onClick={() => {
+            aberto = post.id;
+          }}
+        >
           {post.titulo}
         </Link>
       </h2>
@@ -146,6 +165,7 @@ function GavetaSeguir({ dono, lista, onFechar }) {
     <Gaveta
       titulo={titulo}
       onFechar={onFechar}
+      temEndereco
       classe="gaveta--folha gaveta--janela"
       cabeca={
         <h2 className="subtitulo cresce">
@@ -207,9 +227,9 @@ export default function Perfil() {
   // modo api: o perfil (e os posts da pessoa) vêm do servidor; enquanto carrega, a pessoa pode ainda não estar em PESSOAS
   // no próprio perfil a Atividade sai do extrato: ele vem junto, para não dizer "nenhuma atividade" com o extrato antigo.
   // Se só o extrato falha, o perfil e os posts aparecem, e o erro fica na Atividade.
-  const [semExtrato, setSemExtrato] = useState(false);
-  const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(false), () => setSemExtrato(true));
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario);
+  const [semExtrato, setSemExtrato] = useState(null);
+  const carregarExtrato = () => servidor.carregarCarteira().then(() => setSemExtrato(null), setSemExtrato);
+  const { fase, falha, tentar, reconectando } = useEstadoTela(450, () => Promise.all([servidor.carregarPerfil(usuario), pessoa(usuario)?.eu && carregarExtrato()]), usuario, pessoa(usuario)?.eu && ['perfil', 'carteira']);
   const p = pessoa(usuario);
   const { avisar } = useEstado();
   const [aba, setAba] = useState('posts');
@@ -233,7 +253,7 @@ export default function Perfil() {
   if (!p && API && fase === 'erro') {
     return (
       <PaginaConteudo coluna classe="em-preto perfil-preto">
-        <Erro nivel={1} titulo="Não deu para carregar o perfil" texto="A conexão falhou. Tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
+        <Erro nivel={1} titulo="Não deu para carregar o perfil" falha={falha} texto="Tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />
       </PaginaConteudo>
     );
   }
@@ -321,7 +341,7 @@ export default function Perfil() {
             />
           <div role="tabpanel" id="perfil-painel" aria-labelledby={`perfil-aba-${aba}`}>
             {fase === 'carregando' && <Carregando texto="Carregando o perfil" blocos={2} />}
-            {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" onTentar={tentar} />}
+            {fase === 'erro' && <Erro titulo="Não deu para carregar o perfil" falha={falha} onTentar={tentar} />}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'posts' &&
               (posts.length ? (
                 <ul className="posts-perfil">
@@ -352,7 +372,7 @@ export default function Perfil() {
                 </Vazio>
               ))}
             {(fase === 'pronto' || fase === 'vazio') && aba === 'atividade' && atividade.length === 0 && (eu && semExtrato ? (
-              <Erro titulo="Não deu para carregar sua atividade" onTentar={tentar} />
+              <Erro titulo="Não deu para carregar sua atividade" falha={semExtrato} onTentar={tentar} />
             ) : (
               <Vazio
                 icone="atividade"

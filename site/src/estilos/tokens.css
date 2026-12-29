@@ -26,6 +26,7 @@
 @custom-media --bp-computador (min-width: 768px), (min-width: 480px) and (pointer: fine);
 @custom-media --bp-computador-estreito (min-width: 480px) and (max-width: 1420px);
 @custom-media --bp-janela-baixa (max-height: 499px); /* janela baixa: zoom de 200% em 720 × 450 e de 400% em 320 × 256 */
+@custom-media --bp-celular-deitado (min-width: 600px) and (max-height: 499px) and (orientation: landscape) and (pointer: coarse); /* só o celular deitado: o computador com zoom fica de fora */
 @custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
 
 :root {

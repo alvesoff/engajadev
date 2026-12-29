@@ -2,11 +2,13 @@
 // coração no computador (Coracao.jsx); o arranjo de cada um está em historico.css.
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Avatar, Botao, Erro, Vazio } from './ui.jsx';
+import { Avatar, Botao, Erro } from './ui.jsx';
+import { Vazio } from './ui-telas.jsx';
 import { IconeOrigem, siteDoPost } from './Capa.jsx';
 import Icone from './Icone.jsx';
 import { NOTIFICACOES, COMENTARIOS, POSTS, formatar, pessoa } from '../dados.js';
 import { useEstado } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { useSeguir } from '../seguir.js';
 import { API } from '../fonte.js';
 import { historicoDeExemplo } from '../exemplo-retrato.js';
@@ -37,7 +39,7 @@ function useHistorico() {
         });
     pedido.then(
       (dados) => vivo && setEstado({ fase: 'pronto', dados }),
-      () => vivo && setEstado({ fase: 'erro' }),
+      (falha) => vivo && setEstado({ fase: 'erro', falha }),
     );
     return () => {
       vivo = false;
@@ -51,7 +53,7 @@ function Seguir({ quem }) {
   const { seguir, enviando } = useSeguir();
   if (typeof quem.sigo !== 'boolean') return null;
   return (
-    <button type="button" className="historico__seguir" aria-pressed={quem.sigo} aria-label={`Seguir ${quem.nome}`} aria-busy={enviando.has(quem.usuario) || undefined} onClick={() => seguir(quem.usuario)}>
+    <button type="button" className="historico__seguir" aria-pressed={quem.sigo} aria-label={`Seguir ${quem.nome}`} aria-busy={enviando.has(quem.usuario) || undefined} onClick={(e) => !segundoToque(e) && seguir(quem.usuario)}>
       <Icone nome={quem.sigo ? 'app-seguindo' : 'app-seguir'} />
     </button>
   );
@@ -144,7 +146,7 @@ const Esqueleto = () => (
 );
 
 export default function Historico({ naPagina = false }) {
-  const { fase, dados, tentar } = useHistorico();
+  const { fase, dados, falha, tentar } = useHistorico();
   const Titulo = naPagina ? 'h1' : 'h2';
   const SubTitulo = naPagina ? 'h2' : 'h3';
   const vazio = fase === 'pronto' && !dados.seguidores.length && !dados.posts.length && !dados.avisos.length;
@@ -152,7 +154,7 @@ export default function Historico({ naPagina = false }) {
     <div className="historico">
       <Titulo className="historico__titulo">Histórico</Titulo>
       {fase === 'carregando' && <Esqueleto />}
-      {fase === 'erro' && <Erro titulo="Não deu para carregar o histórico" onTentar={tentar} />}
+      {fase === 'erro' && <Erro titulo="Não deu para carregar o histórico" falha={falha} onTentar={tentar} />}
       {vazio && (
         <Vazio
           icone="app-curtir"

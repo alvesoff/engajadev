@@ -5,7 +5,8 @@ import { render, screen, cleanup, fireEvent, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
-import { Abas, AcaoCurtir, Campo } from '../componentes/ui.jsx';
+import { Campo } from '../componentes/ui.jsx';
+import { Abas, AcaoCurtir } from '../componentes/ui-telas.jsx';
 
 const ESPERA = { timeout: 3000 };
 const abrir = (rota) =>
@@ -91,6 +92,7 @@ describe('Postar: Enter avança', () => {
     fireEvent.change(titulo, { target: { value: '' } });
     fireEvent.keyDown(titulo, { key: 'Enter' });
     expect(within(titulo.closest('.campo')).getByRole('alert').textContent).toBe('Dê um título ao post.');
+    expect(document.activeElement).toBe(titulo); // o foco vai ao campo que falta, como nos outros formulários
     fireEvent.change(titulo, { target: { value: 'Filas no Node' } });
     fireEvent.keyDown(titulo, { key: 'Enter' });
     await screen.findByRole('heading', { level: 1, name: 'Seu post está no feed' }, ESPERA);

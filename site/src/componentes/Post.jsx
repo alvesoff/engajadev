@@ -1,15 +1,19 @@
 // Blocos do post: card do feed, conteúdo do detalhe (usado na gaveta e na página inteira) e comentários.
-import { useRef, useState } from 'react';
-import { useRascunho } from '../sessao.js';
+import { useEffect, useRef, useState } from 'react';
+import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
-import Icone, { IconeRede } from './Icone.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar, Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
+import Icone from './Icone.jsx';
+import { IconeOrigem } from './Capa.jsx';
+import { Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
+import { Anel, Pessoa, AcaoCurtir, AcaoComentar } from './ui-telas.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
+import { segundoToque } from '../clique-duplo.js';
 import { useComentarios } from '../comentarios.js';
 import { AcoesPost } from './AcoesPost.jsx';
 import { AcoesComentario } from './AcoesComentario.jsx';
 import { API, servidor } from '../fonte.js';
+import { depoisDeDesenhar } from '../depois-de-desenhar.js';
 
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 
@@ -23,13 +27,13 @@ const siteDo = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/
 // De onde é o post: a rede ou, em blog e site ("outra"), o endereço dele.
 const deOnde = (post) => (post.plataforma === 'outra' ? siteDo(post.url) || nomeDaRede('outra') : nomeDaRede(post.plataforma));
 
-// O link do post num cartão, como na tela inicial: a marca da rede de um lado; o título e o site do outro. O cartão inteiro abre o link.
+// O link do post num cartão, como na tela inicial: o ícone da rede, o mesmo do Feed, de um lado; o título e o site do outro. O cartão inteiro abre o link.
 export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
   const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${deOnde(post)}: ${post.titulo}` };
   return (
     <a className="cartao-link" {...abrir}>
       <span className="cartao-link__rede">
-        <IconeRede id={post.plataforma} />
+        <IconeOrigem nome={post.plataforma} />
       </span>
       <span className="cartao-link__texto">
         <Titulo className="titulo">
@@ -50,7 +54,8 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
 function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
   const { comentar } = useEstado();
   const envio = useEnvio();
-  const [texto, setTexto] = useRascunho(`comentar:${post.id}`);
+  const chave = `comentar:${post.id}`;
+  const [texto, setTexto] = useRascunho(chave, '', { fica: true });
   const [erro, setErro] = useState('');
   // Comentário curto não pontua: o primeiro envio só avisa (guarda o texto avisado); enviar de novo o mesmo texto publica.
   const [avisado, setAvisado] = useState('');
@@ -76,19 +81,29 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
       return;
     }
     setAvisado('');
+    const espera = API ? servidor.comentar(post.id, final) : undefined;
+    espera?.then(() => esquecerRascunho(chave), () => {}); // quem saiu da tela com o envio no meio não encontra o texto já enviado
     envio.enviar(
-      `comentar:${post.id}`,
+      chave,
       (resposta) => {
         const pts = comentar(post.id, final, resposta);
         onEnviado(final, pts, resposta?.comentario);
         setTexto('');
       },
-      API ? servidor.comentar(post.id, final) : undefined,
+      espera,
     );
   };
   const idErro = `erro-coment-${post.id}`;
   const problema = erro || envio.falhou;
   const avisoCurto = !erro && !envio.enviando && avisado && avisado === texto.trim() && curto;
+  // O aviso entra em cima do botão e o empurra: se o formulário está na tela, ela rola até o botão ficar acima da barra de baixo.
+  const pe = useRef(null);
+  const avisou = !!problema || !!avisoCurto;
+  useEffect(() => {
+    if (!avisou || !pe.current) return;
+    const { top, bottom } = pe.current.closest('form').getBoundingClientRect();
+    if (bottom > 0 && top < window.innerHeight) pe.current.scrollIntoView?.({ block: 'nearest' });
+  }, [avisou]);
   const comum = {
     ref: campo,
     value: texto,
@@ -131,6 +146,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
   const rotuloBotao = envio.enviando ? 'Enviando' : avisoCurto ? 'Publicar sem pontuar' : envio.falhou ? 'Tentar de novo' : 'Comentar';
   const iconeBotao = envio.falhou ? 'recarregar' : 'comentario';
   const [refBotao, larguraPresa] = useLarguraPresa(envio.enviando && modo === 'barra');
+  const aoTocar = (e) => segundoToque(e) && e.preventDefault(); // o segundo toque não publica por cima do aviso de comentário curto
   if (modo === 'barra') {
     return (
       <form className="comentar-barra" onSubmit={enviar} noValidate aria-busy={envio.enviando || undefined}>
@@ -139,7 +155,7 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
             {rotulo}
           </label>
           <input id={`coment-${post.id}-texto`} className="comentar-barra__campo" placeholder={meu ? dicaMinha : `Comentário: +${REGRAS.pontos.comentar} pts`} {...comum} />
-          <button ref={refBotao} type="submit" className="btn btn--primario comentar-barra__enviar" aria-busy={envio.enviando || undefined} style={larguraPresa}>
+          <button ref={refBotao} type="submit" onClick={aoTocar} className="btn btn--primario comentar-barra__enviar" aria-busy={envio.enviando || undefined} style={larguraPresa}>
             {envio.enviando ? (
               <span className="giro" aria-hidden="true" />
             ) : (
@@ -175,13 +191,13 @@ function FormComentario({ post, modo, campo, onEnviado, temDeOutros }) {
         <textarea id={`coment-${post.id}-texto`} className="comentar-caixa__campo" rows={2} placeholder={meu ? dicaMinha : `Escreva um comentário útil para ${primeiro}: uma dúvida, uma dica ou o que funcionou para você.`} {...comum} />
       </div>
       {mensagem}
-      <div className="comentar-caixa__pe">
+      <div className="comentar-caixa__pe" ref={pe}>
         {!meu && (
           <span className="rotulo rotulo--neutro">
             +{REGRAS.pontos.comentar} pts com {REGRAS.limites.comentarioMinCaracteres}+ caracteres
           </span>
         )}
-        <Botao type="submit" icone={iconeBotao} carregando={envio.enviando}>
+        <Botao type="submit" onClick={aoTocar} icone={iconeBotao} carregando={envio.enviando}>
           {rotuloBotao}
         </Botao>
       </div>
@@ -245,14 +261,14 @@ export function Comentarios({ post, modo = 'pagina', vazio = false }) {
     const botao = e.currentTarget;
     carregarMais((primeiro) => {
       if (document.activeElement !== botao) return;
-      requestAnimationFrame(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
+      depoisDeDesenhar(() => [...(itens.current?.children || [])].find((li) => li.dataset.id === primeiro)?.focus({ preventScroll: true }));
     });
   };
   // O balão sai da lista: o foco vai para o que ficou no lugar dele (ou o anterior; sem nenhum, o campo de comentar).
   const saiu = (id) => (jaTinhaSaido) => {
     const i = lista.findIndex((c) => c.id === id);
     retirar(id, jaTinhaSaido);
-    requestAnimationFrame(() => (itens.current?.children[i] || itens.current?.children[i - 1] || campo.current)?.focus({ preventScroll: true }));
+    depoisDeDesenhar(() => (itens.current?.children[i] || itens.current?.children[i - 1] || campo.current)?.focus({ preventScroll: true }));
   };
   const responder = (c) => {
     const el = campo.current;

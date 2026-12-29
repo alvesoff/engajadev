@@ -3,6 +3,7 @@
  * 1. POST /esqueci-senha { email }: se houver conta, manda um link com um token de uso único, válido por 1 hora.
  *    A resposta é sempre a mesma e sai na hora (o envio vem depois), para não revelar quem tem conta.
  * 2. POST /redefinir-senha { token, senhaNova }: troca a senha e encerra a conta em todos os aparelhos.
+ *    Repetir o mesmo pedido (a resposta se perdeu) diz que deu certo, sem mexer em nada.
  * No banco fica só o sha256 do token: quem ler o banco não consegue usar o link.
  * O token vai no #fragmento do link (/redefinir-senha#token=...): o navegador não manda o fragmento ao servidor,
  * então ele não aparece nos logs da hospedagem do site.
@@ -10,7 +11,7 @@
 import { Router } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { erro } from '../erros.js';
-import { gerarHash } from '../senha.js';
+import { conferirSenha, gerarHash } from '../senha.js';
 import { criarContadorJanela, redeDoIp } from '../limite.js';
 import { transacao, travarPessoas } from '../db.js';
 import { registrarFalhaDeEmail } from '../email.js';
@@ -25,6 +26,8 @@ export const RESPOSTA_ESQUECI = 'Se houver uma conta com este e-mail, enviamos u
 const LINK_INVALIDO = 'Este link não vale mais: ele já foi usado ou passou de 1 hora. Peça um novo.';
 /** Tokens usados ou vencidos ficam guardados por este tempo e depois são apagados. */
 const GUARDAR_TOKENS_MS = 7 * 24 * HORA;
+/** Quantas vezes o link já usado ainda responde, certo ou errado. Poucas: ele não pode servir para adivinhar a senha. */
+const REPETICOES = 5;
 
 /** Apaga os links que já venceram há mais de uma semana (a tabela não cresce sem fim). */
 export const limparTokensVelhos = (db, agora) => db.run('DELETE FROM tokens_conta WHERE expira_em < ?', [agora - GUARDAR_TOKENS_MS]);
@@ -98,6 +101,29 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
     res.json({ ok: true, mensagem: RESPOSTA_ESQUECI });
   });
 
+  /**
+   * O link já foi usado e a senha enviada é a que vale na conta: é o mesmo pedido outra vez, porque a resposta se perdeu.
+   * Só dentro do prazo do link. Um link usado com outra senha continua recusado, e um derrubado sem uso (por outro mais novo,
+   * ou pela troca na conta) também. Fica na memória: se o servidor reinicia, o link usado volta a ser só recusado.
+   */
+  const usados = new Map(); // hash do link que trocou a senha -> { em, vezes }
+  function lembrarUso(link, em) {
+    for (const [outro, uso] of usados) if (em - uso.em > VALIDADE_LINK_MS) usados.delete(outro);
+    usados.set(link, { em, vezes: 0 });
+  }
+  async function jaCriouEsta(token, nova) {
+    const uso = usados.get(hashToken(token));
+    if (!uso || uso.vezes >= REPETICOES) return false;
+    uso.vezes += 1;
+    const t = await ctx.db.get(
+      `SELECT u.senha_hash FROM tokens_conta t JOIN usuarios u ON u.id = t.usuario_id
+       WHERE t.token_hash = ? AND t.tipo = 'senha' AND t.usado_em IS NOT NULL AND t.expira_em > ?`,
+      [hashToken(token), ctx.agora()],
+    );
+    return Boolean(t) && conferirSenha(nova, t.senha_hash);
+  }
+  const SENHA_CRIADA = { ok: true, mensagem: 'Senha nova criada. Entre com ela.' };
+
   r.post('/redefinir-senha', async (req, res) => {
     // Limite por rede: cada tentativa calcula o hash da senha nova, que é caro de propósito.
     const ip = redefinirPorIp.reservar(redeDoIp(req.ip), porIpHora);
@@ -111,10 +137,13 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
       hashToken(token),
       ctx.agora(),
     ]);
-    if (!valido) throw erro(400, LINK_INVALIDO, { campo: 'token' });
+    if (!valido) {
+      if (await jaCriouEsta(token, nova)) return res.json(SENHA_CRIADA);
+      throw erro(400, LINK_INVALIDO, { campo: 'token' });
+    }
     const hash = await gerarHash(nova);
     const agora = ctx.agora();
-    const { email } = await transacao(ctx.db, async (tx) => {
+    const dona = await transacao(ctx.db, async (tx) => {
       await travarDonoDoLink(tx, hashToken(token));
       // Marca o token como usado na mesma instrução que confere: dois envios juntos não usam o mesmo link.
       const t = await tx.get(
@@ -122,7 +151,8 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
          RETURNING usuario_id`,
         [agora, hashToken(token), agora],
       );
-      if (!t) throw erro(400, LINK_INVALIDO, { campo: 'token' });
+      if (!t) return null;
+      lembrarUso(hashToken(token), agora);
       const dona = await tx.get('UPDATE usuarios SET senha_hash = ? WHERE id = ? RETURNING email', [hash, t.usuario_id]);
       // Quem pediu a senha nova pode ter perdido o aparelho: sai de todos.
       await tx.run('DELETE FROM sessoes WHERE usuario_id = ?', [t.usuario_id]);
@@ -130,9 +160,11 @@ export function rotasRecuperar(ctx, { porEmailHora = 3, porIpHora = 20 } = {}) {
       await tx.run('UPDATE tokens_conta SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL', [agora, t.usuario_id]);
       return dona;
     });
+    // Outro envio usou o link enquanto este calculava o hash.
+    if (!dona && !(await jaCriouEsta(token, nova))) throw erro(400, LINK_INVALIDO, { campo: 'token' });
     // Só aqui, com o link conferido e a troca gravada: quem errou a senha até bloquear entra já com a nova.
-    ctx.liberarEntrada?.(email);
-    res.json({ ok: true, mensagem: 'Senha nova criada. Entre com ela.' });
+    if (dona) ctx.liberarEntrada?.(dona.email);
+    res.json(SENHA_CRIADA);
   });
 
   return r;

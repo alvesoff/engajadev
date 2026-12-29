@@ -1,9 +1,9 @@
-// Carteira de pontos, numa coluna: o saldo (com o próximo prêmio), os limites de hoje, o extrato e como ganhar pontos.
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+// Carteira de pontos, numa coluna: o saldo (com o próximo prêmio), os limites de hoje e o extrato. Quanto vale cada ação fica em Como pontuar.
+import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, tabelaRegras, umOuVarios } from '../dados.js';
+import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Chips, Vazio, Progresso } from '../componentes/ui-telas.jsx';
+import { EXTRATO, PREMIOS, REGRAS, comPts, formatar, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -39,7 +39,7 @@ function Limite({ rotulo, valor, max, unidade = comPts, children }) {
 
 export default function Carteira() {
   const { saldo, limites } = useNumerosConta();
-  const { fase, tentar, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira())); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
+  const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira()), undefined, ['premios', 'carteira']); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
   const [filtro, setFiltro] = useState('tudo');
   // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
   const dias = EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length).map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) }));
@@ -52,27 +52,6 @@ export default function Carteira() {
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
   const semCatalogo = PREMIOS.length === 0; // sem prêmio para ver, a ação principal da tela é ganhar pontos
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
-  // o link "Como ganhar pontos" do Placar traz até /carteira#como-ganhar: o bloco Como ganhar pontos ou, com o extrato vazio, a lista de pontos dele
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash === '#como-ganhar') document.getElementById('como-ganhar')?.scrollIntoView?.({ block: 'start' });
-  }, [hash, fase]);
-  // sem a frase dos tetos do dia: "Limites de hoje", em cima, já diz
-  const comoGanhar = (
-    <section id="como-ganhar" className="card pilha" aria-labelledby="titulo-como-ganhar">
-      <h2 className="rotulo" id="titulo-como-ganhar">
-        Como ganhar pontos
-      </h2>
-      <LinhasAcao itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
-      <p className="legenda linha linha--p">
-        <Icone nome="placar" classe="ic--p" /> Placar da semana é separado: resgatar não muda a posição.
-      </p>
-      <Link to="/feed" className={`btn ${semCatalogo && fase === 'pronto' ? 'btn--primario' : 'btn--texto'}`}>
-        Ganhar pontos no feed
-      </Link>
-    </section>
-  );
-
   const deHoje = (n) => (semSaldo ? null : n);
   const limitesDeHoje = (
     <section className="card pilha" aria-labelledby="limites">
@@ -112,6 +91,11 @@ export default function Carteira() {
             </p>
             <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
             <div className="linha bilhete__acoes">
+              {semCatalogo && fase === 'pronto' && !vazio && (
+                <Botao tipo="primario" para="/feed">
+                  Ganhar pontos no feed
+                </Botao>
+              )}
               <Botao tipo={vazio || semCatalogo ? 'secundario' : 'primario'} icone="premio" para="/premios">
                 Ver prêmios
               </Botao>
@@ -134,13 +118,7 @@ export default function Carteira() {
         {limitesDeHoje}
         </>}>
         {vazio ? (
-          // o recibo de hoje, por preencher: as ações que pontuam, cada uma com o que vale nas regras
-          <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>}>
-            <p className="linha entre rotulo extrato__dia" id="como-ganhar">
-              Hoje · {diaCurto(0)} <span className="extrato__pts">0 pts</span>
-            </p>
-            <LinhasAcao rotulo="Ainda não aconteceu" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
-          </Vazio>
+          <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
         ) : (
         <section className="card pilha pilha--g recibo" aria-labelledby="extrato">
           <div className="linha entre">
@@ -150,7 +128,7 @@ export default function Carteira() {
             <Chips opcoes={FILTROS.filter((f) => f.valor !== 'resgate' || f.valor === filtro || EXTRATO.some((d) => d.itens.some((i) => i.tipo === f.valor)))} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />
           </div>
           {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} solto />}
-          {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" onTentar={tentar} reconectando={reconectando} />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" falha={falha} onTentar={tentar} reconectando={reconectando} />}
           {fase === 'pronto' &&
             // o servidor manda só os lançamentos mais recentes: o texto não afirma nada sobre os antigos
             (dias.length === 0 ? (
@@ -190,7 +168,6 @@ export default function Carteira() {
           {fase === 'pronto' && servidor.extratoCortado && <p className="legenda">Aqui estão os lançamentos mais recentes. Os mais antigos também contam no seu saldo.</p>}
         </section>
         )}
-        {!vazio && (fase === 'pronto' || EXTRATO.length > 0) && comoGanhar}
 </PaginaLista>
   );
 }

@@ -37,7 +37,7 @@ function responder(url, { method = 'GET', signal } = {}) {
   if (r === 'cair') return Promise.reject(new TypeError('Failed to fetch'));
   // nunca responde: só acaba quando o site desiste
   if (r === 'mudo') return new Promise((_, falha) => signal.addEventListener('abort', () => falha(new DOMException('Aborted', 'AbortError'))));
-  const [status, corpo] = r || [404, { erro: `sem rota simulada: ${method} ${url}` }];
+  const [status, corpo] = (typeof r === 'function' ? r() : r) || [404, { erro: `sem rota simulada: ${method} ${url}` }];
   return Promise.resolve(new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } }));
 }
 
@@ -119,8 +119,8 @@ describe('Gaveta do feed', () => {
     fireEvent.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
     await waitFor(() => expect(caminho()).toBe('/feed'), ESPERA);
     await roteador.navigate(-1);
-    await waitFor(() => expect(roteador.state.navigation.state).toBe('idle'));
-    expect(caminho()).toBe('/feed');
+    // fechar já foi o voltar: o seguinte leva à tela de antes do Feed
+    await waitFor(() => expect(caminho()).toBe('/placar'), ESPERA);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
@@ -163,6 +163,23 @@ describe('Servidor fora do ar', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'O servidor está fora do ar' }, ESPERA)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/sua sessão continua aberta/i);
     expect(screen.getByText(/Se você já tinha entrado, isso não encerra a sua sessão/)).toBeTruthy();
+  });
+
+  it.each([
+    [503, 'O servidor ainda não está pronto', /Esta tela abre sozinha quando ele responder/],
+    [502, 'O servidor está fora do ar', /Tente de novo em instantes/],
+  ])('resposta %i na abertura: a tela volta sozinha quando o servidor responde, também a quem não tem sessão', async (status, titulo, texto) => {
+    vi.stubEnv('VITE_ESCALA_NOVA_TENTATIVA', '0.01');
+    let n = 0;
+    rotas['GET /api/auth/eu'] = () => (++n < 4 ? [status, { erro: 'O servidor está iniciando.' }] : [401, { erro: 'Entre na sua conta.' }]);
+    const { servidor } = await abrir('/feed');
+    servidor.recomecar = vi.fn();
+    expect(await screen.findByRole('heading', { level: 1, name: titulo }, ESPERA)).toBeTruthy();
+    expect(screen.getByText(texto)).toBeTruthy();
+    await vi.waitFor(() => expect(servidor.recomecar).toHaveBeenCalledWith('/feed'), ESPERA);
+    expect(n).toBe(4);
+    await new Promise((ok) => setTimeout(ok, 200));
+    expect(servidor.recomecar).toHaveBeenCalledTimes(1);
   });
 
   it.each([

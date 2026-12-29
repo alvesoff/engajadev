@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Botao, Campo, Carregando, Confirmar, Erro, Modal, AvisoEnvio } from './ui.jsx';
+import { Botao, Campo, Carregando, Erro } from './ui.jsx';
+import { Confirmar, Modal, AvisoEnvio } from './ui-telas.jsx';
 import { EU, pessoa } from '../dados.js';
 import { useEnvio, useEstado } from '../estado.jsx';
 import { useRascunho } from '../sessao.js';
@@ -28,7 +29,7 @@ export function Denunciar({ de = 'post', chave, acao, onJaDenunciou, onFechar, o
   const [erros, setErros] = useState({});
   const buscar = () => {
     setFalhou(false);
-    motivosDenuncia(de === 'post' ? undefined : de).then(setMotivos, () => setFalhou(true));
+    motivosDenuncia(de === 'post' ? undefined : de).then(setMotivos, setFalhou);
   };
   useEffect(buscar, [de]);
   const outro = motivo === 'outro';
@@ -53,7 +54,7 @@ export function Denunciar({ de = 'post', chave, acao, onJaDenunciou, onFechar, o
   return (
     <Modal titulo={TEXTOS[de].titulo} onFechar={fechar}>
       {falhou ? (
-        <Erro titulo="Não deu para carregar os motivos" onTentar={buscar} />
+        <Erro titulo="Não deu para carregar os motivos" falha={falhou} onTentar={buscar} />
       ) : !motivos ? (
         <Carregando texto="Carregando os motivos" blocos={1} solto />
       ) : (

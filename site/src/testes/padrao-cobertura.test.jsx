@@ -10,6 +10,10 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { ProvedorEstado } from '../estado.jsx';
+import Padrao from '../paginas/Padrao.jsx';
 
 const SRC = path.resolve(__dirname, '..');
 const ler = (rel) => fs.readFileSync(path.join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -142,6 +146,14 @@ const valores = (txt, comp, attr) => new Set(etiquetas(txt, comp).flatMap((a) =>
 const usaAttr = (txt, comp, attr) => etiquetas(txt, comp).some((a) => attr in a);
 
 describe('A /padrao mostra as variantes que as telas usam, e só elas', () => {
+  it('todo botão da tabela de estados tem estilo próprio', () => {
+    const { container } = render(<MemoryRouter><ProvedorEstado><Padrao /></ProvedorEstado></MemoryRouter>);
+    const tipos = new Set([...container.querySelectorAll('.ds-estados-botao .btn')].flatMap((b) => [...b.classList].filter((c) => /^btn--/.test(c) && !/^btn--mostra-/.test(c))));
+    expect(tipos.size).toBeGreaterThanOrEqual(4);
+    const css = ler('estilos/componentes.css');
+    for (const t of tipos) expect(css, `.${t} sem regra`).toMatch(new RegExp(`\\n\\.${t} \\{`));
+  });
+
   it.each([
     ['Botao', 'tipo'],
     ['Alerta', 'tipo'],

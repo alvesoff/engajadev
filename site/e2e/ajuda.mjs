@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { SENHA_EXEMPLO, subir } from './ambiente.mjs';
 
 /** Sobe um ambiente só para o arquivo de teste (antes do primeiro teste) e derruba no fim. Use amb.* só dentro dos testes. */
-export function ambienteDoArquivo() {
+export function ambienteDoArquivo(opcoes) {
   const amb = {};
   before(async () => {
-    Object.assign(amb, await subir());
+    Object.assign(amb, await subir(opcoes));
   });
   after(async () => {
     await amb.parar?.();

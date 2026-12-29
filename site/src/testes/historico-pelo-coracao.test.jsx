@@ -55,6 +55,17 @@ describe('Histórico aberto pelo coração', () => {
     await waitFor(() => expect(botao.getAttribute('aria-pressed')).toBe('true'), ESPERA);
   });
 
+  it('clique duplo em seguir conta uma vez só', async () => {
+    abrir('/notificacoes');
+    const [botao] = await screen.findAllByRole('button', { name: /^Seguir / }, ESPERA);
+    const depois = botao.getAttribute('aria-pressed') === 'true' ? 'false' : 'true';
+    fireEvent.click(botao, { detail: 1 });
+    await waitFor(() => expect(botao.getAttribute('aria-pressed')).toBe(depois), ESPERA);
+    fireEvent.click(botao, { detail: 2 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(botao.getAttribute('aria-pressed')).toBe(depois);
+  });
+
   it('quem só tem a foto do avatar aparece em círculo dentro do quadro; a foto grande enche o quadro', async () => {
     abrir('/notificacoes');
     const foto = async (nome) => (await screen.findByRole('link', { name: new RegExp(`^${nome}`) }, ESPERA)).querySelector('.historico__foto').className;

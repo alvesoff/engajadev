@@ -59,7 +59,7 @@ function marcar(p, sigo) {
 }
 
 export function useSeguir() {
-  const { avisar } = useEstado();
+  const { avisar, fecharAviso } = useEstado();
   useSyncExternalStore(ouvir, () => versao);
   const seguir = useCallback(
     (usuario) => {
@@ -72,6 +72,7 @@ export function useSeguir() {
       espera
         ?.then(
           (r) => {
+            fecharAviso(`seguir:${usuario}`);
             if (!r) return;
             // o que vale é o que o servidor contou: outras pessoas podem ter seguido no meio
             Object.assign(p, { sigo: r.seguindo, ...r.numeros });
@@ -80,6 +81,7 @@ export function useSeguir() {
             marcar(p, ja);
             avisar(e?.status ? e.message : ja ? 'Não deu para deixar de seguir. Confira a conexão.' : 'Não deu para seguir. Confira a conexão.', null, {
               erro: true,
+              sobre: `seguir:${usuario}`,
               // quem já tentou de novo pelo próprio botão não desfaz sem querer ao tocar aqui
               acao: { rotulo: 'Tentar de novo', descricao: `${ja ? 'Deixar de seguir' : 'Seguir'} ${p.nome}`, onClick: () => p.sigo === ja && seguir(usuario) },
             });
@@ -90,7 +92,7 @@ export function useSeguir() {
           mudou();
         });
     },
-    [avisar],
+    [avisar, fecharAviso],
   );
   return { seguir, enviando };
 }

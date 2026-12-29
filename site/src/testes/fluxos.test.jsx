@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
+import { IconeOrigem } from '../componentes/Capa.jsx';
+import { CartaoLink } from '../componentes/Post.jsx';
 import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa, frasePlacar } from '../dados.js';
 
 const ESPERA = { timeout: 3000 };
@@ -233,15 +235,15 @@ describe('Navegação e padrão', () => {
     expect(container.querySelector('.modelo__principal').textContent).not.toMatch(/[▲▼]|curt\.|coment\.|\d curtidas/);
   });
 
-  it('"Como ganhar pontos" com +1, +3, +1 e +2 fica na Carteira; não no Feed nem nos Prêmios', async () => {
-    for (const rota of ['/premios', '/feed']) {
+  it('a tabela "Como ganhar pontos" não fica em nenhuma tela: quanto vale cada ação está só em Como pontuar', async () => {
+    for (const rota of ['/premios', '/feed', '/carteira']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
       unmount();
     }
-    abrir('/carteira');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+    abrir('/como-pontuar');
+    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
     const bloco = titulo.closest('section');
     for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
   });
@@ -516,15 +518,17 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
     expect(container.textContent).not.toMatch(/post do dia|\+20 no 1º/i);
   });
 
-  it('a Carteira mostra a tabela inteira, sem bônus; os tetos do dia ficam só em Limites de hoje', async () => {
-    abrir('/carteira');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
+  it('Como pontuar mostra a tabela inteira, sem bônus; a Carteira fica com os Limites de hoje', async () => {
+    abrir('/como-pontuar');
+    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
     const bloco = titulo.closest('section');
     for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário']) {
       expect(within(bloco).getByText(t)).toBeTruthy();
     }
-    expect(bloco.textContent).not.toMatch(/bônus|postar um link|por dia/i);
-    expect(screen.getByRole('progressbar', { name: 'Pontos curtindo e comentando' }).getAttribute('aria-valuemax')).toBe('30');
+    expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
+    cleanup();
+    abrir('/carteira');
+    expect((await screen.findByRole('progressbar', { name: 'Pontos curtindo e comentando' }, ESPERA)).getAttribute('aria-valuemax')).toBe('30');
   });
 
   it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (na faixa)', async () => {
@@ -576,6 +580,15 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(cartao.getAttribute('href')).toBe('https://linkedin.com/posts/biaramos/build-monorepo');
     expect(cartao.querySelectorAll('svg')).toHaveLength(1);
     expect(container.querySelector('.cartao-link__site').textContent).toBe('linkedin.com');
+  });
+
+  it.each(['linkedin', 'instagram', 'x', 'youtube', 'devto', 'tabnews', 'medium', 'github', 'outra'])('o quadro do cartão do link mostra o mesmo ícone do Feed: %s', (rede) => {
+    const post = { ...POSTS[0], plataforma: rede };
+    const doCartao = render(<CartaoLink post={post} />).container.querySelector('.cartao-link__rede svg');
+    const doFeed = render(<IconeOrigem nome={rede} />).container.querySelector('svg');
+    expect(doCartao.outerHTML).toBe(doFeed.outerHTML);
+    expect(doCartao.getAttribute('fill')).toBeNull(); // só traço: nada de quadrado cheio
+    expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.ic--app \{[^}]*fill: none;/);
   });
 
   it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
@@ -828,10 +841,10 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
   });
 
-  it('uma coluna só, nesta ordem: saldo, limites de hoje, extrato e como ganhar', async () => {
+  it('uma coluna só, nesta ordem: saldo, limites de hoje e extrato', async () => {
     const { container } = abrir('/carteira');
     await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
-    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato', 'titulo-como-ganhar']);
+    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato']);
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
@@ -1135,7 +1148,7 @@ describe('Desempenho e acabamento técnico (lote 14)', () => {
 
   it('telas raras num arquivo próprio, com o arquivo da tela atual pedido logo no início', () => {
     const app = ler('src/App.jsx');
-    expect(app).toMatch(/const Padrao = lazy\(TELAS\.Padrao\);/);
+    expect(app).toMatch(/const Padrao = lazy\(\(\) => comEstilos\(TELAS\.Padrao\)\);/);
     expect(app).toMatch(/import Entrar from '\.\/paginas\/Entrar\.jsx';/);
     expect(ler('vite.config.js')).toMatch(/rel='modulepreload'/);
     expect(ler('src/componentes/Moldura.jsx')).toMatch(/<Suspense fallback=\{<div className="tela-carregando"/);
@@ -1176,7 +1189,7 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
     const telas = app.match(/const TELAS = \{([^}]*)\}/)[1];
     for (const t of ['Feed', 'Rankings', 'Premios', 'Carteira', 'PostPagina', 'Perfil', 'Postar', 'Notificacoes', 'Cadastro', 'Padrao', 'AdminRegras', 'Conta', 'Legal', 'RecuperarSenha', 'ComoPontuar'])
       expect(telas).toMatch(new RegExp(`${t}: \\(\\) => import\\('\\./paginas/${t}\\.jsx'\\)`));
-    expect(app).toMatch(/lazy\(carregarMoldura\)/);
+    expect(app).toMatch(/lazy\(\(\) => comEstilos\(carregarMoldura\)\)/);
     const rotas = ler('src/rotas-telas.js');
     for (const t of ['Feed', 'Rankings', 'Perfil', 'Postar']) expect(rotas).toContain(`'${t}'`);
   });

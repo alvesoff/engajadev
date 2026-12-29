@@ -28,8 +28,8 @@ describe('Controles das janelas', () => {
     expect(componentes).toMatch(/forced-colors: active\) \{ \.caixa-marcar input \{ appearance: auto; \} \}/);
   });
 
-  it('o botão que conclui a tarefa fica em turquesa, sem pegar o Comentar da gaveta do post nem o de apagar', () => {
-    const seletor = ':is(.modal, .gaveta__pe, .aviso-termos) .btn--primario:not([disabled], [aria-disabled="true"])';
+  it('o botão que conclui a tarefa fica em turquesa, e o Comentar da gaveta do post também; o de apagar, não', () => {
+    const seletor = ':is(.modal, .gaveta__pe, .aviso-termos, .comentar-barra) .btn--primario:not([disabled], [aria-disabled="true"])';
     expect(regra(preto, seletor)).toMatch(/background: var\(--ciano-300\)/);
     expect(preto).not.toMatch(/\.gaveta \.btn--primario/);
     expect(regra(preto, '.btn--perigo:not([disabled], [aria-disabled="true"])')).toMatch(/background: var\(--marinho-2\).*color: var\(--erro\)/);

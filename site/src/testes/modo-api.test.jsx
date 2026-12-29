@@ -31,7 +31,7 @@ function respostasPadrao({ logado = true } = {}) {
     'GET /api/rankings?periodo=semana&tipo=engajador': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }])],
     'GET /api/rankings?periodo=semana&tipo=criador': [200, ranking([{ posicao: 1, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 3 }])],
     'GET /api/rankings?periodo=geral&tipo=total': [200, ranking([{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 40 }])],
-    'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, resgatado: 0, porPapel: { engajador: 6, criador: 3 }, semana: 9, hoje: { engajador: 2, criador: 1 }, extrato: [{ id: 3, tipo: 'curtir', papel: 'engajador', pontos: 2, criadoEm: AGORA - 6e4, post: { id: 7, titulo: 'Testes que não quebram' } }], proximo: 3, resgates: [] }],
+    'GET /api/carteira': [200, { saldo: 9, totalGanho: 9, resgatado: 0, porPapel: { engajador: 6, criador: 3 }, semana: 9, hoje: { engajador: 2, criador: 1, posts: 1 }, extrato: [{ id: 3, tipo: 'curtir', papel: 'engajador', pontos: 2, criadoEm: AGORA - 6e4, post: { id: 7, titulo: 'Testes que não quebram' } }], proximo: 3, resgates: [] }],
     'GET /api/notificacoes/nao-lidas': [200, { naoLidas: 0 }],
     'GET /api/premios': [200, { premios: [{ id: 1, nome: 'Adesivo', descricao: 'Um adesivo.', custo: 100, estoque: null, tipo: 'brinde', diasDestaque: null, ativo: true }] }],
     'GET /api/usuarios/anadev': [200, { usuario: EU_API, pontos: { total: 9, semana: 9, porPapel: { engajador: 6, criador: 3 } }, posicoes: { semana: { engajador: { posicao: 2, pontos: 6 }, criador: { posicao: 1, pontos: 3 } }, geral: { engajador: null, criador: null } }, numeros: { posts: 1, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 3, comentariosFeitos: 0 }, posts: [POST_8] }],
@@ -82,6 +82,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
@@ -101,6 +102,7 @@ describe('Modo api · menu', () => {
     const { ProvedorEstado } = await import('../estado.jsx');
     const { default: App } = await import('../App.jsx');
     Object.assign(m.dados.EU, { usuario: 'outra_pessoa' });
+    m.servidor.abertura = null; // o que a abertura trouxe era da outra conta
     render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
     await screen.findAllByText('Filas no Node', {}, ESPERA);
     const hrefs = screen.getAllByRole('link', { name: /perfil/i }).map((a) => a.getAttribute('href'));
@@ -204,6 +206,23 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(within(outro).queryByRole('button', { name: /^Curtir o post/, pressed: true })).toBeNull();
   });
 
+  it('tirar a curtida falha e o coração, tocado de novo, resolve: o aviso de falha sai e não sobra botão que curta outra vez', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtiu: true }, POST_8] }];
+    let cair = true;
+    rotas['DELETE /api/posts/7/curtida'] = () => (cair ? [500, { erro: 'Algo deu errado.' }] : [200, { post: { ...POST_7, curtidas: 3, curtiu: false } }]);
+    await abrirTela('/feed');
+    const post = await screen.findByRole('article', { name: /Testes que não quebram/ }, ESPERA);
+    const coracao = () => within(post).getByRole('button', { name: /^Curtir o post/ });
+    fireEvent.click(coracao());
+    await screen.findByRole('button', { name: /^Tentar de novo: Descurtir/ }, ESPERA);
+    await waitFor(() => expect(coracao().getAttribute('aria-pressed')).toBe('true'));
+    cair = false;
+    fireEvent.click(coracao());
+    await waitFor(() => expect(post.querySelector('.post__curtidas').textContent).toMatch(/^3 /), ESPERA);
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Tentar de novo/ })).toBeNull());
+    expect(coracao().getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('comentário com a resposta perdida: tentar de novo avisa o servidor, e na tela fica um só', async () => {
     const TEXTO = 'Explicação direta, usei hoje no trabalho.';
     rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
@@ -256,6 +275,78 @@ describe('Modo api · feed, curtir e postar', () => {
     expect(primeiro).toEqual({ texto: TEXTO });
     expect(segundo).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
     expect(screen.getAllByText(TEXTO, { selector: '.comentario p' })).toHaveLength(1);
+  });
+
+  describe('comentário que pode já estar gravado', () => {
+    const TEXTO = 'Explicação direta, usei hoje no trabalho.';
+    const gravado = { id: 90, texto: TEXTO, criadoEm: Date.now(), autor: autor(1, 'Ana Dev', 'anadev') };
+    const deNovo = [200, { comentario: gravado, pontos: { engajador: 5, criador: 2 }, repetido: true }];
+    const corpos = () => chamadas.filter((c) => c.chave === 'POST /api/posts/7/comentarios').map((c) => c.corpo);
+    const comentar = async (texto = TEXTO) => {
+      fireEvent.change(await screen.findByRole('textbox', { name: /comentar no post/i }, ESPERA), { target: { value: texto } });
+      fireEvent.click(screen.getByRole('button', { name: /^(comentar|tentar de novo)$/i }));
+    };
+    beforeEach(() => {
+      rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }];
+      rotas['GET /api/posts/7/comentarios?limite=20'] = [200, { comentarios: [], total: 0, proximo: null }];
+    });
+
+    it('o navegador reenviou sozinho e a resposta que chegou é a espera (429): tentar de novo avisa o servidor', async () => {
+      rotas['POST /api/posts/7/comentarios'] = () => (corpos().length > 1 ? deNovo : [429, { erro: 'Calma! Espere 9 segundos antes da próxima curtida ou comentário.', esperarSegundos: 9 }]);
+      await abrirTela('/p/7');
+      await comentar();
+      await screen.findByText(/Calma! Espere 9 segundos.*Seu comentário continua aqui/, {}, ESPERA);
+      await comentar();
+      await screen.findByText('Comentário publicado', {}, ESPERA);
+      expect(corpos()).toEqual([{ texto: TEXTO }, { texto: TEXTO, repetindoHa: expect.any(Number) }]);
+    });
+
+    it.each([
+      ['a resposta se perdeu', () => { throw new TypeError('Failed to fetch'); }, () => screen.findByText(/Seu comentário continua aqui/, {}, ESPERA)],
+      ['a resposta ainda não tinha chegado', () => null, () => waitFor(() => expect(corpos()).toHaveLength(1), ESPERA)],
+    ])('%s, a pessoa recarrega a página e escreve igual: avisa o servidor', async (_nome, primeira, espera) => {
+      rotas['POST /api/posts/7/comentarios'] = primeira;
+      await abrirTela('/p/7');
+      const inteiro = globalThis.fetch;
+      vi.stubGlobal('fetch', vi.fn((url, init) => (init?.method === 'POST' && !primeira.toString().includes('throw') ? inteiro(url, init).then(() => new Promise(() => {})) : inteiro(url, init))));
+      await comentar();
+      await espera();
+      expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('Explicação'); // o texto não fica guardado
+      cleanup();
+      vi.stubGlobal('fetch', inteiro);
+      rotas['POST /api/posts/7/comentarios'] = deNovo;
+      await abrirTela('/p/7');
+      await comentar();
+      await screen.findByText('Comentário publicado', {}, ESPERA);
+      expect(corpos().at(-1)).toEqual({ texto: TEXTO, repetindoHa: expect.any(Number) });
+      // confirmado, a marca sai: o mesmo texto de novo, de propósito, é outro comentário
+      await comentar();
+      await waitFor(() => expect(corpos()).toHaveLength(3), ESPERA);
+      expect(corpos().at(-1)).toEqual({ texto: TEXTO });
+    });
+
+    it('mudar o texto e voltar ao primeiro ainda avisa o servidor', async () => {
+      const OUTRO = `${TEXTO} E recomendo.`;
+      rotas['POST /api/posts/7/comentarios'] = () => { throw new TypeError('Failed to fetch'); };
+      await abrirTela('/p/7');
+      for (const texto of [TEXTO, OUTRO, TEXTO]) {
+        const antes = corpos().length;
+        await comentar(texto);
+        await waitFor(() => expect(corpos()).toHaveLength(antes + 1), ESPERA);
+        await screen.findByRole('button', { name: /^tentar de novo$/i }, ESPERA);
+      }
+      expect(corpos()).toEqual([{ texto: TEXTO }, { texto: OUTRO }, { texto: TEXTO, repetindoHa: expect.any(Number) }]);
+    });
+
+    it('o servidor recusou de vez: a próxima tentativa é um envio novo', async () => {
+      rotas['POST /api/posts/7/comentarios'] = [400, { erro: 'O comentário não pode ser publicado.', campo: 'texto' }];
+      await abrirTela('/p/7');
+      await comentar();
+      await screen.findByText(/não pode ser publicado/, {}, ESPERA);
+      await comentar();
+      await waitFor(() => expect(corpos()).toHaveLength(2), ESPERA);
+      expect(corpos()[1]).toEqual({ texto: TEXTO });
+    });
   });
 
   it('comentário com a resposta perdida, já na lista ao voltar ao post: repetir não conta duas vezes', async () => {
@@ -371,6 +462,35 @@ describe('Modo api · nova tentativa sozinha nas telas de lista', () => {
     expect(n).toBe(3);
   });
 
+  it.each([
+    [429, { erro: 'Muitos pedidos.', esperarSegundos: 42 }, /^Muitos pedidos em pouco tempo; espere 42 segundos\. Seus pontos estão salvos; tente de novo\.$/],
+    [429, { erro: 'Muitos pedidos.' }, /^Muitos pedidos em pouco tempo; espere um minuto\./],
+    [500, { erro: 'Algo deu errado no servidor.' }, /^O servidor teve um problema\. Seus pontos estão salvos/],
+  ])('erro %i diz o que houve, não fala em conexão e não insiste sozinho', async (status, corpo, texto) => {
+    let n = 0;
+    const certo = rotas['GET /api/premios'];
+    rotas['GET /api/premios'] = () => (n++, [status, corpo]);
+    await abrirTela('/premios');
+    expect(await screen.findByText(texto, {}, ESPERA)).toBeTruthy();
+    const antes = n;
+    await new Promise((ok) => setTimeout(ok, 300)); // as três novas tentativas caberiam aqui
+    expect(n).toBe(antes);
+    expect(screen.queryByText('Tentando reconectar sozinho…')).toBeNull();
+    expect(document.querySelector('main').textContent).not.toMatch(/conexão/);
+    rotas['GET /api/premios'] = certo;
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+
+  it('servidor iniciando (503): diz que ele não está respondendo e continua tentando sozinha', async () => {
+    let n = 0;
+    rotas['GET /api/premios'] = () => (++n < 4 ? [503, { erro: 'O servidor está iniciando.' }] : premiosOk);
+    await abrirTela('/premios');
+    expect(await screen.findByText(/^O servidor não está respondendo\./, {}, ESPERA)).toBeTruthy();
+    expect(screen.getByText('Tentando reconectar sozinho…')).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA)).toBeTruthy();
+  });
+
   it('a API não volta: tenta só 3 vezes, o aviso some e sobra o "Tentar de novo" (sem laço infinito)', async () => {
     let n = 0;
     rotas['GET /api/premios'] = () => (++n, [502, { erro: 'fora do ar' }]);
@@ -400,12 +520,15 @@ describe('Modo api · catálogo de prêmios', () => {
   it('prêmio que saiu do catálogo some de /premios quando a tela recarrega', async () => {
     const [, { premios: [adesivo] }] = rotas['GET /api/premios'];
     const caneca = { ...adesivo, id: 2, nome: 'Caneca' };
-    // a abertura do site ainda traz a caneca; a recarga da tela já vem sem ela
+    // a abertura do site ainda traz a caneca; quem volta aos Prêmios depois já não a encontra
     let pedidos = 0;
     rotas['GET /api/premios'] = () => [200, { premios: pedidos++ === 0 ? [adesivo, caneca] : [adesivo] }];
     const { dados } = await abrirTela('/premios');
+    expect(await screen.findByRole('heading', { name: 'Caneca' }, ESPERA)).toBeTruthy();
+    fireEvent.click(within(document.querySelector('.barra-baixo')).getByText('Carteira').closest('a'));
+    fireEvent.click(await screen.findByRole('link', { name: 'Ver prêmios' }, ESPERA));
     expect(await screen.findByRole('heading', { name: 'Adesivo' }, ESPERA)).toBeTruthy();
-    expect(pedidos).toBe(2);
+    await waitFor(() => expect(dados.PREMIOS).toHaveLength(1), ESPERA);
     expect(dados.PREMIOS.map((p) => p.nome)).toEqual(['Adesivo']);
     expect(screen.queryByRole('heading', { name: 'Caneca' })).toBeNull();
   });
@@ -467,7 +590,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
     expect(document.querySelector('.podio, .podio-card a[href^="/u/"]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ir para o feed' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).getAttribute('href')).toBe('/como-pontuar');
     expect(document.querySelector('.podio-card').textContent).not.toMatch(/livre/i);
     expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
   });
@@ -702,20 +825,21 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByText(/Curtiu “Testes que não quebram”/)).toBeTruthy();
   });
 
-  it('Carteira sem nenhum lançamento: recibo por preencher com os pontos das regras, sem filtros e sem repetir o "Como ganhar pontos"', async () => {
+  it('Carteira sem nenhum lançamento: só o aviso, a frase e Ir para o feed, sem filtros e sem repetir quanto vale cada ação', async () => {
     rotas['GET /api/carteira'] = carteira();
     await abrirTela('/carteira');
     await screen.findByText('Seu extrato está vazio', {}, ESPERA);
     expect(screen.queryByRole('group', { name: 'Filtrar extrato' })).toBeNull();
-    const recibo = screen.getByRole('list', { name: 'Ainda não aconteceu' });
-    expect(within(recibo).getAllByRole('listitem').map((li) => li.querySelector('.selo--pts').textContent)).toEqual(['+2', '+5', '+1', '+2']);
-    expect(screen.queryByRole('heading', { name: 'Como ganhar pontos' })).toBeNull();
+    const aviso = screen.getByText('Seu extrato está vazio').closest('.estado');
+    expect(within(aviso).getByRole('link', { name: 'Ir para o feed' }).getAttribute('href')).toBe('/feed');
+    expect(document.querySelector('.lista-regras')).toBeNull();
+    expect(screen.queryByText('Curtir um post')).toBeNull();
   });
 
-  it('Carteira com poucos lançamentos: "Como ganhar pontos" fica embaixo do extrato, e o próximo prêmio vem do catálogo', async () => {
+  it('Carteira com poucos lançamentos: termina no extrato, e o próximo prêmio vem do catálogo', async () => {
     await abrirTela('/carteira');
-    const titulo = await screen.findByRole('heading', { name: 'Como ganhar pontos' }, ESPERA);
-    expect(titulo.closest('.modelo__principal')).toBeTruthy();
+    await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA);
+    expect([...document.querySelectorAll('.coluna h2[id]')].at(-1).id).toBe('extrato');
     expect(screen.getByText('Próximo prêmio')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Progresso até Adesivo: 9 de 100' })).toBeTruthy();
   });
@@ -775,8 +899,8 @@ describe('Modo api · vazios dizem o que está vazio', () => {
   it('se só o extrato falha, o próprio perfil abre e a Atividade diz que não carregou', async () => {
     rotas['GET /api/carteira'] = carteira();
     rotas['GET /api/usuarios/anadev'] = perfil(EU_API);
-    await carregar({ rota: '/u/anadev' });
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
+    await carregar({ rota: '/u/anadev' });
     const { ProvedorEstado } = await import('../estado.jsx');
     const { default: App } = await import('../App.jsx');
     render(<MemoryRouter initialEntries={['/u/anadev']}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
@@ -789,7 +913,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
   it('Atividade do próprio perfil usa o extrato de agora, e não o do começo da sessão', async () => {
     const comLancamento = rotas['GET /api/carteira'];
     rotas['GET /api/carteira'] = carteira();
-    await carregar({ rota: '/u/anadev' });
+    await carregar({ rota: '/notificacoes' }); // o site abriu em outra tela, antes do lançamento
     rotas['GET /api/carteira'] = comLancamento;
     const { ProvedorEstado } = await import('../estado.jsx');
     const { default: App } = await import('../App.jsx');
@@ -869,12 +993,22 @@ describe('Modo api · regras', () => {
     expect(dados.tabelaRegras().find((l) => l.acao === 'comentar').pts).toBe(5);
   });
 
-  it('Como ganhar pontos mostra os valores do servidor', async () => {
+  it.each([['cheio', () => {}], ['vazio', () => { rotas['GET /api/carteira'][1].extrato = []; }], ['com erro', () => { rotas['GET /api/carteira'] = [500, { erro: 'fora do ar' }]; rotas['GET /api/premios'] = [500, { erro: 'fora do ar' }]; }]])('Carteira com o extrato %s: o botão Como pontuar abre a tela, sem a tabela repetida', async (nome, preparar) => {
+    preparar();
     await abrirTela('/carteira');
-    const como = (await screen.findAllByRole('heading', { name: 'Como ganhar pontos' }, ESPERA))[0].closest('section');
+    await screen.findByText({ cheio: /Curtiu “Testes que não quebram”/, vazio: 'Seu extrato está vazio', 'com erro': 'Não deu para carregar o extrato' }[nome], {}, ESPERA);
+    expect(document.getElementById('como-ganhar')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Como pontuar' }));
+    await screen.findByRole('heading', { level: 1, name: 'Como pontuar' }, ESPERA);
+    expect(screen.getByRole('link', { name: 'Voltar à Carteira' }).getAttribute('href')).toBe('/carteira');
+  });
+
+  it('Como pontuar mostra os valores do servidor', async () => {
+    await abrirTela('/como-pontuar');
+    const como = (await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA)).closest('section');
     const linha = within(como).getByText('Comentar um post').closest('li');
-    expect(within(linha).getByText('+5')).toBeTruthy();
-    expect(within(within(como).getByText('Curtir um post').closest('li')).getByText('+2')).toBeTruthy();
+    expect(linha.textContent).toMatch(/5 pontos/);
+    expect(within(como).getByText('Curtir um post').closest('li').textContent).toMatch(/2 pontos/);
   });
 });
 

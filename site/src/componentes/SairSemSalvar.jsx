@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { servidor } from '../fonte.js';
 import { guardarVoltar } from '../voltar.js';
-import { Botao, Modal } from './ui.jsx';
+import { Botao } from './ui.jsx';
+import { Modal } from './ui-telas.jsx';
 
 // mudou = há algo para perder. confirmar(acao) roda acao na hora ou, com rascunho, depois do "sim"; devolve false quando
 // perguntou. dialogo = a pergunta, para a tela desenhar.
