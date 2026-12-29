@@ -436,7 +436,12 @@ describe('Saldo que não carregou', () => {
     const { container } = await abrir('/carteira');
     expect(await screen.findByText(/Não deu para carregar seu saldo/, {}, ESPERA)).toBeTruthy();
     expect(container.querySelector('.bilhete').textContent).not.toMatch(/\d/);
-    expect(screen.queryByText('Limites de hoje')).toBeNull();
+    // os tetos são da regra: aparecem mesmo sem o saldo, sem dizer quanto já foi ganho
+    const limites = screen.getByRole('region', { name: 'Limites de hoje' });
+    expect(limites.textContent).toMatch(/até 40 pts/);
+    expect(limites.textContent).toMatch(/até 80 pts/);
+    expect(limites.textContent).not.toMatch(/ainda dá para|\d\/\d/);
+    expect(within(limites).queryByRole('progressbar')).toBeNull();
     rotas['GET /api/carteira'] = carteira;
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
     await saldoNaCarteira(18);

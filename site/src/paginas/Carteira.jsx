@@ -22,14 +22,16 @@ const classePts = (n) => `extrato__pts ${n < 0 ? 'extrato__pts--saida' : ''}`.tr
 const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
 const QUADRO = { curtida: 'icone-quadro--curtir', recebido: 'icone-quadro--ciano' };
 
-function Limite({ rotulo, valor, max, children }) {
+// valor null = os pontos de hoje não chegaram: fica só o teto, que é da regra e não da conta
+function Limite({ rotulo, valor, max, unidade = comPts, children }) {
+  const teto = max ? `até ${unidade(max)}` : 'sem teto';
   return (
     <div className="pilha pilha--p">
       <div className="linha entre">
         <span className="pessoa__nome">{rotulo}</span>
-        <span className="pts">{max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
+        <span className="pts">{valor === null ? teto : max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
       </div>
-      {max > 0 && <Progresso valor={valor} max={max} rotulo={rotulo} />}
+      {max > 0 && valor !== null && <Progresso valor={valor} max={max} rotulo={rotulo} />}
       <span className="legenda">{children}</span>
     </div>
   );
@@ -46,7 +48,7 @@ export default function Carteira() {
   const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
   const falta = (v, max) => comPts(Math.max(0, max - v));
   const { pontos: p } = REGRAS;
-  const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem limite: a tela diz que não sabe
+  const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem barra: ficam só os tetos do dia
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
   // o link "Como ganhar pontos" do Placar no celular traz até /carteira#como-ganhar
@@ -70,23 +72,24 @@ export default function Carteira() {
     </section>
   );
 
-  const limitesDeHoje = !semSaldo && (
+  const deHoje = (n) => (semSaldo ? null : n);
+  const limitesDeHoje = (
     <section className="card pilha" aria-labelledby="limites">
       <div className="card__cabeca">
         <h2 className="rotulo" id="limites">
           Limites de hoje
         </h2>
-        <span className="rotulo rotulo--neutro">{ptsMax ? `+${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `+${comPts(ptsHoje)}`}</span>
+        {!semSaldo && <span className="rotulo rotulo--neutro">{ptsMax ? `+${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `+${comPts(ptsHoje)}`}</span>}
       </div>
-      <Limite rotulo="Pontos curtindo e comentando" valor={limites.engajador} max={limites.engajadorMax}>
+      <Limite rotulo="Pontos curtindo e comentando" valor={deHoje(limites.engajador)} max={limites.engajadorMax}>
         Curtir +{p.curtir} · comentar +{p.comentar}
-        {limites.engajadorMax > 0 && ` · ainda dá para ganhar +${falta(limites.engajador, limites.engajadorMax)} hoje`}
+        {!semSaldo && limites.engajadorMax > 0 && ` · ainda dá para ganhar +${falta(limites.engajador, limites.engajadorMax)} hoje`}
       </Limite>
-      <Limite rotulo="Pontos dos seus posts" valor={limites.criador} max={limites.criadorMax}>
+      <Limite rotulo="Pontos dos seus posts" valor={deHoje(limites.criador)} max={limites.criadorMax}>
         Curtida recebida +{p.curtidaRecebida} · comentário recebido +{p.comentarioRecebido}
-        {limites.criadorMax > 0 && ` · ainda dá para receber +${falta(limites.criador, limites.criadorMax)} hoje`}
+        {!semSaldo && limites.criadorMax > 0 && ` · ainda dá para receber +${falta(limites.criador, limites.criadorMax)} hoje`}
       </Limite>
-      <Limite rotulo="Posts hoje" valor={limites.posts} max={limites.postsMax}>
+      <Limite rotulo="Posts hoje" valor={deHoje(limites.posts)} max={limites.postsMax} unidade={formatar}>
         {p.publicarPost > 0 ? `+${p.publicarPost} cada` : 'Postar não rende ponto: os pontos vêm do que o post recebe'}
       </Limite>
       <p className="legenda linha linha--p">
