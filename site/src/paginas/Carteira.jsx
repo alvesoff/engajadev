@@ -1,8 +1,8 @@
 // Carteira de pontos, numa coluna: o saldo (com o próximo prêmio), os limites de hoje e o extrato. Quanto vale cada ação fica em Como pontuar.
 import { useState } from 'react';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Chips, Carregando, Erro, Vazio, Progresso, LinhasAcao } from '../componentes/ui.jsx';
-import { EXTRATO, PREMIOS, REGRAS, comPts, diaCurto, formatar, tabelaRegras, umOuVarios } from '../dados.js';
+import { Botao, Chips, Carregando, Erro, Vazio, Progresso } from '../componentes/ui.jsx';
+import { EXTRATO, PREMIOS, REGRAS, comPts, formatar, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
@@ -117,13 +117,7 @@ export default function Carteira() {
         {limitesDeHoje}
         </>}>
         {vazio ? (
-          // o recibo de hoje, por preencher: as ações que pontuam, cada uma com o que vale nas regras
-          <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>}>
-            <p className="linha entre rotulo extrato__dia">
-              Hoje · {diaCurto(0)} <span className="extrato__pts">0 pts</span>
-            </p>
-            <LinhasAcao rotulo="Ainda não aconteceu" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
-          </Vazio>
+          <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
         ) : (
         <section className="card pilha pilha--g recibo" aria-labelledby="extrato">
           <div className="linha entre">
