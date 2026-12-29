@@ -608,3 +608,28 @@ describe('Perfil com o @ em outras maiúsculas', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Perfil não encontrado' }, ESPERA)).toBeTruthy();
   });
 });
+
+describe('Perfil de alguém que o site ainda não conhece', () => {
+  const PERFIL = 'GET /api/usuarios/carla_codes';
+
+  it('404: diz que o perfil não existe, sem oferecer nova tentativa', async () => {
+    rotas[PERFIL] = [404, { erro: 'Usuário não encontrado.' }];
+    await abrir('/u/carla_codes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Perfil não encontrado' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
+  });
+
+  it.each([
+    ['503', [503, { erro: 'Fora do ar.' }]],
+    ['sem rede', () => 'cair'],
+  ])('%s: diz que não deu para carregar, e Tentar de novo abre o perfil', async (_, falha) => {
+    rotas[PERFIL] = falha;
+    await abrir('/u/carla_codes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Não deu para carregar o perfil' }, ESPERA)).toBeTruthy();
+    expect(screen.queryByText('Perfil não encontrado')).toBeNull();
+    expect(screen.queryByText(/Ninguém usa esse @/)).toBeNull();
+    rotas[PERFIL] = [200, { usuario: { id: 3, nome: 'Carla Mendes', usuario: 'carla_codes', bio: '', criadoEm: AGORA }, pontos: { total: 3 }, posicoes: { semana: { engajador: null, criador: null } }, numeros: { posts: 0 }, posts: [] }];
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Carla Mendes' }, ESPERA)).toBeTruthy();
+  });
+});
