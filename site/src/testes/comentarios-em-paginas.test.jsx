@@ -38,6 +38,7 @@ describe('Modo api', () => {
 
   function resposta(chave, corpo) {
     if (chave === 'GET /api/auth/eu') return [200, { ...ANA, email: 'ana@exemplo.com', bio: '', criadoEm: AGORA, admin: false }];
+    if (chave === 'GET /api/carteira') return [200, { saldo: 0, totalGanho: 0, resgatado: 0, semana: 0, hoje: { engajador: 0, criador: 0, posts: 0 }, extrato: [], proximo: null, resgates: [] }];
     if (chave === 'GET /api/posts?limite=50') return [200, { posts: [post()], proximo: null }];
     if (chave === 'GET /api/posts/7?comentarios=0') return [200, { post: post() }];
     const pagina = chave.match(/^GET \/api\/posts\/7\/comentarios\?limite=(\d+)(?:&antes=(\d+))?$/);

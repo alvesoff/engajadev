@@ -219,6 +219,7 @@ function aplicarExtrato({ extrato, resgates, removidos = [] }) {
   // Com o extrato cortado, um resgate mais antigo que o último lançamento da lista apareceria fora do lugar.
   servidor.extratoCortado = extrato.length >= PAGINA_EXTRATO;
   const desde = servidor.extratoCortado ? extrato.at(-1).criadoEm : 0;
+  servidor.extratoDesde = desde;
   const linhas = [
     ...extrato.map((l) => ({ ...(TEXTO_EXTRATO[l.tipo] || TEXTO_EXTRATO.publicar)(l.post?.titulo), id: l.id, post: l.post ? String(l.post.id) : undefined, quando: l.criadoEm, pts: l.pontos })),
     ...outros.filter((o) => o.quando >= desde),
@@ -652,6 +653,12 @@ Object.assign(servidor, {
     return saida;
   },
   conta: carregarCarteira,
+  // Quantos comentários da pessoa já pontuaram neste post, contando o que ela apagou (os pontos ficam no extrato). null = não dá para
+  // saber: a conta não chegou, ou o extrato não vai até a data do post. O que a moderação removeu não aparece: o servidor não informa.
+  comentariosPontuados({ id, criadoEm }) {
+    if (servidor.extratoDesde === undefined || (servidor.extratoDesde && !(servidor.extratoDesde < criadoEm))) return null;
+    return EXTRATO.flatMap((d) => d.itens).filter((i) => i.tipo === 'comentario' && i.post === id).length;
+  },
   // Minha conta: perfil, senha e aparelhos conectados (backend/src/rotas/auth.js)
   async salvarPerfil({ nome, bio }) {
     const eu = await api('/auth/perfil', { metodo: 'PUT', corpo: { nome, bio } });
@@ -939,6 +946,7 @@ function limparExemplo() {
 function limparConta() {
   esvaziarLista(RESGATES);
   esvaziarLista(EXTRATO);
+  servidor.extratoDesde = undefined;
   Object.assign(FORA_DA_LISTA, { engajador: null, criador: null, geral: null });
   for (const k of ['id', 'email', 'emailPendente', 'admin', 'cidade', 'stack', 'lugar', 'topGeral', 'engajador', 'criador']) delete EU[k];
   Object.assign(EU, { usuario: '', nome: '', iniciais: '', bio: '', saldo: null, semana: 0, criadorSemana: 0, hoje: 0, posts: 0, pontos: 0, pontosTotais: 0, curtidos: [] });

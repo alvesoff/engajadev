@@ -170,10 +170,11 @@ export function ProvedorEstado({ children }) {
   if (!pontosCurtida.current) {
     pontosCurtida.current = new Map(itensExtrato().filter((i) => i.tipo === 'curtida').map((i) => [i.post, { pts: i.pts, hoje: i.hoje }]));
   }
-  // Modo exemplo: posts onde um comentário da pessoa já pontuou (só 1 comentário pontua por post).
+  // Posts onde comentar não rende mais: no modo exemplo, os que já têm um comentário da pessoa que pontuou (só 1 pontua por post);
+  // no modo api, os em que ela apagou um que pontuou (o resto o servidor diz, em pontosAoComentar).
   const comentouPontuando = useRef(null);
   if (!comentouPontuando.current) {
-    comentouPontuando.current = new Set([
+    comentouPontuando.current = new Set(API ? [] : [
       ...itensExtrato().filter((i) => i.tipo === 'comentario').map((i) => i.post),
       ...Object.keys(COMENTARIOS).filter((id) => COMENTARIOS[id].some((c) => c.autor === 'eu')),
     ]);
@@ -292,16 +293,32 @@ export function ProvedorEstado({ children }) {
     servidor.contarNaoLidas().then((total) => usarContagem(pedido, total), () => {});
   }, [usarContagem]);
 
-  // Modo exemplo: quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, próprio post).
+  // Quantos pontos uma ação de engajador rende agora (regras do backend: teto diário, 0 = sem teto; próprio post).
   const pontosEngajando = useCallback(
     (id, valor) => {
       const autor = POSTS.find((p) => p.id === id)?.autor;
       if (autor === 'eu' || autor === EU.usuario) return { pts: 0, motivo: 'proprio_post' };
-      const pts = Math.max(0, Math.min(valor, limites.engajadorMax - limites.engajador));
+      const pts = Math.max(0, Math.min(valor, limites.engajadorMax > 0 ? limites.engajadorMax - limites.engajador : Infinity));
       return { pts, motivo: pts < valor ? 'limite_diario_engajador' : undefined };
     },
     [limites],
   );
+  // Quantos pontos a pessoa ainda ganha comentando neste post (pontuarComentario, em backend/src/pontos.js). 0 também quando não dá
+  // para saber: a tela só promete pontos com certeza. lista = os comentários que estão na tela.
+  const pontosAoComentar = useCallback(
+    (post, lista) => {
+      const { pts } = pontosEngajando(post.id, REGRAS.pontos.comentar);
+      if (!pts || comentouPontuando.current.has(post.id)) return 0;
+      if (!API) return pts;
+      const pontuaram = saldo === null ? null : servidor.comentariosPontuados(post);
+      const naTela = lista.filter((c) => c.p.eu && (c.pontuou || c.pts > 0)).length;
+      if (pontuaram === null || pontuaram > naTela) return 0; // pontuou e não está na tela: foi apagado, e apagar não abre vaga
+      const max = REGRAS.limites.comentariosPontuadosPorPost;
+      return max > 0 && naTela >= max ? 0 : pts;
+    },
+    [pontosEngajando, saldo],
+  );
+  const apagouPontuado = useCallback((id) => comentouPontuando.current.add(id), []);
   // Aviso do resultado de uma curtida ou comentário (os mesmos textos nos dois modos).
   const avisarPontos = useCallback(
     (feito, { pts, motivo }) => {
@@ -428,8 +445,8 @@ export function ProvedorEstado({ children }) {
   }, [sincronizar]);
 
   const valor = useMemo(
-    () => ({ naoLidas, carregarHistorico, conferirNaoLidas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
-    [naoLidas, carregarHistorico, conferirNaoLidas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
+    () => ({ naoLidas, carregarHistorico, conferirNaoLidas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, pontosAoComentar, apagouPontuado, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar }),
+    [naoLidas, carregarHistorico, conferirNaoLidas, saldo, versaoConta, semana, hoje, curtidos, comentados, pendentes, totais, limites, postsConta, avisos, avisar, fecharAviso, curtir, comentar, pontosAoComentar, apagouPontuado, acertarComentarios, comentarioSaiu, gastar, postar, sincronizar],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
