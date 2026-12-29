@@ -700,6 +700,7 @@ function CartaoExcluir() {
             <ul className="pilha pilha--p apoio">
               <li>seu nome, @usuário, e-mail, foto, bio e senha são apagados, e você sai de todos os aparelhos;</li>
               <li>seus posts saem do ar e seus comentários e curtidas são apagados;</li>
+              <li>o link de cada post continua bloqueado: ninguém pode postar o mesmo link de novo;</li>
               <li>seus pontos e sua carteira são zerados, e prêmios pendentes são cancelados;</li>
               <li>os pontos que outras pessoas ganharam com você continuam com elas.</li>
             </ul>
