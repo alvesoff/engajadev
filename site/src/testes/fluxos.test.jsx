@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
+import { IconeOrigem } from '../componentes/Capa.jsx';
+import { CartaoLink } from '../componentes/Post.jsx';
 import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa, frasePlacar } from '../dados.js';
 
 const ESPERA = { timeout: 3000 };
@@ -565,6 +567,15 @@ describe('Gaveta leve (decisão 6)', () => {
     expect(cartao.getAttribute('href')).toBe('https://linkedin.com/posts/biaramos/build-monorepo');
     expect(cartao.querySelectorAll('svg')).toHaveLength(1);
     expect(container.querySelector('.cartao-link__site').textContent).toBe('linkedin.com');
+  });
+
+  it.each(['linkedin', 'instagram', 'x', 'youtube', 'devto', 'tabnews', 'medium', 'github', 'outra'])('o quadro do cartão do link mostra o mesmo ícone do Feed: %s', (rede) => {
+    const post = { ...POSTS[0], plataforma: rede };
+    const doCartao = render(<CartaoLink post={post} />).container.querySelector('.cartao-link__rede svg');
+    const doFeed = render(<IconeOrigem nome={rede} />).container.querySelector('svg');
+    expect(doCartao.outerHTML).toBe(doFeed.outerHTML);
+    expect(doCartao.getAttribute('fill')).toBeNull(); // só traço: nada de quadrado cheio
+    expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.ic--app \{[^}]*fill: none;/);
   });
 
   it('comentários: diz quantos aparecem de quantos, e +3 e o limite do dia não se repetem na página', async () => {
