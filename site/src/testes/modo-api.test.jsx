@@ -461,12 +461,12 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(dados.EU.limites.posts).toBe(3);
   });
 
-  it('Placar vazio: os três degraus, sem ninguém de exemplo e sem posição', async () => {
+  it('Placar vazio: só o texto e a ação, sem degraus, sem ninguém de exemplo e sem posição', async () => {
     for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');
     await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
-    expect([...document.querySelectorAll('.podio__lugar--livre .nome-pessoa')].map((e) => e.textContent)).toEqual(['2º lugar: ninguém ainda', '1º lugar: Pode ser você', '3º lugar: ninguém ainda']);
-    expect(document.querySelector('.podio-card a[href^="/u/"], .podio :is(.numero, .avatar)')).toBeNull();
+    expect(document.querySelector('.podio, .podio-card a[href^="/u/"]')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Ir para o feed' })).toBeTruthy();
     expect(document.querySelector('.podio-card').textContent).not.toMatch(/livre/i);
     expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
   });

@@ -216,7 +216,7 @@ export default function Perfil() {
 
   if (!p && API && fase === 'carregando') {
     return (
-      <PaginaConteudo classe="em-preto perfil-preto">
+      <PaginaConteudo coluna classe="em-preto perfil-preto">
         <h1 className="sr-only">Perfil</h1>
         <div className="perfil-topo" aria-hidden="true">
           <div className="perfil-topo__pessoa">
@@ -231,6 +231,7 @@ export default function Perfil() {
   if (!p) {
     return (
       <PaginaConteudo
+        coluna
         classe="em-preto"
         titulo="Perfil não encontrado"
         apoio="Ninguém usa esse @ por aqui. Confira o endereço ou procure a pessoa no placar."
@@ -261,7 +262,7 @@ export default function Perfil() {
 
   return (
     <>
-    <PaginaConteudo classe="em-preto perfil-preto" antes={<section className="perfil-topo" aria-labelledby="nome-perfil">
+    <PaginaConteudo coluna classe="em-preto perfil-preto" antes={<section className="perfil-topo" aria-labelledby="nome-perfil">
         <div className="perfil-topo__pessoa">
           <Avatar pessoa={p} tamanho="xg" />
           <div className="cresce">

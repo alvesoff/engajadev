@@ -49,12 +49,13 @@ async function abrirPlacar() {
 const aba = (name) => fireEvent.click(screen.getByRole('button', { name }));
 const semEspacoFixo = (e) => e.textContent.replace(/\u00a0/g, ' ');
 function naTela() {
-  // são dois cartões, um por largura de tela: só o do computador traz quem está perto
-  const cartao = screen.getAllByRole('region', { name: /^Sua posição ·/ }).find((c) => within(c).queryByRole('list'));
-  const perto = [...within(cartao).getByRole('list').children].map((l) => [l.querySelector('.nome-pessoa').textContent, parseInt(l.querySelector('.linha-ranking__pts').textContent, 10)]);
-  return { lugar: semEspacoFixo(cartao.querySelector('.numero')), pontos: semEspacoFixo(cartao.querySelector('.subtitulo.num')), frase: semEspacoFixo(cartao.querySelector('p.pessoa__nome')), perto };
+  const cartao = screen.getByRole('region', { name: /^Sua posição ·/ });
+  // o pódio vem na ordem 2º, 1º, 3º; o lugar sem ninguém não tem número
+  const podio = [1, 2, 3].map((n) => document.querySelector(`.podio__lugar--${n}:not(.podio__lugar--livre)`)).filter(Boolean)
+    .map((l) => [l.querySelector('.nome-pessoa').title, parseInt(l.querySelector('.numero').textContent, 10)]);
+  return { lugar: semEspacoFixo(cartao.querySelector('.numero')), pontos: semEspacoFixo(cartao.querySelector('.subtitulo.num')), frase: semEspacoFixo(cartao.querySelector('p.pessoa__nome')), podio };
 }
-const NA_ORDEM = { lugar: '2º', pontos: '40 pts', frase: 'Faltam 4 pts para passar Bruno', perto: [['Bruno QA', 43], ['Você', 40]] };
+const NA_ORDEM = { lugar: '2º', pontos: '40 pts', frase: 'Faltam 4 pts para passar Bruno', podio: [['Bruno QA', 43], ['Você', 40]] };
 
 describe('Placar: ordem, total e frase com o mesmo número', () => {
   it('Top geral com o saldo mais novo que o placar', async () => {
@@ -94,11 +95,11 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     rotas[CRIADOR] = placar(['carla', 5], ['anadev', 3]);
     rotas[GERAL] = placar(['anadev', 10], ['carla', 10]);
     await abrirPlacar();
-    expect(naTela()).toEqual({ lugar: '2º', pontos: '7 pts', frase: 'Empate com Bruno · 1 pt para passar', perto: [['Bruno QA', 7], ['Você', 7], ['Carla Ops', 2]] });
+    expect(naTela()).toEqual({ lugar: '2º', pontos: '7 pts', frase: 'Empate com Bruno · 1 pt para passar', podio: [['Bruno QA', 7], ['Você', 7], ['Carla Ops', 2]] });
     aba('Criador');
-    expect(naTela()).toEqual({ lugar: '2º', pontos: '3 pts', frase: 'Faltam 3 pts para passar Carla', perto: [['Carla Ops', 5], ['Você', 3]] });
+    expect(naTela()).toEqual({ lugar: '2º', pontos: '3 pts', frase: 'Faltam 3 pts para passar Carla', podio: [['Carla Ops', 5], ['Você', 3]] });
     aba('Top geral');
-    expect(naTela()).toEqual({ lugar: '1º', pontos: '10 pts', frase: 'Empate com Carla no 1º lugar · 1 pt para ficar na frente', perto: [['Você', 10], ['Carla Ops', 10]] });
+    expect(naTela()).toEqual({ lugar: '1º', pontos: '10 pts', frase: 'Empate com Carla no 1º lugar · 1 pt para ficar na frente', podio: [['Você', 10], ['Carla Ops', 10]] });
   });
 
   it('quem sai do Top geral perde a posição, e o pódio de Entrar desempata na ordem do placar', async () => {

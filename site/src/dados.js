@@ -222,7 +222,7 @@ const CONQUISTAS = [
   { nome: '100 curtidas', icone: 'coracao' },
   { nome: 'Pódio', icone: 'coroa' },
   { nome: '50 posts', icone: 'grade' },
-  { nome: 'Mentora', icone: 'video' },
+  { nome: 'Mentoria', icone: 'video' },
   { nome: '1 ano de casa', icone: 'calendario' },
 ];
 

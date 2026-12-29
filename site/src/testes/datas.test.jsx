@@ -128,7 +128,7 @@ describe('Contagem do placar com o site aberto (modo api)', () => {
     await passar(95e3);
     await vi.waitFor(() => expect(topo()).toMatch(/Zera em 6 dias e 23h.*Hoje, segunda · zera segunda às 00:00/), { timeout: 3000 });
     expect(chamadas('/api/rankings?periodo=semana&tipo=engajador')).toBe(antes + 1);
-    expect(document.querySelector('.podio').textContent).toContain('Pode ser você');
+    expect(document.querySelector('.podio-card').textContent).toContain('O 1º lugar pode ser seu');
   });
 
   it.each(['America/Manaus', 'America/Rio_Branco', 'Asia/Tokyo'])('com o aparelho em %s, falta o mesmo que em Brasília', async (tz) => {

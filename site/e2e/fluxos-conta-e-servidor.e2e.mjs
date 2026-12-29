@@ -132,7 +132,7 @@ describe('Minha conta', () => {
     await visivel(page.getByText('Cópia baixada.'));
   });
 
-  test('excluir a minha conta: senha errada não exclui, a certa exclui, sai da sessão e não entra mais', async (t) => {
+  test('excluir a minha conta: Cancelar e senha errada não excluem, a certa exclui, sai da sessão e não entra mais', async (t) => {
     const page = await abrir(t);
     const p = pessoaNova('excl');
     await criarContaNoFeed(page, amb.site, p);
@@ -140,6 +140,13 @@ describe('Minha conta', () => {
     await page.getByRole('button', { name: 'Excluir minha conta' }).click();
     const dialogo = page.getByRole('dialog', { name: 'Excluir sua conta?' });
     await visivel(dialogo);
+
+    // Cancelar, mesmo com a senha certa escrita: a conta continua
+    await dialogo.getByLabel('Confirme com sua senha').fill(p.senha);
+    await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+    await dialogo.waitFor({ state: 'detached' });
+    assert.equal((await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).status(), 200, 'Cancelar não pode excluir');
+    await page.getByRole('button', { name: 'Excluir minha conta' }).click();
 
     // senha errada: a conta continua, o erro aparece no campo e o diálogo segue aberto
     await dialogo.getByLabel('Confirme com sua senha').fill('senha-completamente-errada');

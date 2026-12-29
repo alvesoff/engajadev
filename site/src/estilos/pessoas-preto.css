@@ -1,10 +1,10 @@
 /* Telas de pessoas em preto: botões, listas e linhas de aviso (perfil e notificações têm o seu arquivo). A moldura e as cores são as do site (preto.css e tokens.css). */
 
 :root:has(.em-preto) .gaveta__cabeca .btn--icone { margin-right: calc((var(--toque) - var(--ic)) / -2); } /* o desenho do ícone termina na margem da tela */
-.em-preto.pagina { width: min(var(--largura-posts), 100% - var(--e-4) * 2); max-width: none; padding-inline: 0; } /* a largura do Feed */
 .em-preto .estado { max-width: none; padding: var(--e-10) 0; border: 0; background: none; }
 
-/* --- Botões: azul escuro para agir, cinza para o que já está feito --- */
+/* --- Botões: azul para agir, azul mais escuro para o que já está feito --- */
+:root:has(.em-preto) { --botao-quieto: var(--marinho-3); }
 :root:has(.em-preto) .btn--primario { background: var(--botao); color: var(--texto); }
 :root:has(.em-preto) .btn--primario:is(:hover, :active) { background: var(--botao-hover); }
 :root:has(.em-preto) :is(.btn--primario, .btn--secundario) { min-height: var(--toque); border-radius: var(--r-preto); font-weight: var(--p-semi); }
@@ -16,7 +16,8 @@
 /* na lista o botão aparece com 34 e responde em 44 */
 :root:has(.em-preto) .lista-pessoas .btn--seguir { position: relative; isolation: isolate; padding-inline: var(--e-3); border: 0; background: none; color: var(--texto); font-size: var(--t-legenda); }
 :root:has(.em-preto) .lista-pessoas .btn--seguir::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
-:root:has(.em-preto) .lista-pessoas .btn--seguindo::before { background: var(--botao-quieto); }
+:root:has(.em-preto) .lista-pessoas .btn--seguir:is(:hover, :active) { background: none; }
+:root:has(.em-preto) .lista-pessoas .btn--seguindo::before { background: var(--marinho-2); }
 :root:has(.em-preto) .lista-pessoas .btn--seguir:active::before { background: var(--botao-hover); }
 
 /* --- Listas e menu: folha preta com a linha em cima --- */

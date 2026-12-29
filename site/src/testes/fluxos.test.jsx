@@ -236,7 +236,7 @@ describe('Navegação e padrão', () => {
     expect(css).toMatch(/\.selo--variacao \{ justify-content: center; min-width: var\(--largura-variacao\); \}/);
   });
 
-  it('"Como ganhar pontos" com +1, +3, +1 e +2 fica na Carteira e na lateral do Placar; não no Feed nem nos Prêmios', async () => {
+  it('"Como ganhar pontos" com +1, +3, +1 e +2 fica na Carteira; não no Feed nem nos Prêmios', async () => {
     for (const rota of ['/premios', '/feed']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
@@ -486,17 +486,16 @@ describe('Prêmios no celular volta à Carteira', () => {
 
 describe('Tabela única de regras de pontos (decisão 5)', () => {
   it('a tabela segue o backend: curtir +1, comentar +3 (20+ caracteres, 1 por post), curtida recebida +1, comentário recebido +2, postar 0 e tetos de 30/60', async () => {
-    const { tabelaRegras, fraseTetos, REGRAS } = await import('../dados.js');
+    const { tabelaRegras, REGRAS } = await import('../dados.js');
     expect(tabelaRegras().map((r) => [r.acao, r.pts, r.limite])).toEqual([
       ['curtir', 1, 'pontua uma vez por post'],
       ['comentar', 3, 'com 20+ caracteres · 1 comentário pontua por post'],
       ['curtidaRecebida', 1, 'num post seu'],
       ['comentarioRecebido', 2, 'num post seu'],
     ]);
-    expect(fraseTetos()).toBe('Até 30 pts por dia curtindo e comentando e 60 pts por dia com o que seus posts recebem.');
     // os mesmos números de backend/src/regras.js (ESQUEMA.padrao)
     expect(REGRAS.pontos.publicarPost).toBe(0);
-    expect(REGRAS.limites).toMatchObject({ cooldownSegundos: 10, postsPorDia: 5, comentarioMinCaracteres: 20 });
+    expect(REGRAS.limites).toMatchObject({ pontosDiariosEngajador: 30, pontosDiariosCriador: 60, cooldownSegundos: 10, postsPorDia: 5, comentarioMinCaracteres: 20 });
     expect(REGRAS.ranking.limiarTopGeral).toBe(10);
     expect(REGRAS.texto).toMatchObject({ tituloMax: 120, descricaoMax: 500 });
   });
@@ -1190,14 +1189,14 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
 });
 
 describe('Decisões de layout e texto (lote 16)', () => {
-  it('Placar: "Sua posição" logo abaixo do pódio até 1280 e na lateral a partir de 1280', async () => {
+  it('Placar: "Sua posição" logo abaixo do pódio, uma só, e sem coluna lateral', async () => {
     const { container } = abrir('/placar');
     await screen.findByRole('region', { name: /pódio/i }, ESPERA);
     const abaixo = container.querySelector('.podio-card').nextElementSibling;
-    expect(abaixo.classList.contains('so-ate-largo')).toBe(true);
     expect(abaixo.textContent).toMatch(/^Sua posição/);
     expect(abaixo.nextElementSibling.classList.contains('placar-lista')).toBe(true);
-    expect(container.querySelector('.modelo__lateral [aria-labelledby="sua-posicao"]').classList.contains('oculto-ate-largo')).toBe(true);
+    expect(container.querySelectorAll('[aria-labelledby="sua-posicao"]')).toHaveLength(1);
+    expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
   it('Placar: a frase de "Sua posição" é a de frasePlacar (a que o teste das regras confere), nas duas abas da semana', async () => {

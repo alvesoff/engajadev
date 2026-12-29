@@ -1,7 +1,7 @@
 /* --- Perfil: foto, nome e @; números numa linha; bio; botão (na largura toda no celular, ao lado do nome no computador); posts --- */
-.perfil-preto.em-preto.pagina, .perfil-preto .modelo__principal { gap: 0; }
-.perfil-preto { padding-top: var(--e-4); }
-@media (--bp-desktop) { .perfil-preto { padding-top: var(--e-8); } }
+.perfil-preto.em-preto.pagina, .perfil-preto.em-preto .modelo__principal { gap: 0; }
+:root .perfil-preto.em-preto .card.conquista { padding: 0; border-radius: 0; background: none; } /* solta no fundo, sem bloco */
+.perfil-preto > .perfil-topo, .perfil-preto [role="tabpanel"] > :not(.posts-perfil) { padding-inline: var(--e-2) var(--e-1); } /* na margem do texto dos posts do Feed */
 .perfil-topo { display: flex; flex-direction: column; padding-bottom: var(--e-4); }
 .perfil-topo__pessoa { display: flex; align-items: center; gap: var(--e-4); }
 .perfil-topo__pessoa .avatar.avatar { --tam: var(--foto); border: 0; box-shadow: none; }
@@ -17,7 +17,7 @@
 .perfil-topo__placar { display: flex; align-items: center; gap: var(--e-2); min-height: var(--toque); color: var(--texto-2); font-size: var(--t-legenda); text-decoration: none; }
 .perfil-topo__placar:hover { color: var(--texto); }
 .perfil-topo .btn--texto { color: var(--texto-2); font-weight: var(--p-corpo); }
-.perfil-topo__acoes { display: flex; flex-direction: column; }
+.perfil-topo__acoes { --botao: var(--ciano-300); --botao-hover: var(--postar-ativo); display: flex; flex-direction: column; }
 @media (--bp-computador) {
   /* foto à esquerda; à direita dela, o nome com os botões pequenos ao lado, os números e a bio */
   .perfil-topo { display: grid; grid-template-columns: var(--foto) auto auto minmax(0, 1fr) auto; column-gap: var(--e-5); padding-bottom: var(--e-6); }
@@ -29,34 +29,37 @@
   .perfil-topo__bio { padding-bottom: 0; }
   .perfil-topo__acoes { grid-column: 3; flex-direction: row; align-items: center; gap: var(--e-2); }
   /* aparecem com 34 e respondem em 44, como os da lista de seguidores */
-  .perfil-topo__acoes :is(.btn--primario, .btn--secundario).btn { position: relative; isolation: isolate; width: auto; min-width: var(--largura-seguir); min-height: var(--toque); padding: 0 var(--e-4); border: 0; background: none; font-size: var(--t-legenda); }
+  :root .perfil-preto .perfil-topo__acoes :is(.btn--primario, .btn--secundario).btn { position: relative; isolation: isolate; width: auto; min-width: var(--largura-seguir); min-height: var(--toque); padding: 0 var(--e-4); border: 0; background: none; font-size: var(--t-legenda); }
   .perfil-topo__acoes .btn:not(.btn--texto)::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
   .perfil-topo__acoes .btn--secundario.btn::before { background: var(--botao-quieto); }
   .perfil-topo__acoes .btn--primario.btn:is(:hover, :active)::before { background: var(--botao-hover); }
   .perfil-topo__acoes .btn--texto { font-size: var(--t-legenda); }
 }
 
-/* Abas: linha fina na largura da tela e um traço branco na aberta */
-.perfil-preto .abas { display: flex; max-width: none; margin-inline: calc(var(--e-4) * -1); padding: 0; gap: 0; border-radius: 0; background: none; border-bottom: var(--linha) solid var(--borda); }
+/* Abas: linha fina na largura da tela e um traço azul na aberta */
+.perfil-preto .abas { display: flex; max-width: none; margin-inline: calc(var(--lado-topo) * -1); padding: 0; gap: 0; border-radius: 0; background: none; border-bottom: var(--linha) solid var(--borda); }
 .perfil-preto .abas [role="tab"] { border-radius: 0; font-size: var(--t-legenda); color: var(--texto-2); }
-.perfil-preto .abas [role="tab"][aria-selected="true"] { background: none; color: var(--texto); font-weight: var(--p-semi); box-shadow: inset 0 calc(var(--linha-forte) * -1) 0 var(--texto); }
+.perfil-preto .abas [role="tab"][aria-selected="true"] { background: none; color: var(--texto); font-weight: var(--p-semi); box-shadow: inset 0 calc(var(--anel) * -1) 0 var(--quadros); }
 
 /* Posts: um embaixo do outro, separados pela linha */
-.post-linha { margin-inline: calc(var(--e-4) * -1); padding: var(--e-4) var(--e-4) var(--e-1); border-bottom: var(--linha) solid var(--borda); }
+.post-linha { margin-inline: calc(var(--lado-topo) * -1); padding: var(--e-4) calc(var(--lado-topo) + var(--e-1)) var(--e-1) calc(var(--lado-topo) + var(--e-2)); border-bottom: var(--linha) solid var(--borda); }
 .post-linha__origem, .perfil-preto__fim { font-size: var(--t-legenda); color: var(--texto-2); }
 .post-linha__titulo { position: relative; margin-top: var(--e-1); font-family: var(--fonte-titulo); font-size: var(--t-post); font-weight: var(--p-semi); line-height: var(--a-post); letter-spacing: 0; color: var(--texto); text-wrap: pretty; }
 .post-linha__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: var(--e-1); font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
 .post-linha__acoes { display: flex; gap: var(--e-4); }
 .em-preto .acao-pts { gap: var(--e-1); min-width: var(--toque); padding: 0 var(--e-1) 0 0; border: 0; background: none; font-size: var(--t-corpo); font-weight: var(--p-medio); color: var(--texto); }
+.perfil-preto .grade-conquistas { padding-top: var(--e-4); }
 .perfil-preto__fim { padding: var(--e-6) 0; text-align: center; }
 .em-preto .atividade { display: flex; flex-direction: column; }
 
 /* no computador as linhas têm a largura da coluna, a mesma do Feed */
 @media (--bp-computador) {
   .perfil-preto .abas, .post-linha { margin-inline: 0; }
-  .post-linha { padding-inline: 0; }
+  .post-linha { padding-inline: var(--e-1); }
+  .perfil-preto > .perfil-topo, .perfil-preto [role="tabpanel"] > :not(.posts-perfil) { padding-inline: var(--e-1); }
 }
 
 /* Menu do próprio perfil */
 .menu-perfil :is(a, button) { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: calc(var(--toque) + var(--e-2)); padding: 0; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; text-decoration: none; }
 .menu-perfil li + li { border-top: var(--linha) solid var(--borda); }
+.perfil-preto [role="tabpanel"] > .estado--ingresso { margin-top: var(--e-6); } /* o bloco do vazio não encosta na linha das abas */

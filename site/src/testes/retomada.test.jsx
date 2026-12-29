@@ -137,54 +137,86 @@ describe('Gaveta do post fala de pontos, igual à página inteira (D1)', () => {
 });
 
 describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
-  it('"Perto de você" mostra 2 acima e 2 abaixo, com a sua linha marcada, mesmo com você no pódio', async () => {
-    const { container } = abrir('/placar');
-    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    for (const bloco of container.querySelectorAll('.lista-ranking--perto')) {
-      const linhas = [...bloco.querySelectorAll('li')];
-      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['01', '02', '03', '04', '05']);
-      const eu = linhas.filter((l) => l.classList.contains('linha-ranking--eu'));
-      expect(eu).toHaveLength(1);
-      expect(eu[0].getAttribute('aria-current')).toBe('true');
-      expect(eu[0].textContent).toMatch(/Você/);
-      expect(linhas.indexOf(eu[0])).toBe(2);
+  // põe você nesta posição no Engajador da semana, com gente inventada acima e abaixo; devolve o que desfaz
+  async function voceEm(lugar) {
+    const { RANKING, PONTOS_SEMANA, PESSOAS } = await import('../dados.js');
+    const lista = RANKING.semana.engajador;
+    const [antes, pontos] = [[...lista], { ...PONTOS_SEMANA.engajador }];
+    const novos = Array.from({ length: 60 }, (_, i) => `pessoa${i}`);
+    for (const u of novos) PESSOAS[u] = { ...PESSOAS.pedrocosta, usuario: u, nome: `Pessoa ${u}` };
+    const todos = [...antes.filter((u) => u !== 'eu'), ...novos];
+    todos.splice(lugar - 1, 0, 'eu');
+    lista.splice(0, lista.length, ...todos);
+    todos.forEach((u, i) => (PONTOS_SEMANA.engajador[u] = 1000 - i * 2));
+    return () => {
+      lista.splice(0, lista.length, ...antes);
+      for (const u of novos) { delete PESSOAS[u]; delete PONTOS_SEMANA.engajador[u]; }
+      Object.assign(PONTOS_SEMANA.engajador, pontos);
+    };
+  }
+
+  it('dentro do top 10 não há "Perto de você": no pódio, no meio da lista e no 10º', async () => {
+    for (const lugar of [3, 7, 10]) {
+      const desfazer = await voceEm(lugar);
+      try {
+        const { container } = abrir('/placar');
+        const posicao = await screen.findByRole('region', { name: /^Sua posição/ }, ESPERA);
+        expect(posicao.querySelector('.numero').textContent).toBe(`${lugar}º`);
+        expect(container.querySelector('.lista-ranking--perto')).toBeNull();
+        expect(screen.queryByRole('heading', { name: 'Perto de você' })).toBeNull();
+      } finally {
+        cleanup();
+        desfazer();
+      }
     }
-    expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(1); // só na lateral (desde 1280): no celular repetia o pódio e a lista logo abaixo
   });
 
-  it('"Perto de você" não corta nomes: " pts" some no celular, como na lista, e o nome quebra em 2 linhas', async () => {
-    const { container } = abrir('/placar');
-    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    for (const pts of container.querySelectorAll('.lista-ranking--perto .linha-ranking__pts')) {
-      expect(pts.querySelector('.oculto-celular').textContent).toBe(' pts');
+  it('fora do top 10 (11º e 57º), "Perto de você" fica dentro de "Sua posição", com 2 acima, 2 abaixo e a sua linha marcada', async () => {
+    for (const lugar of [11, 57]) {
+      const desfazer = await voceEm(lugar);
+      try {
+        const { container } = abrir('/placar');
+        const posicao = await screen.findByRole('region', { name: /^Sua posição/ }, ESPERA);
+        expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(1);
+        const linhas = within(within(posicao).getByRole('list', { name: 'Perto de você' })).getAllByRole('listitem');
+        expect(linhas.map((l) => Number(l.querySelector('.linha-ranking__pos').textContent))).toEqual([-2, -1, 0, 1, 2].map((d) => lugar + d));
+        const eu = linhas.filter((l) => l.classList.contains('linha-ranking--eu'));
+        expect(eu).toEqual([linhas[2]]);
+        expect(eu[0].getAttribute('aria-current')).toBe('true');
+        expect(eu[0].textContent).toMatch(/Você/);
+        // " pts" some no celular, como na lista
+        for (const pts of posicao.querySelectorAll('.linha-ranking__pts')) expect(pts.querySelector('.oculto-celular').textContent).toBe(' pts');
+      } finally {
+        cleanup();
+        desfazer();
+      }
     }
+    // o nome quebra em 2 linhas, sem reticências
     const telas = css('telas.css');
     expect(regra(telas, '.lista-ranking--perto .nome-pessoa')).not.toMatch(/nowrap|ellipsis/);
     expect(regra(telas, '.lista-ranking--perto .linha-ranking--eu .nome-pessoa')).toMatch(/flex: 1 0 auto/);
   });
 
-  it('em último (Criador, 10º), a janela encosta no fim: 6º ao 10º, com você na última linha', async () => {
-    const { container } = abrir('/placar');
-    await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
-    for (const bloco of container.querySelectorAll('.lista-ranking--perto')) {
-      const linhas = [...bloco.querySelectorAll('li')];
-      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['06', '07', '08', '09', '10']);
+  it('em último, a janela encosta no fim, com você na última linha', async () => {
+    const desfazer = await voceEm(70);
+    try {
+      abrir('/placar');
+      const lista = await screen.findByRole('list', { name: 'Perto de você' }, ESPERA);
+      const linhas = within(lista).getAllByRole('listitem');
+      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['66', '67', '68', '69', '70']);
       expect(linhas[4].classList.contains('linha-ranking--eu')).toBe(true);
+    } finally {
+      cleanup();
+      desfazer();
     }
   });
 
-  it('"Como ganhar pontos" fica na lateral do Placar (desde 1080) e, abaixo disso, vira link para a Carteira', async () => {
+  it('"Como ganhar pontos" é um link só, sem seta, que leva à tabela da Carteira', async () => {
     abrir('/placar');
-    const titulo = await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);
-    const card = titulo.closest('section');
-    expect(card.classList.contains('oculto-ate-desktop')).toBe(true);
-    for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(card).getByText(acao)).toBeTruthy();
-    const links = screen.getAllByRole('link', { name: /como ganhar pontos/i });
-    for (const l of links) {
-      expect(l.getAttribute('href')).toBe('/carteira#como-ganhar');
-      expect(l.classList.contains('so-ate-desktop')).toBe(true);
-    }
+    const link = await screen.findByRole('link', { name: 'Como ganhar pontos' }, ESPERA);
+    expect(link.getAttribute('href')).toBe('/carteira#como-ganhar');
+    expect(link.querySelector('svg')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
     cleanup();
     const { container } = abrir('/carteira#como-ganhar');
     await screen.findByRole('heading', { name: /como ganhar pontos/i }, ESPERA);

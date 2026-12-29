@@ -21,7 +21,7 @@ const TELAS = [
   ['/entrar', 'entrada'],
   ['/cadastro', 'entrada'],
   ['/feed', 'posts'], // uma coluna de capas, da largura delas
-  ['/placar', 'modelo--lista'],
+  ['/placar', 'coluna'], // a coluna do Feed
   ['/premios', 'coluna'],
   ['/carteira', 'coluna'],
   ['/admin/regras', 'modelo--lista'],

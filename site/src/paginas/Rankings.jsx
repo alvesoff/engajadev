@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
-import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, ComoGanhar, useVisto, NumeroSobe } from '../componentes/ui.jsx';
+import { Botao, Segmentado, Avatar, Progresso, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { AGORA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, VARIACAO, ACOES_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/Paginas.jsx';
+import '../estilos/placar.css';
 
 function quem(u) {
   return u === 'eu' ? { ...EU, eu: true, nome: 'Você' } : pessoa(u);
@@ -137,17 +138,18 @@ function LinhaRanking({ u, pos, tipo }) {
   );
 }
 
-// "Perto de você": 2 acima e 2 abaixo, com a sua linha em destaque. Aparece mesmo quando você está no pódio
-// (a lista do 4º em diante não te mostra) ou fora do top 10.
-function PertoDeVoce({ id, tipo, ordem, posEu }) {
+// "Perto de você": 2 acima e 2 abaixo, com a sua linha em destaque. Só para quem está fora do top 10: até o 10º, o pódio e o
+// começo da lista, logo embaixo, já mostram quem está perto.
+const TOPO = 10;
+function PertoDeVoce({ tipo, ordem, posEu }) {
   const inicio = Math.max(0, Math.min(posEu - 2, ordem.length - 5));
   const vizinhos = ordem.slice(inicio, inicio + 5);
   return (
     <div className="pilha pilha--p separador">
-      <h3 className="rotulo rotulo--neutro" id={id}>
+      <h3 className="rotulo rotulo--neutro" id="perto-de-voce">
         Perto de você
       </h3>
-      <ol className="lista-ranking lista-ranking--perto" aria-labelledby={id}>
+      <ol className="lista-ranking lista-ranking--perto" aria-labelledby="perto-de-voce">
         {vizinhos.map((u, i) => {
           const p = quem(u);
           const conteudo = (
@@ -174,14 +176,12 @@ function PertoDeVoce({ id, tipo, ordem, posEu }) {
   );
 }
 
-// "Sua posição": na lateral do computador; abaixo de 1280, logo abaixo do pódio, sem esperar as 10 linhas.
-// Abaixo de 1080 (sem o card "Como ganhar pontos" na lateral), termina com o link para a tabela da Carteira.
-// vizinhos: "Perto de você" só ao lado do placar, no computador; no celular a lista completa vem logo embaixo.
-function SuaPosicao({ id, classe, tipo, posEu, frase, ordem, vizinhos = false }) {
+// "Sua posição": logo abaixo do pódio, sem esperar as linhas da lista. Termina com o link para a tabela da Carteira.
+function SuaPosicao({ tipo, posEu, frase, ordem }) {
   const [ref, visto] = useVisto();
   return (
-    <section ref={ref} className={`card pilha ${classe}`} aria-labelledby={id}>
-      <h2 className="rotulo" id={id}>
+    <section ref={ref} className="card pilha placar__posicao" aria-labelledby="sua-posicao">
+      <h2 className="rotulo" id="sua-posicao">
         Sua posição · {tipo === 'geral' ? 'Top geral' : tipo}
       </h2>
       <div className="linha">
@@ -208,15 +208,15 @@ function SuaPosicao({ id, classe, tipo, posEu, frase, ordem, vizinhos = false })
           )}
         </div>
       )}
-      {vizinhos && <PertoDeVoce id={`${id}-perto`} tipo={tipo} ordem={ordem} posEu={posEu} />}
-      <Link to="/carteira#como-ganhar" className="btn btn--texto so-ate-desktop">
-        Como ganhar pontos <Icone nome="direita" />
+      {posEu >= TOPO && <PertoDeVoce tipo={tipo} ordem={ordem} posEu={posEu} />}
+      <Link to="/carteira#como-ganhar" className="btn btn--texto">
+        Como ganhar pontos
       </Link>
     </section>
   );
 }
 
-// Pódio: 2º, 1º e 3º, nessa ordem. Lugar sem ninguém (0, 1 ou 2 pessoas no placar) mostra só o degrau, com o nome do lugar.
+// Pódio: 2º, 1º e 3º, nessa ordem. Lugar sem ninguém (1 ou 2 pessoas no placar) mostra só o degrau, com o nome do lugar.
 function Podio({ podio, tipo, visto }) {
   return (
     <ol className="podio">
@@ -227,9 +227,9 @@ function Podio({ podio, tipo, visto }) {
             {/* a posição fica só no número em cima da foto: sem selo no avatar */}
             {p && <span className="podio__avatar"><Avatar pessoa={p} tamanho="g" /></span>}
             <span className="subtitulo nome-pessoa" title={p?.nome}>
-              {(p || i === 0) && <span className="sr-only">{i + 1}º lugar: </span>}
-              {p ? p.nome : i === 0 ? 'Pode ser você' : `${i + 1}º lugar`}
-              {!p && i > 0 && <span className="sr-only">: ninguém ainda</span>}
+              {p && <span className="sr-only">{i + 1}º lugar: </span>}
+              {p ? p.nome : `${i + 1}º lugar`}
+              {!p && <span className="sr-only">: ninguém ainda</span>}
             </span>
             {p && (
               <span className={`numero ${formatar(pontosDe(tipo, podio[i])).length > 6 ? 'podio__pts--longo' : ''}`.trim()}>
@@ -260,15 +260,14 @@ export default function Rankings() {
   // A lista começa no 4º: o top 3 fica só no pódio. Fora do top 3, a sua linha é o destaque azul na própria lista.
   const resto = ordem.slice(3);
   const frase = frasePlacar(ordem.map((u) => ({ p: quem(u), pts: pontosDe(tipo, u) })));
-  const posicao = { tipo, posEu, frase, ordem };
   // modo api: placar sem ninguém é o estado vazio; fora do placar (Top geral só a partir do limiar, ou sem ponto na
   // semana), "Sua posição" não aparece
   const fase = faseTela === 'pronto' && ordem.length === 0 ? 'vazio' : faseTela;
   const naLista = posEu >= 0;
-  const podio = fase === 'vazio' ? [] : ordem.slice(0, 3);
+  const podio = ordem.slice(0, 3);
 
   return (
-    <PaginaLista titulo="Placar"
+    <PaginaLista coluna classe="placar" titulo="Placar"
         apoio={geral ? `Quem mais pontuou desde o início (a partir de ${comPts(REGRAS.ranking.limiarTopGeral)}).` : `Quem mais ${tipo === 'engajador' ? 'engaja a comunidade' : 'recebe engajamento nos posts'} esta semana.`}
         acoes={
           <Segmentado
@@ -280,13 +279,7 @@ export default function Rankings() {
               { valor: 'geral', nome: 'Top geral' },
             ]}
           />
-        } rotuloLateral="Sua posição" lateral={fase === 'pronto' && <>
-          {/* só com o placar carregado: no vazio ninguém pontuou, no erro e no carregando não há posição para mostrar */}
-          {naLista && <SuaPosicao id="sua-posicao" classe="oculto-ate-largo" vizinhos {...posicao} />}
-          {/* a tabela inteira, a mesma da Carteira; abaixo de 1080 vira o link no fim de "Sua posição" */}
-          <ComoGanhar classe="oculto-ate-desktop" />
-        </>}>
-
+        }>
           {fase === 'carregando' && <Carregando texto="Carregando o placar" blocos={2} />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" onTentar={tentar} reconectando={reconectando} />}
           {(fase === 'pronto' || fase === 'vazio') && (
@@ -325,10 +318,10 @@ export default function Rankings() {
                     </Botao>
                   </div>
                 )}
-                <Podio podio={podio} tipo={tipo} visto={podioVisto} />
+                {fase === 'pronto' && <Podio podio={podio} tipo={tipo} visto={podioVisto} />}
               </section>
 
-              {fase === 'pronto' && naLista && <SuaPosicao id="sua-posicao-celular" classe="so-ate-largo" {...posicao} />}
+              {fase === 'pronto' && naLista && <SuaPosicao tipo={tipo} posEu={posEu} frase={frase} ordem={ordem} />}
 
               {fase === 'pronto' && resto.length > 0 && (
               <section className="card placar-lista" aria-labelledby="lista-completa">

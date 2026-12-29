@@ -1,0 +1,28 @@
+/* Placar: título, abas, pódio, sua posição e lista, um embaixo do outro na coluna central (coluna.css). O pódio é o bloco, como a
+   capa do Feed; sua posição e a lista ficam direto no fundo, na margem do texto embaixo das capas. */
+:root .coluna.placar .card:is(.placar__posicao, .placar-lista) { padding: 0 var(--e-1) 0 var(--e-2); border-radius: 0; background: none; }
+@media (--bp-computador) { :root .coluna.placar .card:is(.placar__posicao, .placar-lista) { padding: 0 var(--e-1); } }
+
+/* abas do período: a largura da coluna, com um traço azul na aberta */
+.placar .cabecalho-pagina { flex-direction: column; align-items: stretch; }
+.placar .cabecalho-pagina__acoes, .placar .segmentado { display: flex; width: 100%; }
+:root .coluna.placar .cabecalho-pagina .segmentado { gap: 0; box-shadow: inset 0 calc(var(--linha) * -1) 0 var(--borda); }
+:root .coluna.placar .cabecalho-pagina .segmentado button { border-radius: 0; }
+:root .coluna.placar .segmentado button:not([aria-pressed="true"]) { background: none; color: var(--capa-texto); }
+:root .coluna.placar .cabecalho-pagina .segmentado button[aria-pressed="true"] { background: none; box-shadow: inset 0 calc(var(--anel) * -1) 0 var(--quadros); }
+
+/* pódio */
+.placar .podio-card :is(.legenda, .numero small, .podio__degrau), :root .coluna.placar .podio-card .selo--vidro { background: none; color: var(--capa-texto); }
+:root .coluna.placar .podio-card .btn--primario { background: var(--acao); color: var(--texto); }
+:root .coluna.placar .podio-card .btn--primario:is(:hover, :active) { background: var(--acao-hover); }
+.placar .podio-card--livre { display: flex; }
+.placar .podio-card .podio-card__texto { padding-bottom: 0; }
+.placar .podio { gap: var(--e-1); margin-inline: calc(var(--e-2) * -1); }
+.placar .podio__lugar .numero small { display: inline-block; white-space: nowrap; }
+@media (--bp-celular) { .placar .podio__lugar--1 .numero:not(.podio__pts--longo) { font-size: var(--t-podio); } } /* 12.480 pts numa linha só */
+
+/* sua posição e lista: a sua linha em azul */
+:root .coluna.placar .selo--variacao { background: none; }
+.placar .linha-ranking--eu .linha-ranking__miolo { background: var(--marinho-2); }
+.placar .linha-ranking--eu .avatar { background: var(--azul-950); }
+.placar a.linha-ranking__miolo:hover { background: var(--azul-950); }

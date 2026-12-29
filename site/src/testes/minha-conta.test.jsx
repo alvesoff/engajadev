@@ -207,7 +207,7 @@ describe('Minha conta · modo api', () => {
   });
 });
 
-describe('Minha conta · índice e trocas recolhidas', () => {
+describe('Minha conta · seções e trocas recolhidas', () => {
   it('e-mail e senha abrem só em "Trocar", com o foco no primeiro campo; Fechar apaga o que foi digitado e não envia nada', async () => {
     await abrirApi();
     await screen.findByLabelText('Nome', {}, ESPERA);
@@ -243,12 +243,13 @@ describe('Minha conta · índice e trocas recolhidas', () => {
     expect(screen.getByRole('button', { name: 'Trocar senha' }).disabled).toBe(true);
   });
 
-  it('o índice leva a cada seção, com Excluir por último e fora do cartão das outras', async () => {
+  it('as seções vêm uma embaixo da outra, sem índice, com Excluir conta por último, visível e fora do cartão das outras', async () => {
     await abrirApi();
-    const indice = await screen.findByRole('navigation', { name: 'Seções da conta' }, ESPERA);
-    const links = [...indice.querySelectorAll('a')];
-    expect(links.map((a) => a.textContent)).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos', 'Seus dados', 'Excluir conta']);
-    for (const a of links) expect(document.querySelector(a.getAttribute('href')).tagName).toBe('H2');
+    const excluir = await screen.findByRole('button', { name: 'Excluir minha conta' }, ESPERA);
+    const titulos = [...document.querySelectorAll('.minha-conta .conta h2')].map((h) => h.textContent);
+    expect(titulos).toEqual(['Perfil', 'E-mail', 'Senha', 'Aparelhos conectados', 'Seus dados', 'Excluir conta']);
+    expect(document.querySelector('.minha-conta .indice-pagina')).toBeNull();
+    expect(excluir.closest('[class*="oculto-"], [class*="so-"], [hidden]')).toBeNull();
     expect(document.getElementById('conta-excluir').closest('ul')).toBeNull();
   });
 });
