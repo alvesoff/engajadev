@@ -123,7 +123,6 @@
 @media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }
 
 /* Barra de etapas */
-.cadastro-painel { align-items: flex-start; color: var(--azul-100); }
 
 /* --- Feed: "Feed v2 · Layout 1 · Lista densa" (Penpot) --- */
 /* Barra de filtros comum (Feed e Prêmios) */
