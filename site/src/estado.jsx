@@ -94,7 +94,8 @@ export function useEnvio() {
 const itensExtrato = () => EXTRATO.flatMap((d, n) => d.itens.map((i) => ({ ...i, hoje: n === 0 })));
 
 // pontosGerados (modo api) = quanto o post rendeu de verdade a quem engajou; undefined = o servidor ainda não disse.
-const totaisDoPost = (p) => ({ curtidas: p.curtidas, comentarios: p.comentarios, pontosGerados: p.pontosGerados });
+// As listas não trazem os pontos: ficam os que a página do post já disse (antes), mesmo com a lista chegando depois dela.
+const totaisDoPost = (p, antes) => ({ curtidas: p.curtidas, comentarios: p.comentarios, pontosGerados: p.pontosGerados ?? antes?.pontosGerados });
 
 export function ProvedorEstado({ children }) {
   const [saldo, setSaldo] = useState(EU.saldo); // null (modo api) = o servidor ainda não disse: a tela mostra "—", nunca 0
@@ -188,7 +189,7 @@ export function ProvedorEstado({ children }) {
   useEffect(() => {
     if (!API) return undefined;
     servidor.aoCarregarPosts = (lista) => {
-      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, totaisDoPost(p)])) }));
+      setTotais((t) => ({ ...t, ...Object.fromEntries(lista.map((p) => [p.id, totaisDoPost(p, t[p.id])])) }));
       setCurtidos((s) => {
         const n = new Set(s);
         for (const p of lista) if (p.curtiu) n.add(p.id);
