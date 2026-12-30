@@ -20,7 +20,6 @@
 @custom-media --bp-lado-a-lado-alto (min-width: 1168px) and (min-height: 860px); /* e a parte da esquerda cabe inteira na tela enquanto a da direita rola */
 @custom-media --bp-tres-partes (min-width: 1600px); /* cabem três partes lado a lado, cada uma inteira */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
-@custom-media --bp-entrada (min-width: 1100px); /* Entrar: o cartão de um lado, a frase e o pódio do outro */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
 @custom-media --bp-celular (max-width: 599px);  /* só celular: esconder o que é de tablet/desktop */
@@ -337,14 +336,15 @@
   --p-forte: 700; --a-corpo: 1.5;
   --largura-cartao: 480px; --vao-cartao: 18px; --vao-campo: 6px; --dentro-cartao: 32px 22px 28px; --altura-entrar: 52px; --t-titulo-entrar: 52px; --t-botao-entrar: 17px;
   --vao-entrar: 80px;
-  --pulso-altura: 84px; --pulso-traco: 2.5px; --pulso-duracao: 1.6s;
+  --pulso-altura: 84px; --pulso-traco: 2.5px; --pulso-duracao: 2.3s;
   --t-frase: clamp(48px, 15.4cqw, 68px); --ls-frase: -.015em;
   --vao-podio: 8px; --t-posicao: 20px; --t-podio: 40px; --t-podio-1: 52px; --placar-pessoa: 117px; --degrau-arco-1: 136px; --degrau-arco-2: 104px; --degrau-arco-3: 88px;
 }
 @media (--bp-tablet) {
   .entrar { --topo-entrar: 10px; --t-topo-entrar: 15px; --t-marca-entrar: 24px; --dentro-cartao: 40px; --t-titulo-entrar: 64px; --t-frase: 84px; --vao-podio: 16px; --t-podio: 48px; --t-podio-1: 64px; }
 }
-@media (--bp-entrada) { .entrar { --largura-entrar: 1120px; --margem-entrar: 48px; --pulso-altura: 300px; --pulso-traco: 3px; --pulso-largura: 2880px; } }
+@media (--bp-pagina-larga) { .entrar { --largura-cartao: clamp(420px, 35cqw, 520px); --vao-entrar: clamp(56px, 5.6cqw, 80px); --dentro-cartao: 48px 40px; --alto-entrar: 680px; --t-frase: clamp(50px, 9.2cqw - 44px, 76px); --pulso-altura: 300px; --pulso-traco: 3px; --degrau-desce-2: 32px; --degrau-desce-3: 60px; } }
+@media (--bp-tres-partes) { .entrar { --dentro-cartao: 60px 56px; --t-frase: min(84px, 4.9cqw); --pulso-altura: 170px; --degrau-desce-2: 72px; --degrau-desce-3: 128px; } }
 
 /* ---------- Prêmios: as medidas da tela e das duas janelas dela. --prumo: a linha em que os textos começam e os pontos terminam. A largura, o título e as abas são os de .tela-grande ---------- */
 .premios, .premios-janela {
