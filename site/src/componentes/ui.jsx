@@ -210,6 +210,16 @@ export function Esqueleto({ linhas = 3, bloco = false }) {
   );
 }
 
+// Um post que ainda não chegou, no Feed e na página dele. .post: a capa se mede por ele, e já nasce da altura da que vem.
+export const EsqueletoPost = () => (
+  <div className="post post--carregando" aria-hidden="true">
+    <div className="capa esqueleto" />
+    <div className="post__pe">
+      <Esqueleto linhas={1} />
+    </div>
+  </div>
+);
+
 // Indicador de carregando: o pulso da marca (decisão 8) com o texto, centrado e legível. Antes o pulso ficava
 // sozinho, pequeno e apagado, e parecia sobra.
 export function AvisoCarregando({ texto = 'Carregando' }) {

@@ -66,7 +66,7 @@ describe('coluna central', () => {
   });
 
   it('Feed no computador: dois posts por linha, e quem abre o site já vê dois lugares na mesma lista', () => {
-    expect(css('feed-largo')).toMatch(/@media \(--bp-lado-a-lado\) \{\s+\.coluna\.posts \{ --altura-capa: 46cqi; grid-template-columns: 1fr 1fr;/);
+    expect(css('feed-largo')).toMatch(/@media \(--bp-lado-a-lado\) \{\s+\.coluna\.posts \{ grid-template-columns: 1fr 1fr;/);
     const { container } = render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><Abertura /></ProvedorEstado></MemoryRouter>);
     expect(container.querySelectorAll('.coluna.posts > .post--carregando')).toHaveLength(2);
   });
@@ -79,6 +79,15 @@ describe('coluna central', () => {
     const { container } = render(<div className="coluna posts">{Array.from({ length: quantos }, (_, i) => <article key={i} className="post"><div className="post__pe" /></article>)}</div>);
     expect(parseFloat(getComputedStyle(container.querySelector('.post:last-child .post__pe')).width.replace('calc(', ''))).toBeCloseTo(largura, 1); // em %
     estilo.remove();
+  });
+
+  it.each([['abrindo o site', Abertura, ''], ['buscando o post', App, '?estado=carregando'], ['com o post', App, '']])('página do Post, %s: as mesmas duas partes, o post e a conversa', async (_, Tela, estado) => {
+    const { container } = render(<MemoryRouter initialEntries={[`/p/build-monorepo${estado}`]}><ProvedorEstado><Tela /></ProvedorEstado></MemoryRouter>);
+    await waitFor(() => expect(container.querySelector('.detalhe-post')).toBeTruthy());
+    const partes = [...container.querySelector('.detalhe-post').children].filter((e) => !e.matches('.sr-only'));
+    expect(partes).toHaveLength(2);
+    expect(partes[0].matches('.post')).toBe(true);
+    expect(partes[1].matches('.card')).toBe(true);
   });
 
   // Entrar (a raiz e /entrar) tem o topo do desenho dela, sem a faixa do Feed: o logo solto, à esquerda, igual enquanto carrega.

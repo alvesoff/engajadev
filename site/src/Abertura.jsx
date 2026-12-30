@@ -6,7 +6,7 @@ import Icone from './componentes/Icone.jsx';
 import { BarraBaixo } from './componentes/Menus.jsx';
 import { MolduraEntrar } from './componentes/MolduraEntrar.jsx';
 import { PaginaEntrada } from './componentes/Paginas.jsx';
-import { Botao, Esqueleto, Marca } from './componentes/ui.jsx';
+import { Botao, Esqueleto, EsqueletoPost, Marca } from './componentes/ui.jsx';
 import { COM_CONTA } from './rotas-telas.js';
 
 const Carregando = () => (
@@ -61,19 +61,15 @@ function AberturaEntrada({ pathname }) {
 }
 
 const AberturaFeed = () => (
-  <div className="coluna posts" aria-hidden="true">
-    {/* .post: a capa se mede por ele, e já nasce da altura da que vem; o texto, no lugar do dela */}
-    {[0, 1].map((i) => (
-      <div key={i} className="post post--carregando">
-        <div className="capa esqueleto" />
-        <div className="post__pe">
-          <div className="post__texto">
-            <div className="esqueleto esqueleto--titulo" />
-            <div className="esqueleto esqueleto--linha esqueleto--curta" />
-          </div>
-        </div>
-      </div>
-    ))}
+  <div className="coluna posts capas-iguais" aria-hidden="true">
+    <EsqueletoPost />
+    <EsqueletoPost />
+  </div>
+);
+
+const bloco = (
+  <div className="card">
+    <Esqueleto linhas={4} />
   </div>
 );
 
@@ -103,14 +99,24 @@ export default function Abertura() {
           <AberturaFeed />
         ) : (
           <div className={`${pathname === '/padrao' ? 'conteiner' : 'coluna'} pagina modelo tela-carregando ${legal ? 'modelo--documento' : ''}`.trim()} aria-hidden="true">
-            <div className="cabecalho-pagina">
-              <div className="cresce">
-                <Esqueleto linhas={1} />
-              </div>
-            </div>
-            <div className="card">
-              <Esqueleto linhas={4} />
-            </div>
+            {pathname.startsWith('/p/') ? (
+              <>
+                <span className="btn btn--texto modelo__voltar" />
+                <div className="detalhe-post capas-iguais">
+                  <EsqueletoPost />
+                  {bloco}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="cabecalho-pagina">
+                  <div className="cresce">
+                    <Esqueleto linhas={1} />
+                  </div>
+                </div>
+                {bloco}
+              </>
+            )}
           </div>
         )}
       </main>

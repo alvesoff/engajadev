@@ -1,0 +1,12 @@
+/* A página do Post no computador: de um lado o post, com a capa na forma do Feed; do outro a conversa. O post continua à vista enquanto
+   os comentários rolam, se couber inteiro na janela (PostPagina.jsx). */
+.modelo--post :is(.cabeca-post__resumo, .comentar-caixa__campo) { max-width: var(--largura-leitura); text-wrap: pretty; }
+/* Responder, Denunciar e Apagar: o botão tem a altura da letra, para o anel do foco não passar por cima do comentário; o toque continua com 44 */
+.modelo--post .comentario .btn--texto { position: relative; min-height: 0; margin-block: var(--e-1) 0; padding-block: var(--e-1); }
+.modelo--post .comentario .btn--texto::after { content: ''; position: absolute; inset: calc(var(--e-2) * -1) 0; }
+.detalhe-post { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
+@media (--bp-lado-a-lado) {
+  .detalhe-post { grid-template-columns: 3fr 2fr; align-items: start; gap: var(--e-8); }
+  .detalhe-post > .post { top: calc(var(--topo) + var(--e-6)); }
+  .detalhe-post > .post--preso { position: sticky; }
+}
