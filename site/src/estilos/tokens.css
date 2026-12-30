@@ -346,6 +346,10 @@
 @media (--bp-pagina-larga) { .entrar { --largura-cartao: clamp(420px, 35cqw, 520px); --vao-entrar: clamp(56px, 5.6cqw, 80px); --dentro-cartao: 48px 40px; --alto-entrar: 680px; --t-frase: clamp(50px, 9.2cqw - 44px, 76px); --pulso-altura: 300px; --pulso-traco: 3px; --degrau-desce-2: 32px; --degrau-desce-3: 60px; } }
 @media (--bp-tres-partes) { .entrar { --dentro-cartao: 60px 56px; --t-frase: min(84px, 4.9cqw); --pulso-altura: 170px; --degrau-desce-2: 72px; --degrau-desce-3: 128px; } }
 
+/* Senha e e-mail no computador: as partes de Entrar, com a frase no tamanho de antes */
+@media (--bp-pagina-larga) { .entrada--podio { --borda-campo: #64779b; --largura-cartao: clamp(420px, 35vw, 520px); --vao-entrar: clamp(56px, 5.6vw, 80px); --dentro-cartao: 48px 40px; --t-frase: min(60px, .9vw + 42.5px); --degrau-desce-2: 32px; --degrau-desce-3: 60px; } }
+@media (--bp-tres-partes) { .entrada--podio { --dentro-cartao: 60px 56px; --degrau-desce-2: 48px; --degrau-desce-3: 88px; } }
+
 /* ---------- Prêmios: as medidas da tela e das duas janelas dela. --prumo: a linha em que os textos começam e os pontos terminam. A largura, o título e as abas são os de .tela-grande ---------- */
 .premios, .premios-janela {
   --borda-campo: #7386a8; --r-campo: 16px; --altura-campo: 52px; --altura-primario: 52px; --t-botao: 17px; --largura-botao: 184px; /* os de .tela-grande, também nas janelas */
