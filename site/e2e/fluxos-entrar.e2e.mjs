@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, esperarSaldo, linkDoEmail, pessoaNova, sair, titulo, visivel } from './ajuda.mjs';
+import { abaDosFluxos, abrirAba, ambienteDoArquivo, criarConta, criarContaNoFeed, entrar, esperarSaldo, linkDoEmail, pessoaNova, sair, senhaRecusada, titulo, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -50,7 +50,7 @@ describe('cadastro, entrar e sair', () => {
     await page.getByLabel('E-mail').fill('anadev@exemplo.com');
     await page.getByLabel('Senha', { exact: true }).fill('senha-errada-999');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     assert.ok(page.url().endsWith('/entrar'));
 
     await entrar(page, amb.site, 'anadev@exemplo.com');
@@ -234,7 +234,7 @@ describe('Esqueci a senha e Criar senha nova', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     await entrar(page, amb.site, p.email, 'senha-recuperada-789');
   });
 

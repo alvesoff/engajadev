@@ -18,7 +18,7 @@ function confereExemplo() {
   expect(bloco().textContent).toMatch(/Placar de exemplo, com pessoas e pontos inventados/);
   expect(lugares().map((l) => l.querySelector('.placar-mini__posicao').textContent)).toEqual(['1º', '2º', '3º']);
   expect(lugares().map((l) => l.querySelector('.nome-pessoa').textContent)).toEqual(EXEMPLO);
-  expect(lugares().map((l) => l.querySelector('.placar-mini__pts').title)).toEqual(['10 pts', '8 pts', '7 pts']);
+  expect(lugares().map((l) => l.querySelector('.placar-mini__pts').title)).toEqual(['386 pts', '318 pts', '254 pts']);
   expect(document.body.textContent).not.toMatch(/Ana Dev|Não deu para carregar/);
 }
 
@@ -79,7 +79,7 @@ describe('Entrar, senha e e-mail · só o pódio de exemplo', () => {
     await exemplo('/entrar');
     const pts = lugares().map((l) => parseInt(l.querySelector('.placar-mini__pts').title, 10));
     expect(pts).toEqual([...pts].sort((a, b) => b - a));
-    for (const n of pts) expect(n > 0 && n <= REGRAS.limites.pontosDiariosEngajador).toBe(true);
+    for (const n of pts) expect(n > 0 && n <= REGRAS.limites.pontosDiariosCriador * 7).toBe(true);
   });
 
   it.each(['/placar?estado=vazio', '/cadastro'])('%s não recebe as pessoas do exemplo', async (rota) => {

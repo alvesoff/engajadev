@@ -5,12 +5,12 @@ import { TopoPublico } from './TopoPublico.jsx';
 import { Avatar, NumeroSobe, Selo, useVisto } from './ui.jsx';
 import { formatar } from '../dados.js';
 
-// O pódio de quem não entrou: pessoas inventadas e pontos que as regras permitem (curtir 1, comentar 3). Fica aqui, e não em
-// dados.js, para nunca chegar ao Placar de dentro do site.
+// O pódio de quem não entrou: pessoas inventadas e pontos que cabem na semana de quem posta (60 por dia, 420 em 7 dias).
+// Fica aqui, e não em dados.js, para nunca chegar ao Placar de dentro do site.
 const PODIO_EXEMPLO = [
-  { nome: 'Lívia Rocha', iniciais: 'LR', cor: 5, pts: 10 },
-  { nome: 'Davi Moura', iniciais: 'DM', cor: 2, pts: 8 },
-  { nome: 'Iara Reis', iniciais: 'IR', cor: 4, pts: 7 },
+  { nome: 'Lívia Rocha', cor: 5, pts: 386 },
+  { nome: 'Davi Moura', cor: 2, pts: 318 },
+  { nome: 'Iara Reis', cor: 4, pts: 254 },
 ];
 
 // Em Entrar, na senha e no e-mail: sempre o de exemplo. Nome e pontos de quem usa o site não aparecem ali, então ele não pede
@@ -23,7 +23,7 @@ export function PodioExemplo({ parado = false }) {
       <h2 className="rotulo">
         Placar da semana <span className="placar-mini__zera">zera toda segunda</span> <Selo tipo="vidro">Exemplo</Selo>
       </h2>
-      <ol className="placar-mini__lista" style={{ '--letras': 2 }}>
+      <ol className="placar-mini__lista" style={{ '--letras': 3 }}>
         {PODIO_EXEMPLO.map((p, i) => (
           <li key={p.nome} className={`placar-mini__lugar placar-mini__lugar--${i + 1}`}>
             <span className="placar-mini__avatar">
