@@ -52,6 +52,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
