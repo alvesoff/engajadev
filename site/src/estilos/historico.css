@@ -52,3 +52,27 @@
   .historico__foto > .ic { width: 53%; stroke-width: 1.7; }
   .historico__seguir { top: 0; margin: auto 0; }
 }
+
+/* --- A partir de 1024: o painel tem a altura do que traz. Onde cabem duas partes, quem seguiu fica de um lado e os seus posts do outro --- */
+.historico__outras { display: none; }
+@media (--bp-pagina-larga) {
+  .painel-historico { bottom: auto; display: flex; flex-direction: column; max-height: calc(100dvh - var(--topo) - var(--barra-baixo) - var(--vao-barra) - var(--e-8)); }
+  .painel-historico__corpo { height: auto; min-height: 0; }
+  .historico :is(.meu-post__comentario p, .historico__avisos a) { max-width: var(--largura-leitura); }
+}
+@media (--bp-lado-a-lado) {
+  .historico-tela { padding-inline: 0; }
+  :root .historico-tela .estado { margin-inline: 0; }
+  .historico-tela .historico:has(.meu-post):has(section + section), .historico-tela .historico:has(.historico__outras) { display: grid; grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr)); gap: 0 var(--e-16); align-items: start; }
+  .historico-tela .historico__titulo { grid-column: 1 / -1; }
+  .historico-tela section { grid-column: 1; }
+  .historico-tela section:has(.meu-post) { grid-area: 2 / 2 / span 2; }
+  .historico__outras { display: block; margin-top: var(--e-5); }
+}
+@media (--bp-tres-partes) {
+  .painel-historico:has(.meu-post):has(section + section) { width: calc(var(--largura-historico) * 2); }
+  .painel-historico .historico:has(.meu-post):has(section + section) { display: grid; grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr)); gap: 0 var(--e-10); align-items: start; }
+  .painel-historico .historico__titulo { grid-column: 1 / -1; }
+  .painel-historico section { grid-column: 1; }
+  .painel-historico section:has(.meu-post) { grid-area: 2 / 2 / span 2; }
+}

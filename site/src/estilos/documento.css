@@ -1,4 +1,5 @@
-/* Só Termos e Privacidade baixam este arquivo (importado por Legal.jsx). Na coluna do Feed: o índice em cima e o texto embaixo. */
+/* Só Termos e Privacidade baixam este arquivo (importado por Legal.jsx). O índice em cima e o texto embaixo; a partir de --bp-lado-a-lado, o título e o
+   índice de um lado e o texto do outro, que a partir de --bp-tres-partes corre em duas colunas. */
 #conteudo:last-child:has(> .modelo--documento) { padding-bottom: var(--e-12); } /* Termos e Privacidade de quem está logado: sem rodapé embaixo */
 #conteudo + .entrada__rodape { width: min(var(--largura-posts), 100% - var(--lado-topo) * 2); margin: var(--e-12) auto 0; padding-inline: 0; } /* a linha tem a largura da coluna */
 .documento { gap: var(--e-10); }
@@ -7,3 +8,31 @@
 .modelo--documento { --aviso-fundo: var(--marinho-2); --aviso-borda: var(--marinho-3); --erro-fundo: var(--marinho-2); }
 .modelo--documento .indice-pagina { position: static; max-height: none; }
 .modelo--documento .indice-pagina ul { display: flex; flex-wrap: wrap; gap: 0 var(--e-8); }
+@media (--bp-pagina-larga) {
+  .documento { --largura-termos: 57ch; } /* linha de até 75 letras */
+  .documento .alerta > div { max-width: var(--largura-termos); }
+  .documento__secao:not(.documento__pe) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--largura-termos)); gap: 0 var(--e-12); }
+}
+@media (--bp-lado-a-lado) {
+  :root .coluna.pagina.modelo--documento { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1.35fr); gap: 0 var(--e-16); align-items: start; }
+  .modelo--documento > .modelo__principal { display: contents; }
+  :root .modelo--documento > .modelo__voltar { justify-self: start; margin-bottom: var(--e-2); }
+  :root .modelo--documento > .cabecalho-pagina { margin-bottom: var(--e-6); }
+  .modelo--documento > *, .modelo--documento .indice-pagina { grid-column: 1; }
+  .modelo--documento .indice-pagina { position: sticky; top: var(--e-6); }
+  .modelo--documento .indice-pagina ul { display: block; }
+  .modelo--documento .documento { grid-area: 2 / 2 / span 2; }
+  .documento__secao:not(.documento__pe) { display: flex; }
+}
+@media (--bp-tres-partes) {
+  :root .coluna.pagina.modelo--documento { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); }
+  .modelo--documento .documento { display: block; columns: 2; column-gap: var(--e-12); }
+  .documento > :not(section) { column-span: all; }
+  .documento > * + * { margin-top: 0; }
+  .documento > :not(:last-child) { margin-bottom: var(--e-10); }
+  .documento__pe { padding-top: var(--e-10); }
+  .documento :is(section, section > .pilha) { display: block; }
+  .documento section h2 { margin-bottom: var(--e-2); break-after: avoid; }
+  .documento section p { break-inside: avoid; }
+  .documento section p + p { margin-top: var(--e-4); }
+}

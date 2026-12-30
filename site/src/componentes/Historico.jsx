@@ -6,6 +6,7 @@ import { Avatar, Botao, Erro } from './ui.jsx';
 import { Vazio } from './ui-telas.jsx';
 import { IconeOrigem, siteDoPost } from './Capa.jsx';
 import Icone from './Icone.jsx';
+import Atalhos, { ATALHOS } from './Atalhos.jsx';
 import { NOTIFICACOES, COMENTARIOS, POSTS, formatar, pessoa } from '../dados.js';
 import { useEstado } from '../estado.jsx';
 import { segundoToque } from '../clique-duplo.js';
@@ -166,6 +167,12 @@ export default function Historico({ naPagina = false }) {
             </Botao>
           }
         />
+      )}
+      {/* na tela inteira do computador, para onde ir enquanto não há nada (historico.css) */}
+      {vazio && naPagina && (
+        <div className="historico__outras">
+          <Atalhos rotulo="Outras telas" itens={ATALHOS} />
+        </div>
       )}
       {fase === 'pronto' && dados.seguidores.length > 0 && (
         <section>

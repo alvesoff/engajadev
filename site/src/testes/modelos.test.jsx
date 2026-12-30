@@ -67,6 +67,19 @@ describe('Modelos de página', () => {
   });
 });
 
+describe('No computador, a lista de outras telas fica ao lado do recado', () => {
+  const destinos = (nome) => within(screen.getByRole('navigation', { name: nome, hidden: true })).getAllByRole('link', { hidden: true }).map((a) => a.getAttribute('href'));
+  it('na página que não existe sem conta, só com telas que abrem sem conta', () => {
+    render(<MemoryRouter><NaoEncontrada semConta /></MemoryRouter>);
+    expect(destinos('Talvez você procurasse')).toEqual(['/cadastro', '/esqueci-senha', '/termos', '/privacidade']);
+  });
+  it('no Histórico sem nada, em tela inteira', async () => {
+    abrir('/notificacoes?estado=vazio');
+    await screen.findByText('Nada por aqui ainda');
+    expect(destinos('Outras telas')).toEqual(['/feed', '/placar', '/premios', '/carteira']);
+  });
+});
+
 describe('"Voltar" é só texto, sem seta', () => {
   it('na página que não existe sem conta e nas telas de dentro', () => {
     window.history.pushState({}, ''); // com tela anterior, a página sem conta mostra o "Voltar"
