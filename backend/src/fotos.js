@@ -70,14 +70,6 @@ export async function apagarFoto(db, id) {
   return (await db.run('DELETE FROM fotos_perfil WHERE usuario_id = ?', [id])).changes > 0;
 }
 
-/** Os bytes de um endereço de foto, ou null. */
-export async function lerFoto(db, arquivo) {
-  const [, nome, grande] = /^([0-9a-f]{32})(-grande)?\.jpg$/.exec(arquivo) ?? [];
-  if (!nome) return null;
-  const l = await db.get(`SELECT ${grande ? 'grande' : 'pequena'} AS dados FROM fotos_perfil WHERE nome = ?`, [nome]);
-  return l?.dados ? Buffer.from(l.dados) : null;
-}
-
 /** Ao subir: apaga as fotos de contas excluídas por uma versão da API sem esta parte (depois de um Rollback, por exemplo). */
 export async function varrerFotos(db) {
   await db.run('DELETE FROM fotos_perfil f WHERE NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.id = f.usuario_id AND u.excluido_em IS NULL)');

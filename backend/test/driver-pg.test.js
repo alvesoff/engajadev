@@ -80,9 +80,9 @@ describe('driver pg contra um Postgres pela rede', () => {
     assert.equal(comentario.status, 201);
     assert.deepEqual(comentario.body.pontos, { engajador: 3, criador: 2 });
 
-    const placar = await cliente()('GET', '/api/rankings?periodo=semana&tipo=engajador');
+    const placar = await ana('GET', '/api/rankings?periodo=semana&tipo=engajador');
     assert.deepEqual(placar.body.pessoas.map((p) => [p.usuario, p.pontos]), [['ana', 4]]);
-    const geral = await cliente()('GET', '/api/rankings?periodo=geral&tipo=criador');
+    const geral = await ana('GET', '/api/rankings?periodo=geral&tipo=criador');
     assert.equal(geral.status, 200);
 
     const carteira = await ana('GET', '/api/carteira');
@@ -106,7 +106,7 @@ describe('driver pg contra um Postgres pela rede', () => {
     assert.equal((await chefe('GET', '/api/admin/denuncias')).body.fila.length, 1);
     assert.equal((await chefe('DELETE', `/api/posts/${id}`)).status, 200);
 
-    const perfil = await cliente()('GET', '/api/usuarios/ANA');
+    const perfil = await ana('GET', '/api/usuarios/ANA');
     assert.equal(perfil.status, 200);
     assert.equal(perfil.body.usuario.usuario, 'ana');
 

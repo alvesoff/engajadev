@@ -39,7 +39,7 @@ async function com(fn, opcoes) {
     await fn({
       amb,
       ...p,
-      ver: (endereco, cabecalhos) => fetch(amb.base + endereco, { headers: cabecalhos }),
+      ver: async (endereco, cabecalhos) => fetch(amb.base + endereco, { headers: { cookie: await amb.cookieDeLeitor(), ...cabecalhos } }),
       linhas: async () => (await amb.db.get('SELECT COUNT(*) AS n FROM fotos_perfil')).n,
     });
   } finally {
@@ -75,7 +75,7 @@ describe('o arquivo', () => {
 });
 
 describe('enviar, trocar e remover', () => {
-  test('enviar devolve os dois endereços, e a imagem sai com o tipo certo, cache e sem metadados, também sem entrar', () =>
+  test('enviar devolve os dois endereços, e a imagem sai com o tipo certo, cache e sem metadados', () =>
     com(async ({ amb, ana, ver }) => {
       assert.deepEqual([(await ana.get('/api/auth/eu')).body.foto, (await ana.get('/api/auth/eu')).body.fotoGrande], [null, null]);
       const r = await enviar(ana, { pequena: comMetadados(bytes(192)).toString('base64'), grande: comMetadados(bytes(320)).toString('base64') });
@@ -92,7 +92,7 @@ describe('enviar, trocar e remover', () => {
         assert.equal(refazerJpeg(dados).largura, lado);
         assert.doesNotMatch(dados.toString('latin1'), /SEGREDO/);
         // Pelo http: o fetch do Node põe "no-cache" quando há if-none-match, e um navegador não.
-        const deNovo = await new Promise((ok) => get(amb.base + endereco, { headers: { 'if-none-match': img.headers.get('etag') } }, (res) => ok(res.resume().statusCode)));
+        const deNovo = await new Promise((ok) => get(amb.base + endereco, { headers: { cookie: ana.cookie, 'if-none-match': img.headers.get('etag') } }, (res) => ok(res.resume().statusCode)));
         assert.equal(deNovo, 304);
       }
       const guardado = await amb.db.get("SELECT encode(pequena, 'escape') || encode(grande, 'escape') AS t FROM fotos_perfil");

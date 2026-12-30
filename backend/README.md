@@ -83,6 +83,8 @@ A versão em vigor fica em [`src/termos.js`](src/termos.js) (a data da última m
 
 Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em português", "campo": "..." }` (o `campo` só aparece quando o erro é de um campo do formulário).
 
+Toda rota pede sessão e, sem ela, dá `401` antes de procurar o post ou a pessoa. Só estas respondem sem conta: `/api/saude`, `/api/regras`, `/api/termos` e, em `/api/auth`, `cadastro`, `entrar`, `sair`, `esqueci-senha`, `redefinir-senha` e `confirmar-email`. Rota nova nasce fechada: para abrir uma, ponha-a em `SEM_CONTA` ([src/app.js](src/app.js)) e na lista de `test/leitura-com-conta.test.js`.
+
 | Método | Rota | O que faz |
 | --- | --- | --- |
 | `GET` | `/api/saude` | A API e o banco estão no ar (`200`) ou não (`503`). Responde em até 3 s, também enquanto a API sobe. Usada pela hospedagem |
@@ -92,7 +94,7 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `POST` | `/api/auth/entrar` | Entra com `email` e `senha`. `200` |
 | `POST` | `/api/auth/sair` | Encerra a sessão. `204` |
 | `GET` | `/api/auth/eu` | Devolve quem está conectado (com `termos`: versão aceita, quando e se está `pendente`), ou `401` |
-| `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil público. Do `nome`, aqui e no cadastro, sai o que não se vê, e link dá `400` |
+| `PUT` | `/api/auth/perfil` | Edita o próprio `nome` e a `bio` (até 160 caracteres), que aparecem no perfil. Do `nome`, aqui e no cadastro, sai o que não se vê, e link dá `400` |
 | `GET` | `/api/auth/sessoes` | Em quantos outros aparelhos a conta está aberta |
 | `POST` | `/api/auth/sair-dos-outros` | Encerra a conta nos outros aparelhos (este continua) e cancela a troca de e-mail pendente |
 | `DELETE` | `/api/conta` | A pessoa exclui a própria conta. Corpo `{ senha }`; responde 204, apaga os dados pessoais e derruba as sessões (regras em `docs/excluir-conta.md`). Senha errada 5 vezes em 15 min: 429 |
@@ -128,11 +130,11 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `DELETE` | `/api/posts/:id` | Remove o post. O autor apaga o próprio post (os pontos ficam). O admin remove qualquer post (o autor perde os pontos ganhos com ele). Nos dois casos o link não pode ser divulgado de novo |
 | `GET` | `/api/rankings?periodo=semana\|geral&tipo=engajador\|criador` | Top da Semana (zera toda segunda 00:00 de Brasília) ou Top Geral (só quem tem 10 pontos ou mais). No geral, `tipo=total` soma os dois papéis antes do mínimo e do limite: é o Top geral do site. Com login, `voce` traz a sua `posicao`, os seus `pontos` e até 2 `vizinhos` de cada lado, também fora da lista; sem login ou sem estar no placar, `voce` é `null` |
 | `GET` | `/api/carteira` | Carteira de pontos de prêmio: saldo de sempre, pontos da semana e de hoje, posts publicados hoje (`hoje.posts`, a mesma conta do limite do dia: o removido também conta) e extrato |
-| `GET` | `/api/usuarios/:usuario` | Perfil público: posts, pontos e posição nos rankings (sem e-mail). Traz `numeros.seguidores`, `numeros.seguindo` e `sigo` |
+| `GET` | `/api/usuarios/:usuario` | Perfil da pessoa: posts, pontos e posição nos rankings (sem e-mail). Traz `numeros.seguidores`, `numeros.seguindo` e `sigo` |
 | `POST` | `/api/usuarios/:usuario/seguir` | Segue a pessoa. Detalhes [abaixo](#seguir-pessoas) |
 | `DELETE` | `/api/usuarios/:usuario/seguir` | Deixa de seguir |
-| `GET` | `/api/usuarios/:usuario/seguidores` | Quem segue a pessoa, em páginas (`antes`, `limite`). Pública |
-| `GET` | `/api/usuarios/:usuario/seguindo` | Quem a pessoa segue, em páginas (`antes`, `limite`). Pública |
+| `GET` | `/api/usuarios/:usuario/seguidores` | Quem segue a pessoa, em páginas (`antes`, `limite`) |
+| `GET` | `/api/usuarios/:usuario/seguindo` | Quem a pessoa segue, em páginas (`antes`, `limite`) |
 | `GET` | `/api/notificacoes` | Notificações de quem está conectado, em páginas (`antes`, `limite`), com `naoLidas`. Detalhes [abaixo](#notificações) |
 | `GET` | `/api/notificacoes/nao-lidas` | Só a contagem: `{ naoLidas }` |
 | `POST` | `/api/notificacoes/:id/lida` | Marca uma como lida. Devolve `naoLidas`. `404` se não é da pessoa |
@@ -140,12 +142,12 @@ Todas recebem e devolvem JSON. Em erro, a resposta é `{ "erro": "mensagem em po
 | `GET` | `/api/historico` | O que o coração abre, num pedido só: seguidores, e curtidas e comentários por post. Detalhes [abaixo](#histórico) |
 | `PUT` | `/api/conta/foto` | Põe ou troca a foto de perfil. Detalhes [abaixo](#foto-de-perfil) |
 | `DELETE` | `/api/conta/foto` | Remove a foto de perfil |
-| `GET` | `/api/fotos/:arquivo` | A imagem de uma foto de perfil |
+| `GET` | `/api/fotos/:arquivo` | A imagem de uma foto de perfil. Fora do limite geral de leituras, com teto próprio por IP, como a capa |
 | `POST` | `/api/admin/denuncias/perfis/:perfilId/remover-foto` | Admin: tira só a foto do perfil denunciado e fecha as denúncias como `removido` |
 | `GET` | `/api/regras` | Regras em vigor (pública, usada na tela "Como pontuar") |
 | `GET` | `/api/admin/regras` | Cada regra com valor, faixa e de onde veio. Só admin |
 | `PUT` | `/api/admin/regras` | Muda regras: `{ "pontos.curtir": 2 }`. `null` volta ao arquivo ou ao padrão. Só admin |
-| `GET` | `/api/premios` | Catálogo de prêmios ativos (público) |
+| `GET` | `/api/premios` | Catálogo de prêmios ativos |
 | `POST` | `/api/premios/:id/resgatar` | Troca pontos da carteira por um prêmio. Destaque pede `postId` (post seu). `chave` e `custo` são opcionais (veja Prêmios) |
 | `GET` | `/api/admin/premios` | Todos os prêmios, inclusive desativados. Só admin |
 | `POST` | `/api/admin/premios` | Cria prêmio (`nome`, `descricao`, `custo`, `estoque`, `tipo`, `diasDestaque`, `ativo`). Só admin |
@@ -254,7 +256,7 @@ Com `SEGUIR_NO_AR = false` (em `src/seguir.js`), as quatro rotas respondem `404`
 ```
 
 - Quem começou a seguir por último vem primeiro. Deixar de seguir e seguir de novo leva a pessoa de volta ao começo.
-- `sigo`: se quem está conectado segue aquela pessoa. É `null` na própria pessoa (também no perfil) e `false` sem sessão. `eu` marca a própria pessoa.
+- `sigo`: se quem está conectado segue aquela pessoa. É `null` na própria pessoa (também no perfil). `eu` marca a própria pessoa.
 - `limite`, `antes` e `proximo` funcionam como nos [comentários](#comentários-em-páginas).
 - Os números ficam prontos em `seguir_numeros`, mantidos pelo banco: o perfil lê uma linha, com qualquer quantidade de seguidores.
 

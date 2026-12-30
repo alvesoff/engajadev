@@ -153,13 +153,12 @@ describe('ações ao mesmo tempo', () => {
 describe('id fora do formato', () => {
   test('id com ponto, letras ou grande demais dá 404, não erro do servidor', async () => {
     await comAmbiente({}, async (amb) => {
-      const c = amb.cliente();
-      for (const id of ['1.5', 'abc', '99999999999']) {
-        assert.equal((await c.get(`/api/posts/${id}`)).status, 404, id);
-      }
       const ana = await amb.pessoa('ana');
+      for (const id of ['1.5', 'abc', '99999999999']) {
+        assert.equal((await ana.get(`/api/posts/${id}`)).status, 404, id);
+      }
       assert.equal((await ana.get('/api/carteira?antes=1e999')).status, 200);
-      assert.equal((await c.get('/api/posts?antes=99999999999')).status, 200);
+      assert.equal((await ana.get('/api/posts?antes=99999999999')).status, 200);
     });
   });
 });

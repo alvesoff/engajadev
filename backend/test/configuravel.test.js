@@ -72,7 +72,7 @@ describe('regras por arquivo', () => {
       assert.match(barrado.body.erro, /Espere 60 segundos/);
       assert.equal((await amb.pontosDe(bia.id)).engajador, 2); // o limite diário cortou o comentário de 3 para 2
 
-      const geral = await amb.cliente().get('/api/rankings?periodo=geral&tipo=criador');
+      const geral = await amb.leitor().get('/api/rankings?periodo=geral&tipo=criador');
       assert.deepEqual(geral.body.pessoas.map((p) => p.usuario), ['ana']);
       assert.equal(geral.body.minimo, 1);
     });
@@ -86,9 +86,9 @@ describe('regras por arquivo', () => {
       const bia = await amb.pessoa('bia');
       const p = await amb.postar(ana);
       await bia.post(`/api/posts/${p}/curtida`);
-      assert.equal((await amb.cliente().get('/api/rankings?periodo=semana')).body.pessoas.length, 1);
+      assert.equal((await amb.leitor().get('/api/rankings?periodo=semana')).body.pessoas.length, 1);
       amb.relogio.avancar(60 * MIN); // 20:00 de domingo
-      assert.equal((await amb.cliente().get('/api/rankings?periodo=semana')).body.pessoas.length, 0);
+      assert.equal((await amb.leitor().get('/api/rankings?periodo=semana')).body.pessoas.length, 0);
     });
   });
 
@@ -164,7 +164,7 @@ describe('tela de admin (rotas)', () => {
       const p2 = await amb.postar(ana);
       assert.deepEqual((await bia.post(`/api/posts/${p1}/curtida`)).body.pontos, { engajador: 5, criador: 1 });
       assert.equal((await bia.post(`/api/posts/${p2}/curtida`)).status, 429); // cooldown de 30s
-      const geral = await amb.cliente().get('/api/rankings?periodo=geral&tipo=engajador');
+      const geral = await amb.leitor().get('/api/rankings?periodo=geral&tipo=engajador');
       assert.deepEqual(geral.body.pessoas.map((p) => p.usuario), ['bia']);
       assert.equal(geral.body.minimo, 4);
 

@@ -89,15 +89,6 @@ describe('minha posição no placar, também depois do 50º', () => {
     assert.deepEqual([voce.posicao, voce.pontos, voce.vizinhos.length], [63, 4, 2]);
   });
 
-  test('sem login: a mesma lista, com voce null', async () => {
-    for (const placar of PLACARES) {
-      const semLogin = await amb.cliente().get(url(placar));
-      assert.equal(semLogin.status, 200);
-      assert.equal(semLogin.body.voce, null);
-      assert.deepEqual(semLogin.body.pessoas, (await eu.get(url(placar))).body.pessoas);
-    }
-  });
-
   test('com o placar guardado na memória, a linha de uma pessoa não vai na resposta de outra', async () => {
     const ctx = await contexto(criarCache({ ttlMs: 10_000, agora: () => 1 }));
     const placar = { periodo: 'semana', tipo: 'engajador' };

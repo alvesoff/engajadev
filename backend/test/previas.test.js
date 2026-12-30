@@ -673,7 +673,7 @@ describe('prévia na API', () => {
       const ehGrande = req.url.endsWith('/maxresdefault.jpg');
       res.writeHead(ehGrande ? grande : 200, { 'content-type': 'image/jpeg' }).end(ehGrande ? jpeg(1280, 720, bytes) : jpeg(320, 180, bytes));
     });
-  const previaDe = async (id) => (await amb.cliente().get(`/api/posts/${id}`)).body.post.previa;
+  const previaDe = async (id) => (await amb.leitor().get(`/api/posts/${id}`)).body.post.previa;
   const quietas = async () => {
     let antes = -1;
     await ate(async () => {
@@ -693,7 +693,7 @@ describe('prévia na API', () => {
     assert.deepEqual(p, vazia('youtube.com', { titulo: 'Filas', imagem: p.imagem, imagemLargura: 1280, imagemAltura: 720 }));
     redes.zerar();
     for (const rota of ['/api/posts', '/api/usuarios/ana']) {
-      const r = await amb.cliente().get(rota);
+      const r = await amb.leitor().get(rota);
       assert.deepEqual(r.body.posts.find((x) => x.id === id).previa, p, rota);
       assert.ok(!/ytimg|media2|previa_|tentativas/.test(r.texto), rota);
     }
@@ -770,7 +770,7 @@ describe('prévia na API', () => {
     const sem = ids[capas.indexOf(null)];
     assert.deepEqual(await previaDe(sem), vazia('youtube.com', { titulo: 'Filas' }), 'o texto da prévia fica');
     assert.equal((await ana.post(`/api/posts/${sem}/curtida`)).status, 200);
-    assert.ok((await amb.cliente().get('/api/posts?limite=50')).body.posts.some((p) => p.id === sem));
+    assert.ok((await amb.leitor().get('/api/posts?limite=50')).body.posts.some((p) => p.id === sem));
 
     // Ainda sobram 5 KB, e a maior capa aceita tem 12: nada é baixado.
     redes.zerar();
@@ -799,7 +799,7 @@ describe('prévia na API', () => {
     redes.responder((req, res) => (req.url.endsWith('bom') ? res.writeHead(200, { 'content-type': 'application/json' }).end('{"title":"Voltou"}') : res.writeHead(404).end()));
     const ler = async () => {
       redes.zerar();
-      const r = await amb.cliente().get('/api/posts?limite=50');
+      const r = await amb.leitor().get('/api/posts?limite=50');
       await quietas();
       return [r.body.posts, redes.pedidos.map((p) => p.url).filter((u) => u.includes('antigo'))];
     };
@@ -874,7 +874,7 @@ describe('prévia desligada', () => {
     try {
       const [ana, bia, dona] = [await amb.pessoa('ana'), await amb.pessoa('bia'), await amb.pessoa('dona')];
       assert.equal((await ana.post('/api/previa', { url: VIDEO })).status, 404);
-      assert.equal((await amb.cliente().post('/api/previa', { url: VIDEO })).status, 404);
+      assert.equal((await amb.cliente().post('/api/previa', { url: VIDEO })).status, 401);
       const links = [VIDEO, 'https://dev.to/ana/um', 'https://github.com/a/b', 'https://www.tabnews.com.br/ana/um', 'https://x.com/ana/status/1', 'https://www.linkedin.com/posts/ana-1', 'https://lnkd.in/abc', 'https://www.instagram.com/p/abc/', 'https://medium.com/@ana/um', 'https://exemplo.com/um'];
       const ids = [];
       const semCampo = (post) => assert.ok(!Object.hasOwn(post, 'previa'));

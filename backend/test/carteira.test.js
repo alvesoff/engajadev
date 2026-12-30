@@ -64,7 +64,7 @@ describe('carteira de pontos', () => {
 
   test('a semana vira: o ranking da semana zera, a carteira não', async () => {
     amb.relogio.avancar(3 * DIA + 12 * HORA); // passa da segunda 00:00
-    const ranking = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+    const ranking = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
     assert.deepEqual(ranking.body.pessoas, []);
     const r = await bia.get('/api/carteira');
     assert.equal(r.body.semana, 0);

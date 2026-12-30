@@ -9,7 +9,7 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
   test('sem posts, ou sem nenhuma curtida e nenhum comentário na semana, não há destaque', async () => {
     const amb = await criarAmbiente();
     try {
-      const visita = amb.cliente();
+      const visita = amb.leitor();
       const r = await visita.get('/api/posts/destaque');
       assert.equal(r.status, 200);
       assert.deepEqual(r.body, { destaque: null });
@@ -32,14 +32,14 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       await bia.post(`/api/posts/${p1}/curtida`);
       await caio.post(`/api/posts/${p1}/curtida`);
       await ana.post(`/api/posts/${p3}/curtida`);
-      let d = await destaque(amb.cliente());
+      let d = await destaque(amb.leitor());
       assert.equal(d.id, p1);
       assert.equal(d.motivo, 'semana');
       assert.equal(d.curtidas, 2);
       // empate em 2: o de mais comentários passa na frente
       await ana.post(`/api/posts/${p2}/curtida`);
       await caio.post(`/api/posts/${p2}/comentarios`, { texto: COMENTARIO });
-      d = await destaque(amb.cliente());
+      d = await destaque(amb.leitor());
       assert.equal(d.titulo, 'Curtida e comentário');
       // o destaque vale até o fim da semana do Placar (segunda, 00:00 em Brasília = 03:00 UTC)
       assert.equal(d.destaqueAte, Date.UTC(2026, 10, 23, 3, 0, 0));
@@ -48,7 +48,7 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       assert.equal((await destaque(bia)).curtiu, false);
       // empate total (mesmas curtidas e comentários): fica o publicado primeiro
       await bia.post(`/api/posts/${p3}/comentarios`, { texto: COMENTARIO });
-      assert.equal((await destaque(amb.cliente())).id, p2);
+      assert.equal((await destaque(amb.leitor())).id, p2);
     } finally {
       await amb.fechar();
     }
@@ -65,13 +65,13 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       // só o próprio autor: sem destaque
       await ana.post(`/api/posts/${pAna}/curtida`);
       for (let i = 0; i < 3; i++) await ana.post(`/api/posts/${pAna}/comentarios`, { texto: COMENTARIO });
-      assert.equal(await destaque(amb.cliente()), null);
+      assert.equal(await destaque(amb.leitor()), null);
       // uma curtida de outra pessoa vale mais que as 4 ações da própria autora
       await caio.post(`/api/posts/${pBia}/curtida`);
-      assert.equal((await destaque(amb.cliente())).id, pBia);
+      assert.equal((await destaque(amb.leitor())).id, pBia);
       // empate em 1 curtida de fora: os comentários da autora não desempatam, e fica o publicado primeiro
       await caio.post(`/api/posts/${pAna}/curtida`);
-      let d = await destaque(amb.cliente());
+      let d = await destaque(amb.leitor());
       assert.equal(d.id, pAna);
       // a contagem mostrada é a real
       assert.equal(d.curtidas, 2);
@@ -79,11 +79,11 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       // empate em 2: o comentário de outra pessoa passa na frente dos comentários da própria autora
       await bia.post(`/api/posts/${pAna}/curtida`);
       await caio.post(`/api/posts/${pBia}/comentarios`, { texto: COMENTARIO });
-      assert.equal((await destaque(amb.cliente())).id, pBia);
+      assert.equal((await destaque(amb.leitor())).id, pBia);
       // curtida da autora que foi desfeita não desconta a de ninguém
       await bia.post(`/api/posts/${pBia}/curtida`);
       await bia.del(`/api/posts/${pBia}/curtida`);
-      d = await destaque(amb.cliente());
+      d = await destaque(amb.leitor());
       assert.equal(d.id, pBia);
       assert.equal(d.curtidas, 1);
     } finally {
@@ -99,12 +99,12 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       const antigo = await amb.postar(ana, { titulo: 'Da semana passada' });
       await bia.post(`/api/posts/${antigo}/curtida`);
       await bia.post(`/api/posts/${antigo}/comentarios`, { texto: COMENTARIO });
-      assert.equal((await destaque(amb.cliente())).id, antigo);
+      assert.equal((await destaque(amb.leitor())).id, antigo);
       amb.relogio.avancar(7 * DIA);
-      assert.equal(await destaque(amb.cliente()), null);
+      assert.equal(await destaque(amb.leitor()), null);
       const novo = await amb.postar(bia, { titulo: 'Desta semana' });
       await ana.post(`/api/posts/${novo}/curtida`);
-      assert.equal((await destaque(amb.cliente())).id, novo);
+      assert.equal((await destaque(amb.leitor())).id, novo);
     } finally {
       await amb.fechar();
     }
@@ -125,11 +125,11 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       await ana.post(`/api/posts/${pBia}/curtida`);
       await caio.post(`/api/posts/${pBia}/curtida`);
       await ana.post(`/api/posts/${pCaio}/curtida`);
-      assert.equal((await destaque(amb.cliente())).id, pAna);
+      assert.equal((await destaque(amb.leitor())).id, pAna);
       assert.equal((await ana.del(`/api/posts/${pAna}`)).status, 200);
-      assert.equal((await destaque(amb.cliente())).id, pBia);
+      assert.equal((await destaque(amb.leitor())).id, pBia);
       await amb.db.run('UPDATE usuarios SET excluido_em = ? WHERE id = ?', [amb.relogio.agora, bia.id]);
-      assert.equal((await destaque(amb.cliente())).id, pCaio);
+      assert.equal((await destaque(amb.leitor())).id, pCaio);
     } finally {
       await amb.fechar();
     }
@@ -145,19 +145,19 @@ describe('Post Destaque da tela principal (GET /api/posts/destaque)', () => {
       const popular = await amb.postar(bia, { titulo: 'Popular da semana' });
       for (let i = 0; i < 3; i++) await ana.post(`/api/posts/${popular}/comentarios`, { texto: COMENTARIO });
       const doPremio = await amb.postar(ana, { titulo: 'Destaque comprado' });
-      assert.equal((await destaque(amb.cliente())).titulo, 'Popular da semana');
+      assert.equal((await destaque(amb.leitor())).titulo, 'Popular da semana');
 
       const premio = (await chefe.post('/api/admin/premios', { nome: 'Post em destaque', custo: 5, tipo: 'destaque', diasDestaque: 1 })).body;
       assert.equal((await ana.post(`/api/premios/${premio.id}/resgatar`, { postId: doPremio })).status, 201);
-      const d = await destaque(amb.cliente());
+      const d = await destaque(amb.leitor());
       assert.equal(d.titulo, 'Destaque comprado');
       assert.equal(d.motivo, 'premio');
       assert.equal(d.destaqueAte, amb.relogio.agora + DIA);
 
       amb.relogio.avancar(DIA - HORA);
-      assert.equal((await destaque(amb.cliente())).motivo, 'premio');
+      assert.equal((await destaque(amb.leitor())).motivo, 'premio');
       amb.relogio.avancar(HORA);
-      const depois = await destaque(amb.cliente());
+      const depois = await destaque(amb.leitor());
       assert.equal(depois.titulo, 'Popular da semana');
       assert.equal(depois.motivo, 'semana');
     } finally {

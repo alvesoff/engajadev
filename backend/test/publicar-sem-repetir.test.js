@@ -87,7 +87,7 @@ describe('páginas do feed', () => {
       const c = await amb.pessoa(nome);
       for (let i = 0; i < 2; i += 1) ids.unshift(await amb.postar(c));
     }
-    const ver = async (q) => (await amb.cliente().get(`/api/posts?${q}`)).body;
+    const ver = async (q) => (await amb.leitor().get(`/api/posts?${q}`)).body;
     const p1 = await ver('limite=2');
     assert.deepEqual([p1.posts.map((p) => p.id), p1.proximo], [ids.slice(0, 2), ids[1]]);
     const p2 = await ver(`limite=2&antes=${p1.proximo}`);
@@ -97,8 +97,8 @@ describe('páginas do feed', () => {
     // o post antigo abre pelo id; removido, a resposta é 404
     const autora = await amb.pessoa('caio');
     const id = await amb.postar(autora);
-    assert.equal((await amb.cliente().get(`/api/posts/${id}?comentarios=0`)).body.post.id, id);
+    assert.equal((await amb.leitor().get(`/api/posts/${id}?comentarios=0`)).body.post.id, id);
     await autora.del(`/api/posts/${id}`);
-    assert.equal((await amb.cliente().get(`/api/posts/${id}?comentarios=0`)).status, 404);
+    assert.equal((await amb.leitor().get(`/api/posts/${id}?comentarios=0`)).status, 404);
   });
 });

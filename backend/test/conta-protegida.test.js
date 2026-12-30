@@ -57,7 +57,7 @@ describe('excluir a conta', () => {
       const ana = await amb.pessoa('ana');
       const outra = await amb.pessoa(`excluida_${ana.id}`, { email: `excluida-${ana.id}@excluida.invalid` });
       assert.equal((await excluir(ana)).status, 204);
-      assert.equal((await amb.cliente().get('/api/usuarios/ana')).status, 404);
+      assert.equal((await amb.leitor().get('/api/usuarios/ana')).status, 404);
       assert.equal((await outra.get('/api/auth/eu')).status, 200);
       const { usuario } = await amb.db.get('SELECT usuario FROM usuarios WHERE id = ?', [ana.id]);
       // O nome que fica é um que o cadastro recusa: ninguém consegue reservar o de outra conta.

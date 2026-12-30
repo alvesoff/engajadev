@@ -135,7 +135,8 @@ test('foto de perfil: não fica guardada no caminho, e some para todo mundo na h
   com(async (amb, cdn) => {
     const ana = await amb.pessoa('ana');
     const { foto, fotoGrande } = (await ana.put('/api/conta/foto', { pequena: FOTOS[192], grande: FOTOS[320] })).body;
-    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco)).status, 200);
+    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco, ana)).status, 200);
+    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco)).status, 401, 'sem conta, nem a que alguém acabou de ver');
     await ana.del('/api/conta/foto');
-    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco)).status, 404);
+    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco, ana)).status, 404);
   }));
