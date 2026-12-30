@@ -112,8 +112,11 @@ export async function preparar(pasta) {
   if (codigo !== 0) throw new Error(`Não deu para gerar o site dos testes:\n${vite.saida()}`);
 }
 
-/** Sobe backend + site e devolve { site, api, navegador, parar(), reiniciarApi(), derrubarApi() }. `limites` troca os de REGRAS. */
-export async function subir({ limites } = {}) {
+/**
+ * Sobe backend + site e devolve { site, api, navegador, parar(), reiniciarApi(), derrubarApi() }. `limites` troca os de REGRAS;
+ * `arrumarBanco(db)` põe no banco, antes de a API subir, o que nenhuma tela consegue pôr.
+ */
+export async function subir({ limites, arrumarBanco } = {}) {
   const pasta = mkdtempSync(path.join(tmpdir(), 'engajadev-e2e-'));
   const arquivoRegras = path.join(pasta, 'regras.json');
   writeFileSync(arquivoRegras, JSON.stringify({ ...REGRAS, limites: { ...REGRAS.limites, ...limites } }));
@@ -167,6 +170,12 @@ export async function subir({ limites } = {}) {
   try {
     if (PRONTO) cpSync(path.join(PRONTO, 'banco'), path.join(pasta, 'banco'), { recursive: true });
     else await semear(ambiente, filhos);
+    if (arrumarBanco) {
+      const { abrirBanco } = await import('../../backend/src/db.js');
+      const db = await abrirBanco({ pasta: path.join(pasta, 'banco') });
+      await arrumarBanco(db);
+      await db.fechar();
+    }
 
     await reservaApi.liberar();
     await subirApi();
