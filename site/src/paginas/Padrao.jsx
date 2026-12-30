@@ -553,7 +553,6 @@ function PadraoCompleto() {
       </Secao>
 <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">
         <div className="linha">
-          <Selo tipo="info">Agendada</Selo>
           <Selo tipo="aviso">Poucas unidades</Selo>
           <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
         </div>
