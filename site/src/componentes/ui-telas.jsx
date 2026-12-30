@@ -50,8 +50,8 @@ export function Pessoa({ pessoa, meta, tamanho, link = true }) {
 
 /* ---------- Progresso ---------- */
 // visto=false: a barra fica vazia e enche quando a seção aparece (a transição está em componentes.css).
-export function Progresso({ valor, max, rotulo, variante = '', visto = true }) {
-  const pct = visto ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
+export function Progresso({ valor, max, rotulo, variante = '', visto = true, teto = 100 }) {
+  const pct = visto ? Math.max(0, Math.min(teto, Math.round((valor / max) * 100))) : 0;
   return (
     <div className={`progresso ${variante ? `progresso--${variante}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor} aria-label={rotulo}>
       <div className="progresso__valor" style={{ width: `${pct}%` }} />

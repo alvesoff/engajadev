@@ -176,7 +176,6 @@
   --largura-form: 440px; /* formulário de Entrar, Cadastro e senha: coluna estreita no centro */
   --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura da capa com o pódio, igual em todos os estados */
   --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
-  --t-numero-longo: clamp(18px, 6.4vw, 28px); /* número com 7 letras ou mais no pódio do Placar no celular: 1.234.567 cabe numa linha desde 320 */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
   --t-podio-cabe: 205cqi;     /* dividido pelas letras do maior número: 10.000 fica numa linha dentro do degrau */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
@@ -299,6 +298,23 @@
   .tela-grande {
     --t-alto: 72px; /* o título da tela no computador */
     --t-aba: 40px; --altura-aba: 56px; --vao-abas: 28px; --t-frase-tela: 64px; --a-frase-tela: 1; --t-apoio: var(--t-subtitulo);
+  }
+}
+
+/* ---------- Placar: o pódio, a lista e a linha da própria pessoa ---------- */
+.placar {
+  --t-papel: 18px; --a-papel: 24px; --a-curta: 20px;
+  --alto-podio: 32px; --vao-podio: 8px; --retrato: 64px; --ic-retrato: 36px; --traco-retrato: 1.4; --t-lugar: 20px; --t-nome: 15px; --a-nome: 20px; --dentro-nome: 10px;
+  --t-pts: 40px; --t-pts-1: 52px; --t-pts-cabe: 31cqi; --letra-pts: .46; /* a largura de um lugar, dividida pelas letras do maior número: 1.284.650 cabe numa linha */
+  --degrau-1: 136px; --degrau-2: 104px; --degrau-3: 88px; --t-livre: 32px; --t-livre-1: 44px;
+  --col-pos: 36px; --col-pos-alta: 52px; --col-retrato: 44px; --ic-linha: 24px; --traco-linha: 1.7; --altura-pos: 72px; --t-pos: 24px; --t-linha: 17px; --t-linha-pts: 28px;
+}
+@media (--bp-celular-estreito) { .placar { --retrato: 56px; --dentro-nome: 8px; --t-linha-pts: 24px; } }
+@media (--bp-computador) {
+  .placar {
+    --alto-podio: 48px; --vao-podio: 16px; --retrato: 80px; --ic-retrato: 44px; --t-lugar: 24px; --t-nome: 18px; --a-nome: 24px;
+    --t-pts: 64px; --t-pts-1: 88px; --degrau-1: 160px; --degrau-2: 120px; --degrau-3: 104px; --t-livre: 44px; --t-livre-1: 64px;
+    --col-pos: 56px; --col-pos-alta: 56px; --t-pos: 28px; --t-linha: 18px; --t-linha-pts: 32px;
   }
 }
 

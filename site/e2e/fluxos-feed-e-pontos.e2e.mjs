@@ -204,20 +204,20 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
   test('o Placar volta na aba escolhida: pelo Voltar do navegador e por Voltar ao Placar', async (t) => {
     const page = await abrir(t);
     await criarContaNoFeed(page, amb.site, pessoaNova('aba'));
-    const marcada = (nome) => visivel(page.locator('.placar [aria-pressed="true"]', { hasText: nome }));
+    const marcada = (nome) => visivel(page.locator('.placar :is([aria-pressed="true"], [aria-selected="true"])', { hasText: nome }));
     await page.goto(`${amb.site}/placar`);
-    await page.getByRole('button', { name: 'Top geral' }).click();
+    await page.getByRole('tab', { name: 'Geral' }).click();
     await page.locator('.placar a[href^="/u/"]').first().click();
     await visivel(page.locator('.perfil-topo__acoes')); // o Perfil já no lugar do Placar
     await page.goBack();
-    await marcada('Top geral');
-    await page.getByRole('button', { name: 'Top da semana' }).click();
+    await marcada('Geral');
+    await page.getByRole('tab', { name: 'Da semana' }).click();
     await page.getByRole('button', { name: 'Criador' }).click();
     await page.getByRole('link', { name: 'Como ganhar pontos' }).click();
     await visivel(page.getByRole('heading', { name: 'Como pontuar', level: 1 }));
     await page.getByRole('button', { name: 'Voltar ao Placar' }).click();
     await marcada('Criador');
-    await marcada('Top da semana');
+    await marcada('Da semana');
     // pela barra de baixo é uma visita nova: começa na primeira aba
     await page.getByRole('navigation', { name: 'Menu principal' }).getByRole('link', { name: 'Placar', exact: true }).click();
     await marcada('Engajador');
@@ -234,8 +234,8 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await page.waitForURL('**/u/fabio_ops');
     await page.goBack();
     await page.getByRole('button', { name: 'Criador' }).click();
-    await visivel(page.getByRole('region', { name: 'Pódio criador' }));
-    await page.getByRole('button', { name: 'Top geral' }).click();
+    await visivel(page.getByRole('list', { name: 'Pódio' }));
+    await page.getByRole('tab', { name: 'Geral' }).click();
     await visivel(page.getByText('Ana Souza').first());
 
   });

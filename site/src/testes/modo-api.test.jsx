@@ -555,7 +555,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
   const perfil = (usuario) => [200, { usuario, pontos: { total: 0, semana: 0, porPapel: { engajador: 0, criador: 0 } }, posicoes: { semana: { engajador: null, criador: null }, geral: { engajador: null, criador: null } }, numeros: { posts: 0, curtidasRecebidas: 0, comentariosRecebidos: 0, curtidasFeitas: 0, comentariosFeitos: 0 }, posts: [] }];
   const RESGATE = { id: 5, premio: { id: 1, nome: 'Adesivo' }, custo: 100, status: 'pendente' };
 
-  it('Top geral vazio fala do mínimo de pontos das regras, e o da semana fala da semana', async () => {
+  it('Geral vazio fala do mínimo de pontos das regras, e o da semana fala da semana', async () => {
     rotas['GET /api/regras'] = [200, { ...REGRAS_API, ranking: { limiarTopGeral: 25, tamanho: 50 } }];
     for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');
@@ -565,9 +565,9 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     // o Criador vazio leva a postar: é o que abre o pódio dele
     fireEvent.click(screen.getByRole('button', { name: 'Criador' }));
     expect(screen.getByText(/^Ninguém pontuou ainda esta semana com os próprios posts\./)).toBeTruthy();
-    expect(within(document.querySelector('.podio-card')).getByRole('link', { name: 'Postar link' }).getAttribute('href')).toBe('/postar');
-    fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
-    expect(screen.getByText(/^Ninguém entrou no Top geral ainda\. Entra quem junta 25\spts, somando o que ganha curtindo e comentando e o que os próprios posts recebem/)).toBeTruthy();
+    expect(within(document.querySelector('.convite')).getByRole('link', { name: 'Postar link' }).getAttribute('href')).toBe('/postar');
+    fireEvent.click(screen.getByRole('tab', { name: 'Geral' }));
+    expect(screen.getByText(/^Ninguém entrou no geral ainda\. Entra quem junta 25\spts, curtindo, comentando ou com o que os próprios posts recebem/)).toBeTruthy();
     expect(screen.queryByText(/esta semana|zerou na segunda/)).toBeNull();
   });
 
@@ -600,28 +600,29 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(dados.EU.limites.posts).toBe(3);
   });
 
-  it('Placar vazio: só o texto e a ação, sem degraus, sem ninguém de exemplo e sem posição', async () => {
+  it('Placar vazio: o texto, a ação e os três degraus livres, sem ninguém de exemplo e sem posição', async () => {
     for (const periodo of ['semana', 'geral']) for (const tipo of ['engajador', 'criador', 'total']) rotas[`GET /api/rankings?periodo=${periodo}&tipo=${tipo}`] = [200, ranking([])];
     await abrirTela('/placar');
     await screen.findByRole('heading', { name: 'O 1º lugar pode ser seu' }, ESPERA);
-    expect(document.querySelector('.podio, .podio-card a[href^="/u/"]')).toBeNull();
+    expect(document.querySelectorAll('.podio > .podio__livre')).toHaveLength(3);
+    expect(document.querySelector('.placar .avatar, .placar a[href^="/u/"]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Ir para o feed' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Como ganhar pontos' }).getAttribute('href')).toBe('/como-pontuar');
-    expect(document.querySelector('.podio-card').textContent).not.toMatch(/livre/i);
-    expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Sua posição' })).toBeNull();
   });
 
   it.each([1, 2])('Placar com %i no pódio: quem pontuou aparece e os outros lugares mostram só o degrau', async (n) => {
     const pessoas = [{ posicao: 1, id: 2, nome: 'Bruno QA', usuario: 'brunoqa', pontos: 12 }, { posicao: 2, id: 1, nome: 'Ana Dev', usuario: 'anadev', pontos: 6 }];
     rotas['GET /api/rankings?periodo=semana&tipo=engajador'] = [200, ranking(pessoas.slice(0, n))];
     await abrirTela('/placar');
-    await screen.findByText('1º lugar:', { exact: false, selector: '.sr-only' }, ESPERA);
+    await screen.findByRole('list', { name: 'Pódio' }, ESPERA);
     await screen.findAllByText('Bruno QA', {}, ESPERA);
-    expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    expect(document.querySelectorAll('.podio__lugar--livre')).toHaveLength(3 - n);
-    expect(document.querySelector('.podio__lugar--1').textContent).toContain('Bruno QA');
+    const lugares = document.querySelectorAll('.podio > li');
+    expect(lugares).toHaveLength(3);
+    expect(document.querySelectorAll('.podio__livre')).toHaveLength(3 - n);
+    expect(lugares[1].textContent).toMatch(/^1º lugar: Bruno QA/);
     expect(screen.queryByText('O 1º lugar pode ser seu')).toBeNull();
-    expect(document.querySelector('.placar-lista')).toBeNull();
+    expect(document.querySelector('.ordem')).toBeNull();
   });
 
   it('catálogo sem prêmios: diz que não foram publicados, sem filtros nem busca', async () => {

@@ -362,9 +362,9 @@ function auditar() {
   // 21) "Perto de você": nome nunca cortado. Com os dados de exemplo o nome cabe inteiro (sem reticências nem linha
   //     escondida); com ?longos, até 2 linhas, mas sem cortar na largura, e a linha "Você" sempre inteira.
   const longos = location.search.includes('longos');
-  for (const el of document.querySelectorAll('.lista-ranking--perto .nome-pessoa')) {
+  for (const el of document.querySelectorAll('.ordem--alta .pos__nome')) {
     if (!visivel(el)) continue;
-    const eu = !!el.closest('.linha-ranking--eu');
+    const eu = !!el.closest('.ordem__eu');
     const largura = el.scrollWidth > el.clientWidth + 1;
     const altura = (!longos || eu) && el.scrollHeight > el.clientHeight + 1;
     if (largura || altura) achados.push({ tipo: 'nome cortado no "Perto de você"', el: nome(el), texto: `${amostra(el.textContent)} (${el.scrollWidth}×${el.scrollHeight} em ${el.clientWidth}×${el.clientHeight})` });

@@ -35,7 +35,7 @@
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
-.numero, .anel__numero, .linha-ranking, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
+.numero, .anel__numero, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
 .apoio, .legenda, .comentario p { max-width: var(--largura-leitura); }
 .ok { color: var(--sucesso); }
 
@@ -97,7 +97,7 @@ nav.segmentado { align-self: flex-start; background: var(--superficie); } /* se�
 nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sobre-botao); }
 
 /* trocar de estado não é seco: a cor passa em 150 ms */
-.chip, .segmentado :is(button, a), .abas [role="tab"], .acao-pts, .passo, .notif, .linha-ranking__miolo { transition: background-color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), color var(--rapido) var(--curva); }
+.chip, .segmentado :is(button, a), .abas [role="tab"], .acao-pts, .passo, .notif { transition: background-color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), color var(--rapido) var(--curva); }
 
 /* --- Card (o da Login) --- */
 .card { background: var(--superficie); border: var(--linha) solid transparent; border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
@@ -189,7 +189,7 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 
 /* --- Avatar e pessoa --- */
 .avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--sobre-avatar); background: var(--av-1); }
-:is(.card--azul, .capa-post, .linha-ranking--eu) .avatar { border: var(--linha-forte) solid var(--contorno-avatar); }
+:is(.card--azul, .capa-post) .avatar { border: var(--linha-forte) solid var(--contorno-avatar); }
 .avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .avatar--voce { background: var(--voce); color: var(--branco); }
 .avatar--p { --tam: var(--av-p); font-size: var(--t-sigla); } .avatar--g { --tam: var(--av-g); font-size: var(--t-subtitulo); } /* iniciais sempre num tamanho da escala */

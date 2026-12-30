@@ -8,7 +8,7 @@
 //
 // Classe usada: aparece no código das telas e componentes como palavra inteira, ou é
 // montada por um modelo `prefixo${x}` cujo final aparece como texto entre aspas no código
-// (ou é um número: `avatar--c${cor}`, `podio__lugar--${i + 1}`).
+// (ou é um número: `avatar--c${cor}`, `esqueleto--${i + 1}`).
 // Classe que só a /padrao usa também é sobra, menos as da própria /padrao: ds-* e os
 // ajudantes que mostram um estado parado (--mostra-*, *-demo), a mesma regra do teste
 // padrao-cobertura. Essas contam o uso no Padrao.jsx.

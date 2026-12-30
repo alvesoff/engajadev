@@ -134,12 +134,12 @@ export function Selo({ tipo = 'neutro', icone, children }) {
 
 /* ---------- Avatar e pessoa ---------- */
 // Pessoa sem foto: círculo neutro com a silhueta, igual para todo mundo. iniciais = o pódio da entrada, que fica com as letras.
-export function Avatar({ pessoa, tamanho = '', iniciais = false }) {
+export function Avatar({ pessoa, tamanho = '', iniciais = false, semFoto = <Silhueta /> }) {
   const [falhou, setFalhou] = useState(null); // a foto que não abriu: volta a silhueta
   const cor = pessoa.eu || pessoa.cor === 'voce' ? 'avatar--voce' : `avatar--c${pessoa.cor}`;
   return (
     <span className={`avatar ${cor} ${tamanho ? `avatar--${tamanho}` : ''}`} aria-hidden="true">
-      {iniciais ? pessoa.iniciais : pessoa.foto && falhou !== pessoa.foto ? <img src={pessoa.foto} alt="" onError={() => setFalhou(pessoa.foto)} /> : <Silhueta />}
+      {iniciais ? pessoa.iniciais : pessoa.foto && falhou !== pessoa.foto ? <img src={pessoa.foto} alt="" onError={() => setFalhou(pessoa.foto)} /> : semFoto}
     </span>
   );
 }

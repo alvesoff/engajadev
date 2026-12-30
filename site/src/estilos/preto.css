@@ -7,7 +7,7 @@
   /* --- Pessoa sem foto --- */
   .avatar:has(.silhueta) { background: var(--foto-chao); color: var(--foto-letra); }
   .silhueta { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; transform: translateY(-9%) scale(.68); }
-  :is(.card--azul, .capa-post, .linha-ranking--eu) .avatar { border: 0; }
+  :is(.card--azul, .capa-post) .avatar { border: 0; }
 
   /* --- Ícones: traço fino, o mesmo dos ícones da barra e das ações --- */
   .ic:not(.ic--app) { stroke-width: var(--traco); }
@@ -35,7 +35,7 @@
   .btn--secundario:not([disabled], [aria-disabled="true"]):is(:hover, :active) { background: var(--acao-hover); border-color: transparent; }
   .btn--perigo:not([disabled], [aria-disabled="true"]) { background: var(--marinho-2); border: var(--linha) solid var(--erro); color: var(--erro); } /* apagar ou sair sem salvar: a cor do erro na letra e no contorno */
   .btn--perigo:not([disabled], [aria-disabled="true"]):is(:hover, :active) { box-shadow: inset 0 0 0 var(--linha) var(--erro); }
-  :is(.card--azul, .podio-card, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
+  :is(.card--azul, .cabecalho-pagina) .btn--primario { background: var(--acao); color: var(--sobre-botao); }
 
   /* --- Aviso que aparece embaixo --- */
   .aviso, .aviso-servidor { background: var(--marinho-2); } /* um tom acima da capa e da barra, que ficam atrás e embaixo dele */
@@ -105,10 +105,9 @@
   .cabecalho-pagina .segmentado button { border-radius: 0; color: var(--texto-2); }
   .cabecalho-pagina .segmentado button[aria-pressed="true"] { background: none; color: var(--texto); box-shadow: inset 0 calc(var(--linha-forte) * -1) 0 var(--texto); }
   @media (--bp-celular) { .cabecalho-pagina__acoes:has(.segmentado) { width: 100%; } }
-  .chip, .podio-card .segmentado button { border-color: transparent; background: var(--marinho-2); color: var(--texto); }
-  .chip[aria-pressed="true"], .podio-card .segmentado button[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
+  .chip { border-color: transparent; background: var(--marinho-2); color: var(--texto); }
+  .chip[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
   .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
-  .podio-card .segmentado { gap: var(--e-2); padding: 0; background: none; }
 
   /* --- Bilhete (Carteira e Prêmios): os números direto no preto, com linha fina entre as partes --- */
   .bilhete { background: none; }
@@ -165,22 +164,6 @@
     .lista-resgates > li:has(> .selo) { flex-wrap: wrap; }
     .lista-resgates > li > .selo { order: 1; flex-basis: 100%; padding: 0; margin-left: calc(var(--toque) - var(--e-1)); background: none; color: var(--texto-2); }
   }
-
-  /* --- Placar: três pessoas e os pontos, sem degrau nem fundo --- */
-  .podio-card { gap: var(--e-5); background: none; }
-  .podio-card__assinatura { display: none; }
-  .podio-card .selo--vidro { padding: 0; background: none; color: var(--texto-2); }
-  .podio__lugar--1 .avatar { --tam: calc(var(--av-g) * 1.5); }
-  .podio__lugar .subtitulo { font-size: var(--t-corpo); }
-  .podio__lugar .numero { font-size: var(--t-secao); }
-  .podio__lugar--1 .numero { font-size: var(--t-titulo); }
-  .lista-ranking { margin-inline: 0; }
-  .lista-ranking .linha-ranking__miolo { padding: var(--e-2) 0; }
-  .linha-ranking--eu .linha-ranking__miolo { background: var(--borda); }
-  .lista-ranking .linha-ranking--eu .linha-ranking__miolo { margin-inline: calc(var(--e-3) * -1); padding-inline: var(--e-3); }
-  .linha-ranking--eu .avatar { background: var(--fundo); }
-  .podio-card { padding-bottom: var(--e-6); }
-  .linha-ranking__pos { color: var(--texto-2); }
 
   /* --- Postar: o formulário direto na página --- */
   .faixa-postar { background: none; --superficie-2: var(--borda); }

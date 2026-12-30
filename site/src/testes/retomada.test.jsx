@@ -167,9 +167,8 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
       const desfazer = await voceEm(lugar);
       try {
         const { container } = abrir('/placar');
-        const posicao = await screen.findByRole('region', { name: /^Sua posição/ }, ESPERA);
-        expect(posicao.querySelector('.numero').textContent).toBe(`${lugar}º`);
-        expect(container.querySelector('.lista-ranking--perto')).toBeNull();
+        await screen.findByRole('list', { name: 'Pódio' }, ESPERA);
+        expect(container.querySelector('.podio__eu .podio__lugar, .ordem__eu .pos__lugar').textContent).toMatch(new RegExp(`^${lugar}º`));
         expect(screen.queryByRole('heading', { name: 'Perto de você' })).toBeNull();
       } finally {
         cleanup();
@@ -178,40 +177,36 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     }
   });
 
-  it('fora do top 10 (11º e 57º), "Perto de você" fica dentro de "Sua posição", com 2 acima, 2 abaixo e a sua linha marcada', async () => {
+  it('fora do top 10 (11º e 57º), "Perto de você" vem logo abaixo do pódio, com 2 acima, 2 abaixo e a sua linha marcada', async () => {
     for (const lugar of [11, 57]) {
       const desfazer = await voceEm(lugar);
       try {
         const { container } = abrir('/placar');
-        const posicao = await screen.findByRole('region', { name: /^Sua posição/ }, ESPERA);
-        expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(1);
-        const linhas = within(within(posicao).getByRole('list', { name: 'Perto de você' })).getAllByRole('listitem');
-        expect(linhas.map((l) => Number(l.querySelector('.linha-ranking__pos').textContent))).toEqual([-2, -1, 0, 1, 2].map((d) => lugar + d));
-        const eu = linhas.filter((l) => l.classList.contains('linha-ranking--eu'));
+        const perto = await screen.findByRole('region', { name: 'Perto de você' }, ESPERA);
+        expect(container.querySelector('.podio').nextElementSibling).toBe(perto);
+        const linhas = within(perto).getAllByRole('listitem');
+        expect(linhas.map((l) => parseInt(l.querySelector('.pos__lugar').textContent, 10))).toEqual([-2, -1, 0, 1, 2].map((d) => lugar + d));
+        const eu = linhas.filter((l) => l.classList.contains('ordem__eu'));
         expect(eu).toEqual([linhas[2]]);
         expect(eu[0].getAttribute('aria-current')).toBe('true');
         expect(eu[0].textContent).toMatch(/Você/);
-        // " pts" some no celular, como na lista
-        for (const pts of posicao.querySelectorAll('.linha-ranking__pts')) expect(pts.querySelector('.oculto-celular').textContent).toBe(' pts');
+        // o que falta para subir aparece uma vez só, na linha de "Perto de você"
+        expect([...container.querySelectorAll('.placar__passo')].map((p) => p.closest('li'))).toEqual(eu);
       } finally {
         cleanup();
         desfazer();
       }
     }
-    // o nome quebra em 2 linhas, sem reticências
-    const telas = css('telas.css');
-    expect(regra(telas, '.lista-ranking--perto .nome-pessoa')).not.toMatch(/nowrap|ellipsis/);
-    expect(regra(telas, '.lista-ranking--perto .linha-ranking--eu .nome-pessoa')).toMatch(/flex: 1 0 auto/);
   });
 
   it('em último, a janela encosta no fim, com você na última linha', async () => {
     const desfazer = await voceEm(70);
     try {
       abrir('/placar');
-      const lista = await screen.findByRole('list', { name: 'Perto de você' }, ESPERA);
+      const lista = await screen.findByRole('region', { name: 'Perto de você' }, ESPERA);
       const linhas = within(lista).getAllByRole('listitem');
-      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['66', '67', '68', '69', '70']);
-      expect(linhas[4].classList.contains('linha-ranking--eu')).toBe(true);
+      expect(linhas.map((l) => l.querySelector('.pos__lugar').textContent)).toEqual(['66º', '67º', '68º', '69º', '70º']);
+      expect(linhas[4].classList.contains('ordem__eu')).toBe(true);
     } finally {
       cleanup();
       desfazer();
@@ -232,18 +227,19 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
   it('o Placar reabre na aba escolhida ao voltar; aberto pela barra de baixo, começa na primeira', async () => {
     window.history.pushState(null, '', '/placar'); // com tela anterior, Voltar volta um passo
     const marcada = (nome) => screen.getByRole('button', { name: nome }).getAttribute('aria-pressed');
+    const aberta = (nome) => screen.getByRole('tab', { name: nome }).getAttribute('aria-selected');
     abrir('/placar');
     fireEvent.click(await screen.findByRole('button', { name: 'Criador' }, ESPERA));
-    fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Geral' }));
     fireEvent.click(await screen.findByRole('link', { name: 'Como ganhar pontos' }, ESPERA));
     fireEvent.click(await screen.findByRole('button', { name: 'Voltar ao Placar' }, ESPERA));
     await screen.findByRole('heading', { level: 1, name: 'Placar' }, ESPERA);
-    expect(marcada('Top geral')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Top da semana' }));
+    expect(aberta('Geral')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Da semana' }));
     await waitFor(() => expect(marcada('Criador')).toBe('true')); // a escolha de dentro da semana também continua
     fireEvent.click(screen.getByRole('link', { name: 'Placar' }));
     await waitFor(() => expect(marcada('Engajador')).toBe('true'));
-    expect(marcada('Top da semana')).toBe('true');
+    expect(aberta('Da semana')).toBe('true');
   });
 });
 

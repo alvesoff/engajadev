@@ -133,11 +133,11 @@ describe('Pontos totais, Top geral e pódio saem dos mesmos números', () => {
     expect(screen.queryByText('Entrou no pódio da semana')).toBeNull();
   });
 
-  it('Placar: "Top geral" troca a lista para os pontos totais', async () => {
+  it('Placar: "Geral" troca a lista para os pontos totais', async () => {
     const { container } = abrir('/placar');
     await screen.findByRole('heading', { name: /do 4º ao 10º/i }, ESPERA);
-    fireEvent.click(screen.getAllByRole('button', { name: /top geral/i })[0]);
-    expect(container.textContent).toMatch(/Do 4º ao 10º · Top geral/);
+    fireEvent.click(screen.getByRole('tab', { name: 'Geral' }));
+    expect(container.textContent).toMatch(/Todos os pontos desde o início/);
     expect(container.textContent).toMatch(new RegExp(`${EU.topGeral}º`));
     expect(container.textContent).not.toMatch(/Engajador/);
   });

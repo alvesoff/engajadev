@@ -7,7 +7,7 @@ import path from 'node:path';
 import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { AGORA, diaCurto, REGRAS } from '../dados.js';
-import { fraseReset, resetSemanal, segundosAteReset, tempoQueFalta } from '../contas-do-jogo.js';
+import { resetSemanal, segundosAteReset, tempoQueFalta } from '../contas-do-jogo.js';
 
 afterEach(cleanup);
 
@@ -26,8 +26,7 @@ describe('Um dia só nos dados de exemplo', () => {
     expect((await c.findAllByText(`Hoje · ${diaCurto(0)}`, { exact: false }, { timeout: 3000 })).length).toBeGreaterThan(0);
     cleanup();
     const p = abrir('/placar');
-    expect((await p.findAllByText(fraseReset(), { exact: false }, { timeout: 3000 })).length).toBeGreaterThan(0);
-    expect(fraseReset()).toMatch(/^Hoje, domingo · zera à meia-noite/);
+    expect(await p.findByText(/^Zera em \d+h \d\dmin$/, {}, { timeout: 3000 })).toBeTruthy();
     expect(diaCurto(0)).toMatch(/^dom, /);
   });
 
@@ -53,7 +52,7 @@ describe('Quanto falta para a semana zerar', () => {
     [109 * 60 + 32, '4 dias e 13h'],
   ])('%i minutos viram "%s"', (minutos, texto) => expect(tempoQueFalta(minutos)).toBe(texto));
 
-  it('o selo do Placar usa esse texto', async () => {
+  it('o prazo ao lado do título do Placar usa esse texto', async () => {
     const { findByText } = abrir('/placar');
     expect((await findByText(/^\s*Zera em/, {}, { timeout: 3000 })).textContent).toContain(`Zera em ${tempoQueFalta(Math.floor(segundosAteReset() / 60))}`);
   });
@@ -101,7 +100,7 @@ describe('Contagem do placar com o site aberto (modo api)', () => {
     return { tela, dados, contas, servidor };
   }
   const passar = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
-  const topo = () => document.querySelector('.podio-card__topo')?.textContent.replace(/\s+/g, ' ');
+  const topo = () => document.querySelector('.placar__prazo')?.textContent;
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
@@ -122,22 +121,21 @@ describe('Contagem do placar com o site aberto (modo api)', () => {
     await vi.waitFor(() => expect(topo()).toContain('Zera em 2h 00min'), { timeout: 3000 });
   });
 
-  it('na virada da semana, a contagem recomeça, a frase muda de dia e o placar novo chega sozinho', async () => {
+  it('na virada da semana, a contagem recomeça e o placar novo chega sozinho', async () => {
     await abrirApi(DOMINGO_22H + 2 * 3600e3 - 90e3); // 23:58:30
-    await vi.waitFor(() => expect(topo()).toMatch(/Zera em 0h 01min.*Hoje, domingo · zera à meia-noite/), { timeout: 3000 });
+    await vi.waitFor(() => expect(topo()).toBe('Zera em 0h 01min'), { timeout: 3000 });
     const antes = chamadas('/api/rankings?periodo=semana&tipo=engajador');
     rotas['/api/rankings?periodo=semana&tipo=engajador'] = { pessoas: [] };
     await passar(95e3);
-    await vi.waitFor(() => expect(topo()).toMatch(/Zera em 6 dias e 23h.*Hoje, segunda · zera segunda às 00:00/), { timeout: 3000 });
+    await vi.waitFor(() => expect(topo()).toBe('Zera em 6 dias e 23h'), { timeout: 3000 });
     expect(chamadas('/api/rankings?periodo=semana&tipo=engajador')).toBe(antes + 1);
-    expect(document.querySelector('.podio-card').textContent).toContain('O 1º lugar pode ser seu');
+    expect(document.querySelector('.convite').textContent).toContain('O 1º lugar pode ser seu');
   });
 
   it.each(['America/Manaus', 'America/Rio_Branco', 'Asia/Tokyo'])('com o aparelho em %s, falta o mesmo que em Brasília', async (tz) => {
     process.env.TZ = tz;
     const { contas } = await abrirApi(DOMINGO_22H);
     expect(contas.segundosAteReset()).toBe(2 * 3600);
-    expect(contas.fraseReset()).toBe('Hoje, domingo · zera à meia-noite (Brasília)');
   });
 
   it('a idade dos posts anda com o site aberto, também na lista que já estava carregada', async () => {

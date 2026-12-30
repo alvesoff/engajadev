@@ -8,7 +8,6 @@ const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta'
 // A hora no fuso das regras (o do servidor), para ler com getUTC*: o placar vira na mesma hora para todo mundo, esteja o
 // aparelho no fuso que for. Os dados de exemplo são escritos no horário de quem vê, e ficam nele.
 const noFusoDasRegras = (ms) => new Date(ms + (SEM_EXEMPLO ? REGRAS.periodo.fusoHorarioMinutos : -AGORA.getTimezoneOffset()) * 60000);
-const hojeNasRegras = () => noFusoDasRegras(AGORA.getTime()).getUTCDay();
 // Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), contados de "agora" (ms).
 export function segundosAteReset(agora = AGORA.getTime()) {
   const l = noFusoDasRegras(agora);
@@ -21,13 +20,6 @@ export function tempoQueFalta(minutos) {
   const h = Math.floor(minutos / 60);
   if (h < 24) return `${h}h ${String(minutos % 60).padStart(2, '0')}min`;
   return plural(Math.floor(h / 24), 'dia', 'dias') + (h % 24 ? ` e ${h % 24}h` : '');
-}
-// "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
-export function fraseReset() {
-  const { dia, hora, fuso } = resetSemanal();
-  const amanha = DIAS_LONGOS[(hojeNasRegras() + 1) % 7];
-  const quando = amanha === dia && hora === '00:00' ? 'zera à meia-noite' : `zera ${dia} às ${hora}`;
-  return `Hoje, ${DIAS_LONGOS[hojeNasRegras()]} · ${quando} (${fuso})`;
 }
 
 // Reset da semana em texto: { dia: 'segunda', hora: '00:00', fuso: 'Brasília' }. O dia zera à meia-noite.
@@ -82,13 +74,13 @@ export function frasePlacar(lista) {
     if (!segundo) return { texto: 'Você lidera', valor: 1, max: 1, falta: 0 };
     const vantagem = lista[0].pts - segundo.pts;
     return vantagem === 0
-      ? { texto: `Empate com ${primeiroNome(segundo)} no 1º lugar · ${comPts(1)} para ficar na frente`, valor: lista[0].pts, max: lista[0].pts + 1, falta: 1 }
-      : { texto: `Você lidera · ${comPts(vantagem)} à frente do 2º lugar`, valor: 1, max: 1, falta: 0 };
+      ? { texto: `Empate com ${primeiroNome(segundo)} no 1º lugar, ${comPts(1)} para ficar na frente`, valor: lista[0].pts, max: lista[0].pts + 1, falta: 1 }
+      : { texto: `Você lidera, ${comPts(vantagem)} à frente do 2º lugar`, valor: 1, max: 1, falta: 0 };
   }
   const acima = lista[i - 1];
   const falta = acima.pts - lista[i].pts + 1;
   return {
-    texto: acima.pts === lista[i].pts ? `Empate com ${primeiroNome(acima)} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${primeiroNome(acima)}`,
+    texto: acima.pts === lista[i].pts ? `Empate com ${primeiroNome(acima)}, ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${primeiroNome(acima)}`,
     valor: lista[i].pts,
     max: acima.pts + 1,
     falta,
