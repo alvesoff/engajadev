@@ -34,8 +34,8 @@
    na velocidade de cada um dá no mesmo que correr pelo desenho (as paradas são os cantos dele). -100cqw: na tela muito larga o fio passa da
    caixa. Com menos movimento (base.css) ele já nasce inteiro. O balanço com o mouse chega depois, em fio.js. */
 @keyframes fio-anda { from { clip-path: inset(0 calc(50% + 50cqw) 0 -100cqw); } 29% { clip-path: inset(0 58% 0 -100cqw); } 65% { clip-path: inset(0 48% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } }
-@keyframes fio-anda-largo { from { clip-path: inset(0 calc(100% + var(--largura-cartao) + 10cqw) 0 -100cqw); } 46% { clip-path: inset(0 102.5% 0 -100cqw); } to { clip-path: inset(0 15% 0 -100cqw); } }
-@keyframes fio-atravessa { from { clip-path: inset(0 calc(100% + var(--largura-cartao) + 10cqw) 0 -100cqw); } 57% { clip-path: inset(0 58.3% 0 -100cqw); } 79% { clip-path: inset(0 44.4% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } }
+@keyframes fio-anda-largo { from { clip-path: inset(0 calc(100% + var(--largura-cartao) + 10cqw) 0 -100cqw); } 46% { clip-path: inset(0 93% 0 -100cqw); } to { clip-path: inset(0 18% 0 -100cqw); } }
+@keyframes fio-atravessa { from { clip-path: inset(0 calc(100% + var(--largura-cartao) + 10cqw) 0 -100cqw); } 57% { clip-path: inset(0 58.3% 0 -100cqw); } 79% { clip-path: inset(0 44.4% 0 -100cqw); } to { clip-path: inset(0 4% 0 -100cqw); } }
 @keyframes degrau-sobe { from, 84% { transform: scaleY(0); } } /* parado até o fio chegar; sem usar espera (delay), que o menos movimento não zera */
 
 /* a frase e o pódio */
@@ -60,7 +60,7 @@
 /* a partir de 1024: a página toda. Duas partes da mesma altura, o cartão e, ao lado, a frase em cima e o pódio embaixo; o pódio estica até o pé do cartão */
 @media (--bp-pagina-larga) {
   .entrar :is(.entrar__topo, .entrar__conjunto, .entrada__rodape) { width: var(--largura-da-pagina); }
-  .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); column-gap: var(--vao-entrar); flex: none; padding: 0; }
+  .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); column-gap: var(--vao-entrar); flex: none; padding: 0 0 var(--e-10); }
   .entrar > .entrar__conjunto { min-height: min(58svh, var(--alto-entrar)); margin-block: auto; }
   .entrar__conjunto > main { display: grid; }
   .entrar__cartao { justify-content: space-between; gap: var(--e-5); }
@@ -76,9 +76,10 @@
   .entrar__pulso :nth-child(2) { display: inline; }
   .entrar .entrada__rodape { text-align: left; }
 }
-/* monitor largo: três partes. O fio atravessa a do meio, embaixo da frase, e encosta no pódio */
+/* monitor largo: três partes. O fio passa embaixo do cartão, sobe embaixo da frase e para antes do pódio */
 @media (--bp-tres-partes) {
   .entrar__cartao { gap: var(--e-6); }
+  .entrar__conjunto { padding-bottom: var(--e-16); }
   .entrar__conjunto > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vao-entrar); }
   .entrar__pulso { width: calc((100% - var(--largura-cartao)) / 2 + var(--vao-entrar)); animation-name: fio-atravessa; }
   .entrar__pulso :first-child { display: inline; }

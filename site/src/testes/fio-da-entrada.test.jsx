@@ -60,7 +60,7 @@ describe('o balanço', () => {
     mexer('pointermove', 400, 690);
     vi.advanceTimersByTime(32);
     expect(mudou()).toBe(true);
-    expect(traco.getAttribute('d')).toMatch(/L1440\.0 200\.0$/);
+    expect(traco.getAttribute('d')).toMatch(/L1374\.0 214\.0$/);
     vi.advanceTimersByTime(1500);
     expect(mudou()).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
