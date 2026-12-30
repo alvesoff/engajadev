@@ -64,8 +64,8 @@ const GRUPOS = [
   },
   {
     id: 'top',
-    titulo: 'Mínimo para entrar no Top geral',
-    apoio: 'Quem tem menos pontos que isso não aparece no Top geral do Placar; o placar mostra até o tamanho abaixo.',
+    titulo: 'Mínimo para entrar no Placar geral',
+    apoio: 'Quem tem menos pontos que isso não aparece no Placar geral, que mostra até o tamanho abaixo.',
     campos: [
       { chave: 'ranking.limiarTopGeral', rotulo: 'Pontos totais', unidade: 'pts' },
       { chave: 'ranking.tamanho', rotulo: 'Pessoas por placar', unidade: 'pessoas' },
@@ -140,7 +140,7 @@ const CABECA = {
   classe: 'admin-regras',
   secao: 'regras',
   titulo: 'Regras do jogo',
-  apoio: 'Pontos, limites, espera entre ações, Top geral e reset. Nada muda para a comunidade até você confirmar.',
+  apoio: 'Pontos, limites, espera entre ações, Placar geral e reset. Nada muda para a comunidade até você confirmar.',
 };
 
 // Teto de um dia: a soma dos dois tetos, uma linha para cada um. Muda enquanto você edita, e a linha editada acende.
@@ -371,7 +371,7 @@ function Formulario({ salvasIniciais, faixas }) {
               <h2 className="subtitulo" id="grupo-reset">
                 Prazos de reset
               </h2>
-              <p className="legenda">Quando o placar da semana zera. Os limites do dia zeram à meia-noite, no mesmo fuso (−180 = Brasília). O Top geral não zera.</p>
+              <p className="legenda">Quando o placar da semana zera. Os limites do dia zeram à meia-noite, no mesmo fuso (−180 = Brasília). O Placar geral não zera.</p>
             </div>
             <div className="tabela-regras">{RESET.map(campo)}</div>
             <fieldset className="grupo">

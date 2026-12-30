@@ -68,17 +68,20 @@ describe('Hoje da Ana: extrato, limites, saldo e curtidas batem', () => {
   it('Carteira: os limites de hoje somam os pontos do dia, e só eles dizem isso', async () => {
     const { container } = abrir('/carteira');
     await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
-    expect(container.textContent).toMatch(new RegExp(`\\+${EU.hoje} de \\+90 pts`));
-    expect(container.textContent).toMatch(/Posts hoje/);
+    const barras = [...container.querySelectorAll('.carteira__limites [role="progressbar"]')];
+    expect(barras.map((b) => b.getAttribute('aria-label'))).toEqual(['Curtindo e comentando', 'Com o que seus posts recebem']);
+    expect(barras.reduce((s, b) => s + Number(b.getAttribute('aria-valuenow')), 0)).toBe(EU.hoje);
+    expect(barras.map((b) => Number(b.closest('li').querySelector('.pontos__pts b').textContent))).toEqual(barras.map((b) => Number(b.getAttribute('aria-valuenow')))); // o número ao lado é o da barra
   });
 
   it('Carteira: com o filtro Curtidas, o total do dia é só o das curtidas', async () => {
-    abrir('/carteira');
+    const { container } = abrir('/carteira');
     await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
+    const totalDeHoje = () => container.querySelector('.carteira__dia .pontos__pts, .carteira__dia b').textContent;
+    expect(totalDeHoje()).toContain(`+${EU.hoje}`);
     fireEvent.click(screen.getByRole('button', { name: 'Curtidas' }));
     const ptsCurtidasHoje = EXTRATO[0].itens.filter((i) => i.tipo === 'curtida').length * REGRAS.pontos.curtir;
-    expect(screen.getAllByText(new RegExp(`^\\+${ptsCurtidasHoje} pts?$`)).length).toBeGreaterThan(0);
-    expect(screen.queryByText(`+${EU.hoje} pts`)).toBeNull();
+    expect(totalDeHoje()).toMatch(new RegExp(`^\\+${ptsCurtidasHoje}(\\D|$)`));
   });
 
   it('Feed: os posts curtidos no extrato já aparecem curtidos', async () => {

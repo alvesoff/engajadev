@@ -63,3 +63,4 @@
 .ds-indice__num { min-width: var(--e-8); }
 @media (--bp-tablet) { .ds-indice__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (--bp-desktop) { .ds-indice__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ds-claro { color: var(--azul-100); } /* rótulo em cima do card azul */

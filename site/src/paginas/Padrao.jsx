@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Carregando, Erro, Alerta, IconeMarca, Marca, Assinatura, AvisoCarregando, useVisto, NumeroSobe } from '../componentes/ui.jsx';
-import { BotaoIcone, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal, Anel } from '../componentes/ui-telas.jsx';
+import { BotaoIcone, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal } from '../componentes/ui-telas.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
+import { AvisoDePontos, Pts, Valores } from '../componentes/TelaDePontos.jsx';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, BarraPassos } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
@@ -42,7 +43,6 @@ const CORES = [
     ['--azul-50', 'Fundo da página'],
     ['--ciano-300', '"Dev" e a seta da marca sobre o azul'],
     ['--ciano-400', 'Detalhes sobre azul (progresso no azul)'],
-    ['--ciano-700', '"Dev" e a seta da marca no fundo claro; início das barras de progresso'],
     ['--branco', 'Superfícies: card, campo, menu'],
   ]],
   ['Texto e linhas', [
@@ -126,7 +126,7 @@ const REGRAS = [
   'Aviso (toast): no máximo 1 por vez; um aviso novo troca o anterior e nunca empilha. Só responde a uma ação de pontos ou a um erro; o coração nunca gera aviso.',
   'Endereço de link (link original, linha do link no Conferir): uma linha com reticências; o endereço inteiro fica no title e no botão "Abrir no ...".',
   'Números da mesma pessoa contam uma história só (dados.js): o "+N hoje" do saldo é a soma do extrato de hoje e dos limites (curtidas, comentários e posts); o total de cada dia do extrato é a soma do que está listado (também com filtro); pontos totais = saldo + resgates; Top geral = ordem dos pontos totais; atividade do perfil sai dos números da pessoa (Pódio só do 1º ao 3º); post com comentários sempre lista os mais recentes; nenhum horário depois do "agora" dos dados.',
-  'Estados de todo botão: normal, hover, pressionado (o primário escurece e baixa a sombra; contorno, ícone e chip ganham fundo), foco (anel) e desativado (não reage a hover nem a clique). Limites de hoje com o mesmo nome, ordem (curtidas, comentários) e formato (1/20) na Carteira e no Detalhe.',
+  'Estados de todo botão: normal, hover, pressionado (o primário escurece e baixa a sombra; contorno, ícone e chip ganham fundo), foco (anel) e desativado (não reage a hover nem a clique). Limites de hoje: na Carteira, os dois tetos em pontos; no Detalhe, a frase com o que ainda dá para ganhar.',
   'Envio pela rede (comentar, curtir, publicar, resgatar): enquanto envia, o botão mostra o giro e "Enviando", "Publicando" ou "Confirmando" e o campo fica só de leitura; passou de 1,5 s, um aviso amarelo diz que a conexão está lenta. Se falha, uma frase vermelha diz o que houve e que nada se perdeu (o texto continua no campo; nenhum ponto saiu do saldo) e o botão vira "Tentar de novo". A curtida muda na hora e, se falha, volta como estava, com um aviso que tem "Tentar de novo". Para ver: ?rede=lenta ou ?rede=falha em qualquer tela.',
   'Celular com teclado aberto: a barra de baixo sai enquanto um campo de texto está focado, a página encolhe com o teclado (interactive-widget) e o campo focado rola com folga do topo e da barra; a folha do post sobe junto com o teclado. A folha fecha ao arrastar o puxador ou a cabeça para baixo (um quarto da altura ou um puxão rápido); menos que isso, volta ao lugar. Fechar e Esc continuam.',
   'Esta página é o catálogo inteiro: todo componente que uma tela usa aparece aqui com os estados que as telas usam (num exemplo, dentro de um exemplo, na tabela da moldura ou no esquema dos modelos), e nada aparece aqui sem uso numa tela. Componente usado por mais de uma tela mora em src/componentes. O teste padrao-cobertura falha se uma tela usar componente ou variante que não está aqui. Também não sobra estilo: token de tokens.css ou classe CSS que nenhuma tela usa sai (só a /padrao usar não basta, fora as classes ds-* dela mesma); a auditoria npm run sobras falha se achar algum. No código vale o mesmo: export que ninguém importa, ícone que nenhuma tela desenha, chave de dados.js que ninguém lê e cenário das auditorias que aponta para tela ou estado que não existe.',
@@ -190,6 +190,7 @@ const MODELOS = [
   { id: 'entrada', nome: 'a) Entrar', comp: '<MolduraEntrar>', uso: 'A raiz e /entrar', esquema: ['cartao', 'painel'] },
   { id: 'entrada', nome: 'a2) Entrada', comp: '<PaginaEntrada>', uso: 'Cadastro, senha e e-mail', esquema: ['cartao', 'painel'] },
   { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Placar, Prêmios, Carteira', esquema: ['cabeca', 'principal', 'lateral'] },
+  { id: 'lista', nome: 'b1) Alto das telas de pontos', comp: '<AltoDePontos>', uso: 'Prêmios, Carteira e Como pontuar: a Lista com Voltar, título e saldo no alto', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'lista', nome: 'b2) Lista do Admin', comp: '<PaginaAdmin>', uso: 'Resgates, Denúncias, Prêmios e Regras: a Lista com as quatro seções no topo; fechada para quem não administra', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
@@ -202,7 +203,8 @@ const TELAS_MODELO = [
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
   ['Placar', 'Duas partes lado a lado', 'Título com o prazo ao lado ("Zera em 9h 32min", do mesmo dia dos dados; no Geral, "Não zera") e as abas grandes "Da semana" e "Geral" embaixo. Na semana, a escolha entre Engajador e Criador diz o que cada um conta; o Geral é uma lista só, com os pontos desde o início. Pódio com 2º, 1º e 3º sobre degraus retos; lugar sem ninguém mostra só o degrau. Do 4º em diante, uma lista só, sem repetir o top 3. A sua linha fica em destaque, com o que falta para subir e o link "Como ganhar pontos"; no pódio, isso vem logo abaixo dele. "Perto de você" (2 acima e 2 abaixo) só aparece para quem está fora do top 10, também depois do último da lista. No computador (a partir de 1168), o título, a escolha e o pódio ficam de um lado e a lista do outro; sem lista, esse lado é do convite, do erro ou do próprio pódio. A largura está em --largura-da-pagina (tokens.css).'],
   ['Prêmios', 'Título grande e saldo', '"Voltar à Carteira" no topo, título com o saldo do lado (embaixo, no celular), abas Catálogo e Meus resgates, filtro com busca, o cartão do prêmio mais perto e a lista. Sem prêmio publicado: o título "Prêmios" e um cartão que diz isso. O resgate abre numa janela com o canto e a cor do cartão; no celular ela fica embaixo.'],
-  ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, sem a tabela de quanto vale cada ação, que fica em Como pontuar; 32 px entre colunas.'],
+  ['Carteira', 'Título grande e saldo', 'Título com o saldo do lado (embaixo, no celular), a ação principal, um cartão com os dois limites de hoje e o extrato por dia, com a soma do dia na linha da data. A partir de 1168, os limites ficam à esquerda e o extrato à direita. Com prêmio publicado, uma linha diz qual é o próximo e quanto falta.'],
+  ['Como pontuar', 'Título grande', 'Duas tabelas, "Quando você engaja" e "Quando seu post rende", com o teto do dia embaixo de cada uma; depois, um cartão com o que zera e o que fica. Todos os números vêm das regras.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal; mudanças, ação e teto do dia na lateral.'],
   ['Minha conta', 'Conteúdo único, em partes', 'No celular, um bloco embaixo do outro, sem índice; e-mail e senha abrem em "Trocar"; Excluir conta no fim. A partir de 1024 px, o perfil de um lado e o acesso do outro. A partir de 1600 px, três partes: o perfil; e-mail, senha e aparelhos; os dados, Excluir conta e o menu.'],
   ['Postar link', 'Formulário em passos', 'Barra de passos no topo do formulário; uma saída só ("Voltar ao feed"); voltar um passo = "Passo anterior". Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado, o botão diz "Buscando a prévia", e o título e a descrição que vierem dela já entram no passo seguinte, sem passar por cima do que a pessoa escreveu; sem dados ou com falha, uma frase pede o título); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite de posts do dia (aviso e campo travado; ?estado=limite mostra), link já divulgado (aviso no campo, vindo do servidor), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
@@ -219,13 +221,13 @@ const AJUSTES = [
   ['Login', 'O nome à esquerda e a outra tela à direita. O pódio é sempre o de exemplo, com a etiqueta: nome e pontos de quem usa o site não aparecem para quem não tem conta.'],
   ['Cadastro', '"Já tem conta? Entrar" fica só no cabeçalho, em toda largura, e sai dele quando a conta já foi criada; no Entrar, "Ainda não tem conta? Criar conta" também.'],
   ['Feed', 'Nada é inventado: sem prévia (LinkedIn e Instagram não são lidos), a capa usa só o que a pessoa escreveu. A mesma frase nunca aparece duas vezes: com o título na capa, embaixo fica o resto.'],
-  ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
+  ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', '"Colar" é ação de campo (como o "Mostrar" da Login). As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
   ['Perfil público', 'Seguidores e seguindo abrem a lista. "Seguir" = primário, "Seguindo" = secundário; embaixo, "Copiar link do perfil" e "Denunciar" em texto. No meu perfil, "Editar perfil" e, em texto, "Menu da conta". Abas no componente de abas.'],
   ['Placar', '"Zera em 4 dias e 13h" quando falta um dia ou mais. "Faltam 19 pts para passar Caio", a barra e "Bastam 7 comentários (+3 cada)". Sem foto, a pessoa aparece com o contorno. Números longos (1.234.567) diminuem juntos no pódio e cabem numa linha desde 320. Vazio: "O 1º lugar pode ser seu", os valores das regras, uma ação (Ir para o feed; no Criador, Postar link) e os três degraus livres embaixo. Carregando: o pódio e a lista no lugar, sem nome nem número.'],
   ['Histórico', 'Abrir já apaga a bolinha. Carregando, vazio e erro com texto próprio, sem moldura.'],
   ['Prêmios', '"Resgatar" de cada prêmio = secundário quando o saldo cobre; na janela, "Confirmar resgate" é o primário, com Cancelar em texto ao lado (embaixo, no celular). Busca ao lado dos chips a partir de 768. No cartão do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
-  ['Carteira', 'Bilhete marinho em três partes com picote: saldo em 56 px, anel de hoje e barra do próximo prêmio. Limites de hoje em barras. "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
+  ['Carteira', 'Um cartão só, o dos limites de hoje, em pontos e com barra ("sem teto por dia" quando a regra não tem teto). O extrato é uma lista sem cartão nem ícone. "Ganhar pontos no feed" = primário; com prêmio publicado e pontos no extrato, o primário é "Ver prêmios". O saldo que não carregou mostra um traço, nunca 0.'],
   ['Cadastro · etapas 2 e 3', 'Etapa 2 "Seu perfil": avatar neutro, só o @usuário (avisa "já está em uso"), Voltar e Criar conta. Só se pede o que o servidor guarda. Etapa 3 "Primeiro post": os campos do Postar com o mesmo contador, a prévia do cartão, Publicar e "Pular e ir para o feed". Abre direto em /cadastro?etapa=2 ou 3.'],
   ['Admin de regras', 'Tela em /admin/regras. Um card por grupo de regras, com as mesmas chaves e faixas do backend e validação por campo. Resumo das mudanças ao lado, no mesmo cartão de "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois; abaixo de 1280, barra no pé da tela com "N mudanças para revisar". Os valores vêm de REGRAS em dados.js (no modo api, de /api/admin/regras).'],
 ];
@@ -257,7 +259,7 @@ function CardAzulDemo() {
   const [ref, visto] = useVisto();
   return (
     <div ref={ref} className="card card--azul pilha pilha--p">
-      <span className="rotulo rotulo--claro">Card azul</span>
+      <span className="rotulo ds-claro">Card azul</span>
       <p className="numero">
         <NumeroSobe valor={980} visto={visto} />
         <small>pts</small>
@@ -317,13 +319,13 @@ function PadraoCompleto() {
             <Marca para="/padrao" />
           </div>
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Fundo azul · tamanho do cabeçalho</span>
+            <span className="rotulo ds-claro">Fundo azul · tamanho do cabeçalho</span>
             <Marca clara para="/padrao" />
           </div>
         </div>
         <div className="ds-grade ds-marca">
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Assinatura · sobre o azul</span>
+            <span className="rotulo ds-claro">Assinatura · sobre o azul</span>
             <Assinatura classe="ds-assinatura--azul" />
           </div>
           <div className="card pilha">
@@ -534,7 +536,7 @@ function PadraoCompleto() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: anel (saldo, limites), ingresso (prêmio), recibo (extrato), balão (comentário).">
+<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: o cartão marinho (pontos), balão (comentário).">
         <div className="ds-grade">
           <div className="card pilha pilha--p">
             <span className="rotulo">Card padrão</span>
@@ -543,11 +545,18 @@ function PadraoCompleto() {
           </div>
           <CardAzulDemo />
           <div className="card pilha pilha--p">
-            <span className="rotulo">Anel</span>
-            <Anel tamanho="g" valor={15} max={90} rotulo="Hoje: +15 de +90 pts">
-              <span className="anel__numero">+15</span>
-              <span className="anel__legenda">de 90 possíveis</span>
-            </Anel>
+            <span className="rotulo">Número de pontos</span>
+            <div className="pontos">
+              <Pts valor={280} /> <Pts valor={3} sinal="+" />
+            </div>
+          </div>
+        </div>
+        <div className="tela-grande pontos">
+          <div className="pontos__lados">
+            <AvisoDePontos nivel="h3" so={false} titulo="Por que não há lista" texto="O cartão marinho de Prêmios e da Carteira, com a ação que resolve.">
+              <Botao>Ação da tela</Botao>
+            </AvisoDePontos>
+            <Valores />
           </div>
         </div>
       </Secao>
@@ -557,7 +566,7 @@ function PadraoCompleto() {
           <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
         </div>
         <div className="card card--azul linha">
-          <span className="rotulo rotulo--claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>
+          <span className="rotulo ds-claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>
           <Selo tipo="vidro">O placar zera toda segunda</Selo>
         </div>
         <div className="linha">
@@ -674,7 +683,7 @@ function PadraoCompleto() {
         </div>
         <Vazio icone="carteira" titulo="Vazio com conteúdo ao lado" texto="A ação fica no canhoto; depois do picote, o que ajuda a sair do vazio." acao={<Botao tipo="primario">Ir para o feed</Botao>}>
           <p className="rotulo">O que ajuda</p>
-          <p>Um recibo, um pódio ou uma lista curta.</p>
+          <p>Um pódio ou uma lista curta.</p>
         </Vazio>
         <Atalhos rotulo="Atalhos: para onde ir quando a tela não tem o que mostrar" />
         <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>

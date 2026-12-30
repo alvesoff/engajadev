@@ -106,7 +106,7 @@ describe('Resgatar com falha', () => {
     fireEvent.click(within(modal).getByRole('button', { name: /confirmar resgate/i }));
     expect(within(modal).getByRole('button', { name: /confirmando/i })).toBeTruthy();
     await within(modal).findByText(/nenhum ponto saiu do seu saldo/i, {}, ESPERA);
-    expect(modal.querySelector('dl .premios__pts').textContent).toBe(`${formatar(EU.saldo)} pts`);
+    expect(modal.querySelector('dl .pontos__pts').textContent).toBe(`${formatar(EU.saldo)} pts`);
     fireEvent.click(within(modal).getByRole('button', { name: /tentar de novo/i }));
     await screen.findByRole('heading', { name: 'Resgate confirmado' }, ESPERA);
   });

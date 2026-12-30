@@ -207,7 +207,7 @@ async function auditarCenario(p, { largura, cenario: [nome, rota, acao] }) {
 // Esc fecha a camada e o foco volta ao que abriu
 const CAMADAS = [
   ['gaveta do post', '/feed', '.post__comentar', '.gaveta'],
-  ['modal de resgate', '/premios', '.premios__lista button:not([disabled])', '.modal'],
+  ['modal de resgate', '/premios', '.pontos__lista button:not([disabled])', '.modal'],
   ['painel do histórico', '/carteira', '.coracao__botao', '.painel-historico', 768], // no celular o coração leva a /notificacoes
 ];
 

@@ -28,8 +28,8 @@ afterEach(cleanup);
 // O saldo saiu do cabeçalho: quem o mostra é a Carteira, aberta pela barra de baixo como a pessoa faria.
 async function saldoNaCarteira() {
   fireEvent.click(within(document.querySelector('.barra-baixo')).getByText('Carteira').closest('a'));
-  const bloco = await screen.findByRole('region', { name: 'Seu saldo' }, ESPERA);
-  return bloco.querySelector('.numero').textContent.replace(/\s/g, '');
+  await screen.findByRole('heading', { level: 1, name: 'Carteira de pontos' }, ESPERA);
+  return document.querySelector('.carteira .pontos__saldo .pontos__pts').textContent.replace(/\s/g, '');
 }
 
 describe('Login', () => {
@@ -234,16 +234,16 @@ describe('Navegação e padrão', () => {
     expect(container.querySelector('.modelo__principal').textContent).not.toMatch(/[▲▼]|curt\.|coment\.|\d curtidas/);
   });
 
-  it('a tabela "Como ganhar pontos" não fica em nenhuma tela: quanto vale cada ação está só em Como pontuar', async () => {
+  it('a tabela "Como ganhar pontos" não fica em nenhuma tela, e a Carteira não repete quanto vale cada ação: isso está em Como pontuar', async () => {
     for (const rota of ['/premios', '/feed', '/carteira']) {
       const { unmount } = abrir(rota);
       await screen.findAllByRole('heading', { level: 1 }, ESPERA);
       expect(screen.queryByRole('heading', { name: /como ganhar pontos/i })).toBeNull();
+      if (rota === '/carteira') expect(screen.queryByText('Quanto vale cada ação')).toBeNull();
       unmount();
     }
     abrir('/como-pontuar');
-    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
-    const bloco = titulo.closest('section');
+    const bloco = (await screen.findByRole('heading', { name: 'Quando você engaja' }, ESPERA)).closest('.pontos__lados');
     for (const acao of [/curtir um post/i, /comentar um post/i, /receber uma curtida/i, /receber um comentário/i]) expect(within(bloco).getByText(acao)).toBeTruthy();
   });
 
@@ -303,10 +303,10 @@ describe('Textos revisados', () => {
     expect(screen.queryByText(/nesta rede/i)).toBeNull();
   });
 
-  it('admin em português: "Espera entre ações" e "Mínimo para entrar no Top geral", sem "Cooldown" nem "Limiar"', async () => {
+  it('admin em português: "Espera entre ações" e "Mínimo para entrar no Placar geral", sem "Cooldown" nem "Limiar"', async () => {
     abrir('/admin/regras');
     expect(await screen.findByText('Espera entre ações', {}, ESPERA)).toBeTruthy();
-    expect(screen.getByText('Mínimo para entrar no Top geral')).toBeTruthy();
+    expect(screen.getByText('Mínimo para entrar no Placar geral')).toBeTruthy();
     expect(screen.queryByText(/cooldown|limiar/i)).toBeNull();
   });
 
@@ -340,7 +340,7 @@ describe('Textos revisados', () => {
 describe('Contraste e alvos de toque', () => {
   it('a barra de pontos curtindo e comentando da Carteira não usa vermelho', async () => {
     abrir('/carteira');
-    const barra = await screen.findByRole('progressbar', { name: /pontos curtindo e comentando/i }, ESPERA);
+    const barra = await screen.findByRole('progressbar', { name: 'Curtindo e comentando' }, ESPERA);
     expect(barra.className).not.toMatch(/curtir|erro/);
     const css = fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8');
     expect(css).not.toMatch(/\.progresso--curtir/);
@@ -458,8 +458,8 @@ describe('Regras de pontos fora da Carteira', () => {
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
     expect(screen.getByRole('heading', { level: 1, name: 'Troque seus pontos por prêmios' })).toBeTruthy();
-    expect(container.querySelector('.premios__saldo').textContent).toMatch(/^Seu saldo [\d.]+ pts$/);
-    expect(container.querySelectorAll('.premios__cartao, .premios__lista > li')).toHaveLength(8);
+    expect(container.querySelector('.pontos__saldo').textContent).toMatch(/^Seu saldo [\d.]+ pts$/);
+    expect(container.querySelectorAll('.pontos__cartao, .pontos__lista > li')).toHaveLength(8);
     expect(container.textContent).not.toMatch(/curtir vale|comentar vale/i);
   });
 
@@ -526,15 +526,14 @@ describe('Tabela única de regras de pontos (decisão 5)', () => {
 
   it('Como pontuar mostra a tabela inteira, sem bônus; a Carteira fica com os Limites de hoje', async () => {
     abrir('/como-pontuar');
-    const titulo = await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA);
-    const bloco = titulo.closest('section');
-    for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres · 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário']) {
+    const bloco = (await screen.findByRole('heading', { name: 'Quando você engaja' }, ESPERA)).closest('.pontos__lados');
+    for (const t of ['Curtir um post', 'Comentar um post', 'com 20+ caracteres, 1 comentário pontua por post', 'Receber uma curtida', 'Receber um comentário']) {
       expect(within(bloco).getByText(t)).toBeTruthy();
     }
     expect(bloco.textContent).not.toMatch(/bônus|postar um link/i);
     cleanup();
     abrir('/carteira');
-    expect((await screen.findByRole('progressbar', { name: 'Pontos curtindo e comentando' }, ESPERA)).getAttribute('aria-valuemax')).toBe('30');
+    expect((await screen.findByRole('progressbar', { name: 'Curtindo e comentando' }, ESPERA)).getAttribute('aria-valuemax')).toBe('30');
   });
 
   it('o Postar diz o que o post rende (por comentário e curtida recebidos) e o limite de 5 uma vez só (na faixa)', async () => {
@@ -838,18 +837,32 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(screen.getAllByRole('link', { name: /ver prêmios/i })).toHaveLength(1);
   });
 
-  it('uma coluna só, nesta ordem: saldo, limites de hoje e extrato', async () => {
+  it('na ordem de leitura: saldo, limites de hoje e extrato, sem coluna lateral', async () => {
     const { container } = abrir('/carteira');
     await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
-    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['saldo', 'limites', 'extrato']);
+    expect([...container.querySelectorAll('.coluna h2[id]')].map((h) => h.id)).toEqual(['limites', 'extrato']);
+    expect(container.querySelector('.pontos__alto .pontos__saldo').compareDocumentPosition(container.querySelector('#limites')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
-  it('carregando do extrato: só as linhas, sem card dentro do card', () => {
+  it.each([[true, ['extrato', 'atalhos']], [false, ['atalhos', 'extrato']]])('os atalhos vêm na ordem da tela, com três partes = %s', async (larga, ordem) => {
+    if (larga) document.documentElement.style.setProperty('--tres-partes', '1'); // o que tokens.css faz a partir de 1600
+    try {
+      const { container } = abrir('/carteira');
+      await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
+      expect(container.querySelectorAll('.pontos__acoes')).toHaveLength(1);
+      expect([...container.querySelectorAll('.pontos__acoes, .carteira__extrato')].map((e) => (e.matches('.pontos__acoes') ? 'atalhos' : 'extrato'))).toEqual(ordem);
+    } finally {
+      document.documentElement.style.removeProperty('--tres-partes');
+    }
+  });
+
+  it('carregando do extrato: o bloco solto, sem card dentro do card', () => {
     const { container } = abrir('/carteira?estado=carregando');
     const status = container.querySelector('[aria-labelledby="extrato"] [role="status"]');
     expect(status).toBeTruthy();
-    expect(status.querySelector('.card')).toBeNull();
+    expect(status.closest('.card, .pontos__cartao')).toBeNull();
+    expect(status.querySelector('.card .card')).toBeNull();
   });
 });
 
@@ -857,20 +870,20 @@ describe('Lista de prêmios', () => {
   it('cada linha tem nome, descrição, ação e pontos, sem repetir a categoria do filtro; todo número leva a unidade', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const linhas = [...container.querySelectorAll('.premios__lista > li')];
+    const linhas = [...container.querySelectorAll('.pontos__lista > li')];
     expect(linhas).toHaveLength(7); // o oitavo é o do cartão
     for (const l of linhas) {
       expect(l.textContent).not.toMatch(/Brindes|Experiências|Cursos/);
       expect(l.querySelector('.premios__acao').textContent).toMatch(/^(Resgatar|Faltam [\d.]+ pontos)$/);
-      expect(l.querySelector('.premios__pts').textContent).toMatch(/^[\d.]+ pts$/);
+      expect(l.querySelector('.pontos__pts').textContent).toMatch(/^[\d.]+ pts$/);
     }
   });
 
   it('em cada grupo, do mais barato ao mais caro', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const lista of container.querySelectorAll('.premios__lista')) {
-      const pts = [...lista.querySelectorAll('.premios__pts b')].map((b) => Number(b.textContent.replace('.', '')));
+    for (const lista of container.querySelectorAll('.pontos__lista')) {
+      const pts = [...lista.querySelectorAll('.pontos__pts b')].map((b) => Number(b.textContent.replace('.', '')));
       expect(pts).toEqual([...pts].sort((a, b) => a - b));
     }
   });
@@ -1055,7 +1068,7 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
   it('Carteira: a hora do extrato não começa a linha com o ponto', async () => {
     const { container } = abrir('/carteira');
     expect((await screen.findAllByText(/Post de Bia Ramos/, {}, ESPERA)).length).toBeGreaterThan(0);
-    const metas = [...container.querySelectorAll('.extrato__item .legenda')].map((m) => m.textContent);
+    const metas = [...container.querySelectorAll('.carteira__dia li p + p')].map((m) => m.textContent);
     expect(metas.length).toBeGreaterThan(0);
     expect(metas.every((m) => !m.includes(' · '))).toBe(true);
   });
@@ -1301,8 +1314,8 @@ describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
-      await waitFor(() => expect(container.querySelector('.estado, .premios__cartao')).toBeTruthy(), ESPERA);
-      expect(container.querySelector(':is(.estado, .premios__cartao) .assinatura')).toBeNull();
+      await waitFor(() => expect(container.querySelector('.estado, .pontos__cartao')).toBeTruthy(), ESPERA);
+      expect(container.querySelector(':is(.estado, .pontos__cartao) .assinatura')).toBeNull();
     },
   );
 });
@@ -1330,11 +1343,9 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it('Carteira com extrato vazio: saldo 0, nada hoje e limites em 0', async () => {
     const { container } = abrir('/carteira?estado=vazio');
     await screen.findByText(/seu extrato está vazio/i, {}, ESPERA);
-    expect(container.textContent).toMatch(/0\/30/);
-    expect(container.textContent).toMatch(/0\/60/);
-    expect(container.textContent).toMatch(/\+0 de \+90 pts/);
+    expect([...container.querySelectorAll('.carteira__limites li')].map((l) => l.textContent)).toEqual(['Curtindo e comentandoaté 30 pts por dia0 pts', 'Com o que seus posts recebematé 60 pts por dia0 pts']);
     expect(container.textContent).not.toMatch(/\+\d+ hoje/);
-    expect(screen.getByRole('region', { name: 'Seu saldo' }).querySelector('.numero').textContent).toBe('0pts');
+    expect(container.querySelector('.pontos__saldo b').textContent).toBe('0');
   });
 
   it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: sem posição de Criador nem atividade de post', async (rota) => {
@@ -1362,6 +1373,6 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/nenhum prêmio encontrado/i, {}, ESPERA);
     expect(screen.getByLabelText(/buscar prêmio/i).value).not.toBe('');
     fireEvent.click(screen.getByRole('button', { name: /limpar filtros/i }));
-    expect(container.querySelectorAll('.premios__lista li').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.pontos__lista li').length).toBeGreaterThan(0);
   });
 });

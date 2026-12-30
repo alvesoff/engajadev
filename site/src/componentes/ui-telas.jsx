@@ -54,21 +54,6 @@ export function Progresso({ valor, max, rotulo, variante = '', visto = true, tet
   );
 }
 
-// Anel (v3): progresso redondo, para saldo, limites e pontos. Enche quando aparece; o miolo leva o número.
-export function Anel({ valor, max, rotulo, tamanho = 'm', children }) {
-  const [ref, visto] = useVisto();
-  const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
-  return (
-    <span ref={ref} className={`anel anel--${tamanho}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={rotulo} style={{ '--v': visto ? pct : 0 }}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle className="anel__trilho" cx="50" cy="50" r="44" pathLength="100" />
-        <circle className="anel__valor" cx="50" cy="50" r="44" pathLength="100" />
-      </svg>
-      <span className="anel__miolo" aria-hidden="true">{children}</span>
-    </span>
-  );
-}
-
 /* ---------- Ações de pontos ---------- */
 // Ações do post: ícone + número, sem selo de pontos (nada de +1/+3 nos botões).
 // O nome não muda com a curtida: quem diz se está curtido é o aria-pressed.
@@ -235,7 +220,7 @@ export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
 // Vazio em duas formas:
 // - sem children: cartão estreito e baixo (busca ou filtro sem resultado);
 // - com children: um ingresso por preencher. De um lado o título e a ação; do outro, depois do picote, o que ajuda a sair
-//   do vazio (um recibo, um pódio). No celular o conteúdo vem embaixo da ação.
+//   do vazio (uma lista, um pódio). No celular o conteúdo vem embaixo da ação.
 export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2, children }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
   const mancha = (

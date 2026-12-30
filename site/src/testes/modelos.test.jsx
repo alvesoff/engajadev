@@ -200,7 +200,7 @@ describe('Vistoria do lote', () => {
     expect(filtros.firstElementChild.classList.contains('chips')).toBe(true);
     expect(filtros.lastElementChild.classList.contains('campo')).toBe(true);
     const css = await ler('../estilos/premios.css');
-    expect(css).toMatch(/\.premios \.chips \{ flex-wrap: wrap;/);
+    expect(await ler('../estilos/pontos.css')).toMatch(/\.pontos \.chips \{ flex-wrap: wrap;/);
     expect(css).toMatch(/\.premios__filtros \{ grid-template-columns: minmax\(0, 1fr\) var\(--largura-busca\);/);
   });
 

@@ -1,9 +1,10 @@
-// Carteira de pontos, numa coluna: o saldo (com o próximo prêmio), os limites de hoje e o extrato. Quanto vale cada ação fica em Como pontuar.
-import { useState } from 'react';
-import Icone from '../componentes/Icone.jsx';
+// Carteira de pontos: o saldo, os limites de hoje num cartão e o extrato, um grupo por dia. No computador, os limites ficam à esquerda e o
+// extrato à direita. Quanto vale cada ação fica em Como pontuar.
+import { useState, useSyncExternalStore } from 'react';
 import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
-import { Chips, Vazio, Progresso } from '../componentes/ui-telas.jsx';
-import { EXTRATO, PREMIOS, REGRAS, comPts, formatar, umOuVarios } from '../dados.js';
+import { Chips, Progresso } from '../componentes/ui-telas.jsx';
+import { AltoDePontos, AvisoDePontos, Leve, Pts } from '../componentes/TelaDePontos.jsx';
+import { EXTRATO, PREMIOS, comPts, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
 import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
@@ -16,26 +17,32 @@ const FILTROS = [
   { valor: 'recebido', nome: 'Nos seus posts' },
   { valor: 'resgate', nome: 'Resgates' },
 ];
-const sinal = (n) => (n < 0 ? '−' : '+');
-const classePts = (n) => `extrato__pts ${n < 0 ? 'extrato__pts--saida' : ''}`.trim();
-// o que a pessoa fez (curtida, comentário) ou o que um post dela recebeu (recebido: o ícone vem no item)
-const ICONE = { curtida: 'coracao', comentario: 'comentario', post: 'link' };
-const QUADRO = { curtida: 'icone-quadro--curtir', recebido: 'icone-quadro--ciano' };
+const Lance = ({ pts, ...resto }) => <Pts valor={Math.abs(pts)} sinal={pts < 0 ? '−' : '+'} {...resto} />;
+
+// "Hoje · qua, 30 dez" e "sáb, 12 dez" (dados.js) viram "Hoje, 30 de dez." e "Sábado, 12 de dez."
+const SEMANA = { dom: 'Domingo', seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sáb: 'Sábado' };
+const nomeDoDia = (dia) => dia.replace(/^(?:(Hoje|Ontem) · )?(\S+), (\d+) (\S+)$/, (_, perto, semana, n, mes) => `${perto || SEMANA[semana] || semana}, ${n} de ${mes}.`);
 
 // valor null = os pontos de hoje não chegaram: fica só o teto, que é da regra e não da conta
-function Limite({ rotulo, valor, max, unidade = comPts, children }) {
-  const teto = max ? `até ${unidade(max)}` : 'sem teto';
+function Limite({ nome, valor, max }) {
   return (
-    <div className="pilha pilha--p">
-      <div className="linha entre">
-        <span className="pessoa__nome">{rotulo}</span>
-        <span className="pts">{valor === null ? teto : max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
+    <li>
+      <div>
+        <h3>{nome}</h3>
+        <p>{max ? `até ${comPts(max)} por dia` : 'sem teto por dia'}</p>
       </div>
-      {max > 0 && valor !== null && <Progresso valor={valor} max={max} rotulo={rotulo} />}
-      <span className="legenda">{children}</span>
-    </div>
+      {valor !== null && <Pts valor={valor} />}
+      {max > 0 && valor !== null && <Progresso valor={valor} max={max} rotulo={nome} />}
+    </li>
   );
 }
+
+// A janela está em três partes? Quem diz é tokens.css (--tres-partes), a mesma medida que arruma a tela.
+const aoMudarJanela = (avisar) => {
+  window.addEventListener('resize', avisar);
+  return () => window.removeEventListener('resize', avisar);
+};
+const emTresPartes = () => getComputedStyle(document.documentElement).getPropertyValue('--tres-partes').trim() === '1';
 
 export default function Carteira() {
   const { saldo, limites } = useNumerosConta();
@@ -43,131 +50,89 @@ export default function Carteira() {
   const [filtro, setFiltro] = useState('tudo');
   // o total do dia é a soma do que está listado: com o filtro Curtidas, o dia mostra só os pontos das curtidas
   const dias = EXTRATO.map((d) => ({ ...d, itens: d.itens.filter((i) => filtro === 'tudo' || i.tipo === filtro) })).filter((d) => d.itens.length).map((d) => ({ ...d, total: d.itens.reduce((s, i) => s + i.pts, 0) }));
-  // limites de hoje: os pontos de cada papel somam o mesmo "+N hoje" do saldo; o teto é o do backend
-  const ptsHoje = limites.engajador + limites.criador;
-  const ptsMax = limites.engajadorMax && limites.criadorMax ? limites.engajadorMax + limites.criadorMax : 0;
-  const falta = (v, max) => comPts(Math.max(0, max - v));
-  const { pontos: p } = REGRAS;
   const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem barra: ficam só os tetos do dia
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
-  const semCatalogo = PREMIOS.length === 0; // sem prêmio para ver, a ação principal da tela é ganhar pontos
+  const ganhar = PREMIOS.length === 0 || vazio; // sem prêmio para ver ou sem ponto nenhum, a ação principal da tela é ganhar pontos
+  const espera = fase === 'carregando' && (PREMIOS.length === 0 || EXTRATO.length === 0); // ainda não dá para saber qual é a ação principal: o lugar dos botões fica guardado, para nenhum trocar debaixo do dedo
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
   const deHoje = (n) => (semSaldo ? null : n);
-  const limitesDeHoje = (
-    <section className="card pilha" aria-labelledby="limites">
-      <div className="card__cabeca">
-        <h2 className="rotulo" id="limites">
-          Limites de hoje
-        </h2>
-        {!semSaldo && <span className="rotulo rotulo--neutro">{ptsMax ? `+${formatar(ptsHoje)} de +${comPts(ptsMax)}` : `+${comPts(ptsHoje)}`}</span>}
-      </div>
-      <Limite rotulo="Pontos curtindo e comentando" valor={deHoje(limites.engajador)} max={limites.engajadorMax}>
-        Curtir +{p.curtir} · comentar +{p.comentar}
-        {!semSaldo && limites.engajadorMax > 0 && ` · ainda dá para ganhar +${falta(limites.engajador, limites.engajadorMax)} hoje`}
-      </Limite>
-      <Limite rotulo="Pontos dos seus posts" valor={deHoje(limites.criador)} max={limites.criadorMax}>
-        Curtida recebida +{p.curtidaRecebida} · comentário recebido +{p.comentarioRecebido}
-        {!semSaldo && limites.criadorMax > 0 && ` · ainda dá para receber +${falta(limites.criador, limites.criadorMax)} hoje`}
-      </Limite>
-      <Limite rotulo="Posts hoje" valor={deHoje(limites.posts)} max={limites.postsMax} unidade={formatar}>
-        {p.publicarPost > 0 ? `+${p.publicarPost} cada` : 'Postar não rende ponto: os pontos vêm do que o post recebe'}
-      </Limite>
-      <p className="legenda linha linha--p">
-        <Icone nome="lua" classe="ic--p" /> Os limites zeram à meia-noite.
-      </p>
-    </section>
+  const naDireita = useSyncExternalStore(aoMudarJanela, emTresPartes) && !vazio; // em três partes os atalhos são a última: vêm depois do extrato também no Tab e no leitor de tela
+  const atalhos = (
+    <div className={`pontos__acoes ${espera ? 'carteira__espera' : ''}`.trim()}>
+      {semSaldo && <p>{fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>}
+      {proximo && (
+        <p>
+          Próximo prêmio: <strong>{proximo.nome}</strong>. {umOuVarios(proximo.pts - saldo, 'Falta', 'Faltam')} <span className="inteiro">{comPts(proximo.pts - saldo)}.</span>
+        </p>
+      )}
+      {ganhar && <Botao para="/feed">Ganhar pontos no feed</Botao>}
+      {ganhar ? <Leve para="/premios">Ver prêmios</Leve> : <Botao para="/premios">Ver prêmios</Botao>}
+      <Leve para="/como-pontuar">Como pontuar</Leve>
+    </div>
   );
 
   return (
-    <PaginaLista coluna classe="carteira" titulo="Carteira de pontos" antes={<>
-        <section className="card card--azul bilhete" aria-labelledby="saldo">
-          <div className="pilha pilha--p">
-            <h2 className="rotulo rotulo--claro" id="saldo">
-              Seu saldo
-            </h2>
-            <p className="numero numero--g">
-              {semSaldo ? <span aria-hidden="true">—</span> : formatar(saldo)}
-              {!semSaldo && <small>pts</small>}
-            </p>
-            <p className="apoio">{!semSaldo ? 'para trocar por prêmios' : fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>
-            <div className="linha bilhete__acoes">
-              {semCatalogo && fase === 'pronto' && !vazio && (
-                <Botao tipo="primario" para="/feed">
-                  Ganhar pontos no feed
-                </Botao>
-              )}
-              <Botao tipo={vazio || semCatalogo ? 'secundario' : 'primario'} icone="premio" para="/premios">
-                Ver prêmios
-              </Botao>
-              <Botao tipo="secundario" icone="info" para="/como-pontuar">
-                Como pontuar
-              </Botao>
-            </div>
-          </div>
-          {proximo && (
-            <div className="estado__lado">
-              <p className="rotulo rotulo--claro">Próximo prêmio</p>
-              <p className="subtitulo">{proximo.nome}</p>
-              <Progresso valor={saldo} max={proximo.pts} rotulo={`Progresso até ${proximo.nome}: ${formatar(saldo)} de ${formatar(proximo.pts)}`} />
-              <p className="apoio">
-                {umOuVarios(proximo.pts - saldo, 'Falta', 'Faltam')} {comPts(proximo.pts - saldo)}
-              </p>
-            </div>
-          )}
+    <PaginaLista
+      coluna
+      classe={`tela-grande pontos carteira ${vazio ? 'carteira--vazia' : ''}`.trim()}
+      antes={
+        <>
+          <AltoDePontos titulo="Carteira de pontos" saldo={saldo} />
+          {!naDireita && atalhos}
+        </>
+      }
+    >
+      <div className="pontos__lados">
+        <section className="pontos__cartao carteira__limites" aria-labelledby="limites">
+          <h2 id="limites">Limites de hoje</h2>
+          <ul>
+            <Limite nome="Curtindo e comentando" valor={deHoje(limites.engajador)} max={limites.engajadorMax} />
+            <Limite nome="Com o que seus posts recebem" valor={deHoje(limites.criador)} max={limites.criadorMax} />
+          </ul>
+          <p>
+            Os limites zeram à <span className="inteiro">meia-noite</span>.
+          </p>
         </section>
-        {limitesDeHoje}
-        </>}>
-        {vazio ? (
-          <Vazio icone="carteira" titulo="Seu extrato está vazio" texto="Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu." acao={<Botao tipo="primario" para="/feed">Ir para o feed</Botao>} />
-        ) : (
-        <section className="card pilha pilha--g recibo" aria-labelledby="extrato">
-          <div className="linha entre">
-            <h2 className="rotulo" id="extrato">
-              Extrato
-            </h2>
-            <Chips opcoes={FILTROS.filter((f) => f.valor !== 'resgate' || f.valor === filtro || EXTRATO.some((d) => d.itens.some((i) => i.tipo === f.valor)))} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />
+        <section className="carteira__extrato" aria-labelledby="extrato">
+          <div className="carteira__alto">
+            <h2 id="extrato">{vazio ? 'Seu extrato está vazio' : 'Extrato'}</h2>
+            {!vazio && <Chips opcoes={FILTROS.filter((f) => f.valor !== 'resgate' || f.valor === filtro || EXTRATO.some((d) => d.itens.some((i) => i.tipo === f.valor)))} valor={filtro} onChange={setFiltro} rotulo="Filtrar extrato" />}
           </div>
-          {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} solto />}
+          {vazio && <p className="pontos__nota">Curta e comente posts no feed: cada ação que pontuou aparece aqui com os pontos que rendeu.</p>}
+          {fase === 'carregando' && <Carregando texto="Carregando o extrato" blocos={1} />}
           {fase === 'erro' && <Erro titulo="Não deu para carregar o extrato" falha={falha} onTentar={tentar} reconectando={reconectando} />}
+          {/* o servidor manda só os lançamentos mais recentes: o texto não afirma nada sobre os antigos */}
+          {fase === 'pronto' && !vazio && dias.length === 0 && (
+            <AvisoDePontos nivel="h3" so={false} titulo="Nenhum lançamento recente neste filtro" texto="Há outros lançamentos no seu extrato. Veja todos ou escolha outro filtro.">
+              <Botao tipo="secundario" onClick={() => setFiltro('tudo')}>
+                Ver tudo
+              </Botao>
+            </AvisoDePontos>
+          )}
           {fase === 'pronto' &&
-            // o servidor manda só os lançamentos mais recentes: o texto não afirma nada sobre os antigos
-            (dias.length === 0 ? (
-              <Vazio icone="busca" titulo="Nenhum lançamento recente neste filtro" texto="Há outros lançamentos no seu extrato. Veja todos ou escolha outro filtro." acao={<Botao tipo="secundario" onClick={() => setFiltro('tudo')}>Ver tudo</Botao>} />
-            ) : (
-              dias.map((d) => (
-                <div key={d.dia} className="pilha pilha--p">
-                  <div className="linha entre extrato__dia">
-                    <h3 className="rotulo">{d.dia}</h3>
-                    <span className={classePts(d.total)}>
-                      {sinal(d.total)}
-                      {comPts(Math.abs(d.total))}
-                    </span>
-                  </div>
-                  <ul className="lista-div">
-                    {d.itens.map((i) => (
-                      <li key={i.id || i.texto + i.meta} className="extrato__item">
-                        <span className={`icone-quadro ${QUADRO[i.tipo] || ''}`.trim()}>
-                          <Icone nome={i.icone || ICONE[i.tipo]} />
-                        </span>
-                        <span className="pilha pilha--junta cresce">
-                          <span className="pessoa__nome">{i.texto}</span>
-                          <span className="legenda">{i.meta.replaceAll(' · ', ' · ')}</span>
-                        </span>
-                        {i.pts !== null && (
-                          <span className={classePts(i.pts)}>
-                            {sinal(i.pts)}
-                            {formatar(Math.abs(i.pts))}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+            dias.map((d) => (
+              <div key={d.dia} className="carteira__dia">
+                <div>
+                  <h3>{nomeDoDia(d.dia)}</h3>
+                  <Lance pts={d.total} />
                 </div>
-              ))
+                <ul className="pontos__lista">
+                  {d.itens.map((i) => (
+                    <li key={i.id || i.texto + i.meta}>
+                      <div>
+                        <p>{i.texto}</p>
+                        <p>{i.meta.replaceAll(' · ', ', ')}</p>
+                      </div>
+                      {i.pts !== null && <Lance pts={i.pts} sem />}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          {fase === 'pronto' && servidor.extratoCortado && <p className="legenda">Aqui estão os lançamentos mais recentes. Os mais antigos também contam no seu saldo.</p>}
+          {fase === 'pronto' && !vazio && servidor.extratoCortado && <p className="pontos__nota">Aqui estão os lançamentos mais recentes. Os mais antigos também contam no seu saldo.</p>}
         </section>
-        )}
-</PaginaLista>
+      </div>
+      {naDireita && atalhos}
+    </PaginaLista>
   );
 }

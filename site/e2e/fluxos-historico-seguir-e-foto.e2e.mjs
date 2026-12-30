@@ -202,8 +202,8 @@ describe('medidas das telas', () => {
         else assert.ok(botao.y > nome.y + nome.height, `o botão fica embaixo do nome em ${width}`);
       }
       if (width === 390) continue;
-      // 40 no Placar novo; nos Prêmios a primeira coisa é o "Voltar à Carteira", com 28 até a área de toque dele, como no desenho
-      for (const [rota, respiro, primeiro] of [['placar', 40, 'h1'], ['premios', 28, '.premios .modelo__voltar'], ['carteira', 24, 'h1']]) {
+      // 40 no Placar novo; nos Prêmios a primeira coisa é o "Voltar à Carteira", com 28 até a área de toque dele, como no desenho; na Carteira, o saldo ao lado do título e, em três partes, o título
+      for (const [rota, respiro, primeiro] of [['placar', 40, 'h1'], ['premios', 28, '.premios .modelo__voltar'], ['carteira', 52, width < 1600 ? '.carteira .pontos__saldo' : 'h1']]) {
         await page.goto(`${amb.site}/${rota}`);
         const [topo, alto] = await caixas(page, 'header', primeiro);
         assert.equal(Math.round(alto.y - topo.y - topo.height), respiro, `${rota} em ${width}`);

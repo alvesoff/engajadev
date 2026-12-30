@@ -806,7 +806,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(within(lista).queryByText('Pedido feito')).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Catálogo' }));
-    expect(document.querySelector('.premios__saldo b').textContent).toBe('25');
+    expect(document.querySelector('.pontos__saldo b').textContent).toBe('25');
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
     fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
     expect(await screen.findByText(/o status pode ter mudado/, {}, ESPERA)).toBeTruthy();
@@ -841,13 +841,15 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByText(/Curtiu “Testes que não quebram”/)).toBeTruthy();
   });
 
-  it('Carteira sem nenhum lançamento: só o aviso, a frase e Ir para o feed, sem filtros e sem repetir quanto vale cada ação', async () => {
+  it('Carteira sem nenhum lançamento: só o aviso, a frase e Ganhar pontos no feed, sem filtros e sem repetir quanto vale cada ação', async () => {
     rotas['GET /api/carteira'] = carteira();
     await abrirTela('/carteira');
     await screen.findByText('Seu extrato está vazio', {}, ESPERA);
     expect(screen.queryByRole('group', { name: 'Filtrar extrato' })).toBeNull();
-    const aviso = screen.getByText('Seu extrato está vazio').closest('.estado');
-    expect(within(aviso).getByRole('link', { name: 'Ir para o feed' }).getAttribute('href')).toBe('/feed');
+    const ganhar = screen.getAllByRole('link', { name: 'Ganhar pontos no feed' });
+    expect(ganhar).toHaveLength(1);
+    expect(ganhar[0].getAttribute('href')).toBe('/feed');
+    expect(ganhar[0].className).toContain('btn--primario');
     expect(document.querySelector('.lista-regras')).toBeNull();
     expect(screen.queryByText('Curtir um post')).toBeNull();
   });
@@ -856,15 +858,14 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     await abrirTela('/carteira');
     await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA);
     expect([...document.querySelectorAll('.coluna h2[id]')].at(-1).id).toBe('extrato');
-    expect(screen.getByText('Próximo prêmio')).toBeTruthy();
-    expect(screen.getByRole('progressbar', { name: 'Progresso até Adesivo: 9 de 100' })).toBeTruthy();
+    expect(screen.getByText(/^Próximo prêmio/).textContent).toBe('Próximo prêmio: Adesivo. Faltam 91 pts.');
   });
 
   it('Carteira abre mesmo se o catálogo falhar, só sem o próximo prêmio', async () => {
     rotas['GET /api/premios'] = [502, { erro: 'fora do ar' }];
     await abrirTela('/carteira');
     expect(await screen.findByText(/Curtiu “Testes que não quebram”/, {}, ESPERA)).toBeTruthy();
-    expect(screen.queryByText('Próximo prêmio')).toBeNull();
+    expect(screen.queryByText(/^Próximo prêmio/)).toBeNull();
   });
 
   it('Prêmios: se todos cabem no saldo, o destaque é o mais caro, com Resgatar; esgotado nunca é destaque', async () => {
@@ -1039,10 +1040,10 @@ describe('Modo api · regras', () => {
 
   it('Como pontuar mostra os valores do servidor', async () => {
     await abrirTela('/como-pontuar');
-    const como = (await screen.findByRole('heading', { name: 'Quanto vale cada ação' }, ESPERA)).closest('section');
+    const como = await screen.findByRole('region', { name: 'Quando você engaja' }, ESPERA);
     const linha = within(como).getByText('Comentar um post').closest('li');
-    expect(linha.textContent).toMatch(/5 pontos/);
-    expect(within(como).getByText('Curtir um post').closest('li').textContent).toMatch(/2 pontos/);
+    expect(linha.textContent).toMatch(/\+5\s*pts$/);
+    expect(within(como).getByText('Curtir um post').closest('li').textContent).toMatch(/\+2\s*pts$/);
   });
 });
 

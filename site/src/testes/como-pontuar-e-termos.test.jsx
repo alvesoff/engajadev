@@ -21,11 +21,12 @@ describe('Como pontuar', () => {
     expect(linhas).toHaveLength(tabelaRegras().length);
     for (const r of tabelaRegras()) {
       const linha = within(['curtir', 'comentar'].includes(r.acao) ? engaja : rende).getByText(r.nome).closest('li');
-      expect(linha.querySelector('strong').textContent).toBe(`${r.pts} ${r.pts === 1 ? 'ponto' : 'pontos'}`);
-      expect(linha.textContent).toContain(r.limite);
+      expect(linha.querySelector('.pontos__pts b').textContent).toBe(`+${r.pts}`);
+      expect(linha.querySelector('.pontos__pts small').textContent).toBe(r.pts === 1 ? 'pt' : 'pts');
+      expect(linha.textContent).toContain(r.limite.replaceAll(' · ', ', '));
     }
-    expect(engaja.textContent).toContain(`até ${REGRAS.limites.pontosDiariosEngajador} pts por dia`);
-    expect(rende.textContent).toContain(`até ${REGRAS.limites.pontosDiariosCriador} pts por dia`);
+    expect(engaja.textContent).toContain(`Até ${REGRAS.limites.pontosDiariosEngajador}\u00a0pts por dia`);
+    expect(rende.textContent).toContain(`Até ${REGRAS.limites.pontosDiariosCriador}\u00a0pts por dia`);
   });
 
   it('diz a espera entre ações, que o próprio post não pontua e o limite de posts; com o limite em 0, some', async () => {
@@ -51,7 +52,7 @@ describe('Como pontuar', () => {
     abrir('/como-pontuar');
     const nomes = (regiao) => within(regiao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(nomes(await screen.findByRole('region', { name: 'O que zera' }, ESPERA))).toEqual(['Limites do dia', 'Placar da semana']);
-    expect(nomes(screen.getByRole('region', { name: 'O que fica' }))).toEqual(['Saldo da carteira', 'Top geral']);
+    expect(nomes(screen.getByRole('region', { name: 'O que fica' }))).toEqual(['Saldo da carteira', 'Placar geral']);
   });
 });
 

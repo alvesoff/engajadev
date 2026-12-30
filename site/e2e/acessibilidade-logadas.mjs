@@ -50,7 +50,7 @@ export function testarLogadas(tela) {
       await page.context().clearCookies();
       await entrar(page, amb.site, 'anadev@exemplo.com');
       await page.goto(`${amb.site}/premios`, { waitUntil: 'networkidle' });
-      const resgatar = page.locator('.premios__lista button:not([disabled])').first();
+      const resgatar = page.locator('.pontos__lista button:not([disabled])').first();
       if (await resgatar.count()) {
         await resgatar.click();
         await page.getByRole('dialog').waitFor();

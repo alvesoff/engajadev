@@ -1,8 +1,69 @@
-/* Carteira na coluna central: o saldo e o próximo prêmio um embaixo do outro, no mesmo bloco. */
-.coluna .bilhete { grid-auto-flow: row; }
-.coluna .bilhete > * { padding: 0; }
-.coluna .bilhete > .estado__lado { margin-top: var(--e-6); padding-top: var(--e-6); border: 0; border-top: var(--linha) solid var(--borda); }
+/* Carteira: o título e o saldo, os limites de hoje num cartão e o extrato. O que ela tem em comum com Prêmios e Como pontuar está em pontos.css. */
+.carteira .pontos__alto { padding-top: var(--e-5); }
+.carteira .pontos__alto h1 { margin: 0; }
+.carteira .pontos__acoes { margin-top: var(--e-6); }
+.carteira .pontos__acoes p { flex: 1 0 100%; margin-bottom: var(--e-3); color: var(--texto-2); text-wrap: pretty; }
+.carteira .pontos__acoes strong { color: var(--texto); }
+.carteira__espera > .btn { visibility: hidden; }
 
-/* --- Carteira --- */
-.coluna.carteira .btn[href='/feed'] { align-self: flex-start; }
-.coluna.carteira .numero > [aria-hidden] { color: var(--texto-2); } /* saldo que não carregou */
+/* --- Limites de hoje --- */
+.carteira .pontos__lados { margin-top: var(--vao-cartao); }
+.carteira__limites h2 { font-size: var(--t-subtitulo); font-weight: var(--p-semi); }
+.carteira__limites ul { display: grid; gap: var(--vao-limite); margin-top: var(--e-4); }
+.carteira__limites li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--e-3) var(--e-5); }
+.carteira__limites h3 { font-size: var(--t-dia); font-weight: var(--p-medio); }
+.carteira__limites h3 + p { margin: 0; }
+.carteira__limites .progresso { grid-column: 1 / -1; }
+.carteira__limites > p { margin-top: var(--e-5); }
+
+/* --- Extrato: um grupo por dia, com a soma do dia na linha do nome dele --- */
+.carteira .carteira__extrato { margin-top: var(--vao-extrato); }
+.carteira__alto { display: grid; gap: var(--e-3); }
+.carteira__alto h2 { padding: 0 var(--prumo); font: var(--p-extra) var(--t-extrato)/1 var(--fonte-titulo); text-wrap: balance; }
+.carteira__alto .chips { padding: 0 calc(var(--prumo) - var(--dentro-chip)); }
+.carteira__dia, .carteira__alto + :is(.pontos__cartao, .estado, .card, [role="status"]) { margin-top: var(--vao-dia); }
+.carteira__dia > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); padding: 0 var(--prumo) var(--dentro-dia); }
+.carteira__dia > div :is(h3, b) { font: var(--p-semi) var(--t-dia)/var(--linha-dia) var(--fonte); }
+.carteira__dia li { padding-block: var(--dentro-lance); }
+.carteira__dia li p { text-wrap: pretty; overflow-wrap: anywhere; }
+.carteira__dia li p + p { margin-top: var(--e-0); color: var(--texto-2); font-size: var(--t-legenda); }
+
+@media (--bp-medio) {
+  .carteira .pontos__alto { padding-top: var(--vao-saldo); }
+  .carteira .pontos__acoes { margin-top: var(--vao-acoes); }
+  .carteira .pontos__acoes p { font-size: var(--t-subtitulo); }
+  .carteira__limites ul { margin-top: var(--e-5); }
+  .carteira__alto { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e-8); }
+  .carteira__alto h2 { padding-right: 0; }
+  .carteira__alto .chips { justify-content: flex-end; }
+}
+
+/* --- Computador: os limites à esquerda, o extrato à direita --- */
+@media (--bp-lado-a-lado) {
+  .carteira .carteira__extrato { margin: 0; }
+  .carteira__alto { grid-template-columns: minmax(0, 1fr); gap: var(--e-4); }
+  .carteira__alto .chips { justify-content: flex-start; padding: 0; }
+}
+
+/* --- Janela larga: saldo e limites, extrato e atalhos, em três partes --- */
+@media (--bp-tres-partes) {
+  :root .carteira.coluna.pagina { display: grid; grid-template-columns: var(--parte-esquerda) minmax(0, 1fr) var(--parte-direita); grid-template-rows: auto auto 1fr; align-items: start; gap: var(--e-6) var(--e-10); }
+  .carteira :is(.pontos__alto, .modelo__grade, .modelo__principal, .pontos__lados) { display: contents; }
+  .carteira .pontos__alto h1 { grid-area: 1 / 1 / auto / -1; margin: var(--vao-saldo) 0 var(--e-4); }
+  .carteira .pontos__saldo { grid-area: 2 / 1; display: flex; align-items: baseline; justify-content: space-between; }
+  .carteira .pontos__saldo > span:first-child { padding: 0; }
+  .carteira .carteira__limites { grid-area: 3 / 1; }
+  .carteira .carteira__extrato { grid-area: 2 / 2 / span 2; }
+  .carteira .pontos__acoes { grid-area: 2 / 3 / span 2; display: grid; justify-items: center; margin: 0; }
+  .carteira .pontos__acoes > .btn:not(.btn--texto) { width: 100%; }
+  .carteira .pontos__acoes > p { justify-self: start; font-size: var(--t-corpo); }
+  .carteira :is(.pontos__saldo, .pontos__acoes), .carteira--vazia .carteira__extrato { padding: var(--dentro-cartao); border-radius: var(--canto); background: var(--azul-950); }
+}
+/* sem extrato: duas partes iguais, o saldo e os atalhos em cima, os limites e o convite embaixo */
+@media (--bp-tres-partes) {
+  :root .carteira--vazia.coluna.pagina { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .carteira--vazia .pontos__acoes { grid-area: 2 / 2; display: flex; }
+  .carteira--vazia .pontos__acoes > .btn:not(.btn--texto) { width: auto; }
+  .carteira--vazia .carteira__extrato { grid-area: 3 / 2; align-content: center; }
+}
+@media (--bp-tres-partes) and (--bp-janela-alta) { .carteira .pontos__acoes { position: sticky; top: calc(var(--topo) + var(--e-6)); } } /* como os limites: à vista enquanto o extrato rola */
