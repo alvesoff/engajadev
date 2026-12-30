@@ -118,7 +118,7 @@ Os pontos em aberto e as datas ficam num arquivo só, [`site/src/textos-legais.j
 - [ ] Passe o texto por uma revisão jurídica. O restante do texto fica em [`site/src/paginas/Legal.jsx`](../site/src/paginas/Legal.jsx), nas listas `TERMOS` e `PRIVACIDADE`.
 - [ ] Só depois da revisão, tire o aviso: a linha `<Alerta tipo="aviso">Texto provisório...` em `Legal.jsx` e a conferência dela em [`site/src/testes/termos-e-marca.test.jsx`](../site/src/testes/termos-e-marca.test.jsx).
 - [ ] Se a Privacidade mudou, atualize `PRIVACIDADE_ATUALIZADA`. Só ela: ninguém precisa aceitar de novo.
-- [ ] Se os Termos mudaram, atualize `TERMOS_ATUALIZADOS` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente.
+- [ ] Se os Termos mudaram, atualize `TERMOS_ATUALIZADOS` e, com o mesmo dia, `TERMOS_VERSAO` em [`backend/src/termos.js`](../backend/src/termos.js) (formato `2026-12-18`; um teste do site falha se as duas datas forem diferentes). Quem aceitou a versão anterior passa a ter o aceite pendente. Publique [o site antes da API](deploy.md#quando-os-termos-mudarem-o-site-antes-da-api).
 - [ ] Rode `npm test` na pasta `site` e na pasta `backend`.
 
 **Confira:** as duas páginas no ar não têm mais "(a definir)" nem "Texto provisório".

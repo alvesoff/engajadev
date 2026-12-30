@@ -1,0 +1,6 @@
+/* A prévia do post (PostPrevia.jsx), no Postar e no Cadastro: a capa e o pé do Feed, sem toque, e a forma vazia ou carregando. */
+.post--previa { pointer-events: none; }
+.previa__barras { display: grid; gap: var(--e-3); width: 60%; padding-bottom: var(--e-2); }
+.previa__barras .esqueleto--titulo { width: 100%; }
+.previa__barras .esqueleto--linha { width: 35%; }
+.previa__forma--parada .esqueleto { animation: none; }

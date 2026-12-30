@@ -5,8 +5,10 @@ import Icone from '../componentes/Icone.jsx';
 import { Botao } from '../componentes/ui.jsx';
 import { Anel, Progresso } from '../componentes/ui-telas.jsx';
 import { LinhasDePontos } from '../componentes/ListaDePontos.jsx';
-import { PaginaLista, Voltar } from '../componentes/Paginas.jsx';
-import { REGRAS, resetSemanal, formatar, comPts, plural, tabelaRegras } from '../dados.js';
+import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
+import { REGRAS, formatar, comPts, plural } from '../dados.js';
+import { resetSemanal, tabelaRegras } from '../contas-do-jogo.js';
 import { useNumerosConta } from '../estado.jsx';
 
 const ENGAJANDO = ['curtir', 'comentar']; // o resto rende para quem postou

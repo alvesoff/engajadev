@@ -22,11 +22,6 @@ export function BotaoIcone({ icone, rotulo, ...resto }) {
   );
 }
 
-/* ---------- Selos ---------- */
-export function Pontos({ valor }) {
-  return <span className="selo selo--pts">+{formatar(valor)}</span>;
-}
-
 /* ---------- Avatar e pessoa ---------- */
 export function Pessoa({ pessoa, meta, tamanho, link = true }) {
   const conteudo = (
@@ -50,8 +45,8 @@ export function Pessoa({ pessoa, meta, tamanho, link = true }) {
 
 /* ---------- Progresso ---------- */
 // visto=false: a barra fica vazia e enche quando a seção aparece (a transição está em componentes.css).
-export function Progresso({ valor, max, rotulo, variante = '', visto = true }) {
-  const pct = visto ? Math.max(0, Math.min(100, Math.round((valor / max) * 100))) : 0;
+export function Progresso({ valor, max, rotulo, variante = '', visto = true, teto = 100 }) {
+  const pct = visto ? Math.max(0, Math.min(teto, Math.round((valor / max) * 100))) : 0;
   return (
     <div className={`progresso ${variante ? `progresso--${variante}` : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={valor} aria-label={rotulo}>
       <div className="progresso__valor" style={{ width: `${pct}%` }} />
@@ -240,7 +235,7 @@ export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
 // Vazio em duas formas:
 // - sem children: cartão estreito e baixo (busca ou filtro sem resultado);
 // - com children: um ingresso por preencher. De um lado o título e a ação; do outro, depois do picote, o que ajuda a sair
-//   do vazio (LinhasAcao, um recibo, um pódio). No celular o conteúdo vem embaixo da ação.
+//   do vazio (um recibo, um pódio). No celular o conteúdo vem embaixo da ação.
 export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2, children }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
   const mancha = (
@@ -427,20 +422,27 @@ function Veu({ onFechar, classe = '', ...resto }) {
 }
 
 // No fim do body: dentro de uma página (.pagina isola as camadas dela), o topo e a barra de baixo ficariam por cima da janela.
-export function Modal({ titulo, onFechar, children }) {
+// classe = a janela com o desenho da tela dela (a de Prêmios): sem o X, porque os botões de baixo já fecham, e com o foco no título.
+export function Modal({ titulo, onFechar, classe = '', children }) {
   const ref = useRef(null);
   const idTitulo = useId();
   useCamada(true, onFechar, ref);
   return createPortal(
     <div className="sobre-tudo">
       <Veu onFechar={onFechar} />
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref}>
-        <div className="linha entre modal__cabeca">
-          <h2 className="subtitulo" id={idTitulo}>
+      <div className={`modal ${classe}`.trim()} role="dialog" aria-modal="true" aria-labelledby={idTitulo} ref={ref}>
+        {classe ? (
+          <h2 id={idTitulo} tabIndex={-1} data-foco-inicial>
             {titulo}
           </h2>
-          <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} />
-        </div>
+        ) : (
+          <div className="linha entre modal__cabeca">
+            <h2 className="subtitulo" id={idTitulo}>
+              {titulo}
+            </h2>
+            <BotaoIcone icone="fechar" rotulo="Fechar" onClick={onFechar} />
+          </div>
+        )}
         {children}
       </div>
     </div>,
@@ -488,38 +490,5 @@ export function Confirmar({ titulo, tipo = 'primario', rotulo, fazendo, acao, co
         </div>
       </div>
     </Modal>
-  );
-}
-
-/* ---------- Como ganhar pontos (Carteira e lateral do Placar) ---------- */
-// O que a pessoa faz (curtir, comentar) e o que os posts dela recebem (ciano), como no extrato da Carteira.
-const QUADRO_REGRA = { curtir: 'icone-quadro--curtir', comentar: '', curtidaRecebida: 'icone-quadro--ciano', comentarioRecebido: 'icone-quadro--ciano', publicar: 'icone-quadro--ciano' };
-
-// Lista de ações: ícone, nome, legenda e, quando há, os pontos. É a tabela do "Como ganhar pontos" e o conteúdo ao lado do Vazio.
-// itens = [{ nome, icone, legenda, pts, acao }]; acao (curtir, comentar, curtidaRecebida...) dá a cor do ícone.
-export function LinhasAcao({ rotulo, itens }) {
-  const id = useId();
-  return (
-    <>
-      {rotulo && (
-        <p className="rotulo" id={id}>
-          {rotulo}
-        </p>
-      )}
-      <ul className="lista-div lista-regras" aria-labelledby={rotulo ? id : undefined}>
-        {itens.map((r) => (
-          <li key={r.nome}>
-            <span className={`icone-quadro ${QUADRO_REGRA[r.acao] || ''}`.trim()}>
-              <Icone nome={r.icone} />
-            </span>
-            <span className="pilha pilha--junta cresce">
-              <span className="pessoa__nome">{r.nome}</span>
-              {r.legenda && <span className="legenda">{r.legenda}</span>}
-            </span>
-            {r.pts !== undefined && <Pontos valor={r.pts} />}
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

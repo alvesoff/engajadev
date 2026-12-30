@@ -1,0 +1,9 @@
+/* Só as telas de senha e de confirmar e-mail baixam este arquivo (EntradaPorEmail.jsx): o arranjo do pódio nelas,
+   além do que está em telas.css, e o resultado de um link. */
+.resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
+.placar-mini > .rotulo { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-2); align-items: center; }
+.placar-mini > .rotulo .selo { justify-self: start; }
+.placar-mini__zera { grid-area: 2 / 1 / 3 / -1; font-size: var(--t-corpo); font-weight: var(--p-corpo); color: var(--capa-texto); }
+.placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
+.placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
+@media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }

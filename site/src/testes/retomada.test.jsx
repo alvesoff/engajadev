@@ -167,9 +167,8 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
       const desfazer = await voceEm(lugar);
       try {
         const { container } = abrir('/placar');
-        const posicao = await screen.findByRole('region', { name: /^Sua posição/ }, ESPERA);
-        expect(posicao.querySelector('.numero').textContent).toBe(`${lugar}º`);
-        expect(container.querySelector('.lista-ranking--perto')).toBeNull();
+        await screen.findByRole('list', { name: 'Pódio' }, ESPERA);
+        expect(container.querySelector('.podio__eu .podio__lugar, .ordem__eu .pos__lugar').textContent).toMatch(new RegExp(`^${lugar}º`));
         expect(screen.queryByRole('heading', { name: 'Perto de você' })).toBeNull();
       } finally {
         cleanup();
@@ -178,40 +177,38 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
     }
   });
 
-  it('fora do top 10 (11º e 57º), "Perto de você" fica dentro de "Sua posição", com 2 acima, 2 abaixo e a sua linha marcada', async () => {
+  it('fora do top 10 (11º e 57º), "Perto de você" vem logo abaixo do pódio, com 2 acima, 2 abaixo e a sua linha marcada', async () => {
     for (const lugar of [11, 57]) {
       const desfazer = await voceEm(lugar);
       try {
         const { container } = abrir('/placar');
-        const posicao = await screen.findByRole('region', { name: /^Sua posição/ }, ESPERA);
-        expect(container.querySelectorAll('.lista-ranking--perto')).toHaveLength(1);
-        const linhas = within(within(posicao).getByRole('list', { name: 'Perto de você' })).getAllByRole('listitem');
-        expect(linhas.map((l) => Number(l.querySelector('.linha-ranking__pos').textContent))).toEqual([-2, -1, 0, 1, 2].map((d) => lugar + d));
-        const eu = linhas.filter((l) => l.classList.contains('linha-ranking--eu'));
+        const perto = await screen.findByRole('region', { name: 'Perto de você' }, ESPERA);
+        // no celular vem logo depois do pódio; no computador, ao lado dele
+        expect(container.querySelector('.podio').nextElementSibling).toBeNull();
+        expect(perto).toBe(container.querySelector('.placar__frente + .placar__lado').firstElementChild);
+        const linhas = within(perto).getAllByRole('listitem');
+        expect(linhas.map((l) => parseInt(l.querySelector('.pos__lugar').textContent, 10))).toEqual([-2, -1, 0, 1, 2].map((d) => lugar + d));
+        const eu = linhas.filter((l) => l.classList.contains('ordem__eu'));
         expect(eu).toEqual([linhas[2]]);
         expect(eu[0].getAttribute('aria-current')).toBe('true');
         expect(eu[0].textContent).toMatch(/Você/);
-        // " pts" some no celular, como na lista
-        for (const pts of posicao.querySelectorAll('.linha-ranking__pts')) expect(pts.querySelector('.oculto-celular').textContent).toBe(' pts');
+        // o que falta para subir aparece uma vez só, na linha de "Perto de você"
+        expect([...container.querySelectorAll('.placar__passo')].map((p) => p.closest('li'))).toEqual(eu);
       } finally {
         cleanup();
         desfazer();
       }
     }
-    // o nome quebra em 2 linhas, sem reticências
-    const telas = css('telas.css');
-    expect(regra(telas, '.lista-ranking--perto .nome-pessoa')).not.toMatch(/nowrap|ellipsis/);
-    expect(regra(telas, '.lista-ranking--perto .linha-ranking--eu .nome-pessoa')).toMatch(/flex: 1 0 auto/);
   });
 
   it('em último, a janela encosta no fim, com você na última linha', async () => {
     const desfazer = await voceEm(70);
     try {
       abrir('/placar');
-      const lista = await screen.findByRole('list', { name: 'Perto de você' }, ESPERA);
+      const lista = await screen.findByRole('region', { name: 'Perto de você' }, ESPERA);
       const linhas = within(lista).getAllByRole('listitem');
-      expect(linhas.map((l) => l.querySelector('.linha-ranking__pos').textContent)).toEqual(['66', '67', '68', '69', '70']);
-      expect(linhas[4].classList.contains('linha-ranking--eu')).toBe(true);
+      expect(linhas.map((l) => l.querySelector('.pos__lugar').textContent)).toEqual(['66º', '67º', '68º', '69º', '70º']);
+      expect(linhas[4].classList.contains('ordem__eu')).toBe(true);
     } finally {
       cleanup();
       desfazer();
@@ -232,64 +229,82 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
   it('o Placar reabre na aba escolhida ao voltar; aberto pela barra de baixo, começa na primeira', async () => {
     window.history.pushState(null, '', '/placar'); // com tela anterior, Voltar volta um passo
     const marcada = (nome) => screen.getByRole('button', { name: nome }).getAttribute('aria-pressed');
+    const aberta = (nome) => screen.getByRole('tab', { name: nome }).getAttribute('aria-selected');
     abrir('/placar');
     fireEvent.click(await screen.findByRole('button', { name: 'Criador' }, ESPERA));
-    fireEvent.click(screen.getByRole('button', { name: 'Top geral' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Geral' }));
     fireEvent.click(await screen.findByRole('link', { name: 'Como ganhar pontos' }, ESPERA));
     fireEvent.click(await screen.findByRole('button', { name: 'Voltar ao Placar' }, ESPERA));
     await screen.findByRole('heading', { level: 1, name: 'Placar' }, ESPERA);
-    expect(marcada('Top geral')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Top da semana' }));
+    expect(aberta('Geral')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Da semana' }));
     await waitFor(() => expect(marcada('Criador')).toBe('true')); // a escolha de dentro da semana também continua
     fireEvent.click(screen.getByRole('link', { name: 'Placar' }));
     await waitFor(() => expect(marcada('Engajador')).toBe('true'));
-    expect(marcada('Top da semana')).toBe('true');
+    expect(aberta('Da semana')).toBe('true');
   });
 });
 
-describe('Prêmios: card com preço e ação na mesma linha e busca ao lado dos chips (PR2, PR3)', () => {
-  it('com saldo, "Resgatar" é secundário (a grade não vira uma fileira de primários); sem saldo, "Faltam N pts" neutro e sem cara de botão', async () => {
+describe('Prêmios: o mais perto no cartão e os outros em lista', () => {
+  it('com saldo, "Resgatar" é secundário (a lista não vira uma fileira de primários); sem saldo, só o texto do que falta', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const cards = [...container.querySelectorAll('.card-premio')];
-    const adesivos = cards.find((c) => /Kit de adesivos/.test(c.textContent));
-    const camiseta = cards.find((c) => /Camiseta EngajaDev/.test(c.textContent));
-    const resgatar = within(adesivos).getByRole('button', { name: 'Resgatar Kit de adesivos' });
-    expect(resgatar.classList.contains('btn--secundario')).toBe(true);
-    expect(within(camiseta).queryByRole('button')).toBeNull();
-    const travado = within(camiseta).getByRole('img', { name: 'Camiseta EngajaDev: faltam 220 pontos' });
-    expect(travado.classList.contains('card-premio__travado')).toBe(true);
-    expect(travado.textContent.replace(/\s+/g, ' ').trim()).toBe('Faltam 220 pts');
-    const telas = css('telas.css');
-    expect(regra(telas, '.card-premio__travado')).toMatch(/background: var\(--superficie-2\)/);
-    expect(regra(telas, '.card-premio__travado')).not.toMatch(/border(-color)?:/);
+    const linha = (nome) => [...container.querySelectorAll('.premios__lista > li')].find((l) => l.textContent.includes(nome));
+    expect(within(linha('Kit de adesivos')).getByRole('button', { name: 'Resgatar Kit de adesivos' }).classList.contains('btn--secundario')).toBe(true);
+    expect(within(linha('Camiseta EngajaDev')).queryByRole('button')).toBeNull();
+    expect(linha('Camiseta EngajaDev').querySelector('.premios__acao').textContent).toBe('Faltam 220 pontos');
   });
 
-  it('preço e ação ficam no mesmo pé; a barra só aparece no que ainda falta', async () => {
+  it('a barra só aparece no cartão', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const c of container.querySelectorAll('.card-premio')) {
-      const pe = c.querySelector('.card-premio__pe');
-      expect(pe.querySelector('.card-premio__preco')).toBeTruthy();
-      expect(pe.querySelector('.card-premio__resgatar, .card-premio__travado')).toBeTruthy();
-      expect(c.querySelectorAll(':scope > .progresso')).toHaveLength(pe.querySelector('.card-premio__travado') ? 1 : 0);
-    }
-    expect(regra(css('telas.css'), '.card-premio__pe')).toMatch(/display: flex; flex-wrap: wrap/);
+    const barras = screen.getAllByRole('progressbar', { name: /^Progresso até/ });
+    expect(barras).toHaveLength(1);
+    expect(container.querySelector('.premios__cartao').contains(barras[0])).toBe(true);
   });
 
   it('o prêmio mais perto do saldo vem antes de todos, num destaque só dele, com quanto falta', async () => {
     const { container } = abrir('/premios');
     const destaque = await screen.findByRole('region', { name: 'Curso de testes automatizados' }, ESPERA);
-    expect(destaque.textContent).toMatch(/Faltam 120 pts/);
-    expect(destaque.textContent).toMatch(/Bastam 40 comentários \(\+3 cada\)/);
+    expect(destaque.textContent).toMatch(/Faltam 120 pts\. Bastam 40 comentários \(\+3 cada\)/);
     expect(within(destaque).getByRole('link', { name: 'Ganhar pontos' }).getAttribute('href')).toBe('/feed');
-    expect(destaque.compareDocumentPosition(container.querySelector('.grade-premios')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(destaque.compareDocumentPosition(container.querySelector('.premios__lista')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole('heading', { name: 'Curso de testes automatizados' })).toHaveLength(1);
   });
 
-  it('o kit de adesivos tem ícone de adesivo, não de documento', () => {
-    const icones = fs.readFileSync(path.resolve(__dirname, '../componentes/icones-das-telas.js'), 'utf8');
-    expect(icones).toMatch(/adesivo: '/);
-    expect(icones).not.toMatch(/adesivo: 'M5 4h10l4 4v12H5zM15 4v4h4'/);
+  it('as abas são abas: a seta troca, o painel leva o nome da aberta e o pedido não repete no catálogo', async () => {
+    abrir('/premios');
+    await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    expect(screen.queryByText('Últimos resgates')).toBeNull();
+    const catalogo = screen.getByRole('tab', { name: 'Catálogo' });
+    catalogo.focus();
+    fireEvent.keyDown(catalogo, { key: 'ArrowRight' });
+    const painel = screen.getByRole('tabpanel', { name: 'Meus resgates' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Meus resgates', selected: true }));
+    expect(within(painel).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('sem catálogo: título curto, sem abas nem filtro; Meus resgates abre pelo cartão, e o foco acompanha a ida e a volta', async () => {
+    abrir('/premios?estado=sem-premios');
+    fireEvent.click(await screen.findByRole('button', { name: 'Meus resgates' }, ESPERA));
+    const aba = screen.getByRole('tab', { name: 'Meus resgates', selected: true });
+    await waitFor(() => expect(document.activeElement).toBe(aba));
+    expect(screen.getByText('Você ainda não resgatou')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Catálogo' }));
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByLabelText('Buscar prêmio')).toBeNull();
+    const titulo = screen.getByRole('heading', { level: 1, name: 'Prêmios' });
+    await waitFor(() => expect(document.activeElement).toBe(titulo));
+  });
+
+  it('a janela abre com o foco no título (Enter repetido não confirma) e o devolve ao botão ao fechar', async () => {
+    abrir('/premios');
+    const botao = await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    botao.focus();
+    fireEvent.click(botao);
+    const janela = screen.getByRole('dialog', { name: 'Resgatar Kit de adesivos?' });
+    expect(document.activeElement).toBe(within(janela).getByRole('heading', { name: 'Resgatar Kit de adesivos?' }));
+    fireEvent.click(within(janela).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(document.activeElement).toBe(botao));
   });
 });

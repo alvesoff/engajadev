@@ -1,4 +1,4 @@
-// O caminho inteiro de quem chega sem conta, com a API real: página inicial, Criar conta, os 3 passos, sair, Entrar,
+// O caminho inteiro de quem chega sem conta, com a API real: a raiz (Entrar), Criar conta, os 3 passos, sair, Entrar,
 // Esqueci a senha e Criar senha nova. E quem já tem sessão vai da raiz direto ao Feed.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { abrirAba, ambienteDoArquivo, linkDoEmail, pessoaNova, sair, visivel } f
 const amb = ambienteDoArquivo();
 const TELAS = [['computador', { viewport: { width: 1440, height: 900 } }], ['celular', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]];
 
-describe('Da página inicial à senha nova', () => {
+describe('Da raiz à senha nova', () => {
   for (const [nome, tela] of TELAS) {
     test(`no ${nome}`, async (t) => {
       const page = await abrirAba(amb, t, tela);
@@ -42,16 +42,14 @@ describe('Da página inicial à senha nova', () => {
       await page.getByRole('button', { name: 'Pular e ir para o feed' }).click();
       await page.waitForURL('**/feed');
 
-      // com sessão, a raiz vai direto ao Feed, sem mostrar a página inicial
+      // com sessão, a raiz vai direto ao Feed, sem mostrar Entrar
       await page.goto(`${amb.site}/`);
       await page.waitForURL('**/feed');
       await page.locator('#conteudo:not([aria-busy])').waitFor();
       await sair(page);
 
-      // Entrar
+      // Entrar: o formulário já está na raiz
       await page.goto(`${amb.site}/`);
-      await topo.getByRole('link', { name: 'Entrar' }).click();
-      await page.waitForURL('**/entrar');
       await page.getByLabel('E-mail').fill(p.email);
       await page.getByLabel('Senha', { exact: true }).fill(p.senha);
       await page.getByRole('button', { name: 'Entrar', exact: true }).click();

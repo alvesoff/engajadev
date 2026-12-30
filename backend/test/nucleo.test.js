@@ -119,22 +119,22 @@ describe('postar e feed', () => {
   test('feed é público, do mais novo para o mais antigo, com filtro por rede e páginas', async () => {
     await bia.post('/api/posts', { url: 'https://youtu.be/video1', titulo: 'Vídeo sobre Node' });
     await bia.post('/api/posts', { url: 'https://dev.to/bia/sqlite', titulo: 'SQLite no Node' });
-    const todos = await amb.cliente().get('/api/posts');
+    const todos = await amb.leitor().get('/api/posts');
     assert.equal(todos.status, 200);
     assert.deepEqual(
       todos.body.posts.map((p) => p.titulo),
       ['SQLite no Node', 'Vídeo sobre Node', 'Hooks do React sem mistério'],
     );
-    const yt = await amb.cliente().get('/api/posts?rede=youtube');
+    const yt = await amb.leitor().get('/api/posts?rede=youtube');
     assert.deepEqual(yt.body.posts.map((p) => p.rede), ['youtube']);
-    const pag1 = await amb.cliente().get('/api/posts?limite=2');
+    const pag1 = await amb.leitor().get('/api/posts?limite=2');
     assert.equal(pag1.body.posts.length, 2);
-    const pag2 = await amb.cliente().get(`/api/posts?limite=2&antes=${pag1.body.proximo}`);
+    const pag2 = await amb.leitor().get(`/api/posts?limite=2&antes=${pag1.body.proximo}`);
     assert.deepEqual(pag2.body.posts.map((p) => p.titulo), ['Hooks do React sem mistério']);
   });
 
   test('post que não existe dá 404', async () => {
-    const r = await amb.cliente().get('/api/posts/9999');
+    const r = await amb.leitor().get('/api/posts/9999');
     assert.equal(r.status, 404);
     assert.equal(r.body.erro, 'Post não encontrado.');
   });

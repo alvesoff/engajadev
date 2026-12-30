@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import { analisarLink } from '../redes.js';
-import { erro } from '../erros.js';
+import { erro, naoConectado } from '../erros.js';
 import { criarContadorJanela, redeDoIp } from '../limite.js';
-import { lerImagem } from '../previas.js';
-import { exigirLogin } from './auth.js';
+import { exigirLogin, lerSessao } from './auth.js';
 
 /**
  * POST /api/previa { url }: o que a rede informa do link, enquanto a pessoa escreve o post.
@@ -19,11 +18,10 @@ export function rotasPrevia(ctx) {
 }
 
 /**
- * GET /api/previa/imagens/:nome: a capa guardada, tão pública quanto o feed. Fica fora do limite geral de leituras (uma
- * página do feed pede várias), com um teto próprio por IP. O nome é sorteado e muda quando a imagem muda, então ela pode ficar
- * guardada no navegador e na Vercel, que fica no meio (s-maxage): sai daqui uma vez para todo mundo, e não uma por pessoa. Só
- * meia hora em cada um, porque o post pode sair do ar: os tempos somam, e a capa some em até uma hora. A foto de
- * perfil não: precisa sumir na hora em que a pessoa a remove (fotos.js).
+ * GET /api/previa/imagens/:nome: a capa guardada, para quem está conectado. Fica fora do limite geral de leituras (uma página
+ * do feed pede várias), com um teto próprio por IP. A sessão e a imagem saem na mesma ida ao banco, e quem não está conectado
+ * recebe sempre o mesmo 401, exista a capa ou não. Ela só fica guardada no navegador da pessoa (private), nunca na Vercel, que
+ * a entregaria sem conferir a sessão. Por meia hora: o nome muda quando a imagem muda, mas o post pode sair do ar.
  */
 export function rotasImagensDaPrevia(ctx, { porMinuto = 1500 } = {}) {
   const r = Router();
@@ -34,10 +32,12 @@ export function rotasImagensDaPrevia(ctx, { porMinuto = 1500 } = {}) {
       res.setHeader('Retry-After', String(esperaSegundos));
       throw erro(429, 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.', { esperarSegundos: esperaSegundos });
     }
-    const imagem = /^[\w-]{22}\.jpg$/.test(req.params.nome) ? await lerImagem(ctx.db, req.params.nome) : undefined;
-    if (!imagem) throw erro(404, 'Imagem não encontrada.');
-    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=1800, s-maxage=1800, immutable' });
-    res.send(Buffer.from(imagem.dados));
+    const nome = /^[\w-]{22}\.jpg$/.test(req.params.nome) ? req.params.nome : null;
+    const sessao = await lerSessao(ctx, req, { colunas: 'pi.dados', juntar: 'LEFT JOIN previa_imagens pi ON pi.nome = ?', valores: [nome] });
+    if (!sessao) throw naoConectado();
+    if (!sessao.dados) throw erro(404, 'Imagem não encontrada.');
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=1800, immutable' });
+    res.send(Buffer.from(sessao.dados));
   });
   return r;
 }

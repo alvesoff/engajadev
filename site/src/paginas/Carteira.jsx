@@ -6,7 +6,7 @@ import { Chips, Vazio, Progresso } from '../componentes/ui-telas.jsx';
 import { EXTRATO, PREMIOS, REGRAS, comPts, formatar, umOuVarios } from '../dados.js';
 import { useEstadoTela, useNumerosConta } from '../estado.jsx';
 import { servidor } from '../fonte.js';
-import { PaginaLista } from '../componentes/Paginas.jsx';
+import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
 import '../estilos/carteira.css';
 
 const FILTROS = [

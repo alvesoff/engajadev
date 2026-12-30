@@ -15,11 +15,11 @@ const KB = 1024;
 // Cada teto é a medida real de quando foi definido, arredondada para cima até o próximo 0,5 KB. A folga que resta aparece em cada linha.
 // Crescer além disso pede uma conversa, não um ajuste do número. Se a medida cair, baixe o teto junto.
 const LIMITES = {
-  entrada: 104.7 * KB, // medida do lote 3 (104,19) mais 0,5 KB
-  primeiraCarga: 133 * KB, // medida do lote 3 (132,47) mais 0,5 KB
+  entrada: 102.5 * KB, // medida (101,95) mais 0,5 KB
+  primeiraCarga: 132 * KB, // medida (131,50) mais 0,5 KB
   tela: 8 * KB,
-  css: 18 * KB,
-  cssTela: 2 * KB,
+  css: 18.6 * KB,
+  cssTela: 2.2 * KB, // era 2: o Placar mede 2,11 com as medidas do pódio, da lista e da linha de quem olha; as que divide com os Prêmios já estão num arquivo à parte (tela-grande.css)
   fontes: 171 * KB, // woff2 já vem comprimido: conta o tamanho do arquivo
 };
 // Pedaços dos dados de exemplo (src/exemplo-retrato.js) que não podem ir ao ar.

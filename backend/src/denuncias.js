@@ -114,6 +114,23 @@ export function avisarDecisao(ctx, denunciaram, { por, resultado }) {
 }
 
 /**
+ * A conta vai sair: fecha as denúncias abertas contra os posts, os comentários (`comentarios` = ids dos que acabaram de ser
+ * apagados) e o perfil dela, sem avisar quem denunciou, e apaga as que ela fez. Roda na transação que exclui a conta, depois de
+ * travar os posts, como a moderação faz.
+ * As duas partes de cada tabela são travadas juntas, em ordem: duas contas que se denunciaram, saindo juntas, não travam uma à outra.
+ */
+export async function apagarDenuncias(tx, id, { comentarios, agora }) {
+  const contraEla = { post: 'post_id IN (SELECT id FROM posts WHERE usuario_id = @id)', comentario: 'comentario_id = ANY(@comentarios::int[])', perfil: 'perfil_id = @id' };
+  for (const [tipo, contra] of Object.entries(contraEla)) {
+    const { tabela } = ALVOS[tipo];
+    const alvo = { id, ...(tipo === 'comentario' && { comentarios }) };
+    await tx.all(`SELECT id FROM ${tabela} WHERE usuario_id = @id OR (resolvida_em IS NULL AND ${contra}) ORDER BY id FOR UPDATE`, alvo);
+    await tx.run(`DELETE FROM ${tabela} WHERE usuario_id = ?`, [id]);
+    await tx.run(`UPDATE ${tabela} SET resolvida_em = @agora, resolvida_por = NULL, resultado = 'removido' WHERE resolvida_em IS NULL AND ${contra}`, { ...alvo, agora });
+  }
+}
+
+/**
  * Ao subir: acerta as denúncias de perfil de contas excluídas por uma versão da API sem esta parte (depois de um Rollback, por
  * exemplo), como a exclusão faz: saem as que a conta fez e fecham as abertas contra ela. No dia a dia não acha nada.
  */

@@ -60,6 +60,14 @@ describe('Termos de uso · versão em vigor (modo api)', () => {
     expect(chamadas.filter((u) => u === '/api/termos')).toHaveLength(2);
   });
 
+  it.each([['sem a versão', () => json(200, {})], ['vazia', () => new Response(null, { status: 204 })]])('com a resposta %s, mostra o erro com Tentar de novo, mantém o texto e a nova tentativa funciona', async (_, resposta) => {
+    await abrirTermos([async () => resposta(), () => json(200, { versao: '2026-12-18' })]);
+    expect((await screen.findByRole('alert', {}, ESPERA)).textContent).toMatch(/Não deu para ver a versão em vigor/);
+    expect(screen.getByRole('heading', { level: 2, name: 'O que é o EngajaDev' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    expect(await screen.findByText(/Versão em vigor: 2026-12-18/, {}, ESPERA)).toBeTruthy();
+  });
+
   it('a Política de privacidade não pede a versão', async () => {
     window.history.replaceState(null, '', '/privacidade');
     const { default: Legal } = await import('../paginas/Legal.jsx');

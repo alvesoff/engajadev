@@ -65,13 +65,12 @@ describe('seguir e deixar de seguir', () => {
       assert.deepEqual(await deixar(bia, 'caio'), { seguindo: false, numeros: { seguidores: 0, seguindo: 1 } });
     }));
 
-  test('o perfil traz os números e sigo (null no próprio perfil, false sem sessão)', () =>
+  test('o perfil traz os números e sigo (null no próprio perfil)', () =>
     com(async ({ amb, ana, bia, seguir }) => {
       await seguir(bia, 'ana');
       assert.deepEqual(await perfil(bia, 'ana'), { seguidores: 1, seguindo: 0, sigo: true });
       assert.deepEqual(await perfil(ana, 'bia'), { seguidores: 0, seguindo: 1, sigo: false });
       assert.deepEqual(await perfil(ana, 'ana'), { seguidores: 1, seguindo: 0, sigo: null });
-      assert.deepEqual(await perfil(amb.cliente(), 'ana'), { seguidores: 1, seguindo: 0, sigo: false });
     }));
 
   test('sem sessão 401; a si mesmo 400; pessoa inexistente ou excluída 404; outro site 403', () =>
@@ -138,7 +137,7 @@ describe('listas', () => {
         proximo: null,
       });
       assert.doesNotMatch(daBia.texto, /exemplo\.com/);
-      assert.deepEqual((await ok(amb.cliente(), '/api/usuarios/ana/seguidores')).pessoas.map((p) => [p.sigo, p.eu]), [[false, false], [false, false]]);
+      assert.deepEqual((await ok(amb.leitor(), '/api/usuarios/ana/seguidores')).pessoas.map((p) => [p.sigo, p.eu]), [[false, false], [false, false]]);
       assert.deepEqual((await ok(ana, '/api/usuarios/bia/seguindo')).pessoas.map((p) => p.usuario), ['caio', 'ana']);
       await deixar(bia, 'ana');
       assert.deepEqual((await ok(ana, '/api/usuarios/ana/seguidores')).pessoas.map((p) => p.usuario), ['caio']);

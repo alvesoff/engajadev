@@ -13,7 +13,8 @@ import { RodapeEntrada } from '../componentes/Entrada.jsx';
 import { Alerta, Erro, Marca } from '../componentes/ui.jsx';
 import { EU } from '../dados.js';
 import { API, servidor } from '../fonte.js';
-import { IndicePagina, PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { IndicePagina, PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import { CONTATO_EMAIL } from '../contato.js';
 import { semPartir } from '../sem-partir.jsx';
 import { CANAL_DE_CONTATO, IDADE_MINIMA, PRIVACIDADE_ATUALIZADA, TERMOS_ATUALIZADOS } from '../textos-legais.js';
@@ -127,9 +128,8 @@ const PRIVACIDADE = [
     'Quando você cola, digita ou publica um link do YouTube, do Dev.to, do GitHub ou do TabNews, buscamos no site de origem o que ele mostra em público, como título, resumo, imagem ou dados do repositório. Se você publicar, guardamos isso para mostrar no Feed e podemos buscar de novo depois, para completar ou atualizar. Se você não publicar, o que buscamos fica só por um tempo na memória do servidor, sem ligação com a sua conta, e não vai para o nosso banco de dados.',
     'Usamos o seu endereço IP por até uma hora, para barrar cadastros em massa, tentativas repetidas de entrar e excesso de pedidos. Não gravamos o IP no nosso banco de dados.',
   ]],
-  ['O que fica público', [
-    'Qualquer pessoa, mesmo sem conta, pode ver seu nome, seu nome de usuário, sua bio, sua foto, seus posts, seus comentários, seus pontos, sua posição no placar, quem você segue e quem segue você. Seu e-mail não aparece para outras pessoas.',
-    'O placar da semana aparece também na tela Entrar e nas de recuperar a senha e confirmar o e-mail, com a posição, o nome e os pontos das três primeiras pessoas.',
+  ['O que as outras pessoas veem', [
+    'Só quem tem conta no EngajaDev pode ver seu nome, seu nome de usuário, sua bio, sua foto, seus posts, seus comentários, seus pontos, sua posição no placar, quem você segue e quem segue você. Seu e-mail não aparece para outras pessoas.',
     'Sua foto de perfil. Ela aparece junto do seu nome: nos seus posts, nos comentários, no placar, no seu perfil, nas listas de quem segue quem e nas notificações. Você pode trocar ou remover a foto quando quiser, em Minha conta, e ela é apagada junto com a conta.',
   ]],
   ['Para que usamos', [

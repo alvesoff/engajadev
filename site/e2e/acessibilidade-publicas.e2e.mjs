@@ -2,7 +2,7 @@
 // No modo api, contra a API real local e um banco descartável só deste arquivo. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import { CELULAR, DESKTOP, abrirTela, irPara, verificar } from './acessibilidade.mjs';
-import { ambienteDoArquivo, pessoaNova } from './ajuda.mjs';
+import { ambienteDoArquivo, pessoaNova, senhaRecusada } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const PUBLICAS = ['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/esqueci-senha', '/redefinir-senha#token=abc', '/confirmar-email#token=abc', '/pagina-que-nao-existe'];
@@ -43,7 +43,7 @@ for (const tela of [DESKTOP, CELULAR]) {
       await page.getByLabel('E-mail').fill('anadev@exemplo.com');
       await page.getByLabel('Senha', { exact: true }).fill('senha-errada-999');
       await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-      await page.getByRole('alert').first().waitFor();
+      await senhaRecusada(page);
       await verificar(page, `entrar com erro @${tela.nome}`);
     });
   });

@@ -38,10 +38,10 @@ describe('script de fumaça de produção', () => {
       assert.match(texto, /versão abc1234/);
       // Nada de senha, e-mail ou cookie no relatório.
       assert.doesNotMatch(texto, /@engajadev\.invalid|cookie|senha:/i);
-      const feed = await amb.cliente().get('/api/posts');
+      const feed = await amb.leitor().get('/api/posts');
       assert.equal(feed.body.posts.length, 0);
       assert.match(texto, new RegExp(`@${r.usuario}: criada e excluída`));
-      const perfil = await amb.cliente().get(`/api/usuarios/${r.usuario}`);
+      const perfil = await amb.leitor().get(`/api/usuarios/${r.usuario}`);
       assert.equal(perfil.status, 404);
     });
   });

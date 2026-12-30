@@ -142,14 +142,14 @@ export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), cria
 
 
 export const PREMIOS = SEM_EXEMPLO ? [] : [
-  { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650, icone: 'caneca', selo: 'Poucas unidades' },
-  { id: 'camiseta', tipo: 'Brindes', nome: 'Camiseta EngajaDev', descricao: 'Algodão, do P ao GG, com a marca no peito.', pts: 1200, icone: 'camiseta' },
-  { id: 'adesivos', tipo: 'Brindes', nome: 'Kit de adesivos', descricao: 'Oito adesivos de vinil para o notebook.', pts: 300, icone: 'adesivo' },
-  { id: 'mentoria', tipo: 'Experiências', nome: 'Mentoria de 30 min', descricao: 'Conversa com uma dev sênior da comunidade.', pts: 900, icone: 'video' },
-  { id: 'destaque', tipo: 'Destaques', nome: 'Post em destaque por 24 h', descricao: 'Seu post fixado no topo do feed por um dia.', pts: 500, icone: 'raio' },
-  { id: 'curso', tipo: 'Cursos', nome: 'Curso de testes automatizados', descricao: 'Acesso de um ano a um curso parceiro, com certificado.', pts: 1100, icone: 'livro' },
-  { id: 'portfolio', tipo: 'Experiências', nome: 'Revisão de portfólio', descricao: 'Uma pessoa da comunidade revisa seu GitHub e currículo.', pts: 800, icone: 'perfil' },
-  { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400, icone: 'moletom' },
+  { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650 },
+  { id: 'camiseta', tipo: 'Brindes', nome: 'Camiseta EngajaDev', descricao: 'Algodão, do P ao GG, com a marca no peito.', pts: 1200 },
+  { id: 'adesivos', tipo: 'Brindes', nome: 'Kit de adesivos', descricao: 'Oito adesivos de vinil para o notebook.', pts: 300 },
+  { id: 'mentoria', tipo: 'Experiências', nome: 'Mentoria de 30 min', descricao: 'Conversa com uma dev sênior da comunidade.', pts: 900 },
+  { id: 'destaque', tipo: 'Destaques', nome: 'Post em destaque por 24 h', descricao: 'Seu post fixado no topo do feed por um dia.', pts: 500 },
+  { id: 'curso', tipo: 'Cursos', nome: 'Curso de testes automatizados', descricao: 'Acesso de um ano a um curso parceiro, com certificado.', pts: 1100 },
+  { id: 'portfolio', tipo: 'Experiências', nome: 'Revisão de portfólio', descricao: 'Uma pessoa da comunidade revisa seu GitHub e currículo.', pts: 800 },
+  { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400 },
 ];
 
 export const RESGATES = SEM_EXEMPLO ? [] : [
@@ -162,7 +162,6 @@ export const RESGATES = SEM_EXEMPLO ? [] : [
 // No modo api, fonte-api.js acerta este relógio para a hora de agora.
 export const AGORA = new Date(2026, 11, 6, 14, 27, 52);
 const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const diasAtras = (n) => new Date(AGORA.getFullYear(), AGORA.getMonth(), AGORA.getDate() - n);
 // "dom, 6 dez" (n dias atrás)
@@ -170,31 +169,6 @@ export const diaCurto = (n = 0) => {
   const d = diasAtras(n);
   return `${DIAS_CURTOS[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]}`;
 };
-// A hora no fuso das regras (o do servidor), para ler com getUTC*: o placar vira na mesma hora para todo mundo, esteja o
-// aparelho no fuso que for. Os dados de exemplo são escritos no horário de quem vê, e ficam nele.
-const noFusoDasRegras = (ms) => new Date(ms + (SEM_EXEMPLO ? REGRAS.periodo.fusoHorarioMinutos : -AGORA.getTimezoneOffset()) * 60000);
-const hojeNasRegras = () => noFusoDasRegras(AGORA.getTime()).getUTCDay();
-// Segundos até o próximo reset semanal (dia e hora de REGRAS.periodo), contados de "agora" (ms).
-export function segundosAteReset(agora = AGORA.getTime()) {
-  const l = noFusoDasRegras(agora);
-  const dias = (REGRAS.periodo.inicioSemanaDia - l.getUTCDay() + 7) % 7;
-  const falta = Math.round((Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + dias, REGRAS.periodo.inicioSemanaHora) - l) / 1000);
-  return falta > 0 ? falta : falta + 7 * 86400;
-}
-// "Hoje, domingo · zera à meia-noite (Brasília)" ou "Hoje, terça · zera segunda às 00:00 (Brasília)"
-// Quanto falta, a partir dos minutos: "9h 32min"; de 24 h em diante, dias e horas: "4 dias e 13h".
-export function tempoQueFalta(minutos) {
-  const h = Math.floor(minutos / 60);
-  if (h < 24) return `${h}h ${String(minutos % 60).padStart(2, '0')}min`;
-  return plural(Math.floor(h / 24), 'dia', 'dias') + (h % 24 ? ` e ${h % 24}h` : '');
-}
-export function fraseReset() {
-  const { dia, hora, fuso } = resetSemanal();
-  const amanha = DIAS_LONGOS[(hojeNasRegras() + 1) % 7];
-  const quando = amanha === dia && hora === '00:00' ? 'zera à meia-noite' : `zera ${dia} às ${hora}`;
-  return `Hoje, ${DIAS_LONGOS[hojeNasRegras()]} · ${quando} (${fuso})`;
-}
-
 export const EXTRATO = SEM_EXEMPLO ? [] : [
   // Hoje = EU.limites (10 pts engajando, 5 recebidos) e EU.hoje; horários antes do AGORA (14:27).
   // Publicar não rende ponto (REGRAS.pontos.publicarPost = 0): o post de hoje não entra no extrato; os pontos dele vêm
@@ -252,20 +226,6 @@ export const umOuVarios = (n, um, varios) => (Math.abs(n) === 1 ? um : varios);
 export const plural = (n, um, varios) => `${formatar(n)} ${umOuVarios(n, um, varios)}`;
 // Todo número de pontos passa por aqui: 1.234.567 pts, 1 pt.
 export const comPts = (n) => plural(n, 'pt', 'pts');
-// Quantos comentários (+3 cada) cobrem os pontos que faltam. No placar de criador só conta o que os seus posts recebem:
-// são comentários recebidos (+2 cada). Comentário sem ponto nas regras não cobre nada: devolve vazio.
-export const bastamComentarios = (faltaPts, tipo) => {
-  const recebido = tipo === 'criador';
-  const c = recebido ? REGRAS.pontos.comentarioRecebido : REGRAS.pontos.comentar;
-  if (!(c > 0)) return '';
-  const n = Math.ceil(faltaPts / c);
-  const vale = n === 1 ? `(+${c})` : `(+${c} cada)`;
-  if (recebido) return `Basta receber ${plural(n, 'comentário', 'comentários')} ${vale}.`;
-  return `${umOuVarios(n, 'Basta', 'Bastam')} ${plural(n, 'comentário', 'comentários')} ${vale}.`;
-};
-// Número curto para o topo no celular: 980, 12 mil, 1,2 mi.
-export const formatarCurto = (n) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` : n >= 1e4 ? `${Math.floor(n / 1e3)} mil` : formatar(n));
-
 // Notificações (sino). tipo: comentario | curtida | seguidor | pontos | placar | premio. grupo: Hoje | Ontem | Antes.
 export const NOTIFICACOES = SEM_EXEMPLO ? [] : [
   { id: 'n1', tipo: 'comentario', quem: 'biaramos', texto: 'comentou no seu post “Filas no Node sem dor de cabeça”', quando: 'há 5 min', grupo: 'Hoje', lida: false, para: '/p/filas-sem-dor' },
@@ -296,34 +256,6 @@ export const REGRAS = {
   periodo: { inicioSemanaDia: 1, inicioSemanaHora: 0, fusoHorarioMinutos: -180 }, // segunda 0h, horário de Brasília
   texto: { tituloMax: 120, descricaoMax: 500, comentarioMax: 1000 },
 };
-
-// Reset da semana em texto: { dia: 'segunda', hora: '00:00', fuso: 'Brasília' }. O dia zera à meia-noite.
-export function resetSemanal() {
-  const { inicioSemanaDia, inicioSemanaHora, fusoHorarioMinutos: f } = REGRAS.periodo;
-  const fuso = f === -180 ? 'Brasília' : `UTC${f < 0 ? '−' : '+'}${Math.abs(f) / 60}`;
-  return { dia: DIAS_LONGOS[inicioSemanaDia], hora: `${String(inicioSemanaHora).padStart(2, '0')}:00`, fuso };
-}
-
-// UMA tabela de regras de pontos (a tela Como pontuar e os estados vazios), lida na hora de mostrar (no modo api as
-// regras chegam do servidor depois que este arquivo carrega). Nada de número de ponto escrito à mão; sem bônus de post.
-export function tabelaRegras() {
-  const { pontos: p, limites: l } = REGRAS;
-  const porPost = l.comentariosPontuadosPorPost;
-  const linhas = [
-    { acao: 'curtir', icone: 'coracao', nome: 'Curtir um post', pts: p.curtir, limite: 'pontua uma vez por post' },
-    { acao: 'comentar', icone: 'comentario', nome: 'Comentar um post', pts: p.comentar, limite: `com ${l.comentarioMinCaracteres}+ caracteres${porPost ? ` · ${plural(porPost, 'comentário pontua', 'comentários pontuam')} por post` : ''}` },
-    { acao: 'curtidaRecebida', icone: 'coracao', nome: 'Receber uma curtida', pts: p.curtidaRecebida, limite: 'num post seu' },
-    { acao: 'comentarioRecebido', icone: 'comentario', nome: 'Receber um comentário', pts: p.comentarioRecebido, limite: 'num post seu' },
-  ];
-  if (p.publicarPost > 0) linhas.push({ acao: 'publicar', icone: 'link', nome: 'Postar um link', pts: p.publicarPost, limite: l.postsPorDia ? `até ${l.postsPorDia} por dia` : 'sem limite por dia' });
-  return linhas;
-}
-// "Até 30 pts por dia engajando e 60 pts recebendo." (os tetos diários do backend; 0 = sem teto)
-export function fraseTetos() {
-  const { pontosDiariosEngajador: e, pontosDiariosCriador: c } = REGRAS.limites;
-  const parte = (n, onde) => (n ? `${comPts(n)} por dia ${onde}` : `sem teto ${onde}`);
-  return `Até ${parte(e, 'curtindo e comentando')} e ${parte(c, 'com o que seus posts recebem')}.`;
-}
 
 // Faixa aceita de cada regra: a mesma do backend (ESQUEMA em backend/src/regras.js).
 export const FAIXAS_REGRAS = {
@@ -454,40 +386,6 @@ RANKING_GERAL.forEach((u, i) => {
 // e o total do Perfil chegam em outra hora e podem já ser outros.
 export const PONTOS_GERAL = mapa(Object.fromEntries(RANKING_GERAL.map((u) => [u, (u === 'eu' ? EU : PESSOAS[u]).pontos])));
 
-// Top da semana (Feed e Login): as pessoas e você, em ordem de pontos.
-export function placarDaSemana(meus) {
-  // modo api: só quem está no placar da semana (quem ainda não pontuou não tem lugar)
-  const todos = [...Object.values(PESSOAS).filter((p) => p.engajador).map((p) => ({ p, pts: p.engajador.pts })), { p: { ...EU, eu: true, nome: 'Você' }, pts: meus }];
-  // empate: a ordem do Placar (quem chegou primeiro aos pontos)
-  const lugar = (l) => l.p.engajador?.lugar ?? 1e9;
-  return todos.sort((a, b) => b.pts - a.pts || lugar(a) - lugar(b));
-}
-
-// "Sua posição" no Placar: o que falta para passar quem está logo acima (nunca "faltam 0"): empate pede 1 pt;
-// quem lidera vê a vantagem sobre o 2º. A lista vem em ordem de pontos: [{ p: pessoa (eu: true para você), pts }].
-// falta: pts para passar quem está acima (0 para quem lidera); valor e max: a barra de progresso.
-export function frasePlacar(lista) {
-  const i = lista.findIndex((l) => l.p.eu);
-  const primeiroNome = (l) => l.p.nome.split(' ')[0];
-  if (i < 0) return null;
-  if (i === 0) {
-    const segundo = lista[1];
-    if (!segundo) return { texto: 'Você lidera', valor: 1, max: 1, falta: 0 };
-    const vantagem = lista[0].pts - segundo.pts;
-    return vantagem === 0
-      ? { texto: `Empate com ${primeiroNome(segundo)} no 1º lugar · ${comPts(1)} para ficar na frente`, valor: lista[0].pts, max: lista[0].pts + 1, falta: 1 }
-      : { texto: `Você lidera · ${comPts(vantagem)} à frente do 2º lugar`, valor: 1, max: 1, falta: 0 };
-  }
-  const acima = lista[i - 1];
-  const falta = acima.pts - lista[i].pts + 1;
-  return {
-    texto: acima.pts === lista[i].pts ? `Empate com ${primeiroNome(acima)} · ${comPts(falta)} para passar` : `Faltam ${comPts(falta)} para passar ${primeiroNome(acima)}`,
-    valor: lista[i].pts,
-    max: acima.pts + 1,
-    falta,
-  };
-}
-
 // Post Destaque do Feed (o mesmo critério do backend, GET /api/posts/destaque): primeiro o prêmio "Post em destaque"
 // ainda no prazo; senão, o post publicado nesta semana do Placar com mais curtidas + comentários de outras
 // pessoas (empate: mais comentários delas, depois o publicado primeiro). Curtida e comentário do próprio autor não
@@ -495,24 +393,6 @@ export function frasePlacar(lista) {
 // No modo api, fonte-api.js preenche DESTAQUE com a resposta do servidor (falhou = não deu para saber: o bloco some).
 // No Feed, ?destaque=nenhum mostra o vazio.
 export const DESTAQUE = { id: null, motivo: 'semana', falhou: false };
-// Modo exemplo: só se sabe quem comentou por COMENTARIOS e o que a Ana curtiu pelo EXTRATO.
-function engajamentoDeOutros(p) {
-  const quem = (u) => (u === 'eu' ? EU.usuario : u);
-  const autor = quem(p.autor);
-  const curtiu = autor === EU.usuario && EXTRATO.some((d) => d.itens.some((i) => i.tipo === 'curtida' && i.post === p.id));
-  const comentou = (COMENTARIOS[p.id] || []).filter((c) => quem(c.autor) === autor).length;
-  return { curtidas: p.curtidas - (curtiu ? 1 : 0), comentarios: p.comentarios - comentou };
-}
-export function postDestaque() {
-  if (SEM_EXEMPLO) return DESTAQUE.id ? { post: post(DESTAQUE.id), motivo: DESTAQUE.motivo } : null;
-  const desde = (7 * 86400 - segundosAteReset()) / 60; // minutos desde o começo da semana
-  const total = (l) => l.outros.curtidas + l.outros.comentarios;
-  const [melhor] = POSTS.map((p) => ({ p, idade: idadeMin(p.quando, p.hora), outros: engajamentoDeOutros(p) }))
-    .filter((l) => l.idade <= desde && total(l) > 0)
-    .sort((a, b) => total(b) - total(a) || b.outros.comentarios - a.outros.comentarios || b.idade - a.idade);
-  return melhor ? { post: melhor.p, motivo: 'semana' } : null;
-}
-
 // Feed em lista (Layout 1 · Lista densa): idade do post em minutos, a partir do texto ("há 2 h", "ontem", "há 3 dias"),
 // contada do mesmo AGORA dos exemplos. Texto que não dá para ler vai para o fim da lista.
 // Post de outro dia pode trazer a hora ("21:40"): a idade conta daquele horário, para a lista não mostrar

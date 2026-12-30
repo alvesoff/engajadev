@@ -43,7 +43,6 @@ const ROTAS = {
     valida = false;
     return [204];
   },
-  'GET /api/usuarios/ana': () => (contas[EMAIL] ? [200, {}] : erro(404, 'Usuário não encontrado.')),
   'GET /api/carteira': () => (valida ? [200, {}] : erro(401, 'Entre na sua conta para continuar.')),
 };
 
@@ -221,33 +220,36 @@ describe('troca de senha com a resposta perdida', () => {
   });
 });
 
+// Sem sessão, o servidor não conta nada de ninguém: a tela diz só o que sabe, e o e-mail do servidor confirma.
 describe('exclusão da conta com a resposta perdida', () => {
   const EXCLUIDA = '/entrar?conta=excluida';
+  const TALVEZ = '/entrar?sessao=exclusao';
 
-  it.each(['depois', 'reenvia'])('a conta foi excluída (%s): a tela leva ao Entrar dizendo isso', async (como) => {
+  it.each(['depois', 'reenvia'])('a conta foi excluída (%s): leva ao Entrar explicando, sem perguntar por ninguém', async (como) => {
     perder['DELETE /api/conta'] = como;
     servidor.excluirConta({ senha: 'senha-antiga' });
-    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([[EXCLUIDA]]));
+    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([[TALVEZ]]));
     expect(contas[EMAIL]).toBeUndefined();
+    expect(pedidos.filter((p) => p.includes('/api/usuarios/'))).toEqual([]);
   });
 
-  it('a sessão já tinha caído antes, e a senha digitada está errada: sessão vencida, e não conta excluída', async () => {
+  it('a sessão já tinha caído antes, e a senha digitada está errada: não diz que a conta foi excluída', async () => {
     valida = false;
     servidor.excluirConta({ senha: 'errada' });
-    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([['/entrar?sessao=vencida']]));
+    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([[TALVEZ]]));
+    expect(contas[EMAIL]).toBeTruthy();
   });
 
   it.each([
-    ['tentar de novo', () => servidor.excluirConta({ senha: 'senha-antiga' })],
+    ['tentar de novo', () => void servidor.excluirConta({ senha: 'senha-antiga' })],
     ['ir a outra tela', () => void servidor.carregarCarteira()],
-  ])('sem rede nem para conferir: %s, com a rede de volta, diz que a conta foi excluída', async (_nome, fazer) => {
+  ])('sem rede nem para conferir: %s, com a rede de volta, leva ao Entrar explicando', async (_nome, fazer) => {
     perder['DELETE /api/conta'] = 'depois e sem rede';
     expect((await falha(servidor.excluirConta({ senha: 'senha-antiga' }))).status).toBe(0);
     expect(servidor.recomecar).not.toHaveBeenCalled();
     semRede = false;
-    await fazer();
-    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([[EXCLUIDA]]));
-    expect(quantos('DELETE /api/conta')).toBe(1);
+    fazer();
+    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([[TALVEZ]]));
   });
 
   it('o pedido nem chegou: a conta continua, a falha aparece, e tentar de novo exclui', async () => {
@@ -259,21 +261,13 @@ describe('exclusão da conta com a resposta perdida', () => {
     expect(servidor.recomecar.mock.calls).toEqual([[EXCLUIDA]]);
   });
 
-  it('o perfil sumiu mas a sessão continua valendo (a pessoa trocou o @ em outro aparelho): não diz que a conta foi excluída', async () => {
+  it('a sessão continua valendo: a falha aparece, e se ela cair depois é sessão vencida, sem falar em exclusão', async () => {
     perder['DELETE /api/conta'] = 'antes';
-    ROTAS_EXTRA['GET /api/usuarios/ana'] = () => erro(404, 'Pessoa não encontrada.');
     expect((await falha(servidor.excluirConta({ senha: 'senha-antiga' }))).status).toBe(0);
     expect(servidor.recomecar).not.toHaveBeenCalled();
-    expect(contas[EMAIL]).toBeTruthy();
-  });
-
-  it('o 404 não é do nosso servidor (a hospedagem, com ele fora do ar): não diz que a conta foi excluída', async () => {
-    perder['DELETE /api/conta'] = 'antes';
-    vi.stubGlobal('fetch', vi.fn((url, init) => (url === '/api/usuarios/ana' ? new Response('Not Found', { status: 404 }) : responder(url, init))));
-    valida = false; // nem com a sessão caída
-    expect((await falha(servidor.excluirConta({ senha: 'senha-antiga' }))).status).toBe(0);
-    expect(servidor.recomecar).not.toHaveBeenCalled();
-    expect(contas[EMAIL]).toBeTruthy();
+    valida = false;
+    servidor.carregarCarteira();
+    await vi.waitFor(() => expect(servidor.recomecar.mock.calls).toEqual([['/entrar?sessao=vencida']]));
   });
 
   it('a senha estava errada, a resposta se perdeu e a sessão cai depois: não diz que a conta foi excluída', async () => {

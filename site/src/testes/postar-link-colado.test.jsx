@@ -201,7 +201,10 @@ describe('Feed e Perfil: origem de cada post no modo api', () => {
 
   it('o Perfil diz de onde é cada post igual ao Feed: a rede e, em blog ou site, o endereço', async () => {
     await abrir('/u/brunoqa');
-    for (const [i, { rede, titulo }] of POSTS.entries()) {
+    const recente = POSTS.at(-1); // o de maior número é o cartão do Feed; os outros, linhas
+    const cartao = await screen.findByRole('article', { name: new RegExp(`^${recente.titulo},`) }, ESPERA);
+    expect(cartao.querySelector('.capa__onde').textContent).toBe(`${ORIGENS[recente.rede][1].replace(/^(no|em) /, '')}, há ${POSTS.length} min`);
+    for (const [i, { rede, titulo }] of [...POSTS.entries()].slice(0, -1)) {
       const linha = (await screen.findByRole('link', { name: titulo }, ESPERA)).closest('.post-linha');
       expect(linha.querySelector('.post-linha__origem').textContent).toBe(`${ORIGENS[rede][1].replace(/^(no|em) /, '')}, há ${i + 1} min`);
     }

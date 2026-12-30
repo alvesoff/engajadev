@@ -19,7 +19,8 @@ function abrir(rota) {
 }
 
 const TELAS = [
-  ['/entrar', 'entrada'],
+  ['/', 'entrar'],
+  ['/entrar', 'entrar'],
   ['/cadastro', 'entrada'],
   ['/feed', 'posts'], // uma coluna de capas, da largura delas
   ['/placar', 'coluna'], // a coluna do Feed
@@ -171,25 +172,23 @@ describe('Vistoria do lote', () => {
     return fs.readFileSync(path.resolve(__dirname, arq), 'utf8');
   };
 
-  it('Perfil: posts, seguidores e seguindo numa linha só, antes da bio, que quebra em vez de cortar', async () => {
+  it('Perfil: posts, seguidores e seguindo numa linha só, depois da bio, que quebra em vez de cortar', async () => {
     const { container } = abrir('/u/biaramos');
     const numeros = container.querySelector('.perfil-topo__numeros');
     expect([...numeros.children].map((li) => li.textContent.replace(/^[\d.,\s]+(mil|mi)?\s*/, ''))).toEqual(['posts', 'seguidores', 'seguindo']);
-    expect(numeros.nextElementSibling.classList.contains('perfil-topo__bio')).toBe(true);
-    expect((await screen.findByRole('link', { name: /pontos/ }, { timeout: 3000 })).getAttribute('href')).toBe('/placar'); // pontos e posição, embaixo da bio
+    expect(numeros.previousElementSibling.classList.contains('perfil-topo__bio')).toBe(true);
+    expect((await screen.findByRole('link', { name: /pontos/ }, { timeout: 3000 })).getAttribute('href')).toBe('/placar'); // pontos e posição, na linha do Placar
     expect(await ler('../estilos/perfil-preto.css')).toMatch(/\.perfil-topo__numeros \{ display: flex; flex-wrap: wrap;/);
   });
 
-  it('Prêmios: chips numa linha só e a busca ao lado deles no desktop', async () => {
+  it('Prêmios: chips que quebram de linha e a busca ao lado deles a partir de 768', async () => {
     const { container } = abrir('/premios');
-    const barra = container.querySelector('.barra-premios');
-    expect(barra.firstElementChild.classList.contains('chips')).toBe(true);
-    expect(barra.lastElementChild.classList.contains('busca-premio')).toBe(true);
-    const css = await ler('../estilos/telas.css');
-    expect(css).not.toMatch(/\.barra-premios \{ flex-direction: column/);
-    expect(css).toMatch(/\.barra-premios \.chips \{ flex: none; flex-wrap: nowrap; min-width: 0; \}/);
-    // ao lado dos chips quando cabe; no painel com menu lateral (1280) desce de linha em vez de encolher até virar só a lupa
-    expect(css).toMatch(/\.barra-premios \.busca-premio \{ flex: 1 1 var\(--largura-busca-premio\); min-width: var\(--largura-busca-premio\); \}/);
+    const filtros = container.querySelector('.premios__filtros');
+    expect(filtros.firstElementChild.classList.contains('chips')).toBe(true);
+    expect(filtros.lastElementChild.classList.contains('campo')).toBe(true);
+    const css = await ler('../estilos/premios.css');
+    expect(css).toMatch(/\.premios \.chips \{ flex-wrap: wrap;/);
+    expect(css).toMatch(/\.premios__filtros \{ grid-template-columns: minmax\(0, 1fr\) var\(--largura-busca\);/);
   });
 
   it.each([1, 2, 3])('Cadastro passo %i: nada acima do título repete o passo', (etapa) => {

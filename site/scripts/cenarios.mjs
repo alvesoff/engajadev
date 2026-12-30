@@ -17,7 +17,7 @@ const COMENTARIO = 'Usei o cache remoto do Turborepo e caiu de 9 para 3 minutos.
 const comentarPagina = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-caixa button[type=submit]');
 const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], ':is(.comentar-barra, .engajar) button[type=submit]');
 const resgatar = async (p) => {
-  await clicar('.grade-premios button:not([disabled])')(p);
+  await clicar('.premios__lista button:not([disabled])')(p);
   await clicar('button:has-text("Confirmar resgate")')(p);
 };
 
@@ -25,9 +25,6 @@ export const CENARIOS = [
   ['inicio', '/'],
   ['login', '/entrar'],
   ['login-erros', '/entrar', clicar('form button[type=submit]')],
-  ['login-placar-carregando', '/entrar?estado=carregando'],
-  ['login-placar-vazio', '/entrar?estado=vazio'],
-  ['login-placar-erro', '/entrar?estado=erro'],
   ['cadastro-1', '/cadastro'],
   ['cadastro-1-erros', '/cadastro', clicar('form button[type=submit]')],
   ['cadastro-2', '/cadastro?etapa=2'],
@@ -70,6 +67,9 @@ export const CENARIOS = [
   ['perfil-vazio', '/u/biaramos?estado=vazio'],
   ['meu-perfil-vazio', '/u/anasouza?estado=vazio'],
   ['meu-perfil', '/u/anasouza'],
+  ['meu-perfil-atividade', '/u/anasouza', clicar('#perfil-aba-atividade')],
+  ['perfil-carregando', '/u/biaramos?estado=carregando'],
+  ['perfil-erro', '/u/biaramos?estado=erro'],
   ['perfil-seguidores', '/u/biaramos/seguidores'],
   ['perfil-seguidores-ver-mais', '/u/biaramos/seguidores', depois(clicar('button:has-text("Ver mais pessoas")'), 500)],
   ['perfil-seguidores-ver-mais-falha', '/u/biaramos/seguidores?rede=falha', depois(clicar('button:has-text("Ver mais pessoas")'), 1200)],
@@ -81,15 +81,18 @@ export const CENARIOS = [
   ['placar', '/placar'],
   ['placar-erro', '/placar?estado=erro'],
   ['placar-vazio', '/placar?estado=vazio'],
-  ['placar-geral-vazio', '/placar?estado=vazio', clicar('button:has-text("Top geral") >> visible=true')],
+  ['placar-geral-vazio', '/placar?estado=vazio', clicar('[role="tab"]:has-text("Geral") >> visible=true')],
   ['placar-criador', '/placar', clicar('button:has-text("Criador") >> visible=true')],
-  ['placar-geral', '/placar', clicar('button:has-text("Top geral") >> visible=true')],
+  ['placar-geral', '/placar', clicar('[role="tab"]:has-text("Geral") >> visible=true')],
   ['placar-lider', '/placar?placar=lider'],
   ['premios', '/premios'],
   ['premios-vazio', '/premios?estado=vazio'],
   ['premios-sem-catalogo', '/premios?estado=sem-premios'],
   ['premios-sem-resgates', '/premios?estado=sem-premios', clicar('button:has-text("Meus resgates") >> visible=true')],
-  ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
+  ['premios-meus-resgates', '/premios', clicar('[role="tab"]:has-text("Meus resgates")')],
+  ['premios-carregando', '/premios?estado=carregando'],
+  ['premios-erro', '/premios?estado=erro'],
+  ['premios-modal', '/premios', clicar('.premios__lista button:not([disabled])')],
   ['carteira', '/carteira'],
   ['carteira-carregando', '/carteira?estado=carregando'],
   ['carteira-vazio', '/carteira?estado=vazio'],
@@ -182,7 +185,7 @@ export const COERENCIA_VAZIO = {
   'detalhe-vazio': [[/Comentar, [1-9]\d* comentários?/, 'balão com comentários e "Ninguém comentou ainda"'], [/[1-9]\d* comentários?\b/, 'comentários contados no vazio'], [/[1-9]\d*\s*×\s*3 pts/, 'pontos de comentário no vazio']],
   'perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
   'meu-perfil-vazio': [[/Posts\s+[1-9]/, 'posts no número e "ainda não postou"'], [/Criador\s+\d+º/, 'posição de criador sem post'], [/Postou “/, 'atividade de post sem post']],
-  'placar-vazio': [[/\d+º(?! lugar)/, 'posição num placar vazio'], [/\d+º lugar: \s*(?!\s|ninguém ainda|Pode ser você)/, 'pessoa no pódio de um placar vazio'], [/Faltam \d+/, '"faltam X pts" num placar vazio']],
+  'placar-vazio': [[/\d+º(?!\s*lugar)/, 'posição num placar vazio'], [/\d+º\s*lugar[:,]\s*(?!\s|ninguém ainda|Pode ser você)/, 'pessoa no pódio de um placar vazio'], [/Faltam \d+/, '"faltam X pts" num placar vazio']],
   'premios-vazio': [[/^Busca: $/m, '"Nenhum prêmio encontrado" com a busca vazia']],
   'carteira-vazio': [[/\b[1-9]\d*\/20\b/, 'curtidas de hoje com extrato vazio'], [/\b[1-9]\d*\/10\b/, 'comentários de hoje com extrato vazio'], [/\+[1-9][\d.]* hoje/, 'ganho de hoje com extrato vazio'], [/\+[1-9][\d.]* de \+/, 'pontos de hoje com extrato vazio'], [/Saldo [1-9]/, 'saldo com extrato vazio'], [/^[1-9][\d.]*\s*pts$/m, 'saldo com extrato vazio']],
   'admin-resgates-vazio': [[/[1-9]\d* ?resgates? por atender/, 'total por atender com a fila vazia']],

@@ -1,5 +1,5 @@
-// Quanto das capas e das fotos sai da API quando a Vercel fica no meio. A Render cobra por essa saída: a capa pode ficar
-// guardada no caminho e sair uma vez só; a foto não, porque precisa sumir na hora em que a pessoa a remove.
+// O que a Vercel, que fica no meio, pode guardar das capas e das fotos: nada. A capa pede sessão, e uma cópia no caminho
+// sairia sem ela; a foto precisa sumir na hora em que a pessoa a remove.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarAmbiente } from './ajuda.js';
@@ -46,48 +46,97 @@ async function com(fn) {
   }
 }
 
-test('capa: vinte pessoas veem, conectadas ou não, e ela sai da API uma vez a cada meia hora', () =>
+/** Um post da Ana já com a capa: { ana, id, capa }. */
+async function comCapa(amb) {
+  const ana = await amb.pessoa('ana');
+  const id = await amb.postar(ana);
+  for (let i = 0; i < 200; i += 1) {
+    const capa = (await ana.get(`/api/posts/${id}`)).body.post.previa?.imagem;
+    if (capa) return { ana, id, capa };
+    await new Promise((ok) => setTimeout(ok, 20));
+  }
+  throw new Error('a capa não chegou');
+}
+const NAO_EXISTE = `/api/previa/imagens/${'a'.repeat(22)}.jpg`;
+
+test('capa: abre para quem está conectado, fica só no navegador e, com o post fora do ar, some na hora', () =>
   com(async (amb, cdn) => {
-    const ana = await amb.pessoa('ana');
-    const id = await amb.postar(ana);
-    let capa;
-    for (let i = 0; i < 200 && !capa; i += 1) {
-      capa = (await ana.get(`/api/posts/${id}`)).body.post.previa?.imagem;
-      if (!capa) await new Promise((ok) => setTimeout(ok, 20));
-    }
-    assert.ok(capa, 'a capa não chegou');
-    for (let i = 0; i < 20; i += 1) {
-      const r = await cdn.ver(capa, { cookie: i % 2 ? ana.cookie : '' });
+    const { ana, id, capa } = await comCapa(amb);
+    const bia = await amb.pessoa('bia');
+    for (const { cookie } of [ana, bia, ana]) {
+      const r = await cdn.ver(capa, { cookie });
       assert.equal(r.status, 200);
       assert.ok(r.dados.equals(CAPA));
     }
-    assert.deepEqual(cdn.saiu, { vezes: 1, bytes: CAPA.length });
+    assert.equal(cdn.saiu.vezes, 3, 'cada pedido chega à API, que confere a sessão');
+    const r = await fetch(amb.base + capa, { headers: { cookie: ana.cookie } });
+    assert.equal(r.headers.get('cache-control'), 'private, max-age=1800, immutable');
 
-    // Os tempos somam: o navegador pode receber a cópia da Vercel no último instante dela. Juntos, dão no máximo uma hora.
-    const regra = (await fetch(amb.base + capa)).headers.get('cache-control');
-    assert.equal(regra, 'public, max-age=1800, s-maxage=1800, immutable');
-    const [noNavegador, noCaminho] = [/ max-age=(\d+)/, /s-maxage=(\d+)/].map((r) => Number(r.exec(regra)[1]));
-    assert.ok(noNavegador + noCaminho <= 3600, `${noNavegador} + ${noCaminho}`);
+    // Passada a meia hora, o navegador pergunta de novo e não baixa a imagem outra vez; sem sessão, nem isso ele fica sabendo.
+    // (O fetch do Node põe no-cache quando há if-none-match, e aí o Express manda tudo: daí o cache-control escrito aqui.)
+    const denovo = { 'if-none-match': r.headers.get('etag'), 'cache-control': 'max-age=0' };
+    assert.equal((await fetch(amb.base + capa, { headers: { ...denovo, cookie: ana.cookie } })).status, 304);
+    assert.equal((await fetch(amb.base + capa, { headers: denovo })).status, 401);
 
-    // O post sai do ar: quem pede direto à API já não acha, e o que ficou guardado no caminho acaba em meia hora.
     await ana.del(`/api/posts/${id}`);
-    assert.equal((await fetch(amb.base + capa)).status, 404);
-    assert.equal((await cdn.ver(capa, { agora: 1_800_000 - 1 })).status, 200);
-    assert.equal((await cdn.ver(capa, { agora: 1_800_000 })).status, 404);
+    for (const cookie of [ana.cookie, bia.cookie]) assert.equal((await cdn.ver(capa, { cookie })).status, 404);
   }));
 
-test('capa que não existe: o 404 não fica guardado', () =>
+test('capa sem sessão válida: o mesmo 401 para a que existe e a que não existe, e ele nunca fica guardado', () =>
   com(async (amb, cdn) => {
-    const nada = `/api/previa/imagens/${'a'.repeat(22)}.jpg`;
-    for (let i = 0; i < 2; i += 1) assert.equal((await cdn.ver(nada)).status, 404);
-    assert.equal(cdn.saiu.vezes, 2);
+    const { ana, capa } = await comCapa(amb);
+    const [saiu, excluida, vencida] = [await amb.pessoa('saiu'), await amb.pessoa('excluida'), await amb.pessoa('vencida')];
+    const cookies = { 'sem conta': '', 'cookie inventado': `engajadev_sessao=${'x'.repeat(43)}`, 'saiu da conta': saiu.cookie, 'conta excluída': excluida.cookie, 'sessão vencida': vencida.cookie };
+    for (const quem of [saiu, excluida, vencida]) assert.equal((await cdn.ver(capa, { cookie: quem.cookie })).status, 200);
+    await saiu.post('/api/auth/sair', {});
+    // Só a marca, com a sessão ainda no banco: é a conferência da conta que precisa recusar.
+    await amb.db.run("UPDATE usuarios SET excluido_em = 1 WHERE usuario = 'excluida'");
+    await amb.db.run("UPDATE sessoes SET expira_em = ? WHERE usuario_id = (SELECT id FROM usuarios WHERE usuario = 'vencida')", [amb.relogio.agora]);
+
+    const resposta = async (caminho, cookie) => {
+      const r = await fetch(amb.base + caminho, { headers: { cookie } });
+      const cabecalhos = Object.fromEntries([...r.headers].filter(([k]) => !['date', 'x-request-id'].includes(k)));
+      return { status: r.status, cabecalhos, corpo: await r.text() };
+    };
+    const esperada = await resposta(NAO_EXISTE, '');
+    assert.equal(esperada.status, 401);
+    assert.equal(esperada.cabecalhos['cache-control'], 'no-store');
+    assert.match(esperada.corpo, /Entre para continuar/);
+    for (const [caso, cookie] of Object.entries(cookies)) {
+      for (const caminho of [capa, NAO_EXISTE, '/api/previa/imagens/x.jpg']) assert.deepEqual(await resposta(caminho, cookie), esperada, `${caso}: ${caminho}`);
+      const antes = cdn.saiu.vezes;
+      for (let i = 0; i < 2; i += 1) assert.equal((await cdn.ver(capa, { cookie })).status, 401, caso);
+      assert.equal(cdn.saiu.vezes, antes + 2, `${caso}: não ficou guardado`);
+    }
+    assert.equal((await cdn.ver(capa, { cookie: ana.cookie })).status, 200, 'o 401 de quem não entrou não atrapalha quem entrou');
+    assert.equal((await cdn.ver(capa)).status, 401, 'nem a capa de quem entrou sobra para quem não entrou');
+  }));
+
+test('capa: a sessão e a imagem saem numa ida só ao banco, e quem não tem cookie não chega a ele', () =>
+  com(async (amb) => {
+    const { ana, capa } = await comCapa(amb);
+    const { get } = amb.db;
+    let idas = 0;
+    amb.db.get = (...a) => {
+      idas += 1;
+      return get.apply(amb.db, a);
+    };
+    const contar = async (caminho, cookie) => {
+      idas = 0;
+      const { status } = await fetch(amb.base + caminho, { headers: { cookie } });
+      return [status, idas];
+    };
+    assert.deepEqual(await contar(capa, ana.cookie), [200, 1]);
+    assert.deepEqual(await contar(NAO_EXISTE, ana.cookie), [404, 1]);
+    assert.deepEqual(await contar(capa, ''), [401, 0]);
   }));
 
 test('foto de perfil: não fica guardada no caminho, e some para todo mundo na hora em que a pessoa a remove', () =>
   com(async (amb, cdn) => {
     const ana = await amb.pessoa('ana');
     const { foto, fotoGrande } = (await ana.put('/api/conta/foto', { pequena: FOTOS[192], grande: FOTOS[320] })).body;
-    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco)).status, 200);
+    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco, ana)).status, 200);
+    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco)).status, 401, 'sem conta, nem a que alguém acabou de ver');
     await ana.del('/api/conta/foto');
-    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco)).status, 404);
+    for (const endereco of [foto, fotoGrande]) assert.equal((await cdn.ver(endereco, ana)).status, 404);
   }));

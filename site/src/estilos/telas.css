@@ -4,11 +4,8 @@
 
 /* --- Utilitários --- */
 .pilha--junta { gap: 0; }
-.alinha-fim-texto { text-align: right; align-items: flex-end; }
-.linha-ranking__pts { white-space: nowrap; } /* "296 pts" numa linha só */
 .inteiro { white-space: nowrap; } /* "e-mail" não parte no hífen */
 .num { font-variant-numeric: tabular-nums; }
-.separador { padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
 .erro-texto { color: var(--erro); font-weight: var(--p-semi); }
 .grupo { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--e-2); min-width: 0; }
 .esconde-celular { display: none; }
@@ -30,7 +27,7 @@
 }
 @media (--bp-janela-baixa) { .modelo-passos__formulario .acoes-form { position: static; } } /* janela baixa: não come a tela */
 
-/* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
+/* --- Modelos de página (componentes em ModelosDePagina.jsx; medidas na /padrao, seção "Modelos de página") ---
    Tela toda (sem largura máxima) e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
    Colunas: principal + lateral de 360 a partir de 1080 (24 entre colunas no celular, 32 no desktop);
    entre cards de uma coluna, 24. No celular a lateral vem sempre depois do principal. */
@@ -74,46 +71,26 @@
 /* passos: azul, e não branco */
 .entrada .passos__item { border-top-width: var(--anel); border-top-color: var(--borda); }
 .entrada .passos__item:is(.passos__item--atual, .passos__item--feito) { border-top-color: var(--quadros); }
-.resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
 @media (--bp-computador) {
   .entrada--podio .entrada__painel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; min-height: var(--placar-altura); }
   .entrada .frase-entrada { font-size: var(--t-capa); }
 }
 
 /* Placar da semana na capa: pessoa, posição, nome, pontos e um degrau que sobe do pé da capa.
-   Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
-.placar-mini { --esqueleto: var(--marinho-2); }
-.placar-mini > .rotulo { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-2); align-items: center; }
-.placar-mini > .rotulo .selo { justify-self: start; }
-.placar-mini__zera { grid-area: 2 / 1 / 3 / -1; font-size: var(--t-corpo); font-weight: var(--p-corpo); color: var(--capa-texto); }
+   Cada lugar tem altura fixa e o degrau ocupa o que sobra: nome de 2 linhas não muda o tamanho (CLS). */
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-2); margin: var(--e-5) 0 calc(var(--e-5) * -1); text-align: center; }
-.placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
-.placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
-.placar-mini__lugar--2 { --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
+.placar-mini__lugar { --t-pts: var(--t-podio); --vez: 0s; display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
+.placar-mini__lugar--1 { --vez: calc(var(--sobe-atraso) * 2); --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }
+.placar-mini__lugar--2 { --vez: var(--sobe-atraso); --arco: var(--degrau-arco-2); order: -1; } /* o 2º à esquerda do 1º */
 .placar-mini__lugar--3 { --arco: var(--degrau-arco-3); }
-.placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
 .placar-mini__posicao { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-forte); color: var(--capa-texto); }
 .placar-mini .nome-pessoa { max-width: 100%; font-size: var(--t-legenda); } /* nome comprido sem espaço quebra na coluna dele, em vez de passar por cima do vizinho */
 .placar-mini__pts { font-family: var(--fonte-titulo); --t-cabe: min(var(--t-pts), var(--t-podio-cabe) / var(--letras, 1)); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: var(--t-pts); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-2); border-radius: var(--r-campo) var(--r-campo) 0 0; background: var(--marinho-2); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
-.placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
+.placar-mini__degrau { flex: 1; width: 100%; margin-top: var(--e-2); border-radius: var(--r-campo) var(--r-campo) 0 0; background: var(--marinho-2); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva) var(--vez); }
 .placar-mini:not(.visto) .placar-mini__degrau { transform: scaleY(0); }
-.placar-mini__lugar--1 .placar-mini__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
-.placar-mini__lugar--2 .placar-mini__degrau { transition-delay: var(--sobe-atraso); }
-/* lugar vago: só o contorno. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
-.placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; box-shadow: inset 0 0 0 var(--linha) var(--borda-seguir); }
-.placar-mini__lugar--livre .nome-pessoa { color: var(--capa-texto); }
-.placar-mini--aviso .placar-mini__lista { margin-bottom: 0; }
-.placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso) - var(--e-4)); }
-.placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); text-align: center; }
-.placar-mini__aviso .btn { display: flex; margin: auto; }
-@media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }
 
 /* Barra de etapas */
 
-/* Barra de filtros comum (Feed e Prêmios) */
-.barra-feed { display: flex; flex-direction: column; gap: var(--e-4); }
-@media (--bp-desktop) { .barra-feed { flex-direction: row; align-items: center; justify-content: space-between; } }
 .card-post__link { color: inherit; text-decoration: none; }
 .subtitulo:has(> .card-post__link) { position: relative; }
 .card-post__link::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, var(--toque)); transform: translateY(-50%); } /* alvo de toque: o bloco do título inteiro, no mínimo 44 px de altura */
@@ -173,83 +150,12 @@
 .icone-quadro { width: var(--ic-g); height: var(--ic-g); display: grid; place-items: center; flex: none; color: var(--texto-3); }
 .icone-quadro--ciano { color: var(--ciano-700); }
 .icone-quadro--curtir { color: var(--curtir); }
-.lista-regras li, .lista-resgates li, .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
+.extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
-.atividade li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 
-/* --- Ranking --- */
-.podio-card { display: flex; flex-direction: column; gap: var(--e-6); background: var(--pontilhado), var(--chao); } /* o chão marinho das telas */
-.podio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-2); align-items: end; text-align: center; }
-.podio__lugar { display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; }
-.podio__lugar .subtitulo { overflow-wrap: anywhere; }
-@media (--bp-celular) { .podio__pts--longo { font-size: var(--t-numero-longo); overflow-wrap: normal; } .podio__pts--longo small { display: block; margin: 0; } } /* três colunas estreitas: 1.234.567 numa linha só, com o "pts" embaixo */
-.podio__avatar { position: relative; margin-bottom: var(--e-1); }
-.podio__degrau { order: -1; width: 100%; color: var(--texto-2); font-family: var(--fonte-titulo); font-size: var(--t-secao); font-weight: var(--p-titulo); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); } /* a posição, em cima da foto */
-/* O pódio sobe quando aparece: 3º, 2º e por fim o 1º. Com movimento reduzido, base.css zera o tempo e o JS já nasce "visto". */
-.podio-card:not(.visto) .podio__degrau { transform: scaleY(0); }
-.podio__lugar--1 .podio__degrau { color: var(--texto); transition-delay: calc(var(--sobe-atraso) * 2); }
-.podio__lugar--2 .podio__degrau { transition-delay: var(--sobe-atraso); }
-.podio__lugar--1 .numero { color: var(--ciano-400); }
-/* lugar sem ninguém: só o contorno, esperando quem chegar */
-.podio__lugar--livre .subtitulo { color: var(--azul-300); }
-.podio__lugar--1.podio__lugar--livre .subtitulo { color: var(--branco); }
-.podio-card__texto { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--e-4); }
-.podio-card .apoio { text-wrap: balance; }
-.podio-card .btn--primario { background: var(--destaque-chao); color: var(--azul-950); }
-.podio-card .btn--primario:hover { background: var(--ciano-400); }
-@media (--bp-medio) {
-  .podio__lugar--1 .avatar { --tam: calc(var(--av-g) * 1.5); font-size: var(--t-titulo); }
-  .podio__lugar--1 .numero:not(.podio__pts--longo) { font-size: var(--t-numero-g); }
-  .podio-card--livre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .podio-card--livre > .podio-card__topo { grid-column: 1 / -1; }
-  .podio-card--livre > .podio-card__texto { padding-bottom: var(--e-8); }
-}
-.lista-ranking { display: flex; flex-direction: column; gap: var(--e-1); }
-.linha-ranking__miolo { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3); border-radius: var(--r-botao); color: inherit; text-decoration: none; }
-a.linha-ranking__miolo:hover { background: var(--fundo); }
-.linha-ranking--eu .linha-ranking__miolo { background: var(--azul-marca); color: var(--branco); }
-.linha-ranking--eu .pessoa__nome, .linha-ranking--eu .subtitulo { color: var(--branco); }
-.linha-ranking--eu .legenda, .linha-ranking--eu .rotulo--neutro, .linha-ranking--eu .texto-2 { color: var(--azul-100); }
-.linha-ranking--eu .avatar { background: var(--voce-chao); color: var(--voce-letra); }
-.linha-ranking__pos { width: var(--e-6); } /* posição na letra de placar (.subtitulo + Barlow Condensed) */
-.linha-ranking__pos, .linha-ranking__pts .subtitulo { font-family: var(--fonte-titulo); }
-.lista-ranking--perto .linha-ranking__miolo { gap: var(--e-2); padding: var(--e-2) var(--e-3); }
-.lista-ranking--perto .linha-ranking__pts { font-size: var(--t-legenda); }
-.lista-ranking--perto .nome-pessoa { --linhas-nome: 2; min-width: 0; } /* como a lista principal: o nome quebra em até 2 linhas, sem cortar no meio */
-.lista-ranking--perto .linha-ranking--eu .nome-pessoa { flex: 1 0 auto; } /* "Você" nunca encolhe: base na largura do texto (a base 0 do .cresce anulava o flex-shrink) e ainda empurra os pts para a direita */
-.lista-ranking--perto .linha-ranking--eu .linha-ranking__miolo { box-shadow: none; }
-.linha-ranking .legenda { display: none; }
-@media (--bp-tablet) { .linha-ranking .legenda { display: block; } }
+.estado__icone--mancha .ic { position: relative; }
 
-/* --- Prêmios --- */
-.busca-premio { width: 100%; }
-/* v3: grupos "Cabem no seu saldo" e "Ainda faltam pontos", separados pela linha ondulada do saldo */
-.grupo-premios { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); }
-@media (--bp-desktop) { .busca-premio { max-width: var(--largura-lateral); } .busca-premio .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } }
-.grade-premios { display: grid; gap: var(--e-6); grid-template-columns: minmax(0, 1fr); }
-@media (--bp-tablet) { .grade-premios { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (--bp-largo) { .grade-premios { grid-template-columns: repeat(auto-fill, minmax(var(--largura-lateral), 1fr)); } } /* tela toda: cabem mais colunas em tela larga, sem card estreito que quebra o rodapé */
-.card-premio { display: grid; grid-template: 1fr / auto minmax(0, 1fr); gap: var(--e-4) 0; align-items: center; padding: var(--e-5) var(--e-2); } /* ingresso baixo: ícone ao lado do nome, pé na largura toda */
-.card-premio > :is(.progresso, .card-premio__pe) { grid-column: 1 / -1; }
-.card-premio > * { margin: 0 var(--e-3); }
-/* ícone do prêmio pequeno, no canto, na cor da categoria: sem a faixa em degradê no alto de todo card */
-.card-premio__imagem { position: relative; display: grid; place-items: center; width: var(--av-g); height: var(--av-g); color: var(--azul-700); }
-/* Ingresso (v3): o prêmio é um ingresso, com uma mancha atrás do ícone e o canhoto do preço separado por um picote com meia-lua dos dois lados */
-.card-premio__imagem::before { content: ''; position: absolute; z-index: 0; inset: 0; border-radius: 62% 38% 55% 45% / 48% 60% 40% 52%; background: var(--realce); }
-.card-premio__imagem--ciano::before { background: var(--sucesso-fundo); }
-.card-premio__imagem .ic, .estado__icone--mancha .ic { position: relative; }
-.card-premio__pe::before, .card-premio__pe::after { content: ''; position: absolute; top: calc(var(--picote) / -2 - var(--linha)); width: var(--picote); height: var(--picote); border-radius: var(--r-total); background: var(--fundo); }
-.card-premio__pe::before { left: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
-.card-premio__pe::after { right: calc(var(--e-3) * -1 - var(--e-2) - var(--picote) / 2); }
-.card-premio__imagem--ciano { color: var(--ciano-700); }
-.card-premio__selo { position: absolute; top: calc(var(--linha-forte) / -2); right: 0; transform: translateY(-50%); } /* escassez colada sobre o picote, acima da ação: não ocupa linha no pé */
-.ic--premio { width: var(--ic-g); height: var(--ic-g); }
-/* Pé do prêmio: preço de um lado e ação do outro, na mesma altura em toda a fileira */
-.card-premio__pe { position: relative; padding-top: var(--e-4); border-top: var(--linha-forte) dashed var(--trilho); display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--e-2) var(--e-3); }
-.card-premio__preco { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: var(--altura-secundario); font-variant-numeric: tabular-nums; color: var(--texto); white-space: nowrap; }
-.card-premio__unidade { font-size: var(--t-legenda); font-weight: var(--p-semi); color: var(--texto-2); }
-.card-premio__resgatar { padding: 0 var(--e-5); } /* secundário: numa grade de prêmios, cinco primários iguais lado a lado viram ruído */
-.card-premio__travado { display: inline-flex; align-items: center; gap: var(--e-1); min-height: var(--altura-secundario); padding: 0 var(--e-3); border-radius: var(--r-botao); background: var(--superficie-2); color: var(--texto-2); font-size: var(--t-rotulo); font-weight: var(--p-semi); white-space: nowrap; } /* falta saldo: fundo neutro, sem contorno nem cara de botão */
+/* --- Resumo de números (Admin) --- */
 .resumo-resgate { display: flex; flex-direction: column; gap: var(--e-2); margin: 0; padding: var(--e-4); border-radius: var(--r-botao); background: var(--fundo); }
 .resumo-resgate div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); }
 .resumo-resgate .pts { font-size: inherit; }
@@ -268,7 +174,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 .bilhete .progresso { background: var(--vidro-forte); }
 .bilhete .progresso__valor { background: var(--destaque-chao); }
 .bilhete .btn--primario { background: var(--destaque-chao); color: var(--azul-950); }
-.bilhete__nome { font-family: var(--fonte-titulo); font-size: var(--t-podio-1); font-weight: var(--p-extra); line-height: 1; color: var(--branco); text-wrap: balance; }
 @media (--bp-celular) { .bilhete .anel--g { width: var(--anel-m); height: var(--anel-m); } .bilhete .anel--g .anel__numero { font-size: var(--t-fila); } } /* o que falta e a ação cabem ao lado do anel */
 @media (--bp-medio) { .bilhete { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .extrato__pts { font-family: var(--fonte-titulo); font-size: var(--t-subtitulo); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; color: var(--sucesso); }
@@ -286,7 +191,6 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
 
 .pilha > .selo { align-self: flex-start; }
 .legenda.linha { flex-wrap: nowrap; align-items: flex-start; }
-@media (--bp-desktop) { .barra-feed .chips { flex-wrap: wrap; } }
 .pilha > .btn--texto { align-self: flex-start; }
 .pilha--g > [role]:empty { margin-bottom: calc(var(--e-6) * -1); } /* aviso ainda vazio (região viva): não abre um buraco antes do botão */
 
@@ -345,20 +249,9 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
   .comentarios-bloco--gaveta { display: contents; }
   .comentarios-bloco--gaveta > * + :not(.comentar-barra) { margin-top: calc(var(--e-5) - var(--e-6)); }
 }
-
-/* Placar final (Penpot "Ranking - final") */
-.podio-card .segmentado { background: var(--superficie); }
-.podio-card .segmentado button { color: var(--texto-2); }
-.podio-card .segmentado button[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
 @media (--bp-ate-desktop) {
-  :is(.cabecalho-pagina, .podio-card) .segmentado { display: flex; width: 100%; }
+  .cabecalho-pagina .segmentado { display: flex; width: 100%; }
 }
-@media (--bp-celular) {
-  .placar-lista.card { padding: 0; border: 0; background: transparent; box-shadow: none; }
-}
-.podio-card { padding-bottom: 0; } /* os degraus encostam no pé do card, como no Penpot */
-.linha-ranking .legenda.so-celular { display: block; }
-@media (--bp-tablet) { .linha-ranking .legenda.so-celular { display: none; } }
 /* Cadastro · etapas 2 e 3 */
 .grupo .chips { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; margin-inline: 0; } /* chips alinhados com os rótulos */
 /* Admin (resgates, prêmios, denúncias): uma linha por item, com as ações à direita; sem espaço, elas descem */
@@ -384,20 +277,7 @@ a.linha-ranking__miolo:hover { background: var(--fundo); }
    com o texto na mesma linha dos campos (o respiro do botão fica para fora) */
 .form-entrada .btn--texto { align-self: flex-start; }
 
-
-
-/* Prêmios: chips e busca na mesma linha; os chips ficam numa linha só (rolam com a borda esmaecida se não couberem)
-   e a busca ocupa o resto, sem passar da largura da lateral */
-@media (--bp-largo) {
-  .barra-premios .chips { flex: none; flex-wrap: nowrap; min-width: 0; }
-  .barra-premios { flex-wrap: wrap; }
-  .barra-premios .busca-premio { flex: 1 1 var(--largura-busca-premio); min-width: var(--largura-busca-premio); } /* sem espaço ao lado dos chips, a busca desce de linha em vez de virar só a lupa */
-}
-
-
 /* --- Revisão do lote 19: alinhamentos e lateral entre 768 e 1279 --- */
-/* Placar: o fundo de hover e a linha "Você" saem para fora, mas número, nome e pontos alinham com o título do card */
-@media (--bp-tablet) { .lista-ranking { margin-inline: calc(var(--e-3) * -1); } }
 /* P7: de 768 a 1279 a lateral desce e os cards ficam 2 por linha, na mesma ordem;
    card sozinho na última linha ocupa a largura toda (flex que cresce: não depende de quantos cards estão visíveis) */
 @media (--bp-medio) and (--bp-ate-largo) {

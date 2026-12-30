@@ -103,6 +103,18 @@ describe('o Feed Retrato', () => {
     expect(Math.abs(numero() - antes)).toBe(1);
   });
 
+  it('sem foto, a capa tem a altura do conteúdo; com imagem ou retrato, a altura de sempre', async () => {
+    abrir();
+    const vistas = new Set();
+    for (const a of await posts()) {
+      const capa = a.querySelector('.capa');
+      const comFoto = !!capa.querySelector('.capa__imagem, .capa__rosto');
+      vistas.add(comFoto);
+      expect(capa.classList.contains('capa--sem-foto')).toBe(!comFoto);
+    }
+    expect(vistas.size).toBe(2); // o Feed de exemplo tem dos dois
+  });
+
   it('o título inteiro está sempre no post, uma vez só', async () => {
     abrir();
     for (const a of await posts()) {

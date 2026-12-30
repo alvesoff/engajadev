@@ -41,8 +41,7 @@ describe('quantos posts de hoje e em quantos a pessoa engajou', () => {
     assert.deepEqual(await naCarteira(), { posts: 0, engajados: 0 });
   });
 
-  test('sem conta e nas páginas seguintes o campo não vem', async () => {
-    assert.equal(await noFeed(amb.cliente()), undefined);
+  test('nas páginas seguintes o campo não vem', async () => {
     assert.equal(await noFeed(ana, '?antes=30'), undefined);
   });
 });

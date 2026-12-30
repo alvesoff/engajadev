@@ -40,64 +40,64 @@ describe('Top da Semana e Top Geral', () => {
   after(() => amb.fechar());
 
   test('Top Engajador da semana', async () => {
-    const r = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+    const r = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
     assert.equal(r.status, 200);
     assert.deepEqual(nomes(r), ['bia:12', 'ana:1']);
     assert.equal(r.body.pessoas[0].posicao, 1);
   });
 
   test('Top Criador da semana', async () => {
-    const r = await amb.cliente().get('/api/rankings?periodo=semana&tipo=criador');
+    const r = await amb.leitor().get('/api/rankings?periodo=semana&tipo=criador');
     assert.deepEqual(nomes(r), ['ana:8', 'caio:1']);
   });
 
   test('padrão é semana + engajador', async () => {
-    const r = await amb.cliente().get('/api/rankings');
+    const r = await amb.leitor().get('/api/rankings');
     assert.equal(r.body.periodo, 'semana');
     assert.equal(r.body.tipo, 'engajador');
   });
 
   test('Top Geral lista só quem tem 10 pontos ou mais', async () => {
-    const eng = await amb.cliente().get('/api/rankings?periodo=geral&tipo=engajador');
+    const eng = await amb.leitor().get('/api/rankings?periodo=geral&tipo=engajador');
     assert.deepEqual(nomes(eng), ['bia:12']);
     assert.equal(eng.body.minimo, 10);
-    const cri = await amb.cliente().get('/api/rankings?periodo=geral&tipo=criador');
+    const cri = await amb.leitor().get('/api/rankings?periodo=geral&tipo=criador');
     assert.deepEqual(nomes(cri), []);
   });
 
   test('o ranking atualiza na hora', async () => {
     const postCaio2 = await amb.postar(caio);
     await ana.post(`/api/posts/${postCaio2}/comentarios`, { texto: COMENTARIO });
-    const r = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+    const r = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
     assert.deepEqual(nomes(r), ['bia:12', 'ana:4']);
   });
 
   test('um minuto antes da virada a semana continua', async () => {
     amb.relogio.avancar(3 * DIA + 12 * HORA - MIN); // domingo 23:59 em Brasília
-    const r = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+    const r = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
     assert.deepEqual(nomes(r), ['bia:12', 'ana:4']);
   });
 
   test('na segunda 00:00 o Top da Semana zera, e o Top Geral continua', async () => {
     amb.relogio.avancar(MIN);
-    const semana = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+    const semana = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
     assert.deepEqual(nomes(semana), []);
-    const geral = await amb.cliente().get('/api/rankings?periodo=geral&tipo=engajador');
+    const geral = await amb.leitor().get('/api/rankings?periodo=geral&tipo=engajador');
     assert.deepEqual(nomes(geral), ['bia:12']);
   });
 
   test('pontos da semana nova entram só na semana nova', async () => {
     const p = await amb.postar(bia);
     await caio.post(`/api/posts/${p}/curtida`);
-    const r = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+    const r = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
     assert.deepEqual(nomes(r), ['caio:1']);
   });
 
   test('período ou tipo inválido dá 400 em português', async () => {
-    const a = await amb.cliente().get('/api/rankings?periodo=ano');
+    const a = await amb.leitor().get('/api/rankings?periodo=ano');
     assert.equal(a.status, 400);
     assert.equal(a.body.erro, 'Período inválido. Use "semana" ou "geral".');
-    const b = await amb.cliente().get('/api/rankings?tipo=leitor');
+    const b = await amb.leitor().get('/api/rankings?tipo=leitor');
     assert.equal(b.status, 400);
     assert.equal(b.body.erro, 'Tipo inválido. Use "engajador" ou "criador".');
   });
@@ -111,7 +111,7 @@ describe('limiar do Top Geral', () => {
       const bia = await amb.pessoa('bia');
       const p = await amb.postar(ana);
       await bia.post(`/api/posts/${p}/comentarios`, { texto: COMENTARIO });
-      const r = await amb.cliente().get('/api/rankings?periodo=geral&tipo=criador');
+      const r = await amb.leitor().get('/api/rankings?periodo=geral&tipo=criador');
       assert.deepEqual(nomes(r), ['ana:2']);
       assert.equal(r.body.minimo, 2);
     } finally {
@@ -134,7 +134,7 @@ describe('limiar do Top Geral', () => {
       await lancar('caio', 'engajador', 16, 5);
       await lancar('davi', 'engajador', 5, 6);
       await lancar('davi', 'criador', 4, 7); // 9: abaixo do mínimo
-      const total = () => amb.cliente().get('/api/rankings?periodo=geral&tipo=total');
+      const total = () => amb.leitor().get('/api/rankings?periodo=geral&tipo=total');
       const r = await total();
       assert.equal(r.status, 200);
       assert.deepEqual(nomes(r), ['ana:21', 'bia:18', 'caio:16']);
@@ -144,7 +144,7 @@ describe('limiar do Top Geral', () => {
       await lancar('eva', 'engajador', 21, 0);
       assert.deepEqual(nomes(await total()), ['eva:21', 'ana:21', 'bia:18']);
       // o total só existe no Top Geral
-      assert.equal((await amb.cliente().get('/api/rankings?periodo=semana&tipo=total')).status, 400);
+      assert.equal((await amb.leitor().get('/api/rankings?periodo=semana&tipo=total')).status, 400);
     } finally {
       await amb.fechar();
     }
@@ -160,7 +160,7 @@ describe('limiar do Top Geral', () => {
       await caio.post(`/api/posts/${p}/curtida`);
       amb.relogio.avancar(MIN);
       await bia.post(`/api/posts/${p}/curtida`);
-      const r = await amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador');
+      const r = await amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador');
       assert.deepEqual(nomes(r), ['caio:1', 'bia:1']);
     } finally {
       await amb.fechar();

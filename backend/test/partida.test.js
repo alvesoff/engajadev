@@ -12,7 +12,7 @@ import { abrirBanco as abrir, TRABALHO_LONGO } from '../src/db.js';
 import { migrar, MIGRACOES } from '../src/migracoes.js';
 import { criarPartida, limparAoSubir, motivoDaFalha } from '../src/partida.js';
 import { criarPorteiro } from '../src/servidor.js';
-import { criarAmbiente } from './ajuda.js';
+import { criarAmbiente, criarLeitor } from './ajuda.js';
 import { FOTOS } from './fotos-de-teste.js';
 import { abrirBanco, bancoComUrl, POSTGRES_REAL } from './postgres.js';
 
@@ -96,6 +96,9 @@ async function preparar({ emDia }) {
     },
   };
 }
+
+/** O cookie de uma conta que só lê, posta direto no banco. */
+const leitorEm = (banco) => criarLeitor((sql, valores) => banco.outra.query(sql, valores));
 
 /**
  * Um intermediário na frente do banco, que atrasa ou engole. `engolir(texto)` olha o que a API manda e devolve 'ida' (nem chega
@@ -356,7 +359,7 @@ test('foto, histórico e prévia, com as tabelas presas no banco: 503 no prazo, 
       await ate(() => falhas.some((l) => l.includes('"previa"')), 5_000, () => `a busca em segundo plano desistir\n${falhas.join('\n')}`);
     });
     assert.equal(await quantas(), 10, 'só a foto que já estava');
-    assert.equal((await fetch(amb.base + daAna.foto)).status, 200);
+    assert.equal((await fetch(amb.base + daAna.foto, { headers: { cookie: bia.cookie } })).status, 200);
     assert.equal((await pedidos['pôr a foto']()).status, 200);
     assert.equal((await pedidos.feed()).status, 200);
     await ate(async () => (await quantas()) === 21, 5_000, 'a prévia entrar na visita seguinte');
@@ -412,7 +415,7 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     const saude = await api.pedir('/api/saude');
     assert.equal(saude.status, 503);
     assert.ok(saude.ms < 1_000, 'com a API subindo, a saúde responde na hora');
-    const quemChegou = api.pedir('/api/premios');
+    const quemChegou = api.pedir('/api/termos');
     await ate(() => api.log.includes('nova tentativa 1/5'), 12_000, () => `o aviso da trava\n${api.log}`);
     await banco.outra.query(`SELECT pg_advisory_unlock(${TRAVA})`);
     await api.noAr();
@@ -498,13 +501,14 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     const meio = await porNoMeio();
     const api = await subir(meio.url, { DATABASE_CONSULTA_MS: '1000', DATABASE_ESPERA_MS: '3000' });
     await api.noAr();
+    const cookie = await leitorEm(banco);
     meio.engolir = () => 'ida';
-    const [saude, feed, premios] = await Promise.all([api.pedir('/api/saude'), api.pedir('/api/posts'), api.pedir('/api/premios')]);
+    const [saude, feed, premios] = await Promise.all([api.pedir('/api/saude'), api.pedir('/api/posts', { cookie }), api.pedir('/api/premios', { cookie })]);
     assert.equal(saude.status, 503);
     assert.ok(saude.ms < 4_500, `a saúde levou ${saude.ms} ms`);
     for (const r of [feed, premios]) assert.equal(r.status, 503, JSON.stringify(r));
     meio.engolir = () => null;
-    assert.equal((await api.pedir('/api/premios')).status, 200, 'as conexões mudas foram trocadas');
+    assert.equal((await api.pedir('/api/premios', { cookie })).status, 200, 'as conexões mudas foram trocadas');
     assert.equal((await api.pedir('/api/saude')).status, 200);
     assert.equal(api.codigo, undefined);
   });
@@ -552,7 +556,8 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
   cenario('SIGTERM com a API parada: sai sem erro e fecha todas as conexões', { emDia: true }, async (banco, subir) => {
     const api = await subir(banco.url);
     await api.noAr();
-    await Promise.all(Array.from({ length: 5 }, () => fetch(`${api.base}/api/premios`).then((r) => r.text())));
+    const cookie = await leitorEm(banco);
+    for (const r of await Promise.all(Array.from({ length: 5 }, () => api.pedir('/api/premios', { cookie })))) assert.equal(r.status, 200);
     assert.ok((await banco.conexoes()).length > 0);
     api.sinal();
     await api.sair(5_000);
@@ -571,7 +576,7 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
     const api = await subir(banco.url, { PREVIA_BUSCA: '1', NODE_OPTIONS: `--import ${muda}` });
     await api.noAr();
     assert.doesNotMatch(api.log, /BUSCA/, 'a partida não busca nada');
-    const feed = await api.pedir('/api/posts');
+    const feed = await api.pedir('/api/posts', { cookie: await leitorEm(banco) });
     assert.equal(feed.status, 200);
     assert.ok(feed.ms < 2_000, `o feed levou ${feed.ms} ms`);
     await ate(() => api.log.includes('BUSCA'), 5_000, () => `a busca começar\n${api.log}`);
@@ -586,8 +591,9 @@ describe('partida e saída num Postgres de verdade', soReal, () => {
   cenario('SIGTERM com um pedido preso no banco: sai em menos de 10 s e a conexão some do banco', { emDia: true }, async (banco, subir) => {
     const api = await subir(banco.url);
     await api.noAr();
+    const cookie = await leitorEm(banco);
     await banco.outra.query('BEGIN; LOCK TABLE premios IN ACCESS EXCLUSIVE MODE');
-    fetch(`${api.base}/api/premios`).catch(() => {});
+    api.pedir('/api/premios', { cookie });
     await ate(async () => (await banco.conexoes()).some((c) => c.wait_event_type === 'Lock'), 5_000, 'o pedido esperar a tabela');
     api.sinal();
     await api.sair(9_800);

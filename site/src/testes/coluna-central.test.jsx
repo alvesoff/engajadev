@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import Abertura from '../Abertura.jsx';
 import App from '../App.jsx';
 import { ProvedorEstado } from '../estado.jsx';
-import { PaginaConteudo, PaginaLista, PaginaPassos } from '../componentes/Paginas.jsx';
+import { PaginaConteudo, PaginaLista, PaginaPassos } from '../componentes/ModelosDePagina.jsx';
 
 const css = (nome) => readFileSync(`src/estilos/${nome}.css`, 'utf8');
 const abrir = (tela) => render(<MemoryRouter>{tela}</MemoryRouter>).container.firstChild;
@@ -36,10 +36,13 @@ describe('coluna central', () => {
   it('a largura fica só em coluna.css: o Feed não tem a sua', () => {
     expect(css('coluna')).toMatch(/\.coluna \{ width: min\(var\(--largura-posts\), 100% - var\(--lado-topo\) \* 2\); margin: 0 auto;/);
     expect(css('feed')).not.toMatch(/--largura-posts/);
+    // no computador, só Entrar e Feed crescem com a janela; as outras telas largas seguem em 1280
+    expect(css('tokens')).toMatch(/:root \{ --largura-da-pagina: 1280px; \}\s*\.entrar, \.coluna\.posts \{ --largura-da-pagina: min\(100% - 2 \* clamp\(24px, 4\.17vw, 80px\), 2040px\); \}/);
+    expect(css('tokens')).toMatch(/@media \(--bp-pagina-larga\) \{\s*\.posts \{ --largura-posts: var\(--largura-da-pagina\);/);
   });
 
   it.each([
-    '/', '/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha#token=exemplo', '/confirmar-email#token=abc', '/termos', '/privacidade', '/feed', '/postar', '/p/build-monorepo', '/placar', '/carteira', '/premios',
+    '/cadastro', '/esqueci-senha', '/redefinir-senha#token=exemplo', '/confirmar-email#token=abc', '/termos', '/privacidade', '/feed', '/postar', '/p/build-monorepo', '/placar', '/carteira', '/premios',
     '/notificacoes', '/conta', '/u/anasouza', '/como-pontuar', '/admin/resgates', '/admin/denuncias', '/admin/premios', '/admin/regras', '/nao-existe',
   ])('o logo do topo é um só, o do Feed: %s', async (rota) => {
     const { container } = render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><App /></ProvedorEstado></MemoryRouter>);
@@ -53,7 +56,7 @@ describe('coluna central', () => {
     expect(logos[0].getAttribute('style')).toBeNull();
   });
 
-  it.each(['/', '/entrar', '/cadastro', '/termos', '/privacidade', '/feed', '/placar', '/carteira', '/conta', '/admin/regras'])('enquanto carrega, o logo e a coluna já são os da tela pronta: %s', (rota) => {
+  it.each(['/cadastro', '/termos', '/privacidade', '/feed', '/placar', '/carteira', '/conta', '/admin/regras'])('enquanto carrega, o logo e a coluna já são os da tela pronta: %s', (rota) => {
     const { container } = render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><Abertura /></ProvedorEstado></MemoryRouter>);
     const logos = container.querySelectorAll('.topo .topo__barra > .marca');
     expect(logos).toHaveLength(1);
@@ -62,8 +65,37 @@ describe('coluna central', () => {
     expect(container.querySelector('.conteiner')).toBeNull();
   });
 
-  it('o tamanho do logo do topo sai de uma regra só', () => {
+  it('Feed no computador: dois posts por linha, e quem abre o site já vê dois lugares na mesma lista', () => {
+    expect(css('feed-largo')).toMatch(/@media \(--bp-lado-a-lado\) \{\s+\.coluna\.posts \{ --altura-capa: 46cqi; grid-template-columns: 1fr 1fr;/);
+    const { container } = render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><Abertura /></ProvedorEstado></MemoryRouter>);
+    expect(container.querySelectorAll('.coluna.posts > .post--carregando')).toHaveLength(2);
+  });
+
+  // o texto fica ao lado da capa, medido por ela: com a capa em 3/5 da página, ele tem 2/3 dela. Com a largura do caso de 3, 5, 7 posts, sairia da tela
+  it.each([[1, 66.67], [3, 100]])('Feed com %i post(s): o texto do último, ao lado da capa, cabe na página', (quantos, largura) => {
+    const estilo = document.createElement('style');
+    estilo.textContent = css('feed-largo').replace(/@media \(--bp-lado-a-lado\) \{([\s\S]*)\}\s*$/, '$1');
+    document.head.append(estilo);
+    const { container } = render(<div className="coluna posts">{Array.from({ length: quantos }, (_, i) => <article key={i} className="post"><div className="post__pe" /></article>)}</div>);
+    expect(parseFloat(getComputedStyle(container.querySelector('.post:last-child .post__pe')).width.replace('calc(', ''))).toBeCloseTo(largura, 1); // em %
+    estilo.remove();
+  });
+
+  // Entrar (a raiz e /entrar) tem o topo do desenho dela, sem a faixa do Feed: o logo solto, à esquerda, igual enquanto carrega.
+  it.each([['/', App], ['/entrar', App], ['/', Abertura], ['/entrar', Abertura]])('%s: um logo só, sem ícone, no começo do topo de Entrar', (rota, Tela) => {
+    const { container } = render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><Tela /></ProvedorEstado></MemoryRouter>);
+    const logos = container.querySelectorAll('.marca');
+    expect(logos).toHaveLength(1);
+    expect(logos[0].parentElement.className).toBe('entrar__topo');
+    expect(logos[0].parentElement.firstElementChild).toBe(logos[0]);
+    expect(logos[0].className.trim()).toBe('marca');
+    expect(logos[0].querySelector('.marca__icone')).toBeNull();
+    expect(logos[0].getAttribute('style')).toBeNull();
+    expect(container.querySelector('.topo, .conteiner')).toBeNull();
+  });
+
+  it('o tamanho do logo do topo sai de uma regra só, e o de Entrar de outra', () => {
     const regras = readdirSync('src/estilos').flatMap((f) => readFileSync(`src/estilos/${f}`, 'utf8').match(/[^{}]*\.marca\b[^{}]*\{[^}]*font-size[^}]*\}/g) || []).map((r) => r.trim().replace(/\s+/g, ' '));
-    expect(regras.map((r) => r.slice(r.lastIndexOf('*/') + 1).replace(/^\/ /, '').split(' {')[0])).toEqual(['.marca', '.topo .marca']);
+    expect(regras.map((r) => r.slice(r.lastIndexOf('*/') + 1).replace(/^\/ /, '').split(' {')[0])).toEqual(['.marca', '.topo .marca', '.entrar__topo .marca']);
   });
 });

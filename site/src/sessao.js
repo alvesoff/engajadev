@@ -2,6 +2,7 @@
 // - qual conta está conectada (localStorage: só o número dela). O cookie da sessão não é visível para a página; sem isto não
 //   daria para dizer "sua sessão terminou" a quem volta dias depois, nem para saber, ao Voltar, que a pessoa já saiu;
 // - onde a pessoa estava e o que escrevia quando a sessão venceu (sessionStorage: some com a aba). Só volta para a mesma conta;
+// - a tela do link que alguém sem conta abriu (sessionStorage também), para ir a ela depois de entrar ou criar a conta;
 // - os rascunhos: o que a pessoa escreveu e ainda não enviou (sessionStorage também). Somem no envio e quando ela sai da conta.
 import { useEffect, useRef, useState } from 'react';
 import { matchPath } from 'react-router-dom';
@@ -10,6 +11,7 @@ import { COM_CONTA } from './rotas-telas.js';
 
 const CONTA = 'engajadev:conta';
 const VOLTA = 'engajadev:volta';
+const PEDIDA = 'engajadev:pedida';
 const RASCUNHOS = 'engajadev:rascunhos';
 
 // Navegador que bloqueia o armazenamento: segue sem lembrar de nada.
@@ -127,10 +129,22 @@ export function guardarVolta(id, rota) {
   tentar(() => sessionStorage.setItem(VOLTA, JSON.stringify({ id: String(id), rota, textos })));
 }
 
-/** A tela em que esta conta estava, ou null. Só telas do próprio site que pedem conta. */
-export function rotaDeVolta(id) {
-  const rota = lerVolta(id)?.rota;
-  return typeof rota === 'string' && COM_CONTA.some((r) => matchPath(r, rota.split(/[?#]/)[0])) ? rota : null;
+// Só telas do próprio site que pedem conta: qualquer outro endereço guardado é ignorado.
+const soDaqui = (rota) => (typeof rota === 'string' && COM_CONTA.some((r) => matchPath(r, rota.split(/[?#]/)[0])) ? rota : null);
+
+/** A tela em que esta conta estava, ou null. */
+export const rotaDeVolta = (id) => soDaqui(lerVolta(id)?.rota);
+
+let pedida = null; // para o navegador que bloqueia o armazenamento: vale até recarregar
+/** O link que alguém sem sessão abriu (o post que mandaram): depois de entrar ou criar a conta, a pessoa vai para ele. */
+export function guardarPedida(rota) {
+  pedida = rota;
+  tentar(() => sessionStorage.setItem(PEDIDA, rota));
+}
+export const telaPedida = () => soDaqui(tentar(() => sessionStorage.getItem(PEDIDA)) ?? pedida);
+export function esquecerPedida() {
+  pedida = null;
+  tentar(() => sessionStorage.removeItem(PEDIDA));
 }
 
 /** A conta entrou: os textos dela ficam prontos para os campos, e o que era de outra conta é apagado. */

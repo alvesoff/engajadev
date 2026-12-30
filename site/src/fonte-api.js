@@ -6,7 +6,7 @@ import { api, conferirEnvio, enviarConferindo, ouvirContaTrocada, ouvirSessaoVen
 import { matchPath } from 'react-router-dom';
 import { servidor } from './fonte.js';
 import { COM_CONTA } from './rotas-telas.js';
-import { apagarRascunhos, contaConectada, esquecerConta, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, vigiarOutrasAbas } from './sessao.js';
+import { apagarRascunhos, contaConectada, esquecerConta, esquecerPedida, guardarPedida, guardarVolta, lembrarConta, recuperarTextos, rotaDeVolta, saiuEmOutraAba, telaPedida, vigiarOutrasAbas } from './sessao.js';
 import { apagarComentario, comentarioSemResposta, guardarComentario, limparComentarios, limparTentativas } from './tentativas.js';
 import {
   EU, PESSOAS, PLATAFORMAS, POSTS, COMENTARIOS, RANKING, FORA_DA_LISTA, PONTOS_SEMANA, PREMIOS, RESGATES,
@@ -145,6 +145,7 @@ function guardarPost(b) {
     curtiu: !!b.curtiu,
     comentou: !!b.comentou,
     pontosGerados: b.pontosGerados, // só a página do post pede; nas listas não vem
+    pontosAoComentar: b.pontosAoComentar, // quanto a pessoa ainda ganha comentando ali; a API anterior não manda
     criadoEm: b.criadoEm,
   };
   const i = POSTS.findIndex((p) => p.id === post.id);
@@ -170,7 +171,7 @@ const esvaziarObjeto = (o) => Object.keys(o).forEach((k) => delete o[k]);
 
 // ---------- Regras ----------
 
-// A abertura e a página inicial pedem as regras: um pedido só. Se falhar, o próximo tenta de novo.
+// A abertura e o Cadastro pedem as regras: um pedido só. Se falhar, o próximo tenta de novo.
 let regrasPedidas = null;
 function carregarRegras() {
   regrasPedidas ||= api('/regras').then(aplicarRegras).catch((e) => {
@@ -275,17 +276,12 @@ async function carregarCarteira() {
 
 // ---------- Placar ----------
 
-// Pedidos ao mesmo tempo (a abertura e o pódio da Login) dividem a mesma busca. servidor.placarPronto = já há placar
-// de verdade: sem ele, lista vazia quer dizer "não carregou", e não "ninguém pontuou".
+// Pedidos ao mesmo tempo (a abertura e a tela do Placar) dividem a mesma busca.
 let buscandoPlacar = null;
 function carregarPlacar() {
-  buscandoPlacar ||= buscarPlacar()
-    .then(() => {
-      servidor.placarPronto = true;
-    })
-    .finally(() => {
-      buscandoPlacar = null;
-    });
+  buscandoPlacar ||= buscarPlacar().finally(() => {
+    buscandoPlacar = null;
+  });
   return buscandoPlacar;
 }
 // O Top geral, com os dois papéis já somados pelo servidor. A API anterior recusa tipo=total com 400: enquanto ela não é
@@ -589,18 +585,16 @@ async function procurarResgate(premioId, chave) {
   return r ? { resgate: r, saldo: EU.saldo, conferido: true } : null;
 }
 
-// A tela do link que trouxe alguém sem sessão (o post que mandaram): em vez do feed, quem entra ou cria a conta vai para ela.
-let telaPedida = null;
-
 Object.assign(servidor, {
   recomecar(rota) {
     servidor.recomecando = true; // é o site que recarrega: ninguém precisa confirmar que quer sair da página
-    window.location.assign((rota === '/feed' && telaPedida) || rota);
+    window.location.assign((rota === '/feed' && telaPedida()) || rota);
   },
-  // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se a conexão falhar, oferece "Tentar de novo".
+  // Versão em vigor dos Termos (GET /api/termos): a tela de Termos mostra e, se ela não vier, oferece "Tentar de novo"; o aviso de
+  // termos atualizados mostra a frase do erro, e o toque em "Li e aceito" busca de novo antes de aceitar.
   async versaoTermos() {
     const r = await api('/termos');
-    if (!r?.versao) throw new Error('Resposta sem a versão dos termos.');
+    if (!r?.versao) throw new Error('Não deu para conferir a versão dos termos. Tente de novo.');
     return r.versao;
   },
   // Devolve a tela para onde ir: a de antes, se a sessão desta conta venceu nesta aba; senão, o feed.
@@ -653,8 +647,9 @@ Object.assign(servidor, {
     return saida;
   },
   conta: carregarCarteira,
-  // Quantos comentários da pessoa já pontuaram neste post, contando o que ela apagou (os pontos ficam no extrato). null = não dá para
-  // saber: a conta não chegou, ou o extrato não vai até a data do post. O que a moderação removeu não aparece: o servidor não informa.
+  // Só para a API anterior, que não manda pontosAoComentar: quantos comentários da pessoa já pontuaram neste post, contando o que ela
+  // apagou (os pontos ficam no extrato). null = não dá para saber: a conta não chegou, ou o extrato não vai até a data do post. O que a
+  // moderação removeu não aparece no extrato.
   comentariosPontuados({ id, criadoEm }) {
     if (servidor.extratoDesde === undefined || (servidor.extratoDesde && !(servidor.extratoDesde < criadoEm))) return null;
     return EXTRATO.flatMap((d) => d.itens).filter((i) => i.tipo === 'comentario' && i.post === id).length;
@@ -699,10 +694,7 @@ Object.assign(servidor, {
     await conferirSessao();
     return { email: r?.email || '' };
   },
-  // Termos: a versão em vigor (a data da última mudança) e o aceite dela.
-  async versaoTermos() {
-    return (await api('/termos')).versao;
-  },
+  // Aceite dos termos: vai a versão que a tela leu.
   async aceitarTermos(versao) {
     aplicarEu(await api('/auth/termos', { metodo: 'POST', corpo: { versao } }));
   },
@@ -711,19 +703,18 @@ Object.assign(servidor, {
     EU.emailPendente = null;
   },
   // Excluir a própria conta (DELETE /api/conta, confirmada com a senha). O servidor apaga os dados pessoais e derruba as sessões.
-  // Se a resposta se perde, ou o navegador reenvia sozinho e o segundo pedido encontra a sessão caída, o perfil que não existe
-  // mais diz que a conta já foi excluída.
+  // Se a resposta se perde, ou o navegador reenvia sozinho e o segundo pedido encontra a sessão caída, não dá para saber daqui se
+  // a conta foi excluída: sem sessão, o servidor não conta nada de ninguém. O Entrar diz isso, e o e-mail do servidor confirma.
   async excluirConta({ senha }) {
-    if (!(await conferirExclusao())) {
-      exclusaoIncerta = true;
-      try {
-        await api('/conta', { metodo: 'DELETE', corpo: { senha } });
-      } catch (e) {
-        if (!ficouSemResposta(e)) exclusaoIncerta = false;
-        if (!(await conferirExclusao())) throw e;
-      }
+    exclusaoIncerta = true; // antes de enviar, como na troca da senha
+    try {
+      await api('/conta', { metodo: 'DELETE', corpo: { senha } });
+    } catch (e) {
+      if (!ficouSemResposta(e)) exclusaoIncerta = false;
+      else if (await sessaoVencida()) return new Promise(() => {}); // a página vai ser trocada
+      throw e;
     }
-    contaExcluida();
+    irAoEntrarSemConta('/entrar?conta=excluida');
   },
   // Cópia dos próprios dados (POST /api/conta/copia, confirmada com a senha): { blob, nome } do arquivo JSON.
   async baixarCopia({ senha }) {
@@ -793,6 +784,8 @@ Object.assign(servidor, {
     apagarComentario(id, texto); // só com a resposta inteira na mão
     // Repetido que já estava na página de comentários: a contagem da tela já o tem.
     r.jaContado = (COMENTARIOS[id] || []).some((c) => c.id === novo.id);
+    const post = POSTS.find((p) => p.id === String(id));
+    if (post) post.pontosAoComentar = r.pontosAoComentar;
     COMENTARIOS[id] = [novo, ...(COMENTARIOS[id] || []).filter((c) => c.id !== novo.id)];
     return r;
   },
@@ -920,7 +913,6 @@ function aplicarPremios(premios) {
       nome: p.nome,
       descricao: p.descricao || '',
       pts: p.custo,
-      icone: p.tipo === 'destaque' ? 'raio' : 'premio',
       ...(p.estoque === 0 ? { selo: 'Esgotado' } : {}),
     });
   }
@@ -992,27 +984,12 @@ async function contaCriada({ usuario, email, senha }) {
   await api('/auth/sair', { metodo: 'POST' }).catch(() => {});
   return null;
 }
-/**
- * A exclusão sem resposta aconteceu? Só com a certeza: a sessão desta tela caiu e o perfil da pessoa, que é público, não existe
- * mais. Quem diz é o nosso servidor: com ele fora do ar, a hospedagem também responde 404.
- */
-async function conferirExclusao() {
-  if (!exclusaoIncerta || saiuEmOutraAba()) return false;
-  const { eu, semResposta } = await buscarSessao();
-  if (eu || semResposta) return false;
-  try {
-    await api(`/usuarios/${encodeURIComponent(EU.usuario)}`);
-    return false;
-  } catch (e) {
-    return e.status === 404 && Boolean(e.dados?.erro);
-  }
-}
-function contaExcluida() {
-  exclusaoIncerta = false;
+/** A conta foi excluída, ou talvez tenha sido: nada dela fica neste navegador. */
+function irAoEntrarSemConta(rota) {
   indoAoEntrar = true;
   esquecerConta();
   limparTentativas();
-  servidor.recomecar('/entrar?conta=excluida');
+  servidor.recomecar(rota);
 }
 
 // ---------- Fim da sessão ----------
@@ -1039,14 +1016,15 @@ async function sessaoVencida() {
   if (indoAoEntrar) return true;
   if (!EU.usuario) return false;
   const { eu, semResposta } = await buscarSessao();
+  if (eu) exclusaoIncerta = false; // a conta continua aí
   if (eu || semResposta) return false;
-  if (await conferirExclusao()) {
-    contaExcluida();
-    return true;
-  }
   if (!indoAoEntrar) {
-    indoAoEntrar = true;
     const saiu = saiuEmOutraAba();
+    if (exclusaoIncerta && !saiu) {
+      irAoEntrarSemConta('/entrar?sessao=exclusao');
+      return true;
+    }
+    indoAoEntrar = true;
     if (saiu) limparComentarios();
     else guardarVolta(EU.id, window.location.pathname + window.location.search);
     servidor.recomecar(saiu ? '/entrar' : trocaIncerta ? '/entrar?sessao=senha' : '/entrar?sessao=vencida');
@@ -1101,8 +1079,9 @@ async function carregarDados(eu) {
   const caminho = window.location.pathname;
   const prontas = new Set();
   servidor.abertura = { caminho, prontas };
-  const pedidos = { regras: carregarRegras(), placar: carregarPlacar() };
+  const pedidos = { regras: carregarRegras() };
   if (eu) {
+    pedidos.placar = carregarPlacar();
     pedidos.feed = carregarFeed();
     pedidos.carteira = carregarCarteira();
     pedidos.premios = carregarCatalogo();
@@ -1122,7 +1101,7 @@ async function carregarDados(eu) {
 }
 
 // A Login, o Cadastro, os Termos e a Privacidade não precisam de dado nenhum para abrir: com a API dormindo (até ~50 s), esperam
-// a sessão só este tempo e aparecem, a Login com o pódio em "carregando". Se depois a resposta disser que já há sessão, a Login
+// a sessão só este tempo e aparecem. Se depois a resposta disser que já há sessão, a Login
 // e o Cadastro vão para o feed. A raiz (/) não espera nada: quem já entrou neste navegador nem chega aqui por ela (raiz.js).
 const ESPERA_LOGIN_MS = 1000;
 const ehLogin = (caminho) => caminho === '/' || caminho === '/entrar';
@@ -1133,7 +1112,10 @@ const abreSemServidor = (caminho) => ehEntrada(caminho) || caminho === '/termos'
 const entrou = (eu) => {
   aplicarEu(eu);
   recuperarTextos(eu.id);
+  esquecerPedida();
 };
+// Para onde vai quem já está conectado e abriu uma tela de entrada.
+const destinoDe = (eu) => rotaDeVolta(eu.id) || telaPedida() || '/feed';
 
 export default async function iniciar() {
   AGORA.setTime(Date.now());
@@ -1149,7 +1131,7 @@ export default async function iniciar() {
   const resposta = await (limite ? Promise.race([sessao, limite]) : sessao);
   if (!resposta) {
     sessao.then(({ eu }) => {
-      if (eu && ehEntrada(window.location.pathname)) return servidor.recomecar(rotaDeVolta(eu.id) || '/feed');
+      if (eu && ehEntrada(window.location.pathname)) return servidor.recomecar(destinoDe(eu));
       if (eu) entrou(eu);
       return carregarDados(eu);
     });
@@ -1164,11 +1146,12 @@ export default async function iniciar() {
   if (!eu && pedeConta && !semResposta) {
     // quem já esteve conectado neste navegador fica sabendo que a sessão terminou, e volta para a tela que abriu
     const antes = !ehLogin(caminho) && contaConectada();
-    if (antes) guardarVolta(antes, caminho + window.location.search);
+    const rota = caminho + window.location.search;
+    if (antes) guardarVolta(antes, rota);
+    guardarPedida(rota);
     window.history.replaceState(null, '', antes ? '/entrar?sessao=vencida' : '/entrar');
   }
-  if (eu && ehEntrada(caminho)) window.history.replaceState(null, '', rotaDeVolta(eu.id) || '/feed');
+  if (eu && ehEntrada(caminho)) window.history.replaceState(null, '', destinoDe(eu));
   if (eu) entrou(eu);
   await carregarDados(eu);
-  if (!eu && pedeConta && !semResposta && !ehLogin(caminho)) telaPedida = caminho;
 }

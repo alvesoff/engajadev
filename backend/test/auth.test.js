@@ -138,7 +138,7 @@ describe('cadastro', () => {
   });
 
   test('rota que não existe dá 404 em português', async () => {
-    const r = await amb.cliente().get('/api/nada');
+    const r = await amb.leitor().get('/api/nada');
     assert.equal(r.status, 404);
     assert.equal(r.body.erro, 'Rota não encontrada.');
   });

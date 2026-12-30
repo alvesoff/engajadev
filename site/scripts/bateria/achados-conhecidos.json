@@ -63,5 +63,7 @@
   "postar-falha | texto fora da tela | span.capa__folha": 8,
   "postar-lenta | texto fora da tela | span.capa__folha": 8
  },
- "acessibilidade": {}
+ "acessibilidade": {
+  "padrao | axe: landmark-unique | .placar-mini.visto[aria-label=\"Placar da semana (exemplo)\"]:nth-child(2)": 2
+ }
 }

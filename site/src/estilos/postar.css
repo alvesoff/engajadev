@@ -13,11 +13,6 @@
 .postar__previa { display: grid; gap: var(--e-4); }
 .postar__previa > :is(.rotulo, .legenda) { padding-inline: var(--e-2); }
 @media (--bp-computador) { .postar__previa > :is(.rotulo, .legenda) { padding-inline: var(--e-1); } }
-.post--previa { pointer-events: none; }
-.previa__barras { display: grid; gap: var(--e-3); width: 60%; padding-bottom: var(--e-2); }
-.previa__barras .esqueleto--titulo { width: 100%; }
-.previa__barras .esqueleto--linha { width: 35%; }
-.previa__forma--parada .esqueleto { animation: none; }
 
 .modelo--passos .faixa-postar { grid-template-columns: minmax(0, 1fr); }
 .modelo--passos .segmentos span { background: var(--marinho-3); }

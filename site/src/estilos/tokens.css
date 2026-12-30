@@ -12,8 +12,13 @@
 
 /* ---------- Breakpoints ---------- */
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
+@custom-media --bp-celular-estreito (max-width: 359px); /* 320: a letra grande desce um degrau */
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
+@custom-media --bp-pagina-larga (min-width: 1024px); /* a página usa --largura-da-pagina inteira */
+@custom-media --bp-lado-a-lado (min-width: 1168px); /* cabem duas partes lado a lado, cada uma inteira */
+@custom-media --bp-lado-a-lado-alto (min-width: 1168px) and (min-height: 860px); /* e a parte da esquerda cabe inteira na tela enquanto a da direita rola */
+@custom-media --bp-tres-partes (min-width: 1600px); /* cabem três partes lado a lado, cada uma inteira */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
 @custom-media --bp-sem-movimento (prefers-reduced-motion: reduce);
@@ -25,6 +30,7 @@
    de computador só encolhe; o de celular fica para tela de celular */
 @custom-media --bp-computador (min-width: 768px), (min-width: 480px) and (pointer: fine);
 @custom-media --bp-computador-estreito (min-width: 480px) and (max-width: 1420px);
+@custom-media --bp-janela-alta (min-height: 760px); /* o cartão da esquerda cabe inteiro ao lado da lista que rola */
 @custom-media --bp-janela-baixa (max-height: 499px); /* janela baixa: zoom de 200% em 720 × 450 e de 400% em 320 × 256 */
 @custom-media --bp-celular-deitado (min-width: 600px) and (max-height: 499px) and (orientation: landscape) and (pointer: coarse); /* só o celular deitado: o computador com zoom fica de fora */
 @custom-media --tela-de-toque (pointer: coarse); /* celular e tablet: teclado na tela */
@@ -74,7 +80,7 @@
   --capa: var(--chao);          /* capa de um post, igual para toda rede */
   --curtido-fundo: var(--erro-fundo); --curtido-borda: var(--erro-borda); /* botão de curtir ligado */
   --perigo: var(--erro); --perigo-hover: var(--erro-texto); /* botão que apaga ou cancela */
-  --sobre-avatar: var(--azul-950); --adesivo: var(--branco); /* letra das iniciais e dos adesivos; cor do 1º adesivo */
+  --sobre-avatar: var(--azul-950); /* letra das iniciais */
   --voce: var(--azul-700); --voce-chao: var(--branco); --voce-letra: var(--azul-marca); --contorno-avatar: transparent; /* suas iniciais, no cartão e no marinho */
 
   /* ---------- Cores · sentido ---------- */
@@ -173,8 +179,6 @@
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
   --largura-form: 440px; /* formulário de Entrar, Cadastro e senha: coluna estreita no centro */
   --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura da capa com o pódio, igual em todos os estados */
-  --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
-  --t-numero-longo: clamp(18px, 6.4vw, 28px); /* número com 7 letras ou mais no pódio do Placar no celular: 1.234.567 cabe numa linha desde 320 */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
   --t-podio-cabe: 205cqi;     /* dividido pelas letras do maior número: 10.000 fica numa linha dentro do degrau */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */
@@ -209,11 +213,10 @@
   --largura-termos: 66ch;       /* linha de até 80 caracteres, na coluna do Feed */
   --largura-lateral: 360px;
   --t-fila: 22px;            /* número do anel e título de lista */
-  --largura-busca-premio: 200px; /* menor largura da busca dos Prêmios ao lado dos chips (o placeholder "Caneca, mentoria…" inteiro) */
   /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
   --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --dentro-topo: 0 6px 0 14px; --r-topo: 20px; --t-marca-topo: 27px; --t-historico: 30px;
   --topo: calc(var(--vao-topo) + var(--altura-topo) + env(safe-area-inset-top, 0px));
-  --barra-baixo: 64px; --largura-barra: 318px; --r-barra: 24px; --largura-item-barra: 52px; --postar: 46px;
+  --barra-baixo: 64px; --largura-barra: 318px; --r-barra: 24px; --r-cartao: 24px; --largura-item-barra: 52px; --postar: 46px;
   --vao-barra: max(14px, var(--borda-segura)); --folga-barra: 34px;
   --ic-app: 26px;
   /* Feed: a coluna de capas e o texto embaixo delas */
@@ -221,8 +224,8 @@
   --vao-posts: 34px;
   /* a capa no computador, medida pela largura dela (cqi): cresce mais para os lados (760 × 428 e 1040 × 530) e cede em janela baixa, para a capa, as ações e o título caberem acima da barra */
   --altura-capa: min(56.3cqi, 36.4cqi + 151px, max(50cqi, 100svh - 332px));
-  --t-capa: min(6.84cqi, 2.9cqi + 30px); --t-capa-longo: min(5cqi, 2.2cqi + 21px); --t-folha: max(var(--t-corpo), min(2.5cqi, 1.6cqi + 7px));
-  --t-post: max(var(--t-corpo), .72cqi + 10.5px); --t-post-titulo: max(var(--t-secao), min(4.47cqi, 2.1cqi + 18px));
+  --t-capa: min(6.84cqi, 2.9cqi + 30px, 60.2px); --t-capa-longo: min(5cqi, 2.2cqi + 21px, 44px); --t-folha: max(var(--t-corpo), min(2.5cqi, 1.6cqi + 7px, 24px));
+  --t-post: max(var(--t-corpo), min(.72cqi + 10.5px, 18px)); --t-post-titulo: max(var(--t-secao), min(4.47cqi, 2.1cqi + 18px, 40px));
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
@@ -238,7 +241,7 @@
   :root {
     --vao-topo: 16px; --lado-topo: 24px; --altura-topo: 68px; --dentro-topo: 0 14px 0 28px; --r-topo: 24px; --t-marca-topo: 34px; --t-historico: 34px;
     --barra-baixo: 68px; --largura-barra: 420px; --r-barra: 26px; --vao-barra: max(22px, var(--borda-segura)); --folga-barra: 56px;
-    --vao-posts: 56px;
+    --vao-posts: 56px; --r-cartao: 28px;
   }
 }
 @media (--bp-medio) { :root { --card-respiro: 32px; } }
@@ -261,7 +264,7 @@
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent;
   --av-1: var(--borda); --av-2: var(--borda); --av-3: var(--borda); --av-4: var(--borda); --av-5: var(--borda); --av-6: var(--borda);
-  --sobre-avatar: var(--texto-2); --adesivo: var(--borda); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);
+  --sobre-avatar: var(--texto-2); --voce: var(--borda); --voce-chao: var(--borda); --voce-letra: var(--texto-2);
   --sucesso: var(--texto); --sucesso-fundo: var(--superficie-2); --sucesso-borda: var(--borda); --sucesso-texto: var(--texto);
   --aviso: var(--texto); --aviso-fundo: var(--superficie-2); --aviso-borda: var(--borda); --aviso-texto: var(--texto);
   --erro: #ff6b6b; --erro-fundo: var(--superficie-2); --erro-borda: var(--erro); --erro-texto: var(--texto); --aviso-erro: var(--erro);
@@ -282,6 +285,95 @@
 /* ---------- Pessoas (perfil, seguidores, seguindo e avisos): só as medidas delas; as cores são as do bloco de cima ---------- */
 :root:has(.em-preto) {
   --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
-  --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
-  --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
+  --ic: 26px; --foto: 72px; --av: 44px; --linha-aviso: 68px;
+  --t-nome: 28px; --t-botao: 17px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
+}
+
+/* ---------- Largura da página no computador: um número só para todas as telas do desenho largo. Entrar e Feed já crescem com a janela; as outras passam a crescer
+   quando o desenho delas fica pronto. Quem usa .coluna sem ser tela larga segue em --largura-posts. No celular a coluna é a tela inteira ---------- */
+:root { --largura-da-pagina: 920px; }
+@media (--bp-pagina-larga) {
+  :root { --largura-da-pagina: 1280px; }
+  .entrar, .coluna.posts { --largura-da-pagina: min(100% - 2 * clamp(24px, 4.17vw, 80px), 2040px); } /* 938 em 1024, 1252 em 1366, 1320 em 1440, 1760 em 1920 e 2040 de 2200 em diante. A % só vale em width */
+}
+
+/* ---------- Telas com abas em letra de placar (Placar e Prêmios, tela-grande.css): as medidas em comum ---------- */
+.tela-grande {
+  --t-alto: var(--t-titulo-pagina); --a-alto: 1; /* o título da página no site: 28 no celular, 44 no computador */
+  --t-aba: 24px; --altura-aba: 44px; --vao-abas: 20px; --aba-fechada: #7386a8; /* 5,6:1 no preto */
+  --t-frase-tela: 28px; --a-frase-tela: .95; --t-apoio: var(--t-corpo); --altura-primario: 52px; --altura-secundario: 52px; --t-botao: 17px; --largura-botao: 184px;
+}
+@media (--bp-celular-estreito) { .tela-grande { --vao-abas: 18px; } }
+@media (--bp-computador) {
+  .tela-grande {
+    --t-aba: 32px; --altura-aba: 48px; --vao-abas: 28px; --t-frase-tela: 36px; --a-frase-tela: 1; --t-apoio: var(--t-subtitulo);
+  }
+}
+
+/* ---------- Placar: o pódio, a lista e a linha da própria pessoa ---------- */
+.placar {
+  --t-papel: 18px; --a-papel: 24px; --a-curta: 20px;
+  --alto-podio: 32px; --vao-podio: 8px; --retrato: 64px; --ic-retrato: 36px; --traco-retrato: 1.4; --t-lugar: 20px; --t-nome: 15px; --a-nome: 20px; --dentro-nome: 10px;
+  --t-pts: 28px; --t-pts-1: 36px; --t-pts-cabe: 31cqi; --letra-pts: .46; /* a largura de um lugar, dividida pelas letras do maior número: 1.284.650 cabe numa linha */
+  --degrau-1: 136px; --degrau-2: 104px; --degrau-3: 88px; --t-livre: 20px; --t-livre-1: 28px; --vao-lados: 64px;
+  --col-pos: 36px; --col-pos-alta: 52px; --col-retrato: 44px; --ic-linha: 24px; --traco-linha: 1.7; --altura-pos: 72px; --t-pos: 24px; --t-linha: 17px; --t-linha-pts: 28px;
+}
+@media (--bp-celular-estreito) { .placar { --retrato: 56px; --dentro-nome: 8px; --t-linha-pts: 24px; } }
+@media (--bp-computador) {
+  .placar {
+    --alto-podio: 48px; --vao-podio: 16px; --retrato: 80px; --ic-retrato: 44px; --t-lugar: 24px; --t-nome: 18px; --a-nome: 24px;
+    --t-pts: 40px; --t-pts-1: 54px; --degrau-1: 160px; --degrau-2: 120px; --degrau-3: 104px; --t-livre: 28px; --t-livre-1: 40px;
+    --col-pos: 56px; --col-pos-alta: 56px; --t-pos: 28px; --t-linha: 18px; --t-linha-pts: 32px;
+  }
+}
+
+/* ---------- Feed largo: a capa cresce só para os lados. A altura e as letras param no tamanho que têm na coluna de 1040 ---------- */
+@media (--bp-pagina-larga) {
+  .posts { --largura-posts: var(--largura-da-pagina); --largura-linha-post: 56ch; --altura-capa: min(36.4cqi + 151px, 530px, max(39cqi, 100svh - 332px)); } /* 56ch: até 75 letras por linha */
+}
+
+/* ---------- Entrar (a raiz e /entrar): as medidas do arranjo e as poucas cores só dela ---------- */
+.entrar {
+  --borda-campo: #64779b; --fita-cor: #1b3157; --foto-chao: var(--azul-950); --foto-letra: var(--texto);
+  --largura-entrar: 520px; --margem-entrar: 16px; --topo-entrar: 4px; --t-topo-entrar: 14px; --t-marca-entrar: 22px;
+  --p-forte: 700; --a-corpo: 1.5;
+  --largura-cartao: 480px; --vao-cartao: 18px; --vao-campo: 6px; --dentro-cartao: 32px 22px 28px; --altura-entrar: 52px; --t-titulo-entrar: 52px; --t-botao-entrar: 17px;
+  --vao-entrar: 80px;
+  --pulso-altura: 84px; --pulso-traco: 2.5px; --pulso-duracao: 2.3s;
+  --t-frase: clamp(48px, 15.4cqw, 68px); --ls-frase: -.015em;
+  --vao-podio: 8px; --t-posicao: 20px; --t-podio: 40px; --t-podio-1: 52px; --placar-pessoa: 117px; --degrau-arco-1: 136px; --degrau-arco-2: 104px; --degrau-arco-3: 88px;
+}
+@media (--bp-tablet) {
+  .entrar { --topo-entrar: 10px; --t-topo-entrar: 15px; --t-marca-entrar: 24px; --dentro-cartao: 40px; --t-titulo-entrar: 64px; --t-frase: 84px; --vao-podio: 16px; --t-podio: 48px; --t-podio-1: 64px; }
+}
+@media (--bp-pagina-larga) { .entrar { --largura-cartao: clamp(420px, 35cqw, 520px); --vao-entrar: clamp(56px, 5.6cqw, 80px); --dentro-cartao: 48px 40px; --alto-entrar: 680px; --t-frase: clamp(50px, 9.2cqw - 44px, 76px); --pulso-altura: 300px; --pulso-traco: 3px; --degrau-desce-2: 32px; --degrau-desce-3: 60px; } }
+@media (--bp-tres-partes) { .entrar { --dentro-cartao: 60px 56px; --t-frase: min(84px, 4.9cqw); --pulso-altura: 170px; --degrau-desce-2: 72px; --degrau-desce-3: 128px; } }
+
+/* ---------- Prêmios: as medidas da tela e das duas janelas dela. --prumo: a linha em que os textos começam e os pontos terminam. A largura, o título e as abas são os de .tela-grande ---------- */
+.premios, .premios-janela {
+  --borda-campo: #7386a8; --r-campo: 16px; --altura-campo: 52px; --altura-primario: 52px; --t-botao: 17px; --largura-botao: 184px; /* os de .tela-grande, também nas janelas */
+  --prumo: 20px; --canto: 24px; --dentro-cartao: 28px var(--prumo); --dentro-janela: 32px var(--prumo) 20px;
+  --t-cartao: 28px; --t-premio: 22px; --vao-chip: 4px; --dentro-chip: 14px;
+  --vao-pts: 6px; --vao-abas: 24px; --vao-saldo: 28px; --vao-cartao: 36px; --vao-grupo: 44px;
+}
+/* --l = letras do número (Premios.jsx): o número comprido diminui para caber na linha */
+.premios__pts { --t-pts: 28px; }
+.premios__pts--g { --t-pts: min(40px, (100vw - 190px) / (var(--l) * .46)); }
+.premios-janela .premios__pts { --t-pts: 18px; }
+.premios-janela .premios__pts--m { --t-pts: 32px; }
+.sobre-tudo:has(> .premios-janela) { --veu: rgba(0, 0, 0, .78); }
+@media (--bp-computador) { .premios, .premios-janela { --canto: 28px; } }
+@media (--bp-medio) {
+  .premios, .premios-janela {
+    --prumo: 40px; --dentro-cartao: 40px; --dentro-janela: 40px; --t-cartao: 36px; --t-premio: 26px;
+    --vao-abas: 36px; --vao-chip: 8px; --dentro-chip: 18px; --vao-pts: 8px; --vao-cartao: 48px; --vao-grupo: 56px;
+    --largura-busca: 280px; --coluna-acao: 128px; --coluna-pts: 190px; --largura-janela: 520px;
+  }
+  .premios__pts { --t-pts: 36px; }
+  .premios__pts--g { --t-pts: 56px; }
+  .premios-janela .premios__pts--m { --t-pts: 44px; }
+}
+@media (--bp-lado-a-lado) {
+  .premios { --prumo: 0px; --coluna-pts: 136px; }
+  .premios__lista .premios__pts { --t-pts: min(36px, 104px / (var(--l) * .46)); }
 }

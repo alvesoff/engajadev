@@ -65,7 +65,7 @@ describe(`minha posição com ${CONTAS} contas`, () => {
   }
 
   test('perguntar a posição não deixa o placar lento', { skip: POSTGRES_REAL ? false : 'mede várias conexões: npm run test:postgres' }, async (t) => {
-    const semLogin = amb.cliente();
+    const visita = amb.leitor(); // sem pontos: a posição dela não é calculada
     const medir = async (vezes, fazer) => {
       const tempos = [];
       for (let i = 0; i < vezes; i++) {
@@ -79,7 +79,7 @@ describe(`minha posição com ${CONTAS} contas`, () => {
     for (const placar of PLACARES) {
       const [periodo, tipo] = placar;
       await medir(5, abrir(eu, placar)); // aquece
-      const sem = await medir(40, abrir(semLogin, placar));
+      const sem = await medir(40, abrir(visita, placar));
       const com = await medir(40, abrir(eu, placar));
       // dez pessoas diferentes de cada vez perguntam a posição, sem parar, enquanto o placar é aberto
       const lista = await calcularRanking(ctx, { periodo, tipo });
@@ -93,7 +93,7 @@ describe(`minha posição com ${CONTAS} contas`, () => {
       });
       let cheio;
       try {
-        cheio = await medir(40, abrir(semLogin, placar));
+        cheio = await medir(40, abrir(visita, placar));
       } finally {
         seguir = false;
         await Promise.all(gente);

@@ -1,18 +1,19 @@
-// Feed: uma coluna de posts, um embaixo do outro. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
+// Feed: os posts um embaixo do outro; no computador, dois por linha. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
 // Comentar abre a conversa numa gaveta por cima (/feed/p/:id); tocar na capa abre o link original.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
 import { Vazio, Gaveta } from '../componentes/ui-telas.jsx';
 import { Coluna } from '../componentes/Coluna.jsx';
 import { CabecaPost, Comentarios } from '../componentes/Post.jsx';
-import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
-import { POSTS, postDestaque, post as acharPost, plural, formatar, idadeMin } from '../dados.js';
-import { useEstado, useEstadoTela } from '../estado.jsx';
-import { segundoToque } from '../clique-duplo.js';
+import { AzulDoRetrato } from '../componentes/Capa.jsx';
+import { PostDoFeed, PostsCarregando } from '../componentes/PostDoFeed.jsx';
+import { POSTS, post as acharPost, idadeMin } from '../dados.js';
+import { postDestaque } from '../post-destaque.js';
+import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
-import '../estilos/feed.css';
+import '../estilos/feed-largo.css';
 
 // O post do endereço (/feed/p/:id). No modo api, o que não está na lista do feed (post antigo, aberto pelo perfil ou por um
 // link) é buscado pelo id. fase: 'pronto' | 'buscando' | 'sumiu' (não existe ou saiu do ar) | 'falhou'.
@@ -56,59 +57,6 @@ function SemPost({ fase, falha, tentar }) {
   );
 }
 
-function PostDoFeed({ post, primeira }) {
-  const { curtidos, pendentes, totais, curtir } = useEstado();
-  const [falhou, aoFalhar] = useFalhas();
-  const partes = partesDoPost(post, falhou);
-  const { curtidas, comentarios } = totais[post.id] || post;
-  const curtiu = curtidos.has(post.id);
-  const nome = partes.autor.eu ? 'seu post' : `post de ${partes.autor.nome}`;
-  const { tituloEmbaixo } = partes;
-  return (
-    <article className="post" aria-label={`${tituloEmbaixo || partes.titulo}, ${nome}`}>
-      <Capa post={post} partes={partes} onFalha={aoFalhar} primeira={primeira} />
-      <div className="post__pe">
-        <div className="post__acoes">
-          <button type="button" className="post__acao" aria-pressed={curtiu} aria-busy={pendentes.has(post.id) || undefined} aria-label={`Curtir o ${nome}`} onClick={(e) => !segundoToque(e) && curtir(post.id)}>
-            <Icone nome="app-curtir" cheio={curtiu} />
-          </button>
-          <p className="post__curtidas">
-            {formatar(curtidas)}
-            <span> {curtidas === 1 ? 'curtida' : 'curtidas'}</span>
-          </p>
-          <Link className="post__acao post__comentar" to={`/feed/p/${post.id}`} state={{ volta: true }} aria-label={`Comentar no ${nome}, ${plural(comentarios, 'comentário', 'comentários')}`}>
-            <Icone nome="app-comentar" />
-          </Link>
-        </div>
-        <div className="post__texto">
-          {tituloEmbaixo && <h2>{tituloEmbaixo}</h2>}
-          {post.resumo && <p className="post__linha">{post.resumo}</p>}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-// O lugar dos posts enquanto eles chegam: a mesma forma, sem texto.
-function PostsCarregando({ quantos = 2, texto = 'Carregando posts' }) {
-  return (
-    <div role="status">
-      <p className="sr-only">{texto}</p>
-      {Array.from({ length: quantos }, (_, i) => (
-        <div key={i} className="post post--carregando" aria-hidden="true">
-          <div className="capa esqueleto" />
-          <div className="post__pe">
-            <div className="post__texto">
-              <div className="esqueleto esqueleto--titulo" />
-              <div className="esqueleto esqueleto--linha esqueleto--curta" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // O feed vem em páginas: a seguinte é pedida quando a pessoa chega perto do fim. O botão fica para o teclado, para o leitor de
 // tela e para tentar de novo quando a conexão falha.
 function MaisPosts({ onChegou }) {
@@ -141,7 +89,7 @@ function MaisPosts({ onChegou }) {
   }, [fase, trazer]);
   return (
     <div className="posts__mais" ref={lugar}>
-      {fase === 'carregando' && <PostsCarregando quantos={1} texto="Carregando mais posts" />}
+      {fase === 'carregando' && <PostsCarregando texto="Carregando mais posts" />}
       {fase === 'erro' && <p role="alert">Não deu para carregar mais posts.</p>}
       {fase !== 'carregando' && (
         <Botao tipo="secundario" icone={fase === 'erro' ? 'recarregar' : undefined} onClick={trazer}>

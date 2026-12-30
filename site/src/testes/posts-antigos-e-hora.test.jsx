@@ -218,7 +218,7 @@ describe('Feed: post antigo no endereço', () => {
   it('tocar num post antigo no perfil abre esse post', async () => {
     salvos = [...muitos(60).map((p) => ({ ...p, id: p.id + 100, titulo: `Novo ${p.id}`, autor: EU })), post(4)];
     await abrir('/u/biadev');
-    fireEvent.click(await screen.findByRole('link', { name: 'Post 4' }, ESPERA));
+    fireEvent.click(await screen.findByRole('link', { name: /^Comentar no post de/ }, ESPERA)); // é o único dela: o cartão do Feed
     await gaveta('Post: Post 4');
   });
 

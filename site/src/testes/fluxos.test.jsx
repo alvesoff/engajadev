@@ -8,7 +8,8 @@ import { ProvedorEstado } from '../estado.jsx';
 import App from '../App.jsx';
 import { IconeOrigem } from '../componentes/Capa.jsx';
 import { CartaoLink } from '../componentes/Post.jsx';
-import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa, frasePlacar } from '../dados.js';
+import { RANKING, PONTOS_SEMANA, EU, POSTS, REGRAS, pessoa } from '../dados.js';
+import { frasePlacar } from '../contas-do-jogo.js';
 
 const ESPERA = { timeout: 3000 };
 
@@ -211,27 +212,25 @@ describe('Navegação e padrão', () => {
   it('o placar não repete o top 3: o pódio tem 1º a 3º e a lista começa no 4º', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    const posicoes = [...document.querySelectorAll('.placar-lista .linha-ranking__pos')].map((e) => e.textContent);
-    expect(posicoes).toEqual(['04', '05', '06', '07', '08', '09', '10']);
-    expect(document.querySelectorAll('.podio__lugar')).toHaveLength(3);
-    for (const perto of document.querySelectorAll('.lista-ranking--perto')) {
-      expect(perto.closest('section').querySelector('h2').textContent).toMatch(/^Sua posição/); // "Perto de você" fica dentro de "Sua posição"
-    }
+    const posicoes = [...document.querySelectorAll('.pos__lugar')].map((e) => e.textContent);
+    expect(posicoes).toEqual(['4º', '5º', '6º', '7º', '8º', '9º', '10º']);
+    expect([...document.querySelectorAll('.podio__lugar')].map((l) => l.textContent)).toEqual(['2º lugar: ', '1º lugar: ', '3º lugar: ']);
   });
 
-  it('fora do top 3, a sua linha é o destaque azul na própria lista', async () => {
+  it('fora do top 3, a sua linha fica em destaque na própria lista, com o que falta para subir', async () => {
     abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
     fireEvent.click(screen.getAllByRole('button', { name: /criador/i })[0]);
-    const eu = document.querySelectorAll('.placar-lista .lista-ranking .linha-ranking--eu');
+    const eu = document.querySelectorAll('[aria-current="true"]');
     expect(eu).toHaveLength(1);
-    expect(eu[0].querySelector('.linha-ranking__pos').textContent).toBe('10');
+    expect(eu[0].querySelector('.pos__lugar').textContent).toBe('10º');
+    expect(eu[0].querySelector('.placar__frase').textContent).toMatch(/para passar/);
   });
 
   it('o Placar mostra só o que o servidor manda: sem variação do dia nem contagem de curtidas e comentários por pessoa', async () => {
     const { container } = abrir('/placar');
     await screen.findByText(/do 4º ao 10º/i, {}, ESPERA);
-    expect(container.querySelector('.lista-ranking .selo, .placar__posicao .selo')).toBeNull();
+    expect(container.querySelector('.placar .selo')).toBeNull();
     expect(container.querySelector('.modelo__principal').textContent).not.toMatch(/[▲▼]|curt\.|coment\.|\d curtidas/);
   });
 
@@ -261,18 +260,18 @@ describe('Navegação e padrão', () => {
       abrir(`/placar?estado=${estado}`);
       await screen.findByRole('heading', { level: 1, name: 'Placar' }, ESPERA);
       await screen.findByText(estado === 'vazio' ? /ninguém pontuou ainda/i : /não deu para carregar o placar/i, {}, ESPERA);
-      expect(screen.queryByRole('heading', { name: /sua posição/i })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Sua posição' })).toBeNull();
       expect(screen.queryByText(/faltam .* para passar/i)).toBeNull();
       cleanup();
     }
   });
 
-  it('pódio: a posição fica só no degrau, sem selo numerado no avatar; pontos da lista numa linha', async () => {
+  it('pódio: três degraus, com o lugar escrito uma vez por pessoa; pontos da lista numa linha', async () => {
     const { container } = abrir('/placar');
-    await screen.findAllByRole('heading', { name: /sua posição/i }, ESPERA);
-    expect(container.querySelectorAll('.podio__num').length).toBe(0);
+    await screen.findByRole('list', { name: 'Pódio' }, ESPERA);
+    expect(container.querySelectorAll('.podio__lugar').length).toBe(3);
     expect(container.querySelectorAll('.podio__degrau').length).toBe(3);
-    const pts = container.querySelector('.linha-ranking__pts');
+    const pts = container.querySelector('.pos__pts');
     expect(pts.textContent.replace(/\s+/g, ' ').trim()).toMatch(/^\d[\d.]* pts$/);
   });
 });
@@ -349,7 +348,10 @@ describe('Contraste e alvos de toque', () => {
 
   it('links no meio do texto e a caixa de marcar têm área de toque de 44 px', () => {
     abrir('/entrar');
-    expect(document.querySelector('.topo--publico a[href="/cadastro"]').classList.contains('btn')).toBe(true); // o botão tem 44 px de altura
+    expect(document.querySelector('.entrar__topo a[href="/cadastro"]').classList.contains('link-toque')).toBe(true);
+    cleanup();
+    abrir('/cadastro');
+    expect(document.querySelector('.topo--publico a[href="/entrar"]').classList.contains('btn')).toBe(true); // o botão tem 44 px de altura
     expect(fs.readFileSync(path.resolve(__dirname, '../estilos/componentes.css'), 'utf8')).toMatch(/\.btn--texto \{[^}]*min-height: var\(--toque\)/);
     cleanup();
     abrir('/cadastro');
@@ -445,16 +447,19 @@ describe('Cabeçalho sem números; posição só no Placar', () => {
 
   it('o Placar continua mostrando a sua posição', async () => {
     const { container } = abrir('/placar');
-    await screen.findAllByRole('heading', { name: /sua posição/i }, ESPERA);
-    expect(container.textContent).toMatch(/3º/);
+    await screen.findByRole('region', { name: 'Sua posição' }, ESPERA);
+    expect(container.querySelector('.podio__eu').textContent).toMatch(/^3º lugar: Você/);
   });
 });
 
 describe('Regras de pontos fora da Carteira', () => {
-  it('Prêmios mostra só catálogo e quantos dá para resgatar', async () => {
+  it('Prêmios mostra o catálogo e o saldo, sem as regras', async () => {
     const { container } = abrir('/premios');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
-    expect(container.textContent).toMatch(/8 prêmios no catálogo · você já pode resgatar \d+/);
+    await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
+    expect(screen.getByRole('heading', { level: 1, name: 'Troque seus pontos por prêmios' })).toBeTruthy();
+    expect(container.querySelector('.premios__saldo').textContent).toMatch(/^Seu saldo [\d.]+ pts$/);
+    expect(container.querySelectorAll('.premios__cartao, .premios__lista > li')).toHaveLength(8);
     expect(container.textContent).not.toMatch(/curtir vale|comentar vale/i);
   });
 
@@ -486,19 +491,20 @@ describe('Menu de 5 itens e barra do celular (decisão 4)', () => {
   });
 });
 
-describe('Prêmios no celular volta à Carteira', () => {
-  it('Prêmios tem "Voltar à Carteira" no topo, só abaixo do desktop', async () => {
+describe('Prêmios volta à Carteira', () => {
+  it('Prêmios tem "Voltar à Carteira" no topo, em toda largura', async () => {
     abrir('/premios');
     const voltar = await screen.findByRole('link', { name: /voltar à carteira/i }, ESPERA);
     expect(voltar.getAttribute('href')).toBe('/carteira');
-    expect(voltar.className).toMatch(/so-ate-desktop/);
+    expect(voltar.className).not.toMatch(/so-ate-desktop/);
     expect(voltar.className).toMatch(/modelo__voltar/);
   });
 });
 
 describe('Tabela única de regras de pontos (decisão 5)', () => {
   it('a tabela segue o backend: curtir +1, comentar +3 (20+ caracteres, 1 por post), curtida recebida +1, comentário recebido +2, postar 0 e tetos de 30/60', async () => {
-    const { tabelaRegras, REGRAS } = await import('../dados.js');
+    const { REGRAS } = await import('../dados.js');
+    const { tabelaRegras } = await import('../contas-do-jogo.js');
     expect(tabelaRegras().map((r) => [r.acao, r.pts, r.limite])).toEqual([
       ['curtir', 1, 'pontua uma vez por post'],
       ['comentar', 3, 'com 20+ caracteres · 1 comentário pontua por post'],
@@ -797,12 +803,8 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
     }
   });
 
-  it('a assinatura aparece no pódio e no carregando; nunca solta no vazio', async () => {
-    let r = abrir('/placar');
-    expect(await screen.findByRole('region', { name: /pódio/i }, ESPERA)).toBeTruthy();
-    expect(r.container.querySelector('.podio-card .assinatura')).toBeTruthy();
-    r.unmount();
-    r = abrir('/feed?estado=vazio');
+  it('a assinatura aparece no carregando; nunca solta no vazio', async () => {
+    let r = abrir('/feed?estado=vazio');
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     expect(r.container.querySelector('.estado .assinatura')).toBeNull(); // no vazio ficava apagada e solta
     r.unmount();
@@ -816,12 +818,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
   });
 });
 
-describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
-  it('no perfil de outra pessoa, o compartilhar é um botão só de ícone, com nome', async () => {
-    abrir('/u/biaramos');
-    expect((await screen.findByRole('button', { name: 'Copiar link do perfil' }, ESPERA)).className).toMatch(/\bbtn--icone\b/);
-  });
-
+describe('Botão de ícone quadrado (vistoria)', () => {
   it('o botão de ícone não encolhe e é quadrado, com tokens (CSS depois da regra geral de .linha)', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
@@ -856,26 +853,26 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
   });
 });
 
-describe('Cards de prêmio mais limpos (revisão de design)', () => {
-  it('sem rótulo de categoria repetindo o filtro; "Poucas unidades" fica junto do preço', async () => {
+describe('Lista de prêmios', () => {
+  it('cada linha tem nome, descrição, ação e pontos, sem repetir a categoria do filtro; todo número leva a unidade', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const cards = [...container.querySelectorAll('.card-premio')];
-    expect(cards.length).toBeGreaterThan(0);
-    for (const c of cards) expect(c.querySelector('.rotulo')?.textContent || '').not.toMatch(/^(Brindes|Experiências|Cursos|Destaques)$/);
-    const caneca = cards.find((c) => /Caneca EngajaDev/.test(c.textContent));
-    expect(caneca.querySelector('.card-premio__pe .selo').textContent).toBe('Poucas unidades');
-    expect(caneca.querySelector('.card-premio__imagem .selo')).toBeNull();
+    const linhas = [...container.querySelectorAll('.premios__lista > li')];
+    expect(linhas).toHaveLength(7); // o oitavo é o do cartão
+    for (const l of linhas) {
+      expect(l.textContent).not.toMatch(/Brindes|Experiências|Cursos/);
+      expect(l.querySelector('.premios__acao').textContent).toMatch(/^(Resgatar|Faltam [\d.]+ pontos)$/);
+      expect(l.querySelector('.premios__pts').textContent).toMatch(/^[\d.]+ pts$/);
+    }
   });
-});
 
-describe('Rodapé do card de prêmio com a mesma altura (vistoria do lote 2)', () => {
-  it('o selo fica sobre o picote, fora da linha do preço: não muda a altura do pé, e card sem selo não guarda lugar para ele', async () => {
+  it('em cada grupo, do mais barato ao mais caro', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    expect(container.querySelectorAll('.card-premio__pe .card-premio__selo')).toHaveLength(1);
-    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/telas.css'), 'utf8');
-    expect(css).toMatch(/\.card-premio__selo \{ position: absolute;/);
+    for (const lista of container.querySelectorAll('.premios__lista')) {
+      const pts = [...lista.querySelectorAll('.premios__pts b')].map((b) => Number(b.textContent.replace('.', '')));
+      expect(pts).toEqual([...pts].sort((a, b) => a - b));
+    }
   });
 });
 
@@ -952,8 +949,8 @@ describe('Login e Cadastro: caminho entre os dois em toda largura (lote 9)', () 
 
   it('o caminho fica só no cabeçalho: "Ainda não tem conta? Criar conta" no Entrar e "Já tem conta? Entrar" no Cadastro, uma vez em cada tela e em toda largura', () => {
     abrir('/entrar');
-    const login = document.querySelector('.topo--publico .entrada__topo-direita');
-    expect(login.textContent).toBe('Ainda não tem conta?Criar conta');
+    const login = document.querySelector('.entrar__topo p');
+    expect(login.textContent).toBe('Ainda não tem conta? Criar conta');
     expect(screen.getAllByRole('link', { name: 'Criar conta' })).toHaveLength(1);
     expect(within(login).getByRole('link', { name: 'Criar conta' }).getAttribute('href')).toBe('/cadastro');
     cleanup();
@@ -1194,10 +1191,32 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
     for (const t of ['Feed', 'Rankings', 'Perfil', 'Postar']) expect(rotas).toContain(`'${t}'`);
   });
 
+  it('Placar no computador: sem lista ao lado do pódio, o lugar dela é do convite, do erro ou do próprio pódio', async () => {
+    const arranjo = () => document.querySelector('.placar').className.match(/placar--[\w-]+/g);
+    abrir('/placar');
+    await screen.findByRole('region', { name: 'Do 4º ao 10º' }, ESPERA);
+    expect(arranjo()).toBeNull();
+    for (const p of screen.getAllByRole('tabpanel')) expect(p.getAttribute('aria-labelledby')).toBe('placar-aba-semana');
+    cleanup();
+    for (const estado of ['vazio', 'erro']) {
+      abrir(`/placar?estado=${estado}`);
+      await screen.findByText(estado === 'vazio' ? /ninguém pontuou ainda/i : /não deu para carregar o placar/i, {}, ESPERA);
+      expect(arranjo()).toEqual(['placar--sem-lista']);
+      expect(document.querySelector('.placar__lado')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('carregando o Placar, o pódio e a lista já estão no lugar, sem nome nem número, e o aviso é lido uma vez', () => {
+    const { container } = abrir('/placar?estado=carregando');
+    expect(within(container.querySelector('#placar-painel')).getByRole('status').textContent.replace(/\s/g, ' ').trim()).toBe('Carregando o placar');
+    expect(container.querySelectorAll('.podio--espera > *')).toHaveLength(3);
+    expect(container.querySelector('.placar__prazo')).toBeNull();
+  });
+
   it('o carregando mostra o ícone com texto visível, centrado, no lugar do ícone solto', () => {
     for (const [rota, texto] of [
       ['/premios?estado=carregando', /Carregando/],
-      ['/placar?estado=carregando', /Carregando/],
     ]) {
       const r = abrir(rota);
       const aviso = r.container.querySelector('[role="status"] .carregando-aviso');
@@ -1211,25 +1230,23 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
 });
 
 describe('Decisões de layout e texto (lote 16)', () => {
-  it('Placar: "Sua posição" logo abaixo do pódio, uma só, e sem coluna lateral', async () => {
+  it('Placar: no pódio, a sua posição vem logo abaixo dele, uma só, e sem coluna lateral', async () => {
     const { container } = abrir('/placar');
-    await screen.findByRole('region', { name: /pódio/i }, ESPERA);
-    const abaixo = container.querySelector('.podio-card').nextElementSibling;
-    expect(abaixo.textContent).toMatch(/^Sua posição/);
-    expect(abaixo.nextElementSibling.classList.contains('placar-lista')).toBe(true);
-    expect(container.querySelectorAll('[aria-labelledby="sua-posicao"]')).toHaveLength(1);
+    const abaixo = (await screen.findByRole('list', { name: 'Pódio' }, ESPERA)).nextElementSibling;
+    expect(abaixo).toBe(screen.getByRole('region', { name: 'Sua posição' }));
+    expect(container.querySelector('.placar__frente + .placar__lado').firstElementChild).toBe(screen.getByRole('region', { name: 'Do 4º ao 10º' }));
+    expect(container.querySelectorAll('.placar__passo')).toHaveLength(1);
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
-  it('Placar: a frase de "Sua posição" é a de frasePlacar (a que o teste das regras confere), nas duas abas da semana', async () => {
+  it('Placar: a frase do que falta é a de frasePlacar (a que o teste das regras confere), nas duas abas da semana', async () => {
     const { container } = abrir('/placar');
-    await screen.findByRole('region', { name: /pódio/i }, ESPERA);
+    await screen.findByRole('list', { name: 'Pódio' }, ESPERA);
     for (const tipo of ['engajador', 'criador']) {
       if (tipo === 'criador') fireEvent.click(screen.getAllByRole('button', { name: /Criador/ })[0]);
       const lista = RANKING.semana[tipo].map((u) => ({ p: u === 'eu' ? { ...EU, eu: true, nome: 'Você' } : pessoa(u), pts: PONTOS_SEMANA[tipo][u] }));
       const frase = frasePlacar(lista);
-      const card = container.querySelector('[aria-labelledby="sua-posicao"]');
-      expect(card.querySelector('.separador .pessoa__nome').textContent).toBe(frase.texto);
+      expect([...container.querySelectorAll('.placar__frase')].map((f) => f.textContent)).toEqual([frase.texto]);
     }
   });
 
@@ -1280,12 +1297,12 @@ describe('Decisões de layout e texto (lote 16)', () => {
 });
 
 describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
-  it.each(['/feed?estado=vazio', '/u/anasouza?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio'])(
+  it.each(['/feed?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio'])(
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
-      await waitFor(() => expect(container.querySelector('.estado')).toBeTruthy(), ESPERA);
-      expect(container.querySelector('.estado .assinatura')).toBeNull();
+      await waitFor(() => expect(container.querySelector('.estado, .premios__cartao')).toBeTruthy(), ESPERA);
+      expect(container.querySelector(':is(.estado, .premios__cartao) .assinatura')).toBeNull();
     },
   );
 });
@@ -1323,7 +1340,7 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: sem posição de Criador nem atividade de post', async (rota) => {
     const { container } = abrir(rota);
     await screen.findByText(/ainda não postou/i, {}, ESPERA);
-    expect(container.querySelector('.perfil-topo__placar').textContent).not.toMatch(/Criador/);
+    expect(container.querySelector('.perfil-placar').textContent).not.toMatch(/Criador/);
     fireEvent.click(screen.getByRole('tab', { name: /atividade/i }));
     expect(container.textContent).not.toMatch(/Postou “/);
   });
@@ -1345,6 +1362,6 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/nenhum prêmio encontrado/i, {}, ESPERA);
     expect(screen.getByLabelText(/buscar prêmio/i).value).not.toBe('');
     fireEvent.click(screen.getByRole('button', { name: /limpar filtros/i }));
-    expect(container.querySelectorAll('.grade-premios li').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.premios__lista li').length).toBeGreaterThan(0);
   });
 });

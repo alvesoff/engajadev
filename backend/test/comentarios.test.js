@@ -13,7 +13,7 @@ describe('comentar de novo depois de ficar sem resposta', () => {
       const bia = await amb.pessoa('bia');
       const id = await amb.postar(ana);
       const comentar = (extra, quem = bia) => quem.post(`/api/posts/${id}/comentarios`, { texto: TEXTO, ...extra });
-      const total = async () => (await amb.cliente().get(`/api/posts/${id}/comentarios`)).body.total;
+      const total = async () => (await amb.leitor().get(`/api/posts/${id}/comentarios`)).body.total;
 
       // a primeira resposta se perdeu; a pessoa repete antes do fim da espera entre ações, e dois pedidos chegam juntos
       const primeiro = await comentar();
@@ -82,7 +82,7 @@ describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', ()
     amb = await criarAmbiente();
     ana = await amb.pessoa('ana');
     bia = await amb.pessoa('bia');
-    visita = amb.cliente();
+    visita = amb.leitor();
     post = await amb.postar(ana);
     outro = await amb.postar(ana);
     vazio = await amb.postar(ana);
@@ -93,7 +93,7 @@ describe('comentários do post em páginas (GET /api/posts/:id/comentarios)', ()
   });
   after(() => amb.fechar());
 
-  test('é pública e traz 20 por página, do mais novo para o mais antigo, com o total e o próximo cursor', async () => {
+  test('traz 20 por página, do mais novo para o mais antigo, com o total e o próximo cursor', async () => {
     const p = await ler(post);
     assert.deepEqual(Object.keys(p).sort(), ['comentarios', 'proximo', 'total']);
     assert.deepEqual(textos(p), Array.from({ length: 20 }, (_, i) => `c${60 - i}`));

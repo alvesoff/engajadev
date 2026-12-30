@@ -5,7 +5,8 @@
 // conexão (tentar de novo com o mesmo link).
 // Modo api: POST /auth/confirmar-email. Modo exemplo: simulado em conta-acoes.js (token "expirado" ou "usado" é link vencido).
 import { useEffect, useRef, useState } from 'react';
-import { Chamada, PlacarMini, ResultadoEntrada } from '../componentes/Entrada.jsx';
+import { Chamada, PodioExemplo } from '../componentes/Entrada.jsx';
+import { ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao } from '../componentes/ui.jsx';
 import { acoesConta } from '../conta-acoes.js';
@@ -65,7 +66,7 @@ export default function ConfirmarEmail() {
     <PaginaEntrada
       podio
       topoDireita={topoEntrar()}
-      painel={<PlacarMini />}
+      painel={<PodioExemplo />}
       lateral={
         <Chamada destaque="Mesma conta." apoio="Seus posts, seus pontos e sua posição no placar continuam com você.">
           E-mail novo.

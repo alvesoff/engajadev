@@ -93,20 +93,25 @@ function validarPerfil(corpo) {
   return { nome, bio };
 }
 
+/**
+ * A sessão válida deste pedido, ou undefined: o cookie aponta para uma que não venceu, de conta que não foi excluída.
+ * Traz as `colunas` pedidas; `juntar` (com seus `valores`) põe outra tabela na mesma ida ao banco. Sem cookie, nem vai a ele.
+ */
+export async function lerSessao(ctx, req, { colunas = 'u.*', juntar = '', valores = [] } = {}) {
+  // Quem entrou antes do prefixo __Host- continua conectada (o cookie antigo também vale, e some ao sair).
+  const token = tokenDoCookie(req);
+  if (!token) return undefined;
+  return ctx.db.get(
+    `SELECT ${colunas} FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id ${juntar}
+     WHERE s.token_hash = ? AND s.expira_em > ? AND u.excluido_em IS NULL`,
+    [...valores, hashToken(token), ctx.agora()],
+  );
+}
+
 /** Middleware: coloca req.usuario quando o cookie aponta para uma sessão válida. */
 export function carregarSessao(ctx) {
   return async (req, _res, next) => {
-    req.usuario = null;
-    // Quem entrou antes do prefixo __Host- continua conectada (o cookie antigo também vale, e some ao sair).
-    const token = tokenDoCookie(req);
-    if (token) {
-      const u = await ctx.db.get(
-        `SELECT u.* FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
-         WHERE s.token_hash = ? AND s.expira_em > ? AND u.excluido_em IS NULL`,
-        [hashToken(token), ctx.agora()],
-      );
-      if (u) req.usuario = u;
-    }
+    req.usuario = (await lerSessao(ctx, req)) ?? null;
     next();
   };
 }

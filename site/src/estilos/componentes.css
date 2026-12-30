@@ -35,7 +35,7 @@
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
-.numero, .anel__numero, .linha-ranking, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
+.numero, .anel__numero, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
 .apoio, .legenda, .comentario p { max-width: var(--largura-leitura); }
 .ok { color: var(--sucesso); }
 
@@ -97,7 +97,7 @@ nav.segmentado { align-self: flex-start; background: var(--superficie); } /* se�
 nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sobre-botao); }
 
 /* trocar de estado não é seco: a cor passa em 150 ms */
-.chip, .segmentado :is(button, a), .abas [role="tab"], .acao-pts, .passo, .notif, .linha-ranking__miolo { transition: background-color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), color var(--rapido) var(--curva); }
+.chip, .segmentado :is(button, a), .abas [role="tab"], .acao-pts, .passo, .notif { transition: background-color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), color var(--rapido) var(--curva); }
 
 /* --- Card (o da Login) --- */
 .card { background: var(--superficie); border: var(--linha) solid transparent; border-radius: var(--r-card); box-shadow: var(--sombra-card); padding: var(--card-respiro); min-width: 0; }
@@ -180,16 +180,13 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 /* --- Selo (badge/tag) --- */
 .selo { display: inline-flex; align-items: center; gap: var(--e-1); padding: var(--e-0) var(--e-2); border-radius: var(--r-total); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-legenda); white-space: nowrap; }
 .selo--pts { background: var(--sucesso-fundo); color: var(--sucesso); font-variant-numeric: tabular-nums; } /* selo de pontos é número: Barlow, algarismos de largura fixa */
-.selo--info { background: var(--realce); color: var(--azul-700); }
 .selo--neutro { background: var(--superficie-2); color: var(--texto-2); }
 .selo--aviso { background: var(--aviso-fundo); color: var(--aviso); }
 .selo--vidro { background: var(--vidro); color: var(--azul-100); } /* sem contorno de vidro */
-.plataforma { display: inline-flex; align-items: center; gap: var(--e-2); padding: var(--e-0) var(--e-3) var(--e-0) var(--e-2); border: var(--linha) solid var(--borda); border-radius: var(--r-total); background: var(--superficie); font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-semi); line-height: var(--a-corpo); color: var(--texto); white-space: nowrap; }
-.plataforma .ic { width: var(--ic-p); height: var(--ic-p); }
 
 /* --- Avatar e pessoa --- */
 .avatar { --tam: var(--av); width: var(--tam); height: var(--tam); border-radius: var(--r-total); display: inline-grid; place-items: center; flex: none; font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-forte); color: var(--sobre-avatar); background: var(--av-1); }
-:is(.card--azul, .capa-post, .linha-ranking--eu) .avatar { border: var(--linha-forte) solid var(--contorno-avatar); }
+:is(.card--azul, .capa-post) .avatar { border: var(--linha-forte) solid var(--contorno-avatar); }
 .avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .avatar--voce { background: var(--voce); color: var(--branco); }
 .avatar--p { --tam: var(--av-p); font-size: var(--t-sigla); } .avatar--g { --tam: var(--av-g); font-size: var(--t-subtitulo); } /* iniciais sempre num tamanho da escala */
@@ -378,7 +375,6 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 @media (--bp-celular) { .oculto-celular { display: none !important; } }
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
-@media (--bp-desktop) { .so-ate-desktop { display: none !important; } }
 
 /* --- Número grande, barras e botões sem sublinhado --- */
 .numero--g { font-size: var(--t-numero-g); line-height: 1; }
@@ -470,13 +466,7 @@ nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="t
 .card--azul .anel__numero { color: var(--ciano-400); }
 .card--azul .anel__legenda { color: var(--azul-100); }
 
-/* --- Adesivos (v3): selos redondos, levemente tortos, com borda tracejada por dentro --- */
-.adesivo { --cor: var(--adesivo); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-3); border-radius: var(--r-total); background: var(--cor); color: var(--sobre-avatar); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--sobre-avatar), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
-.adesivo b { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1; }
-.adesivo span, .anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
-.adesivo:nth-child(4n + 2) { --cor: var(--av-1); transform: rotate(5deg); }
-.adesivo:nth-child(4n + 3) { --cor: var(--av-2); transform: rotate(-3deg); }
-.adesivo:nth-child(4n) { --cor: var(--av-6); transform: rotate(8deg); }
+.anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
 .linha-limite { display: flex; align-items: center; gap: var(--e-4); } /* limite de hoje: anel pequeno ao lado do nome e da regra */
 .linha-limite .linha { align-items: flex-start; }
 .linha-limite .linha--p { flex: 1 1 0; min-width: min-content; flex-wrap: nowrap; overflow-wrap: break-word; } /* nome longo quebra ao lado do ícone, com "10/30" à direita; o número só desce se a maior palavra não couber ao lado dele */

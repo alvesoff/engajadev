@@ -39,6 +39,10 @@ O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xm
 
 `npm run tocados` olha as mudanças ainda sem commit (ou o último commit, se não houver nenhuma) e roda só o que elas pedem. Mudou uma tela: testes do site, essa tela nas auditorias e os arquivos do navegador que passam por ela. Mudou o servidor: os testes dele e os do navegador. Com `-- --desde develop`, vale tudo o que mudou desde a develop; com `-- --mostrar`, só diz o que rodaria. Antes de publicar, rode a bateria inteira.
 
+Os testes do servidor rodam no PGlite. Com `npm run bateria -- --postgres`, a mesma suíte roda também num Postgres 18 de verdade, como uma etapa a mais no resumo (`--postgres 16` ou `--postgres 19` troca a versão). Use quando a mudança mexer em migration, SQL ou transação: há testes de ações ao mesmo tempo que só o Postgres faz, e que no PGlite aparecem como pulados. O servidor é baixado para uma pasta temporária (precisa de internet), sobe uma vez para todos os arquivos, quatro por vez, e no fim é desligado e a pasta, apagada. Se `TESTE_POSTGRES_URL` já tiver o endereço de um Postgres desta máquina, a etapa usa esse. O parâmetro vale também em `npm run tocados -- --postgres`, que leva para o Postgres só os arquivos do servidor que a mudança pede.
+
+Para rodar uma parte, `--etapas` aceita os nomes das etapas (`vitest`, `servidor`, `postgres`, `e2e`, `estouro`, `acessibilidade`) ou um arquivo: `npm run bateria -- --postgres --etapas postgres` roda só o servidor no Postgres.
+
 As auditorias comparam o que acham com `scripts/bateria/achados-conhecidos.json` e só reprovam o que for novo. Para aceitar os achados de hoje, `npm run bateria -- --etapas estouro,acessibilidade --aceitar-auditorias`, e confira o arquivo no commit.
 
 ### Testes no navegador: tempo e arquivos
@@ -66,8 +70,8 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
-| `/` | Página de quem ainda não tem conta, no desenho do Feed: capa com o título, um post de exemplo, quanto vale cada ação (lido das regras) e Criar conta. Quem já entrou neste navegador vai ao Feed antes de qualquer tela aparecer (`src/raiz.js`). As fotos e a licença delas estão em `src/imagens/CREDITOS.md` | — |
-| `/entrar` | Login (marca Batimento, a mesma do resto do app) com o placar da semana sempre visível: `?estado=carregando`, `vazio` ou `erro` mostram os outros estados | Login - Escolhido (B) |
+| `/` | A mesma tela de `/entrar`, para quem ainda não entrou. Quem já entrou neste navegador vai ao Feed antes de qualquer tela aparecer (`src/raiz.js`) | — |
+| `/entrar` | Login (marca Batimento, a mesma do resto do app) com o pódio de exemplo, que não pede nada ao servidor | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
 | `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
@@ -75,8 +79,8 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/feed/p/:id` | O post aberto ao lado da fila; abaixo de 768 px, gaveta que sobe de baixo | Detalhe do post - final |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
 | `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
-| `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
-| `/placar` | Placar: pódio, lista do 4º ao 10º e card Sua posição (`/rankings` leva para cá) | Ranking, versão final |
+| `/u/:usuario` | Perfil de uma pessoa (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil, layout 1 |
+| `/placar` | Placar: pódio, lista do 4º em diante e a sua posição com o que falta para subir (`/rankings` leva para cá) | — |
 | `/notificacoes` | Notificações (no desktop também no painel do sino). No modo api vem em páginas; a contagem do sino é conferida ao abrir o site e, depois, só ao trocar de tela ou voltar à aba, no máximo a cada 5 minutos | — |
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |
 | `/carteira` | Carteira de pontos: painel e extrato | Carteira de pontos, layout 1 |

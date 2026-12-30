@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, lerBaixado, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, lerBaixado, linkDoEmail, pessoaNova, senhaRecusada, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -108,7 +108,7 @@ describe('Minha conta', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     await entrar(page, amb.site, p.email, 'outra-senha-456');
   });
 
@@ -144,7 +144,11 @@ describe('Minha conta', () => {
     await page.getByLabel('Escolher a foto de perfil').setInputFiles({ name: 'eu.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(imagem, 'base64') });
     await visivel(page.getByRole('button', { name: 'Trocar foto' }));
     const { foto, fotoGrande } = (await (await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).json()).usuario;
-    const respondem = () => Promise.all([foto, fotoGrande].map(async (f) => (await fetch(amb.api + f)).status));
+    // quem confere de fora é outra pessoa: sem conta, o servidor não mostra a foto nem o perfil de ninguém
+    const outra = await abrir(t);
+    await entrar(outra, amb.site, 'anadev@exemplo.com');
+    const status = async (caminho) => (await outra.request.get(amb.api + caminho)).status();
+    const respondem = () => Promise.all([foto, fotoGrande].map(status));
     assert.deepEqual(await respondem(), [200, 200], 'a foto está no ar');
     await page.getByRole('button', { name: 'Excluir minha conta' }).click();
     const dialogo = page.getByRole('dialog', { name: 'Excluir sua conta?' });
@@ -171,7 +175,7 @@ describe('Minha conta', () => {
     await dialogo.getByRole('button', { name: 'Excluir minha conta' }).click();
     await page.waitForURL('**/entrar?conta=excluida');
     await visivel(page.getByText('Sua conta foi excluída e seus dados pessoais foram apagados.'));
-    assert.equal((await page.request.get(`${amb.api}/api/usuarios/${p.usuario}`)).status(), 404, 'o perfil público some');
+    assert.equal(await status(`/api/usuarios/${p.usuario}`), 404, 'o perfil some');
     assert.deepEqual(await respondem(), [404, 404], 'o endereço da foto deixa de responder');
 
     // sem sessão: páginas de quem está logada mandam para o login
@@ -182,7 +186,7 @@ describe('Minha conta', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     assert.ok(page.url().includes('/entrar'), 'a conta excluída não pode entrar');
   });
 });
@@ -225,7 +229,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     await entrar(page, amb.site, novo, p.senha);
   });
 

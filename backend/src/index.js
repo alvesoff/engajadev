@@ -43,7 +43,8 @@ process.on('SIGINT', () => encerrar('SIGINT'));
 // Uma promessa esquecida não derruba a API (o Node 22 encerraria o processo): vai para o log e segue.
 process.on('unhandledRejection', (motivo) => console.error(`[erro] promessa sem tratamento: ${motivo?.message ?? motivo}`));
 
-const porta = Number(env.PORT) || 4400;
+// PORT=0 pede uma porta livre ao sistema: é como os testes sobem a API sem disputar a 4400 com outro programa.
+const porta = env.PORT === '0' ? 0 : Number(env.PORT) || 4400;
 // TRUST_PROXY: "true"/"false", um número de proxies (ex.: "1") ou uma lista de IPs.
 function lerTrustProxy(valor) {
   if (valor === undefined || valor === '' || valor === 'false') return false;
@@ -105,7 +106,7 @@ try {
   })));
   partida.terminar();
   porteiro.entregar(app);
-  console.log(`EngajaDev API na porta ${porta} (banco: ${env.DATABASE_URL ? 'Postgres' : 'PGlite local'})`);
+  console.log(`EngajaDev API na porta ${servidor.address().port} (banco: ${env.DATABASE_URL ? 'Postgres' : 'PGlite local'})`);
 } catch (e) {
   await partida.falhou(e);
 }

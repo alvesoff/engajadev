@@ -4,7 +4,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { REGRAS, tabelaRegras } from '../dados.js';
+import { REGRAS } from '../dados.js';
+import { tabelaRegras } from '../contas-do-jogo.js';
 import App from '../App.jsx';
 
 afterEach(cleanup);
@@ -68,10 +69,18 @@ describe('Termos e Privacidade: índice', () => {
 });
 
 describe('Telas de entrada', () => {
-  it.each([['/entrar', true], ['/esqueci-senha', true], ['/redefinir-senha', true], ['/confirmar-email', true], ['/cadastro', false]])('%s: pódio alinhado ao formulário: %s', async (rota, podio) => {
+  it.each([['/entrar', false], ['/esqueci-senha', true], ['/redefinir-senha', true], ['/confirmar-email', true], ['/cadastro', false]])('%s: pódio alinhado ao formulário: %s', async (rota, podio) => {
     const c = abrir(rota);
     await screen.findByRole('heading', { level: 1 }, ESPERA);
     expect(Boolean(c.querySelector('.entrada--podio .placar-mini'))).toBe(podio);
     expect(Boolean(c.querySelector('.entrada--podio'))).toBe(podio);
+  });
+
+  it.each(['/', '/entrar'])('%s: o cartão vem antes da frase e do pódio, que ficam ao lado dele', async (rota) => {
+    const c = abrir(rota);
+    await screen.findByRole('heading', { level: 1, name: 'Entrar' }, ESPERA);
+    const [cartao, frase, podio] = ['main .entrar__cartao', '.frase-entrada', '.placar-mini'].map((s) => c.querySelector(`.entrar__conjunto ${s}`));
+    expect(cartao.compareDocumentPosition(frase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(frase.compareDocumentPosition(podio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

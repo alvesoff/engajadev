@@ -11,7 +11,7 @@ const abrir = (rota) => render(<MemoryRouter initialEntries={[rota]}><Abertura /
 afterEach(cleanup);
 
 describe('Abertura', () => {
-  it.each(['/entrar', '/cadastro', '/esqueci-senha', '/nada-aqui'])('%s: casca das telas de entrada, sem placar e sem menu', (rota) => {
+  it.each(['/cadastro', '/esqueci-senha', '/nada-aqui'])('%s: casca das telas de entrada, sem placar e sem menu', (rota) => {
     const c = abrir(rota);
     expect(c.querySelector('.topo--publico')).toBeTruthy();
     expect(c.querySelectorAll('.esqueleto').length).toBeGreaterThan(2);
@@ -26,11 +26,21 @@ describe('Abertura', () => {
     expect(c.textContent).not.toMatch(/\d/);
   });
 
-  it('raiz (/): o cabeçalho e o lugar da capa, no preto, sem formulário nem menu', () => {
-    const c = abrir('/');
-    expect(c.querySelector('header.topo').closest('[inert]')).toBeTruthy();
-    expect(c.querySelector('.capa.esqueleto')).toBeTruthy();
-    expect(c.querySelector('.entrada, .campo, .barra-baixo')).toBeNull();
+  it.each(['/', '/entrar'])('%s: já o arranjo de Entrar, com o lugar dos dois campos e o pódio de exemplo, sem nada para preencher nem menu', (rota) => {
+    const c = abrir(rota);
+    expect(c.querySelector('.entrar .entrar__cartao .titulo').textContent).toBe('Entrar');
+    expect(c.querySelectorAll('.entrar__cartao .campo__caixa')).toHaveLength(2);
+    expect(c.querySelector('.entrar__cartao').getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('region', { name: 'Placar da semana (exemplo)' }).querySelector('.selo').textContent).toBe('Exemplo');
+    expect(c.querySelector('input, button, .barra-baixo, .menu, .capa')).toBeNull();
+  });
+
+  it('a espera de Entrar fica parada: o pulso e os degraus só se movem na tela pronta', () => {
+    const c = abrir('/entrar');
+    expect(c.querySelector('.entrar').classList.contains('entrar--abrindo')).toBe(true);
+    expect(c.querySelector('.placar-mini').classList.contains('visto')).toBe(false);
+    const css = fs.readFileSync(path.resolve(__dirname, '../estilos/entrar.css'), 'utf8');
+    expect(css).toMatch(/\.entrar--abrindo \.entrar__pulso \{ visibility: hidden; animation: none; \}/);
   });
 
   it('termos: só a marca no topo, sem menu', () => {

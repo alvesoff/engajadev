@@ -33,6 +33,18 @@ export async function abrirAba(amb, t, opcoes) {
 export const abaDosFluxos = (amb) => (t) => abrirAba(amb, t, { viewport: { width: 1280, height: 900 } });
 
 export const visivel = (locator) => locator.waitFor({ state: 'visible' });
+/** Entrar com a senha errada: a frase aparece no campo da senha, e o foco volta a ele apontando para a frase, que é como o leitor de tela a diz. */
+export async function senhaRecusada(page) {
+  await visivel(page.getByText('E-mail ou senha incorretos.', { exact: true }));
+  const campo = page.getByLabel('Senha', { exact: true });
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-invalid') === 'true');
+  const dito = await campo.evaluate((c) => ({
+    foco: document.activeElement === c,
+    invalido: c.getAttribute('aria-invalid'),
+    frase: (c.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent).join(' '),
+  }));
+  assert.deepEqual(dito, { foco: true, invalido: 'true', frase: 'E-mail ou senha incorretos.' });
+}
 /** O post no Feed. O título pode estar na capa ou embaixo dela; o nome do artigo sempre o diz. */
 export const titulo = (page, texto) => page.getByRole('article', { name: texto });
 /** Espera o saldo da conta chegar a `quanto`, no servidor (o cabeçalho não mostra mais o saldo). Sem `quanto`, basta o servidor responder um número. */

@@ -1,8 +1,6 @@
-// A raiz (/): a página de quem ainda não tem conta. Quem já entrou neste navegador nunca a vê, mesmo com o servidor demorando ou
-// fora do ar; quem nunca entrou a vê na hora, sem esperar o servidor. Pontos e limites saem das regras.
+// A raiz (/), que abre o Entrar. Quem já entrou neste navegador nunca o vê ali, mesmo com o servidor demorando ou fora do ar; quem
+// nunca entrou o vê na hora, sem esperar o servidor. E a lista de pontos do Cadastro: pontos e limites saem das regras.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
 import { render, screen, cleanup, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -35,8 +33,8 @@ async function abrirRaiz() {
 }
 async function mostrar() {
   const { ProvedorEstado } = await import('../estado.jsx');
-  const { default: Inicio } = await import('../paginas/Inicio.jsx');
-  return render(<MemoryRouter><ProvedorEstado><Inicio /></ProvedorEstado></MemoryRouter>).container;
+  const { ListaDePontos } = await import('../componentes/ListaDePontos.jsx');
+  return render(<MemoryRouter><ProvedorEstado><ListaDePontos /></ProvedorEstado></MemoryRouter>).container;
 }
 beforeEach(() => {
   vi.stubGlobal('localStorage', memoria());
@@ -108,7 +106,7 @@ describe('Raiz para quem nunca entrou', () => {
   });
 });
 
-describe('O que a página mostra', () => {
+describe('A lista de pontos de quem ainda não tem conta', () => {
   it('os pontos e os limites são os do servidor, pedidos uma vez só', async () => {
     regras = () => resposta(200, REGRAS_DO_SERVIDOR);
     await abrirRaiz();
@@ -125,44 +123,9 @@ describe('O que a página mostra', () => {
     regras = () => resposta(503, { erro: 'fora do ar' });
     await abrirRaiz();
     await mostrar();
-    const { tabelaRegras } = await import('../dados.js');
+    const { tabelaRegras } = await import('../contas-do-jogo.js');
     await espera(20);
     const pontos = [...document.querySelectorAll('.lista-pontos li strong')].map((s) => parseInt(s.textContent, 10));
     expect(pontos).toEqual(tabelaRegras().map((r) => r.pts));
-  });
-
-  it('o post é dito como exemplo, sem pessoa, sem número de curtidas e sem link para fora', async () => {
-    await mostrar();
-    const post = within(screen.getByRole('article', { name: 'Post de exemplo' }));
-    expect(post.getByText('Exemplo')).toBeTruthy();
-    expect(post.queryByText(/curtida/)).toBeNull();
-    expect(document.querySelector('a[target="_blank"], .avatar')).toBeNull();
-    for (const nome of ['Criar conta para curtir', 'Criar conta para comentar']) expect(post.getByRole('link', { name: nome }).getAttribute('href')).toBe('/cadastro');
-  });
-
-  it('um título só, Criar conta, Entrar, Termos e Privacidade; nenhuma promessa de prêmio', async () => {
-    const c = await mostrar();
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    const destinos = (nome) => [...new Set(screen.getAllByRole('link', { name: nome }).map((a) => a.getAttribute('href')))];
-    expect(destinos('Criar conta')).toEqual(['/cadastro']);
-    expect(destinos('Entrar')).toEqual(['/entrar']);
-    expect(destinos('Termos')).toEqual(['/termos']);
-    expect(destinos('Privacidade')).toEqual(['/privacidade']);
-    expect(c.textContent).not.toMatch(/prêmio|resgat|brinde/i);
-    expect(c.querySelector('footer')).toBeNull();
-  });
-});
-
-describe('Fotos da página', () => {
-  it('toda foto de src/imagens está nos créditos, com licença, e pesa até 60 KB', () => {
-    const pasta = path.resolve(__dirname, '../imagens');
-    const creditos = fs.readFileSync(path.join(pasta, 'CREDITOS.md'), 'utf8').split('\n');
-    const fotos = fs.readdirSync(pasta).filter((a) => a !== 'CREDITOS.md');
-    expect(fotos.length).toBeGreaterThan(0);
-    for (const f of fotos) {
-      const linha = creditos.find((l) => l.startsWith(`| \`${f}\``));
-      expect(linha, f).toMatch(/https:\/\/.*CC0 1\.0.*\d{2}\/\d{2}\/\d{4}/);
-      expect(fs.statSync(path.join(pasta, f)).size, f).toBeLessThanOrEqual(60 * 1024);
-    }
   });
 });

@@ -7,7 +7,8 @@ import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Cap
 import { post as acharPost } from '../dados.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
-import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import '../estilos/feed.css';
 
 function PostAberto({ post, semComentarios }) {

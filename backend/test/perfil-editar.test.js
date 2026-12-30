@@ -13,7 +13,7 @@ describe('editar o próprio perfil (nome e bio)', () => {
 
   test('conta nova começa sem bio', async () => {
     assert.equal((await ana.get('/api/auth/eu')).body.bio, '');
-    assert.equal((await amb.cliente().get('/api/usuarios/ana')).body.usuario.bio, '');
+    assert.equal((await amb.leitor().get('/api/usuarios/ana')).body.usuario.bio, '');
   });
 
   test('salva nome e bio; o perfil público mostra a bio (sem o e-mail)', async () => {
@@ -23,13 +23,13 @@ describe('editar o próprio perfil (nome e bio)', () => {
     assert.equal(r.body.bio, 'Dev back-end. Escrevo sobre Node e testes.');
     assert.equal((await ana.get('/api/auth/eu')).body.nome, 'Ana Souza');
 
-    const perfil = (await amb.cliente().get('/api/usuarios/ana')).body;
+    const perfil = (await amb.leitor().get('/api/usuarios/ana')).body;
     assert.equal(perfil.usuario.bio, 'Dev back-end. Escrevo sobre Node e testes.');
     assert.equal(perfil.usuario.nome, 'Ana Souza');
     assert.equal(perfil.usuario.email, undefined);
     // o nome novo aparece nos posts e no ranking
     const post = await amb.postar(ana);
-    assert.equal((await amb.cliente().get(`/api/posts/${post}`)).body.post.autor.nome, 'Ana Souza');
+    assert.equal((await amb.leitor().get(`/api/posts/${post}`)).body.post.autor.nome, 'Ana Souza');
   });
 
   test('bio vazia apaga a bio; @usuário e e-mail não mudam por aqui', async () => {

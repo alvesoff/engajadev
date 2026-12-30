@@ -1,27 +1,136 @@
-/* Placar: título, abas, pódio, sua posição e lista, um embaixo do outro na coluna central (coluna.css). O pódio é o bloco, como a
-   capa do Feed; sua posição e a lista ficam direto no fundo, na margem do texto embaixo das capas. */
-:root .coluna.placar .card:is(.placar__posicao, .placar-lista) { padding: 0 var(--e-1) 0 var(--e-2); border-radius: 0; background: none; }
-@media (--bp-computador) { :root .coluna.placar .card:is(.placar__posicao, .placar-lista) { padding: 0 var(--e-1); } }
+/* Placar, na coluna central (coluna.css). O título, as abas, o botão e a largura vêm de tela-grande.css; aqui, só o que é do Placar. As
+   medidas ficam em tokens.css (.placar). Uma peça embaixo da outra: título e escolha, pódio, lista. Tudo dentro de .placar: nada daqui vale
+   em outra tela. */
 
-/* abas do período: a largura da coluna, com um traço azul na aberta */
-.placar .cabecalho-pagina { flex-direction: column; align-items: stretch; }
-.placar .cabecalho-pagina__acoes, .placar .segmentado { display: flex; width: 100%; }
-:root .coluna.placar .cabecalho-pagina .segmentado { gap: 0; box-shadow: inset 0 calc(var(--linha) * -1) 0 var(--borda); }
-:root .coluna.placar .cabecalho-pagina .segmentado button { border-radius: 0; }
-:root .coluna.placar .segmentado button:not([aria-pressed="true"]) { background: none; color: var(--capa-texto); }
-:root .coluna.placar .cabecalho-pagina .segmentado button[aria-pressed="true"] { background: none; box-shadow: inset 0 calc(var(--anel) * -1) 0 var(--quadros); }
+.placar {
+  /* --- As letras que se repetem: lugar e pontos, nome de bloco, texto de apoio --- */
+  .podio__lugar, .podio__pts, .podio__livre .podio__degrau, .pos__lugar, .pos__pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .papel b, .lista h2 { font-size: var(--t-papel); font-weight: var(--p-semi); line-height: var(--a-papel); }
+  .placar__explica, .convite p { margin-top: var(--e-3); font-size: var(--t-apoio); color: var(--texto-2); text-wrap: pretty; }
 
-/* pódio */
-.placar .podio-card :is(.legenda, .numero small, .podio__degrau), :root .coluna.placar .podio-card .selo--vidro { background: none; color: var(--capa-texto); }
-.placar .podio-card--livre { display: flex; }
-.placar .podio-card .podio-card__texto { padding-bottom: 0; }
-.placar .podio { gap: var(--e-1); margin-inline: calc(var(--e-2) * -1); }
-.placar .podio__lugar .numero small { display: inline-block; white-space: nowrap; }
-@media (--bp-celular) { .placar .podio__lugar--1 .numero:not(.podio__pts--longo) { font-size: var(--t-podio); } } /* 12.480 pts numa linha só */
+  /* --- Título, com o prazo na mesma linha, e a escolha do placar --- */
+  .placar__alto { padding: var(--e-4) var(--e-2) 0; }
+  .placar__titulo { display: flex; align-items: last baseline; justify-content: space-between; gap: var(--e-4); }
+  .placar__prazo { font-size: var(--t-apoio); font-weight: var(--p-semi); line-height: var(--a-papel); }
+  .placar__alto .abas { margin-top: var(--e-1); }
+  .papel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-4); }
+  .papel button { display: flex; flex-direction: column; padding: var(--e-3) var(--e-4) var(--e-4); border: 0; border-radius: var(--e-4); background: var(--azul-950); color: var(--texto-2); text-align: left; transition: background-color var(--rapido) var(--curva); }
+  .papel span { line-height: var(--a-curta); text-wrap: pretty; }
+  .papel button:is(:hover, :active) { background: var(--marinho-2); }
+  .papel button[aria-pressed="true"] { background: var(--marinho-3); color: var(--texto); }
 
-/* sua posição e lista: a sua linha em azul */
-.placar .modelo__principal > .placar__como-ganhar { align-self: flex-start; margin-inline: var(--e-1); }
-@media (--bp-computador) { .placar .modelo__principal > .placar__como-ganhar { margin-inline: 0; } }
-.placar .linha-ranking--eu .linha-ranking__miolo { background: var(--marinho-2); }
-.placar .linha-ranking--eu .avatar { background: var(--azul-950); }
-.placar a.linha-ranking__miolo:hover { background: var(--azul-950); }
+  /* --- Foto de quem pontuou; sem foto, o contorno de pessoa --- */
+  .avatar { --tam: var(--retrato); background: var(--azul-950); box-shadow: inset 0 0 0 var(--linha-forte) var(--marinho-3); color: var(--texto); }
+  .avatar .ic { width: var(--ic-retrato); height: var(--ic-retrato); stroke-width: var(--traco-retrato); }
+
+  /* --- Pódio: 2º, 1º e 3º, cada um em cima do degrau dele --- */
+  .podio { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--vao-podio); margin-top: var(--alto-podio); text-align: center; }
+  .podio > * { --degrau: var(--degrau-2); --t-lugar-pts: var(--t-pts); --t-vazio: var(--t-livre); min-width: 0; }
+  .podio > :nth-child(2) { --degrau: var(--degrau-1); --t-lugar-pts: var(--t-pts-1); --t-vazio: var(--t-livre-1); }
+  .podio > :nth-child(3) { --degrau: var(--degrau-3); }
+  .podio .avatar { display: grid; margin: 0 auto var(--e-2); }
+  .podio__lugar { display: block; font-size: var(--t-lugar); color: var(--texto-2); }
+  .podio__nome, .pos__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; overflow-wrap: anywhere; }
+  .podio__nome { margin-top: var(--e-1); padding-inline: var(--dentro-nome); font-size: var(--t-nome); font-weight: var(--p-semi); line-height: var(--a-nome); }
+  .podio__pts { --t-cabe: min(var(--t-lugar-pts), var(--t-pts-cabe) / (var(--letras, 2) * var(--letra-pts))); display: block; margin-top: var(--e-1); font-size: var(--t-cabe); }
+  .podio__degrau { display: block; height: var(--degrau); margin-top: var(--e-3); background: var(--azul-950); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
+  .podio:not(.visto) .podio__degrau { transform: scaleY(0); }
+  .podio > :nth-child(1) .podio__degrau { transition-delay: var(--sobe-atraso); }
+  .podio > :nth-child(2) .podio__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
+  .podio__eu .podio__degrau { background: var(--marinho-3); }
+  .podio__livre .podio__degrau { display: grid; place-items: center; margin: 0; font-size: var(--t-vazio); color: var(--texto-2); }
+  .podio__livre:nth-child(2) .podio__degrau { color: var(--texto); }
+
+  /* --- Sem ninguém: o convite, e o pódio esperando embaixo. O erro tem a mesma forma --- */
+  .convite { margin-top: var(--e-10); }
+  .placar__explica, .placar__solto, .placar__passo, .convite { padding-inline: var(--e-2); }
+  .convite__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-6); margin-top: var(--e-5); }
+  .convite .btn { flex: 1 0 100%; }
+  .estado--erro .estado__pulso { display: none; }
+  .estado--erro .subtitulo { font-family: var(--fonte-titulo); font-size: var(--t-frase-tela); font-weight: var(--p-extra); line-height: var(--a-frase-tela); text-wrap: balance; }
+  .estado--erro .estado__texto { font-size: var(--t-apoio); }
+  .estado--erro .btn { width: 100%; margin-top: var(--e-2); }
+
+  /* --- Lista: uma linha por pessoa; a sua diz o que falta para subir --- */
+  .placar__meu { margin-top: var(--e-8); }
+  .placar__solto { margin-top: var(--e-4); }
+  .lista { margin-top: var(--e-10); }
+  .lista__alto { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); padding: 0 var(--e-2) var(--e-3); }
+  .lista__alto p { color: var(--texto-2); }
+  .ordem { border-top: var(--linha) solid var(--marinho-2); }
+  .ordem > * { border-bottom: var(--linha) solid var(--marinho-2); }
+  .pos { display: grid; grid-template-columns: minmax(var(--col-pos), max-content) var(--col-retrato) minmax(0, 1fr) auto; align-items: center; gap: 0 var(--e-3); min-height: var(--altura-pos); padding: var(--e-3) var(--e-2); border-radius: 0; color: inherit; text-decoration: none; }
+  .ordem--alta { --col-pos: var(--col-pos-alta); }
+  a.pos { transition: background-color var(--rapido) var(--curva); }
+  a.pos:is(:hover, :active) { background: var(--azul-950); }
+  .pos .avatar { --tam: var(--col-retrato); }
+  .pos .avatar .ic { width: var(--ic-linha); height: var(--ic-linha); stroke-width: var(--traco-linha); }
+  .pos__lugar { font-size: var(--t-pos); color: var(--texto-2); }
+  .pos__nome { font-size: var(--t-linha); font-weight: var(--p-medio); line-height: var(--a-papel); }
+  .pos__pts { font-size: var(--t-linha-pts); }
+  .pos__pts small { margin-left: var(--linha); font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-medio); color: var(--texto-2); }
+  .ordem__eu { margin-block: var(--e-2); padding: var(--e-1) var(--e-2) var(--e-2); border: 0; border-radius: var(--e-4); background: var(--marinho-2); }
+  .ordem > :has(+ .ordem__eu) { border: 0; }
+  .ordem__eu .pos__lugar { color: var(--texto); }
+  .ordem__eu .pos__nome { font-weight: var(--p-semi); }
+  .placar__frase { font-weight: var(--p-semi); text-wrap: pretty; }
+  .placar__passo .progresso { margin-top: var(--e-2); }
+  .placar__fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-6); color: var(--texto-2); }
+  .placar__fim p { padding-top: var(--e-2); }
+
+  /* --- Carregando: o pódio e a lista no lugar deles, sem nome nem número --- */
+  .avatar.esqueleto { border-radius: var(--r-total); }
+  .lista--espera .esqueleto--linha { width: 60%; }
+
+  /* 320: "pts" sai da tela e continua para o leitor de tela, e o nome fica com o espaço */
+  @media (--bp-celular-estreito) {
+    .papel button { padding-inline: var(--e-3); }
+    .pos { column-gap: var(--e-2); }
+    .pos__pts { position: relative; }
+    .pos__pts small { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); }
+  }
+
+  @media (--bp-computador) {
+    .placar__alto .abas { margin-top: var(--e-2); }
+    .papel { gap: var(--e-4); margin-top: var(--e-5); }
+    .papel button { padding-inline: var(--e-5); }
+    .podio .avatar { margin-bottom: var(--e-3); }
+    .convite { margin-top: var(--vao-posts); }
+    .convite__acoes { margin-top: var(--e-6); }
+    .convite .btn, .estado--erro .btn { flex: none; width: auto; min-width: var(--largura-botao); }
+    .convite + .podio { margin-top: var(--vao-posts); }
+    .lista { margin-top: var(--vao-posts); }
+    .pos { column-gap: var(--e-4); }
+    .ordem__eu { margin-inline: calc(var(--e-4) * -1); padding: var(--e-2) var(--e-4) var(--e-3); }
+    .ordem__eu .placar__passo { padding-left: calc(var(--e-2) + var(--col-pos) + var(--col-retrato) + var(--e-4) * 2); }
+    .placar__fim p { padding-block: calc(var(--e-2) + var(--e-0)); }
+    .placar__meu { margin-top: var(--e-10); }
+  }
+
+  /* Lado a lado: título, escolha e pódio de um lado, a lista do outro */
+  @media (--bp-lado-a-lado) {
+    /* o que fica fora dos cartões começa e termina na borda deles */
+    :is(.placar__alto, .placar__explica, .placar__passo, .placar__solto, .lista__alto, .convite, .pos) { padding-inline: 0; }
+    .ordem__eu .placar__passo { padding-left: calc(var(--col-pos) + var(--col-retrato) + var(--e-4) * 2); }
+    .placar__lado .lista:first-child { margin-top: var(--e-6); }
+    /* a parte é mais estreita que a coluna: o nome comprido ganha uma linha em vez de ser cortado */
+    :is(.podio__nome, .pos__nome) { --linhas-nome: 3; }
+  }
+  /* a lista comprida rola e o pódio continua à vista */
+  @media (--bp-lado-a-lado-alto) { .placar__frente { position: sticky; top: var(--e-2); } }
+}
+
+/* a caixa do erro nas telas da coluna (coluna.css) sai: aqui ele tem a forma do convite */
+:root .coluna.pagina.placar [role="tabpanel"] > .estado--erro { gap: var(--e-3); margin-top: var(--e-10); padding: 0 var(--e-2); border-radius: 0; background: none; }
+
+@media (--bp-lado-a-lado) {
+  :root .coluna.pagina.placar .modelo__principal { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 var(--vao-lados); align-items: start; }
+  /* sem lista, as peças da esquerda se espalham: o convite, o erro ou o pódio de até três pessoas ocupa o lugar dela */
+  :root .coluna.pagina.placar--sem-lista {
+    .modelo__principal { grid-template-rows: repeat(3, auto) 1fr; }
+    .placar__frente, .placar__painel { display: contents; }
+    .placar__painel > * { grid-column: 1; }
+    :is(.convite, .estado--erro) { grid-area: 1 / 2 / span 4; align-self: center; margin-top: 0; padding: 0; }
+    &.placar--so .podio { grid-area: 1 / 2 / span 4; }
+  }
+}

@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alerta, Botao, Campo, Carregando, Erro } from '../componentes/ui.jsx';
 import { Modal } from '../componentes/ui-telas.jsx';
-import { PaginaConteudo, Voltar } from '../componentes/Paginas.jsx';
+import { PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import MenuConta from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import { EU, plural, iniciaisDe } from '../dados.js';

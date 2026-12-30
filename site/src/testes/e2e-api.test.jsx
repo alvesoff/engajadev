@@ -39,12 +39,12 @@ describe.skipIf(!SITE)('Ponta a ponta com o backend (site → proxy do Vite → 
     vi.unstubAllEnvs();
   });
 
-  it('sem sessão: vai para /entrar, sem dados de exemplo; o placar público carrega', async () => {
+  it('sem sessão: vai para /entrar, sem dados de exemplo nem de ninguém', async () => {
     const { dados } = await carregar('/feed');
     expect(window.location.pathname).toBe('/entrar');
     expect(dados.POSTS).toHaveLength(0);
-    // a tela de entrar abre sem esperar o placar (ele chega depois, com o pódio em "carregando"): aqui também se espera ele chegar
-    await vi.waitFor(() => expect(dados.RANKING.semana.engajador.length).toBeGreaterThan(0), { timeout: 5000 });
+    expect(dados.RANKING.semana.engajador).toHaveLength(0);
+    for (const rota of ['/api/posts', '/api/rankings', '/api/usuarios/ana_dev']) expect((await fetchDoSite(rota)).status).toBe(401);
     expect(dados.PESSOAS.biaramos).toBeUndefined();
   });
 
