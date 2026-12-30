@@ -344,7 +344,8 @@
 @media (--bp-tablet) {
   .entrar { --topo-entrar: 10px; --t-topo-entrar: 15px; --t-marca-entrar: 24px; --dentro-cartao: 40px; --t-titulo-entrar: 64px; --t-frase: 84px; --vao-podio: 16px; --t-podio: 48px; --t-podio-1: 64px; }
 }
-@media (--bp-entrada) { .entrar { --largura-entrar: 1120px; --margem-entrar: 48px; --pulso-altura: 300px; --pulso-traco: 3px; --pulso-largura: 2880px; } }
+@media (--bp-pagina-larga) { .entrar { --largura-cartao: clamp(420px, 35cqw, 520px); --vao-entrar: clamp(56px, 5.6cqw, 80px); --dentro-cartao: 48px 40px; --alto-entrar: 680px; --t-frase: clamp(50px, 9.2cqw - 44px, 76px); --pulso-altura: 300px; --pulso-traco: 3px; --degrau-desce-2: 32px; --degrau-desce-3: 60px; } }
+@media (--bp-tres-partes) { .entrar { --dentro-cartao: 60px 56px; --t-frase: min(84px, 4.9cqw); --pulso-altura: 170px; --degrau-desce-2: 72px; --degrau-desce-3: 128px; } }
 
 /* ---------- Prêmios: as medidas da tela e das duas janelas dela. --prumo: a linha em que os textos começam e os pontos terminam. A largura, o título e as abas são os de .tela-grande ---------- */
 .premios, .premios-janela {
