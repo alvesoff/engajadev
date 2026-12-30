@@ -277,7 +277,7 @@ export default function Rankings() {
               </div>
             </div>
           )}
-          {chegou && <Podio podio={ordem.slice(0, 3)} tipo={tipo} />}
+          {chegou && <Podio podio={fase === 'vazio' ? [] : ordem.slice(0, 3)} tipo={tipo} />}
           {fase === 'pronto' && posEu >= 0 && posEu < 3 && (
             <section className="placar__meu" aria-label="Sua posição">
               <Passo tipo={tipo} frase={frase} />
