@@ -340,7 +340,7 @@ describe('transações que se cruzam (Postgres de verdade)', { skip: !URL_PG && 
       );
     }
     assert.deepEqual(Object.keys(status).filter((s) => Number(s) >= 500), [], JSON.stringify(status));
-    await fetch(`${base}/api/rankings`);
+    assert.equal((await pessoas[0]('GET', '/api/rankings')).status, 200);
     assert.deepEqual(await diferencasDosResumos(db), { placarGeral: 0, placarSemana: 0, curtidas: 0, comentarios: 0, seguir: 0 });
   });
 });

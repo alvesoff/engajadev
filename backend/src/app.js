@@ -1,6 +1,6 @@
 import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { ErroHttp } from './erros.js';
+import { ErroHttp, naoConectado } from './erros.js';
 import { criarLeitorRegras } from './regras.js';
 import { criarCache } from './cache.js';
 import { carregarSessao, rotasAuth } from './rotas/auth.js';
@@ -124,6 +124,26 @@ function protegerApi(req, res, next) {
     return next(new ErroHttp(403, 'Pedido bloqueado: ele veio de outro site.'));
   }
   next();
+}
+
+/**
+ * O que responde sem conta. Todo o resto da API pede sessão, inclusive uma rota nova: para abrir uma, ponha-a aqui.
+ * Fora desta lista só estão /api/saude (acima, para a hospedagem) e as imagens, que conferem a sessão na própria consulta.
+ */
+export const SEM_CONTA = new Set([
+  'GET /regras',
+  'GET /termos',
+  'POST /auth/cadastro',
+  'POST /auth/entrar',
+  'POST /auth/sair',
+  'POST /auth/esqueci-senha',
+  'POST /auth/redefinir-senha',
+  'POST /auth/confirmar-email',
+]);
+/** Vem antes de procurar o post ou a pessoa: o 401 é o mesmo exista ela ou não. */
+function pedirConta(req, _res, next) {
+  const metodo = req.method === 'HEAD' ? 'GET' : req.method;
+  next(req.usuario || SEM_CONTA.has(`${metodo} ${req.path}`) ? undefined : naoConectado());
 }
 
 /**
@@ -251,6 +271,7 @@ export async function criarApp({
   app.use('/api', recusarMalformado);
   app.use(carregarSessao(ctx));
   app.use('/api', limitesDaApi.porPessoa);
+  app.use('/api', pedirConta);
 
   app.use('/api/auth', rotasAuth(ctx, limites));
   app.use('/api/auth', rotasRecuperar(ctx, limitesEmail));

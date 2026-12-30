@@ -1,13 +1,14 @@
 import express, { Router } from 'express';
-import { erro } from '../erros.js';
+import { erro, naoConectado } from '../erros.js';
 import { criarContadorJanela, redeDoIp } from '../limite.js';
-import { apagarFoto, CORPO_MAX, guardarFoto, lerFoto } from '../fotos.js';
-import { exigirLogin } from './auth.js';
+import { apagarFoto, CORPO_MAX, guardarFoto } from '../fotos.js';
+import { exigirLogin, lerSessao } from './auth.js';
 
 const HORA = 60 * 60_000;
 
 /**
- * GET /api/fotos/:arquivo, a imagem. Uma tela mostra dezenas de fotos: elas não gastam o limite geral de leituras, têm um
+ * GET /api/fotos/:arquivo, a imagem, para quem está conectado: a sessão e a foto saem na mesma ida ao banco, e sem sessão o
+ * 401 é o mesmo exista a foto ou não. Uma tela mostra dezenas de fotos: elas não gastam o limite geral de leituras, têm um
  * teto próprio por IP. O navegador guarda cada uma por um dia ("private": nenhum servidor no caminho guarda).
  */
 export function rotaDasFotos(ctx, { fotosPorMin = 1500 } = {}) {
@@ -19,10 +20,16 @@ export function rotaDasFotos(ctx, { fotosPorMin = 1500 } = {}) {
       res.setHeader('Retry-After', String(esperaSegundos));
       throw erro(429, 'Muitos pedidos a partir desta rede. Espere um pouco e tente de novo.');
     }
-    const dados = await lerFoto(ctx.db, req.params.arquivo);
-    if (!dados) throw erro(404, 'Foto não encontrada.');
+    const [, nome = null, grande] = /^([0-9a-f]{32})(-grande)?\.jpg$/.exec(req.params.arquivo) ?? [];
+    const sessao = await lerSessao(ctx, req, {
+      colunas: `f.${grande ? 'grande' : 'pequena'} AS dados`,
+      juntar: 'LEFT JOIN fotos_perfil f ON f.nome = ?',
+      valores: [nome],
+    });
+    if (!sessao) throw naoConectado();
+    if (!sessao.dados) throw erro(404, 'Foto não encontrada.');
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400, immutable', ETag: `"${req.params.arquivo}"` });
-    res.send(dados);
+    res.send(Buffer.from(sessao.dados));
   });
   return r;
 }

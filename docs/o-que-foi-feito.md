@@ -89,12 +89,12 @@ As contas de exemplo usam a senha `senha-forte-123`. Com o comando acima, `anade
 - **Até 5 posts por dia** por pessoa.
 - **Até 10 contas novas por IP por hora**, para dificultar contas falsas criadas em série para inflar os pontos de alguém.
 
-### Perfil público
+### Perfil de cada pessoa
 
-- Endereço `/u/<usuário>`, aberto para qualquer pessoa, mesmo sem conta.
+- Endereço `/u/<usuário>`, para quem tem conta. O feed, os posts e o placar também: quem abre um link sem ter entrado passa pelo Entrar e volta para ele.
 - Mostra os posts, o total de pontos, os pontos da semana, quantas curtidas e comentários a pessoa fez e a posição dela em cada ranking.
 - O e-mail nunca aparece.
-- **Bio:** em "Minha conta" a pessoa escreve uma bio de até 160 caracteres e pode mudar o nome. A bio aparece no perfil público. O @usuário e o e-mail não mudam por ali. Quem ainda não tem bio vê no próprio perfil um convite para escrever.
+- **Bio:** em "Minha conta" a pessoa escreve uma bio de até 160 caracteres e pode mudar o nome. A bio aparece no perfil. O @usuário e o e-mail não mudam por ali. Quem ainda não tem bio vê no próprio perfil um convite para escrever.
 
 ### Tudo configurável
 

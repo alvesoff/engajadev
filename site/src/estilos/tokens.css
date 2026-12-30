@@ -178,7 +178,6 @@
   --placar-pessoa: 125px; /* no pódio da Login, a altura do avatar, da posição e do nome de uma linha, com os vãos */
   --largura-form: 440px; /* formulário de Entrar, Cadastro e senha: coluna estreita no centro */
   --placar-altura: 404px; /* Entrar, senha e e-mail no computador: menor altura da capa com o pódio, igual em todos os estados */
-  --placar-aviso: 72px; /* no pódio da Login, a faixa do aviso (vazio, carregando, erro) embaixo dos degraus */
   --t-podio: clamp(28px, 2.8vw, 40px); /* pontos do 2º e do 3º no pódio da Login */
   --t-podio-cabe: 205cqi;     /* dividido pelas letras do maior número: 10.000 fica numa linha dentro do degrau */
   --t-podio-1: clamp(36px, 3.9vw, 56px); /* pontos do 1º no pódio da Login */

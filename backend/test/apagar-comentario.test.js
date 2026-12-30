@@ -83,7 +83,7 @@ describe('apagar o próprio comentário', () => {
     const ver = async (quem) => (await quem.get(`/api/posts/${m.post}/comentarios`)).body.comentarios.map((c) => c.pontuou);
     assert.deepEqual(await ver(m.ana), [false, true]);
     assert.deepEqual(await ver(m.bia), [undefined, undefined]);
-    assert.deepEqual(await ver(m.amb.cliente()), [undefined, undefined]);
+    assert.deepEqual(await ver(m.amb.leitor()), [undefined, undefined]);
     assert.equal((await m.comentar(m.caio)).comentario.pontuou, true);
   }));
 

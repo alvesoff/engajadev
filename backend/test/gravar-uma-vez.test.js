@@ -103,8 +103,9 @@ describe('cada botão grava uma vez só', () => {
     assert.equal(await contar('fotos_perfil', 'usuario_id = ?', [eu.id]), 1);
     const { foto } = (await eu.get('/api/auth/eu')).body;
     assert.equal(foto, respostas.at(-1).body.foto);
-    assert.equal((await fetch(amb.base + foto)).status, 200);
-    for (const r of respostas.slice(0, 2)) assert.equal((await fetch(amb.base + r.body.foto)).status, 404, 'as de antes saíram');
+    const ver = async (endereco) => (await fetch(amb.base + endereco, { headers: { cookie: eu.cookie } })).status;
+    assert.equal(await ver(foto), 200);
+    for (const r of respostas.slice(0, 2)) assert.equal(await ver(r.body.foto), 404, 'as de antes saíram');
   });
 
   test('trocar senha: muda uma vez, fica uma sessão, e só a senha nova entra', async () => {

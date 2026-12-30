@@ -20,7 +20,7 @@ describe('log estruturado e id do pedido', () => {
 
   test('toda resposta devolve X-Request-Id, também as de erro e as recusadas', async () => {
     const ids = new Set();
-    for (const r of [await ana.get('/api/auth/eu'), await amb.cliente().get('/api/rota-que-nao-existe'), await amb.cliente().get('/api/saude')]) {
+    for (const r of [await ana.get('/api/auth/eu'), await amb.leitor().get('/api/rota-que-nao-existe'), await amb.cliente().get('/api/saude')]) {
       const id = r.headers.get('x-request-id');
       assert.match(id, /^[0-9a-f-]{36}$/);
       ids.add(id);
@@ -84,7 +84,7 @@ describe('log estruturado e id do pedido', () => {
     };
     let r;
     try {
-      r = await amb.cliente().get('/api/posts');
+      r = await amb.leitor().get('/api/posts');
     } finally {
       amb.db.all = original;
     }
@@ -156,19 +156,19 @@ describe('rota de pedido barrado antes de casar não vaza handle nem id', () => 
 
   test('404 com handle e id', async () => {
     const r = await rotas({}, async (amb) => {
-      await amb.cliente().get('/api/usuarios/ana_silva/nada');
-      await amb.cliente().get('/api/coisa/123456/outra');
+      await amb.leitor().get('/api/usuarios/ana_silva/nada');
+      await amb.leitor().get('/api/coisa/123456/outra');
     });
     assert.deepEqual(r, ['/api/usuarios/:x/:x', '/api/:x/:x/:x']);
   });
 
   test('404 nas rotas de comentário e de post removido: os trechos fixos aparecem, os ids não', async () => {
     const r = await rotas({}, async (amb) => {
-      await amb.cliente().get('/api/posts/123/comentarios/456/denuncias');
-      await amb.cliente().get('/api/admin/denuncias/comentarios/456/manter');
-      await amb.cliente().get('/api/admin/posts/123/devolver');
-      await amb.cliente().get('/api/admin/posts-removidos/123');
-      await amb.cliente().get('/api/posts/123/curtida');
+      await amb.leitor().get('/api/posts/123/comentarios/456/denuncias');
+      await amb.leitor().get('/api/admin/denuncias/comentarios/456/manter');
+      await amb.leitor().get('/api/admin/posts/123/devolver');
+      await amb.leitor().get('/api/admin/posts-removidos/123');
+      await amb.leitor().get('/api/posts/123/curtida');
     });
     assert.deepEqual(r, ['/api/posts/:x/comentarios/:x/denuncias', '/api/admin/denuncias/comentarios/:x/manter', '/api/admin/posts/:x/devolver', '/api/admin/posts-removidos/:x', '/api/posts/:x/curtida']);
   });

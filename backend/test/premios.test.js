@@ -51,7 +51,7 @@ describe('catálogo de prêmios (admin)', () => {
     assert.equal(editado.body.nome, 'Caneca EngajaDev');
 
     await m.chefe.put(`/api/admin/premios/${adesivo.id}`, { ativo: false });
-    const publico = await m.amb.cliente().get('/api/premios');
+    const publico = await m.amb.leitor().get('/api/premios');
     assert.deepEqual(publico.body.premios.map((p) => p.nome), ['Caneca EngajaDev']);
     const todos = await m.chefe.get('/api/admin/premios');
     assert.equal(todos.body.premios.length, 2);
@@ -116,7 +116,7 @@ describe('resgatar um brinde', () => {
       const carteira = await m.ana.get('/api/carteira');
       assert.deepEqual([carteira.body.saldo, carteira.body.totalGanho, carteira.body.resgatado], [4, 10, 6]);
       assert.equal(carteira.body.resgates[0].premio.nome, 'Caneca EngajaDev');
-      assert.equal((await m.amb.cliente().get('/api/premios')).body.premios[0].estoque, 1);
+      assert.equal((await m.amb.leitor().get('/api/premios')).body.premios[0].estoque, 1);
     } finally {
       await m.amb.fechar();
     }
@@ -131,7 +131,7 @@ describe('resgatar um brinde', () => {
       assert.equal(r.body.erro, 'Faltam 6 pontos para este prêmio.');
       assert.equal(r.body.faltam, 6);
       assert.equal((await m.ana.get('/api/carteira')).body.saldo, 4);
-      assert.equal((await m.amb.cliente().get('/api/premios')).body.premios[0].estoque, 5);
+      assert.equal((await m.amb.leitor().get('/api/premios')).body.premios[0].estoque, 5);
     } finally {
       await m.amb.fechar();
     }
@@ -181,17 +181,17 @@ describe('resgatar um brinde', () => {
     const m = await montar({ pontosAna: 10 });
     try {
       const antes = {
-        semana: (await m.amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador')).body.pessoas,
-        geral: (await m.amb.cliente().get('/api/rankings?periodo=geral&tipo=engajador')).body.pessoas,
-        perfil: (await m.amb.cliente().get('/api/usuarios/ana')).body.pontos,
+        semana: (await m.amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador')).body.pessoas,
+        geral: (await m.amb.leitor().get('/api/rankings?periodo=geral&tipo=engajador')).body.pessoas,
+        perfil: (await m.amb.leitor().get('/api/usuarios/ana')).body.pontos,
         hoje: (await m.ana.get('/api/carteira')).body.hoje,
       };
       const caneca = await m.criar({ nome: 'Caneca', custo: 9 });
       await m.ana.post(`/api/premios/${caneca.id}/resgatar`);
       const depois = {
-        semana: (await m.amb.cliente().get('/api/rankings?periodo=semana&tipo=engajador')).body.pessoas,
-        geral: (await m.amb.cliente().get('/api/rankings?periodo=geral&tipo=engajador')).body.pessoas,
-        perfil: (await m.amb.cliente().get('/api/usuarios/ana')).body.pontos,
+        semana: (await m.amb.leitor().get('/api/rankings?periodo=semana&tipo=engajador')).body.pessoas,
+        geral: (await m.amb.leitor().get('/api/rankings?periodo=geral&tipo=engajador')).body.pessoas,
+        perfil: (await m.amb.leitor().get('/api/usuarios/ana')).body.pontos,
         hoje: (await m.ana.get('/api/carteira')).body.hoje,
       };
       assert.deepEqual(depois, antes);
@@ -223,13 +223,13 @@ describe('admin entrega ou cancela o resgate', () => {
       const cancelado = await m.chefe.put(`/api/admin/resgates/${r2.id}`, { status: 'cancelado' });
       assert.equal(cancelado.body.status, 'cancelado');
       assert.equal((await m.ana.get('/api/carteira')).body.saldo, 7);
-      assert.equal((await m.amb.cliente().get('/api/premios')).body.premios[0].estoque, 4);
+      assert.equal((await m.amb.leitor().get('/api/premios')).body.premios[0].estoque, 4);
 
       const deNovo = await m.chefe.put(`/api/admin/resgates/${r2.id}`, { status: 'cancelado' });
       assert.equal(deNovo.status, 409);
       assert.equal(deNovo.body.erro, 'Este resgate já está cancelado.');
       assert.equal((await m.ana.get('/api/carteira')).body.saldo, 7);
-      assert.equal((await m.amb.cliente().get('/api/premios')).body.premios[0].estoque, 4);
+      assert.equal((await m.amb.leitor().get('/api/premios')).body.premios[0].estoque, 4);
 
       const voltar = await m.chefe.put(`/api/admin/resgates/${r1.id}`, { status: 'cancelado' });
       assert.equal(voltar.status, 409);
@@ -296,11 +296,11 @@ describe('prêmio de destaque no feed', () => {
       assert.equal(r.body.resgate.status, 'entregue'); // destaque é entregue na hora
       assert.equal(r.body.resgate.post.titulo, 'Post da Ana');
 
-      const feed = await m.amb.cliente().get('/api/posts');
+      const feed = await m.amb.leitor().get('/api/posts');
       assert.deepEqual(feed.body.destaques.map((p) => p.titulo), ['Post da Ana']);
       // o feed normal continua igual (o destaque vem à parte)
       assert.deepEqual(feed.body.posts.map((p) => p.titulo), ['Post da Ana', 'Post 1']);
-      const pagina2 = await m.amb.cliente().get(`/api/posts?antes=${feed.body.posts[0].id}`);
+      const pagina2 = await m.amb.leitor().get(`/api/posts?antes=${feed.body.posts[0].id}`);
       assert.deepEqual(pagina2.body.destaques, []);
 
       const repetido = await m.ana.post(`/api/premios/${destaque.id}/resgatar`, { postId: postAna });
@@ -308,9 +308,9 @@ describe('prêmio de destaque no feed', () => {
       assert.equal(repetido.body.erro, 'Este post já está em destaque.');
 
       m.amb.relogio.avancar(2 * DIA - HORA);
-      assert.equal((await m.amb.cliente().get('/api/posts')).body.destaques.length, 1);
+      assert.equal((await m.amb.leitor().get('/api/posts')).body.destaques.length, 1);
       m.amb.relogio.avancar(HORA);
-      assert.equal((await m.amb.cliente().get('/api/posts')).body.destaques.length, 0);
+      assert.equal((await m.amb.leitor().get('/api/posts')).body.destaques.length, 0);
     } finally {
       await m.amb.fechar();
     }

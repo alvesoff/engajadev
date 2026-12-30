@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
-import { placarDaSemana, comPts, formatar, plural, umOuVarios, EU, POSTS, RANKING, REGRAS, PONTOS_SEMANA } from '../dados.js';
+import { comPts, formatar, plural, umOuVarios, EU, POSTS, RANKING, REGRAS, PONTOS_SEMANA } from '../dados.js';
 import { bastamComentarios, frasePlacar } from '../contas-do-jogo.js';
 import App from '../App.jsx';
 
@@ -13,14 +13,7 @@ afterEach(cleanup);
 const linha = (nome, pts, eu = false) => ({ p: { nome, eu }, pts });
 
 describe('Placar e frase do que falta', () => {
-  it('o placar da semana sai sempre em ordem de pontos, mesmo com você muito à frente', () => {
-    const lista = placarDaSemana(1234567);
-    const pts = lista.map((l) => l.pts);
-    expect(pts).toEqual([...pts].sort((a, b) => b - a));
-    expect(lista[0].p.eu).toBe(true);
-  });
-
-  it('o placar da página também fica em ordem de pontos', () => {
+  it('o placar da página fica em ordem de pontos', () => {
     for (const tipo of ['engajador', 'criador']) {
       const pts = RANKING.semana[tipo].map((u) => PONTOS_SEMANA[tipo][u]);
       expect(pts).toEqual([...pts].sort((a, b) => b - a));

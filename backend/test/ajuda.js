@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { abrirBanco, POSTGRES_REAL } from './postgres.js';
 import { migrar } from '../src/migracoes.js';
 import { criarApp } from '../src/app.js';
@@ -23,6 +24,13 @@ export async function bancoDeTeste() {
 }
 // Num Postgres de verdade criar um banco é rápido, e guardar conexões abertas seguraria o fim do teste: fecha e apaga.
 export const devolverBanco = async (db) => (POSTGRES_REAL ? db.fechar() : void livres.push(db));
+
+/** Põe direto no banco uma conta que só lê, já com a sessão aberta. Devolve o cookie. `rodar(sql, valores)`: $1, $2... no SQL. */
+export async function criarLeitor(rodar) {
+  await rodar("INSERT INTO usuarios (nome, usuario, email, senha_hash, criado_em) VALUES ('Leitor', 'leitor_dos_testes', 'leitor@exemplo.com', 'x', 0)");
+  await rodar("INSERT INTO sessoes (token_hash, usuario_id, criado_em, expira_em) SELECT $1, id, 0, 9000000000000000 FROM usuarios WHERE usuario = 'leitor_dos_testes'", [createHash('sha256').update('leitor').digest('hex')]);
+  return 'engajadev_sessao=leitor';
+}
 
 /** Sobe a API numa porta livre, com banco em memória e relógio controlado. */
 export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, admins, avisar, limitesEmail, limitesApi, limitesFotos, segredoProxy, trustProxy, versao, contato, registrar, escreverLog, seguirNoAr, previa, previaNoAr } = {}) {
@@ -99,6 +107,22 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     };
   }
 
+  /**
+   * Quem só lê posts, perfis e placar, que pedem conta. A conta vai direto para o banco na primeira leitura: não gasta os limites
+   * do cadastro nem aparece na lista de ninguém.
+   */
+  function leitor() {
+    const c = cliente();
+    const { get } = c;
+    c.get = async (...a) => {
+      c.cookie = await cookieDeLeitor();
+      return get(...a);
+    };
+    return c;
+  }
+  let sessaoDoLeitor;
+  const cookieDeLeitor = () => (sessaoDoLeitor ??= criarLeitor((sql, valores) => db.run(sql.replace(/\$\d/g, '?'), valores)));
+
   /** Cria a conta de uma pessoa e devolve o "navegador" já conectado. */
   async function pessoa(apelido, extra = {}) {
     const c = cliente();
@@ -159,6 +183,8 @@ export async function criarAmbiente({ limites, regras, inicio, arquivoRegras, ad
     transporteEmail: email,
     relogio,
     cliente,
+    leitor,
+    cookieDeLeitor,
     pessoa,
     postar,
     pontosDe,

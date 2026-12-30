@@ -588,8 +588,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     rotas['GET /api/rankings?periodo=geral&tipo=total'] = [400, { erro: 'Tipo inválido. Use "engajador" ou "criador".' }];
     rotas['GET /api/rankings?periodo=geral&tipo=engajador'] = [200, ranking([pessoa(1, 1, 'anadev', 16), pessoa(2, 2, 'brunoqa', 12)])];
     rotas['GET /api/rankings?periodo=geral&tipo=criador'] = [200, ranking([pessoa(1, 2, 'brunoqa', 11)])];
-    const { dados, servidor } = await carregar();
-    expect(servidor.placarPronto).toBe(true);
+    const { dados } = await carregar();
     expect(dados.RANKING_GERAL).toEqual(['brunoqa', 'eu']);
     expect(dados.PESSOAS.brunoqa).toMatchObject({ pontos: 23, topGeral: 1 });
   });

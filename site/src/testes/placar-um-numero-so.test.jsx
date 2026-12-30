@@ -161,7 +161,7 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     expect([dados.RANKING.semana.engajador.indexOf('eu'), dados.PONTOS_SEMANA.engajador.eu]).toEqual([1, 85]);
   });
 
-  it('quem sai do Top geral perde a posição, e o pódio de Entrar desempata na ordem do placar', async () => {
+  it('quem sai do Top geral perde a posição, e o empate fica na ordem que o servidor mandou', async () => {
     rotas[ENGAJADOR] = placar(['brunoqa', 7], ['carla', 7], ['duda', 7]);
     const { servidor, dados } = await abrirPlacar();
     expect(dados.PESSOAS.brunoqa.topGeral).toBe(1);
@@ -169,6 +169,6 @@ describe('Placar: ordem, total e frase com o mesmo número', () => {
     rotas[GERAL] = placar(['anadev', 40]);
     await act(() => servidor.carregarPlacar());
     expect(dados.PESSOAS.brunoqa.topGeral).toBeUndefined();
-    expect(dados.placarDaSemana(0).slice(0, 3).map((l) => l.p.usuario)).toEqual(['duda', 'carla', 'brunoqa']);
+    expect(dados.RANKING.semana.engajador.slice(0, 3)).toEqual(['duda', 'carla', 'brunoqa']);
   });
 });

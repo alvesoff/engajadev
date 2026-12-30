@@ -31,7 +31,7 @@ describe('aceite dos termos', () => {
   });
 
   test('o aceite não aparece no perfil público', async () => {
-    const r = await amb.cliente().get('/api/usuarios/ana');
+    const r = await amb.leitor().get('/api/usuarios/ana');
     assert.equal(JSON.stringify(r.body).includes('termos'), false);
   });
 

@@ -5,37 +5,16 @@ import { TopoPublico } from './TopoPublico.jsx';
 import { Avatar, NumeroSobe, Selo, useVisto } from './ui.jsx';
 import { formatar } from '../dados.js';
 
-// Pódio de exemplo, para a semana em que ninguém pontuou: pessoas inventadas e pontos que as regras
-// permitem (curtir 1, comentar 3). Fica aqui, e não em dados.js, para nunca chegar ao Placar de dentro do site.
-export const PODIO_EXEMPLO = [
-  { p: { nome: 'Lívia Rocha', iniciais: 'LR', cor: 5 }, pts: 10 },
-  { p: { nome: 'Davi Moura', iniciais: 'DM', cor: 2 }, pts: 8 },
-  { p: { nome: 'Iara Reis', iniciais: 'IR', cor: 4 }, pts: 7 },
+// O pódio de quem não entrou: pessoas inventadas e pontos que as regras permitem (curtir 1, comentar 3). Fica aqui, e não em
+// dados.js, para nunca chegar ao Placar de dentro do site.
+const PODIO_EXEMPLO = [
+  { nome: 'Lívia Rocha', iniciais: 'LR', cor: 5, pts: 10 },
+  { nome: 'Davi Moura', iniciais: 'DM', cor: 2, pts: 8 },
+  { nome: 'Iara Reis', iniciais: 'IR', cor: 4, pts: 7 },
 ];
 
-// Um lugar do pódio. Sem pessoa (l): vago, ou o espaço guardado enquanto o servidor não responde.
-export function Lugar({ i, l, visto, carregando = false, erro = false }) {
-  return (
-    <li className={`placar-mini__lugar placar-mini__lugar--${i + 1} ${l ? '' : 'placar-mini__lugar--livre'}`.trim()}>
-      <span className="placar-mini__avatar">
-        {l ? <Avatar pessoa={{ ...l.p, foto: undefined }} /> : <span className={`avatar ${carregando ? 'esqueleto' : ''}`.trim()} aria-hidden="true" />}
-      </span>
-      <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
-      {/* sem resposta do servidor, a linha do nome fica reservada, sem dizer que o lugar está vago */}
-      <span className={`pessoa__nome nome-pessoa ${carregando ? 'esqueleto esqueleto--curta' : ''}`.trim()} title={l?.p.nome}>
-        {l ? l.p.nome : carregando || erro ? '\u00a0' : 'pode ser você'}
-      </span>
-      {/* sem pontos, a linha deles fica guardada e vazia: nada pula quando o placar chega */}
-      <span className="placar-mini__pts" title={l && `${formatar(l.pts)} pts`} aria-hidden={!l || undefined}>
-        {l ? <NumeroSobe valor={l.pts} visto={visto} /> : '\u00a0'}
-      </span>
-      <span className="placar-mini__degrau" aria-hidden="true" />
-    </li>
-  );
-}
-
-// O pódio de quem abre o site sem conta (MolduraEntrar.jsx): sempre o de exemplo. Nome e pontos de quem usa o site não aparecem ali,
-// então ele não pede nada ao servidor.
+// Em Entrar, na senha e no e-mail: sempre o de exemplo. Nome e pontos de quem usa o site não aparecem ali, então ele não pede
+// nada ao servidor. A lista segue a ordem do placar (1º, 2º, 3º) para o leitor de tela; o CSS põe o 1º no meio.
 export function PodioExemplo({ parado = false }) {
   const [ref, naTela] = useVisto();
   const visto = naTela && !parado;
@@ -45,8 +24,20 @@ export function PodioExemplo({ parado = false }) {
         Placar da semana <span className="placar-mini__zera">zera toda segunda</span> <Selo tipo="vidro">Exemplo</Selo>
       </h2>
       <ol className="placar-mini__lista" style={{ '--letras': 2 }}>
-        {PODIO_EXEMPLO.map((l, i) => (
-          <Lugar key={i} i={i} l={l} visto={visto} />
+        {PODIO_EXEMPLO.map((p, i) => (
+          <li key={p.nome} className={`placar-mini__lugar placar-mini__lugar--${i + 1}`}>
+            <span className="placar-mini__avatar">
+              <Avatar pessoa={p} />
+            </span>
+            <span className="mono indice-lista placar-mini__posicao">{i + 1}º</span>
+            <span className="pessoa__nome nome-pessoa" title={p.nome}>
+              {p.nome}
+            </span>
+            <span className="placar-mini__pts" title={`${formatar(p.pts)} pts`}>
+              <NumeroSobe valor={p.pts} visto={visto} />
+            </span>
+            <span className="placar-mini__degrau" aria-hidden="true" />
+          </li>
         ))}
       </ol>
       <p className="sr-only">Placar de exemplo, com pessoas e pontos inventados.</p>

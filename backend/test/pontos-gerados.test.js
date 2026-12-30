@@ -10,7 +10,7 @@ const com = (opcoes, fn) => async () => {
   try {
     const [ana, bia, caio] = [await amb.pessoa('ana'), await amb.pessoa('bia'), await amb.pessoa('caio')];
     const post = await amb.postar(ana);
-    const gerados = async () => (await amb.cliente().get(`/api/posts/${post}?comentarios=0`)).body.post.pontosGerados;
+    const gerados = async () => (await amb.leitor().get(`/api/posts/${post}?comentarios=0`)).body.post.pontosGerados;
     await fn({ amb, ana, bia, caio, post, gerados });
   } finally {
     await amb.fechar();

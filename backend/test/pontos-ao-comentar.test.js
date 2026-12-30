@@ -57,10 +57,12 @@ describe('pontosAoComentar', () => {
     await m.cumpre(0);
   }));
 
-  test('no próprio post é 0; quem não entrou não recebe o campo', com({}, async (m) => {
+  test('no próprio post é 0; quem não entrou recebe 401 em todo lugar que devolve o post', com({}, async (m) => {
     await m.confere(0, m.bia);
-    await m.confere(undefined, m.amb.cliente());
-    assert.ok(!('pontosAoComentar' in (await m.amb.cliente().get(m.rota)).body.post));
+    for (const lugar of ['/api/posts', '/api/usuarios/bia', m.rota]) {
+      const r = await m.amb.cliente().get(lugar);
+      assert.deepEqual([r.status, r.body], [401, { erro: 'Você não está conectado. Entre para continuar.' }], lugar);
+    }
   }));
 
   test('o comentário curto não gasta a vez, nem apagado', com({}, async (m) => {

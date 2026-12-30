@@ -37,7 +37,7 @@ async function preencherExclusao(page, p) {
   await janela.getByLabel('Confirme com sua senha').fill(p.senha);
   return janela.getByRole('button', { name: 'Excluir minha conta' });
 }
-const EXCLUIDA = 'Sua conta foi excluída e seus dados pessoais foram apagados.';
+const TALVEZ = 'Sua sessão terminou durante a exclusão da conta. Se a conta foi excluída, você recebe um e-mail de confirmação. Se ele não chegar, entre de novo e repita a exclusão.';
 
 describe('Conta: o servidor fez e a resposta se perdeu', () => {
   for (const tela of Object.keys(TELAS)) {
@@ -95,16 +95,16 @@ describe('Conta: o servidor fez e a resposta se perdeu', () => {
       await visivel(page.getByRole('button', { name: 'Trocar senha', exact: true }));
     });
 
-    test(`${tela}: excluir a conta: leva ao Entrar dizendo que foi excluída`, async (t) => {
+    test(`${tela}: excluir a conta: leva ao Entrar, que explica e fala do e-mail`, async (t) => {
       const { page, p } = await comConta(t, tela);
       const excluir = await preencherExclusao(page, p);
       inter.estragar.set('DELETE /api/conta', 'some');
       await excluir.click();
-      await visivel(page.getByText(EXCLUIDA));
+      await visivel(page.getByText(TALVEZ));
       assert.equal(await entra(p, p.senha), 401);
     });
 
-    test(`${tela}: excluir a conta e a rede não volta logo: tentar de novo diz que foi excluída`, async (t) => {
+    test(`${tela}: excluir a conta e a rede não volta logo: tentar de novo leva ao Entrar, que explica`, async (t) => {
       const { page, p } = await comConta(t, tela);
       const excluir = await preencherExclusao(page, p);
       inter.estragar.set('DELETE /api/conta', 'cai');
@@ -112,7 +112,7 @@ describe('Conta: o servidor fez e a resposta se perdeu', () => {
       await visivel(page.getByText(SEM_CONEXAO));
       inter.semRede = false;
       await excluir.click();
-      await visivel(page.getByText(EXCLUIDA));
+      await visivel(page.getByText(TALVEZ));
       assert.equal(await entra(p, p.senha), 401);
     });
   }

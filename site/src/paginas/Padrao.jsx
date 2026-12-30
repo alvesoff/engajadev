@@ -22,7 +22,7 @@ import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
 import { CabecaPost, PontosPost, Comentarios } from '../componentes/Post.jsx';
 import { Chamada, PodioExemplo } from '../componentes/Entrada.jsx';
-import { PlacarMini, ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
+import { ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
 import BotaoSeguir from '../componentes/Seguir.jsx';
@@ -197,7 +197,7 @@ const MODELOS = [
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrar', 'O cartão de um lado, a frase e o pódio de exemplo do outro e a linha de pulso por trás; no celular, uma coluna, com o cartão primeiro. É também a primeira tela de quem abre o site sem conta.'],
-  ['Senha e e-mail', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o pódio (Esqueci a senha, Criar senha e Confirmar e-mail).'],
+  ['Senha e e-mail', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o mesmo pódio de exemplo de Entrar (Esqueci a senha, Criar senha e Confirmar e-mail).'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase e a lista de pontos.'],
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
   ['Placar', 'Duas partes lado a lado', 'Título com o prazo ao lado ("Zera em 9h 32min", do mesmo dia dos dados; no Geral, "Não zera") e as abas grandes "Da semana" e "Geral" embaixo. Na semana, a escolha entre Engajador e Criador diz o que cada um conta; o Geral é uma lista só, com os pontos desde o início. Pódio com 2º, 1º e 3º sobre degraus retos; lugar sem ninguém mostra só o degrau. Do 4º em diante, uma lista só, sem repetir o top 3. A sua linha fica em destaque, com o que falta para subir e o link "Como ganhar pontos"; no pódio, isso vem logo abaixo dele. "Perto de você" (2 acima e 2 abaixo) só aparece para quem está fora do top 10, também depois do último da lista. No computador (a partir de 1168), o título, a escolha e o pódio ficam de um lado e a lista do outro; sem lista, esse lado é do convite, do erro ou do próprio pódio. A largura está em --largura-da-pagina (tokens.css).'],
@@ -338,12 +338,11 @@ function PadraoCompleto() {
           </TopoPublico>
         </div>
         <div className="pilha pilha--p ds-placar-mini">
-          <span className="rotulo rotulo--neutro">Chamada, pódio (senha e e-mail), pódio de exemplo (Entrar) e resultado de um link</span>
+          <span className="rotulo rotulo--neutro">Chamada, pódio de exemplo (Entrar, senha e e-mail) e resultado de um link</span>
           <div className="entrada__painel">
           <Chamada destaque="Mesmo saldo." apoio="A frase da capa, em Entrar, senha e e-mail.">
             Senha nova.
           </Chamada>
-          <PlacarMini />
           <PodioExemplo />
           </div>
           <ResultadoEntrada nivel={3} tipo="aviso" icone="relogio" titulo="Link vencido" acao={<Botao tipo="turquesa" bloco para="/esqueci-senha">Pedir um link novo</Botao>}>

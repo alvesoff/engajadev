@@ -16,7 +16,7 @@ describe('segurança da API', () => {
   after(() => amb.fechar());
 
   test('toda resposta da API vem com cabeçalhos de segurança e sem cache', async () => {
-    for (const r of [await ana.get('/api/auth/eu'), await amb.cliente().get('/api/rota-que-nao-existe')]) {
+    for (const r of [await ana.get('/api/auth/eu'), await amb.leitor().get('/api/rota-que-nao-existe')]) {
       assert.equal(r.headers.get('cache-control'), 'no-store');
       assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
       assert.equal(r.headers.get('x-frame-options'), 'DENY');
@@ -44,7 +44,7 @@ describe('segurança da API', () => {
   test('pedido da própria tela (mesma origem) e leitura de outro site continuam funcionando', async () => {
     const mesma = await ana.post(`/api/posts/${postBia}/curtida`, {}, { cabecalhos: { 'sec-fetch-site': 'same-origin' } });
     assert.equal(mesma.status, 200);
-    const leitura = await amb.cliente().get('/api/rankings', { cabecalhos: { 'sec-fetch-site': 'cross-site' } });
+    const leitura = await amb.leitor().get('/api/rankings', { cabecalhos: { 'sec-fetch-site': 'cross-site' } });
     assert.equal(leitura.status, 200);
   });
 });

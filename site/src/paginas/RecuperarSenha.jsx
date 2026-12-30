@@ -3,8 +3,8 @@
 // incompleto) troca o formulário por um título, uma frase e uma ação só.
 import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Chamada } from '../componentes/Entrada.jsx';
-import { PlacarMini, ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
+import { Chamada, PodioExemplo } from '../componentes/Entrada.jsx';
+import { ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
 import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import { Botao, Campo, Alerta } from '../componentes/ui.jsx';
 import { API, servidor } from '../fonte.js';
@@ -240,7 +240,7 @@ export default function RecuperarSenha() {
         </>
       }
       podio
-      painel={<PlacarMini />}
+      painel={<PodioExemplo />}
       lateral={
         <Chamada destaque="Mesmo saldo." apoio="Trocar a senha não mexe nos seus pontos nem na sua posição no placar.">
           Senha nova.
