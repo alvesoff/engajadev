@@ -66,9 +66,19 @@ describe('coluna central', () => {
   });
 
   it('Feed no computador: dois posts por linha, e quem abre o site já vê dois lugares na mesma lista', () => {
-    expect(css('feed')).toMatch(/@media \(--bp-lado-a-lado\) \{\s+\.coluna\.posts \{ --altura-capa: 46cqi; grid-template-columns: 1fr 1fr;/);
+    expect(css('feed-largo')).toMatch(/@media \(--bp-lado-a-lado\) \{\s+\.coluna\.posts \{ --altura-capa: 46cqi; grid-template-columns: 1fr 1fr;/);
     const { container } = render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><Abertura /></ProvedorEstado></MemoryRouter>);
     expect(container.querySelectorAll('.coluna.posts > .post--carregando')).toHaveLength(2);
+  });
+
+  // o texto fica ao lado da capa, medido por ela: com a capa em 3/5 da página, ele tem 2/3 dela. Com a largura do caso de 3, 5, 7 posts, sairia da tela
+  it.each([[1, 66.67], [3, 100]])('Feed com %i post(s): o texto do último, ao lado da capa, cabe na página', (quantos, largura) => {
+    const estilo = document.createElement('style');
+    estilo.textContent = css('feed-largo').replace(/@media \(--bp-lado-a-lado\) \{([\s\S]*)\}\s*$/, '$1');
+    document.head.append(estilo);
+    const { container } = render(<div className="coluna posts">{Array.from({ length: quantos }, (_, i) => <article key={i} className="post"><div className="post__pe" /></article>)}</div>);
+    expect(parseFloat(getComputedStyle(container.querySelector('.post:last-child .post__pe')).width.replace('calc(', ''))).toBeCloseTo(largura, 1); // em %
+    estilo.remove();
   });
 
   // Entrar (a raiz e /entrar) tem o topo do desenho dela, sem a faixa do Feed: o logo solto, à esquerda, igual enquanto carrega.
