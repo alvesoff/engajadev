@@ -1,4 +1,4 @@
-// Feed: uma coluna de posts, um embaixo do outro. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
+// Feed: os posts um embaixo do outro; no computador, dois por linha. Cada post é a capa do link (Capa.jsx), curtir, comentar e o que a pessoa escreveu.
 // Comentar abre a conversa numa gaveta por cima (/feed/p/:id); tocar na capa abre o link original.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -88,7 +88,7 @@ function MaisPosts({ onChegou }) {
   }, [fase, trazer]);
   return (
     <div className="posts__mais" ref={lugar}>
-      {fase === 'carregando' && <PostsCarregando quantos={1} texto="Carregando mais posts" />}
+      {fase === 'carregando' && <PostsCarregando texto="Carregando mais posts" />}
       {fase === 'erro' && <p role="alert">Não deu para carregar mais posts.</p>}
       {fase !== 'carregando' && (
         <Botao tipo="secundario" icone={fase === 'erro' ? 'recarregar' : undefined} onClick={trazer}>

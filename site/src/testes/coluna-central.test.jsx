@@ -65,6 +65,12 @@ describe('coluna central', () => {
     expect(container.querySelector('.conteiner')).toBeNull();
   });
 
+  it('Feed no computador: dois posts por linha, e quem abre o site já vê dois lugares na mesma lista', () => {
+    expect(css('feed')).toMatch(/@media \(--bp-lado-a-lado\) \{\s+\.coluna\.posts \{ --altura-capa: 46cqi; grid-template-columns: 1fr 1fr;/);
+    const { container } = render(<MemoryRouter initialEntries={['/feed']}><ProvedorEstado><Abertura /></ProvedorEstado></MemoryRouter>);
+    expect(container.querySelectorAll('.coluna.posts > .post--carregando')).toHaveLength(2);
+  });
+
   // Entrar (a raiz e /entrar) tem o topo do desenho dela, sem a faixa do Feed: o logo solto, à esquerda, igual enquanto carrega.
   it.each([['/', App], ['/entrar', App], ['/', Abertura], ['/entrar', Abertura]])('%s: um logo só, sem ícone, no começo do topo de Entrar', (rota, Tela) => {
     const { container } = render(<MemoryRouter initialEntries={[rota]}><ProvedorEstado><Tela /></ProvedorEstado></MemoryRouter>);
