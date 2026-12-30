@@ -265,9 +265,6 @@ const contarFalha = (db, postId, agora) =>
     [agora, postId],
   );
 
-/** Uma capa guardada, pelo nome: { dados } ou undefined. */
-export const lerImagem = (db, nome) => db.get('SELECT dados FROM previa_imagens WHERE nome = ?', [nome]);
-
 /**
  * @param {object} opcoes
  * @param {object} opcoes.db

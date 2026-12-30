@@ -684,7 +684,7 @@ describe('prévia na API', () => {
     });
   };
 
-  test('capa: chega junto do post no feed e no perfil, servida pela API a quem não entrou, e nunca com endereço de fora', async () => {
+  test('capa: chega junto do post no feed e no perfil, servida pela API a quem está conectado, e nunca com endereço de fora', async () => {
     youtube();
     const { id } = (await ana.post('/api/posts', { url: 'https://youtu.be/capa0000001', titulo: 'Vídeo' })).body.post;
     await ate(async () => (await previaDe(id)).imagem);
@@ -697,13 +697,14 @@ describe('prévia na API', () => {
       assert.deepEqual(r.body.posts.find((x) => x.id === id).previa, p, rota);
       assert.ok(!/ytimg|media2|previa_|tentativas/.test(r.texto), rota);
     }
-    const r = await fetch(amb.base + p.imagem);
+    const ver = (caminho) => fetch(amb.base + caminho, { headers: { cookie: ana.cookie } });
+    const r = await ver(p.imagem);
     assert.equal(r.status, 200);
-    assert.deepEqual([r.headers.get('content-type'), r.headers.get('x-content-type-options'), r.headers.get('cache-control')], ['image/jpeg', 'nosniff', 'public, max-age=1800, s-maxage=1800, immutable']);
+    assert.deepEqual([r.headers.get('content-type'), r.headers.get('x-content-type-options'), r.headers.get('cache-control')], ['image/jpeg', 'nosniff', 'private, max-age=1800, immutable']);
     assert.ok(Buffer.from(await r.arrayBuffer()).equals(jpeg(1280, 720)));
-    for (const nome of ['x.jpg', 'a'.repeat(22) + '.jpg', '..%2f..%2fx', 'a'.repeat(22)]) assert.equal((await fetch(`${amb.base}/api/previa/imagens/${nome}`)).status, 404, nome);
+    for (const nome of ['x.jpg', 'a'.repeat(22) + '.jpg', '..%2f..%2fx', 'a'.repeat(22)]) assert.equal((await ver(`/api/previa/imagens/${nome}`)).status, 404, nome);
     await ana.del(`/api/posts/${id}`);
-    assert.equal((await fetch(amb.base + p.imagem)).status, 404, 'saiu do ar com o post');
+    assert.equal((await ver(p.imagem)).status, 404, 'saiu do ar com o post');
   });
 
   test('vídeo sem a capa grande: a pequena não é baixada nem guardada, o post fica com o título e a grande é tentada de novo mais tarde', async () => {
