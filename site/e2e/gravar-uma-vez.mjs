@@ -296,6 +296,37 @@ export function gravarUmaVez(tela, opcoes) {
         await c.page.getByRole('dialog').waitFor({ state: 'detached' });
       });
     }
+
+    // No celular a janela ocupa o pé da tela inteiro: o "Resgatar" que estava ali fica debaixo do "Confirmar resgate".
+    test('resgatar: clique duplo no botão que está no lugar do Confirmar não pede o prêmio', async (t) => {
+      const c = await montar(t);
+      const { page } = c;
+      await c.eu.chamar('POST', `/posts/${c.post.id}/curtida`);
+      await page.goto(`${amb.site}/premios`);
+      const abridor = botao(page, 'Resgatar Adesivos EngajaDev');
+      await abridor.click();
+      const confirmar = botao(page, 'Confirmar resgate');
+      const janela = page.getByRole('dialog');
+      const alvo = await confirmar.boundingBox();
+      await botao(page, 'Cancelar').click();
+      await janela.waitFor({ state: 'detached' });
+      const antes = await abridor.boundingBox();
+      await page.evaluate(([x, y]) => Object.assign(document.querySelector('.premios').style, { position: 'relative', left: `${x}px`, top: `${y}px` }), [alvo.x + alvo.width / 2 - antes.x - antes.width / 2, alvo.y + alvo.height / 2 - antes.y - antes.height / 2]);
+      // a barra de baixo ficaria por cima do botão
+      await page.addStyleTag({ content: 'nav { visibility: hidden }' });
+      const { x, y, width, height } = await abridor.boundingBox();
+      const toque = () => (opcoes.hasTouch ? page.touchscreen.tap(x + width / 2, y + height / 2) : page.mouse.click(x + width / 2, y + height / 2));
+      c.vigiar();
+      await toque();
+      await page.waitForTimeout(130);
+      await toque();
+      await page.waitForTimeout(600);
+      assert.deepEqual(c.escritas, []);
+      await visivel(confirmar);
+      await confirmar.click(); // e depois o botão vale
+      await visivel(page.getByRole('dialog', { name: 'Resgate confirmado' }));
+      assert.equal(c.escritas.length, 1);
+    });
   });
 
   /** Uma foto feita na página; devolve a função que a escolhe no campo. */

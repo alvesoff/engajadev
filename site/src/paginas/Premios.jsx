@@ -8,6 +8,7 @@ import { PREMIOS, RESGATES, comPts, formatar, plural, umOuVarios } from '../dado
 import { bastamComentarios } from '../contas-do-jogo.js';
 import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { falhaDoServidor } from '../api.js';
+import { INTERVALO } from '../clique-duplo.js';
 import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
 import '../estilos/tela-grande.css';
@@ -125,6 +126,29 @@ function Aviso({ titulo, texto, children }) {
 
 const Leve = (props) => <Botao tipo="texto" classe="btn--texto-sem-linha" {...props} />;
 
+const PERTO = 40; // px: os dois toques do mesmo dedo
+// O clique duplo no botão que abre uma janela cai nela: o "Resgatar" da lista pode estar debaixo do "Confirmar resgate", e o
+// "Continuar" aparece no lugar dele. Logo depois de a janela abrir, o segundo toque no mesmo lugar não conta. Pelo teclado
+// (detail 0) cada vez é de propósito.
+function useSoToqueNovo(janela) {
+  const ultimo = useRef(null); // o toque de antes, em qualquer lugar da página
+  const abriu = useRef(0);
+  useEffect(() => {
+    const guardar = (e) => (ultimo.current = e);
+    window.addEventListener('click', guardar);
+    return () => window.removeEventListener('click', guardar);
+  }, []);
+  useLayoutEffect(() => {
+    abriu.current = performance.now();
+  }, [janela]);
+  return (e) => {
+    const antes = ultimo.current;
+    if (!e.detail || !antes || e.timeStamp - abriu.current >= INTERVALO || Math.hypot(e.clientX - antes.clientX, e.clientY - antes.clientY) > PERTO) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+}
+
 export default function Premios() {
   const { saldo, versaoConta, gastar, sincronizar } = useEstado();
   const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPremios(), undefined, ['premios', 'carteira']);
@@ -138,6 +162,7 @@ export default function Premios() {
   const comecando = fase === 'sem-premios';
   const [resgates, setResgates] = useState(() => (comecando ? [] : [...RESGATES]));
   const envio = useEnvio();
+  const soToqueNovo = useSoToqueNovo(concluido ? 'feito' : escolhido ? 'escolha' : '');
   const escolha = useEscolhaDePost(escolhido); // prêmio de destaque: qual post vai para o topo do feed
 
   // modo api: PREMIOS e RESGATES são preenchidos quando a carga termina, depois da primeira montagem (por isso a fase aqui)
@@ -312,7 +337,7 @@ export default function Premios() {
               ) : (
                 <p className="premios__nota">Resgatar não muda sua posição no placar da semana.</p>
               )}
-              <div className="premios__acoes">
+              <div className="premios__acoes" onClickCapture={soToqueNovo}>
                 {saiuDoCatalogo ? null : escolha.semOpcao ? (
                   <Botao para="/postar">Postar link</Botao>
                 ) : (
@@ -351,7 +376,7 @@ export default function Premios() {
                   </dd>
                 </div>
               </dl>
-              <div className="premios__acoes">
+              <div className="premios__acoes" onClickCapture={soToqueNovo}>
                 <Botao onClick={() => setConcluido(null)}>Continuar</Botao>
                 <Leve para="/carteira">Ver carteira</Leve>
               </div>
