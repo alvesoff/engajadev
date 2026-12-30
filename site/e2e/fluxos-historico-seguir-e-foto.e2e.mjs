@@ -168,7 +168,7 @@ describe('seguir no perfil', () => {
 });
 
 describe('medidas das telas', () => {
-  test('perfil e post aberto na largura do Feed, botões do perfil pequenos ao lado do nome, e um respiro só no Placar, nos Prêmios e na Carteira', async (t) => {
+  test('perfil e post aberto na largura do Feed, botões do perfil pequenos ao lado do nome, e o respiro acima do título no Placar, nos Prêmios e na Carteira', async (t) => {
     const eu = await pessoaNoFeed(t, 'medida', 'computador');
     const outra = await pessoaNoFeed(t, 'vizinha', 'computador');
     const { post } = await outra.chamar('POST', '/posts', { url: 'https://exemplo.com/medidas', titulo: 'Medidas da capa' });
@@ -195,10 +195,10 @@ describe('medidas das telas', () => {
         assert.ok(botao.y < nome.y + nome.height && botao.x > nome.x, 'o botão fica ao lado do nome');
       }
       if (width === 390) continue;
-      for (const rota of ['placar', 'premios', 'carteira']) {
+      for (const [rota, respiro] of [['placar', 40], ['premios', 24], ['carteira', 24]]) { // 40 no desenho novo do Placar
         await page.goto(`${amb.site}/${rota}`);
         const [topo, h1] = await caixas(page, 'header', 'h1');
-        assert.equal(Math.round(h1.y - topo.y - topo.height), 24, `${rota} em ${width}`);
+        assert.equal(Math.round(h1.y - topo.y - topo.height), respiro, `${rota} em ${width}`);
       }
     }
   });
