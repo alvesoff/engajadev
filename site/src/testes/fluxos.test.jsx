@@ -1201,7 +1201,7 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
     for (const estado of ['vazio', 'erro']) {
       abrir(`/placar?estado=${estado}`);
       await screen.findByText(estado === 'vazio' ? /ninguém pontuou ainda/i : /não deu para carregar o placar/i, {}, ESPERA);
-      expect(arranjo()).toEqual(['placar--sem-lista']);
+      expect(arranjo()).toEqual(estado === 'vazio' ? ['placar--sem-lista', 'placar--livre'] : ['placar--sem-lista']); // sem ninguém, os degraus têm a altura do convite
       expect(document.querySelector('.placar__lado')).toBeNull();
       cleanup();
     }
