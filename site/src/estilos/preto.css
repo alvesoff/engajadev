@@ -109,30 +109,10 @@
   .chip[aria-pressed="true"] { background: var(--acao); color: var(--sobre-botao); }
   .passos__item:is(.passos__item--atual, .passos__item--feito) .passos__numero { background: var(--acao); color: var(--sobre-botao); }
 
-  /* --- Bilhete (Carteira): os números direto no preto, com linha fina entre as partes --- */
-  .bilhete { background: none; }
-  .bilhete > * { padding: var(--e-5) 0; }
-  .bilhete > :first-child { padding-top: 0; }
+  /* --- Vazio com conteúdo: linha fina entre as partes, sem picote --- */
   .estado__lado { border-top: var(--linha) solid var(--borda); }
   .estado__lado::before, .estado__lado::after { content: none; }
-  .bilhete .anel { width: var(--anel-p); height: var(--anel-p); }
-  .bilhete .anel .anel__numero { font-size: var(--t-subtitulo); }
-  .bilhete .progresso { background: var(--trilho); }
-  .bilhete .progresso__valor { background: var(--cheio); }
-  .bilhete__acoes { gap: var(--e-2); margin-top: var(--e-3); }
-  .bilhete__acoes .btn { min-height: var(--altura-primario); }
-  @media (--bp-medio) {
-    .bilhete > * { padding: 0 var(--e-8); }
-    .bilhete > :first-child { padding-left: 0; }
-    .bilhete > .estado__lado { border-top: 0; border-left: var(--linha) solid var(--borda); }
-  }
   .icone-quadro { color: var(--texto-2); }
-
-  /* --- Extrato: lista simples --- */
-  .recibo { margin: 0; animation: none; }
-  .recibo::before, .recibo::after { content: none; }
-  .recibo .lista-div > li + li { border-top-style: solid; }
-  .bilhete + .modelo__grade { padding-top: var(--e-6); border-top: var(--linha) solid var(--borda); }
 
 
   /* --- Postar: o formulário direto na página --- */

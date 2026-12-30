@@ -76,7 +76,7 @@ const RESGATAR = 'POST /api/premios/1/resgatar';
 const modal = () => within(screen.getByRole('dialog'));
 const tocar = (nome) => fireEvent.click(modal().getByRole('button', { name: nome }));
 // O saldo que a pessoa vê: em Prêmios, no alto da tela; na Carteira, no número grande.
-const saldoEmPremios = (n) => waitFor(() => expect(document.querySelector('.premios__saldo b').textContent).toBe(String(n)), ESPERA);
+const saldoEmPremios = (n) => waitFor(() => expect(document.querySelector('.pontos__saldo b').textContent).toBe(String(n)), ESPERA);
 const saldoNaCarteira = (n) => waitFor(() => expect(document.querySelector('.bilhete .numero').textContent).toBe(`${n}pts`), ESPERA);
 const barra = (nome) => fireEvent.click(within(document.querySelector('.barra-baixo')).getByText(nome).closest('a'));
 async function abrirCaneca() {

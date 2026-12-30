@@ -104,7 +104,6 @@ nav.segmentado [aria-current="page"] { background: var(--acao); color: var(--sob
 .card--azul { background: var(--azul-marca); color: var(--azul-100); border-color: transparent; position: relative; overflow: hidden; }
 .card--azul .titulo, .card--azul .numero, .card--azul .subtitulo { color: var(--branco); }
 .card--azul .apoio, .card--azul .legenda, .card--azul .numero small { color: var(--azul-100); }
-.card__cabeca { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); margin-bottom: var(--e-4); flex-wrap: wrap; }
 
 /* --- Campo (o da Login) --- */
 .campo { display: flex; flex-direction: column; gap: var(--e-2); }
@@ -376,8 +375,7 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
 
-/* --- Número grande, barras e botões sem sublinhado --- */
-.numero--g { font-size: var(--t-numero-g); line-height: 1; }
+/* --- Barras e botões sem sublinhado --- */
 .btn--texto-sem-linha { text-decoration: none; }
 .btn--texto-sem-linha:hover { text-decoration: underline; }
 .campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }

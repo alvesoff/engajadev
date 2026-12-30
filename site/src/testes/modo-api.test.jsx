@@ -806,7 +806,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(within(lista).queryByText('Pedido feito')).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Catálogo' }));
-    expect(document.querySelector('.premios__saldo b').textContent).toBe('25');
+    expect(document.querySelector('.pontos__saldo b').textContent).toBe('25');
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
     fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
     expect(await screen.findByText(/o status pode ter mudado/, {}, ESPERA)).toBeTruthy();

@@ -1,18 +1,5 @@
-/* Prêmios: título e saldo, abas, o prêmio mais perto no único cartão e os outros em lista. O que ela tem em comum com o Placar está em
-   tela-grande.css; o que está aqui vale só nesta tela (.premios) e nas duas janelas dela (.premios-janela). --prumo é a linha vertical: os textos começam nela à esquerda e os pontos terminam nela à direita. */
-
-/* --- Pontos: o número na letra do placar e a unidade numa largura fixa, para todos terminarem na mesma beirada --- */
-.premios__pts { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--vao-pts); white-space: nowrap; }
-.premios__pts b { font: var(--p-extra) var(--t-pts)/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
-.premios__pts small { width: var(--e-6); font-size: var(--t-corpo); font-weight: var(--p-corpo); line-height: 1; color: var(--texto-2); text-align: start; }
-
-/* --- Alto: Voltar, título e saldo --- */
-.premios__alto { padding: var(--e-1) var(--prumo) 0; }
-:root .premios .modelo__voltar { margin: 0; padding: 0; color: var(--texto-2); font-weight: var(--p-corpo); }
-.premios__alto h1 { margin-top: var(--e-2); text-wrap: balance; }
-.premios__alto h1:focus-visible, .premios-janela h2:focus-visible { box-shadow: none !important; } /* só recebe o foco por script: não é parada do Tab */
-.premios__saldo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); margin-top: var(--vao-saldo); }
-.premios__saldo > span:first-child { font-weight: var(--p-semi); white-space: nowrap; }
+/* Prêmios: abas, filtro e busca, o prêmio mais perto no único cartão e os outros em lista. O que ela tem em comum com a Carteira e Como pontuar
+   está em pontos.css, e com o Placar em tela-grande.css; o que está aqui vale só nesta tela (.premios) e nas duas janelas dela (.premios-janela). */
 
 /* --- Abas: a letra e o traço são os de tela-grande.css --- */
 .premios .abas { margin: var(--e-8) 0 var(--e-5); padding: 0 var(--prumo); }
@@ -20,51 +7,32 @@
 
 /* --- Filtro e busca --- */
 .premios__filtros { display: grid; gap: var(--e-3); margin-bottom: var(--e-5); }
-.premios .chips { flex-wrap: wrap; gap: var(--vao-chip); margin: 0; padding: 0; overflow: visible; }
-:root .coluna.pagina.premios .premios__filtros .chip { padding: 0 var(--dentro-chip); border: 0; background: none; box-shadow: none; color: var(--texto-2); font-weight: var(--p-medio); }
-:root .coluna.pagina.premios .premios__filtros .chip:hover { color: var(--texto); }
-:root .coluna.pagina.premios .premios__filtros .chip[aria-pressed="true"] { background: var(--marinho-3); color: var(--texto); }
 .premios .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } /* o nome já está dentro do campo; o rótulo fica para o leitor de tela */
 
-/* --- Cartão: o prêmio mais perto, ou por que não há lista --- */
-.premios__cartao, :root .coluna.pagina.premios [role="tabpanel"] > .estado, :root .coluna.pagina.premios .card { padding: var(--dentro-cartao); border: 0; border-radius: var(--canto); background: var(--azul-950); }
-.premios__painel--sem-abas > .premios__cartao { margin-top: var(--vao-cartao); }
-.premios__cartao h2, .premios-janela h2, .premios .estado--erro .subtitulo { font: var(--p-extra) var(--t-cartao)/.95 var(--fonte-titulo); text-wrap: balance; }
-.premios__cartao p, .premios-janela h2 + p, .premios__nota, .premios__nome + p { margin-top: var(--e-3); color: var(--texto-2); text-wrap: pretty; }
-.premios__cartao > .premios__porque { margin: 0 0 var(--e-3); }
+/* --- Cartão: o prêmio mais perto --- */
+.premios__painel--sem-abas > .pontos__cartao { margin-top: var(--vao-cartao); }
+.pontos__cartao > .premios__porque { margin: 0 0 var(--e-3); }
 .premios__perto { display: grid; gap: var(--e-4); }
-.premios__perto > .premios__pts { justify-self: end; }
+.premios__perto > .pontos__pts { justify-self: end; }
 .premios__pe { margin-top: var(--e-4); }
 .premios__pe strong { color: var(--texto); }
-:root .premios-janela .btn--primario { padding: 0 var(--e-8); font-size: var(--t-botao); } /* a janela fica fora de .tela-grande */
-:root .premios .premios__acao .btn { white-space: nowrap; border: 0; min-height: var(--toque); padding: 0 var(--e-6); font-size: var(--t-corpo); }
 .premios__pe > .btn { width: 100%; margin-top: var(--e-5); }
-.premios__acoes { display: grid; justify-items: center; gap: var(--e-2); margin-top: var(--e-6); }
-.premios__acoes > .btn:not(.btn--texto) { width: 100%; }
-.premios__acoes > .btn--texto { margin: 0; padding: 0; color: var(--texto-2); font-weight: var(--p-corpo); text-decoration: none; }
-.premios__acoes > .btn--texto:not([disabled]):hover { color: var(--texto); }
 
 /* --- Lista: uma linha por prêmio ou por resgate --- */
-.premios__grupo { margin-top: var(--vao-grupo); }
-.premios__lados > * + * { margin-top: var(--vao-grupo); }
-.premios__grupo:first-child { margin-top: 0; }
-.premios__grupo > h2 { padding: 0 var(--prumo) var(--e-3); font-size: var(--t-subtitulo); font-weight: var(--p-semi); }
-.premios__lista { border-top: var(--linha) solid var(--marinho-2); }
-.premios__lista > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--e-3) var(--e-5); padding: var(--e-5) var(--prumo); border-bottom: var(--linha) solid var(--marinho-2); }
-.premios__lista > li > :first-child { grid-column: 1 / -1; min-width: 0; }
-.premios__nome { font: var(--p-extra) var(--t-premio)/1.15 var(--fonte-titulo); overflow-wrap: break-word; hyphens: auto; text-wrap: pretty; }
-.premios__nome + p { margin-top: var(--e-1); }
+.premios .pontos__lista > li > :first-child { grid-column: 1 / -1; min-width: 0; }
 .premios__acao { display: flex; align-items: center; min-height: var(--toque); color: var(--texto-2); font-variant-numeric: tabular-nums; }
-.premios__lista .premios__pts { align-self: center; }
-.premios__apagada :is(.premios__nome, .premios__pts b) { color: var(--texto-2); }
-
-/* --- Carregando, erro e aviso: os do site, na medida do cartão --- */
+:root .premios .premios__acao .btn { white-space: nowrap; border: 0; min-height: var(--toque); padding: 0 var(--e-6); font-size: var(--t-corpo); }
+.premios__apagada :is(.pontos__nome, .pontos__pts b) { color: var(--texto-2); }
 .premios .alerta { margin-bottom: var(--e-5); }
 
-/* --- Janelas: o resgate e a confirmação --- */
+/* --- Janelas: o resgate e a confirmação. Ficam fora da página: o que elas usam de pontos.css e tela-grande.css vem escrito aqui --- */
 :root .premios-janela { inset: auto var(--lado-topo) calc(var(--lado-topo) + env(safe-area-inset-bottom)); width: auto; max-height: calc(100dvh - var(--lado-topo) * 2); padding: var(--dentro-janela); border: 0; border-radius: var(--canto); background: var(--azul-950); box-shadow: none; transform: none; }
+.premios-janela h2 { font: var(--p-extra) var(--t-cartao)/.95 var(--fonte-titulo); text-wrap: balance; }
+.premios-janela h2:focus-visible { box-shadow: none !important; }
+.premios-janela h2 + p, .premios__nota { margin-top: var(--e-3); color: var(--texto-2); text-wrap: pretty; }
 .premios-janela > :is(.grupo, .alerta, .estado, [role="status"]:not(p)) { margin-top: var(--e-5); }
 :root .premios-janela .alerta { background: var(--marinho-2); }
+:root .premios-janela .btn--primario { padding: 0 var(--e-8); font-size: var(--t-botao); }
 .premios-janela dl { margin: var(--e-6) 0 0; }
 .premios-janela dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-top: var(--linha) solid var(--marinho-3); }
 .premios-janela dt { color: var(--texto-2); }
@@ -73,48 +41,30 @@
 .premios__nota { margin-top: var(--e-2); }
 
 @media (--bp-medio) {
-  .premios__alto { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 var(--e-10); }
-  .premios__alto > .modelo__voltar { grid-column: 1 / -1; justify-self: start; }
-  .premios__alto h1 { margin-top: var(--e-3); }
-  .premios__saldo { display: grid; justify-items: end; gap: var(--e-2); margin: 0; }
-  .premios__saldo > span:first-child { padding-right: var(--e-8); }
-  .premios__saldo b { line-height: .8; }
   .premios .abas { margin: var(--vao-grupo) 0 var(--e-6); }
   .premios__filtros { grid-template-columns: minmax(0, 1fr) var(--largura-busca); align-items: center; margin-bottom: var(--e-6); }
-  .premios .chips { padding-left: calc(var(--prumo) - var(--dentro-chip)); }
-  .premios__cartao h2 + p { font-size: var(--t-subtitulo); }
   .premios__perto { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--e-10); }
   .premios__pe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-10); margin-top: var(--vao-saldo); }
-  .premios__pe > .btn, .premios__acoes > .btn:not(.btn--texto) { width: auto; min-width: var(--largura-botao); margin: 0; justify-self: start; }
-  .premios__acoes { display: flex; gap: var(--e-6); }
-  .premios__cartao .premios__acoes { margin-top: var(--e-8); }
-  .premios__lista > li { grid-template-columns: minmax(0, 1fr) var(--coluna-acao) var(--coluna-pts); align-items: center; gap: 0 var(--e-6); }
-  .premios__lista > li > :first-child { grid-column: auto; }
+  .premios__pe > .btn { width: auto; min-width: var(--largura-botao); margin: 0; justify-self: start; }
+  .premios .pontos__lista > li { grid-template-columns: minmax(0, 1fr) var(--coluna-acao) var(--coluna-pts); gap: 0 var(--e-6); }
+  .premios .pontos__lista > li > :first-child { grid-column: auto; }
   .premios__acao { justify-content: flex-end; text-align: end; }
-  #premios-painel > .premios__lista { margin-top: var(--vao-grupo); }
+  #premios-painel > .pontos__lista { margin-top: var(--vao-grupo); }
   :root .premios-janela { inset: 0; width: var(--largura-janela); height: fit-content; margin: auto; }
 }
 
-/* --- Computador: o cartão à esquerda e a lista à direita, e tudo começa e termina na beirada da página --- */
+/* --- Computador: o cartão à esquerda e a lista à direita --- */
 @media (--bp-lado-a-lado) {
-  .premios .chips { padding: 0; }
   .premios__filtros { margin-bottom: var(--e-8); }
-  .premios__lados { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; column-gap: var(--e-10); }
-  .premios__lados > * + * { margin: 0; }
-  .premios__lados :is(.premios__perto, .premios__pe) { grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
-  .premios__lados .premios__perto > .premios__pts { justify-self: start; }
-  .premios__lista > li { grid-template-columns: minmax(0, 1fr) auto var(--coluna-pts); }
-  #premios-painel > .premios__lista > li { grid-template-columns: minmax(0, 1fr) var(--coluna-acao) var(--coluna-pts); }
-  #premios-painel > .premios__lista > li > :first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: baseline; gap: var(--e-6); } /* Meus resgates, na largura toda: o texto ao lado do nome */
-  #premios-painel > .premios__lista p { margin: 0; }
-  .premios__cartao--so { display: grid; grid-template-columns: minmax(0, 3fr) auto; align-items: center; column-gap: var(--e-10); }
-  .premios__cartao--so > * { grid-column: 1; }
-  .premios__cartao--so > .premios__acoes { grid-area: 1 / 2 / span 2; margin: 0; }
+  .pontos__lados :is(.premios__perto, .premios__pe) { grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
+  .pontos__lados .premios__perto > .pontos__pts { justify-self: start; }
+  .premios .pontos__lados li { grid-template-columns: minmax(0, 1fr) auto var(--coluna-pts); }
+  #premios-painel > .pontos__lista > li > :first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: baseline; gap: var(--e-6); } /* Meus resgates, na largura toda: o texto ao lado do nome */
+  #premios-painel > .pontos__lista p { margin: 0; }
 }
-@media (--bp-lado-a-lado) and (--bp-janela-alta) { .premios__lados > .premios__cartao { position: sticky; top: calc(var(--topo) + var(--e-6)); } } /* continua à vista enquanto a lista rola */
 
 /* 320: o botão e um preço de seis números cabem na mesma linha */
 @media (--bp-celular-estreito) {
-  .premios__lista > li { column-gap: var(--e-3); }
+  .premios .pontos__lista > li { column-gap: var(--e-3); }
   :root .premios .premios__acao .btn { padding: 0 var(--e-5); }
 }

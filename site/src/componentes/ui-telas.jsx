@@ -235,7 +235,7 @@ export function Abas({ abas, ativa, onChange, rotulo, idBase }) {
 // Vazio em duas formas:
 // - sem children: cartão estreito e baixo (busca ou filtro sem resultado);
 // - com children: um ingresso por preencher. De um lado o título e a ação; do outro, depois do picote, o que ajuda a sair
-//   do vazio (um recibo, um pódio). No celular o conteúdo vem embaixo da ação.
+//   do vazio (uma lista, um pódio). No celular o conteúdo vem embaixo da ação.
 export function Vazio({ icone = 'info', titulo, texto, acao, nivel = 2, children }) {
   const Titulo = `h${nivel}`; // nivel 1 quando o vazio ocupa a página toda (sem outro título)
   const mancha = (
