@@ -157,7 +157,7 @@ export default function Feed() {
     <>
       <h1 className="sr-only">Feed</h1>
       <AzulDoRetrato />
-      <Coluna classe="posts">
+      <Coluna classe="posts capas-iguais">
         {fase === 'carregando' && <PostsCarregando />}
         {fase === 'erro' && (
           <Erro titulo="Não deu para carregar o feed" falha={falha} texto="Suas curtidas e seus pontos estão salvos; tente de novo em instantes." onTentar={tentar} reconectando={reconectando} />

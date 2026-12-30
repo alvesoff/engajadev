@@ -1,0 +1,13 @@
+/* A página do Post no computador: de um lado o post, com a capa na forma do Feed; do outro a conversa. A capa e o texto continuam à vista
+   enquanto os comentários rolam. */
+.modelo--post :is(.cabeca-post__resumo, .comentar-caixa__campo) { max-width: var(--largura-leitura); text-wrap: pretty; }
+.detalhe-post { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
+@media (--bp-lado-a-lado) {
+  .detalhe-post { grid-template-columns: 3fr 2fr; align-items: start; gap: var(--e-8); }
+  /* com pouca conversa, o cartão tem a altura da capa (46% de três quintos) e quem cresce é o campo de escrever */
+  .detalhe-post > .card { display: grid; aspect-ratio: 1 / .69; min-width: 0; }
+  .detalhe-post .comentar-caixa { flex: 1 0 auto; }
+  .detalhe-post .comentar-caixa__miolo { flex: 1; }
+  .detalhe-post .comentar-caixa__campo { align-self: stretch; }
+}
+@media (--bp-lado-a-lado) and (--bp-janela-alta) { .detalhe-post > .post { position: sticky; top: calc(var(--topo) + var(--e-6)); } }

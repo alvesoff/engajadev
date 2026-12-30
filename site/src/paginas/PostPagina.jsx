@@ -1,6 +1,7 @@
-// Detalhe do post em página inteira: a capa do Feed (que abre o link original), o texto, a linha de pontos e a conversa.
+// Detalhe do post em página inteira: a capa do Feed (que abre o link original), o texto, a linha de pontos e a conversa, que no
+// computador fica ao lado.
 import { useParams } from 'react-router-dom';
-import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
+import { Botao, Erro, Esqueleto, EsqueletoPost } from '../componentes/ui.jsx';
 import { Vazio } from '../componentes/ui-telas.jsx';
 import { CabecaPost, Comentarios, PontosPost } from '../componentes/Post.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from '../componentes/Capa.jsx';
@@ -10,6 +11,7 @@ import { API, servidor } from '../fonte.js';
 import { PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
 import '../estilos/feed.css';
+import '../estilos/post.css';
 
 function PostAberto({ post, semComentarios }) {
   const [falhou, aoFalhar] = useFalhas();
@@ -50,7 +52,14 @@ export default function PostPagina() {
         ) : (
           <>
             <h1 className="sr-only">Post</h1>
-            <Carregando texto="Carregando o post" blocos={2} />
+            {/* as mesmas duas partes de quando ele chega: o post e a conversa */}
+            <div className="detalhe-post capas-iguais" role="status">
+              <p className="sr-only">Carregando o post</p>
+              <EsqueletoPost />
+              <div className="card">
+                <Esqueleto />
+              </div>
+            </div>
           </>
         )}
       </PaginaConteudo>
@@ -67,7 +76,7 @@ export default function PostPagina() {
 
   return (
     <PaginaConteudo coluna classe="modelo--post" voltar={<Voltar para="/feed">Voltar ao feed</Voltar>}>
-      <div className="pilha pilha--g detalhe-post">
+      <div className="detalhe-post capas-iguais">
         <PostAberto post={p} semComentarios={fase === 'vazio'} />
         <div className="card">
           <Comentarios key={`${p.id}-${fase}`} post={p} vazio={fase === 'vazio'} />

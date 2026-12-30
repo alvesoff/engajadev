@@ -94,3 +94,13 @@
   .post__texto { padding-top: 0; }
   .post__texto :is(h1, h2) { font-size: var(--t-post-titulo); }
 }
+
+/* --- Computador, no Feed e na página do Post: as capas partem da mesma altura, com e sem foto, e a de quem está carregando também; só cresce
+   a que tem texto demais para ela --- */
+@media (--bp-lado-a-lado) {
+  .capas-iguais { --altura-capa: 46cqi; }
+  /* sem foto, o que sobra da altura se divide em cima e embaixo do texto; a folha vai do texto até o pé */
+  .capas-iguais .capa--sem-foto { display: grid; grid-template: auto 1fr auto 1fr / 100%; min-height: var(--altura-capa); }
+  .capas-iguais .capa__link { grid-row: 3; }
+  .capas-iguais .capa__folha { grid-row: 3 / -1; }
+}

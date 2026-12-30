@@ -2,6 +2,7 @@
 // Precisa de <AzulDoRetrato /> uma vez na página, para o retrato de quem publicou sair em azul.
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
+import { EsqueletoPost } from './ui.jsx';
 import { Capa, partesDoPost, useFalhas } from './Capa.jsx';
 import { plural, formatar } from '../dados.js';
 import { useEstado } from '../estado.jsx';
@@ -64,15 +65,7 @@ export function PostsCarregando({ quantos = 2, texto = 'Carregando posts' }) {
     <div role="status">
       <p className="sr-only">{texto}</p>
       {Array.from({ length: quantos }, (_, i) => (
-        <div key={i} className="post post--carregando" aria-hidden="true">
-          <div className="capa esqueleto" />
-          <div className="post__pe">
-            <div className="post__texto">
-              <div className="esqueleto esqueleto--titulo" />
-              <div className="esqueleto esqueleto--linha esqueleto--curta" />
-            </div>
-          </div>
-        </div>
+        <EsqueletoPost key={i} />
       ))}
     </div>
   );
