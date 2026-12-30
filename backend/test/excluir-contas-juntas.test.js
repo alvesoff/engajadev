@@ -30,8 +30,11 @@ function anotarTravamentos(db) {
   return vistos;
 }
 
-/** Cada grupo de dez comenta e curte os mesmos posts, cada pessoa numa ordem. `ligar` cria o resto que elas têm entre si. */
-async function excluirJuntas(ligar, enquanto = () => []) {
+/**
+ * Cada grupo de dez comenta e curte os mesmos posts, cada pessoa numa ordem. `ligar` cria o resto que elas têm entre si.
+ * Com `emComum: false`, cada uma só comenta e curte os próprios posts: ninguém espera nos posts, e o que `ligar` cria é posto à prova sozinho.
+ */
+async function excluirJuntas(ligar, { emComum = true, enquanto = () => [] } = {}) {
   const amb = await criarAmbiente({ regras: LIVRE, limitesApi: { leiturasPorMin: 1e6, escritasPorMin: 1e6 }, admins: ['chefe@exemplo.com'] });
   try {
     const { db } = amb;
@@ -46,11 +49,12 @@ async function excluirJuntas(ligar, enquanto = () => []) {
       const ids = saem.map((p) => p.id);
       // Cada uma também tem dois posts, que as outras curtem e comentam.
       const delas = (await db.all("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) SELECT u, 'https://dev.to/y/' || u || '-' || i, 'Delas', 'devto', 1 FROM unnest(?::int[]) u, generate_series(1, 2) i RETURNING id", [ids])).map((p) => p.id);
-      const todos = [...posts, ...delas];
+      const daPessoa = async (id) => (emComum ? [...posts, ...delas] : (await db.all('SELECT id FROM posts WHERE usuario_id = ?', [id])).map((p) => p.id));
       // A ordem em que as linhas entram é a ordem em que o banco as apaga: diferente em cada pessoa.
       for (const id of ids) {
-        await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) SELECT p, @id::int, 'Um comentário.', 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 7919 + 13)) % 1009", { id, posts: todos });
-        await db.run('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) SELECT p, @id::int, p % 2, 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 104729 + 7)) % 997', { id, posts: todos });
+        const alvo = { id, posts: await daPessoa(id) };
+        await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) SELECT p, @id::int, 'Um comentário.', 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 7919 + 13)) % 1009", alvo);
+        await db.run('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) SELECT p, @id::int, p % 2, 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 104729 + 7)) % 997', alvo);
       }
       await ligar({ db, ids, delas });
       const exclusoes = saem.map((p) => p.del('/api/conta', { cru: SENHA }));
@@ -80,38 +84,40 @@ describe('contas excluídas ao mesmo tempo', { skip: POSTGRES_REAL ? false : 'pr
     assert.deepEqual(await excluirJuntas(async () => {}), []);
   });
 
-  test('todas se seguem e têm o aviso disso no sino: nenhuma trava a outra', async () => {
-    assert.deepEqual(
-      await excluirJuntas(async ({ db, ids }) => {
-        await db.run('INSERT INTO seguidores (seguidor_id, seguido_id, criado_em) SELECT a, b, 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b ORDER BY (a * 31 + b * 17) % 23', { ids });
-        await db.run("INSERT INTO notificacoes (usuario_id, tipo, ref_id, criado_em) SELECT b, 'seguidor', a, 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b", { ids });
-      }),
-      [],
-    );
-  });
+  for (const [emComum, onde] of [[true, ''], [false, ', sem posts em comum']]) {
+    test(`todas se seguem e têm o aviso disso no sino${onde}: nenhuma trava a outra`, async () => {
+      assert.deepEqual(
+        await excluirJuntas(async ({ db, ids }) => {
+          await db.run('INSERT INTO seguidores (seguidor_id, seguido_id, criado_em) SELECT a, b, 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b ORDER BY (a * 31 + b * 17) % 23', { ids });
+          await db.run("INSERT INTO notificacoes (usuario_id, tipo, ref_id, criado_em) SELECT b, 'seguidor', a, 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b", { ids });
+        }, { emComum }),
+        [],
+      );
+    });
 
-  test('todas denunciaram o perfil, os posts e os comentários umas das outras: nenhuma trava a outra', async () => {
-    assert.deepEqual(
-      await excluirJuntas(async ({ db, ids, delas }) => {
-        await db.run("INSERT INTO denuncias (post_id, usuario_id, motivo, criado_em) SELECT p.id, a, 'spam', 1 FROM unnest(@ids::int[]) a JOIN posts p ON p.id = ANY(@delas::int[]) AND p.usuario_id <> a ORDER BY (a * 31 + p.id * 17) % 23", { ids, delas });
-        await db.run("INSERT INTO denuncias_perfis (perfil_id, usuario_id, motivo, criado_em) SELECT b, a, 'spam', 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b", { ids });
-        await db.run("INSERT INTO denuncias_comentarios (comentario_id, usuario_id, motivo, criado_em) SELECT c.id, a, 'spam', 1 FROM unnest(@ids::int[]) a JOIN (SELECT MIN(id) AS id, usuario_id FROM comentarios WHERE usuario_id = ANY(@ids::int[]) GROUP BY 2) c ON c.usuario_id <> a", { ids });
-      }),
-      [],
-    );
-  });
+    test(`todas denunciaram o perfil, os posts e os comentários umas das outras${onde}: nenhuma trava a outra`, async () => {
+      assert.deepEqual(
+        await excluirJuntas(async ({ db, ids, delas }) => {
+          await db.run("INSERT INTO denuncias (post_id, usuario_id, motivo, criado_em) SELECT p.id, a, 'spam', 1 FROM unnest(@ids::int[]) a JOIN posts p ON p.id = ANY(@delas::int[]) AND p.usuario_id <> a ORDER BY (a * 31 + p.id * 17) % 23", { ids, delas });
+          await db.run("INSERT INTO denuncias_perfis (perfil_id, usuario_id, motivo, criado_em) SELECT b, a, 'spam', 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b", { ids });
+          await db.run("INSERT INTO denuncias_comentarios (comentario_id, usuario_id, motivo, criado_em) SELECT c.id, a, 'spam', 1 FROM unnest(@ids::int[]) a JOIN (SELECT MIN(id) AS id, usuario_id FROM comentarios WHERE usuario_id = ANY(@ids::int[]) GROUP BY 2) c ON c.usuario_id <> a", { ids });
+        }, { emComum }),
+        [],
+      );
+    });
+  }
 
   test('com gente curtindo, comentando, descurtindo e a moderação removendo os mesmos posts: ninguém recebe erro', async () => {
     const travamentos = await excluirJuntas(
       async () => {},
-      ({ fica, chefe, posts, r }) => [
+      { enquanto: ({ fica, chefe, posts, r }) => [
         ...fica.slice(1).flatMap((p, i) => posts.slice(r * 5, r * 5 + 5).flatMap((id, k) => [
           p.post(`/api/posts/${id}/curtida`),
           ...(k === i ? [p.post(`/api/posts/${id}/comentarios`, { texto: `Um comentário com mais de vinte letras, ${r}.` })] : []),
           p.del(`/api/posts/${id}/curtida`),
         ])),
         chefe.del(`/api/posts/${posts[70 + r]}`),
-      ],
+      ] },
     );
     assert.deepEqual(travamentos, []);
   });
