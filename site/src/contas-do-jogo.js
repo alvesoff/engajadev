@@ -1,4 +1,4 @@
-// Contas e frases do jogo que só as telas de dentro, a página inicial e o Cadastro mostram: a tabela de pontos, os tetos do dia, quando o
+// Contas e frases do jogo que só as telas de dentro e o Cadastro mostram: a tabela de pontos, os tetos do dia, quando o
 // Placar zera e o que falta para passar quem está acima. Fora de dados.js, que toda visita baixa antes de ver qualquer coisa.
 import { AGORA, REGRAS, comPts, plural, umOuVarios } from './dados.js';
 
