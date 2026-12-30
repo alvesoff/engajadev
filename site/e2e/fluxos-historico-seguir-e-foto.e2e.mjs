@@ -151,6 +151,7 @@ describe('seguir no perfil', () => {
       await visivel(lista.getByText(eu.p.nome));
       await page.keyboard.press('Escape');
       await page.waitForURL(`**/u/${outra.p.usuario}`);
+      await ateSer(() => numero.evaluate((n) => n === document.activeElement), true, 'o foco volta ao número que abriu a lista');
 
       await page.waitForTimeout(400); // até 350 ms do primeiro, o segundo clique seria clique duplo e não contaria
       await botao.click();
@@ -195,13 +196,10 @@ describe('medidas das telas', () => {
         const [cartao, painel] = await caixas(page, '.perfil-topo', '#perfil-painel');
         assert.equal(Math.round(pagina.width), coluna, `perfil em ${width}`);
         assert.ok(botao.x >= cartao.x && botao.x + botao.width <= cartao.x + cartao.width, 'o botão fica dentro do cartão da pessoa');
-        if (width >= 1168) {
-          assert.ok(botao.y > nome.y + nome.height, 'o botão fica embaixo do nome');
-          assert.ok(painel.x > cartao.x + cartao.width, 'os posts ficam ao lado da pessoa');
-        } else {
-          assert.ok(botao.x > nome.x, 'o botão fica ao lado do nome');
-          assert.ok(painel.y > cartao.y + cartao.height, 'os posts ficam embaixo da pessoa');
-        }
+        assert.ok(painel.x > cartao.x + cartao.width, `os posts ficam ao lado da pessoa em ${width}`);
+        // na tela larga, com um post só, a página são duas metades e o botão cabe ao lado do nome
+        if (width >= 1600 && quem === outra) assert.ok(botao.x > nome.x, `o botão fica ao lado do nome em ${width}`);
+        else assert.ok(botao.y > nome.y + nome.height, `o botão fica embaixo do nome em ${width}`);
       }
       if (width === 390) continue;
       // 40 no Placar novo; nos Prêmios a primeira coisa é o "Voltar à Carteira", com 28 até a área de toque dele, como no desenho

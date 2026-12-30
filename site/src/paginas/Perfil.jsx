@@ -84,16 +84,24 @@ function useVoltaAoPost(id) {
   };
 }
 
-// O mais recente: o mesmo cartão do Feed, com os mesmos limites de altura e de letras por linha (.posts).
-const PostRecente = ({ post }) => (
-  <div className="posts">
-    <PostDoFeed post={post} primeira comentar={useVoltaAoPost(post.id)} />
-  </div>
-);
+// O mais recente: o mesmo cartão do Feed.
+const PostRecente = ({ post }) => <PostDoFeed post={post} primeira comentar={useVoltaAoPost(post.id)} />;
+// Na tela larga os outros posts ficam ao lado do mais recente: o lugar deles já aparece enquanto carrega.
 const RecenteCarregando = () => (
-  <div className="posts">
+  <>
     <PostsCarregando quantos={1} texto="Carregando o perfil" />
-  </div>
+    <ul className="posts-perfil posts-perfil--carregando" aria-hidden="true">
+      {[24, 32, 28, 36].map((n) => (
+        <li key={n} className="post-linha">
+          <div>
+            <Vulto n={n} />
+            <br />
+            <Vulto n={n * 2} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  </>
 );
 
 // Os outros, em linhas: a linha inteira abre o post; curtir e comentar ficam por cima dela.
@@ -415,13 +423,14 @@ export default function Perfil() {
 
   const pronto = fase === 'pronto' || fase === 'vazio';
   const primeiroNome = p.nome.split(' ')[0];
+  const metades = pronto && (eu ? posts.length === 1 : posts.length < 2); // na tela larga: sem a lista de posts ou de redes, não há terceira parte
 
   return (
     <>
       <AzulDoRetrato />
       <PaginaConteudo
         coluna
-        classe="em-preto perfil-preto"
+        classe={`em-preto perfil-preto ${metades ? 'perfil-metades' : ''}`}
         antes={
           <div className="perfil-preto__lado">
             <section className="perfil-topo" aria-labelledby="nome-perfil">

@@ -1,7 +1,45 @@
-/* Minha conta: um bloco embaixo do outro na coluna central (coluna.css), em toda largura; no fim, Meu perfil, Termos, Privacidade e Sair em lista. */
+/* Minha conta: um bloco embaixo do outro na coluna central (coluna.css); no fim, Meu perfil, Termos, Privacidade e Sair em lista.
+   A partir de 1024, o perfil de um lado e o acesso do outro; a partir de 1600, três partes: o perfil, o acesso e os dados. */
 .minha-conta :is(.conta, .grade-2) { grid-template-columns: minmax(0, 1fr); }
 .minha-conta .conta > .pilha { gap: var(--vao-posts); }
 .minha-conta .conta .conta > .pilha { gap: var(--e-6); }
 .minha-conta .conta__excluir { margin-top: 0; }
 .minha-conta .menu-conta { grid-template-columns: minmax(0, 1fr); gap: 0; margin-inline: var(--e-2) var(--e-1); border-top: var(--linha) solid var(--borda); }
 :root .coluna.minha-conta .menu-conta .btn { justify-content: flex-start; min-height: var(--altura-primario); padding: 0; border: 0; border-bottom: var(--linha) solid var(--borda); border-radius: 0; background: none; }
+:root .conta__acesso > .lista-admin { padding-top: 0; border-top: 0; }
+.conta__dados { margin-top: var(--e-4); padding-top: var(--e-4); border-top: var(--linha) solid var(--borda); }
+
+@media (--bp-pagina-larga) {
+  .minha-conta { --vao-posts: var(--e-8); }
+  :root .coluna.minha-conta > :is(.modelo__voltar, .cabecalho-pagina) { padding-inline: 0; }
+  .minha-conta .legenda { font-size: var(--t-corpo); line-height: var(--a-corpo); }
+  .modelo__principal > .conta > .pilha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; align-items: start; }
+  .minha-conta .conta__acesso { grid-area: 1 / 2 / span 2; }
+  .foto-conta { flex-flow: row wrap; align-items: center; column-gap: var(--e-6); }
+  .foto-conta > :is(p, [role="alert"]) { flex-basis: 100%; max-width: none; }
+  .minha-conta .conta [role]:empty { position: absolute; margin: 0; } /* aviso ainda vazio (região viva): não ocupa lugar */
+  .minha-conta .menu-conta { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; border-bottom: var(--linha) solid var(--borda); }
+  :root .coluna.minha-conta .menu-conta .btn { min-height: calc(var(--toque) + var(--e-3)); border: 0; }
+}
+@media (--bp-lado-a-lado) {
+  .minha-conta .conta > .pilha > .card:first-child { grid-row: 1 / span 2; }
+  .minha-conta .conta__acesso { grid-row: 1; }
+  .minha-conta .conta__excluir { grid-column: 2; }
+}
+@media (--bp-tres-partes) {
+  /* vãos menores: em 1920 x 903 as três partes terminam acima da barra de baixo */
+  .minha-conta { --vao-posts: var(--e-6); }
+  .minha-conta .conta .conta > .pilha, .minha-conta .conta .conta .pilha--g { gap: var(--e-4); }
+  :root .minha-conta > .modelo__principal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; }
+  .modelo__principal > .conta, .modelo__principal > .conta > .pilha, .minha-conta .conta__acesso { display: contents; }
+  .minha-conta .conta > .pilha > .card:first-child, .conta__acesso > ul { grid-row: 1 / span 3; }
+  .conta > .pilha:not(:has(.conta__acesso form)) > .card:first-child { align-self: stretch; }
+  /* o acesso termina junto com o perfil: a altura que sobra se divide entre as três linhas */
+  .conta__acesso > ul { align-self: stretch; display: flex; flex-direction: column; }
+  .conta__acesso > ul > li { flex: 1 1 auto; display: grid; align-content: center; }
+  .conta__acesso > ul > li:first-child { align-content: start; }
+  :root .minha-conta .conta__acesso > * { margin: 0; padding: var(--dentro-bloco); border: 0; border-radius: var(--r-bloco); background: var(--azul-950); }
+  .conta__dados, .minha-conta :is(.conta__excluir, .menu-conta) { grid-column: 3; }
+  .minha-conta .menu-conta { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; border-bottom: 0; }
+  :root .coluna.minha-conta .menu-conta .btn { min-height: calc(var(--toque) + var(--e-2)); border-bottom: var(--linha) solid var(--borda); }
+}

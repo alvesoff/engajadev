@@ -1048,7 +1048,7 @@ describe('Passada final em 320, 360, 1080 e 1280 (lote 12)', () => {
 
   it('Perfil não repete a contagem de posts ao lado das abas', async () => {
     const { container } = abrir('/u/biaramos');
-    await waitFor(() => expect(container.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
+    await waitFor(() => expect(container.querySelectorAll('.posts-perfil:not([aria-hidden]) > li').length).toBeGreaterThan(0), ESPERA);
     expect(container.textContent).not.toMatch(/posts · mais recentes/);
   });
 

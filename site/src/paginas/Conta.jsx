@@ -109,7 +109,11 @@ function Cabeca({ id, titulo, legenda, situacao, acao }) {
 function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
   const [aberta, setAberta] = useState(false);
   useEffect(() => {
-    if (aberta) document.getElementById(primeiroCampo)?.focus();
+    if (!aberta) return;
+    const campo = document.getElementById(primeiroCampo);
+    campo?.focus({ preventScroll: true });
+    // a página rola só o que falta para o formulário, até o botão, ficar acima da barra de baixo (scroll-padding, em base.css)
+    campo?.form.scrollIntoView?.({ block: 'nearest' });
   }, [aberta, primeiroCampo]);
   const alternar = () => {
     if (enviando) return;
@@ -770,20 +774,23 @@ export default function Conta() {
       <div className="conta">
         <div className="pilha pilha--g">
           <CartaoPerfil />
-          <ul className="card lista-div lista-admin" aria-label="Entrada, segurança e dados">
-            <li>
-              <CartaoEmail />
-            </li>
-            <li>
-              <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
-            </li>
-            <li>
-              <CartaoAparelhos versao={versao} />
-            </li>
-            <li>
+          {/* um cartão só; na tela larga, o acesso e os dados viram duas partes (conta.css) */}
+          <div className="card conta__acesso">
+            <ul className="lista-div lista-admin" aria-label="Entrada e segurança">
+              <li>
+                <CartaoEmail />
+              </li>
+              <li>
+                <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
+              </li>
+              <li>
+                <CartaoAparelhos versao={versao} />
+              </li>
+            </ul>
+            <div className="conta__dados">
               <CartaoCopia />
-            </li>
-          </ul>
+            </div>
+          </div>
           {API && <CartaoExcluir />}
         </div>
       </div>
