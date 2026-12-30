@@ -1,0 +1,70 @@
+/* O que Carteira, Prêmios e Como pontuar têm em comum (TelaDePontos.jsx), por cima de tela-grande.css. Quem usa: classe="tela-grande pontos ...".
+   --prumo é a linha vertical da tela: os textos começam nela à esquerda e os pontos terminam nela à direita. */
+
+/* --- Pontos: o número na letra do placar e a unidade numa largura fixa, para todos terminarem na mesma beirada --- */
+.pontos__pts { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--vao-pts); white-space: nowrap; }
+.pontos__pts b { font: var(--p-extra) var(--t-pts)/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.pontos__pts small { width: var(--e-6); font-size: var(--t-corpo); font-weight: var(--p-corpo); line-height: 1; color: var(--texto-2); text-align: start; }
+
+/* --- Alto: Voltar, título e saldo --- */
+.pontos__alto { padding: var(--e-1) var(--prumo) 0; }
+:root .pontos .modelo__voltar { margin: 0; padding: 0; color: var(--texto-2); font-weight: var(--p-corpo); }
+.pontos__alto h1 { margin-top: var(--e-2); text-wrap: balance; }
+.pontos__alto h1:focus-visible { box-shadow: none !important; } /* só recebe o foco por script: não é parada do Tab */
+.pontos__apoio { max-width: var(--largura-leitura); margin-top: var(--e-4); color: var(--texto-2); text-wrap: pretty; }
+.pontos__saldo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); margin-top: var(--vao-saldo); }
+.pontos__saldo > span:first-child { font-weight: var(--p-semi); white-space: nowrap; }
+
+/* --- Filtros, botões e link leve --- */
+.pontos .chips { flex-wrap: wrap; gap: var(--vao-chip); margin: 0; padding: 0; overflow: visible; }
+:root .coluna.pagina.pontos .chip { padding: 0 var(--dentro-chip); border: 0; background: none; box-shadow: none; color: var(--texto-2); font-weight: var(--p-medio); }
+:root .coluna.pagina.pontos .chip:hover { color: var(--texto); }
+:root .coluna.pagina.pontos .chip[aria-pressed="true"] { background: var(--marinho-3); color: var(--texto); }
+.pontos__leve.btn { margin: 0; padding: 0; color: var(--texto-2); font-weight: var(--p-corpo); text-decoration: none; }
+.pontos__leve.btn:not([disabled]):hover { color: var(--texto); }
+.pontos__botoes { display: grid; justify-items: center; gap: var(--e-2); margin-top: var(--e-6); }
+.pontos__botoes > .btn:not(.btn--texto) { width: 100%; }
+.pontos__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-6); padding: 0 var(--prumo); }
+.pontos__acoes > .btn:not(.btn--texto) { flex: 1 0 100%; }
+
+/* --- Cartão marinho. Carregando e erro, os do site, têm a mesma medida --- */
+.pontos__cartao, :root .coluna.pagina.pontos .estado, :root .coluna.pagina.pontos .card { padding: var(--dentro-cartao); border: 0; border-radius: var(--canto); background: var(--azul-950); }
+.pontos__frase, .pontos .estado--erro .subtitulo { font: var(--p-extra) var(--t-cartao)/.95 var(--fonte-titulo); text-wrap: balance; }
+.pontos__cartao p, .pontos__nome + p { margin-top: var(--e-3); color: var(--texto-2); text-wrap: pretty; }
+
+/* --- Lista --- */
+.pontos__grupo, .pontos__lados > * + * { margin-top: var(--vao-grupo); }
+.pontos__lados .pontos__grupo:first-child { margin-top: 0; }
+.pontos__grupo > h2 { padding: 0 var(--prumo) var(--e-3); font-size: var(--t-subtitulo); font-weight: var(--p-semi); }
+.pontos__lista { border-top: var(--linha) solid var(--marinho-2); }
+.pontos__lista > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-3) var(--e-5); padding: var(--e-5) var(--prumo); border-bottom: var(--linha) solid var(--marinho-2); }
+.pontos__nome { font: var(--p-extra) var(--t-premio)/1.15 var(--fonte-titulo); overflow-wrap: break-word; hyphens: auto; text-wrap: pretty; }
+.pontos__nome + p { margin-top: var(--e-1); }
+.pontos__nota { max-width: var(--largura-leitura); padding: var(--e-4) var(--prumo) 0; color: var(--texto-2); text-wrap: pretty; }
+
+@media (--bp-medio) {
+  .pontos__alto { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 var(--e-10); }
+  .pontos__alto > :is(.modelo__voltar, .pontos__apoio) { grid-column: 1 / -1; justify-self: start; }
+  .pontos__alto h1 { margin-top: var(--e-3); }
+  .pontos__apoio { margin-top: var(--e-5); font-size: var(--t-subtitulo); }
+  .pontos__saldo { display: grid; justify-items: end; gap: var(--e-2); margin: 0; }
+  .pontos__saldo > span:first-child { padding-right: var(--e-8); }
+  .pontos__saldo b { line-height: .8; }
+  .pontos .chips { padding-left: calc(var(--prumo) - var(--dentro-chip)); }
+  .pontos__frase + p { font-size: var(--t-subtitulo); }
+  .pontos__botoes { display: flex; gap: var(--e-6); }
+  .pontos__botoes > .btn:not(.btn--texto) { width: auto; min-width: var(--largura-botao); }
+  .pontos__acoes > .btn:not(.btn--texto) { flex: none; }
+  .pontos__cartao .pontos__botoes { margin-top: var(--e-8); }
+}
+
+/* --- Computador: duas partes lado a lado, e tudo começa e termina na beirada da página --- */
+@media (--bp-lado-a-lado) {
+  .pontos .chips { padding: 0; }
+  .pontos__lados { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; column-gap: var(--e-10); }
+  .pontos__lados > * + * { margin: 0; }
+  .pontos__cartao--so { display: grid; grid-template-columns: minmax(0, 3fr) auto; align-items: center; column-gap: var(--e-10); }
+  .pontos__cartao--so > * { grid-column: 1; }
+  .pontos__cartao--so > .pontos__botoes { grid-area: 1 / 2 / span 2; margin: 0; }
+}
+@media (--bp-lado-a-lado) and (--bp-janela-alta) { .pontos__lados > .pontos__cartao { position: sticky; top: calc(var(--topo) + var(--e-6)); } } /* continua à vista enquanto a lista rola */

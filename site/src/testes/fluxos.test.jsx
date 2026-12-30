@@ -305,10 +305,10 @@ describe('Textos revisados', () => {
     expect(screen.queryByText(/nesta rede/i)).toBeNull();
   });
 
-  it('admin em português: "Espera entre ações" e "Mínimo para entrar no Top geral", sem "Cooldown" nem "Limiar"', async () => {
+  it('admin em português: "Espera entre ações" e "Mínimo para entrar no Placar geral", sem "Cooldown" nem "Limiar"', async () => {
     abrir('/admin/regras');
     expect(await screen.findByText('Espera entre ações', {}, ESPERA)).toBeTruthy();
-    expect(screen.getByText('Mínimo para entrar no Top geral')).toBeTruthy();
+    expect(screen.getByText('Mínimo para entrar no Placar geral')).toBeTruthy();
     expect(screen.queryByText(/cooldown|limiar/i)).toBeNull();
   });
 
@@ -460,8 +460,8 @@ describe('Regras de pontos fora da Carteira', () => {
     await screen.findAllByRole('heading', { level: 1 }, ESPERA);
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
     expect(screen.getByRole('heading', { level: 1, name: 'Troque seus pontos por prêmios' })).toBeTruthy();
-    expect(container.querySelector('.premios__saldo').textContent).toMatch(/^Seu saldo [\d.]+ pts$/);
-    expect(container.querySelectorAll('.premios__cartao, .premios__lista > li')).toHaveLength(8);
+    expect(container.querySelector('.pontos__saldo').textContent).toMatch(/^Seu saldo [\d.]+ pts$/);
+    expect(container.querySelectorAll('.pontos__cartao, .pontos__lista > li')).toHaveLength(8);
     expect(container.textContent).not.toMatch(/curtir vale|comentar vale/i);
   });
 
@@ -868,20 +868,20 @@ describe('Lista de prêmios', () => {
   it('cada linha tem nome, descrição, ação e pontos, sem repetir a categoria do filtro; todo número leva a unidade', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const linhas = [...container.querySelectorAll('.premios__lista > li')];
+    const linhas = [...container.querySelectorAll('.pontos__lista > li')];
     expect(linhas).toHaveLength(7); // o oitavo é o do cartão
     for (const l of linhas) {
       expect(l.textContent).not.toMatch(/Brindes|Experiências|Cursos/);
       expect(l.querySelector('.premios__acao').textContent).toMatch(/^(Resgatar|Faltam [\d.]+ pontos)$/);
-      expect(l.querySelector('.premios__pts').textContent).toMatch(/^[\d.]+ pts$/);
+      expect(l.querySelector('.pontos__pts').textContent).toMatch(/^[\d.]+ pts$/);
     }
   });
 
   it('em cada grupo, do mais barato ao mais caro', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    for (const lista of container.querySelectorAll('.premios__lista')) {
-      const pts = [...lista.querySelectorAll('.premios__pts b')].map((b) => Number(b.textContent.replace('.', '')));
+    for (const lista of container.querySelectorAll('.pontos__lista')) {
+      const pts = [...lista.querySelectorAll('.pontos__pts b')].map((b) => Number(b.textContent.replace('.', '')));
       expect(pts).toEqual([...pts].sort((a, b) => a - b));
     }
   });
@@ -1292,8 +1292,8 @@ describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
-      await waitFor(() => expect(container.querySelector('.estado, .premios__cartao')).toBeTruthy(), ESPERA);
-      expect(container.querySelector(':is(.estado, .premios__cartao) .assinatura')).toBeNull();
+      await waitFor(() => expect(container.querySelector('.estado, .pontos__cartao')).toBeTruthy(), ESPERA);
+      expect(container.querySelector(':is(.estado, .pontos__cartao) .assinatura')).toBeNull();
     },
   );
 });
@@ -1353,6 +1353,6 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
     await screen.findByText(/nenhum prêmio encontrado/i, {}, ESPERA);
     expect(screen.getByLabelText(/buscar prêmio/i).value).not.toBe('');
     fireEvent.click(screen.getByRole('button', { name: /limpar filtros/i }));
-    expect(container.querySelectorAll('.premios__lista li').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.pontos__lista li').length).toBeGreaterThan(0);
   });
 });

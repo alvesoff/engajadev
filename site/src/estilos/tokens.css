@@ -110,7 +110,6 @@
   --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1440v20c-120 8-260-6-380 4-40 3-52-20-62-20-12 0-14 34-30 34-14 0-16-26-28-26-16 0-40 18-100 14C640 20 400 34 200 22 120 18 60 26 0 22z'/%3E%3C/svg%3E"); /* borda de baixo do chão: uma onda com o pulso da marca no meio */
   --altura-onda: 40px;
   --anel-g: 148px; --anel-m: 96px; --anel-p: 64px; --anel-traco: 10px; /* anéis de progresso: saldo, limites, pontos */
-  --serra: 10px; /* dente da borda serrilhada do recibo */
   --picote: 14px; /* meia-lua do picote do ingresso */
 
   /* ---------- Tipografia · escala fixa (medida na Login) ---------- */
@@ -213,7 +212,6 @@
   --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
   --largura-termos: 66ch;       /* linha de até 80 caracteres, na coluna do Feed */
   --largura-lateral: 360px;
-  --t-fila: 22px;            /* número do anel e título de lista */
   /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
   --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --dentro-topo: 0 6px 0 14px; --r-topo: 20px; --t-marca-topo: 27px; --t-historico: 30px;
   --topo: calc(var(--vao-topo) + var(--altura-topo) + env(safe-area-inset-top, 0px));
@@ -324,31 +322,47 @@
 }
 @media (--bp-entrada) { .entrar { --largura-entrar: 1120px; --margem-entrar: 48px; --pulso-altura: 300px; --pulso-traco: 3px; } }
 
-/* ---------- Prêmios: as medidas da tela e das duas janelas dela. --prumo: a linha em que os textos começam e os pontos terminam. A largura, o título e as abas são os de .tela-grande ---------- */
+/* ---------- Carteira, Prêmios e Como pontuar (pontos.css): as medidas em comum. --prumo: a linha em que os textos começam e os pontos terminam.
+   A largura, o título e as abas são os de .tela-grande ---------- */
+.pontos, .premios-janela {
+  --prumo: 20px; --canto: 24px; --dentro-cartao: 28px var(--prumo); --t-cartao: 28px; --t-premio: 22px; --vao-chip: 4px; --dentro-chip: 14px;
+  --vao-pts: 6px; --vao-saldo: 28px; --vao-cartao: 36px; --vao-grupo: 44px; --largura-leitura: none;
+}
+.pontos__pts { --t-pts: 28px; }
+.pontos__pts--g { --t-pts: min(40px, (100vw - 190px) / (var(--l) * .46)); } /* --l = letras do número (TelaDePontos.jsx): o comprido diminui para caber na linha */
+@media (--bp-computador) { .pontos, .premios-janela { --canto: 28px; } }
+@media (--bp-medio) {
+  .pontos, .premios-janela {
+    --prumo: 40px; --dentro-cartao: 40px; --t-cartao: 36px; --t-premio: 26px; --vao-chip: 8px; --dentro-chip: 18px;
+    --vao-pts: 8px; --vao-cartao: 56px; --vao-grupo: 56px;
+  }
+  .pontos__pts { --t-pts: 36px; }
+  .pontos__pts--g { --t-pts: 56px; }
+}
+@media (--bp-pagina-larga) { .pontos { --largura-leitura: 34em; } } /* até umas 75 letras por linha */
+@media (--bp-lado-a-lado) { .pontos { --prumo: 0px; } }
+
+/* ---------- Prêmios: o que só ela e as duas janelas dela usam ---------- */
 .premios, .premios-janela {
   --borda-campo: #7386a8; --r-campo: 16px; --altura-campo: 52px; --altura-primario: 52px; --t-botao: 17px; --largura-botao: 184px; /* os de .tela-grande, também nas janelas */
-  --prumo: 20px; --canto: 24px; --dentro-cartao: 28px var(--prumo); --dentro-janela: 32px var(--prumo) 20px;
-  --t-cartao: 28px; --t-premio: 22px; --vao-chip: 4px; --dentro-chip: 14px;
-  --vao-pts: 6px; --vao-abas: 24px; --vao-saldo: 28px; --vao-cartao: 36px; --vao-grupo: 44px;
+  --dentro-janela: 32px var(--prumo) 20px; --vao-abas: 24px;
 }
-/* --l = letras do número (Premios.jsx): o número comprido diminui para caber na linha */
-.premios__pts { --t-pts: 28px; }
-.premios__pts--g { --t-pts: min(40px, (100vw - 190px) / (var(--l) * .46)); }
-.premios-janela .premios__pts { --t-pts: 18px; }
-.premios-janela .premios__pts--m { --t-pts: 32px; }
+.premios-janela .pontos__pts { --t-pts: 18px; }
+.premios-janela .pontos__pts--m { --t-pts: 32px; }
 .sobre-tudo:has(> .premios-janela) { --veu: rgba(0, 0, 0, .78); }
-@media (--bp-computador) { .premios, .premios-janela { --canto: 28px; } }
 @media (--bp-medio) {
-  .premios, .premios-janela {
-    --prumo: 40px; --dentro-cartao: 40px; --dentro-janela: 40px; --t-cartao: 36px; --t-premio: 26px;
-    --vao-abas: 36px; --vao-chip: 8px; --dentro-chip: 18px; --vao-pts: 8px; --vao-cartao: 48px; --vao-grupo: 56px;
-    --largura-busca: 280px; --coluna-acao: 128px; --coluna-pts: 190px; --largura-janela: 520px;
-  }
-  .premios__pts { --t-pts: 36px; }
-  .premios__pts--g { --t-pts: 56px; }
-  .premios-janela .premios__pts--m { --t-pts: 44px; }
+  .premios, .premios-janela { --dentro-janela: 40px; --vao-abas: 36px; --vao-cartao: 48px; --largura-busca: 280px; --coluna-acao: 128px; --coluna-pts: 190px; --largura-janela: 520px; }
+  .premios-janela .pontos__pts--m { --t-pts: 44px; }
 }
 @media (--bp-lado-a-lado) {
-  .premios { --prumo: 0px; --coluna-pts: 136px; }
-  .premios__lista .premios__pts { --t-pts: min(36px, 104px / (var(--l) * .46)); }
+  .premios { --coluna-pts: 136px; }
+  .premios .pontos__lista .pontos__pts { --t-pts: min(36px, 104px / (var(--l) * .46)); }
+}
+
+/* ---------- Carteira e Como pontuar ---------- */
+.carteira { --vao-extrato: 44px; --vao-dia: 28px; --dentro-dia: 10px; --dentro-lance: 14px; --t-dia: 16px; --linha-dia: 24px; --t-extrato: 24px; --vao-limite: 24px; }
+.regras { --t-destino: 24px; --dentro-cartao: 28px var(--prumo); }
+@media (--bp-medio) {
+  .carteira { --vao-extrato: 64px; --vao-dia: 36px; --dentro-lance: 16px; --t-dia: 18px; --t-extrato: 32px; --vao-limite: 28px; --vao-acoes: 44px; }
+  .regras { --t-destino: 32px; --dentro-cartao: 40px 40px 44px; }
 }

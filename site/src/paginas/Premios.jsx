@@ -10,7 +10,7 @@ import { useEstado, useEstadoTela, useEnvio } from '../estado.jsx';
 import { falhaDoServidor } from '../api.js';
 import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
-import '../estilos/tela-grande.css';
+import { AltoDePontos, AvisoDePontos, Leve, Pts } from '../componentes/TelaDePontos.jsx';
 import '../estilos/premios.css';
 import { API, servidor } from '../fonte.js';
 import { apagarTentativa, guardarTentativa, lerTentativa } from '../tentativas.js';
@@ -28,26 +28,16 @@ const RECENTE_MS = 24 * 60 * 60 * 1000; // pedido do mesmo prêmio neste prazo: 
 const semEstoque = (p) => p.selo === 'Esgotado'; // modo api: estoque 0
 const diaDe = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }); // "12 de dez."
 
-// Número de pontos: todos terminam na mesma beirada da direita. --l = letras do número, para o comprido diminuir em vez de sair da tela.
-function Pts({ valor, menos = false, tamanho = '' }) {
-  const numero = valor === null ? '—' : `${menos ? '−' : ''}${formatar(valor)}`;
-  return (
-    <span className={`premios__pts ${tamanho && `premios__pts--${tamanho}`}`.trim()} style={{ '--l': numero.length }}>
-      <b>{numero}</b> <small>{umOuVarios(valor, 'pt', 'pts')}</small>
-    </span>
-  );
-}
-
 // Uma linha da lista: o prêmio do catálogo ou o pedido de Meus resgates.
 function Linha({ nome, texto, acao, pts, menos, apagada, titulo: Titulo = 'h3' }) {
   return (
     <li className={apagada ? 'premios__apagada' : undefined}>
       <div>
-        <Titulo className="premios__nome">{nome}</Titulo>
+        <Titulo className="pontos__nome">{nome}</Titulo>
         {texto && <p>{texto}</p>}
       </div>
       <div className="premios__acao">{acao}</div>
-      <Pts valor={pts} menos={menos} />
+      <Pts valor={pts} sinal={menos ? '−' : ''} />
     </li>
   );
 }
@@ -82,11 +72,11 @@ function maisPerto(lista, saldo) {
 function PremioPerto({ premio, saldo, onResgatar }) {
   const falta = premio.pts - saldo;
   return (
-    <section className="premios__cartao" aria-labelledby="premio-perto">
+    <section className="pontos__cartao" aria-labelledby="premio-perto">
       <p className="premios__porque">{falta > 0 ? 'O mais perto do seu saldo' : 'O maior que cabe no seu saldo'}</p>
       <div className="premios__perto">
         <div>
-          <h2 id="premio-perto">{premio.nome}</h2>
+          <h2 className="pontos__frase" id="premio-perto">{premio.nome}</h2>
           {premio.descricao && <p>{premio.descricao}</p>}
         </div>
         <Pts valor={premio.pts} tamanho="m" />
@@ -111,19 +101,6 @@ function PremioPerto({ premio, saldo, onResgatar }) {
     </section>
   );
 }
-
-// O cartão que diz por que não há lista: catálogo fechado, filtro sem resultado ou nenhum resgate.
-function Aviso({ titulo, texto, children }) {
-  return (
-    <section className="premios__cartao premios__cartao--so">
-      <h2>{titulo}</h2>
-      <p>{texto}</p>
-      <div className="premios__acoes">{children}</div>
-    </section>
-  );
-}
-
-const Leve = (props) => <Botao tipo="texto" classe="btn--texto-sem-linha" {...props} />;
 
 export default function Premios() {
   const { saldo, versaoConta, gastar, sincronizar } = useEstado();
@@ -245,7 +222,7 @@ export default function Premios() {
     if (!mudou.current) return;
     mudou.current = false;
     document.getElementById(`premios-aba-${aba}`)?.focus();
-    if (!document.activeElement?.closest('.premios')) document.getElementById('premios-titulo')?.focus();
+    if (!document.activeElement?.closest('.premios')) document.getElementById('titulo-da-tela')?.focus();
   }, [aba]);
   const comAbas = !semCatalogo || aba === 'resgates';
   const comPremios = carregado && !semCatalogo;
@@ -260,18 +237,10 @@ export default function Premios() {
   return (
     <PaginaLista
       coluna
-      classe="tela-grande premios"
+      classe="tela-grande pontos premios"
       antes={
         <>
-          <header className="premios__alto">
-            <Voltar para="/carteira">Voltar à Carteira</Voltar>
-            <h1 className="tela-grande__titulo" id="premios-titulo" tabIndex={-1}>
-              {temNomes ? 'Troque seus pontos por prêmios' : 'Prêmios'}
-            </h1>
-            <p className="premios__saldo">
-              <span>Seu saldo</span> <Pts valor={saldo} tamanho="g" />
-            </p>
-          </header>
+          <AltoDePontos voltar={<Voltar para="/carteira">Voltar à Carteira</Voltar>} titulo={temNomes ? 'Troque seus pontos por prêmios' : 'Prêmios'} saldo={saldo} />
           {comAbas && <Abas rotulo="Ver" abas={ABAS} ativa={aba} onChange={irPara} idBase="premios" />}
         </>
       }
@@ -292,7 +261,7 @@ export default function Premios() {
                   <div>
                     <dt>Custo</dt>
                     <dd>
-                      <Pts valor={escolhido.pts} menos />
+                      <Pts valor={escolhido.pts} sinal="−" />
                     </dd>
                   </div>
                   <div>
@@ -312,7 +281,7 @@ export default function Premios() {
               ) : (
                 <p className="premios__nota">Resgatar não muda sua posição no placar da semana.</p>
               )}
-              <div className="premios__acoes">
+              <div className="pontos__botoes">
                 {saiuDoCatalogo ? null : escolha.semOpcao ? (
                   <Botao para="/postar">Postar link</Botao>
                 ) : (
@@ -351,7 +320,7 @@ export default function Premios() {
                   </dd>
                 </div>
               </dl>
-              <div className="premios__acoes">
+              <div className="pontos__botoes">
                 <Botao onClick={() => setConcluido(null)}>Continuar</Botao>
                 <Leve para="/carteira">Ver carteira</Leve>
               </div>
@@ -385,29 +354,29 @@ export default function Premios() {
             {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
             {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" falha={falha} onTentar={tentar} reconectando={reconectando} />}
             {semCatalogo && (
-              <Aviso titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir.">
+              <AvisoDePontos titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir.">
                 <Botao para="/feed">Ganhar pontos</Botao>
                 <Leve onClick={() => irPara('resgates')}>Meus resgates</Leve>
-              </Aviso>
+              </AvisoDePontos>
             )}
             {comPremios && lista.length === 0 && (
-              <Aviso titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca.">
+              <AvisoDePontos titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca.">
                 <Botao tipo="secundario" onClick={limparFiltros}>
                   Limpar filtros
                 </Botao>
-              </Aviso>
+              </AvisoDePontos>
             )}
             {comPremios && lista.length > 0 && (
-              <div className={perto && linhas.length > 0 ? 'premios__lados' : undefined}>
+              <div className={perto && linhas.length > 0 ? 'pontos__lados' : undefined}>
                 {perto && <PremioPerto premio={perto} saldo={saldo} onResgatar={abrirEscolha} />}
                 {/* um grupo para o que já cabe no saldo, um para o que ainda falta e, no fim, o esgotado. O do cartão não se repete */}
                 <div>
                   {[0, 1, 2].map((g) => {
                     const grupo = linhas.filter((p) => grupoDe(p) === g);
                     return grupo.length === 0 ? null : (
-                      <section key={g} className="premios__grupo" aria-labelledby={`grupo-premios-${g}`}>
+                      <section key={g} className="pontos__grupo" aria-labelledby={`grupo-premios-${g}`}>
                         <h2 id={`grupo-premios-${g}`}>{g === 2 ? 'Esgotados' : g === 1 ? 'Faltam mais pontos' : perto?.pts <= saldo ? 'Também cabem no seu saldo' : 'Cabem no seu saldo'}</h2>
-                        <ul className="premios__lista">
+                        <ul className="pontos__lista">
                           {grupo.map((p) => (
                             <LinhaPremio key={p.id} premio={p} saldo={saldo} onResgatar={abrirEscolha} />
                           ))}
@@ -420,7 +389,7 @@ export default function Premios() {
             )}
           </>
         ) : resgates.length > 0 ? (
-          <ul className="premios__lista">
+          <ul className="pontos__lista">
             {resgates.map((r, i) => {
               const p = premioDo(r);
               const cancelado = r.status === 'Cancelado'; // não custou nada: os pontos voltaram
@@ -444,7 +413,7 @@ export default function Premios() {
         ) : fase === 'erro' ? (
           <Erro titulo="Não deu para carregar seus resgates" falha={falha} onTentar={tentar} reconectando={reconectando} />
         ) : (
-          <Aviso titulo="Você ainda não resgatou" texto="Quando você trocar pontos por um prêmio, o pedido aparece aqui.">
+          <AvisoDePontos titulo="Você ainda não resgatou" texto="Quando você trocar pontos por um prêmio, o pedido aparece aqui.">
             {semCatalogo ? (
               <Botao para="/feed">Ganhar pontos</Botao>
             ) : (
@@ -452,7 +421,7 @@ export default function Premios() {
                 Ver catálogo
               </Botao>
             )}
-          </Aviso>
+          </AvisoDePontos>
         )}
       </div>
     </PaginaLista>

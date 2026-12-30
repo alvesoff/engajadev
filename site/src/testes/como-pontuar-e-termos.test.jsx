@@ -51,7 +51,7 @@ describe('Como pontuar', () => {
     abrir('/como-pontuar');
     const nomes = (regiao) => within(regiao).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(nomes(await screen.findByRole('region', { name: 'O que zera' }, ESPERA))).toEqual(['Limites do dia', 'Placar da semana']);
-    expect(nomes(screen.getByRole('region', { name: 'O que fica' }))).toEqual(['Saldo da carteira', 'Top geral']);
+    expect(nomes(screen.getByRole('region', { name: 'O que fica' }))).toEqual(['Saldo da carteira', 'Placar geral']);
   });
 });
 

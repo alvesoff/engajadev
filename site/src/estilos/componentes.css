@@ -379,8 +379,7 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
 
-/* --- Número grande, barras e botões sem sublinhado --- */
-.numero--g { font-size: var(--t-numero-g); line-height: 1; }
+/* --- Barras e botões sem sublinhado --- */
 .btn--texto-sem-linha { text-decoration: none; }
 .btn--texto-sem-linha:hover { text-decoration: underline; }
 .campo__ajuda--erro { color: var(--erro); font-weight: var(--p-semi); }

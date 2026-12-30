@@ -23,7 +23,7 @@ function useRegras() {
   return tabelaRegras();
 }
 
-/** Uma linha por ação: o nome, o limite e quanto vale. A tela Como pontuar usa só as linhas, em dois grupos. */
+/** Uma linha por ação: o nome, o limite e quanto vale. */
 export const LinhasDePontos = ({ regras }) => (
   <ul className="linhas-pontos">
     {regras.map((r) => (

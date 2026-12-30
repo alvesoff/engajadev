@@ -251,7 +251,7 @@ describe('Prêmios: o mais perto no cartão e os outros em lista', () => {
   it('com saldo, "Resgatar" é secundário (a lista não vira uma fileira de primários); sem saldo, só o texto do que falta', async () => {
     const { container } = abrir('/premios');
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
-    const linha = (nome) => [...container.querySelectorAll('.premios__lista > li')].find((l) => l.textContent.includes(nome));
+    const linha = (nome) => [...container.querySelectorAll('.pontos__lista > li')].find((l) => l.textContent.includes(nome));
     expect(within(linha('Kit de adesivos')).getByRole('button', { name: 'Resgatar Kit de adesivos' }).classList.contains('btn--secundario')).toBe(true);
     expect(within(linha('Camiseta EngajaDev')).queryByRole('button')).toBeNull();
     expect(linha('Camiseta EngajaDev').querySelector('.premios__acao').textContent).toBe('Faltam 220 pontos');
@@ -262,7 +262,7 @@ describe('Prêmios: o mais perto no cartão e os outros em lista', () => {
     await screen.findByRole('button', { name: /resgatar kit de adesivos/i }, ESPERA);
     const barras = screen.getAllByRole('progressbar', { name: /^Progresso até/ });
     expect(barras).toHaveLength(1);
-    expect(container.querySelector('.premios__cartao').contains(barras[0])).toBe(true);
+    expect(container.querySelector('.pontos__cartao').contains(barras[0])).toBe(true);
   });
 
   it('o prêmio mais perto do saldo vem antes de todos, num destaque só dele, com quanto falta', async () => {
@@ -270,7 +270,7 @@ describe('Prêmios: o mais perto no cartão e os outros em lista', () => {
     const destaque = await screen.findByRole('region', { name: 'Curso de testes automatizados' }, ESPERA);
     expect(destaque.textContent).toMatch(/Faltam 120 pts\. Bastam 40 comentários \(\+3 cada\)/);
     expect(within(destaque).getByRole('link', { name: 'Ganhar pontos' }).getAttribute('href')).toBe('/feed');
-    expect(destaque.compareDocumentPosition(container.querySelector('.premios__lista')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(destaque.compareDocumentPosition(container.querySelector('.pontos__lista')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole('heading', { name: 'Curso de testes automatizados' })).toHaveLength(1);
   });
 
