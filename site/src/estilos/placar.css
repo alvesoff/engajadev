@@ -3,15 +3,18 @@
    em outra tela. */
 
 .placar {
+  /* --- As letras que se repetem: lugar e pontos, nome de bloco, texto de apoio --- */
+  .podio__lugar, .podio__pts, .podio__livre .podio__degrau, .pos__lugar, .pos__pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .papel b, .lista h2 { font-size: var(--t-papel); font-weight: var(--p-semi); line-height: var(--a-papel); }
+  .placar__explica, .convite p { margin-top: var(--e-3); font-size: var(--t-apoio); color: var(--texto-2); text-wrap: pretty; }
+
   /* --- Título, com o prazo na mesma linha, e a escolha do placar --- */
   .placar__alto { padding: var(--e-4) var(--e-2) 0; }
   .placar__titulo { display: flex; align-items: last baseline; justify-content: space-between; gap: var(--e-4); }
   .placar__prazo { font-size: var(--t-apoio); font-weight: var(--p-semi); line-height: var(--a-papel); }
   .placar__alto .abas { margin-top: var(--e-1); }
-  .placar__explica { margin-top: var(--e-3); padding-inline: var(--e-2); font-size: var(--t-apoio); color: var(--texto-2); text-wrap: pretty; }
   .papel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-4); }
   .papel button { display: flex; flex-direction: column; padding: var(--e-3) var(--e-4) var(--e-4); border: 0; border-radius: var(--e-4); background: var(--azul-950); color: var(--texto-2); text-align: left; transition: background-color var(--rapido) var(--curva); }
-  .papel b { font-size: var(--t-papel); font-weight: var(--p-semi); line-height: var(--a-papel); }
   .papel span { line-height: var(--a-curta); text-wrap: pretty; }
   .papel button:is(:hover, :active) { background: var(--marinho-2); }
   .papel button[aria-pressed="true"] { background: var(--marinho-3); color: var(--texto); }
@@ -26,21 +29,21 @@
   .podio > :nth-child(2) { --degrau: var(--degrau-1); --t-lugar-pts: var(--t-pts-1); --t-vazio: var(--t-livre-1); }
   .podio > :nth-child(3) { --degrau: var(--degrau-3); }
   .podio .avatar { display: grid; margin: 0 auto var(--e-2); }
-  .podio__lugar { display: block; font-family: var(--fonte-titulo); font-size: var(--t-lugar); font-weight: var(--p-extra); line-height: 1; color: var(--texto-2); }
+  .podio__lugar { display: block; font-size: var(--t-lugar); color: var(--texto-2); }
   .podio__nome, .pos__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; overflow-wrap: anywhere; }
   .podio__nome { margin-top: var(--e-1); padding-inline: var(--dentro-nome); font-size: var(--t-nome); font-weight: var(--p-semi); line-height: var(--a-nome); }
-  .podio__pts { --t-cabe: min(var(--t-lugar-pts), var(--t-pts-cabe) / (var(--letras, 2) * var(--letra-pts))); display: block; margin-top: var(--e-1); font-family: var(--fonte-titulo); font-size: var(--t-cabe); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .podio__pts { --t-cabe: min(var(--t-lugar-pts), var(--t-pts-cabe) / (var(--letras, 2) * var(--letra-pts))); display: block; margin-top: var(--e-1); font-size: var(--t-cabe); }
   .podio__degrau { display: block; height: var(--degrau); margin-top: var(--e-3); background: var(--azul-950); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
   .podio:not(.visto) .podio__degrau { transform: scaleY(0); }
   .podio > :nth-child(1) .podio__degrau { transition-delay: var(--sobe-atraso); }
   .podio > :nth-child(2) .podio__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
   .podio__eu .podio__degrau { background: var(--marinho-3); }
-  .podio__livre .podio__degrau { display: grid; place-items: center; margin: 0; font-family: var(--fonte-titulo); font-size: var(--t-vazio); font-weight: var(--p-extra); line-height: 1; color: var(--texto-2); }
+  .podio__livre .podio__degrau { display: grid; place-items: center; margin: 0; font-size: var(--t-vazio); color: var(--texto-2); }
   .podio__livre:nth-child(2) .podio__degrau { color: var(--texto); }
 
   /* --- Sem ninguém: o convite, e o pódio esperando embaixo. O erro tem a mesma forma --- */
-  .convite { margin-top: var(--e-10); padding-inline: var(--e-2); }
-  .convite p { margin-top: var(--e-3); font-size: var(--t-apoio); color: var(--texto-2); text-wrap: pretty; }
+  .convite { margin-top: var(--e-10); }
+  .placar__explica, .placar__solto, .placar__passo, .convite { padding-inline: var(--e-2); }
   .convite__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-6); margin-top: var(--e-5); }
   .convite .btn { flex: 1 0 100%; }
   .estado--erro .estado__pulso { display: none; }
@@ -50,10 +53,9 @@
 
   /* --- Lista: uma linha por pessoa; a sua diz o que falta para subir --- */
   .placar__meu { margin-top: var(--e-8); }
-  .placar__solto { margin-top: var(--e-4); padding-inline: var(--e-2); }
+  .placar__solto { margin-top: var(--e-4); }
   .lista { margin-top: var(--e-10); }
   .lista__alto { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-4); padding: 0 var(--e-2) var(--e-3); }
-  .lista h2 { font-size: var(--t-papel); font-weight: var(--p-semi); line-height: var(--a-papel); }
   .lista__alto p { color: var(--texto-2); }
   .ordem { border-top: var(--linha) solid var(--marinho-2); }
   .ordem > * { border-bottom: var(--linha) solid var(--marinho-2); }
@@ -63,7 +65,6 @@
   a.pos:is(:hover, :active) { background: var(--azul-950); }
   .pos .avatar { --tam: var(--col-retrato); }
   .pos .avatar .ic { width: var(--ic-linha); height: var(--ic-linha); stroke-width: var(--traco-linha); }
-  .pos__lugar, .pos__pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pos__lugar { font-size: var(--t-pos); color: var(--texto-2); }
   .pos__nome { font-size: var(--t-linha); font-weight: var(--p-medio); line-height: var(--a-papel); }
   .pos__pts { font-size: var(--t-linha-pts); }
@@ -72,14 +73,13 @@
   .ordem > :has(+ .ordem__eu) { border: 0; }
   .ordem__eu .pos__lugar { color: var(--texto); }
   .ordem__eu .pos__nome { font-weight: var(--p-semi); }
-  .placar__passo { padding-inline: var(--e-2); }
   .placar__frase { font-weight: var(--p-semi); text-wrap: pretty; }
   .placar__passo .progresso { margin-top: var(--e-2); }
   .placar__fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-6); color: var(--texto-2); }
   .placar__fim p { padding-top: var(--e-2); }
 
   /* --- Carregando: o pódio e a lista no lugar deles, sem nome nem número --- */
-  .avatar.esqueleto { background: var(--azul-950); border-radius: var(--r-total); }
+  .avatar.esqueleto { border-radius: var(--r-total); }
   .lista--espera .esqueleto--linha { width: 60%; }
 
   /* 320: "pts" sai da tela e continua para o leitor de tela, e o nome fica com o espaço */
@@ -126,7 +126,7 @@
 @media (--bp-lado-a-lado) {
   :root .coluna.pagina.placar .modelo__principal { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 var(--vao-lados); align-items: start; }
   /* sem lista, as peças da esquerda se espalham: o convite, o erro ou o pódio de até três pessoas ocupa o lugar dela */
-  :root .coluna.pagina.placar:is(.placar--vazio, .placar--so) {
+  :root .coluna.pagina.placar--sem-lista {
     .modelo__principal { grid-template-rows: repeat(3, auto) 1fr; }
     .placar__frente, .placar__painel { display: contents; }
     .placar__painel > * { grid-column: 1; }

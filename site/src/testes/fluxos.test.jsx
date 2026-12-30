@@ -1194,16 +1194,16 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
   });
 
   it('Placar no computador: sem lista ao lado do pódio, o lugar dela é do convite, do erro ou do próprio pódio', async () => {
-    const arranjo = () => document.querySelector('.placar').className.match(/placar--\w+/)?.[0];
+    const arranjo = () => document.querySelector('.placar').className.match(/placar--[\w-]+/g);
     abrir('/placar');
     await screen.findByRole('region', { name: 'Do 4º ao 10º' }, ESPERA);
-    expect(arranjo()).toBeUndefined();
+    expect(arranjo()).toBeNull();
     for (const p of screen.getAllByRole('tabpanel')) expect(p.getAttribute('aria-labelledby')).toBe('placar-aba-semana');
     cleanup();
     for (const estado of ['vazio', 'erro']) {
       abrir(`/placar?estado=${estado}`);
       await screen.findByText(estado === 'vazio' ? /ninguém pontuou ainda/i : /não deu para carregar o placar/i, {}, ESPERA);
-      expect(arranjo()).toBe('placar--vazio');
+      expect(arranjo()).toEqual(['placar--sem-lista']);
       expect(document.querySelector('.placar__lado')).toBeNull();
       cleanup();
     }

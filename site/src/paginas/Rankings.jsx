@@ -238,7 +238,7 @@ export default function Rankings() {
   const minimo = REGRAS.ranking.limiarTopGeral;
   // no computador, a lista fica ao lado do pódio. Sem lista, esse lugar é do convite, do erro ou, com até três pessoas, do pódio
   const comLista = fase === 'carregando' || (fase === 'pronto' && (!!perto || resto.length > 0));
-  const arranjo = comLista ? '' : fase === 'pronto' ? 'placar--so' : 'placar--vazio';
+  const arranjo = comLista ? '' : `placar--sem-lista ${fase === 'pronto' ? 'placar--so' : ''}`;
 
   return (
     <PaginaLista coluna classe={`tela-grande placar ${arranjo}`}>
