@@ -142,14 +142,14 @@ export const PONTOS_SEMANA = { engajador: pontosDe('engajador', EU.semana), cria
 
 
 export const PREMIOS = SEM_EXEMPLO ? [] : [
-  { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650, icone: 'caneca', selo: 'Poucas unidades' },
-  { id: 'camiseta', tipo: 'Brindes', nome: 'Camiseta EngajaDev', descricao: 'Algodão, do P ao GG, com a marca no peito.', pts: 1200, icone: 'camiseta' },
-  { id: 'adesivos', tipo: 'Brindes', nome: 'Kit de adesivos', descricao: 'Oito adesivos de vinil para o notebook.', pts: 300, icone: 'adesivo' },
-  { id: 'mentoria', tipo: 'Experiências', nome: 'Mentoria de 30 min', descricao: 'Conversa com uma dev sênior da comunidade.', pts: 900, icone: 'video' },
-  { id: 'destaque', tipo: 'Destaques', nome: 'Post em destaque por 24 h', descricao: 'Seu post fixado no topo do feed por um dia.', pts: 500, icone: 'raio' },
-  { id: 'curso', tipo: 'Cursos', nome: 'Curso de testes automatizados', descricao: 'Acesso de um ano a um curso parceiro, com certificado.', pts: 1100, icone: 'livro' },
-  { id: 'portfolio', tipo: 'Experiências', nome: 'Revisão de portfólio', descricao: 'Uma pessoa da comunidade revisa seu GitHub e currículo.', pts: 800, icone: 'perfil' },
-  { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400, icone: 'moletom' },
+  { id: 'caneca', tipo: 'Brindes', nome: 'Caneca EngajaDev', descricao: 'Cerâmica de 350 ml com o pulso da marca.', pts: 650 },
+  { id: 'camiseta', tipo: 'Brindes', nome: 'Camiseta EngajaDev', descricao: 'Algodão, do P ao GG, com a marca no peito.', pts: 1200 },
+  { id: 'adesivos', tipo: 'Brindes', nome: 'Kit de adesivos', descricao: 'Oito adesivos de vinil para o notebook.', pts: 300 },
+  { id: 'mentoria', tipo: 'Experiências', nome: 'Mentoria de 30 min', descricao: 'Conversa com uma dev sênior da comunidade.', pts: 900 },
+  { id: 'destaque', tipo: 'Destaques', nome: 'Post em destaque por 24 h', descricao: 'Seu post fixado no topo do feed por um dia.', pts: 500 },
+  { id: 'curso', tipo: 'Cursos', nome: 'Curso de testes automatizados', descricao: 'Acesso de um ano a um curso parceiro, com certificado.', pts: 1100 },
+  { id: 'portfolio', tipo: 'Experiências', nome: 'Revisão de portfólio', descricao: 'Uma pessoa da comunidade revisa seu GitHub e currículo.', pts: 800 },
+  { id: 'moletom', tipo: 'Brindes', nome: 'Moletom EngajaDev', descricao: 'Moletom com capuz, azul-marinho, com bordado.', pts: 2400 },
 ];
 
 export const RESGATES = SEM_EXEMPLO ? [] : [

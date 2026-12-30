@@ -922,7 +922,6 @@ function aplicarPremios(premios) {
       nome: p.nome,
       descricao: p.descricao || '',
       pts: p.custo,
-      icone: p.tipo === 'destaque' ? 'raio' : 'premio',
       ...(p.estoque === 0 ? { selo: 'Esgotado' } : {}),
     });
   }

@@ -75,8 +75,8 @@ const pedidos = (chave) => chamadas.filter((c) => c.chave === chave);
 const RESGATAR = 'POST /api/premios/1/resgatar';
 const modal = () => within(screen.getByRole('dialog'));
 const tocar = (nome) => fireEvent.click(modal().getByRole('button', { name: nome }));
-// O saldo que a pessoa vê: em Prêmios, no bilhete do alto ("18 de 4 pts"); na Carteira, no número grande.
-const saldoEmPremios = (n) => waitFor(() => expect(document.querySelector('.bilhete--premio .legenda').textContent).toMatch(new RegExp(`^${n} de `)), ESPERA);
+// O saldo que a pessoa vê: em Prêmios, no alto da tela; na Carteira, no número grande.
+const saldoEmPremios = (n) => waitFor(() => expect(document.querySelector('.premios__saldo b').textContent).toBe(String(n)), ESPERA);
 const saldoNaCarteira = (n) => waitFor(() => expect(document.querySelector('.bilhete .numero').textContent).toBe(`${n}pts`), ESPERA);
 const barra = (nome) => fireEvent.click(within(document.querySelector('.barra-baixo')).getByText(nome).closest('a'));
 async function abrirCaneca() {
@@ -346,7 +346,7 @@ describe('O pedido que chega atrasado não cobra duas vezes', () => {
     }
     const aviso = within(await screen.findByRole('dialog', { name: 'Resgate cancelado' }, ESPERA));
     expect(aviso.getByText(/a equipe cancelou\. Os pontos voltaram para o seu saldo/)).toBeTruthy();
-    expect(aviso.getByText('18 pts')).toBeTruthy();
+    expect(document.querySelector('.premios-janela dl').textContent).toBe('Saldo agora18 pts');
     expect(screen.queryByText(/confirmado/)).toBeNull();
     // pedir outra vez é outro pedido
     tocar('Continuar');
@@ -411,8 +411,7 @@ describe('Preço que mudou entre abrir e confirmar', () => {
     await abrirCaneca();
     tocar('Confirmar resgate');
     expect(await modal().findByText(/O preço mudou: agora são 7 pontos/, {}, ESPERA)).toBeTruthy();
-    expect(modal().getByText('−7 pts')).toBeTruthy();
-    expect(modal().getByText('11 pts')).toBeTruthy();
+    expect(document.querySelector('.premios-janela dl').textContent).toBe('Seu saldo18 ptsCusto−7 ptsDepois do resgate11 pts');
     tocar('Confirmar resgate');
     await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA);
     expect(pedidos(RESGATAR).map((p) => p.corpo.custo)).toEqual([4, 7]);
@@ -443,7 +442,7 @@ describe('Saldo com o site aberto', () => {
   it('voltar para a aba atualiza o saldo e Meus resgates (o Admin cancelou); trocar de aba várias vezes não repete o pedido', async () => {
     banco = { saldo: 14, resgates: [{ id: 1, premio: { id: 1, nome: 'Caneca' }, custo: 4, status: 'pendente', chave: null }] };
     await abrir('/premios');
-    expect(await screen.findByText('Pedido feito', {}, ESPERA)).toBeTruthy();
+    await screen.findByRole('heading', { name: 'Caneca' }, ESPERA);
     banco = { saldo: 18, resgates: [{ ...banco.resgates[0], status: 'cancelado' }] };
     const antes = pedidos('GET /api/carteira').length;
     const voltar = () => act(async () => void document.dispatchEvent(new Event('visibilitychange')));
@@ -454,8 +453,9 @@ describe('Saldo com o site aberto', () => {
     for (let i = 0; i < 5; i += 1) await voltar();
     vi.mocked(Date.now).mockRestore();
     await saldoEmPremios(18);
-    expect(await screen.findByText('Cancelado', {}, ESPERA)).toBeTruthy();
     expect(pedidos('GET /api/carteira')).toHaveLength(antes + 1);
+    fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
+    expect(screen.getByText('Cancelado')).toBeTruthy(); // já estava atualizado, antes de a aba buscar de novo
   });
 });
 
@@ -571,10 +571,10 @@ describe('Extrato e Meus resgates', () => {
     const quando = new Date(2026, 11, 20, 9, 5).getTime();
     banco.resgates = [pedido(2, 'pendente', { criadoEm: quando }), pedido(1, 'cancelado', { criadoEm: quando })];
     await abrir('/premios');
-    fireEvent.click(await screen.findByRole('button', { name: 'Meus resgates' }, ESPERA));
-    const itens = within(screen.getByRole('region', { name: 'Meus resgates' })).getAllByRole('listitem');
-    expect(itens[0].textContent).toMatch(/Pedido em 20 de dez\., 09:05.*−4 pts/);
-    expect(itens[1].textContent).toMatch(/Cancelado.*4 pts de volta/);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Meus resgates' }, ESPERA));
+    const itens = within(screen.getByRole('tabpanel', { name: 'Meus resgates' })).getAllByRole('listitem');
+    expect(itens[0].textContent).toMatch(/Pedido em 20 de dez\..*−4 pts/);
+    expect(itens[1].textContent).toMatch(/Os pontos voltaram para o seu saldo\.Cancelado4 pts/);
     expect(itens[1].textContent).not.toContain('−');
   });
 });
