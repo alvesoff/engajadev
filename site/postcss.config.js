@@ -30,8 +30,10 @@ const hoverSoComMouse = () => ({
 // O código continua só com tokens. Ficam como estão os que têm mais de um valor (media query, reserva de dvh) e os que o JavaScript lê ou escreve.
 const src = path.join(import.meta.dirname, 'src');
 const codigo = fs.readdirSync(src, { recursive: true }).filter((a) => /\.jsx?$/.test(a) && !a.startsWith('testes')).map((a) => fs.readFileSync(path.join(src, a), 'utf8')).join('\n');
-// arquivos à parte, que só uma tela baixa: os tokens que eles usam ficam no :root
-const cssDeTela = ['padrao.css', 'admin-regras.css', 'documento.css', 'admin.css', 'seguir.css', 'pessoas-preto.css', 'perfil-preto.css', 'feed.css', 'inicio.css', 'lista-de-pontos.css', 'historico.css', 'foto.css'].map((a) => fs.readFileSync(path.join(src, 'estilos', a), 'utf8')).join('\n');
+// arquivos à parte, que só uma tela baixa (os que o index.css não importa): os tokens que eles usam ficam no :root
+const estilos = path.join(src, 'estilos');
+const naPrimeiraCarga = fs.readFileSync(path.join(estilos, 'index.css'), 'utf8');
+const cssDeTela = fs.readdirSync(estilos).filter((a) => a !== 'index.css' && !naPrimeiraCarga.includes(`'./${a}'`)).map((a) => fs.readFileSync(path.join(estilos, a), 'utf8')).join('\n');
 const lidoNoCodigo = (nome) => /^--[tpa]-/.test(nome) || new RegExp(`${nome}(?![\\w-])`).test(codigo + cssDeTela); // --t-, --p- e --a-: a /padrao monta o nome
 const tokensPoucoUsados = () => ({
   postcssPlugin: 'tokens-pouco-usados',
