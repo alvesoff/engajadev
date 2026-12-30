@@ -71,7 +71,7 @@ async function excluirJuntas(ligar, { emComum = true, enquanto = () => [] } = {}
       );
       assert.equal(n, 0, 'nada das contas fica');
     }
-    await amb.cliente().get('/api/rankings');
+    assert.equal((await chefe.get('/api/rankings')).status, 200);
     assert.deepEqual(await diferencasDosResumos(db), { placarGeral: 0, placarSemana: 0, curtidas: 0, comentarios: 0, seguir: 0 });
     return travamentos;
   } finally {
