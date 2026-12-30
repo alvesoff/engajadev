@@ -1,13 +1,11 @@
 /* A página do Post no computador: de um lado o post, com a capa na forma do Feed; do outro a conversa. A capa e o texto continuam à vista
    enquanto os comentários rolam. */
 .modelo--post :is(.cabeca-post__resumo, .comentar-caixa__campo) { max-width: var(--largura-leitura); text-wrap: pretty; }
+/* Responder, Denunciar e Apagar: o botão tem a altura da letra, para o anel do foco não passar por cima do comentário; o toque continua com 44 */
+.modelo--post .comentario .btn--texto { position: relative; min-height: 0; margin-block: var(--e-1) 0; padding-block: var(--e-1); }
+.modelo--post .comentario .btn--texto::after { content: ''; position: absolute; inset: calc(var(--e-2) * -1) 0; }
 .detalhe-post { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
 @media (--bp-lado-a-lado) {
   .detalhe-post { grid-template-columns: 3fr 2fr; align-items: start; gap: var(--e-8); }
-  /* com pouca conversa, o cartão tem a altura da capa (46% de três quintos) e quem cresce é o campo de escrever */
-  .detalhe-post > .card { display: grid; aspect-ratio: 1 / .69; min-width: 0; }
-  .detalhe-post .comentar-caixa { flex: 1 0 auto; }
-  .detalhe-post .comentar-caixa__miolo { flex: 1; }
-  .detalhe-post .comentar-caixa__campo { align-self: stretch; }
 }
 @media (--bp-lado-a-lado) and (--bp-janela-alta) { .detalhe-post > .post { position: sticky; top: calc(var(--topo) + var(--e-6)); } }
