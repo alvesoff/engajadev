@@ -28,13 +28,14 @@
 /* o pulso: no celular, numa faixa entre o cartão e a frase */
 .entrar__pulso { justify-self: center; width: 100cqw; max-width: none; height: var(--pulso-altura); margin: var(--e-5) 0; animation: fio-anda var(--pulso-duracao) linear; will-change: transform; } /* camada própria: andar não redesenha a página que rola */
 .entrar__pulso path { fill: none; stroke: var(--ciano-300); stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.entrar__pulso :first-child { display: none; } /* dois desenhos: o primeiro é o do computador */
+.entrar__pulso :not(:last-child) { display: none; } /* três desenhos: o de três partes, o de duas e o do celular */
 .entrar--abrindo .entrar__pulso { visibility: hidden; animation: none; }
 /* O fio anda: sai da borda esquerda da janela e segue o traço até a ponta. Em cada trecho ele só avança para a direita, então abrir o corte
    na velocidade de cada um dá no mesmo que correr pelo desenho (as paradas são os cantos dele). -100cqw: na tela muito larga o fio passa da
    caixa. Com menos movimento (base.css) ele já nasce inteiro. O balanço com o mouse chega depois, em fio.js. */
 @keyframes fio-anda { from { clip-path: inset(0 calc(50% + 50cqw) 0 -100cqw); } 29% { clip-path: inset(0 58% 0 -100cqw); } 65% { clip-path: inset(0 48% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } }
-@keyframes fio-anda-largo { from { clip-path: inset(0 calc(50% + 50cqw) 0 -100cqw); } 50% { clip-path: inset(0 51.4% 0 -100cqw); } to { clip-path: inset(0 49% 0 -100cqw); } }
+@keyframes fio-anda-largo { from { clip-path: inset(0 calc(100% + var(--largura-cartao) + 10cqw) 0 -100cqw); } 46% { clip-path: inset(0 102.5% 0 -100cqw); } to { clip-path: inset(0 15% 0 -100cqw); } }
+@keyframes fio-atravessa { from { clip-path: inset(0 calc(100% + var(--largura-cartao) + 10cqw) 0 -100cqw); } 57% { clip-path: inset(0 58.3% 0 -100cqw); } 79% { clip-path: inset(0 44.4% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } }
 @keyframes degrau-sobe { from, 84% { transform: scaleY(0); } } /* parado até o fio chegar; sem usar espera (delay), que o menos movimento não zera */
 
 /* a frase e o pódio */
@@ -56,10 +57,30 @@
 
 .entrar .entrada__rodape { padding: var(--e-4) 0 var(--e-5); border: 0; font-weight: var(--p-corpo); color: var(--texto-2); }
 
-@media (--bp-entrada) {
-  .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); gap: var(--vao-entrar); align-items: center; align-content: center; padding-block: var(--e-3); }
-  .entrar__pulso { position: absolute; z-index: -1; grid-row: 1 / 2; bottom: calc(var(--e-3) * -1); left: calc(var(--largura-cartao) + var(--vao-entrar) / 2); width: var(--pulso-largura); margin: 0; translate: -50%; overflow: visible; animation-name: fio-anda-largo; }
-  .entrar__pulso :first-child { display: inline; }
+/* a partir de 1024: a página toda. Duas partes da mesma altura, o cartão e, ao lado, a frase em cima e o pódio embaixo; o pódio estica até o pé do cartão */
+@media (--bp-pagina-larga) {
+  .entrar :is(.entrar__topo, .entrar__conjunto, .entrada__rodape) { width: var(--largura-da-pagina); }
+  .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); column-gap: var(--vao-entrar); flex: none; padding: 0; }
+  .entrar > .entrar__conjunto { min-height: min(58svh, var(--alto-entrar)); margin-block: auto; }
+  .entrar__conjunto > main { display: grid; }
+  .entrar__cartao { justify-content: space-between; gap: var(--e-5); }
+  .entrar__conjunto > section { display: flex; flex-direction: column; gap: var(--e-6); }
+  .entrar .placar-mini { flex: 1; display: flex; flex-direction: column; margin: 0; }
+  .entrar .placar-mini .placar-mini__lista { flex: 1; align-items: stretch; margin-top: var(--e-4); }
+  .entrar .placar-mini__lugar { height: auto; margin-top: var(--degrau-desce, 0); }
+  .entrar .placar-mini__lugar--2 { --degrau-desce: var(--degrau-desce-2); }
+  .entrar .placar-mini__lugar--3 { --degrau-desce: var(--degrau-desce-3); }
+  .entrar .placar-mini__degrau { min-height: var(--e-12); }
+  .entrar__pulso { position: absolute; z-index: -1; bottom: 0; left: var(--largura-cartao); width: var(--vao-entrar); margin: 0; overflow: visible; animation-name: fio-anda-largo; }
   .entrar__pulso :last-child { display: none; }
+  .entrar__pulso :nth-child(2) { display: inline; }
   .entrar .entrada__rodape { text-align: left; }
+}
+/* monitor largo: três partes. O fio atravessa a do meio, embaixo da frase, e encosta no pódio */
+@media (--bp-tres-partes) {
+  .entrar__cartao { gap: var(--e-6); }
+  .entrar__conjunto > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vao-entrar); }
+  .entrar__pulso { width: calc((100% - var(--largura-cartao)) / 2 + var(--vao-entrar)); animation-name: fio-atravessa; }
+  .entrar__pulso :first-child { display: inline; }
+  .entrar__pulso :nth-child(2) { display: none; }
 }

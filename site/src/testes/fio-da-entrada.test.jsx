@@ -60,19 +60,27 @@ describe('o balanço', () => {
     mexer('pointermove', 400, 690);
     vi.advanceTimersByTime(32);
     expect(mudou()).toBe(true);
-    expect(traco.getAttribute('d')).toMatch(/L734\.0 200\.0$/);
+    expect(traco.getAttribute('d')).toMatch(/L1440\.0 200\.0$/);
     vi.advanceTimersByTime(1500);
     expect(mudou()).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('nunca passa da ponta, por mais que se esfregue o mouse nele', () => {
+  it('em duas partes, com o pulso junto do pódio, nunca passa da ponta, por mais que se esfregue o mouse nele', () => {
+    svg.children[0].style.display = 'none';
+    const [, dois] = svg.children;
+    const parado = dois.getAttribute('d');
+    const ponta = Number(parado.match(/L(\d+) \d+$/)[1]);
+    let curvou = false;
     for (let i = 0; i < 40; i += 1) {
-      mexer('pointermove', 720 + (i % 3) * 5, 560 + (i % 2) * 40);
+      mexer('pointermove', ponta - 60 + (i % 3) * 5, 640 + (i % 2) * 60);
       vi.advanceTimersByTime(16);
-      const xs = [...traco.getAttribute('d').matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1]));
-      expect(Math.max(...xs)).toBeLessThanOrEqual(734);
+      const d = dois.getAttribute('d');
+      curvou ||= d !== parado;
+      const xs = [...d.matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1]));
+      expect(Math.max(...xs)).toBeLessThanOrEqual(ponta);
     }
+    expect(curvou).toBe(true);
   });
 
   it('longe do fio, nada acontece', () => {
