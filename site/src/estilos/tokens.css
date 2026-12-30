@@ -14,6 +14,7 @@
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
+@custom-media --bp-pagina-larga (min-width: 1024px); /* a página usa --largura-da-pagina inteira */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-entrada (min-width: 1100px); /* Entrar: o cartão de um lado, a frase e o pódio do outro */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
@@ -222,8 +223,8 @@
   --vao-posts: 34px;
   /* a capa no computador, medida pela largura dela (cqi): cresce mais para os lados (760 × 428 e 1040 × 530) e cede em janela baixa, para a capa, as ações e o título caberem acima da barra */
   --altura-capa: min(56.3cqi, 36.4cqi + 151px, max(50cqi, 100svh - 332px));
-  --t-capa: min(6.84cqi, 2.9cqi + 30px); --t-capa-longo: min(5cqi, 2.2cqi + 21px); --t-folha: max(var(--t-corpo), min(2.5cqi, 1.6cqi + 7px));
-  --t-post: max(var(--t-corpo), .72cqi + 10.5px); --t-post-titulo: max(var(--t-secao), min(4.47cqi, 2.1cqi + 18px));
+  --t-capa: min(6.84cqi, 2.9cqi + 30px, 60.2px); --t-capa-longo: min(5cqi, 2.2cqi + 21px, 44px); --t-folha: max(var(--t-corpo), min(2.5cqi, 1.6cqi + 7px, 24px));
+  --t-post: max(var(--t-corpo), min(.72cqi + 10.5px, 18px)); --t-post-titulo: max(var(--t-secao), min(4.47cqi, 2.1cqi + 18px, 40px));
   --borda-segura: env(safe-area-inset-bottom, 0px); /* barra de gestos do iPhone (viewport-fit=cover) */
   --card-respiro: 20px;
   --linhas-resumo-gaveta: 3; /* gaveta do post no celular: descrição em até 3 linhas, com reticências */
@@ -285,6 +286,16 @@
   --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
   --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
   --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
+}
+
+/* ---------- Largura da página no computador: um número só para todas as telas do desenho largo. Cada tela passa a usá-la quando o desenho dela fica pronto;
+   as outras seguem na largura de antes, --largura-posts. No celular a coluna é a tela inteira ---------- */
+:root { --largura-da-pagina: 920px; }
+@media (--bp-pagina-larga) { :root { --largura-da-pagina: 1280px; } }
+
+/* ---------- Feed largo: a capa cresce só para os lados. A altura e as letras param no tamanho que têm na coluna de 1040 ---------- */
+@media (--bp-pagina-larga) {
+  .posts { --largura-posts: var(--largura-da-pagina); --largura-linha-post: 56ch; --altura-capa: min(36.4cqi + 151px, 530px, max(39cqi, 100svh - 332px)); } /* 56ch: até 75 letras por linha */
 }
 
 /* ---------- Entrar (a raiz e /entrar): as medidas do arranjo e as poucas cores só dela ---------- */

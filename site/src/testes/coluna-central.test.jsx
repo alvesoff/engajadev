@@ -36,6 +36,7 @@ describe('coluna central', () => {
   it('a largura fica só em coluna.css: o Feed não tem a sua', () => {
     expect(css('coluna')).toMatch(/\.coluna \{ width: min\(var\(--largura-posts\), 100% - var\(--lado-topo\) \* 2\); margin: 0 auto;/);
     expect(css('feed')).not.toMatch(/--largura-posts/);
+    expect(css('tokens')).toMatch(/@media \(--bp-pagina-larga\) \{\s*\.posts \{ --largura-posts: var\(--largura-da-pagina\);/); // o Feed já usa a largura da página no computador
   });
 
   it.each([

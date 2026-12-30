@@ -54,7 +54,7 @@
 .post__pe { display: flex; flex-direction: row-reverse; gap: var(--e-3); padding: var(--e-3) var(--e-1) 0 var(--e-2); }
 .post__texto { flex: 1; min-width: 0; padding-top: var(--e-1); }
 .post__texto :is(h1, h2) { margin-bottom: var(--e-1); font-family: var(--fonte-titulo); font-size: 7.03cqi; font-weight: var(--p-extra); line-height: 1.12; letter-spacing: 0; text-wrap: pretty; }
-.post__linha { -webkit-line-clamp: 2; color: var(--capa-texto); }
+.post__linha { -webkit-line-clamp: 2; max-width: var(--largura-linha-post, none); color: var(--capa-texto); }
 .post__acoes, .posts__mais { display: grid; justify-items: center; align-content: start; }
 .post__acao { display: grid; place-items: center; min-width: var(--toque); min-height: var(--toque); padding: 0; border: 0; border-radius: var(--e-3); background: none; color: var(--texto); }
 .post__acao:hover { background: var(--marinho-2); }
