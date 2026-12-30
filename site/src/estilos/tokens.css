@@ -211,6 +211,7 @@
   --largura-pagina-estreita: 720px; /* telas de leitura e formulário (Minha conta, Termos) */
   --largura-termos: 66ch;       /* linha de até 80 caracteres, na coluna do Feed */
   --largura-lateral: 360px;
+  --t-fila: 22px;            /* título de post em lista e os números do Perfil */
   /* cabeçalho e barra de baixo: faixas arredondadas, soltas da borda. --topo é a altura toda do cabeçalho */
   --vao-topo: 10px; --lado-topo: 10px; --altura-topo: 56px; --dentro-topo: 0 6px 0 14px; --r-topo: 20px; --t-marca-topo: 27px; --t-historico: 30px;
   --topo: calc(var(--vao-topo) + var(--altura-topo) + env(safe-area-inset-top, 0px));
@@ -367,6 +368,7 @@
 }
 @media (--bp-pagina-larga) { .pontos { --largura-leitura: 57ch; } } /* até umas 75 letras por linha */
 @media (--bp-lado-a-lado) { .pontos { --prumo: 0px; --t-valor: 28px; } }
+@media (--bp-tres-partes) { :root { --tres-partes: 1; } } /* a Carteira lê: em três partes os atalhos vêm depois do extrato */
 @media (--bp-tres-partes) { .pontos { --parte-esquerda: 440px; --parte-direita: 400px; } }
 
 /* ---------- Prêmios: o que só ela e as duas janelas dela usam ---------- */
