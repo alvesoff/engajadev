@@ -13,7 +13,7 @@ export default function PostPrevia({ post, buscando = false, textoVazio }) {
     return (
       <div className="post post--previa" role={buscando ? 'status' : undefined}>
         {buscando && <span className="sr-only">Carregando a prévia…</span>}
-        <div className={`capa previa__forma ${buscando ? '' : 'previa__forma--parada'}`.trim()} aria-hidden="true">
+        <div className={['capa previa__forma', !eu.fotoGrande && 'capa--sem-foto', !buscando && 'previa__forma--parada'].filter(Boolean).join(' ')} aria-hidden="true">
           <span className="capa__quem">
             <Avatar pessoa={eu} />
             <b>Você</b>

@@ -105,7 +105,7 @@ export const AzulDoRetrato = () => (
 export function Capa({ post, partes, onFalha, primeira = false, exemplo = false, parada = false }) {
   const { autor, imagem, retrato, repo, titulo, longo, corpo, trecho, arquivos } = partes;
   const lado = trecho || arquivos;
-  const classes = ['capa', imagem ? 'capa--imagem' : longo && 'capa--longo', exemplo && 'capa--azul', lado && 'capa--com-folha', !imagem && !retrato && !lado && 'capa--so-texto'].filter(Boolean).join(' ');
+  const classes = ['capa', imagem ? 'capa--imagem' : longo && 'capa--longo', exemplo && 'capa--azul', !imagem && !retrato && 'capa--sem-foto', lado && 'capa--com-folha', !imagem && !retrato && !lado && 'capa--so-texto'].filter(Boolean).join(' ');
   const [dono, projeto] = repo ? repo.nome.split('/') : [];
   const rede = redeDoPost(post);
   const [Quem, Abrir] = parada ? ['span', 'span'] : [Link, 'a'];
