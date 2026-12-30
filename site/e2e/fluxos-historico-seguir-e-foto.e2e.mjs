@@ -173,14 +173,14 @@ describe('medidas das telas', () => {
     const outra = await pessoaNoFeed(t, 'vizinha', 'computador');
     const { post } = await outra.chamar('POST', '/posts', { url: 'https://exemplo.com/medidas', titulo: 'Medidas da capa' });
     const { page } = eu;
-    for (const [width, height, coluna, doPost] of [[1100, 900, 1052, 760], [1366, 768, 1280, 860], [1440, 900, 1280, 920], [1920, 1080, 1280, 1040], [390, 844, 370, 370]]) {
+    for (const [width, height, coluna] of [[1100, 900, 1008], [1366, 768, 1252], [1440, 900, 1320], [1920, 903, 1760], [2560, 1300, 2040], [390, 844, 370]]) {
       await page.setViewportSize({ width, height });
       await page.goto(`${amb.site}/feed`);
       const [noFeed] = await caixas(page, '.capa:not(.esqueleto)');
       assert.equal(Math.round(noFeed.width), coluna, `Feed em ${width}`);
       await page.goto(`${amb.site}/p/${post.id}`);
       const [noPost] = await caixas(page, '.capa:not(.esqueleto)');
-      assert.equal(Math.round(noPost.width), doPost, `capa do post em ${width}`);
+      assert.equal(Math.round(noPost.width), coluna, `capa do post em ${width}`);
       assert.ok(Math.abs(noPost.x * 2 + noPost.width - width) < 2, `capa do post no centro em ${width}`);
       if (width === 390) assert.ok(Math.abs(noPost.height - noFeed.height) < 1, 'no celular, a capa do post é a do Feed');
       for (const quem of [eu, outra]) {
@@ -193,7 +193,7 @@ describe('medidas das telas', () => {
           continue;
         }
         const [cartao, painel] = await caixas(page, '.perfil-topo', '#perfil-painel');
-        assert.equal(Math.round(pagina.width), Math.min(width - 48, width < 1024 ? 920 : 1280), `perfil em ${width}`);
+        assert.equal(Math.round(pagina.width), coluna, `perfil em ${width}`);
         assert.ok(botao.x >= cartao.x && botao.x + botao.width <= cartao.x + cartao.width, 'o botão fica dentro do cartão da pessoa');
         if (width >= 1168) {
           assert.ok(botao.y > nome.y + nome.height, 'o botão fica embaixo do nome');
@@ -212,7 +212,7 @@ describe('medidas das telas', () => {
       }
       await page.goto(`${amb.site}/premios`);
       const [premios] = await caixas(page, '.premios');
-      assert.equal(Math.round(premios.width), Math.min(width - 48, 1280), `Prêmios em ${width}`);
+      assert.equal(Math.round(premios.width), coluna, `Prêmios em ${width}`);
     }
   });
 });
