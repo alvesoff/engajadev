@@ -290,7 +290,7 @@
 
 /* ---------- Telas de título grande e abas em letra de placar (Placar e Prêmios, tela-grande.css): as medidas em comum ---------- */
 .tela-grande {
-  --largura-posts: 920px; /* a coluna no computador: o único número que muda a largura da tela (no celular ela é a tela inteira) */
+  --largura-tela: 920px; /* a coluna no computador: o único número que muda a largura destas telas (no celular ela é a tela inteira). A do Feed é outra, --largura-posts */
   --t-alto: 56px; --a-alto: .92; --t-aba: 32px; --altura-aba: 48px; --vao-abas: 20px; --aba-fechada: #7386a8; /* 5,6:1 no preto */
   --t-frase-tela: 44px; --a-frase-tela: .95; --t-apoio: var(--t-corpo); --altura-primario: 52px; --altura-secundario: 52px; --t-botao: 17px; --largura-botao: 184px;
 }
