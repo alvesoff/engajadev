@@ -10,7 +10,7 @@
 .premios .campo__rotulo { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip: rect(0 0 0 0); } /* o nome já está dentro do campo; o rótulo fica para o leitor de tela */
 
 /* --- Cartão: o prêmio mais perto --- */
-.premios__painel--sem-abas > .pontos__cartao { margin-top: var(--vao-cartao); }
+.premios__painel--sem-abas > .premios__dupla { margin-top: var(--vao-cartao); }
 .pontos__cartao > .premios__porque { margin: 0 0 var(--e-3); }
 .premios__perto { display: grid; gap: var(--e-4); }
 .premios__perto > .pontos__pts { justify-self: end; }
@@ -58,9 +58,21 @@
   .premios__filtros { margin-bottom: var(--e-8); }
   .pontos__lados :is(.premios__perto, .premios__pe) { grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
   .pontos__lados .premios__perto > .pontos__pts { justify-self: start; }
-  .premios .pontos__lados li { grid-template-columns: minmax(0, 1fr) auto var(--coluna-pts); }
+  .premios .pontos__lados .pontos__lista > li { grid-template-columns: minmax(0, 1fr) auto var(--coluna-pts); }
   #premios-painel > .pontos__lista > li > :first-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: baseline; gap: var(--e-6); } /* Meus resgates, na largura toda: o texto ao lado do nome */
   #premios-painel > .pontos__lista p { margin: 0; }
+  .premios .premios__dupla { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .premios__dupla > .pontos__cartao { display: flex; flex-direction: column; }
+  .premios__dupla > .pontos__cartao > .pontos__botoes { margin-top: auto; padding-top: var(--e-8); } /* o cartão tem a altura do vizinho: os botões ficam no pé */
+}
+
+/* --- Janela larga: o cartão e os grupos do catálogo em três partes. Um grupo só, ou Meus resgates com mais de um: a lista em duas --- */
+@media (--bp-tres-partes) {
+  .premios .premios__catalogo { grid-template-columns: var(--parte-esquerda) minmax(0, 1fr); }
+  .premios__grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--vao-grupo) var(--e-10); }
+  .premios .premios__grupos > .pontos__grupo { margin: 0; }
+  .premios__grupos > :only-child { grid-column: 1 / -1; }
+  .premios__grupos > :only-child .pontos__lista, #premios-painel > .pontos__lista:has(> li + li) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-10); }
 }
 
 /* 320: o botão e um preço de seis números cabem na mesma linha */

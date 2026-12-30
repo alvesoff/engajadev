@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Carregando, Erro, Alerta, IconeMarca, Marca, Assinatura, AvisoCarregando, useVisto, NumeroSobe } from '../componentes/ui.jsx';
-import { BotaoIcone, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal, Anel } from '../componentes/ui-telas.jsx';
+import { BotaoIcone, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal } from '../componentes/ui-telas.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
+import { AvisoDePontos, Pts, Valores } from '../componentes/TelaDePontos.jsx';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, BarraPassos } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
@@ -42,7 +43,6 @@ const CORES = [
     ['--azul-50', 'Fundo da página'],
     ['--ciano-300', '"Dev" e a seta da marca sobre o azul'],
     ['--ciano-400', 'Detalhes sobre azul (progresso no azul)'],
-    ['--ciano-700', '"Dev" e a seta da marca no fundo claro; início das barras de progresso'],
     ['--branco', 'Superfícies: card, campo, menu'],
   ]],
   ['Texto e linhas', [
@@ -190,6 +190,7 @@ const MODELOS = [
   { id: 'entrada', nome: 'a) Entrar', comp: '<MolduraEntrar>', uso: 'A raiz e /entrar', esquema: ['cartao', 'painel'] },
   { id: 'entrada', nome: 'a2) Entrada', comp: '<PaginaEntrada>', uso: 'Cadastro, senha e e-mail', esquema: ['cartao', 'painel'] },
   { id: 'lista', nome: 'b) Lista com coluna lateral', comp: '<PaginaLista>', uso: 'Placar, Prêmios, Carteira', esquema: ['cabeca', 'principal', 'lateral'] },
+  { id: 'lista', nome: 'b1) Alto das telas de pontos', comp: '<AltoDePontos>', uso: 'Prêmios, Carteira e Como pontuar: a Lista com Voltar, título e saldo no alto', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'lista', nome: 'b2) Lista do Admin', comp: '<PaginaAdmin>', uso: 'Resgates, Denúncias, Prêmios e Regras: a Lista com as quatro seções no topo; fechada para quem não administra', esquema: ['cabeca', 'principal', 'lateral'] },
   { id: 'passos', nome: 'c) Formulário em passos', comp: '<PaginaPassos>', uso: 'Postar link', esquema: ['cabeca', 'metade', 'metade'] },
   { id: 'conteudo', nome: 'd) Conteúdo único', comp: '<PaginaConteudo>', uso: 'Detalhe do post, Perfil, Notificações, /padrao, Termos, Privacidade, página não encontrada', esquema: ['voltar', 'cabeca', 'objeto'] },
@@ -258,7 +259,7 @@ function CardAzulDemo() {
   const [ref, visto] = useVisto();
   return (
     <div ref={ref} className="card card--azul pilha pilha--p">
-      <span className="rotulo rotulo--claro">Card azul</span>
+      <span className="rotulo ds-claro">Card azul</span>
       <p className="numero">
         <NumeroSobe valor={980} visto={visto} />
         <small>pts</small>
@@ -318,13 +319,13 @@ function PadraoCompleto() {
             <Marca para="/padrao" />
           </div>
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Fundo azul · tamanho do cabeçalho</span>
+            <span className="rotulo ds-claro">Fundo azul · tamanho do cabeçalho</span>
             <Marca clara para="/padrao" />
           </div>
         </div>
         <div className="ds-grade ds-marca">
           <div className="card card--azul pilha">
-            <span className="rotulo rotulo--claro">Assinatura · sobre o azul</span>
+            <span className="rotulo ds-claro">Assinatura · sobre o azul</span>
             <Assinatura classe="ds-assinatura--azul" />
           </div>
           <div className="card pilha">
@@ -535,7 +536,7 @@ function PadraoCompleto() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: anel (limites), balão (comentário).">
+<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: o cartão marinho (pontos), balão (comentário).">
         <div className="ds-grade">
           <div className="card pilha pilha--p">
             <span className="rotulo">Card padrão</span>
@@ -544,11 +545,18 @@ function PadraoCompleto() {
           </div>
           <CardAzulDemo />
           <div className="card pilha pilha--p">
-            <span className="rotulo">Anel</span>
-            <Anel tamanho="g" valor={15} max={90} rotulo="Hoje: +15 de +90 pts">
-              <span className="anel__numero">+15</span>
-              <span className="anel__legenda">de 90 possíveis</span>
-            </Anel>
+            <span className="rotulo">Número de pontos</span>
+            <div className="pontos">
+              <Pts valor={280} /> <Pts valor={3} sinal="+" />
+            </div>
+          </div>
+        </div>
+        <div className="tela-grande pontos">
+          <div className="pontos__lados">
+            <AvisoDePontos nivel="h3" so={false} titulo="Por que não há lista" texto="O cartão marinho de Prêmios e da Carteira, com a ação que resolve.">
+              <Botao>Ação da tela</Botao>
+            </AvisoDePontos>
+            <Valores />
           </div>
         </div>
       </Secao>
@@ -558,7 +566,7 @@ function PadraoCompleto() {
           <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
         </div>
         <div className="card card--azul linha">
-          <span className="rotulo rotulo--claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>
+          <span className="rotulo ds-claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>
           <Selo tipo="vidro">O placar zera toda segunda</Selo>
         </div>
         <div className="linha">

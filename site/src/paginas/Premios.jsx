@@ -11,7 +11,7 @@ import { falhaDoServidor } from '../api.js';
 import { INTERVALO } from '../clique-duplo.js';
 import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
-import { AltoDePontos, AvisoDePontos, Leve, Pts } from '../componentes/TelaDePontos.jsx';
+import { AltoDePontos, AvisoDePontos, Leve, Pts, Valores } from '../componentes/TelaDePontos.jsx';
 import '../estilos/premios.css';
 import { API, servidor } from '../fonte.js';
 import { apagarTentativa, guardarTentativa, lerTentativa } from '../tentativas.js';
@@ -379,10 +379,13 @@ export default function Premios() {
             {fase === 'carregando' && <Carregando texto="Carregando prêmios" blocos={2} />}
             {fase === 'erro' && <Erro titulo="Não deu para carregar o catálogo" falha={falha} onTentar={tentar} reconectando={reconectando} />}
             {semCatalogo && (
-              <AvisoDePontos titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir.">
-                <Botao para="/feed">Ganhar pontos</Botao>
-                <Leve onClick={() => irPara('resgates')}>Meus resgates</Leve>
-              </AvisoDePontos>
+              <div className="pontos__lados premios__dupla">
+                <AvisoDePontos so={false} titulo="Os prêmios ainda não foram publicados" texto="Seus pontos ficam guardados no saldo para quando o catálogo abrir.">
+                  <Botao para="/feed">Ganhar pontos</Botao>
+                  <Leve onClick={() => irPara('resgates')}>Meus resgates</Leve>
+                </AvisoDePontos>
+                <Valores />
+              </div>
             )}
             {comPremios && lista.length === 0 && (
               <AvisoDePontos titulo="Nenhum prêmio encontrado" texto="Tente outra categoria ou outra busca.">
@@ -392,10 +395,10 @@ export default function Premios() {
               </AvisoDePontos>
             )}
             {comPremios && lista.length > 0 && (
-              <div className={perto && linhas.length > 0 ? 'pontos__lados' : undefined}>
+              <div className={perto && linhas.length > 0 ? 'pontos__lados premios__catalogo' : undefined}>
                 {perto && <PremioPerto premio={perto} saldo={saldo} onResgatar={abrirEscolha} />}
                 {/* um grupo para o que já cabe no saldo, um para o que ainda falta e, no fim, o esgotado. O do cartão não se repete */}
-                <div>
+                <div className="premios__grupos">
                   {[0, 1, 2].map((g) => {
                     const grupo = linhas.filter((p) => grupoDe(p) === g);
                     return grupo.length === 0 ? null : (

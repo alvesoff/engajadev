@@ -55,15 +55,14 @@ describe('Controles e barras visíveis (auditoria G5)', () => {
   it('o trilho da barra aparece no card branco (1,5:1 ou mais) e o preenchimento se destaca dele (3:1 ou mais)', () => {
     expect(regra('.progresso')).toMatch(/background: var\(--trilho\)/);
     expect(contraste(valor('trilho'), valor('branco'))).toBeGreaterThanOrEqual(1.5);
-    for (const cor of ['ciano-700', 'azul-700']) expect(contraste(valor(cor), valor('trilho'))).toBeGreaterThanOrEqual(3);
-    expect(regra('.anel__valor')).toMatch(/var\(--ciano-700\)/); // v3: o anel (limites, pontos do post) usa o mesmo par ciano-700 sobre o trilho
+    expect(contraste(valor('azul-700'), valor('trilho'))).toBeGreaterThanOrEqual(3);
   });
 });
 
 describe('Marca Batimento: cores com contraste nos dois fundos', () => {
-  it('"Dev" e a seta em ciano-700 têm 4,5:1 no branco e no fundo da página', () => {
-    expect(contraste(valor('ciano-700'), valor('branco'))).toBeGreaterThanOrEqual(4.5);
-    expect(contraste(valor('ciano-700'), valor('azul-50'))).toBeGreaterThanOrEqual(4.5);
+  it('"Dev" e a seta têm 4,5:1 no branco e no fundo da página', () => {
+    expect(contraste(valor('marca-dev'), valor('branco'))).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(valor('marca-dev'), valor('azul-50'))).toBeGreaterThanOrEqual(4.5);
   });
   it('sobre o azul, "Dev" e a seta (ciano-300) têm 4,5:1 no azul-700 e 3:1 no ponto mais claro do degradê', () => {
     expect(contraste(valor('ciano-300'), valor('azul-700'))).toBeGreaterThanOrEqual(4.5);

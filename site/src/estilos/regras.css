@@ -18,3 +18,10 @@
 }
 /* --- Computador: as duas tabelas lado a lado --- */
 @media (--bp-lado-a-lado) { .regras .pontos__lados { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-16); } }
+
+/* --- Janela larga: as duas tabelas e, na terceira parte, o que zera e o que fica --- */
+@media (--bp-tres-partes) {
+  :root .regras.coluna .modelo__principal { display: grid; grid-template-columns: minmax(0, 1fr) var(--parte-esquerda); grid-template-rows: auto 1fr; align-items: start; column-gap: var(--e-10); margin-top: var(--vao-grupo); }
+  .regras .pontos__lados { margin: 0; column-gap: var(--e-10); }
+  .regras .regras__destinos { grid-area: 1 / 2 / span 2; grid-template-columns: minmax(0, 1fr); gap: var(--e-10); margin: 0; }
+}

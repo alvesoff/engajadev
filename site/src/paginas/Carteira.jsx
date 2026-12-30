@@ -46,17 +46,18 @@ export default function Carteira() {
   const semSaldo = saldo === null; // modo api: a conta ainda não chegou. Sem dado, nem 0 nem barra: ficam só os tetos do dia
   const vazio = fase === 'vazio' || (fase === 'pronto' && EXTRATO.length === 0);
   const ganhar = PREMIOS.length === 0 || vazio; // sem prêmio para ver ou sem ponto nenhum, a ação principal da tela é ganhar pontos
+  const espera = fase === 'carregando' && (PREMIOS.length === 0 || EXTRATO.length === 0); // ainda não dá para saber qual é a ação principal: o lugar dos botões fica guardado, para nenhum trocar debaixo do dedo
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
   const deHoje = (n) => (semSaldo ? null : n);
 
   return (
     <PaginaLista
       coluna
-      classe="tela-grande pontos carteira"
+      classe={`tela-grande pontos carteira ${vazio ? 'carteira--vazia' : ''}`.trim()}
       antes={
         <>
           <AltoDePontos titulo="Carteira de pontos" saldo={saldo} />
-          <div className="pontos__acoes">
+          <div className={`pontos__acoes ${espera ? 'carteira__espera' : ''}`.trim()}>
             {semSaldo && <p>{fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>}
             {proximo && (
               <p>

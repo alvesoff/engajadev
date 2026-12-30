@@ -23,7 +23,8 @@ const abrir = (rota) =>
 describe('Um dia só nos dados de exemplo', () => {
   it('Carteira e Placar falam do mesmo dia, e o Placar zera na segunda', async () => {
     const c = abrir('/carteira');
-    expect((await c.findAllByText(`Hoje · ${diaCurto(0)}`, { exact: false }, { timeout: 3000 })).length).toBeGreaterThan(0);
+    const [, dia, mes] = diaCurto(0).match(/^dom, (\d+) (\S+)$/);
+    expect((await c.findByRole('heading', { name: `Hoje, ${dia} de ${mes}.` }, { timeout: 3000 })).nextElementSibling).toBeTruthy(); // e a soma do dia ao lado
     cleanup();
     const p = abrir('/placar');
     expect(await p.findByText(/^Zera em \d+h \d\dmin$/, {}, { timeout: 3000 })).toBeTruthy();

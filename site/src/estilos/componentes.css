@@ -29,13 +29,12 @@
 .rotulo { font-family: var(--fonte); font-size: var(--t-rotulo); font-weight: var(--p-rotulo); line-height: var(--a-rotulo); color: var(--texto-2); } /* rótulo: Barlow 14 semibold em caixa normal, em cinza, porque o azul fica reservado ao que se clica */
 :where(h2).rotulo { font-size: var(--t-subtitulo); font-weight: var(--p-forte); color: var(--texto); } /* nome do card (h2): 18, um degrau acima dos nomes de 16 das linhas dele, em vez do mesmo rótulo azul pequeno em todo card */
 .rotulo--neutro { color: var(--texto-3); }
-.rotulo--claro { color: var(--azul-100); }
 .numero { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-titulo); line-height: var(--a-titulo); letter-spacing: var(--ls-titulo); color: var(--texto); }
 .numero small { font-family: var(--fonte); font-size: var(--t-corpo); font-weight: var(--p-semi); letter-spacing: 0; margin-left: var(--e-1); color: var(--texto-2); } /* a unidade ("pts") é texto: Barlow, mais leve que o número */
 .indice-lista { flex: none; min-width: var(--largura-indice); white-space: nowrap; } /* número de lista ("01"): nunca parte */
 .pts { font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; } /* número de pontos, saldo e valor: Barlow (a fonte do texto) com algarismos de largura fixa; mono só em índice de lista (01, 02) e contador de caracteres */
 .mono { font-family: var(--fonte-mono); font-size: var(--t-legenda); font-weight: var(--p-semi); font-variant-numeric: tabular-nums; }
-.numero, .anel__numero, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
+.numero, .acao-pts { font-variant-numeric: tabular-nums; } /* número que conta ou fica em coluna não dança */
 .apoio, .legenda, .comentario p { max-width: var(--largura-leitura); }
 .ok { color: var(--sucesso); }
 
@@ -447,26 +446,4 @@ p, h1, h2, h3, h4, dt, dd, li, label, legend, .pessoa__nome, .subtitulo, .legend
 .chips { padding: var(--e-2); margin: calc(var(--e-1) - var(--e-2)) calc(var(--e-0) - var(--e-2)); }
 nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="tab"]:focus-visible { box-shadow: inset 0 0 0 var(--linha-forte) var(--cor-foco), inset 0 0 0 calc(var(--linha-forte) * 2) var(--superficie) !important; } /* dentro da trilha que rola: anel por dentro, nunca cortado */
 
-/* --- Anel (v3): progresso redondo que enche quando aparece --- */
-.anel { position: relative; display: inline-grid; place-items: center; flex: none; width: var(--anel-m); height: var(--anel-m); }
-.anel--g { width: var(--anel-g); height: var(--anel-g); }
-.anel--p { width: var(--anel-p); height: var(--anel-p); }
-.anel svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.anel circle { fill: none; stroke-width: var(--anel-traco); stroke-linecap: round; }
-.anel__trilho { stroke: var(--trilho); }
-.anel__valor { stroke: var(--ciano-700); stroke-dasharray: var(--v) 100; transition: stroke-dasharray var(--sobe-duracao) var(--curva); }
-.anel__miolo { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1; }
-.anel__numero { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); }
-.anel--p .anel__numero { font-size: var(--t-subtitulo); }
-.anel__legenda { margin-top: var(--e-1); color: var(--texto-2); }
-.card--azul .anel__trilho { stroke: var(--vidro-forte); }
-.card--azul .anel__valor { stroke: var(--destaque-chao); }
-.card--azul .anel__numero { color: var(--ciano-400); }
-.card--azul .anel__legenda { color: var(--azul-100); }
 
-.anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
-.linha-limite { display: flex; align-items: center; gap: var(--e-4); } /* limite de hoje: anel pequeno ao lado do nome e da regra */
-.linha-limite .linha { align-items: flex-start; }
-.linha-limite .linha--p { flex: 1 1 0; min-width: min-content; flex-wrap: nowrap; overflow-wrap: break-word; } /* nome longo quebra ao lado do ícone, com "10/30" à direita; o número só desce se a maior palavra não couber ao lado dele */
-.linha-limite .pts { flex: none; line-height: calc(var(--t-corpo) * var(--a-corpo)); } /* na mesma linha do nome */
-.linha-limite .ic { margin-top: var(--e-0); }

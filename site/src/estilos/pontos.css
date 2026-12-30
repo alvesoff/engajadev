@@ -40,6 +40,12 @@
 .pontos__lista > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-3) var(--e-5); padding: var(--e-5) var(--prumo); border-bottom: var(--linha) solid var(--marinho-2); }
 .pontos__nome { font: var(--p-extra) var(--t-premio)/1.15 var(--fonte-titulo); overflow-wrap: break-word; hyphens: auto; text-wrap: pretty; }
 .pontos__nome + p { margin-top: var(--e-1); }
+/* Quanto vale cada ação: só ao lado de outra parte, quando a janela é larga */
+.pontos__valores { display: none; }
+.pontos__valores h2 { font-size: var(--t-subtitulo); font-weight: var(--p-semi); }
+.pontos__valores li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-5); padding: var(--e-4) 0; border-bottom: var(--linha) solid var(--marinho-3); }
+.pontos__valores li:last-child { border: 0; padding-bottom: 0; }
+.pontos__valores .pontos__pts { --t-pts: var(--t-valor); }
 .pontos__nota { max-width: var(--largura-leitura); padding: var(--e-4) var(--prumo) 0; color: var(--texto-2); text-wrap: pretty; }
 
 @media (--bp-medio) {
@@ -63,6 +69,7 @@
   .pontos .chips { padding: 0; }
   .pontos__lados { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; column-gap: var(--e-10); }
   .pontos__lados > * + * { margin: 0; }
+  .pontos__lados > .pontos__valores { display: block; padding: var(--dentro-cartao); border-radius: var(--canto); background: var(--azul-950); }
   .pontos__cartao--so { display: grid; grid-template-columns: minmax(0, 3fr) auto; align-items: center; column-gap: var(--e-10); }
   .pontos__cartao--so > * { grid-column: 1; }
   .pontos__cartao--so > .pontos__botoes { grid-area: 1 / 2 / span 2; margin: 0; }

@@ -48,7 +48,7 @@ beforeEach(() => {
     const chave = `${init.method || 'GET'} ${url}`;
     const corpo = init.body ? JSON.parse(init.body) : undefined;
     chamadas.push({ chave, corpo });
-    const [status, dados] = typeof rotas[chave] === 'function' ? rotas[chave](corpo) : rotas[chave] || [404, { erro: `sem rota: ${chave}` }];
+    const [status, dados] = typeof rotas[chave] === 'function' ? await rotas[chave](corpo) : rotas[chave] || [404, { erro: `sem rota: ${chave}` }];
     return new Response(JSON.stringify(dados), { status, headers: { 'content-type': 'application/json' } });
   }));
 });
@@ -77,7 +77,7 @@ const modal = () => within(screen.getByRole('dialog'));
 const tocar = (nome) => fireEvent.click(modal().getByRole('button', { name: nome }));
 // O saldo que a pessoa vê: em Prêmios, no alto da tela; na Carteira, no número grande.
 const saldoEmPremios = (n) => waitFor(() => expect(document.querySelector('.pontos__saldo b').textContent).toBe(String(n)), ESPERA);
-const saldoNaCarteira = (n) => waitFor(() => expect(document.querySelector('.bilhete .numero').textContent).toBe(`${n}pts`), ESPERA);
+const saldoNaCarteira = (n) => waitFor(() => expect(document.querySelector('.pontos__saldo b').textContent).toBe(String(n)), ESPERA);
 const barra = (nome) => fireEvent.click(within(document.querySelector('.barra-baixo')).getByText(nome).closest('a'));
 async function abrirCaneca() {
   await abrir('/premios');
@@ -464,12 +464,13 @@ describe('Saldo que não carregou', () => {
     rotas['GET /api/carteira'] = semRede;
     const { container } = await abrir('/carteira');
     expect(await screen.findByText(/Não deu para carregar seu saldo/, {}, ESPERA)).toBeTruthy();
-    expect(container.querySelector('.bilhete').textContent).not.toMatch(/\d/);
+    expect(container.querySelector('.pontos__saldo').textContent).not.toMatch(/\d/);
     // os tetos são da regra: aparecem mesmo sem o saldo, sem dizer quanto já foi ganho
     const limites = screen.getByRole('region', { name: 'Limites de hoje' });
     expect(limites.textContent).toMatch(/até 40 pts/);
     expect(limites.textContent).toMatch(/até 80 pts/);
-    expect(limites.textContent).not.toMatch(/ainda dá para|\d\/\d/);
+    expect(limites.textContent).toMatch(/até 40 pts por dia.*até 80 pts por dia/);
+    expect(limites.querySelector('.pontos__pts')).toBeNull();
     expect(within(limites).queryByRole('progressbar')).toBeNull();
     rotas['GET /api/carteira'] = carteira;
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
@@ -482,7 +483,23 @@ describe('Saldo que não carregou', () => {
     banco.extrato = [{ id: 1, tipo: 'curtir', papel: 'engajador', pontos: 1, criadoEm: Date.now(), post: { id: 3, titulo: 'Um post' } }];
     await abrir('/carteira');
     await waitFor(() => expect(screen.getByRole('link', { name: 'Ganhar pontos no feed' }).className).toContain('btn--primario'), ESPERA);
-    expect(screen.getByRole('link', { name: 'Ver prêmios' }).className).toContain('btn--secundario');
+    expect(screen.getByRole('link', { name: 'Ver prêmios' }).className).toContain('btn--texto');
+  });
+
+  it('enquanto o catálogo não chega, os botões da Carteira ficam escondidos: o principal não troca debaixo do dedo', async () => {
+    let chegar;
+    const catalogo = rotas['GET /api/premios'];
+    banco.extrato = [{ id: 1, tipo: 'curtir', papel: 'engajador', pontos: 1, criadoEm: Date.now(), post: { id: 3, titulo: 'Um post' } }];
+    rotas['GET /api/premios'] = () => new Promise((ok) => { chegar = () => ok(typeof catalogo === 'function' ? catalogo() : catalogo); });
+    await abrir('/feed');
+    barra('Carteira');
+    await waitFor(() => expect(document.querySelector('.carteira .pontos__acoes')).toBeTruthy(), ESPERA);
+    expect(document.querySelector('.pontos__acoes').classList.contains('carteira__espera')).toBe(true);
+    await waitFor(() => expect(chegar).toBeTruthy(), ESPERA);
+    await act(async () => chegar());
+    await waitFor(() => expect(document.querySelector('.carteira__espera')).toBeNull(), ESPERA);
+    expect(screen.getByRole('link', { name: 'Ver prêmios' }).className).toContain('btn--primario');
+    expect(screen.queryByRole('link', { name: 'Ganhar pontos no feed' })).toBeNull();
   });
 
   it('em outra tela, o saldo é buscado de novo quando a internet volta', async () => {
@@ -545,7 +562,8 @@ const lancamento = (id, pontos, criadoEm = ANTES) => ({ id, tipo: 'curtir', pape
 const pedido = (id, status, extra) => ({ id, premio: { id: 1, nome: 'Caneca' }, custo: 4, status, criadoEm: ANTES + 1000, atualizadoEm: ANTES + 2000, ...extra });
 
 describe('Extrato e Meus resgates', () => {
-  const pontos = () => [...document.querySelectorAll('.extrato__item .extrato__pts')].map((e) => Number(e.textContent.replace('−', '-')));
+  const pontos = () => [...document.querySelectorAll('.carteira__dia li .pontos__pts b')].map((e) => Number(e.textContent.replace('−', '-')));
+  const totalDoDia = () => document.querySelector('.carteira__dia > div .pontos__pts').textContent;
 
   it('o extrato mostra os resgates: a soma é o saldo, e o cancelado sai e volta', async () => {
     banco = { saldo: 6, extrato: [lancamento(1, 10)], resgates: [pedido(2, 'pendente'), pedido(1, 'cancelado')] };
@@ -553,10 +571,10 @@ describe('Extrato e Meus resgates', () => {
     expect(await screen.findByText('Resgate de Caneca cancelado', {}, ESPERA)).toBeTruthy();
     expect(screen.getAllByText('Resgatou Caneca')).toHaveLength(2);
     expect(pontos().reduce((s, n) => s + n, 0)).toBe(6);
-    expect(document.querySelector('.extrato__dia .extrato__pts').textContent).toBe('+6 pts');
+    expect(totalDoDia()).toBe('+6 pts');
     fireEvent.click(screen.getByRole('button', { name: 'Resgates' }));
     expect(pontos().sort()).toEqual([-4, -4, 4]);
-    expect(document.querySelector('.extrato__dia .extrato__pts').textContent).toBe('−4 pts');
+    expect(totalDoDia()).toBe('−4 pts');
     expect(screen.queryByText(/lançamentos mais recentes/)).toBeNull();
   });
 
@@ -586,7 +604,7 @@ describe('Post removido pela moderação', () => {
     await abrir('/carteira');
     const item = (await screen.findByText('Seu post “Meu post” foi removido pela moderação', {}, ESPERA)).closest('li');
     expect(item.textContent).toContain('Os pontos que ele rendeu saíram do saldo');
-    expect(item.querySelector('.extrato__pts')).toBeNull();
+    expect(item.querySelector('.pontos__pts')).toBeNull();
     cleanup();
     await abrir('/u/anadev');
     fireEvent.click(await screen.findByRole('tab', { name: 'Atividade' }, ESPERA));
@@ -632,13 +650,14 @@ describe('Virada do dia com o site aberto', () => {
     let hoje = { engajador: 40, criador: 1 };
     rotas['GET /api/carteira'] = () => [200, { ...carteira()[1], hoje }];
     await abrir('/carteira');
-    expect(await screen.findByText('40/40', {}, ESPERA)).toBeTruthy();
+    const engajando = () => screen.getByRole('progressbar', { name: 'Curtindo e comentando' }).closest('li').querySelector('.pontos__pts b').textContent;
+    await waitFor(() => expect(engajando()).toBe('40'), ESPERA);
     const antes = pedidos('GET /api/carteira').length;
     await act(async () => void vi.advanceTimersByTime(60_000));
     expect(pedidos('GET /api/carteira')).toHaveLength(antes); // ainda é o mesmo dia
     hoje = { engajador: 0, criador: 0 };
     await act(async () => void vi.advanceTimersByTime(2 * 60_000));
-    expect(await screen.findByText('0/40', {}, ESPERA)).toBeTruthy();
+    await waitFor(() => expect(engajando()).toBe('0'), ESPERA);
     await act(async () => void vi.advanceTimersByTime(10 * 60_000));
     expect(pedidos('GET /api/carteira')).toHaveLength(antes + 1);
   });

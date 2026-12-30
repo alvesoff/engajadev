@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
 import { IconeOrigem, redeDoPost, siteDoPost } from './Capa.jsx';
 import { Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
-import { Anel, Pessoa, AcaoCurtir, AcaoComentar } from './ui-telas.jsx';
+import { Pessoa, AcaoCurtir, AcaoComentar } from './ui-telas.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
 import { useEstado, useEnvio } from '../estado.jsx';
 import { segundoToque } from '../clique-duplo.js';
@@ -376,30 +376,6 @@ export function PontosPost({ post, semComentarios = false }) {
     <p className="pontos-post">
       <span className="pts">{total === undefined ? '— pts' : comPts(total)}</span> {total === 1 ? 'gerado' : 'gerados'} neste post
     </p>
-  );
-}
-
-// Uma linha dos limites de hoje (Carteira e detalhe do post): "Pontos curtindo e comentando 10/30" com a barra.
-// max 0 = sem teto (o backend aceita 0 como "sem limite"): sem barra.
-// v3: o limite é um anel pequeno com o que já entrou no miolo, ao lado do nome e da regra
-export function LinhaLimite({ icone, rotulo, valor, max, children }) {
-  return (
-    <div className="linha-limite">
-      {max > 0 && (
-        <Anel tamanho="p" valor={valor} max={max} rotulo={rotulo}>
-          <span className="anel__numero">{formatar(valor)}</span>
-        </Anel>
-      )}
-      <div className="pilha pilha--p cresce">
-        <div className="linha entre">
-          <span className="linha linha--p pessoa__nome">
-            <Icone nome={icone} /> {rotulo}
-          </span>
-          <span className="pts">{max ? `${formatar(valor)}/${formatar(max)}` : `${formatar(valor)} · sem teto`}</span>
-        </div>
-        {children && <span className="legenda">{children}</span>}
-      </div>
-    </div>
   );
 }
 

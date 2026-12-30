@@ -49,7 +49,6 @@
   --azul-50:  #f3f6fa;   /* fundo da página */
   --ciano-400: #4fd1c5;  /* detalhes sobre azul */
   --ciano-300: #3fbac2;  /* marca sobre azul: "Dev" e a seta do Batimento */
-  --ciano-700: #0e7c86;  /* início das barras de progresso; "Dev" e a seta da marca no fundo claro */
   --branco: #ffffff;     /* superfícies (cards, campos, menu) */
 
   /* ---------- Cores · texto e linhas ---------- */
@@ -60,7 +59,7 @@
   --borda: #d5dce8;          /* contorno de cards, chips e divisórias */
   --borda-campo: #7d8ca6;    /* contorno dos campos: 3,40:1 no branco, 3,14:1 no fundo da página, 3,03:1 na superfície 2 (mínimo 3:1, objeto gráfico) */
   --borda-controle: var(--borda-campo); /* contorno de chip, botão de ícone e ação de contorno (curtir/comentar): o mesmo 3:1 do campo, para parecer clicável */
-  --trilho: var(--azul-150);  /* trilho da barra de progresso: 1,56:1 no branco; o preenchimento (ciano-700 a azul-700) fica com 3,16:1 ou mais sobre ele */
+  --trilho: var(--azul-150);  /* trilho da barra de progresso: 1,56:1 no branco; o preenchimento (azul-700) fica com 3,16:1 ou mais sobre ele */
   --superficie: var(--branco); /* cartão, campo, botão de contorno, gaveta e modal */
   --superficie-2: #eef2f8;   /* fundo de segmentado, abas e selo neutro */
   --fundo: var(--azul-50);
@@ -77,7 +76,7 @@
   --balao-seu: var(--chao);     /* balão do seu comentário */
   --destaque-chao: var(--ciano-300); /* botão, anel e barra sobre o marinho */
   --postar-ativo: #4fd1c5;      /* + do Postar sob o dedo */
-  --marca-dev: var(--ciano-700); /* "Dev" e a seta do logo fora do marinho */
+  --marca-dev: #0e7c86; /* "Dev" e a seta do logo fora do marinho */
   --capa: var(--chao);          /* capa de um post, igual para toda rede */
   --curtido-fundo: var(--erro-fundo); --curtido-borda: var(--erro-borda); /* botão de curtir ligado */
   --perigo: var(--erro); --perigo-hover: var(--erro-texto); /* botão que apaga ou cancela */
@@ -111,7 +110,7 @@
   --granulado: radial-gradient(rgba(10, 26, 51, .05) 1px, transparent 1.5px) 0 0 / 22px 22px; /* grão leve no fundo claro */
   --onda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1440v20c-120 8-260-6-380 4-40 3-52-20-62-20-12 0-14 34-30 34-14 0-16-26-28-26-16 0-40 18-100 14C640 20 400 34 200 22 120 18 60 26 0 22z'/%3E%3C/svg%3E"); /* borda de baixo do chão: uma onda com o pulso da marca no meio */
   --altura-onda: 40px;
-  --anel-g: 148px; --anel-m: 96px; --anel-p: 64px; --anel-traco: 10px; /* anéis de progresso: saldo, limites, pontos */
+  --anel-g: 148px; /* o desenho do pulso nos avisos */
   --picote: 14px; /* meia-lua do picote do ingresso */
 
   /* ---------- Tipografia · escala fixa (medida na Login) ---------- */
@@ -258,7 +257,7 @@
   --fundo: #000000; --chao: var(--fundo); --capa: var(--fundo); --superficie: var(--fundo); --superficie-2: #0c0e12; --superficie-alta: var(--fundo); --azul-50: var(--superficie-2);
   --borda: #20242c; --realce: var(--borda); --azul-150: var(--borda); --trilho: var(--borda); --esqueleto: var(--marinho-2); --borda-campo: #5f6878;
   --acao: #163a70; --acao-hover: #1c4785; --acao-ativa: #102d59; --sobre-botao: var(--branco);
-  --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-700: var(--texto); --ciano-400: var(--texto);
+  --azul-700: var(--texto); --azul-600: #d3d9e3; --azul-300: var(--texto-2); --azul-100: var(--texto-2); --ciano-400: var(--texto);
   --sobre-acao: var(--fundo); --azul-marca: var(--superficie-2); --destaque-chao: var(--texto); --aba-ativa: var(--borda); --aviso-hover: var(--marinho-3); --ligado: var(--acao); --cheio: var(--quadros); --balao-seu: var(--fundo);
   --ciano-300: #41b9c4; --marca-dev: var(--ciano-300); --assinatura-azul: var(--texto-2);
   --curtir: var(--texto); --curtido-fundo: transparent; --curtido-borda: transparent;
@@ -366,8 +365,9 @@
   .pontos__pts { --t-pts: 36px; }
   .pontos__pts--g { --t-pts: 56px; }
 }
-@media (--bp-pagina-larga) { .pontos { --largura-leitura: 34em; } } /* até umas 75 letras por linha */
-@media (--bp-lado-a-lado) { .pontos { --prumo: 0px; } }
+@media (--bp-pagina-larga) { .pontos { --largura-leitura: 57ch; } } /* até umas 75 letras por linha */
+@media (--bp-lado-a-lado) { .pontos { --prumo: 0px; --t-valor: 28px; } }
+@media (--bp-tres-partes) { .pontos { --parte-esquerda: 440px; --parte-direita: 400px; } }
 
 /* ---------- Prêmios: o que só ela e as duas janelas dela usam ---------- */
 .premios, .premios-janela {
