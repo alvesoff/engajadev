@@ -27,14 +27,18 @@ const pontosDe = (tipo, u) => (EXEMPLO_LIDER && u === 'eu' ? pontosBase(tipo, or
 
 // Placar sem ninguém: o que falta para o pódio abrir, com os valores das regras. O Top geral não zera e tem um mínimo de
 // pontos para entrar, somando os dois papéis: o texto dele não fala da semana. No Criador, o que abre o pódio é postar.
-function textoLivre(tipo) {
+function quantoVale(tipo) {
   const { curtir, comentar, curtidaRecebida, comentarioRecebido } = REGRAS.pontos;
+  if (tipo === 'criador') return `Cada curtida que seu post recebe vale ${comPts(curtidaRecebida)} e cada comentário, ${comPts(comentarioRecebido)}.`;
+  return `Curtir vale ${comPts(curtir)} e comentar, ${comPts(comentar)}.`;
+}
+function textoLivre(tipo) {
   if (tipo === 'geral') {
     const minimo = comPts(Math.max(1, REGRAS.ranking.limiarTopGeral));
     return `Ninguém entrou no geral ainda. Entra quem junta ${minimo}, curtindo, comentando ou com o que os próprios posts recebem.`;
   }
-  if (tipo === 'criador') return `Ninguém pontuou ainda esta semana com os próprios posts. Cada curtida que seu post recebe vale ${comPts(curtidaRecebida)} e cada comentário, ${comPts(comentarioRecebido)}.`;
-  return `Ninguém pontuou ainda esta semana. Curtir vale ${comPts(curtir)} e comentar, ${comPts(comentar)}.`;
+  if (tipo === 'criador') return `Ninguém pontuou ainda esta semana com os próprios posts. ${quantoVale(tipo)}`;
+  return `Ninguém pontuou ainda esta semana. ${quantoVale(tipo)}`;
 }
 
 // Quanto falta para a semana zerar, pelo relógio de agora (no modo exemplo, o AGORA dos dados mais o tempo de tela aberta).
@@ -238,7 +242,7 @@ export default function Rankings() {
   const minimo = REGRAS.ranking.limiarTopGeral;
   // no computador, a lista fica ao lado do pódio. Sem lista, esse lugar é do convite, do erro ou, com até três pessoas, do pódio
   const comLista = fase === 'carregando' || (fase === 'pronto' && (!!perto || resto.length > 0));
-  const arranjo = comLista ? '' : `placar--sem-lista ${fase === 'pronto' ? 'placar--so' : ''}`;
+  const arranjo = comLista ? '' : `placar--sem-lista ${{ vazio: 'placar--livre', pronto: 'placar--so', erro: '' }[fase]}`;
 
   return (
     <PaginaLista coluna classe={`tela-grande placar ${arranjo}`}>
@@ -284,9 +288,11 @@ export default function Rankings() {
             </section>
           )}
           {fase === 'pronto' && !frase && (
-            <p className="placar__solto">
+            <div className="placar__solto">
+              {/* só na tela larga, onde este bloco fica ao lado do pódio */}
+              {!comLista && <p className="placar__vale">{quantoVale(tipo)}</p>}
               <LinkComoGanhar />
-            </p>
+            </div>
           )}
         </div>
       </div>

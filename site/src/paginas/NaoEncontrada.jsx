@@ -4,8 +4,18 @@ import { EU } from '../dados.js';
 import { Botao } from '../componentes/ui.jsx';
 import { PaginaConteudo } from '../componentes/ModelosDePagina.jsx';
 import { PaginaEntrada, Voltar } from '../componentes/Paginas.jsx';
+import '../estilos/nao-encontrada.css';
+
+// As telas que abrem sem conta
+const ABERTAS = [
+  { para: '/cadastro', icone: 'perfil', nome: 'Criar conta', legenda: 'Para postar, curtir, comentar e ganhar pontos' },
+  { para: '/esqueci-senha', icone: 'cadeado', nome: 'Esqueci a senha', legenda: 'Você recebe um link por e-mail para criar outra' },
+  { para: '/termos', icone: 'livro', nome: 'Termos de uso', legenda: 'As regras para usar o EngajaDev' },
+  { para: '/privacidade', icone: 'olho', nome: 'Política de privacidade', legenda: 'O que guardamos, o que fica público e como apagar' },
+];
 
 // semConta (modo api, sem sessão): no arranjo das telas de entrada, com o caminho para entrar. "Voltar" só quando há tela anterior.
+// A lista ao lado só aparece onde cabem duas partes (nao-encontrada.css).
 export default function NaoEncontrada({ semConta = false }) {
   const { pathname } = useLocation();
   if (semConta) {
@@ -21,6 +31,9 @@ export default function NaoEncontrada({ semConta = false }) {
           </Botao>
           {window.history.length > 1 && <Voltar />}
         </div>
+        <div className="nao-encontrada__abertas">
+          <Atalhos rotulo="Talvez você procurasse" itens={ABERTAS} />
+        </div>
       </PaginaEntrada>
     );
   }
@@ -33,6 +46,7 @@ export default function NaoEncontrada({ semConta = false }) {
   return (
     <PaginaConteudo
       coluna
+      classe="nao-encontrada"
       titulo="Essa página não existe"
       apoio={<>Você abriu <b>{pathname}</b>. Pode ser um link antigo ou uma letra trocada.</>}
       acoes={

@@ -6,15 +6,16 @@
   /* --- As letras que se repetem: lugar e pontos, nome de bloco, texto de apoio --- */
   .podio__lugar, .podio__pts, .podio__livre .podio__degrau, .pos__lugar, .pos__pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .papel b, .lista h2 { font-size: var(--t-papel); font-weight: var(--p-semi); line-height: var(--a-papel); }
-  .placar__explica, .convite p { margin-top: var(--e-3); font-size: var(--t-apoio); color: var(--texto-2); text-wrap: pretty; }
+  .placar__explica, .convite p { margin-top: var(--e-3); font-size: var(--t-apoio); color: var(--texto-2); }
 
   /* --- Título, com o prazo na mesma linha, e a escolha do placar --- */
   .placar__alto { padding: var(--e-4) var(--e-2) 0; }
   .placar__titulo { display: flex; align-items: last baseline; justify-content: space-between; gap: var(--e-4); }
   .placar__prazo { font-size: var(--t-apoio); font-weight: var(--p-semi); line-height: var(--a-papel); }
   .placar__alto .abas { margin-top: var(--e-1); }
-  .papel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); margin-top: var(--e-4); }
-  .papel button { display: flex; flex-direction: column; padding: var(--e-3) var(--e-4) var(--e-4); border: 0; border-radius: var(--e-4); background: var(--azul-950); color: var(--texto-2); text-align: left; transition: background-color var(--rapido) var(--curva); }
+  .papel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-2); margin-top: var(--e-4); }
+  .papel button { display: flex; flex-direction: column; padding: var(--e-3) var(--e-4) var(--e-4); border: 0; border-radius: var(--e-4); background: var(--azul-950); color: var(--texto-2); text-align: left; }
+  .papel button, a.pos { transition: background-color var(--rapido) var(--curva); }
   .papel span { line-height: var(--a-curta); text-wrap: pretty; }
   .papel button:is(:hover, :active) { background: var(--marinho-2); }
   .papel button[aria-pressed="true"] { background: var(--marinho-3); color: var(--texto); }
@@ -25,17 +26,17 @@
 
   /* --- Pódio: 2º, 1º e 3º, cada um em cima do degrau dele --- */
   .podio { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--vao-podio); margin-top: var(--alto-podio); text-align: center; }
-  .podio > * { --degrau: var(--degrau-2); --t-lugar-pts: var(--t-pts); --t-vazio: var(--t-livre); min-width: 0; }
+  .podio > * { --degrau: var(--degrau-2); --t-lugar-pts: var(--t-pts); --t-vazio: var(--t-livre); }
   .podio > :nth-child(2) { --degrau: var(--degrau-1); --t-lugar-pts: var(--t-pts-1); --t-vazio: var(--t-livre-1); }
-  .podio > :nth-child(3) { --degrau: var(--degrau-3); }
+  .podio > :last-child { --degrau: var(--degrau-3); }
   .podio .avatar { display: grid; margin: 0 auto var(--e-2); }
   .podio__lugar { display: block; font-size: var(--t-lugar); color: var(--texto-2); }
-  .podio__nome, .pos__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); line-clamp: var(--linhas-nome); overflow: hidden; overflow-wrap: anywhere; }
+  .podio__nome, .pos__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--linhas-nome); overflow: hidden; }
   .podio__nome { margin-top: var(--e-1); padding-inline: var(--dentro-nome); font-size: var(--t-nome); font-weight: var(--p-semi); line-height: var(--a-nome); }
-  .podio__pts { --t-cabe: min(var(--t-lugar-pts), var(--t-pts-cabe) / (var(--letras, 2) * var(--letra-pts))); display: block; margin-top: var(--e-1); font-size: var(--t-cabe); }
+  .podio__pts { display: block; margin-top: var(--e-1); font-size: min(var(--t-lugar-pts), var(--t-pts-cabe) / (var(--letras, 2) * var(--letra-pts))); }
   .podio__degrau { display: block; height: var(--degrau); margin-top: var(--e-3); background: var(--azul-950); transform-origin: bottom; transition: transform var(--sobe-duracao) var(--curva); }
   .podio:not(.visto) .podio__degrau { transform: scaleY(0); }
-  .podio > :nth-child(1) .podio__degrau { transition-delay: var(--sobe-atraso); }
+  .podio > :first-child .podio__degrau { transition-delay: var(--sobe-atraso); }
   .podio > :nth-child(2) .podio__degrau { transition-delay: calc(var(--sobe-atraso) * 2); }
   .podio__eu .podio__degrau { background: var(--marinho-3); }
   .podio__livre .podio__degrau { display: grid; place-items: center; margin: 0; font-size: var(--t-vazio); color: var(--texto-2); }
@@ -59,9 +60,8 @@
   .lista__alto p { color: var(--texto-2); }
   .ordem { border-top: var(--linha) solid var(--marinho-2); }
   .ordem > * { border-bottom: var(--linha) solid var(--marinho-2); }
-  .pos { display: grid; grid-template-columns: minmax(var(--col-pos), max-content) var(--col-retrato) minmax(0, 1fr) auto; align-items: center; gap: 0 var(--e-3); min-height: var(--altura-pos); padding: var(--e-3) var(--e-2); border-radius: 0; color: inherit; text-decoration: none; }
+  .pos { display: grid; grid-template-columns: minmax(var(--col-pos), max-content) var(--col-retrato) minmax(0, 1fr) auto; align-items: center; gap: 0 var(--e-3); min-height: var(--altura-pos); padding: var(--e-3) var(--e-2); color: inherit; text-decoration: none; }
   .ordem--alta { --col-pos: var(--col-pos-alta); }
-  a.pos { transition: background-color var(--rapido) var(--curva); }
   a.pos:is(:hover, :active) { background: var(--azul-950); }
   .pos .avatar { --tam: var(--col-retrato); }
   .pos .avatar .ic { width: var(--ic-linha); height: var(--ic-linha); stroke-width: var(--traco-linha); }
@@ -73,21 +73,21 @@
   .ordem > :has(+ .ordem__eu) { border: 0; }
   .ordem__eu .pos__lugar { color: var(--texto); }
   .ordem__eu .pos__nome { font-weight: var(--p-semi); }
-  .placar__frase { font-weight: var(--p-semi); text-wrap: pretty; }
+  .placar__frase, .placar__vale { font-weight: var(--p-semi); }
   .placar__passo .progresso { margin-top: var(--e-2); }
   .placar__fim { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--e-6); color: var(--texto-2); }
   .placar__fim p { padding-top: var(--e-2); }
 
   /* --- Carregando: o pódio e a lista no lugar deles, sem nome nem número --- */
-  .avatar.esqueleto { border-radius: var(--r-total); }
-  .lista--espera .esqueleto--linha { width: 60%; }
+  .esqueleto--linha { width: 60%; }
+  .placar__vale { display: none; } /* só lado a lado */
 
   /* 320: "pts" sai da tela e continua para o leitor de tela, e o nome fica com o espaço */
   @media (--bp-celular-estreito) {
     .papel button { padding-inline: var(--e-3); }
     .pos { column-gap: var(--e-2); }
     .pos__pts { position: relative; }
-    .pos__pts small { position: absolute; width: var(--linha); height: var(--linha); overflow: hidden; clip-path: inset(50%); }
+    .pos__pts small { position: absolute; right: 0; clip-path: inset(50%); }
   }
 
   @media (--bp-computador) {
@@ -95,11 +95,9 @@
     .papel { gap: var(--e-4); margin-top: var(--e-5); }
     .papel button { padding-inline: var(--e-5); }
     .podio .avatar { margin-bottom: var(--e-3); }
-    .convite { margin-top: var(--vao-posts); }
+    .convite, .convite + .podio, .lista { margin-top: var(--vao-posts); }
     .convite__acoes { margin-top: var(--e-6); }
     .convite .btn, .estado--erro .btn { flex: none; width: auto; min-width: var(--largura-botao); }
-    .convite + .podio { margin-top: var(--vao-posts); }
-    .lista { margin-top: var(--vao-posts); }
     .pos { column-gap: var(--e-4); }
     .ordem__eu { margin-inline: calc(var(--e-4) * -1); padding: var(--e-2) var(--e-4) var(--e-3); }
     .ordem__eu .placar__passo { padding-left: calc(var(--e-2) + var(--col-pos) + var(--col-retrato) + var(--e-4) * 2); }
@@ -113,6 +111,7 @@
     :is(.placar__alto, .placar__explica, .placar__passo, .placar__solto, .lista__alto, .convite, .pos) { padding-inline: 0; }
     .ordem__eu .placar__passo { padding-left: calc(var(--col-pos) + var(--col-retrato) + var(--e-4) * 2); }
     .placar__lado .lista:first-child { margin-top: var(--e-6); }
+    .placar__vale { display: block; }
     /* a parte é mais estreita que a coluna: o nome comprido ganha uma linha em vez de ser cortado */
     :is(.podio__nome, .pos__nome) { --linhas-nome: 3; }
   }
@@ -125,12 +124,27 @@
 
 @media (--bp-lado-a-lado) {
   :root .coluna.pagina.placar .modelo__principal { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 var(--vao-lados); align-items: start; }
-  /* sem lista, as peças da esquerda se espalham: o convite, o erro ou o pódio de até três pessoas ocupa o lugar dela */
-  :root .coluna.pagina.placar--sem-lista {
-    .modelo__principal { grid-template-rows: repeat(3, auto) 1fr; }
+  /* sem lista, o pódio ocupa o lugar dela; do lado do título, a escolha e o cartão com o convite ou com a frase de quem olha. As duas partes terminam na mesma linha */
+  :root .coluna.pagina.placar--sem-lista .modelo__principal { grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+  .placar--sem-lista {
     .placar__frente, .placar__painel { display: contents; }
     .placar__painel > * { grid-column: 1; }
-    :is(.convite, .estado--erro) { grid-area: 1 / 2 / span 4; align-self: center; margin-top: 0; padding: 0; }
-    &.placar--so .podio { grid-area: 1 / 2 / span 4; }
+    :is(.convite, .placar__meu, .placar__solto) { margin-top: var(--e-4); padding: var(--e-8); border-radius: var(--e-4); background: var(--azul-950); }
+    .convite p { max-width: var(--largura-termos); }
+    .podio { grid-area: 1 / 2 / span 3; align-self: end; margin-top: 0; }
   }
+  :root .coluna.pagina.placar [role="tabpanel"] > .estado--erro { grid-area: 1 / 2 / span 3; justify-content: center; margin-top: var(--e-4); padding: var(--e-8); border-radius: var(--e-4); background: var(--azul-950); }
+  /* sem ninguém, o 1º degrau tem a altura do cartão do convite */
+  .placar--livre {
+    .convite + .podio { grid-row: 3; align-self: stretch; align-items: stretch; margin-top: var(--e-4); }
+    .podio__degrau { height: 100%; }
+    .podio > :first-child { padding-top: var(--e-10); }
+    .podio > :last-child { padding-top: var(--e-16); }
+  }
+}
+/* gente demais para uma lista só: o pódio, as pessoas perto de você e a lista, cada um na sua parte */
+@media (--bp-tres-partes) {
+  :root .coluna.pagina.placar .modelo__principal:has(.lista + .lista) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+  .placar__lado:has(.lista + .lista) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--vao-lados); align-items: start; }
+  .placar__lado .lista + .lista { margin-top: var(--e-6); }
 }
