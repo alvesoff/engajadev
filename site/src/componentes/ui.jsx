@@ -215,10 +215,7 @@ export const EsqueletoPost = () => (
   <div className="post post--carregando" aria-hidden="true">
     <div className="capa esqueleto" />
     <div className="post__pe">
-      <div className="post__texto">
-        <div className="esqueleto esqueleto--titulo" />
-        <div className="esqueleto esqueleto--linha esqueleto--curta" />
-      </div>
+      <Esqueleto linhas={1} />
     </div>
   </div>
 );

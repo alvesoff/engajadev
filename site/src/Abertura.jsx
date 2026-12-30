@@ -67,15 +67,9 @@ const AberturaFeed = () => (
   </div>
 );
 
-const AberturaPost = () => (
-  <div className="coluna pagina modelo modelo--post" aria-hidden="true">
-    <span className="btn btn--texto modelo__voltar" />
-    <div className="detalhe-post capas-iguais">
-      <EsqueletoPost />
-      <div className="card">
-        <Esqueleto />
-      </div>
-    </div>
+const bloco = (
+  <div className="card">
+    <Esqueleto linhas={4} />
   </div>
 );
 
@@ -103,18 +97,26 @@ export default function Abertura() {
         <Carregando />
         {pathname.startsWith('/feed') ? (
           <AberturaFeed />
-        ) : pathname.startsWith('/p/') ? (
-          <AberturaPost />
         ) : (
           <div className={`${pathname === '/padrao' ? 'conteiner' : 'coluna'} pagina modelo tela-carregando ${legal ? 'modelo--documento' : ''}`.trim()} aria-hidden="true">
-            <div className="cabecalho-pagina">
-              <div className="cresce">
-                <Esqueleto linhas={1} />
-              </div>
-            </div>
-            <div className="card">
-              <Esqueleto linhas={4} />
-            </div>
+            {pathname.startsWith('/p/') ? (
+              <>
+                <span className="btn btn--texto modelo__voltar" />
+                <div className="detalhe-post capas-iguais">
+                  <EsqueletoPost />
+                  {bloco}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="cabecalho-pagina">
+                  <div className="cresce">
+                    <Esqueleto linhas={1} />
+                  </div>
+                </div>
+                {bloco}
+              </>
+            )}
           </div>
         )}
       </main>

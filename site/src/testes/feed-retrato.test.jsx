@@ -1,6 +1,6 @@
 // O Feed Retrato: a capa de cada post, na ordem combinada (imagem do link, retrato em azul, arquivos do GitHub, pedaço do texto),
 // e o que o Feed deixou de ter. Pedido da dona de dezembro de 2026.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ProvedorEstado } from '../estado.jsx';
@@ -68,6 +68,21 @@ describe('o post aberto', () => {
     expect(capa.target).toBe('_blank');
     expect(document.querySelector('.cartao-link')).toBeNull();
     expect(document.querySelectorAll('.capa, .capa-post .pessoa')).toHaveLength(1); // quem publicou já está na capa
+  });
+
+  it.each([[300, true], [5000, false]])('com %i px de altura, ficar preso enquanto a conversa rola: %s (só se couber inteiro na janela)', async (altura, preso) => {
+    vi.stubGlobal('ResizeObserver', class { constructor(avisar) { this.avisar = avisar; } observe() { this.avisar(); } disconnect() {} });
+    const medida = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(altura);
+    document.head.insertAdjacentHTML('beforeend', '<style id="topo-de-teste">.capa-post { top: 108px; }</style>');
+    try {
+      abrir('/p/build-monorepo');
+      await screen.findByRole('button', { name: 'Comentar' }, ESPERA);
+      expect(document.querySelector('.capa-post').classList.contains('post--preso')).toBe(preso);
+    } finally {
+      medida.mockRestore();
+      vi.unstubAllGlobals();
+      document.getElementById('topo-de-teste').remove();
+    }
   });
 
   // capa com imagem, com o retrato, com os arquivos do repositório e com um pedaço do texto
