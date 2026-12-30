@@ -144,6 +144,38 @@ export async function pontuarComentario(ctx, { comentario, post }) {
   return resultado(eng, cri);
 }
 
+/**
+ * Quanto quem está vendo ainda ganha se comentar em cada post `p`, pelas mesmas regras de pontuarComentario; NULL para quem não entrou.
+ * A conta entra na consulta que já traz os posts: nenhuma consulta a mais, nem por post nem por página. Parâmetros: quemVe(ctx, eu).
+ * Só o número: o motivo do 0 não sai daqui (pode ser a moderação).
+ */
+export const PONTOS_AO_COMENTAR = `CASE WHEN @eu::int = 0 THEN NULL
+      WHEN p.usuario_id = @eu
+        OR EXISTS (SELECT 1 FROM comentarios_apagados a WHERE a.usuario_id = @eu AND a.post_id = p.id AND a.pontuou = 1)
+        OR (@maxPorPost::int > 0 AND (SELECT COUNT(*) FROM lancamentos l WHERE l.post_id = p.id AND l.usuario_id = @eu AND l.tipo = 'comentar') >= @maxPorPost::int) THEN 0
+      WHEN @porDia::int > 0 THEN LEAST(@comentar::int, GREATEST(0, @porDia::int - (
+        SELECT COALESCE(SUM(l.pontos), 0)::int FROM lancamentos l WHERE l.usuario_id = @eu AND l.papel = 'engajador' AND l.criado_em >= @hoje)))
+      ELSE @comentar::int END AS pontos_ao_comentar`;
+
+/** Os parâmetros de PONTOS_AO_COMENTAR. As regras são lidas aqui, uma vez por consulta. */
+export function quemVe(ctx, eu) {
+  const { pontos, limites, periodo } = ctx.regras();
+  const inteiro = (v) => Math.max(0, Math.trunc(Number(v) || 0));
+  return {
+    eu,
+    hoje: inicioDoDia(ctx.agora(), periodo.fusoHorarioMinutos),
+    comentar: inteiro(pontos.comentar),
+    porDia: inteiro(limites.pontosDiariosEngajador),
+    maxPorPost: inteiro(limites.comentariosPontuadosPorPost),
+  };
+}
+
+/** O mesmo número para um post só, depois de comentar. */
+export async function pontosAoComentarEm(ctx, postId, eu) {
+  const p = await ctx.db.get(`SELECT ${PONTOS_AO_COMENTAR} FROM posts p WHERE p.id = @id`, { id: postId, ...quemVe(ctx, eu) });
+  return p?.pontos_ao_comentar ?? undefined;
+}
+
 /** Os pontos que um comentário já gravado rendeu (0 se não pontuou). */
 export async function pontosDoComentario(ctx, comentarioId) {
   const linhas = await ctx.db.all(`SELECT papel, SUM(pontos)::int AS pontos FROM lancamentos WHERE ref_tipo = 'comentario' AND ref_id = ? GROUP BY papel`, [comentarioId]);

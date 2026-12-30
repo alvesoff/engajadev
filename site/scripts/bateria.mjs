@@ -5,10 +5,11 @@
 //   npm run tocados -- --desde develop   só o que mudou desde a develop
 //   npm run tocados -- --mostrar         diz o que rodaria, sem rodar
 //   npm run bateria -- --etapas servidor,e2e     só essas etapas
+//   npm run bateria -- --postgres               também os testes do servidor num Postgres de verdade (18; ou --postgres 16)
 //   npm run bateria -- --aceitar-auditorias      guarda os achados de hoje das auditorias como conhecidos
 // Usa no máximo 70% dos processadores (BATERIA_PROCESSOS muda), em prioridade baixa, e só portas livres. Roda primeiro o que
 // falhou nas últimas vezes e depois o que demora mais. Teste que falha não é repetido: aparece no resumo, com o registro dele.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, fork, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,9 +33,10 @@ const args = process.argv.slice(2);
 const opcao = (nome) => (args.includes(nome) ? args[args.indexOf(nome) + 1] : undefined);
 const LUGARES = Number(process.env.BATERIA_PROCESSOS) || processosDestePC();
 // Um arquivo do navegador são o teste, a API, o site e uma janela, que quase nunca trabalham todos juntos.
-const PESO = { servidor: 1, e2e: 2, vitest: Math.min(4, LUGARES), auditoria: 4, rapida: 1 };
+const PESO = { servidor: 1, postgres: 2, e2e: 2, vitest: Math.min(4, LUGARES), auditoria: 4, rapida: 1 };
+const NO_POSTGRES = 4; // arquivos ao mesmo tempo, como no npm run test:postgres
 const NAVEGADORES = Math.max(1, Math.floor(LUGARES / PESO.e2e));
-const NOMES = { rapida: 'Código e build', vitest: 'Site', servidor: 'Servidor', e2e: 'Navegador', estouro: 'Estouro', acessibilidade: 'Acessibilidade' };
+const NOMES = { rapida: 'Código e build', vitest: 'Site', servidor: 'Servidor', postgres: 'Servidor, Postgres', e2e: 'Navegador', estouro: 'Estouro', acessibilidade: 'Acessibilidade' };
 
 const lerJson = (arquivo, senao) => {
   try {
@@ -84,6 +86,14 @@ function montar(pede) {
     for (const f of escolhidos('backend', arquivos('backend/test', '.test.js'))) {
       const saida = path.join(PASTA, 'saida', `${path.basename(f)}.jsonl`);
       t.push({ id: f, ms: palpite(f), tipo: 'servidor', etapa: 'servidor', peso: PESO.servidor, cwd: BACKEND, saida, comandos: [nodeTest(saida, f.replace(/^backend\//, ''))], prazo: 600_000 });
+    }
+  }
+  // A mesma suíte num Postgres só, que sobe uma vez; cada arquivo cria os próprios bancos nele.
+  if (tem('servidor') && args.includes('--postgres')) {
+    t.push({ id: 'preparar o Postgres', tipo: 'rapida', etapa: 'rapida', peso: 1, fazer: subirPostgres, primeiro: true });
+    for (const f of escolhidos('backend', arquivos('backend/test', '.test.js'))) {
+      const saida = path.join(PASTA, 'saida', `postgres-${path.basename(f)}.jsonl`);
+      t.push({ id: `postgres:${f}`, ms: palpite(f), tipo: 'postgres', etapa: 'postgres', peso: PESO.postgres, cwd: BACKEND, saida, depende: ['preparar o Postgres'], comandos: [nodeTest(saida, f.replace(/^backend\//, ''))], prazo: 600_000 });
     }
   }
   if (tem('e2e')) {
@@ -146,6 +156,35 @@ async function pegarNavegador() {
   throw new Error(`Nenhum navegador abriu: ${ultimo?.message}`);
 }
 
+let postgres; // { url, filho }
+/** Sobe o Postgres dos testes num processo à parte (ou usa o de TESTE_POSTGRES_URL, que precisa ser desta máquina). */
+function subirPostgres(registro) {
+  const pronto = process.env.TESTE_POSTGRES_URL;
+  if (pronto) {
+    const daqui = URL.canParse(pronto) && ['127.0.0.1', 'localhost'].includes(new URL(pronto).hostname);
+    if (!daqui) throw new Error('TESTE_POSTGRES_URL precisa ser o endereço de um Postgres desta máquina (127.0.0.1 ou localhost).');
+    postgres = { url: pronto };
+    return undefined;
+  }
+  const versao = /^\d+$/.test(opcao('--postgres') ?? '') ? opcao('--postgres') : '18';
+  // detached: no Windows, um filho comum morre junto com a bateria, sem tempo de desligar o Postgres.
+  const filho = fork(path.join(BACKEND, 'scripts/postgres-de-teste.js'), [versao], { cwd: BACKEND, stdio: ['ignore', registro, registro, 'ipc'], windowsHide: true, detached: true });
+  postgres = { filho };
+  return new Promise((ok, falha) => {
+    filho.once('message', ({ url, erro }) => (url ? ok(void (postgres.url = url)) : falha(new Error(erro))));
+    filho.once('exit', () => falha(new Error('o Postgres parou antes de subir')));
+    setTimeout(() => falha(new Error('o Postgres não subiu em 5 min')), 300_000).unref();
+  });
+}
+/** Desliga o Postgres e espera a pasta temporária dele sumir. */
+async function pararPostgres() {
+  const filho = postgres?.filho;
+  if (!filho || filho.exitCode !== null) return;
+  const fim = new Promise((r) => filho.once('exit', r));
+  if (filho.connected) filho.send('parar');
+  await fim;
+}
+
 async function rodar(t) {
   const inicio = Date.now();
   const caminho = path.join(REGISTROS, `${t.id.replace(/[^\w.-]+/g, '_')}.txt`);
@@ -157,10 +196,15 @@ async function rodar(t) {
   const navegador = t.tipo === 'e2e' ? await pegarNavegador() : null;
   const env = {
     AUDITORIA_PAGINAS: '16',
+    // Fora da etapa do Postgres os testes do servidor usam o PGlite, mesmo com o endereço no terminal; e nunca o banco de ninguém.
+    TESTE_POSTGRES_URL: t.tipo === 'postgres' ? postgres.url : undefined,
+    DATABASE_URL: undefined,
     ...(navegador && { E2E_PRONTO: PRONTO, E2E_NAVEGADOR: navegador.wsEndpoint() }),
   };
   let fim = { codigo: 0 };
-  for (const c of t.comandos) {
+  let erro;
+  if (t.fazer) await Promise.resolve().then(() => t.fazer(registro)).catch((e) => (erro = e.message));
+  for (const c of t.comandos ?? []) {
     const r = await executar(c, { cwd: t.cwd, env, registro, prazo: t.prazo });
     if (r.codigo !== 0) fim = r;
   }
@@ -168,6 +212,7 @@ async function rodar(t) {
   // Navegador que caiu junto com o arquivo não volta para a fila.
   if (navegador && navegador.process().exitCode === null) livres.push(navegador);
   const r = { ...ler(t, fim), ms: Date.now() - inicio, registro: caminho };
+  if (erro) r.falhas.push({ falhou: t.id, erro });
   if (fim.passou) r.falhas.push({ falhou: t.id, erro: `passou do prazo de ${tempo(t.prazo)}` });
   r.ok = !r.falhas.length;
   dizer(t, r);
@@ -185,7 +230,7 @@ function ler(t, { codigo }) {
       if (a.status === 'failed' && !a.assertionResults.some((u) => u.status === 'failed')) r.falhas.push({ falhou: path.basename(a.name), erro: (a.message ?? '').split('\n')[0].slice(0, 300) });
     }
     Object.assign(r, { testes: j?.numTotalTests ?? 0, passaram: j?.numPassedTests ?? 0, pulados: (j?.numPendingTests ?? 0) + (j?.numTodoTests ?? 0) });
-  } else if (t.tipo === 'servidor' || t.tipo === 'e2e') {
+  } else if (['servidor', 'postgres', 'e2e'].includes(t.tipo)) {
     const linhas = fs.existsSync(t.saida) ? fs.readFileSync(t.saida, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
     r.falhas.push(...linhas.filter((l) => l.falhou));
     const conta = linhas.find((l) => l.testes !== undefined);
@@ -293,7 +338,9 @@ function resumo(tarefas, resultados, { ms, pc, inicios }) {
   const lentos = tarefas.filter((t) => t.tipo !== 'vitest').map((t) => ({ id: t.id, ms: resultados.get(t.id).ms })).concat(resultados.get('vitest')?.porArquivo ?? []).sort((a, b) => b.ms - a.ms).slice(0, 10);
   linhas.push('', 'Os dez mais lentos', ...lentos.map((l, i) => `${String(i + 1).padStart(3)}. ${l.id} · ${tempo(l.ms)}`));
   const falhas = tarefas.filter((t) => !resultados.get(t.id).ok);
-  if (falhas.length) linhas.push('', 'O que falhou', ...falhas.flatMap((t) => [`  ${t.id}${resultados.get(t.id).registro ? ` (registro: ${resultados.get(t.id).registro})` : ''}`, ...resultados.get(t.id).falhas.map((f) => `    ${f.falhou}: ${f.erro}`)]));
+  const semRodar = falhas.filter((t) => resultados.get(t.id).naoRodou);
+  if (falhas.length) linhas.push('', 'O que falhou', ...falhas.filter((t) => !semRodar.includes(t)).flatMap((t) => [`  ${t.id}${resultados.get(t.id).registro ? ` (registro: ${resultados.get(t.id).registro})` : ''}`, ...resultados.get(t.id).falhas.map((f) => `    ${f.falhou}: ${f.erro}`)]));
+  if (semRodar.length) linhas.push('', `Não rodaram, por causa de uma falha acima: ${semRodar.map((t) => t.id).join(', ')}`);
   linhas.push('', `${LUGARES} de ${os.availableParallelism()} processadores para a bateria. Uso do PC inteiro: média de ${pc.media}%, acima de 70% em ${pc.acima}% do tempo.`);
   linhas.push(falhas.length ? 'Resultado: FALHOU' : 'Resultado: passou');
   return linhas.join('\n');
@@ -336,7 +383,7 @@ const devolverVez = await esperarVez();
 let parando = false;
 async function limpar() {
   for (const f of abertos) encerrar(f);
-  await Promise.all(navegadores.map((n) => n.close().catch(() => {})));
+  await Promise.all([pararPostgres(), ...navegadores.map((n) => n.close().catch(() => {}))]);
   devolverVez();
 }
 for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
@@ -358,7 +405,7 @@ let resultados;
 try {
   resultados = await rodarFila(tarefas, {
     lugares: LUGARES,
-    juntas: { e2e: NAVEGADORES, auditoria: 1 },
+    juntas: { e2e: NAVEGADORES, postgres: NO_POSTGRES, auditoria: 1 },
     rodar: (t) => {
       inicios.set(t.id, Date.now());
       return rodar(t);

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { aceiteDosTermos } from '../../../backend/src/termos.js';
+import { INTERVALO } from '../clique-duplo.js';
 import { TERMOS_ATUALIZADOS } from '../textos-legais.js';
 
 const ESPERA = { timeout: 3000 };
@@ -21,10 +22,10 @@ const vazio = (periodo, tipo) => ({ periodo, tipo, inicio: 0, fim: 0, minimo: 1,
 
 let rotas;
 let chamadas;
-function responder(url, init = {}) {
+async function responder(url, init = {}) {
   const chave = `${init.method || 'GET'} ${url}`;
   chamadas.push({ chave, corpo: init.body ? JSON.parse(init.body) : undefined });
-  const r = typeof rotas[chave] === 'function' ? rotas[chave](init) : rotas[chave];
+  const r = await (typeof rotas[chave] === 'function' ? rotas[chave](init) : rotas[chave]);
   const [status, corpo] = r || [404, { erro: `sem rota simulada: ${chave}` }];
   return Promise.resolve(new Response(corpo === undefined ? null : JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } }));
 }
@@ -115,14 +116,78 @@ describe('Aviso de termos atualizados', () => {
     expect(chamadas.find((c) => c.chave === 'POST /api/auth/termos').corpo).toEqual({ versao: '2026-12-18' });
   });
 
-  it('se a versão não vem na resposta, o aviso diz o que houve e o que fazer, e nada é aceito', async () => {
+  const aceites = () => chamadas.filter((c) => c.chave === 'POST /api/auth/termos').map((c) => c.corpo.versao);
+  const tocar = () => fireEvent.click(screen.getByRole('button', { name: 'Li e aceito' }));
+  const buscas = () => chamadas.filter((c) => c.chave === 'GET /api/termos').length;
+  /** Abre o feed com o aceite pendente; cada busca da versão recebe a próxima resposta. */
+  async function comRespostas(...respostas) {
     rotas['GET /api/auth/eu'] = [200, { ...EU_API, ...PENDENTE }];
-    rotas['GET /api/termos'] = [200, {}];
+    rotas['GET /api/termos'] = () => {
+      const r = respostas.shift();
+      if (r === 'sem conexão') throw new TypeError('Failed to fetch');
+      return r;
+    };
+    rotas['POST /api/auth/termos'] = [200, { ...EU_API, termos: { versao: '2026-12-18', aceitoEm: 2, pendente: false } }];
     await abrirApi('/feed');
-    const aviso = await screen.findByRole('region', { name: 'Termos atualizados' }, ESPERA);
-    await waitFor(() => expect(aviso.textContent).toContain('Não deu para conferir a versão dos termos. Recarregue a página e tente de novo.'), ESPERA);
-    fireEvent.click(screen.getByRole('button', { name: 'Li e aceito' }));
-    expect(chamadas.some((c) => c.chave === 'POST /api/auth/termos')).toBe(false);
+    return screen.findByRole('region', { name: 'Termos atualizados' }, ESPERA);
+  }
+
+  it.each([['a conexão cai', 'sem conexão'], ['a resposta vem sem a versão', [200, {}]]])('se %s ao buscar a versão, o toque busca de novo e só então aceita', async (_, falha) => {
+    const aviso = await comRespostas(falha, falha, [200, { versao: '2026-12-18' }]);
+    await waitFor(() => expect(aviso.textContent).toMatch(/tente de novo/i), ESPERA);
+    expect(aviso.textContent).not.toMatch(/recarregue/i);
+    tocar(); // a busca falha outra vez: nada é aceito, e o botão continua respondendo
+    await waitFor(() => expect(buscas()).toBe(2), ESPERA);
+    await screen.findByRole('button', { name: 'Li e aceito' }, ESPERA);
+    expect(aviso.textContent).toMatch(/tente de novo/i);
+    expect(aceites()).toEqual([]);
+    tocar();
+    expect(await screen.findByText('Pronto! Você aceitou os termos em vigor.', {}, ESPERA)).toBeTruthy();
+    expect(aceites()).toEqual(['2026-12-18']);
+  });
+
+  it('se a versão que chega no toque não é a do texto do site, conta, abre o texto do zero e espera outro toque', async () => {
+    const aviso = await comRespostas('sem conexão', [200, { versao: '2027-01-02' }]);
+    await waitFor(() => expect(aviso.textContent).toMatch(/tente de novo/i), ESPERA);
+    tocar();
+    await waitFor(() => expect(aviso.textContent).toContain('Os termos têm uma versão nova, de 2 de janeiro de 2027. Abra, leia e toque em “Li e aceito”.'), ESPERA);
+    await screen.findByRole('button', { name: 'Li e aceito' }, ESPERA);
+    expect(aceites()).toEqual([]);
+    const evento = new MouseEvent('click', { bubbles: true, cancelable: true });
+    document.addEventListener('click', (e) => { expect(e.defaultPrevented).toBe(false); e.preventDefault(); }, { once: true });
+    aviso.querySelector('a[href="/termos"]').dispatchEvent(evento); // quem abre é o navegador, não o site
+    tocar();
+    expect(await screen.findByText('Pronto! Você aceitou os termos em vigor.', {}, ESPERA)).toBeTruthy();
+    expect(aceites()).toEqual(['2027-01-02']);
+  });
+
+  it('se a versão nova chega entre os dois toques de um clique duplo, o segundo não aceita', async () => {
+    let soltar;
+    const aviso = await comRespostas(new Promise((ok) => (soltar = ok)));
+    const botao = screen.getByRole('button', { name: 'Li e aceito' });
+    fireEvent.click(botao, { detail: 1 });
+    soltar([200, { versao: '2027-01-02' }]);
+    await waitFor(() => expect(aviso.textContent).toContain('versão nova, de 2 de janeiro de 2027'), ESPERA);
+    await waitFor(() => expect(botao.getAttribute('aria-disabled')).toBeNull(), ESPERA);
+    fireEvent.click(botao, { detail: 2 });
+    await new Promise((ok) => setTimeout(ok, 50));
+    expect(aceites()).toEqual([]);
+    await new Promise((ok) => setTimeout(ok, INTERVALO));
+    fireEvent.click(botao, { detail: 1 }); // com calma, depois de ver o aviso
+    expect(await screen.findByText('Pronto! Você aceitou os termos em vigor.', {}, ESPERA)).toBeTruthy();
+    expect(aceites()).toEqual(['2027-01-02']);
+  });
+
+  it('tocar enquanto a versão ainda está vindo espera a mesma busca e aceita', async () => {
+    let soltar;
+    const aviso = await comRespostas(new Promise((ok) => (soltar = ok)));
+    fireEvent.click(await screen.findByRole('button', { name: 'Li e aceito' }));
+    expect(aceites()).toEqual([]);
+    soltar([200, { versao: '2026-12-18' }]);
+    expect(await screen.findByText('Pronto! Você aceitou os termos em vigor.', {}, ESPERA)).toBeTruthy();
+    expect(aviso.isConnected).toBe(false);
+    expect(buscas()).toBe(1);
+    expect(aceites()).toEqual(['2026-12-18']);
   });
 
   it('se os termos mudaram enquanto a pessoa lia, mostra o aviso do servidor e aceita a versão nova depois', async () => {
