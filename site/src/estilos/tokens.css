@@ -289,10 +289,13 @@
   --t-nome: 28px; --t-botao: 17px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
 }
 
-/* ---------- Largura da página: uma conta só para todas as telas a partir de 1024 (--largura-posts, a de quem usa .coluna, passa a ser ela). Abaixo, a coluna de
-   sempre. O espaço se ocupa com partes lado a lado: duas a partir de --bp-lado-a-lado, três a partir de --bp-tres-partes ---------- */
+/* ---------- Largura da página no computador: um número só para todas as telas do desenho largo. Entrar e Feed já crescem com a janela; as outras passam a crescer
+   quando o desenho delas fica pronto. Quem usa .coluna sem ser tela larga segue em --largura-posts. No celular a coluna é a tela inteira ---------- */
 :root { --largura-da-pagina: 920px; }
-@media (--bp-pagina-larga) { :root { --largura-da-pagina: min(100% - 2 * clamp(24px, 4.17vw, 80px), 2040px); --largura-posts: var(--largura-da-pagina); } } /* 938 em 1024, 1252 em 1366, 1320 em 1440, 1760 em 1920 e 2040 de 2200 em diante. A % só vale em width */
+@media (--bp-pagina-larga) {
+  :root { --largura-da-pagina: 1280px; }
+  .entrar, .coluna.posts { --largura-da-pagina: min(100% - 2 * clamp(24px, 4.17vw, 80px), 2040px); } /* 938 em 1024, 1252 em 1366, 1320 em 1440, 1760 em 1920 e 2040 de 2200 em diante. A % só vale em width */
+}
 
 /* ---------- Telas com abas em letra de placar (Placar e Prêmios, tela-grande.css): as medidas em comum ---------- */
 .tela-grande {
@@ -326,7 +329,7 @@
 
 /* ---------- Feed largo: a capa cresce só para os lados. A altura e as letras param no tamanho que têm na coluna de 1040 ---------- */
 @media (--bp-pagina-larga) {
-  .posts { --largura-linha-post: 56ch; --altura-capa: min(36.4cqi + 151px, 530px, max(39cqi, 100svh - 332px)); } /* 56ch: até 75 letras por linha */
+  .posts { --largura-posts: var(--largura-da-pagina); --largura-linha-post: 56ch; --altura-capa: min(36.4cqi + 151px, 530px, max(39cqi, 100svh - 332px)); } /* 56ch: até 75 letras por linha */
 }
 
 /* ---------- Entrar (a raiz e /entrar): as medidas do arranjo e as poucas cores só dela ---------- */
