@@ -109,7 +109,11 @@ function Cabeca({ id, titulo, legenda, situacao, acao }) {
 function useTroca({ primeiroCampo, rotulo, fechar, enviando, limpar }) {
   const [aberta, setAberta] = useState(false);
   useEffect(() => {
-    if (aberta) document.getElementById(primeiroCampo)?.focus();
+    if (!aberta) return;
+    const campo = document.getElementById(primeiroCampo);
+    campo?.focus({ preventScroll: true });
+    // a página rola só o que falta para o formulário, até o botão, ficar acima da barra de baixo (scroll-padding, em base.css)
+    campo?.form.scrollIntoView?.({ block: 'nearest' });
   }, [aberta, primeiroCampo]);
   const alternar = () => {
     if (enviando) return;

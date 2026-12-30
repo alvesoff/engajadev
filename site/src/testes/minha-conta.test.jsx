@@ -232,6 +232,16 @@ describe('Minha conta · modo api', () => {
 });
 
 describe('Minha conta · seções e trocas recolhidas', () => {
+  it('ao abrir a troca de senha, a página rola até o formulário inteiro aparecer', async () => {
+    const rolou = vi.fn();
+    Element.prototype.scrollIntoView = function rolar(opcoes) { rolou(this.tagName, this.textContent, opcoes); };
+    await abrirApi();
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar senha' }, ESPERA));
+    delete Element.prototype.scrollIntoView;
+    expect(document.activeElement).toBe(screen.getByLabelText('Senha atual'));
+    expect(rolou).toHaveBeenCalledExactlyOnceWith('FORM', expect.stringMatching(/Trocar senha$/), { block: 'nearest' });
+  });
+
   it('e-mail e senha abrem só em "Trocar", com o foco no primeiro campo; Fechar apaga o que foi digitado e não envia nada', async () => {
     await abrirApi();
     await screen.findByLabelText('Nome', {}, ESPERA);

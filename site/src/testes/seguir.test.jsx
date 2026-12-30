@@ -203,7 +203,9 @@ describe('Botão de seguir no perfil', () => {
 describe('Listas de Seguidores e Seguindo', () => {
   it('abre pelo número, tem endereço próprio e o voltar fecha', async () => {
     await abrir('/u/biaramos');
-    fireEvent.click(await screen.findByRole('link', { name: '12 seguidores' }, ESPERA));
+    const numero = await screen.findByRole('link', { name: '12 seguidores' }, ESPERA);
+    numero.focus();
+    fireEvent.click(numero);
     const janela = await screen.findByRole('dialog', { name: 'Seguidores de Bia' }, ESPERA);
     expect(local.pathname).toBe('/u/biaramos/seguidores');
     expect(document.title).toBe('Seguidores · Bia Ramos · EngajaDev');
@@ -211,6 +213,7 @@ describe('Listas de Seguidores e Seguindo', () => {
     act(() => navegar(-1));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(local.pathname).toBe('/u/biaramos');
+    expect(document.activeElement).toBe(numero);
     expect(pedidos('GET /api/usuarios/biaramos')).toBe(1); // o perfil atrás continua o mesmo, sem carregar de novo
   });
 

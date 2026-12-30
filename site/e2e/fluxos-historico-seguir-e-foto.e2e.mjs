@@ -151,6 +151,7 @@ describe('seguir no perfil', () => {
       await visivel(lista.getByText(eu.p.nome));
       await page.keyboard.press('Escape');
       await page.waitForURL(`**/u/${outra.p.usuario}`);
+      await ateSer(() => numero.evaluate((n) => n === document.activeElement), true, 'o foco volta ao número que abriu a lista');
 
       await page.waitForTimeout(400); // até 350 ms do primeiro, o segundo clique seria clique duplo e não contaria
       await botao.click();
