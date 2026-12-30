@@ -187,7 +187,8 @@ export function gravarUmaVez(tela, opcoes) {
       },
       alvo: ({ page }) => page.getByRole('dialog').getByRole('button', { name: 'Excluir minha conta' }),
       pronto: ({ page }) => page.waitForURL('**/entrar?conta=excluida'),
-      // sem `falhou`: a tela confere sozinha e mostra que deu certo
+      // sem `falhou`: sem sessão não dá para saber se a conta foi excluída, e o Entrar diz isso
+      depoisDePerder: ({ page }) => page.waitForURL('**/entrar?sessao=exclusao'),
       gravado: async ({ eu, outra }) => assert.equal((await outra.chamar('GET', `/usuarios/${eu.p.usuario}`)).status, 404),
     },
   };
@@ -232,7 +233,7 @@ export function gravarUmaVez(tela, opcoes) {
           await c.page.waitForTimeout(500); // o tempo de ler o aviso
           await caso.alvo(c).click();
           await (caso.depoisDePerder ?? caso.pronto)(c);
-        } else await caso.pronto(c);
+        } else await (caso.depoisDePerder ?? caso.pronto)(c);
         assert.ok(caiu.status >= 200 && caiu.status < 300, `o servidor tinha gravado (${caiu.status})`);
         await caso.gravado(c);
       });
