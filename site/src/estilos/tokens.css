@@ -293,7 +293,7 @@
   --p-forte: 700; --a-corpo: 1.5;
   --largura-cartao: 480px; --vao-cartao: 18px; --vao-campo: 6px; --dentro-cartao: 32px 22px 28px; --altura-entrar: 52px; --t-titulo-entrar: 52px; --t-botao-entrar: 17px;
   --vao-entrar: 80px;
-  --pulso-altura: 84px; --pulso-traco: 2.5px; --pulso-duracao: 1.6s;
+  --pulso-altura: 84px; --pulso-traco: 2.5px; --pulso-duracao: 2.3s;
   --t-frase: clamp(48px, 15.4cqw, 68px); --ls-frase: -.015em;
   --vao-podio: 8px; --t-posicao: 20px; --t-podio: 40px; --t-podio-1: 52px; --placar-pessoa: 117px; --degrau-arco-1: 136px; --degrau-arco-2: 104px; --degrau-arco-3: 88px;
 }

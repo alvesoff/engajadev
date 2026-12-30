@@ -26,11 +26,16 @@
 @keyframes pulso-corre { 0%, to { stroke-dasharray: 34 66; } to { stroke-dashoffset: -100; } }
 
 /* o pulso: no celular, numa faixa entre o cartão e a frase */
-.entrar__pulso { justify-self: center; width: 100cqw; max-width: none; height: var(--pulso-altura); margin: var(--e-5) 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
+.entrar__pulso { justify-self: center; width: 100cqw; max-width: none; height: var(--pulso-altura); margin: var(--e-5) 0; animation: fio-anda var(--pulso-duracao) linear; will-change: transform; } /* camada própria: andar não redesenha a página que rola */
 .entrar__pulso path { fill: none; stroke: var(--ciano-300); stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.entrar__pulso-largo { display: none; }
+.entrar__pulso :first-child { display: none; } /* dois desenhos: o primeiro é o do computador */
 .entrar--abrindo .entrar__pulso { visibility: hidden; animation: none; }
-@keyframes pulso-desenha { from { clip-path: inset(0 100% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } } /* -100cqw: na tela muito larga a linha passa da caixa, até a borda da esquerda. Com menos movimento (base.css) ela já nasce desenhada */
+/* O fio anda: sai da borda esquerda da janela e segue o traço até a ponta. Em cada trecho ele só avança para a direita, então abrir o corte
+   na velocidade de cada um dá no mesmo que correr pelo desenho (as paradas são os cantos dele). -100cqw: na tela muito larga o fio passa da
+   caixa. Com menos movimento (base.css) ele já nasce inteiro. O balanço com o mouse chega depois, em fio.js. */
+@keyframes fio-anda { from { clip-path: inset(0 calc(50% + 50cqw) 0 -100cqw); } 29% { clip-path: inset(0 58% 0 -100cqw); } 65% { clip-path: inset(0 48% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } }
+@keyframes fio-anda-largo { from { clip-path: inset(0 calc(50% + 50cqw) 0 -100cqw); } 50% { clip-path: inset(0 51.4% 0 -100cqw); } to { clip-path: inset(0 49% 0 -100cqw); } }
+@keyframes degrau-sobe { from, 84% { transform: scaleY(0); } } /* parado até o fio chegar; sem usar espera (delay), que o menos movimento não zera */
 
 /* a frase e o pódio */
 .entrar .frase-entrada { font-size: var(--t-frase); line-height: .9; letter-spacing: var(--ls-frase); text-wrap: wrap; }
@@ -47,14 +52,14 @@
 .entrar .placar-mini__posicao { margin-top: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-posicao); font-weight: var(--p-extra); line-height: 1; color: var(--texto-2); }
 .entrar .placar-mini .nome-pessoa { margin-top: var(--e-0); font-size: var(--t-topo-entrar); }
 .entrar .placar-mini__pts { font-variant-numeric: normal; }
-.entrar .placar-mini .placar-mini__degrau { margin-top: var(--e-2); border-radius: 0; background: var(--azul-950); }
+.entrar .placar-mini__degrau { border-radius: 0; background: var(--azul-950); animation: degrau-sobe calc(var(--pulso-duracao) + var(--vez)) var(--curva); }
 
 .entrar .entrada__rodape { padding: var(--e-4) 0 var(--e-5); border: 0; font-weight: var(--p-corpo); color: var(--texto-2); }
 
 @media (--bp-entrada) {
   .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); gap: var(--vao-entrar); align-items: center; align-content: center; padding-block: var(--e-3); }
-  .entrar__pulso { position: absolute; z-index: -1; grid-row: 1 / 2; bottom: calc(var(--e-3) * -1); left: calc(var(--largura-cartao) + var(--vao-entrar) / 2); width: var(--pulso-largura); margin: 0; translate: -50%; overflow: visible; }
-  .entrar__pulso-largo { display: inline; }
-  .entrar__pulso-estreito { display: none; }
+  .entrar__pulso { position: absolute; z-index: -1; grid-row: 1 / 2; bottom: calc(var(--e-3) * -1); left: calc(var(--largura-cartao) + var(--vao-entrar) / 2); width: var(--pulso-largura); margin: 0; translate: -50%; overflow: visible; animation-name: fio-anda-largo; }
+  .entrar__pulso :first-child { display: inline; }
+  .entrar__pulso :last-child { display: none; }
   .entrar .entrada__rodape { text-align: left; }
 }
