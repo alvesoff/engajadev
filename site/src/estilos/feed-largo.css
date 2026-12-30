@@ -1,0 +1,19 @@
+/* O Feed no computador: dois posts por linha, da esquerda para a direita. As capas partem da mesma altura, com e sem foto, e a de quem está
+   carregando também; só cresce a que tem texto demais para ela. */
+@media (--bp-lado-a-lado) {
+  .coluna.posts { --altura-capa: 46cqi; grid-template-columns: 1fr 1fr; gap: var(--e-12) var(--e-8); }
+  .coluna.posts > :not(.post) { grid-column: 1 / -1; }
+  .coluna.posts [role="status"], .posts__mais:has([role="status"]) { display: contents; }
+  /* sem foto, o que sobra da altura se divide em cima e embaixo do texto; a folha vai do texto até o pé */
+  .coluna.posts .capa--sem-foto { display: grid; grid-template: auto 1fr auto 1fr / 100%; min-height: var(--altura-capa); }
+  .coluna.posts .capa--sem-foto .capa__link { grid-row: 3; }
+  .coluna.posts .capa__folha { grid-row: 3 / -1; }
+
+  /* o último, sozinho na linha: a capa na coluna dela e o que a pessoa escreveu na outra, em letra de leitura */
+  .coluna.posts > .post:last-child:nth-child(odd) { position: relative; }
+  .coluna.posts > .post:last-child:nth-child(odd) .post__pe { position: absolute; inset: 0 auto 0 calc(100% + var(--e-8)); display: grid; align-content: center; width: 100%; }
+  .coluna.posts > .post:last-child:nth-child(odd) .post__linha { -webkit-line-clamp: 5; font-size: var(--t-secao); }
+  /* e, se for o único do Feed, a capa fica com três quintos da página; o :nth-child(odd) é para valer mais que a regra de cima */
+  .coluna.posts:has(> .post:only-child) { grid-template-columns: 3fr 2fr; }
+  .coluna.posts > .post:only-child:nth-child(odd) .post__pe { width: calc(200% / 3); }
+}

@@ -63,15 +63,17 @@ function AberturaEntrada({ pathname }) {
 const AberturaFeed = () => (
   <div className="coluna posts" aria-hidden="true">
     {/* .post: a capa se mede por ele, e já nasce da altura da que vem; o texto, no lugar do dela */}
-    <div className="post post--carregando">
-      <div className="capa esqueleto" />
-      <div className="post__pe">
-        <div className="post__texto">
-          <div className="esqueleto esqueleto--titulo" />
-          <div className="esqueleto esqueleto--linha esqueleto--curta" />
+    {[0, 1].map((i) => (
+      <div key={i} className="post post--carregando">
+        <div className="capa esqueleto" />
+        <div className="post__pe">
+          <div className="post__texto">
+            <div className="esqueleto esqueleto--titulo" />
+            <div className="esqueleto esqueleto--linha esqueleto--curta" />
+          </div>
         </div>
       </div>
-    </div>
+    ))}
   </div>
 );
 
