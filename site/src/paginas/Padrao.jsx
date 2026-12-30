@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Carregando, Erro, Alerta, IconeMarca, Marca, Assinatura, AvisoCarregando, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { BotaoIcone, Pontos, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal, LinhasAcao, Anel } from '../componentes/ui-telas.jsx';
-import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO, tabelaRegras } from '../dados.js';
+import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
+import { tabelaRegras } from '../contas-do-jogo.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
-import { IndicePagina, PaginaConteudo, Voltar, BarraPassos } from '../componentes/Paginas.jsx';
+import { IndicePagina, PaginaConteudo, BarraPassos } from '../componentes/ModelosDePagina.jsx';
+import { Voltar } from '../componentes/Paginas.jsx';
 import Atalhos from '../componentes/Atalhos.jsx';
 import MenuConta, { MenuPerfil } from '../componentes/MenuConta.jsx';
 import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
@@ -170,7 +172,7 @@ const NA_MOLDURA = [
   ['Avisos', 'Aviso (toast) de baixo: 1 por vez. Os botões "Mostrar aviso" e "Mostrar aviso de falha" da seção 10 abrem os dois estados.'],
 ];
 
-// Modelos de página (componentes em componentes/Paginas.jsx): toda tela usa um deles.
+// Modelos de página (componentes em componentes/ModelosDePagina.jsx): toda tela usa um deles.
 const GRADE = [
   ['Largura máxima', 'Nenhuma: o .conteiner ocupa a tela toda.'],
   ['Margens laterais', '16 px no celular · 32 px a partir de 768, também dentro do painel branco a partir de 1280 (menu lateral de 232 px e 8 px em volta do painel).'],

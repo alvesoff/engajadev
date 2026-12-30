@@ -125,7 +125,7 @@ describe('O que a página mostra', () => {
     regras = () => resposta(503, { erro: 'fora do ar' });
     await abrirRaiz();
     await mostrar();
-    const { tabelaRegras } = await import('../dados.js');
+    const { tabelaRegras } = await import('../contas-do-jogo.js');
     await espera(20);
     const pontos = [...document.querySelectorAll('.lista-pontos li strong')].map((s) => parseInt(s.textContent, 10));
     expect(pontos).toEqual(tabelaRegras().map((r) => r.pts));

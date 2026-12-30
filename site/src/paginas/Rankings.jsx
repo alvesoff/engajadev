@@ -4,10 +4,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Avatar, Carregando, Erro, Assinatura, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { Segmentado, Progresso } from '../componentes/ui-telas.jsx';
-import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, bastamComentarios, segundosAteReset, tempoQueFalta, fraseReset, frasePlacar, EXEMPLO_LIDER } from '../dados.js';
+import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, EXEMPLO_LIDER } from '../dados.js';
+import { bastamComentarios, frasePlacar, fraseReset, segundosAteReset, tempoQueFalta } from '../contas-do-jogo.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
-import { PaginaLista } from '../componentes/Paginas.jsx';
+import { PaginaLista } from '../componentes/ModelosDePagina.jsx';
 import '../estilos/placar.css';
 
 function quem(u) {

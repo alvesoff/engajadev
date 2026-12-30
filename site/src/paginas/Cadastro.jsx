@@ -3,7 +3,8 @@
 // As telas são as mesmas na demonstração e com a API: só se pede o que o backend guarda.
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { PaginaEntrada, BarraPassos } from '../componentes/Paginas.jsx';
+import { BarraPassos } from '../componentes/ModelosDePagina.jsx';
+import { PaginaEntrada } from '../componentes/Paginas.jsx';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Avatar } from '../componentes/ui.jsx';
 import { AvisoEnvio, Vazio } from '../componentes/ui-telas.jsx';

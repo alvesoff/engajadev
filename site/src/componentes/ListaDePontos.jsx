@@ -1,7 +1,8 @@
 // "Como você ganha pontos": quanto vale cada ação e o teto do dia, na coluna do Feed. Usada por quem ainda não tem conta (página
 // inicial e Cadastro). Nenhum número é escrito aqui: saem das regras (dados.js e, no modo api, o servidor).
 import { useEffect, useState } from 'react';
-import { formatar, fraseTetos, tabelaRegras } from '../dados.js';
+import { formatar } from '../dados.js';
+import { fraseTetos, tabelaRegras } from '../contas-do-jogo.js';
 import { servidor } from '../fonte.js';
 import '../estilos/feed.css';
 import '../estilos/lista-de-pontos.css';

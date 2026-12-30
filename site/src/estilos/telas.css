@@ -30,7 +30,7 @@
 }
 @media (--bp-janela-baixa) { .modelo-passos__formulario .acoes-form { position: static; } } /* janela baixa: não come a tela */
 
-/* --- Modelos de página (componentes em Paginas.jsx; medidas na /padrao, seção "Modelos de página") ---
+/* --- Modelos de página (componentes em ModelosDePagina.jsx; medidas na /padrao, seção "Modelos de página") ---
    Tela toda (sem largura máxima) e margens 16/32/64 vêm do .conteiner; 24/32 entre blocos vêm do .pagina.
    Colunas: principal + lateral de 360 a partir de 1080 (24 entre colunas no celular, 32 no desktop);
    entre cards de uma coluna, 24. No celular a lateral vem sempre depois do principal. */

@@ -115,6 +115,16 @@ describe('Aviso de termos atualizados', () => {
     expect(chamadas.find((c) => c.chave === 'POST /api/auth/termos').corpo).toEqual({ versao: '2026-12-18' });
   });
 
+  it('se a versão não vem na resposta, o aviso diz o que houve e o que fazer, e nada é aceito', async () => {
+    rotas['GET /api/auth/eu'] = [200, { ...EU_API, ...PENDENTE }];
+    rotas['GET /api/termos'] = [200, {}];
+    await abrirApi('/feed');
+    const aviso = await screen.findByRole('region', { name: 'Termos atualizados' }, ESPERA);
+    await waitFor(() => expect(aviso.textContent).toContain('Não deu para conferir a versão dos termos. Recarregue a página e tente de novo.'), ESPERA);
+    fireEvent.click(screen.getByRole('button', { name: 'Li e aceito' }));
+    expect(chamadas.some((c) => c.chave === 'POST /api/auth/termos')).toBe(false);
+  });
+
   it('se os termos mudaram enquanto a pessoa lia, mostra o aviso do servidor e aceita a versão nova depois', async () => {
     rotas['GET /api/auth/eu'] = [200, { ...EU_API, ...PENDENTE }];
     rotas['GET /api/termos'] = [200, { versao: '2026-12-18' }];
