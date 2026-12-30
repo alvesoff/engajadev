@@ -22,10 +22,10 @@ export function MolduraEntrar({ abrindo = false, children }) {
         <main id="conteudo" tabIndex={-1}>
           {children}
         </main>
-        {/* enfeite: o leitor de tela pula */}
-        <svg className="entrar__pulso" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <path className="entrar__pulso-largo" d="M-1440 200H699L706 110L717 262L728 40L734 200" />
-          <path className="entrar__pulso-estreito" d="M0 160H600L630 60L672 250L716 20L752 160H820L846 118L872 160H1440" />
+        {/* enfeite: o leitor de tela pula. O andar é CSS; o balanço com o mouse só é baixado quando ele acaba, e sem ele o fio fica parado */}
+        <svg className="entrar__pulso" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true" focusable="false" onAnimationEnd={(e) => import('../fio.js').then((m) => m.default(e.target), () => {})}>
+          <path d="M-1440 200H699L706 110L717 262L728 40L734 200" />
+          <path d="M0 160H600L630 60L672 250L716 20L752 160H820L846 118L872 160H1440" />
         </svg>
         <section aria-label="Sobre o EngajaDev">
           <Chamada destaque="lido por quem programa." apoio="Divulgue seus posts na comunidade AceleraDev, engaje nos dos colegas e suba no placar.">
