@@ -623,6 +623,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(lugares[1].textContent).toMatch(/^1º lugar: Bruno QA/);
     expect(screen.queryByText('O 1º lugar pode ser seu')).toBeNull();
     expect(document.querySelector('.ordem')).toBeNull();
+    expect(document.querySelector('.placar.placar--so')).toBeTruthy(); // no computador, o pódio ocupa o lugar da lista
   });
 
   it('catálogo sem prêmios: diz que não foram publicados, sem filtros nem busca', async () => {

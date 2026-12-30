@@ -66,7 +66,6 @@
   .pos__lugar, .pos__pts { font-family: var(--fonte-titulo); font-weight: var(--p-extra); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pos__lugar { font-size: var(--t-pos); color: var(--texto-2); }
   .pos__nome { font-size: var(--t-linha); font-weight: var(--p-medio); line-height: var(--a-papel); }
-  .pos__posts { display: block; font-size: var(--t-legenda); line-height: var(--a-curta); color: var(--texto-2); }
   .pos__pts { font-size: var(--t-linha-pts); }
   .pos__pts small { margin-left: var(--linha); font-family: var(--fonte); font-size: var(--t-legenda); font-weight: var(--p-medio); color: var(--texto-2); }
   .ordem__eu { margin-block: var(--e-2); padding: var(--e-1) var(--e-2) var(--e-2); border: 0; border-radius: var(--e-4); background: var(--marinho-2); }
@@ -107,7 +106,31 @@
     .placar__fim p { padding-block: calc(var(--e-2) + var(--e-0)); }
     .placar__meu { margin-top: var(--e-10); }
   }
+
+  /* Lado a lado: título, escolha e pódio de um lado, a lista do outro */
+  @media (--bp-lado-a-lado) {
+    /* o que fica fora dos cartões começa e termina na borda deles */
+    :is(.placar__alto, .placar__explica, .placar__passo, .placar__solto, .lista__alto, .convite, .pos) { padding-inline: 0; }
+    .ordem__eu .placar__passo { padding-left: calc(var(--col-pos) + var(--col-retrato) + var(--e-4) * 2); }
+    .placar__lado .lista:first-child { margin-top: var(--e-6); }
+    /* a parte é mais estreita que a coluna: o nome comprido ganha uma linha em vez de ser cortado */
+    :is(.podio__nome, .pos__nome) { --linhas-nome: 3; }
+  }
+  /* a lista comprida rola e o pódio continua à vista */
+  @media (--bp-lado-a-lado-alto) { .placar__frente { position: sticky; top: var(--e-2); } }
 }
 
 /* a caixa do erro nas telas da coluna (coluna.css) sai: aqui ele tem a forma do convite */
 :root .coluna.pagina.placar [role="tabpanel"] > .estado--erro { gap: var(--e-3); margin-top: var(--e-10); padding: 0 var(--e-2); border-radius: 0; background: none; }
+
+@media (--bp-lado-a-lado) {
+  :root .coluna.pagina.placar .modelo__principal { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 var(--vao-lados); align-items: start; }
+  /* sem lista, as peças da esquerda se espalham: o convite, o erro ou o pódio de até três pessoas ocupa o lugar dela */
+  :root .coluna.pagina.placar:is(.placar--vazio, .placar--so) {
+    .modelo__principal { grid-template-rows: repeat(3, auto) 1fr; }
+    .placar__frente, .placar__painel { display: contents; }
+    .placar__painel > * { grid-column: 1; }
+    :is(.convite, .estado--erro) { grid-area: 1 / 2 / span 4; align-self: center; margin-top: 0; padding: 0; }
+    &.placar--so .podio { grid-area: 1 / 2 / span 4; }
+  }
+}

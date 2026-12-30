@@ -17,6 +17,7 @@
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-pagina-larga (min-width: 1024px); /* a página usa --largura-da-pagina inteira */
 @custom-media --bp-lado-a-lado (min-width: 1168px); /* cabem duas partes lado a lado, cada uma inteira */
+@custom-media --bp-lado-a-lado-alto (min-width: 1168px) and (min-height: 860px); /* e a parte da esquerda cabe inteira na tela enquanto a da direita rola */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-entrada (min-width: 1100px); /* Entrar: o cartão de um lado, a frase e o pódio do outro */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
@@ -311,15 +312,15 @@
 .placar {
   --t-papel: 18px; --a-papel: 24px; --a-curta: 20px;
   --alto-podio: 32px; --vao-podio: 8px; --retrato: 64px; --ic-retrato: 36px; --traco-retrato: 1.4; --t-lugar: 20px; --t-nome: 15px; --a-nome: 20px; --dentro-nome: 10px;
-  --t-pts: 40px; --t-pts-1: 52px; --t-pts-cabe: 31cqi; --letra-pts: .46; /* a largura de um lugar, dividida pelas letras do maior número: 1.284.650 cabe numa linha */
-  --degrau-1: 136px; --degrau-2: 104px; --degrau-3: 88px; --t-livre: 32px; --t-livre-1: 44px;
+  --t-pts: 28px; --t-pts-1: 36px; --t-pts-cabe: 31cqi; --letra-pts: .46; /* a largura de um lugar, dividida pelas letras do maior número: 1.284.650 cabe numa linha */
+  --degrau-1: 136px; --degrau-2: 104px; --degrau-3: 88px; --t-livre: 20px; --t-livre-1: 28px; --vao-lados: 64px;
   --col-pos: 36px; --col-pos-alta: 52px; --col-retrato: 44px; --ic-linha: 24px; --traco-linha: 1.7; --altura-pos: 72px; --t-pos: 24px; --t-linha: 17px; --t-linha-pts: 28px;
 }
 @media (--bp-celular-estreito) { .placar { --retrato: 56px; --dentro-nome: 8px; --t-linha-pts: 24px; } }
 @media (--bp-computador) {
   .placar {
     --alto-podio: 48px; --vao-podio: 16px; --retrato: 80px; --ic-retrato: 44px; --t-lugar: 24px; --t-nome: 18px; --a-nome: 24px;
-    --t-pts: 64px; --t-pts-1: 88px; --degrau-1: 160px; --degrau-2: 120px; --degrau-3: 104px; --t-livre: 44px; --t-livre-1: 64px;
+    --t-pts: 40px; --t-pts-1: 54px; --degrau-1: 160px; --degrau-2: 120px; --degrau-3: 104px; --t-livre: 28px; --t-livre-1: 40px;
     --col-pos: 56px; --col-pos-alta: 56px; --t-pos: 28px; --t-linha: 18px; --t-linha-pts: 32px;
   }
 }

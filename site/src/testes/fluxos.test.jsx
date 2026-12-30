@@ -1193,6 +1193,22 @@ describe('Carga no celular e aviso de carregando (lote 15)', () => {
     for (const t of ['Feed', 'Rankings', 'Perfil', 'Postar']) expect(rotas).toContain(`'${t}'`);
   });
 
+  it('Placar no computador: sem lista ao lado do pódio, o lugar dela é do convite, do erro ou do próprio pódio', async () => {
+    const arranjo = () => document.querySelector('.placar').className.match(/placar--\w+/)?.[0];
+    abrir('/placar');
+    await screen.findByRole('region', { name: 'Do 4º ao 10º' }, ESPERA);
+    expect(arranjo()).toBeUndefined();
+    for (const p of screen.getAllByRole('tabpanel')) expect(p.getAttribute('aria-labelledby')).toBe('placar-aba-semana');
+    cleanup();
+    for (const estado of ['vazio', 'erro']) {
+      abrir(`/placar?estado=${estado}`);
+      await screen.findByText(estado === 'vazio' ? /ninguém pontuou ainda/i : /não deu para carregar o placar/i, {}, ESPERA);
+      expect(arranjo()).toBe('placar--vazio');
+      expect(document.querySelector('.placar__lado')).toBeNull();
+      cleanup();
+    }
+  });
+
   it('carregando o Placar, o pódio e a lista já estão no lugar, sem nome nem número, e o aviso é lido uma vez', () => {
     const { container } = abrir('/placar?estado=carregando');
     expect(within(container.querySelector('#placar-painel')).getByRole('status').textContent.replace(/\s/g, ' ').trim()).toBe('Carregando o placar');
@@ -1220,7 +1236,7 @@ describe('Decisões de layout e texto (lote 16)', () => {
     const { container } = abrir('/placar');
     const abaixo = (await screen.findByRole('list', { name: 'Pódio' }, ESPERA)).nextElementSibling;
     expect(abaixo).toBe(screen.getByRole('region', { name: 'Sua posição' }));
-    expect(abaixo.nextElementSibling).toBe(screen.getByRole('region', { name: 'Do 4º ao 10º' }));
+    expect(container.querySelector('.placar__frente + .placar__lado').firstElementChild).toBe(screen.getByRole('region', { name: 'Do 4º ao 10º' }));
     expect(container.querySelectorAll('.placar__passo')).toHaveLength(1);
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });

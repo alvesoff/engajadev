@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Avatar, Erro, useVisto, NumeroSobe } from '../componentes/ui.jsx';
 import { Abas, Progresso } from '../componentes/ui-telas.jsx';
-import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, plural, umOuVarios, EXEMPLO_LIDER } from '../dados.js';
+import { AGORA, FORA_DA_LISTA, RANKING, RANKING_GERAL, PONTOS_GERAL, PONTOS_SEMANA, REGRAS, pessoa, EU, comPts, formatar, umOuVarios, EXEMPLO_LIDER } from '../dados.js';
 import { bastamComentarios, frasePlacar, segundosAteReset, tempoQueFalta } from '../contas-do-jogo.js';
 import { useEstadoTela } from '../estado.jsx';
 import { API, servidor } from '../fonte.js';
@@ -100,18 +100,15 @@ function Passo({ tipo, frase }) {
 }
 
 // Uma pessoa por linha, com link para o perfil. A sua fica em destaque e, com frase, diz o que falta para subir.
-function Linha({ u, pos, tipo, frase, comPosts }) {
+function Linha({ u, pos, tipo, frase }) {
   const p = quem(u);
   const pts = pontosDe(tipo, u);
   const conteudo = (
     <>
       <span className="pos__lugar">{formatar(pos)}º</span>
       <Retrato p={p} />
-      <span>
-        <span className="pos__nome" title={p.nome}>
-          {p.nome}
-        </span>
-        {comPosts && <span className="pos__posts">{plural(p.posts, 'post', 'posts')}</span>}
+      <span className="pos__nome" title={p.nome}>
+        {p.nome}
       </span>
       <span className="pos__pts">
         {formatar(pts)}<small> {umOuVarios(pts, 'pt', 'pts')}</small>
@@ -174,34 +171,36 @@ function Podio({ podio, tipo }) {
 }
 
 // Carregando: o pódio e a lista no lugar em que vão aparecer, sem número nem nome.
-function Espera() {
+function PodioEspera() {
   return (
     <div role="status">
       <span className="sr-only">Carregando o placar</span>
-      <div aria-hidden="true">
-        <div className="podio podio--espera visto">
-          {[1, 0, 2].map((i) => (
-            <div key={i}>
-              <span className="avatar esqueleto" />
-              <span className="podio__lugar">&nbsp;</span>
-              <span className="podio__nome">&nbsp;</span>
-              <span className="podio__pts">&nbsp;</span>
-              <span className="podio__degrau" />
-            </div>
-          ))}
-        </div>
-        <div className="lista lista--espera">
-          <div className="lista__alto">&nbsp;</div>
-          <div className="ordem">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="pos">
-                <span />
-                <span className="avatar esqueleto" />
-                <span className="esqueleto esqueleto--linha" />
-              </div>
-            ))}
+      <div className="podio podio--espera visto" aria-hidden="true">
+        {[1, 0, 2].map((i) => (
+          <div key={i}>
+            <span className="avatar esqueleto" />
+            <span className="podio__lugar">&nbsp;</span>
+            <span className="podio__nome">&nbsp;</span>
+            <span className="podio__pts">&nbsp;</span>
+            <span className="podio__degrau" />
           </div>
-        </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function ListaEspera() {
+  return (
+    <div className="lista lista--espera" aria-hidden="true">
+      <div className="lista__alto">&nbsp;</div>
+      <div className="ordem">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="pos">
+            <span />
+            <span className="avatar esqueleto" />
+            <span className="esqueleto esqueleto--linha" />
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -236,86 +235,91 @@ export default function Rankings() {
   // lista cheia: pode haver mais gente que pontuou, e o servidor não diz quanta
   const soOTopo = RANKING.pontuaram === undefined && ordem.length >= REGRAS.ranking.tamanho;
   const perto = fora ?? (posEu >= TOPO ? pertoDe(ordem, posEu) : null);
-  // no Geral, quantos posts cada pessoa tem, só quando se sabe de todas: a API manda os pontos sem os posts
-  const comPosts = geral && [...ordem, ...(fora?.ordem ?? [])].every((u) => quem(u).posts !== undefined);
   const minimo = REGRAS.ranking.limiarTopGeral;
-
-  const alto = (
-    <header className="placar__alto">
-      <div className="placar__titulo">
-        <h1 className="tela-grande__titulo">Placar</h1>
-        {chegou && <p className="placar__prazo">{geral ? 'Não zera' : `Zera em ${zeraEm}`}</p>}
-      </div>
-      <Abas rotulo="Período" idBase="placar" ativa={periodo} onChange={setPeriodo} abas={PERIODOS} />
-    </header>
-  );
+  // no computador, a lista fica ao lado do pódio. Sem lista, esse lugar é do convite, do erro ou, com até três pessoas, do pódio
+  const comLista = fase === 'carregando' || (fase === 'pronto' && (!!perto || resto.length > 0));
+  const arranjo = comLista ? '' : fase === 'pronto' ? 'placar--so' : 'placar--vazio';
 
   return (
-    <PaginaLista coluna classe="tela-grande placar" antes={alto}>
-      <div role="tabpanel" id="placar-painel" aria-labelledby={`placar-aba-${periodo}`}>
-        {geral ? (
-          <p className="placar__explica">Todos os pontos desde o início{minimo > 1 && `, de quem já juntou ${formatar(minimo)} ou mais`}.</p>
-        ) : (
-          <div className="papel" role="group" aria-label="Tipo de placar">
-            {TIPOS.map((t) => (
-              <button key={t.valor} type="button" aria-pressed={tipo === t.valor} aria-label={t.nome} aria-describedby={`placar-${t.valor}`} onClick={() => setTipo(t.valor)}>
-                <b>{t.nome}</b>
-                <span id={`placar-${t.valor}`}>{t.conta}</span>
-              </button>
-            ))}
+    <PaginaLista coluna classe={`tela-grande placar ${arranjo}`}>
+      <div className="placar__frente">
+        <header className="placar__alto">
+          <div className="placar__titulo">
+            <h1 className="tela-grande__titulo">Placar</h1>
+            {chegou && <p className="placar__prazo">{geral ? 'Não zera' : `Zera em ${zeraEm}`}</p>}
           </div>
-        )}
-        {fase === 'carregando' && <Espera />}
-        {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" falha={falha} onTentar={tentar} reconectando={reconectando} />}
-        {fase === 'vazio' && (
-          <div className="convite">
-            <h2 className="tela-grande__frase">O 1º lugar pode ser seu</h2>
-            <p>{textoLivre(tipo)}</p>
-            <div className="convite__acoes">
-              <Botao tipo="primario" para={tipo === 'criador' ? '/postar' : '/feed'}>
-                {tipo === 'criador' ? 'Postar link' : 'Ir para o feed'}
-              </Botao>
+          <Abas rotulo="Período" idBase="placar" ativa={periodo} onChange={setPeriodo} abas={PERIODOS} />
+        </header>
+        <div className="placar__painel" role="tabpanel" id="placar-painel" aria-labelledby={`placar-aba-${periodo}`}>
+          {geral ? (
+            <p className="placar__explica">Todos os pontos desde o início{minimo > 1 && `, de quem já juntou ${formatar(minimo)} ou mais`}.</p>
+          ) : (
+            <div className="papel" role="group" aria-label="Tipo de placar">
+              {TIPOS.map((t) => (
+                <button key={t.valor} type="button" aria-pressed={tipo === t.valor} aria-label={t.nome} aria-describedby={`placar-${t.valor}`} onClick={() => setTipo(t.valor)}>
+                  <b>{t.nome}</b>
+                  <span id={`placar-${t.valor}`}>{t.conta}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {fase === 'carregando' && <PodioEspera />}
+          {fase === 'erro' && <Erro titulo="Não deu para carregar o placar" falha={falha} onTentar={tentar} reconectando={reconectando} />}
+          {fase === 'vazio' && (
+            <div className="convite">
+              <h2 className="tela-grande__frase">O 1º lugar pode ser seu</h2>
+              <p>{textoLivre(tipo)}</p>
+              <div className="convite__acoes">
+                <Botao tipo="primario" para={tipo === 'criador' ? '/postar' : '/feed'}>
+                  {tipo === 'criador' ? 'Postar link' : 'Ir para o feed'}
+                </Botao>
+                <LinkComoGanhar />
+              </div>
+            </div>
+          )}
+          {chegou && <Podio podio={ordem.slice(0, 3)} tipo={tipo} />}
+          {fase === 'pronto' && posEu >= 0 && posEu < 3 && (
+            <section className="placar__meu" aria-label="Sua posição">
+              <Passo tipo={tipo} frase={frase} />
+            </section>
+          )}
+          {fase === 'pronto' && !frase && (
+            <p className="placar__solto">
               <LinkComoGanhar />
-            </div>
-          </div>
-        )}
-        {chegou && <Podio podio={ordem.slice(0, 3)} tipo={tipo} />}
-        {fase === 'pronto' && posEu >= 0 && posEu < 3 && (
-          <section className="placar__meu" aria-label="Sua posição">
-            <Passo tipo={tipo} frase={frase} />
-          </section>
-        )}
-        {fase === 'pronto' && !frase && (
-          <p className="placar__solto">
-            <LinkComoGanhar />
-          </p>
-        )}
-        {fase === 'pronto' && perto && (
-          <section className="lista" aria-labelledby="perto-de-voce">
-            <div className="lista__alto">
-              <h2 id="perto-de-voce">Perto de você</h2>
-            </div>
-            <ol className="ordem ordem--alta">
-              {perto.ordem.map((u, i) => (
-                <Linha key={u} u={u} pos={perto.inicio + i + 1} tipo={tipo} frase={frase} comPosts={comPosts} />
-              ))}
-            </ol>
-          </section>
-        )}
-        {fase === 'pronto' && resto.length > 0 && (
-          <section className="lista" aria-labelledby="lista-completa">
-            <div className="lista__alto">
-              <h2 id="lista-completa">{ordem.length === 4 ? '4º lugar' : `Do 4º ao ${ordem.length}º`}</h2>
-              <p>{soOTopo ? `${formatar(ordem.length)} primeiros` : `${formatar(RANKING.pontuaram ?? ordem.length)} devs pontuaram`}</p>
-            </div>
-            <ol className="ordem">
-              {resto.map((u, i) => (
-                <Linha key={u} u={u} pos={4 + i} tipo={tipo} frase={!perto && frase} comPosts={comPosts} />
-              ))}
-            </ol>
-          </section>
-        )}
+            </p>
+          )}
+        </div>
       </div>
+      {comLista && (
+        <div className="placar__lado" role="tabpanel" aria-labelledby={`placar-aba-${periodo}`}>
+          {fase === 'carregando' && <ListaEspera />}
+          {fase === 'pronto' && perto && (
+            <section className="lista" aria-labelledby="perto-de-voce">
+              <div className="lista__alto">
+                <h2 id="perto-de-voce">Perto de você</h2>
+              </div>
+              <ol className="ordem ordem--alta">
+                {perto.ordem.map((u, i) => (
+                  <Linha key={u} u={u} pos={perto.inicio + i + 1} tipo={tipo} frase={frase} />
+                ))}
+              </ol>
+            </section>
+          )}
+          {fase === 'pronto' && resto.length > 0 && (
+            <section className="lista" aria-labelledby="lista-completa">
+              <div className="lista__alto">
+                <h2 id="lista-completa">{ordem.length === 4 ? '4º lugar' : `Do 4º ao ${ordem.length}º`}</h2>
+                <p>{soOTopo ? `${formatar(ordem.length)} primeiros` : `${formatar(RANKING.pontuaram ?? ordem.length)} devs pontuaram`}</p>
+              </div>
+              <ol className="ordem">
+                {resto.map((u, i) => (
+                  <Linha key={u} u={u} pos={4 + i} tipo={tipo} frase={!perto && frase} />
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
+      )}
     </PaginaLista>
   );
 }

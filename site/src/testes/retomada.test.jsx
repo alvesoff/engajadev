@@ -183,7 +183,9 @@ describe('Placar: "Perto de você" e "Como ganhar pontos" (R2, R5)', () => {
       try {
         const { container } = abrir('/placar');
         const perto = await screen.findByRole('region', { name: 'Perto de você' }, ESPERA);
-        expect(container.querySelector('.podio').nextElementSibling).toBe(perto);
+        // no celular vem logo depois do pódio; no computador, ao lado dele
+        expect(container.querySelector('.podio').nextElementSibling).toBeNull();
+        expect(perto).toBe(container.querySelector('.placar__frente + .placar__lado').firstElementChild);
         const linhas = within(perto).getAllByRole('listitem');
         expect(linhas.map((l) => parseInt(l.querySelector('.pos__lugar').textContent, 10))).toEqual([-2, -1, 0, 1, 2].map((d) => lugar + d));
         const eu = linhas.filter((l) => l.classList.contains('ordem__eu'));
