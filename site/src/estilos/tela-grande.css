@@ -1,6 +1,6 @@
-/* O que Placar e Prêmios têm em comum: o título grande, as abas em letra de placar com um traço embaixo da aberta, a frase grande, o botão
+/* O que Placar e Prêmios têm em comum: o título, as abas em letra de placar com um traço embaixo da aberta, a frase grande, o botão
    da tela e o link de apoio. Quem usa: classe="tela-grande ..." no modelo de página. As medidas ficam em tokens.css (.tela-grande). */
-:root .tela-grande.coluna { width: min(var(--largura-tela), 100% - var(--lado-topo) * 2); }
+:root .tela-grande.coluna { width: min(var(--largura-da-pagina), 100% - var(--lado-topo) * 2); }
 :root .tela-grande.coluna.pagina, :root .tela-grande.coluna .modelo__principal { gap: 0; }
 .tela-grande__titulo { font-family: var(--fonte-titulo); font-size: var(--t-alto); font-weight: var(--p-extra); line-height: var(--a-alto); letter-spacing: var(--ls-titulo); }
 .tela-grande__frase { font-family: var(--fonte-titulo); font-size: var(--t-frase-tela); font-weight: var(--p-extra); line-height: var(--a-frase-tela); text-wrap: balance; }

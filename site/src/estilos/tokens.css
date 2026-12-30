@@ -15,6 +15,8 @@
 @custom-media --bp-celular-estreito (max-width: 359px); /* 320: a letra grande desce um degrau */
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
+@custom-media --bp-pagina-larga (min-width: 1024px); /* a página usa --largura-da-pagina inteira */
+@custom-media --bp-lado-a-lado (min-width: 1168px); /* cabem duas partes lado a lado, cada uma inteira */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
 @custom-media --bp-entrada (min-width: 1100px); /* Entrar: o cartão de um lado, a frase e o pódio do outro */
 @custom-media --bp-largo (min-width: 1280px);  /* desktop largo */
@@ -288,17 +290,21 @@
   --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
 }
 
-/* ---------- Telas de título grande e abas em letra de placar (Placar e Prêmios, tela-grande.css): as medidas em comum ---------- */
+/* ---------- Largura da página no computador: um número só para todas as telas do desenho largo. Cada tela passa a usá-la quando o desenho dela fica pronto;
+   as outras seguem na largura de antes, --largura-posts. No celular a coluna é a tela inteira ---------- */
+:root { --largura-da-pagina: 920px; }
+@media (--bp-pagina-larga) { :root { --largura-da-pagina: 1280px; } }
+
+/* ---------- Telas com abas em letra de placar (Placar e Prêmios, tela-grande.css): as medidas em comum ---------- */
 .tela-grande {
-  --largura-tela: 920px; /* a coluna no computador: o único número que muda a largura destas telas (no celular ela é a tela inteira). A do Feed é outra, --largura-posts */
-  --t-alto: 56px; --a-alto: .92; --t-aba: 32px; --altura-aba: 48px; --vao-abas: 20px; --aba-fechada: #7386a8; /* 5,6:1 no preto */
-  --t-frase-tela: 44px; --a-frase-tela: .95; --t-apoio: var(--t-corpo); --altura-primario: 52px; --altura-secundario: 52px; --t-botao: 17px; --largura-botao: 184px;
+  --t-alto: var(--t-titulo-pagina); --a-alto: 1; /* o título da página no site: 28 no celular, 44 no computador */
+  --t-aba: 24px; --altura-aba: 44px; --vao-abas: 20px; --aba-fechada: #7386a8; /* 5,6:1 no preto */
+  --t-frase-tela: 28px; --a-frase-tela: .95; --t-apoio: var(--t-corpo); --altura-primario: 52px; --altura-secundario: 52px; --t-botao: 17px; --largura-botao: 184px;
 }
-@media (--bp-celular-estreito) { .tela-grande { --t-alto: 48px; --t-aba: 28px; --vao-abas: 18px; --t-frase-tela: 40px; } }
+@media (--bp-celular-estreito) { .tela-grande { --vao-abas: 18px; } }
 @media (--bp-computador) {
   .tela-grande {
-    --t-alto: 72px; /* o título da tela no computador */
-    --t-aba: 40px; --altura-aba: 56px; --vao-abas: 28px; --t-frase-tela: 64px; --a-frase-tela: 1; --t-apoio: var(--t-subtitulo);
+    --t-aba: 32px; --altura-aba: 48px; --vao-abas: 28px; --t-frase-tela: 36px; --a-frase-tela: 1; --t-apoio: var(--t-subtitulo);
   }
 }
 
