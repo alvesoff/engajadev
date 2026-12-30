@@ -176,8 +176,8 @@ describe('medidas das telas', () => {
     for (const [width, height, coluna, doPost] of [[1100, 900, 1008, 760], [1366, 768, 1252, 860], [1440, 900, 1320, 920], [1920, 903, 1760, 1040], [2560, 1300, 2040, 1040], [390, 844, 370, 370]]) {
       await page.setViewportSize({ width, height });
       await page.goto(`${amb.site}/feed`);
-      const [noFeed] = await caixas(page, '.capa:not(.esqueleto)');
-      assert.equal(Math.round(noFeed.width), coluna, `Feed em ${width}`);
+      const [lista, noFeed] = await caixas(page, '.coluna.posts:has(.capa:not(.esqueleto))', '.capa:not(.esqueleto)');
+      assert.equal(Math.round(lista.width), coluna, `Feed em ${width}`); // a lista, não o cartão: com dois posts ou mais, cada um ocupa metade da linha
       await page.goto(`${amb.site}/p/${post.id}`);
       const [noPost] = await caixas(page, '.capa:not(.esqueleto)');
       assert.equal(Math.round(noPost.width), doPost, `capa do post em ${width}`);
