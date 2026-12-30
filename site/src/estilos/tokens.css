@@ -12,6 +12,7 @@
 
 /* ---------- Breakpoints ---------- */
 @custom-media --bp-tablet (min-width: 600px);  /* celular deitado e tablet */
+@custom-media --bp-celular-estreito (max-width: 359px); /* 320: a letra grande desce um degrau */
 @custom-media --bp-ate-medio (max-width: 767px); /* abaixo do tablet */
 @custom-media --bp-medio (min-width: 768px);   /* tablet */
 @custom-media --bp-desktop (min-width: 1080px);/* menu no topo, sem barra inferior */
@@ -285,6 +286,20 @@
   --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
   --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
   --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
+}
+
+/* ---------- Telas de título grande e abas em letra de placar (Placar e Prêmios, tela-grande.css): as medidas em comum ---------- */
+.tela-grande {
+  --largura-posts: 920px; /* a coluna no computador: o único número que muda a largura da tela (no celular ela é a tela inteira) */
+  --t-alto: 56px; --a-alto: .92; --t-aba: 32px; --altura-aba: 48px; --vao-abas: 20px; --aba-fechada: #7386a8; /* 5,6:1 no preto */
+  --t-frase-tela: 44px; --a-frase-tela: .95; --t-apoio: var(--t-corpo); --altura-primario: 52px; --altura-secundario: 52px; --t-botao: 17px; --largura-botao: 184px;
+}
+@media (--bp-celular-estreito) { .tela-grande { --t-alto: 48px; --t-aba: 28px; --vao-abas: 18px; --t-frase-tela: 40px; } }
+@media (--bp-computador) {
+  .tela-grande {
+    --t-alto: 72px; /* o título da tela no computador */
+    --t-aba: 40px; --altura-aba: 56px; --vao-abas: 28px; --t-frase-tela: 64px; --a-frase-tela: 1; --t-apoio: var(--t-subtitulo);
+  }
 }
 
 /* ---------- Entrar (a raiz e /entrar): as medidas do arranjo e as poucas cores só dela ---------- */

@@ -1,0 +1,15 @@
+/* O que Placar e Prêmios têm em comum: o título grande, as abas em letra de placar com um traço embaixo da aberta, a frase grande, o botão
+   da tela e o link de apoio. Quem usa: classe="tela-grande ..." no modelo de página. As medidas ficam em tokens.css (.tela-grande). */
+:root .tela-grande.coluna.pagina, :root .tela-grande.coluna .modelo__principal { gap: 0; }
+.tela-grande__titulo { font-family: var(--fonte-titulo); font-size: var(--t-alto); font-weight: var(--p-extra); line-height: var(--a-alto); letter-spacing: var(--ls-titulo); }
+.tela-grande__frase { font-family: var(--fonte-titulo); font-size: var(--t-frase-tela); font-weight: var(--p-extra); line-height: var(--a-frase-tela); text-wrap: balance; }
+
+.tela-grande .abas { display: flex; flex-wrap: wrap; gap: 0 var(--vao-abas); overflow: visible; padding: 0; border-radius: 0; background: none; }
+.tela-grande .abas [role="tab"] { position: relative; flex: none; min-height: var(--altura-aba); padding: 0 0 var(--e-2); border-radius: 0; font-family: var(--fonte-titulo); font-size: var(--t-aba); font-weight: var(--p-extra); line-height: 1; white-space: nowrap; color: var(--aba-fechada); }
+.tela-grande .abas [role="tab"]:not([aria-selected="true"]):is(:hover, :active) { background: none; color: var(--texto-2); }
+.tela-grande .abas [role="tab"][aria-selected="true"] { background: none; box-shadow: none; color: var(--texto); font-weight: var(--p-extra); }
+.tela-grande .abas [role="tab"][aria-selected="true"]::after { content: ''; position: absolute; inset: auto 0 0; height: var(--e-1); border-radius: var(--e-0); background: var(--quadros); }
+
+.tela-grande .btn:is(.btn--primario, .btn--secundario) { padding: 0 var(--e-8); font-size: var(--t-botao); font-weight: var(--p-semi); }
+.tela-grande .link-leve { display: inline-flex; align-items: center; min-height: var(--toque); border-radius: var(--r-mini); color: var(--texto-2); text-decoration: none; }
+.tela-grande .link-leve:hover { color: var(--texto); }
