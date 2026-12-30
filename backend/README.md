@@ -36,7 +36,7 @@ node bench/concorrencia.js --banco=postgres://postgres@127.0.0.1:5432/postgres  
 
 Os resultados estão em [`docs/desempenho.md`](../docs/desempenho.md).
 
-`npm run test:postgres` roda a mesma suíte num Postgres de verdade (baixado para uma pasta temporária e apagado no fim), com os testes de ações ao mesmo tempo, que o PGlite não consegue fazer. Use antes de publicar mudança de migration, SQL ou transação: veja [docs/deploy.md](../docs/deploy.md#antes-de-publicar-testar-num-postgres-de-verdade).
+`npm run test:postgres` roda a mesma suíte num Postgres de verdade (baixado para uma pasta temporária e apagado no fim), com os testes de ações ao mesmo tempo, que o PGlite não consegue fazer. Use antes de publicar mudança de migration, SQL ou transação: veja [docs/deploy.md](../docs/deploy.md#antes-de-publicar-testar-num-postgres-de-verdade). Ela também entra na bateria inteira: `npm run bateria -- --postgres`, em [`site/`](../site/README.md#bateria-inteira-e-só-o-que-mudou).
 
 ## Banco e migrations
 
@@ -105,7 +105,7 @@ Toda rota pede sessão e, sem ela, dá `401` antes de procurar o post ou a pesso
 | `POST` | `/api/auth/esqueci-senha` | Manda para o `email` um link de senha nova (vale 1 hora, uma vez). A resposta é a mesma com ou sem conta. 3 pedidos por e-mail e 20 por rede por hora |
 | `POST` | `/api/auth/redefinir-senha` | Cria a senha nova (`token` do link, `senhaNova`) e sai de todos os aparelhos |
 | `PUT` | `/api/auth/senha` | Troca a senha (`senhaAtual`, `senhaNova`) e sai dos outros aparelhos. 5 erros da senha atual bloqueiam por 15 minutos |
-| `GET` | `/api/posts` | Feed, do mais novo para o mais antigo. Filtros: `rede`, `antes` (página), `limite` |
+| `GET` | `/api/posts` | Feed, do mais novo para o mais antigo. Filtros: `rede`, `antes` (página), `limite`. Com sessão, todo post devolvido pela API traz `pontosAoComentar`: quantos pontos quem está vendo ainda ganha se comentar ali (0 no próprio post, para quem já pontuou nele e no limite do dia). É só o número, sem o motivo |
 | `POST` | `/api/previa` | Prévia de um link (`url`), com sessão, para quem está escrevendo o post: `{ previa }` no formato abaixo, ou `{ previa: null }` se não deu para buscar. Responde em até 5 s. A capa só chega depois de publicar. O servidor nunca abre o link: monta o endereço da API pública da rede com o código do post ([src/previa-fontes.js](src/previa-fontes.js)) |
 | `GET` | `/api/previa/imagens/:nome` | A capa guardada (JPEG), com sessão: sem ela, 401, exista a capa ou não. Fica guardada só no navegador, por 30 minutos. Fica fora do limite geral de leituras, com teto próprio de 1.500 por minuto por IP |
 | `POST` | `/api/posts` | Publica um link (`url`, `titulo`, `descricao`). A rede é descoberta pelo endereço. Prévia mandada no corpo é ignorada: vale a que o servidor buscou. Todo post devolvido pela API traz `previa`: `{ site, titulo, descricao, imagem, imagemLargura, imagemAltura, duracao, repositorio }`, com `null` no que a rede não informa. `repositorio` é `{ nome, linguagem, estrelas, forks, arquivos: [{ nome, pasta }] }`, com até 6 arquivos. LinkedIn, Instagram, X, Medium e os outros sites só têm `site`. `duracao` é sempre `null`: nenhuma API sem chave a informa. O feed nunca espera a rede: o que falta é buscado depois da resposta e aparece na próxima carga |
@@ -114,7 +114,7 @@ Toda rota pede sessão e, sem ela, dá `401` antes de procurar o post ou a pesso
 | `GET` | `/api/posts/:id/comentarios` | Comentários do post em páginas, do mais novo para o mais antigo. Filtros: `antes` (cursor), `limite`. Detalhes [abaixo](#comentários-em-páginas) |
 | `POST` | `/api/posts/:id/curtida` | Curte. Devolve os pontos ganhos |
 | `DELETE` | `/api/posts/:id/curtida` | Descurte e devolve os pontos daquela curtida |
-| `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos. `repetindoHa` (opcional): há quantos ms o site mandou este mesmo comentário e ficou sem resposta. Se ele já foi gravado desde então, devolve `200` com ele, os pontos que rendeu e `"repetido": true`, sem gravar outro |
+| `POST` | `/api/posts/:id/comentarios` | Comenta (`texto`). Devolve os pontos ganhos e `pontosAoComentar`, o que ainda dá para ganhar ali. `repetindoHa` (opcional): há quantos ms o site mandou este mesmo comentário e ficou sem resposta. Se ele já foi gravado desde então, devolve `200` com ele, os pontos que rendeu e `"repetido": true`, sem gravar outro |
 | `DELETE` | `/api/posts/:id/comentarios/:comentarioId` | Apaga o próprio comentário e devolve o `post` com a contagem nova. Os pontos de todos ficam, e comentar de novo no mesmo post não pontua. `404` se ele já não existe |
 | `PUT` | `/api/posts/:id` | O autor edita `titulo` e `descricao`. O link não muda, e editar não mexe em pontos |
 | `POST` | `/api/posts/:id/denuncias` | Denuncia o post (`motivo`, `detalhe`). Uma vez por pessoa, nunca o próprio post |

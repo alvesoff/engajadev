@@ -88,8 +88,13 @@ export async function listarSeguir(ctx, lista, pessoa, { eu = 0, antes, limite }
   };
 }
 
-/** Apaga tudo de seguir de uma conta, dos dois lados, e os avisos que ela causou. Roda na transação que exclui a conta. */
+/**
+ * Apaga tudo de seguir de uma conta, dos dois lados, e os avisos que ela causou. Roda na transação que exclui a conta, antes de
+ * apagar os avisos que ela recebeu. As linhas são travadas em ordem: de duas contas que se seguem, saindo juntas, a segunda espera
+ * aqui, antes de tocar nos avisos da outra.
+ */
 export async function apagarSeguir(tx, id) {
+  await tx.all('SELECT id FROM seguidores WHERE seguidor_id = @id OR seguido_id = @id ORDER BY seguidor_id, seguido_id FOR UPDATE', { id });
   await tx.run('DELETE FROM seguidores WHERE seguidor_id = @id OR seguido_id = @id', { id });
   await tx.run('DELETE FROM seguir_numeros WHERE usuario_id = ?', [id]);
   await tx.run("DELETE FROM notificacoes WHERE tipo = 'seguidor' AND ref_id = ?", [id]);

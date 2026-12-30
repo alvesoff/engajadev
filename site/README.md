@@ -39,6 +39,10 @@ O endereço do site no build (canonical, imagem de compartilhamento, `sitemap.xm
 
 `npm run tocados` olha as mudanças ainda sem commit (ou o último commit, se não houver nenhuma) e roda só o que elas pedem. Mudou uma tela: testes do site, essa tela nas auditorias e os arquivos do navegador que passam por ela. Mudou o servidor: os testes dele e os do navegador. Com `-- --desde develop`, vale tudo o que mudou desde a develop; com `-- --mostrar`, só diz o que rodaria. Antes de publicar, rode a bateria inteira.
 
+Os testes do servidor rodam no PGlite. Com `npm run bateria -- --postgres`, a mesma suíte roda também num Postgres 18 de verdade, como uma etapa a mais no resumo (`--postgres 16` ou `--postgres 19` troca a versão). Use quando a mudança mexer em migration, SQL ou transação: há testes de ações ao mesmo tempo que só o Postgres faz, e que no PGlite aparecem como pulados. O servidor é baixado para uma pasta temporária (precisa de internet), sobe uma vez para todos os arquivos, quatro por vez, e no fim é desligado e a pasta, apagada. Se `TESTE_POSTGRES_URL` já tiver o endereço de um Postgres desta máquina, a etapa usa esse. O parâmetro vale também em `npm run tocados -- --postgres`, que leva para o Postgres só os arquivos do servidor que a mudança pede.
+
+Para rodar uma parte, `--etapas` aceita os nomes das etapas (`vitest`, `servidor`, `postgres`, `e2e`, `estouro`, `acessibilidade`) ou um arquivo: `npm run bateria -- --postgres --etapas postgres` roda só o servidor no Postgres.
+
 As auditorias comparam o que acham com `scripts/bateria/achados-conhecidos.json` e só reprovam o que for novo. Para aceitar os achados de hoje, `npm run bateria -- --etapas estouro,acessibilidade --aceitar-auditorias`, e confira o arquivo no commit.
 
 ### Testes no navegador: tempo e arquivos

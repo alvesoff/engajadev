@@ -210,6 +210,7 @@ npm run test:postgres -- 18 test/postgres-real.test.js     # só as migrations, 
 ```
 
 - Não precisa de Docker nem de instalar o Postgres: o comando baixa o binário (pacote `embedded-postgres`, perto de 100 MB) para uma pasta temporária, sobe o servidor numa porta livre do próprio computador e, no fim, para o servidor e apaga a pasta. Se for interrompido à força, pode sobrar uma pasta `engajadev-postgres-*` na pasta temporária do sistema: pode apagar.
+- Para rodar junto com o resto dos testes, use `npm run bateria -- --postgres`, em `site/` ([como funciona](../site/README.md#bateria-inteira-e-só-o-que-mudou)).
 - **Nunca usa o `DATABASE_URL`**: não toca no banco de produção. Use a mesma versão principal do banco da Render (painel > `engajadev-banco` > **Info**).
 - O CI também roda em cada PR, no Postgres 18, depois do `npm test`. Lá o Postgres é um contêiner do próprio CI: com `TESTE_POSTGRES_URL` definida, o comando usa esse servidor (só vale um desta máquina) e não baixa nada.
 
@@ -233,6 +234,15 @@ As migrations não precisaram mudar. O que só aparecia no Postgres de verdade e
 | Usar o link do e-mail enquanto a conta troca a senha ou sai dos outros aparelhos | `deadlock detected` (erro 500) | O link trava a pessoa antes, na mesma ordem dos outros |
 
 Regra para código novo: trave primeiro a pessoa (`travarPessoas`) e só depois mexa em links, posts e pontos.
+
+## Quando os Termos mudarem: o site antes da API
+
+Assim que a API sobe com a `TERMOS_VERSAO` nova, quem já tem conta vê o aviso para ler e aceitar. O texto novo precisa já estar no ar. O site e a API saem de dois envios separados, um para cada repositório, então basta enviar o site primeiro:
+
+1. Envie o site e espere a Vercel terminar. Confira em `https://<endereço-do-site>/termos` o texto novo e a data no fim da página.
+2. Só então envie a API.
+
+Não demore entre os dois: quem criar a conta nesse intervalo fica com a versão anterior registrada e vai ver o aviso para aceitar de novo. As duas datas que mudam estão no [passo 6 do lançamento](lancamento.md#6-termos-e-privacidade).
 
 ## Depois de publicar
 
