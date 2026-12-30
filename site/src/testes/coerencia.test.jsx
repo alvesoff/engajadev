@@ -141,14 +141,6 @@ describe('Pontos totais, Top geral e pódio saem dos mesmos números', () => {
     expect(container.textContent).toMatch(new RegExp(`${EU.topGeral}º`));
     expect(container.textContent).not.toMatch(/Engajador/);
   });
-
-  it('Esqueci a senha: a prévia do placar mostra o 3º lugar real (Ana Souza, com os pontos do Placar)', async () => {
-    const { container } = abrir('/esqueci-senha');
-    await screen.findByRole('region', { name: /^Placar da semana/ }, ESPERA);
-    const lista = container.querySelector('.placar-mini__lista');
-    expect(lista.textContent).toMatch(/3º.*Ana Souza.*312/);
-    expect(lista.textContent).not.toMatch(/Duda/);
-  });
 });
 
 describe('Estados de toque e lateral de 768 a 1279 (CSS)', () => {

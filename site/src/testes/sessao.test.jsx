@@ -450,6 +450,52 @@ describe('Sessão vencida', () => {
   });
 });
 
+// Quem entrou volta à página pelo Entrar já com a sessão: é a mesma conta de destino do botão Entrar (link-direto.e2e.mjs o usa).
+describe('Link aberto por quem não tem conta', () => {
+  const onde = () => window.location.pathname + window.location.search;
+  const chegarSemConta = async (rota) => {
+    vencer();
+    await abrir(rota);
+    expect(onde()).toBe('/entrar');
+  };
+
+  it.each(['/p/7', '/p/7?de=email', '/u/brunoqa', '/u/brunoqa/seguidores'])('%s: depois de recarregar o Entrar e entrar, volta para ele, uma vez só', async (rota) => {
+    await chegarSemConta(rota);
+    await abrir('/entrar');
+    await abrir('/cadastro');
+    rotas = comSessao();
+    await abrir('/entrar');
+    expect(onde()).toBe(rota);
+    await abrir('/entrar');
+    expect(onde()).toBe('/feed');
+  });
+
+  it('vale o último link aberto', async () => {
+    await chegarSemConta('/p/7');
+    await chegarSemConta('/u/brunoqa');
+    rotas = comSessao();
+    await abrir('/entrar');
+    expect(onde()).toBe('/u/brunoqa');
+  });
+
+  it.each(['https://golpe.example/feed', '//golpe.example/feed', '/\\golpe.example/feed', 'javascript:alert(1)', '/entrar', '/nao-existe', 'feed'])('%s guardado no lugar da tela é ignorado: vai ao Feed', async (rota) => {
+    sessionStorage.setItem('engajadev:pedida', rota);
+    await abrir('/entrar');
+    expect(onde()).toBe('/feed');
+  });
+
+  it('navegador que bloqueia o armazenamento: o Entrar abre, e entrar leva ao Feed', async () => {
+    const bloqueado = () => {
+      throw new Error('bloqueado');
+    };
+    vi.stubGlobal('sessionStorage', { getItem: bloqueado, setItem: bloqueado, removeItem: bloqueado });
+    await chegarSemConta('/p/7');
+    rotas = comSessao();
+    await abrir('/entrar');
+    expect(onde()).toBe('/feed');
+  });
+});
+
 describe('Dois toques e link novo na mesma aba', () => {
   const semSessao = () => {
     rotas['GET /api/auth/eu'] = VENCIDA;

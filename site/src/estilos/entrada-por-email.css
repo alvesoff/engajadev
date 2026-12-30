@@ -1,16 +1,9 @@
-/* Só as telas de senha e de confirmar e-mail baixam este arquivo (EntradaPorEmail.jsx): o que o placar do servidor tem além do pódio de
-   telas.css, e o resultado de um link. */
+/* Só as telas de senha e de confirmar e-mail baixam este arquivo (EntradaPorEmail.jsx): o arranjo do pódio nelas,
+   além do que está em telas.css, e o resultado de um link. */
 .resultado .titulo:focus-visible { box-shadow: none !important; outline: none; } /* o foco vai ao título só para o leitor de tela: não é clicável */
 .placar-mini > .rotulo { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-2); align-items: center; }
 .placar-mini > .rotulo .selo { justify-self: start; }
 .placar-mini__zera { grid-area: 2 / 1 / 3 / -1; font-size: var(--t-corpo); font-weight: var(--p-corpo); color: var(--capa-texto); }
 .placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
 .placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
-/* lugar vago: só o contorno. Com aviso (vazio, carregando, erro) os degraus encurtam e a frase fica embaixo deles, sem mudar a altura do bloco */
-.placar-mini__lugar--livre .avatar:not(.esqueleto) { background: none; box-shadow: inset 0 0 0 var(--linha) var(--borda-seguir); }
-.placar-mini__lugar--livre .nome-pessoa { color: var(--capa-texto); }
-.placar-mini--aviso .placar-mini__lista { margin-bottom: 0; }
-.placar-mini--aviso .placar-mini__lugar { height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco) - var(--placar-aviso) - var(--e-4)); }
-.placar-mini--aviso .placar-mini__aviso { display: grid; align-content: end; min-height: var(--placar-aviso); text-align: center; }
-.placar-mini__aviso .btn { display: flex; margin: auto; }
 @media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }

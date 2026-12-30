@@ -80,8 +80,7 @@
 }
 
 /* Placar da semana na capa: pessoa, posição, nome, pontos e um degrau que sobe do pé da capa.
-   Cada lugar tem altura fixa e o degrau ocupa o que sobra: carregando, vazio, erro e nome de 2 linhas não mudam o tamanho (CLS). */
-.placar-mini { --esqueleto: var(--marinho-2); }
+   Cada lugar tem altura fixa e o degrau ocupa o que sobra: nome de 2 linhas não muda o tamanho (CLS). */
 .placar-mini__lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--e-2); margin: var(--e-5) 0 calc(var(--e-5) * -1); text-align: center; }
 .placar-mini__lugar { --t-pts: var(--t-podio); display: flex; flex-direction: column; align-items: center; gap: var(--e-1); min-width: 0; container-type: inline-size; height: calc(var(--placar-pessoa) + var(--t-pts) + var(--arco)); }
 .placar-mini__lugar--1 { --arco: var(--degrau-arco-1); --t-pts: var(--t-podio-1); }

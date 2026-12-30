@@ -148,7 +148,7 @@ function EtapaPerfil({ dados, setDados, avancar, voltar }) {
         onChange={mudar('usuario')}
         readOnly={envio.enviando}
         erro={erroUsuario}
-        ajuda="Aparece no seu perfil público e nos comentários."
+        ajuda="Aparece no seu perfil e nos comentários."
       />
       <AvisoEnvio envio={recusa?.campo === 'usuario' ? { falhou: false } : envio} falha="Não deu para criar a conta: a conexão falhou. É só tentar de novo." />
       <div className="acoes-form">

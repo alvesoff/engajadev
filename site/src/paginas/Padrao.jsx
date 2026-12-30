@@ -22,7 +22,7 @@ import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
 import { CabecaPost, PontosPost, Comentarios } from '../componentes/Post.jsx';
 import { Chamada, PodioExemplo } from '../componentes/Entrada.jsx';
-import { PlacarMini, ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
+import { ResultadoEntrada } from '../componentes/EntradaPorEmail.jsx';
 import { useEstado } from '../estado.jsx';
 import { API } from '../fonte.js';
 import BotaoSeguir from '../componentes/Seguir.jsx';
@@ -197,7 +197,7 @@ const MODELOS = [
 ];
 const TELAS_MODELO = [
   ['Login', 'Entrar', 'O cartão de um lado, a frase e o pódio de exemplo do outro e a linha de pulso por trás; no celular, uma coluna, com o cartão primeiro. É também a primeira tela de quem abre o site sem conta.'],
-  ['Senha e e-mail', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o pódio (Esqueci a senha, Criar senha e Confirmar e-mail).'],
+  ['Senha e e-mail', 'Entrada', 'Uma coluna, na largura do Feed: o formulário e, embaixo, a capa com a chamada e o mesmo pódio de exemplo de Entrar (Esqueci a senha, Criar senha e Confirmar e-mail).'],
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase e a lista de pontos.'],
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
   ['Placar', 'Lista na coluna do Feed', 'Título com o período embaixo; no pódio, "Zera em 9h 32min" e a frase do reset saem do mesmo dia dos dados (domingo, zera na virada para segunda); pódio (1º a 3º, com o 1º em ciano e maior; lugar sem ninguém mostra só o degrau, em tom suave, com "2º lugar" ou "3º lugar") e uma lista só do 4º em diante no principal, sem repetir o top 3 (a sua linha é o destaque azul na lista; "Perto de você", dentro de "Sua posição", mostra 2 acima e 2 abaixo de você, só para quem está fora do top 10, também depois do último da lista); "Top geral" troca para os pontos totais desde o início, numa lista só (sem Engajador/Criador e sem "Zera em"); "Sua posição" (só com o placar carregado) logo abaixo do pódio, com o link "Como ganhar pontos" no fim. Sem ninguém no placar, o bloco mostra só o texto e a ação.'],
@@ -338,12 +338,11 @@ function PadraoCompleto() {
           </TopoPublico>
         </div>
         <div className="pilha pilha--p ds-placar-mini">
-          <span className="rotulo rotulo--neutro">Chamada, pódio (senha e e-mail), pódio de exemplo (Entrar) e resultado de um link</span>
+          <span className="rotulo rotulo--neutro">Chamada, pódio de exemplo (Entrar, senha e e-mail) e resultado de um link</span>
           <div className="entrada__painel">
           <Chamada destaque="Mesmo saldo." apoio="A frase da capa, em Entrar, senha e e-mail.">
             Senha nova.
           </Chamada>
-          <PlacarMini />
           <PodioExemplo />
           </div>
           <ResultadoEntrada nivel={3} tipo="aviso" icone="relogio" titulo="Link vencido" acao={<Botao tipo="turquesa" bloco para="/esqueci-senha">Pedir um link novo</Botao>}>

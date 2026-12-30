@@ -67,7 +67,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
 | `/` | Página de quem ainda não tem conta, no desenho do Feed: capa com o título, um post de exemplo, quanto vale cada ação (lido das regras) e Criar conta. Quem já entrou neste navegador vai ao Feed antes de qualquer tela aparecer (`src/raiz.js`). As fotos e a licença delas estão em `src/imagens/CREDITOS.md` | — |
-| `/entrar` | Login (marca Batimento, a mesma do resto do app) com o placar da semana sempre visível: `?estado=carregando`, `vazio` ou `erro` mostram os outros estados | Login - Escolhido (B) |
+| `/entrar` | Login (marca Batimento, a mesma do resto do app) com o pódio de exemplo, que não pede nada ao servidor | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |
 | `/redefinir-senha#token=...` | Criar a senha nova pelo link do e-mail | — |
@@ -75,7 +75,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 | `/feed/p/:id` | O post aberto ao lado da fila; abaixo de 768 px, gaveta que sobe de baixo | Detalhe do post - final |
 | `/p/:id` | Detalhe do post em página inteira, com a lateral de pontos | Detalhe do post - final |
 | `/postar` | Postar link em 2 passos (Colar; Conferir e publicar) | Postar link - final 2 |
-| `/u/:usuario` | Perfil público (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil público, layout 1 |
+| `/u/:usuario` | Perfil de uma pessoa (ex.: `/u/biaramos`; o seu: `/u/anasouza`) | Perfil, layout 1 |
 | `/placar` | Placar: pódio, lista do 4º ao 10º e card Sua posição (`/rankings` leva para cá) | Ranking, versão final |
 | `/notificacoes` | Notificações (no desktop também no painel do sino). No modo api vem em páginas; a contagem do sino é conferida ao abrir o site e, depois, só ao trocar de tela ou voltar à aba, no máximo a cada 5 minutos | — |
 | `/premios` | Resgate de prêmios: o mais perto do saldo em destaque, os outros em cartões e os últimos resgates (abre pela Carteira) | Resgate de prêmios, layouts 1 e 2 |

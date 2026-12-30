@@ -386,15 +386,6 @@ RANKING_GERAL.forEach((u, i) => {
 // e o total do Perfil chegam em outra hora e podem já ser outros.
 export const PONTOS_GERAL = mapa(Object.fromEntries(RANKING_GERAL.map((u) => [u, (u === 'eu' ? EU : PESSOAS[u]).pontos])));
 
-// Top da semana (Feed e Login): as pessoas e você, em ordem de pontos.
-export function placarDaSemana(meus) {
-  // modo api: só quem está no placar da semana (quem ainda não pontuou não tem lugar)
-  const todos = [...Object.values(PESSOAS).filter((p) => p.engajador).map((p) => ({ p, pts: p.engajador.pts })), { p: { ...EU, eu: true, nome: 'Você' }, pts: meus }];
-  // empate: a ordem do Placar (quem chegou primeiro aos pontos)
-  const lugar = (l) => l.p.engajador?.lugar ?? 1e9;
-  return todos.sort((a, b) => b.pts - a.pts || lugar(a) - lugar(b));
-}
-
 // Post Destaque do Feed (o mesmo critério do backend, GET /api/posts/destaque): primeiro o prêmio "Post em destaque"
 // ainda no prazo; senão, o post publicado nesta semana do Placar com mais curtidas + comentários de outras
 // pessoas (empate: mais comentários delas, depois o publicado primeiro). Curtida e comentário do próprio autor não

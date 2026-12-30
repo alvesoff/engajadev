@@ -80,14 +80,14 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(fs.readFileSync(path.resolve(__dirname, '../paginas/Legal.jsx'), 'utf8')).not.toMatch(/a definir/);
   });
 
-  it('a Política de privacidade diz o que fica público e que o e-mail não aparece', async () => {
+  it('a Política de privacidade diz quem vê o quê e que o e-mail não aparece', async () => {
     abrir('/privacidade');
     await screen.findByRole('heading', { level: 1, name: 'Política de privacidade' }, ESPERA);
-    expect(screen.getByRole('heading', { level: 2, name: 'O que fica público' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'O que as outras pessoas veem' })).toBeTruthy();
     expect(document.querySelector('.documento').textContent).toMatch(/Seu e-mail não aparece para outras pessoas/);
-    // o servidor responde perfil, posts, comentários, placar e quem segue quem sem pedir sessão: a página diz isso
-    expect(screen.getByText(/^Qualquer pessoa, mesmo sem conta, pode ver seu nome, .*sua bio, sua foto, seus posts, seus comentários, seus pontos/)).toBeTruthy();
-    expect(document.querySelector('.documento').textContent).toMatch(/placar da semana aparece também nas telas de recuperar a senha e de confirmar o e-mail, com a posição, o nome e os pontos das três primeiras pessoas/);
+    // o servidor só responde perfil, posts, comentários, placar e quem segue quem a quem tem sessão: a página diz isso
+    expect(screen.getByText(/^Só quem tem conta no EngajaDev pode ver seu nome, .*sua bio, sua foto, seus posts, seus comentários, seus pontos/)).toBeTruthy();
+    expect(document.querySelector('.documento').textContent).not.toMatch(/mesmo sem conta|fica público/);
     expect(screen.getByText(/Sua bio, se você escrever uma, também fica guardada/)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/tecnologias e links|pedir para apagar/);
     expect(screen.getByRole('heading', { level: 2, name: 'Seus direitos' })).toBeTruthy();
@@ -108,7 +108,7 @@ describe('Termos de uso e Política de privacidade', () => {
     expect(guardamos).toContain('Quando você cola, digita ou publica um link do YouTube');
     expect(guardamos).toContain('Se você publicar, guardamos isso para mostrar no Feed');
     expect(guardamos).toContain('Se você não publicar, o que buscamos fica só por um tempo na memória do servidor, sem ligação com a sua conta, e não vai para o nosso banco de dados.');
-    const publico = secao('O que fica público');
+    const publico = secao('O que as outras pessoas veem');
     expect(publico).toContain('Sua foto de perfil.');
     expect(publico).toContain('ela é apagada junto com a conta');
     expect(publico.match(/quem você segue/gi)).toHaveLength(1); // dito uma vez só
