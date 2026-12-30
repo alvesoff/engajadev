@@ -3,7 +3,7 @@
 // próprias contas. As pessoas e os posts de exemplo (Ana, Bruno, Carla...) vêm da semeadura do ambiente. Uso: npm run e2e
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, lerBaixado, linkDoEmail, pessoaNova, visivel } from './ajuda.mjs';
+import { abaDosFluxos, ambienteDoArquivo, criarContaNoFeed, entrar, esperarSaldo, irPeloMenuDaConta, lerBaixado, linkDoEmail, pessoaNova, senhaRecusada, visivel } from './ajuda.mjs';
 
 const amb = ambienteDoArquivo();
 const abrir = abaDosFluxos(amb);
@@ -108,7 +108,7 @@ describe('Minha conta', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     await entrar(page, amb.site, p.email, 'outra-senha-456');
   });
 
@@ -186,7 +186,7 @@ describe('Minha conta', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     assert.ok(page.url().includes('/entrar'), 'a conta excluída não pode entrar');
   });
 });
@@ -229,7 +229,7 @@ describe('Mudar e-mail, Confirmar e-mail e Cancelar troca', () => {
     await page.getByLabel('E-mail').fill(p.email);
     await page.getByLabel('Senha', { exact: true }).fill(p.senha);
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await visivel(page.getByRole('alert').first());
+    await senhaRecusada(page);
     await entrar(page, amb.site, novo, p.senha);
   });
 

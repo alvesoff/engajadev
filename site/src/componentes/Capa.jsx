@@ -100,16 +100,15 @@ export const AzulDoRetrato = () => (
   </svg>
 );
 
-// exemplo: o post da página inicial. Não é de ninguém nem abre link; no lugar do nome, diz "Exemplo".
 // parada = a mesma capa sem abrir nada (a prévia do Postar).
-export function Capa({ post, partes, onFalha, primeira = false, exemplo = false, parada = false }) {
+export function Capa({ post, partes, onFalha, primeira = false, parada = false }) {
   const { autor, imagem, retrato, repo, titulo, longo, corpo, trecho, arquivos } = partes;
   const lado = trecho || arquivos;
-  const classes = ['capa', imagem ? 'capa--imagem' : longo && 'capa--longo', exemplo && 'capa--azul', !imagem && !retrato && 'capa--sem-foto', lado && 'capa--com-folha', !imagem && !retrato && !lado && 'capa--so-texto'].filter(Boolean).join(' ');
+  const classes = ['capa', imagem ? 'capa--imagem' : longo && 'capa--longo', !imagem && !retrato && 'capa--sem-foto', lado && 'capa--com-folha', !imagem && !retrato && !lado && 'capa--so-texto'].filter(Boolean).join(' ');
   const [dono, projeto] = repo ? repo.nome.split('/') : [];
   const rede = redeDoPost(post);
   const [Quem, Abrir] = parada ? ['span', 'span'] : [Link, 'a'];
-  const irAoPerfil = parada || exemplo ? {} : { to: `/u/${autor.usuario}` };
+  const irAoPerfil = parada ? {} : { to: `/u/${autor.usuario}` };
   const abrirLink = parada ? {} : { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${rede}: ${titulo || post.titulo}` };
   return (
     <div className={classes}>
@@ -138,51 +137,37 @@ export function Capa({ post, partes, onFalha, primeira = false, exemplo = false,
             : trecho}
         </span>
       )}
-      {exemplo ? (
-        <p className="capa__quem">
-          <span>
-            <b>Exemplo</b>
-            <span className="capa__onde">
-              <IconeOrigem nome={post.plataforma} />
-              <span>{rede}</span>
+      {/* o nome leva ao perfil; o resto do quadro abre o link original */}
+      <Quem className="capa__quem" {...irAoPerfil}>
+        {!retrato && <Avatar pessoa={autor} />}
+        <span>
+          <b>{autor.eu ? 'Você' : autor.nome}</b>
+          <span className="capa__onde">
+            <IconeOrigem nome={post.plataforma} />
+            <span>
+              {rede}, {post.quando}
             </span>
           </span>
-        </p>
-      ) : (
-        <>
-          {/* o nome leva ao perfil; o resto do quadro abre o link original */}
-          <Quem className="capa__quem" {...irAoPerfil}>
-            {!retrato && <Avatar pessoa={autor} />}
-            <span>
-              <b>{autor.eu ? 'Você' : autor.nome}</b>
-              <span className="capa__onde">
-                <IconeOrigem nome={post.plataforma} />
-                <span>
-                  {rede}, {post.quando}
-                </span>
-              </span>
-            </span>
-          </Quem>
-          <Abrir className="capa__link" {...abrirLink}>
-            {!imagem && (
-              <span className="capa__texto">
-                <span className="capa__site">{siteDoPost(post)}</span>
-                <strong>
-                  {projeto ? (
-                    <>
-                      {dono}/<br />
-                      {projeto}
-                    </>
-                  ) : (
-                    titulo
-                  )}
-                </strong>
-                {corpo && <span className="capa__corpo">{corpo}</span>}
-              </span>
-            )}
-          </Abrir>
-        </>
-      )}
+        </span>
+      </Quem>
+      <Abrir className="capa__link" {...abrirLink}>
+        {!imagem && (
+          <span className="capa__texto">
+            <span className="capa__site">{siteDoPost(post)}</span>
+            <strong>
+              {projeto ? (
+                <>
+                  {dono}/<br />
+                  {projeto}
+                </>
+              ) : (
+                titulo
+              )}
+            </strong>
+            {corpo && <span className="capa__corpo">{corpo}</span>}
+          </span>
+        )}
+      </Abrir>
       {imagem && post.previa.duracao > 0 && <span className="capa__duracao">{duracaoEm(post.previa.duracao)}</span>}
     </div>
   );

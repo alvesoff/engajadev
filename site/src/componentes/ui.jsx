@@ -64,12 +64,12 @@ export function useLarguraPresa(carregando) {
   return [ref, largura.current ? { width: largura.current, paddingInline: 0 } : undefined];
 }
 
-export function Botao({ tipo = 'primario', icone, carregando = false, bloco = false, para, children, classe = '', style, ...resto }) {
+export function Botao({ tipo = 'primario', icone, carregando = false, bloco = false, para, children, classe = '', style, giro = <span className="giro" aria-hidden="true" />, ...resto }) {
   const [ref, presa] = useLarguraPresa(carregando && !bloco);
   const cls = `btn btn--${tipo} ${bloco ? 'btn--bloco' : ''} ${classe}`.trim();
   const miolo = (
     <>
-      {carregando ? <span className="giro" aria-hidden="true" /> : icone && <Icone nome={icone} />}
+      {carregando ? giro : icone && <Icone nome={icone} />}
       <span>{children}</span>
     </>
   );
@@ -89,12 +89,13 @@ export function Botao({ tipo = 'primario', icone, carregando = false, bloco = fa
 
 /* ---------- Campo ---------- */
 // sufixo: unidade dentro do campo ("pts", "segundos"). inicio: botão antes do valor (o − do Admin). emLinha: rótulo à esquerda e campo curto à direita (tabela de valores, como no Admin).
-export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, sufixo, emLinha = false, multilinha = false, id, ...resto }) {
+export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, sufixo, emLinha = false, multilinha = false, avisa = true, id, ...resto }) {
   const gerado = useId();
   const idCampo = id || gerado;
   const idAjuda = `${idCampo}-ajuda`;
   // o contador fica dentro do rótulo na tela, mas não no nome do campo: ele muda a cada letra, e o leitor o lê na descrição
   const [idRotulo, idContador] = contador ? [`${idCampo}-rotulo`, `${idCampo}-contador`] : [];
+  // avisa={false}: o erro não é anunciado sozinho, porque o foco vai ao campo e o leitor já o lê na descrição
   // erro = texto (mostra a frase) ou true (campo marcado com erro sem frase, quando o que falta já está na tela, como os requisitos da senha)
   const textoErro = typeof erro === 'string' ? erro : '';
   const mensagem = textoErro || ajuda;
@@ -113,7 +114,7 @@ export function Campo({ rotulo, icone, erro, ajuda, ok, inicio, acao, contador, 
         {acao}
       </div>
       {mensagem && (
-        <p className="campo__ajuda" id={idAjuda} role={textoErro ? 'alert' : undefined}>
+        <p className="campo__ajuda" id={idAjuda} role={textoErro && avisa ? 'alert' : undefined}>
           <Icone nome={textoErro ? 'alerta' : ok ? 'check' : 'info'} classe="ic--p" />
           <span>{mensagem}</span>
         </p>

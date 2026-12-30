@@ -70,7 +70,7 @@ O `npm run e2e` roda 2 arquivos por vez, com limite de 180 s por arquivo. O runn
 
 | Endereço | Tela | Origem no Penpot |
 | --- | --- | --- |
-| `/` | Página de quem ainda não tem conta, no desenho do Feed: capa com o título, um post de exemplo, quanto vale cada ação (lido das regras) e Criar conta. Quem já entrou neste navegador vai ao Feed antes de qualquer tela aparecer (`src/raiz.js`). As fotos e a licença delas estão em `src/imagens/CREDITOS.md` | — |
+| `/` | A mesma tela de `/entrar`, para quem ainda não entrou. Quem já entrou neste navegador vai ao Feed antes de qualquer tela aparecer (`src/raiz.js`) | — |
 | `/entrar` | Login (marca Batimento, a mesma do resto do app) com o pódio de exemplo, que não pede nada ao servidor | Login - Escolhido (B) |
 | `/cadastro` | Cadastro em 3 etapas | Cadastro - final |
 | `/esqueci-senha` | Pedir o link de senha nova por e-mail | — |

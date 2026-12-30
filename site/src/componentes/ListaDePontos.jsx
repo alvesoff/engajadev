@@ -1,5 +1,5 @@
-// "Como você ganha pontos": quanto vale cada ação e o teto do dia, na coluna do Feed. Usada por quem ainda não tem conta (página
-// inicial e Cadastro). Nenhum número é escrito aqui: saem das regras (dados.js e, no modo api, o servidor).
+// "Como você ganha pontos": quanto vale cada ação e o teto do dia, na coluna do Feed. Usada por quem ainda não tem conta
+// (Cadastro). Nenhum número é escrito aqui: saem das regras (dados.js e, no modo api, o servidor).
 import { useEffect, useState } from 'react';
 import { formatar } from '../dados.js';
 import { fraseTetos, tabelaRegras } from '../contas-do-jogo.js';
@@ -39,8 +39,7 @@ export const LinhasDePontos = ({ regras }) => (
   </ul>
 );
 
-/** children: o que vem logo embaixo da lista, no mesmo bloco (na página inicial, Criar conta e Entrar). */
-export function ListaDePontos({ children }) {
+export function ListaDePontos() {
   const regras = useRegras();
   return (
     <section className="post" aria-labelledby="titulo-pontos">
@@ -48,7 +47,6 @@ export function ListaDePontos({ children }) {
         <h2 id="titulo-pontos">Como você ganha pontos</h2>
         <LinhasDePontos regras={regras} />
         <p className="lista-pontos__limite">{fraseTetos()}</p>
-        {children}
       </div>
     </section>
   );

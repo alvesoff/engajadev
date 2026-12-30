@@ -9,24 +9,28 @@
 .entrar__topo .marca__dev { font-weight: var(--p-corpo); }
 .entrar__conjunto { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); padding-block: var(--e-3) var(--e-2); }
 
-/* o cartão */
-.entrar__cartao { position: relative; display: flex; flex-direction: column; gap: var(--vao-cartao); padding: var(--dentro-cartao); border-radius: var(--r-cartao); background: var(--azul-950); }
-.entrar__cartao::before { content: ''; position: absolute; top: calc(var(--fita-altura) / -2); right: var(--e-12); width: var(--fita); height: var(--fita-altura); border-radius: var(--r-total); background: var(--fita-cor); transform: rotate(-4deg); }
+/* o cartão: os quatro cantos iguais, na medida da capa do Feed */
+.entrar__cartao { display: flex; flex-direction: column; gap: var(--vao-cartao); padding: var(--dentro-cartao); border-radius: var(--r-cartao); background: var(--azul-950); }
 .entrar__cartao .titulo { font-size: var(--t-titulo-entrar); line-height: .9; }
 .entrar__cartao .pilha { gap: var(--e-3); }
-.entrar__cartao .campo { gap: var(--vao-campo); }
+.entrar__cartao .campo { gap: var(--vao-campo); --anel: var(--linha); --anel-foco: var(--cor-foco); --anel-erro: var(--erro); } /* foco e erro numa cor só, sem halo; com os dois, o contorno engrossa */
 .entrar__cartao .campo__rotulo { font-size: var(--t-topo-entrar); }
 .entrar__cartao .campo__caixa { min-height: var(--altura-entrar); padding: 0 var(--e-2) 0 var(--vao-cartao); border-radius: var(--r-botao); }
 .entrar__cartao .campo__acao { padding-inline: var(--e-3); font-weight: var(--p-semi); }
-.entrar__cartao .btn--turquesa { min-height: var(--altura-entrar); margin-top: calc(var(--e-1) * -1); border-radius: var(--r-acao); font-size: var(--t-botao-entrar); }
+.entrar .btn--turquesa { min-height: var(--altura-entrar); margin-top: calc(var(--e-1) * -1); border-radius: var(--r-acao); font-size: var(--t-botao-entrar); }
+
+/* o botão: afunda ao toque e, enquanto entra, um trecho do pulso corre pela linha apagada */
+.entrar .btn--turquesa:active { transform: scale(.98); }
+.entrar .btn[aria-busy] { background: var(--ciano-300); }
+.pulso :last-child { animation: pulso-corre .9s linear infinite; } /* parado (menos movimento: base.css), a linha fica acesa inteira */
+@keyframes pulso-corre { 0%, to { stroke-dasharray: 34 66; } to { stroke-dashoffset: -100; } }
 
 /* o pulso: no celular, numa faixa entre o cartão e a frase */
 .entrar__pulso { justify-self: center; width: 100cqw; max-width: none; height: var(--pulso-altura); margin: var(--e-5) 0; animation: pulso-desenha var(--pulso-duracao) var(--curva) both; }
 .entrar__pulso path { fill: none; stroke: var(--ciano-300); stroke-width: var(--pulso-traco); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .entrar__pulso-largo { display: none; }
 .entrar--abrindo .entrar__pulso { visibility: hidden; animation: none; }
-@keyframes pulso-desenha { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@media (--bp-sem-movimento) { .entrar__pulso { animation: none; } }
+@keyframes pulso-desenha { from { clip-path: inset(0 100% 0 -100cqw); } to { clip-path: inset(0 0 0 -100cqw); } } /* -100cqw: na tela muito larga a linha passa da caixa, até a borda da esquerda. Com menos movimento (base.css) ela já nasce desenhada */
 
 /* a frase e o pódio */
 .entrar .frase-entrada { font-size: var(--t-frase); line-height: .9; letter-spacing: var(--ls-frase); text-wrap: wrap; }
@@ -43,13 +47,13 @@
 .entrar .placar-mini__posicao { margin-top: var(--e-2); font-family: var(--fonte-titulo); font-size: var(--t-posicao); font-weight: var(--p-extra); line-height: 1; color: var(--texto-2); }
 .entrar .placar-mini .nome-pessoa { margin-top: var(--e-0); font-size: var(--t-topo-entrar); }
 .entrar .placar-mini__pts { font-variant-numeric: normal; }
-.entrar .placar-mini .placar-mini__degrau { margin-top: var(--e-2); border-radius: var(--e-16) var(--e-16) var(--e-4) var(--e-4); background: var(--azul-950); }
+.entrar .placar-mini .placar-mini__degrau { margin-top: var(--e-2); border-radius: 0; background: var(--azul-950); }
 
 .entrar .entrada__rodape { padding: var(--e-4) 0 var(--e-5); border: 0; font-weight: var(--p-corpo); color: var(--texto-2); }
 
 @media (--bp-entrada) {
   .entrar__conjunto { grid-template-columns: var(--largura-cartao) minmax(0, 1fr); gap: var(--vao-entrar); align-items: center; align-content: center; padding-block: var(--e-3); }
-  .entrar__pulso { position: absolute; z-index: -1; grid-row: 1 / 2; bottom: calc(var(--e-3) * -1); left: calc(var(--largura-cartao) + var(--vao-entrar) / 2); width: 200cqw; margin: 0 0 0 -100cqw; }
+  .entrar__pulso { position: absolute; z-index: -1; grid-row: 1 / 2; bottom: calc(var(--e-3) * -1); left: calc(var(--largura-cartao) + var(--vao-entrar) / 2); width: var(--pulso-largura); margin: 0; translate: -50%; overflow: visible; }
   .entrar__pulso-largo { display: inline; }
   .entrar__pulso-estreito { display: none; }
   .entrar .entrada__rodape { text-align: left; }

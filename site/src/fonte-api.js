@@ -171,7 +171,7 @@ const esvaziarObjeto = (o) => Object.keys(o).forEach((k) => delete o[k]);
 
 // ---------- Regras ----------
 
-// A abertura e a página inicial pedem as regras: um pedido só. Se falhar, o próximo tenta de novo.
+// A abertura e o Cadastro pedem as regras: um pedido só. Se falhar, o próximo tenta de novo.
 let regrasPedidas = null;
 function carregarRegras() {
   regrasPedidas ||= api('/regras').then(aplicarRegras).catch((e) => {
