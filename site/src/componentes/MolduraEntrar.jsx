@@ -1,5 +1,5 @@
-// A entrada do site (a raiz e /entrar), na largura da página: o cartão de Entrar, a frase e o pódio lado a lado e o fio que vai da borda da janela
-// até o pódio. De 1024 a 1599, a frase fica em cima do pódio. No celular, uma coluna só: cartão, pulso, frase e pódio. Só essas duas telas usam este arranjo (entrar.css); as
+// A entrada do site (a raiz e /entrar), na largura da página: o cartão de Entrar, a frase e o pódio lado a lado e o fio, que passa embaixo do
+// cartão e para antes do pódio. De 1024 a 1599, a frase fica em cima do pódio. No celular, uma coluna só: cartão, pulso, frase e pódio. Só essas duas telas usam este arranjo (entrar.css); as
 // outras de entrada seguem Entrada.jsx.
 import { Link } from 'react-router-dom';
 import { Chamada, PodioExemplo, RodapeEntrada } from './Entrada.jsx';
@@ -24,8 +24,8 @@ export function MolduraEntrar({ abrindo = false, children }) {
         </main>
         {/* enfeite: o leitor de tela pula. O andar é CSS; o balanço com o mouse só é baixado quando ele acaba, e sem ele o fio fica parado */}
         <svg className="entrar__pulso" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true" focusable="false" onAnimationEnd={(e) => import('../fio.js').then((m) => m.default(e.target), () => {})}>
-          <path d="M-9999 200H600L640 110L700 262L765 40L800 200H1440" />
-          <path d="M-29999 200H-36L216 110L612 262L1008 40L1224 200" />
+          <path d="M-9999 214H600L640 90L700 267L765 6L800 214H1374" />
+          <path d="M-29999 265H100L320 164L640 277L980 66L1170 265" />
           <path d="M0 160H600L630 60L672 250L716 20L752 160H820L846 118L872 160H1440" />
         </svg>
         <section aria-label="Sobre o EngajaDev">
