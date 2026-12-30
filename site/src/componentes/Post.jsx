@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { esquecerRascunho, useRascunho } from '../sessao.js';
 import { Link } from 'react-router-dom';
 import Icone from './Icone.jsx';
-import { IconeOrigem } from './Capa.jsx';
+import { IconeOrigem, redeDoPost, siteDoPost } from './Capa.jsx';
 import { Botao, Avatar, Erro, useLarguraPresa } from './ui.jsx';
 import { Anel, Pessoa, AcaoCurtir, AcaoComentar } from './ui-telas.jsx';
 import { pessoa, PLATAFORMAS, EU, REGRAS, formatar, comPts, plural } from '../dados.js';
@@ -17,19 +17,9 @@ import { useDepoisDeDesenhar } from '../depois-de-desenhar.js';
 
 const ehMeu = (post) => post.autor === 'eu' || post.autor === EU.usuario;
 
-// Nome da rede como aparece na linha do post ("LinkedIn", "Dev.to", "Instagram", "X").
-function nomeDaRede(id) {
-  return PLATAFORMAS[id]?.nome || id;
-}
-
-// "linkedin.com" de "https://www.linkedin.com/posts/ana".
-const siteDo = (url) => String(url || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0].toLowerCase();
-// De onde é o post: a rede ou, em blog e site ("outra"), o endereço dele.
-const deOnde = (post) => (post.plataforma === 'outra' ? siteDo(post.url) || nomeDaRede('outra') : nomeDaRede(post.plataforma));
-
 // O link do post num cartão, como na tela inicial: o ícone da rede, o mesmo do Feed, de um lado; o título e o site do outro. O cartão inteiro abre o link.
 export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
-  const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${deOnde(post)}: ${post.titulo}` };
+  const abrir = { href: `https://${post.url}`, target: '_blank', rel: 'noreferrer', 'aria-label': `Abrir em outra aba, ${post.plataforma === 'outra' ? 'em' : 'no'} ${redeDoPost(post)}: ${post.titulo}` };
   return (
     <a className="cartao-link" {...abrir}>
       <span className="cartao-link__rede">
@@ -40,7 +30,7 @@ export function CartaoLink({ post, comoTitulo: Titulo = 'h2' }) {
           {post.titulo}
         </Titulo>
         <span className="cartao-link__site" title={post.url}>
-          {siteDo(post.url)}
+          {siteDoPost(post)}
         </span>
       </span>
     </a>
@@ -353,7 +343,7 @@ export function CabecaPost({ post, comoTitulo, topo, enxuta = false, onPaginaInt
     <div className="cabeca-post">
       {topo || (
         <>
-          <Pessoa pessoa={pessoa(post.autor)} meta={`${deOnde(post)}, ${post.quando}`} />
+          <Pessoa pessoa={pessoa(post.autor)} meta={`${redeDoPost(post)}, ${post.quando}`} />
           <CartaoLink post={post} comoTitulo={comoTitulo} />
         </>
       )}

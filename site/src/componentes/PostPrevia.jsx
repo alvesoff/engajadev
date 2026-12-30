@@ -3,8 +3,9 @@
 import Icone from './Icone.jsx';
 import { Avatar } from './ui.jsx';
 import { AzulDoRetrato, Capa, partesDoPost, useFalhas } from './Capa.jsx';
-import { formatar, pessoa } from '../dados.js';
-import '../estilos/feed.css';
+import { PeDoPost } from './PostDoFeed.jsx';
+import { pessoa } from '../dados.js';
+import '../estilos/post-previa.css';
 
 export default function PostPrevia({ post, buscando = false, textoVazio }) {
   const [falhou, aoFalhar] = useFalhas();
@@ -36,29 +37,26 @@ export default function PostPrevia({ post, buscando = false, textoVazio }) {
     );
   }
   const partes = partesDoPost(post, falhou);
-  const curtidas = post.curtidas || 0;
   return (
     <div className="post post--previa" role="group" aria-label="Prévia do post no feed">
       <AzulDoRetrato />
       <Capa post={post} partes={partes} onFalha={aoFalhar} primeira parada />
-      <div className="post__pe">
-        <div className="post__acoes" aria-hidden="true">
+      <PeDoPost
+        parado
+        post={post}
+        partes={partes}
+        curtidas={post.curtidas || 0}
+        curtir={
           <span className="post__acao">
             <Icone nome="app-curtir" />
           </span>
-          <p className="post__curtidas">
-            {formatar(curtidas)}
-            <span> {curtidas === 1 ? 'curtida' : 'curtidas'}</span>
-          </p>
+        }
+        comentar={
           <span className="post__acao">
             <Icone nome="app-comentar" />
           </span>
-        </div>
-        <div className="post__texto">
-          {partes.tituloEmbaixo && <h2>{partes.tituloEmbaixo}</h2>}
-          {post.resumo && <p className="post__linha">{post.resumo}</p>}
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }
