@@ -139,7 +139,7 @@ describe('Item 1 · página do post', () => {
 });
 
 describe('Item 3 · resgate sem repetir', () => {
-  it('Meus resgates e Últimos resgates mostram o pedido uma vez só', async () => {
+  it('Meus resgates mostra o pedido uma vez só, e o catálogo não o repete', async () => {
     let resgates = [];
     rotas['GET /api/carteira'] = () => [200, carteira(100 - resgates.length * 15, resgates)];
     rotas['POST /api/premios/1/resgatar'] = () => {
@@ -150,12 +150,10 @@ describe('Item 3 · resgate sem repetir', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Resgatar Adesivos EngajaDev' }, ESPERA));
     fireEvent.click(await screen.findByRole('button', { name: /Confirmar resgate/ }));
     await screen.findByText('Resgate confirmado', {}, ESPERA);
-    fireEvent.click(screen.getByRole('button', { name: /^Fechar|Concluir|Entendi|Ver meus resgates/ }));
-    const ultimos = await screen.findByRole('heading', { name: /Últimos resgates/ }, ESPERA);
-    const lista = ultimos.closest('section').querySelector('ul');
-    expect(within(lista).getAllByRole('listitem')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
-    const meus = screen.getByLabelText('Meus resgates', { selector: 'section' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByText('Pedido feito')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
+    const meus = screen.getByRole('tabpanel', { name: 'Meus resgates' });
     expect(within(meus).getAllByRole('listitem')).toHaveLength(1);
   });
 });

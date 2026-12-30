@@ -17,7 +17,7 @@ const COMENTARIO = 'Usei o cache remoto do Turborepo e caiu de 9 para 3 minutos.
 const comentarPagina = preencher([['#coment-build-monorepo-texto', COMENTARIO]], '.comentar-caixa button[type=submit]');
 const comentarGaveta = preencher([['#coment-build-monorepo-texto', COMENTARIO]], ':is(.comentar-barra, .engajar) button[type=submit]');
 const resgatar = async (p) => {
-  await clicar('.grade-premios button:not([disabled])')(p);
+  await clicar('.premios__lista button:not([disabled])')(p);
   await clicar('button:has-text("Confirmar resgate")')(p);
 };
 
@@ -86,7 +86,10 @@ export const CENARIOS = [
   ['premios-vazio', '/premios?estado=vazio'],
   ['premios-sem-catalogo', '/premios?estado=sem-premios'],
   ['premios-sem-resgates', '/premios?estado=sem-premios', clicar('button:has-text("Meus resgates") >> visible=true')],
-  ['premios-modal', '/premios', clicar('.grade-premios button:not([disabled])')],
+  ['premios-meus-resgates', '/premios', clicar('[role="tab"]:has-text("Meus resgates")')],
+  ['premios-carregando', '/premios?estado=carregando'],
+  ['premios-erro', '/premios?estado=erro'],
+  ['premios-modal', '/premios', clicar('.premios__lista button:not([disabled])')],
   ['carteira', '/carteira'],
   ['carteira-carregando', '/carteira?estado=carregando'],
   ['carteira-vazio', '/carteira?estado=vazio'],

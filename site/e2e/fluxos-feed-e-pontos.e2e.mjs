@@ -265,8 +265,8 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await esperarSaldo(page, 5);
     assert.equal(pedidos, 1);
     await page.goto(`${amb.site}/premios`);
-    await page.getByRole('button', { name: 'Meus resgates' }).click();
-    assert.equal(await page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
+    await page.getByRole('tab', { name: 'Meus resgates' }).click();
+    assert.equal(await page.getByRole('tabpanel', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
   });
 
   test('resgate que chega ao servidor depois de a tela desistir: sair, recarregar e confirmar de novo não cobra outra vez', async (t) => {
@@ -334,11 +334,11 @@ describe('curtir, comentar, placar, carteira e prêmios', () => {
     await visivel(feito.getByText('Adesivos EngajaDev'));
     await feito.getByRole('button', { name: 'Continuar' }).click();
     await feito.waitFor({ state: 'detached' });
-    await page.getByRole('button', { name: 'Meus resgates' }).click();
-    await visivel(page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev'));
-    assert.equal(await page.getByRole('region', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
+    await page.getByRole('tab', { name: 'Meus resgates' }).click();
+    await visivel(page.getByRole('tabpanel', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev'));
+    assert.equal(await page.getByRole('tabpanel', { name: 'Meus resgates' }).getByText('Adesivos EngajaDev').count(), 1, 'um resgate só');
     // o saldo (5) não cobre outro: o botão de resgatar não existe mais
-    await page.getByRole('button', { name: 'Catálogo' }).click();
+    await page.getByRole('tab', { name: 'Catálogo' }).click();
     assert.equal(await page.getByRole('button', { name: 'Resgatar Adesivos EngajaDev' }).count(), 0);
     // e a carteira mostra o saldo certo depois de recarregar
     await page.goto(`${amb.site}/carteira`);

@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icone from '../componentes/Icone.jsx';
 import { Botao, Campo, Selo, Avatar, Carregando, Erro, Alerta, IconeMarca, Marca, Assinatura, AvisoCarregando, useVisto, NumeroSobe } from '../componentes/ui.jsx';
-import { BotaoIcone, Pontos, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal, LinhasAcao, Anel } from '../componentes/ui-telas.jsx';
+import { BotaoIcone, Pessoa, Progresso, AcaoCurtir, AcaoComentar, Chips, Segmentado, Abas, Vazio, AvisoEnvio, Gaveta, Modal, Anel } from '../componentes/ui-telas.jsx';
 import { PESSOAS, EU, POSTS, PLATAFORMAS, REGRAS as REGRAS_JOGO } from '../dados.js';
-import { tabelaRegras } from '../contas-do-jogo.js';
 import EscolherPost from '../componentes/EscolherPost.jsx';
 import { IndicePagina, PaginaConteudo, BarraPassos } from '../componentes/ModelosDePagina.jsx';
 import { Voltar } from '../componentes/Paginas.jsx';
@@ -117,7 +116,7 @@ const REGRAS = [
   'Pontos: Saldo = total para trocar por prêmios (980). Semana = pontos ganhos desde segunda, que valem para o placar (312 · 3º). Toda tela usa esses dois nomes, e todo "+X esta semana" mostra o mesmo número da semana.',
   'A tela do pódio se chama Placar em todo lugar: menu, título, barra de baixo e links ("Ver placar completo").',
   'Campo de número (Admin): em linha, rótulo à esquerda e campo curto à direita, com a unidade dentro do campo e a faixa como dica.',
-  'Card de prêmio: ícone pequeno no canto, na cor da categoria e sem faixa de fundo, sem rótulo de categoria (o filtro já diz); preço (Barlow forte, números alinhados) e ação na mesma linha, com a escassez (Poucas unidades) logo abaixo do preço. Com saldo, "Resgatar" é secundário (a ação se repete em todos os cards da grade); sem saldo, "Faltam 220 pts" com cadeado em fundo neutro, sem cara de botão. A barra de progresso tem lugar em todo card, vazio quando já dá para resgatar.',
+  'Prêmios: o mais perto do saldo no único cartão da tela, com o preço, a barra e uma ação cheia (Ganhar pontos ou, se já cabe, Resgatar). Os outros em lista, um grupo embaixo do outro, do mais barato ao mais caro: nome na letra de placar, descrição, ação e preço, com todos os números terminando na mesma beirada. Com saldo, "Resgatar" é secundário; sem saldo, só "Faltam 220", sem cara de botão; esgotado no fim, em cinza.',
   'Barra de baixo em todas as larguras, só com ícones e com nome para o leitor de tela: Feed, Placar, Postar, Carteira, Perfil. Prêmios abre pela Carteira ("Ver prêmios") e, nos Prêmios, a Carteira fica marcada.',
   'Regras de pontos: UMA fonte (REGRAS em dados.js, no mesmo formato e com os mesmos números do backend; no modo api, vêm de /api/regras). Como pontuar, Cadastro, Postar, Detalhe, Admin e Carteira leem dela; nenhum número de ponto escrito à mão.',
   `Campos do post com um limite só (REGRAS.texto em dados.js): título até ${REGRAS_JOGO.texto.tituloMax} e descrição até ${REGRAS_JOGO.texto.descricaoMax} caracteres, com o mesmo contador (0/${REGRAS_JOGO.texto.tituloMax}, 0/${REGRAS_JOGO.texto.descricaoMax}) no Postar link e no Cadastro; o Admin edita os dois.`,
@@ -202,7 +201,7 @@ const TELAS_MODELO = [
   ['Cadastro (etapas 1, 2 e 3)', 'Entrada (com passos)', 'A barra de passos é a mesma do Postar, no topo do formulário; a prévia do post da etapa 3 fica no formulário. A capa embaixo mostra a frase e a lista de pontos.'],
   ['Feed', 'Feed', 'Uma coluna de capas largas. A capa abre o link original e mostra, nesta ordem: a imagem do link; o retrato em azul de quem postou; os arquivos do GitHub; um pedaço do texto. Embaixo, curtir, comentar e a frase de quem postou. O balão abre o post na gaveta. Título longo até 6 linhas.'],
   ['Placar', 'Duas partes lado a lado', 'Título com o prazo ao lado ("Zera em 9h 32min", do mesmo dia dos dados; no Geral, "Não zera") e as abas grandes "Da semana" e "Geral" embaixo. Na semana, a escolha entre Engajador e Criador diz o que cada um conta; o Geral é uma lista só, com os pontos desde o início. Pódio com 2º, 1º e 3º sobre degraus retos; lugar sem ninguém mostra só o degrau. Do 4º em diante, uma lista só, sem repetir o top 3. A sua linha fica em destaque, com o que falta para subir e o link "Como ganhar pontos"; no pódio, isso vem logo abaixo dele. "Perto de você" (2 acima e 2 abaixo) só aparece para quem está fora do top 10, também depois do último da lista. No computador (a partir de 1168), o título, a escolha e o pódio ficam de um lado e a lista do outro; sem lista, esse lado é do convite, do erro ou do próprio pódio. A largura está em --largura-da-pagina (tokens.css).'],
-  ['Prêmios', 'Lista sem coluna lateral', 'Ação alinhada ao topo do título; o prêmio mais perto do saldo num bilhete marinho na largura toda, os outros em ingressos embaixo e os últimos resgates no fim; "Voltar à Carteira" no topo (no celular os Prêmios abrem pela Carteira); modal fora da grade.'],
+  ['Prêmios', 'Título grande e saldo', '"Voltar à Carteira" no topo, título com o saldo do lado (embaixo, no celular), abas Catálogo e Meus resgates, filtro com busca, o cartão do prêmio mais perto e a lista. Sem prêmio publicado: o título "Prêmios" e um cartão que diz isso. O resgate abre numa janela com o canto e a cor do cartão; no celular ela fica embaixo.'],
   ['Carteira', 'Lista com coluna lateral', 'Ação alinhada ao topo do título; datas do extrato saem do mesmo dia dos dados (Hoje · dom, 6 dez); bilhete do saldo (saldo, hoje e próximo prêmio) na largura toda antes da grade; extrato no principal, sem a tabela de quanto vale cada ação, que fica em Como pontuar; 32 px entre colunas.'],
   ['Admin de regras', 'Lista com coluna lateral', 'Campos no principal; mudanças, ação e teto do dia na lateral.'],
   ['Minha conta', 'Conteúdo único na coluna do Feed', 'Um bloco embaixo do outro, sem índice; e-mail e senha abrem em "Trocar"; Excluir conta no fim.'],
@@ -225,7 +224,7 @@ const AJUSTES = [
   ['Perfil público', 'Seguidores e seguindo abrem a lista. "Seguir" = primário, "Seguindo" = secundário; no meu perfil, "Editar perfil" e o menu da conta no botão de três linhas. Abas no componente de abas.'],
   ['Placar', '"Zera em 4 dias e 13h" quando falta um dia ou mais. "Faltam 19 pts para passar Caio", a barra e "Bastam 7 comentários (+3 cada)". Sem foto, a pessoa aparece com o contorno. Números longos (1.234.567) diminuem juntos no pódio e cabem numa linha desde 320. Vazio: "O 1º lugar pode ser seu", os valores das regras, uma ação (Ir para o feed; no Criador, Postar link) e os três degraus livres embaixo. Carregando: o pódio e a lista no lugar, sem nome nem número.'],
   ['Histórico', 'Abrir já apaga a bolinha. Carregando, vazio e erro com texto próprio, sem moldura.'],
-  ['Prêmios', '"Resgatar" de cada prêmio = secundário quando o saldo cobre; no modal, "Confirmar resgate" é o primário (Cancelar = texto). Busca ao lado dos chips a partir de 1280. No bilhete do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
+  ['Prêmios', '"Resgatar" de cada prêmio = secundário quando o saldo cobre; na janela, "Confirmar resgate" é o primário, com Cancelar em texto ao lado (embaixo, no celular). Busca ao lado dos chips a partir de 768. No cartão do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
   ['Carteira', 'Bilhete marinho em três partes com picote: saldo em 56 px, anel de hoje e barra do próximo prêmio. Limites de hoje em barras. "Ver prêmios" = secundário de contorno. Chips de filtro do extrato no componente de chips.'],
   ['Cadastro · etapas 2 e 3', 'Etapa 2 "Seu perfil": avatar neutro, só o @usuário (avisa "já está em uso"), Voltar e Criar conta. Só se pede o que o servidor guarda. Etapa 3 "Primeiro post": os campos do Postar com o mesmo contador, a prévia do cartão, Publicar e "Pular e ir para o feed". Abre direto em /cadastro?etapa=2 ou 3.'],
   ['Admin de regras', 'Tela em /admin/regras. Um card por grupo de regras, com as mesmas chaves e faixas do backend e validação por campo. Resumo das mudanças ao lado, no mesmo cartão de "Desfazer" (texto) e "Revisar e aplicar" (primário), que abre a confirmação com o antes → depois; abaixo de 1280, barra no pé da tela com "N mudanças para revisar". Os valores vêm de REGRAS em dados.js (no modo api, de /api/admin/regras).'],
@@ -535,7 +534,7 @@ function PadraoCompleto() {
           </div>
         </div>
       </Secao>
-<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: anel (saldo, limites), adesivo (quanto vale cada ação), ingresso (prêmio), recibo (extrato), balão (comentário).">
+<Secao id="ds-cards" titulo="7 · Cards e formas" apoio="Folha branca com cantos alternados (28 e 12) e sombra que flutua um pouco sobre o fundo granulado. Cada tela tem uma forma própria no lugar de cards iguais: anel (saldo, limites), ingresso (prêmio), recibo (extrato), balão (comentário).">
         <div className="ds-grade">
           <div className="card pilha pilha--p">
             <span className="rotulo">Card padrão</span>
@@ -554,9 +553,6 @@ function PadraoCompleto() {
       </Secao>
 <Secao id="ds-selos" titulo="8 · Selos, avatar e progresso">
         <div className="linha">
-          <Pontos valor={1} />
-          <Pontos valor={3} />
-          <Pontos valor={10} />
           <Selo tipo="info">Agendada</Selo>
           <Selo tipo="aviso">Poucas unidades</Selo>
           <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
@@ -682,7 +678,8 @@ function PadraoCompleto() {
           <Erro onTentar={() => avisar('Tentando de novo')} />
         </div>
         <Vazio icone="carteira" titulo="Vazio com conteúdo ao lado" texto="A ação fica no canhoto; depois do picote, o que ajuda a sair do vazio." acao={<Botao tipo="primario">Ir para o feed</Botao>}>
-          <LinhasAcao rotulo="Quanto vale cada ação" itens={tabelaRegras().map((r) => ({ ...r, legenda: r.limite }))} />
+          <p className="rotulo">O que ajuda</p>
+          <p>Um recibo, um pódio ou uma lista curta.</p>
         </Vazio>
         <Atalhos rotulo="Atalhos: para onde ir quando a tela não tem o que mostrar" />
         <Alerta tipo="ok">Aviso de sucesso: +10 pts entraram na sua carteira.</Alerta>

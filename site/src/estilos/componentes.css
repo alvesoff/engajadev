@@ -378,7 +378,6 @@ body:has(.painel-historico) .barra-baixo :is(a:not(.barra-baixo__postar), .ic--c
 @media (--bp-celular) { .oculto-celular { display: none !important; } }
 @media (--bp-tablet) { .so-celular { display: none !important; } }
 @media (--bp-ate-desktop) { .oculto-ate-desktop { display: none !important; } }
-@media (--bp-desktop) { .so-ate-desktop { display: none !important; } }
 
 /* --- Número grande, barras e botões sem sublinhado --- */
 .numero--g { font-size: var(--t-numero-g); line-height: 1; }
@@ -470,13 +469,7 @@ nav.segmentado a:focus-visible, .segmentado button:focus-visible, .abas [role="t
 .card--azul .anel__numero { color: var(--ciano-400); }
 .card--azul .anel__legenda { color: var(--azul-100); }
 
-/* --- Adesivos (v3): selos redondos, levemente tortos, com borda tracejada por dentro --- */
-.adesivo { --cor: var(--adesivo); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-0); width: var(--anel-m); height: var(--anel-m); padding: var(--e-3); border-radius: var(--r-total); background: var(--cor); color: var(--sobre-avatar); box-shadow: inset 0 0 0 var(--e-1) var(--cor), inset 0 0 0 calc(var(--e-1) + var(--linha)) var(--sobre-avatar), var(--sombra-flutuante); text-align: center; line-height: 1.1; transform: rotate(-6deg); }
-.adesivo b { font-family: var(--fonte-titulo); font-size: var(--t-titulo); font-weight: var(--p-extra); line-height: 1; }
-.adesivo span, .anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
-.adesivo:nth-child(4n + 2) { --cor: var(--av-1); transform: rotate(5deg); }
-.adesivo:nth-child(4n + 3) { --cor: var(--av-2); transform: rotate(-3deg); }
-.adesivo:nth-child(4n) { --cor: var(--av-6); transform: rotate(8deg); }
+.anel__legenda { font-size: var(--t-sigla); font-weight: var(--p-semi); }
 .linha-limite { display: flex; align-items: center; gap: var(--e-4); } /* limite de hoje: anel pequeno ao lado do nome e da regra */
 .linha-limite .linha { align-items: flex-start; }
 .linha-limite .linha--p { flex: 1 1 0; min-width: min-content; flex-wrap: nowrap; overflow-wrap: break-word; } /* nome longo quebra ao lado do ícone, com "10/30" à direita; o número só desce se a maior palavra não couber ao lado dele */

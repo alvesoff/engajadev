@@ -643,11 +643,10 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.queryByText('Os prêmios ainda não foram publicados')).toBeNull();
   });
 
-  it('Meus resgates sem pedidos tem texto e volta ao catálogo; "Últimos resgates" não aparece vazio', async () => {
+  it('Meus resgates sem pedidos tem texto e volta ao catálogo', async () => {
     await abrirTela('/premios');
     await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
-    expect(screen.queryByText('Últimos resgates')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
     expect(screen.getByText('Você ainda não resgatou')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ver catálogo' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Adesivo' })).toBeTruthy();
@@ -748,7 +747,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       fireEvent.click(modal.getByRole('button', { name: 'Confirmar resgate' }));
       const feito = within(await screen.findByRole('dialog', { name: 'Resgate confirmado' }, ESPERA));
       expect(chamadas.filter((c) => c.chave === 'POST /api/premios/1/resgatar').map((c) => c.corpo)).toEqual([TENTATIVA]);
-      expect(feito.getByText(/combina a entrega pelo e-mail/)).toBeTruthy();
+      expect(feito.getByText(/combinam a entrega pelo/)).toBeTruthy();
       expect(feito.queryByText(/em destaque/)).toBeNull();
     };
     const escolherDestaque = async () => {
@@ -789,7 +788,7 @@ describe('Modo api · vazios dizem o que está vazio', () => {
       fireEvent.click(resgatar);
       expect(screen.queryByRole('radio')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Confirmar resgate' }));
-      expect(await screen.findByText(/combina a entrega pelo e-mail/, {}, ESPERA)).toBeTruthy();
+      expect(await screen.findByText(/combinam a entrega pelo/, {}, ESPERA)).toBeTruthy();
       expect(chamadas.find((c) => c.chave === 'POST /api/premios/1/resgatar').corpo).toEqual(TENTATIVA);
       expect(chamadas.filter((c) => c.chave === 'GET /api/usuarios/anadev')).toHaveLength(antes);
     });
@@ -801,15 +800,15 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     await screen.findByRole('heading', { level: 2, name: 'Adesivo' }, ESPERA);
     // a equipe cancelou o pedido com a tela aberta: os pontos voltaram
     rotas['GET /api/carteira'] = carteira({ saldo: 25, resgates: [{ ...RESGATE, status: 'cancelado' }] });
-    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
-    const lista = screen.getByRole('region', { name: 'Meus resgates' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
+    const lista = screen.getByRole('tabpanel', { name: 'Meus resgates' });
     expect(await within(lista).findByText('Cancelado', {}, ESPERA)).toBeTruthy();
     expect(within(lista).queryByText('Pedido feito')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Catálogo' }));
-    expect(document.querySelector('.bilhete--premio .legenda').textContent).toMatch(/^25 de /);
+    fireEvent.click(screen.getByRole('tab', { name: 'Catálogo' }));
+    expect(document.querySelector('.premios__saldo b').textContent).toBe('25');
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
-    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
     expect(await screen.findByText(/o status pode ter mudado/, {}, ESPERA)).toBeTruthy();
     expect(screen.getByText('Cancelado')).toBeTruthy();
     rotas['GET /api/carteira'] = carteira({ saldo: 25, resgates: [{ ...RESGATE, status: 'entregue' }] });
@@ -822,12 +821,12 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     rotas['GET /api/carteira'] = [502, { erro: 'fora do ar' }];
     await abrirTela('/premios');
     await screen.findByText('Não deu para carregar o catálogo', {}, ESPERA);
-    fireEvent.click(screen.getByRole('button', { name: 'Meus resgates' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Meus resgates' }));
     expect(screen.getByText('Não deu para carregar seus resgates')).toBeTruthy();
     expect(screen.queryByText('Você ainda não resgatou')).toBeNull();
     rotas['GET /api/carteira'] = carteira({ resgates: [RESGATE] });
     fireEvent.click(screen.getByRole('button', { name: /tentar de novo/i }));
-    const lista = await screen.findByRole('region', { name: 'Meus resgates' }, ESPERA);
+    const lista = await screen.findByRole('tabpanel', { name: 'Meus resgates' }, ESPERA);
     expect(within(lista).getByText('Adesivo')).toBeTruthy();
     expect(within(lista).getByText('Pedido feito')).toBeTruthy();
   });
@@ -879,20 +878,18 @@ describe('Modo api · vazios dizem o que está vazio', () => {
     expect(screen.getByRole('heading', { name: /^Também cabem no seu saldo/ })).toBeTruthy();
   });
 
-  it('Prêmios: esgotado não tem Resgatar nem entra na conta do que já dá para resgatar, mesmo com saldo de sobra', async () => {
+  it('Prêmios: esgotado não tem Resgatar, mesmo com saldo de sobra', async () => {
     const premio = (id, nome, custo, estoque = null) => ({ id, nome, descricao: '', custo, estoque, tipo: 'brinde', diasDestaque: null, ativo: true });
     rotas['GET /api/carteira'] = carteira({ saldo: 200 });
     rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100, 0), premio(2, 'Caneca', 150, 3), premio(3, 'Moletom', 300, 0)] }];
     await abrirTela('/premios');
-    expect(await screen.findByText(/3 prêmios no catálogo · você já pode resgatar 1$/, {}, ESPERA)).toBeTruthy();
     expect((await screen.findAllByRole('button', { name: /^Resgatar/ }, ESPERA)).map((b) => b.getAttribute('aria-label'))).toEqual(['Resgatar Caneca']);
     expect(screen.queryByRole('heading', { name: /cabem no seu saldo|Faltam mais pontos/ })).toBeNull();
     const esgotados = screen.getByRole('region', { name: /^Esgotados/ });
-    expect(within(esgotados).getAllByRole('listitem').map((li) => li.querySelector('.card-premio__travado').textContent.trim())).toEqual(['Esgotado', 'Esgotado']);
+    expect(within(esgotados).getAllByRole('listitem').map((li) => li.querySelector('.premios__acao').textContent.trim())).toEqual(['Esgotado', 'Esgotado']);
     cleanup();
     rotas['GET /api/premios'] = [200, { premios: [premio(1, 'Adesivo', 100, 0)] }];
     await abrirTela('/premios');
-    expect(await screen.findByText(/1 prêmio no catálogo · ainda não dá para resgatar nenhum/, {}, ESPERA)).toBeTruthy();
     expect(await screen.findByRole('region', { name: /^Esgotados/ }, ESPERA)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Resgatar/ })).toBeNull();
   });
