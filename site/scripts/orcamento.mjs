@@ -19,7 +19,7 @@ const LIMITES = {
   primeiraCarga: 132 * KB, // medida (131,50) mais 0,5 KB
   tela: 8 * KB,
   css: 18.6 * KB,
-  cssTela: 2 * KB,
+  cssTela: 2.5 * KB, // era 2: o Placar (2,4) leva junto as medidas comuns de tela-grande.css. Quando os Prêmios usarem a mesma folha, ela vira um arquivo à parte e o limite volta para 2
   fontes: 171 * KB, // woff2 já vem comprimido: conta o tamanho do arquivo
 };
 // Pedaços dos dados de exemplo (src/exemplo-retrato.js) que não podem ir ao ar.
