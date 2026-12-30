@@ -1,6 +1,7 @@
 /* Perfil, dentro das abas: o post mais recente, os outros posts em linhas, a Atividade e o que aparece quando não há nada.
    O cartão da pessoa, o Placar e as abas ficam em perfil-preto.css, que também dá as medidas --prumo e --dentro. */
 /* os outros posts, em linhas: a linha inteira abre o post */
+.posts-perfil--carregando { display: none; }
 .perfil-preto .post { --av: var(--e-10); } /* o avatar do cartão, como no Feed */
 .posts-perfil { margin-top: var(--ic-g); border-top: var(--linha) solid var(--marinho-2); }
 .post-linha { position: relative; padding: var(--e-4) var(--prumo) var(--e-1); border-bottom: var(--linha) solid var(--marinho-2); }
@@ -40,4 +41,24 @@
   .post-linha .acao-pts { min-width: var(--e-16); }
   :root .perfil-nada .btn { width: auto; }
   .perfil-redes ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (--bp-pagina-larga) {
+  .perfil-preto .post { --largura-linha-post: 56ch; }
+  .perfil-preto__fim::first-letter { text-transform: uppercase; }
+  /* sem nada: blocos inteiros, que terminam junto com a parte da pessoa */
+  .perfil-preto > .modelo__principal:has(.perfil-nada) { align-self: stretch; }
+  #perfil-painel:has(> .perfil-nada) { flex: 1; display: grid; gap: var(--e-6); }
+  :is(.perfil-nada, .perfil-redes) { margin: 0; padding: var(--e-8) var(--e-10); border-radius: var(--r-bloco); background: var(--azul-950); }
+  .perfil-nada { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .perfil-redes li { gap: var(--e-2); }
+  .perfil-redes :is(ul, li) { border-color: var(--marinho-3); }
+}
+@media (--bp-tres-partes) {
+  #perfil-painel:has(> :is(.posts-perfil, .perfil-redes)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-10); }
+  #perfil-painel > .perfil-preto__fim { grid-column: 1 / -1; }
+  .posts-perfil, .perfil-redes { margin-top: 0; }
+  .posts-perfil--carregando { display: block; }
+  .perfil-nada:has(+ .perfil-redes) { justify-content: flex-start; }
+  .perfil-preto:not(.perfil-metades) .atividade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--e-10); border-top: 0; }
+  .perfil-preto:not(.perfil-metades) .atividade li:nth-child(-n + 2) { border-top: var(--linha) solid var(--marinho-2); }
 }

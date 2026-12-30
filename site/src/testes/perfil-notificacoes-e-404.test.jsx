@@ -44,16 +44,16 @@ describe('Perfil sem posts', () => {
 
   it('com posts no próprio perfil, nenhum botão cheio: "Editar perfil" é azul', async () => {
     abrir('/u/anasouza');
-    await waitFor(() => expect(document.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
+    await waitFor(() => expect(document.querySelectorAll('.posts-perfil:not([aria-hidden]) > li').length).toBeGreaterThan(0), ESPERA);
     expect(cheios()).toEqual([]);
     expect(screen.getByRole('link', { name: 'Editar perfil' }).getAttribute('href')).toBe('/conta');
   });
 
   it('o post mais recente é o cartão do Feed, e os outros são linhas', async () => {
     abrir('/u/biaramos');
-    await waitFor(() => expect(document.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
+    await waitFor(() => expect(document.querySelectorAll('.posts-perfil:not([aria-hidden]) > li').length).toBeGreaterThan(0), ESPERA);
     const painel = document.querySelector('#perfil-painel');
-    const cartoes = painel.querySelectorAll('.posts > article.post');
+    const cartoes = painel.querySelectorAll('article.post');
     expect(cartoes.length).toBe(1);
     const noPerfil = cartoes[0].getAttribute('aria-label');
     cleanup();

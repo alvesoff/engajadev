@@ -45,7 +45,7 @@ export default function FotoDePerfil() {
   };
 
   return (
-    <div className="pilha">
+    <div className="pilha foto-conta">
       <div className="linha">
         {EU.foto ? <img className="foto-perfil" src={EU.foto} alt="Sua foto de perfil" /> : <Avatar pessoa={{ ...EU, eu: true }} tamanho="g" />}
         <span className="pilha pilha--junta cresce">

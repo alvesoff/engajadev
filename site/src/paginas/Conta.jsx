@@ -770,20 +770,23 @@ export default function Conta() {
       <div className="conta">
         <div className="pilha pilha--g">
           <CartaoPerfil />
-          <ul className="card lista-div lista-admin" aria-label="Entrada, segurança e dados">
-            <li>
-              <CartaoEmail />
-            </li>
-            <li>
-              <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
-            </li>
-            <li>
-              <CartaoAparelhos versao={versao} />
-            </li>
-            <li>
+          {/* um cartão só; na tela larga, o acesso e os dados viram duas partes (conta.css) */}
+          <div className="card conta__acesso">
+            <ul className="lista-div lista-admin" aria-label="Entrada e segurança">
+              <li>
+                <CartaoEmail />
+              </li>
+              <li>
+                <CartaoSenha aoTrocar={() => setVersao((v) => v + 1)} />
+              </li>
+              <li>
+                <CartaoAparelhos versao={versao} />
+              </li>
+            </ul>
+            <div className="conta__dados">
               <CartaoCopia />
-            </li>
-          </ul>
+            </div>
+          </div>
           {API && <CartaoExcluir />}
         </div>
       </div>

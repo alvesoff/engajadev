@@ -59,17 +59,35 @@ a.perfil-placar__linha:hover { background: var(--azul-950); }
   .perfil-placar__linha > :last-child:not(:first-child) { margin-left: auto; }
   .perfil-preto .abas { margin: var(--e-10) 0 var(--e-5); }
 }
-@media (--bp-lado-a-lado) {
+/* duas partes: a pessoa e o Placar de um lado, as abas do outro */
+@media (--bp-pagina-larga) {
   .perfil-preto { --prumo: 0; }
   :root .perfil-preto.coluna.pagina { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; column-gap: var(--e-10); }
   .perfil-preto > :only-child { grid-column: 1 / -1; }
   :root .perfil-preto.coluna > .cabecalho-pagina { margin-bottom: 0; }
   .perfil-preto > .cabecalho-pagina { flex-direction: column; align-items: flex-start; }
   .perfil-topo { grid-template-columns: minmax(0, 1fr); }
+  .perfil-topo__numeros { margin-top: var(--e-5); }
+  .perfil-topo__numeros li > * { display: grid; align-content: center; gap: 0; min-height: var(--e-12); line-height: var(--a-corpo); }
   .perfil-topo__acoes { grid-area: auto; justify-content: flex-start; width: auto; margin-top: var(--e-4); }
   .perfil-preto .abas { margin-top: 0; }
+  .perfil-placar__linha { justify-content: space-between; }
+  .perfil-placar__linha > span { display: block; }
 }
-@media (--bp-lado-a-lado) and (--bp-janela-alta) { .perfil-preto__lado { position: sticky; top: calc(var(--topo) + var(--e-6)); } } /* continua à vista enquanto os posts rolam */
+@media (--bp-largo) {
+  .perfil-topo__numeros { margin-top: var(--e-2); }
+  .perfil-topo__numeros li > * { display: flex; gap: var(--e-1); min-height: var(--toque); line-height: var(--toque); }
+  .perfil-placar__linha { justify-content: flex-start; }
+  .perfil-placar__linha > span { display: flex; }
+}
+/* três partes: a pessoa e o Placar, o post mais recente e os outros (perfil-abas.css). Com um post só, ou nenhum, duas metades */
+@media (--bp-tres-partes) {
+  :root .perfil-preto.coluna.pagina { grid-template-columns: minmax(0, 5fr) minmax(0, 12fr); }
+  :root .perfil-metades.coluna.pagina { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .perfil-metades .perfil-topo { grid-template-columns: minmax(0, 1fr) auto; }
+  .perfil-metades .perfil-topo__acoes { grid-area: 1 / 2 / span 3; justify-content: center; width: calc(var(--e-16) * 3.6); margin: 0; }
+}
+@media (--bp-pagina-larga) and (--bp-janela-alta) { .perfil-preto__lado { position: sticky; top: calc(var(--topo) + var(--e-6)); } } /* continua à vista enquanto os posts rolam */
 
 /* Menu do próprio perfil */
 .menu-perfil :is(a, button) { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: calc(var(--toque) + var(--e-2)); padding: 0; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; text-decoration: none; }
