@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { formatar } from '../dados.js';
 import { fraseTetos, tabelaRegras } from '../contas-do-jogo.js';
 import { servidor } from '../fonte.js';
-import '../estilos/feed.css';
 import '../estilos/lista-de-pontos.css';
 
 // As regras de agora, sem segurar a tela: se o servidor demorar ou falhar, valem as que vêm com o site.

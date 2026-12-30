@@ -19,6 +19,7 @@ import { AzulDoRetrato, Capa, Plataforma, partesDoPost } from '../componentes/Ca
 import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
+import { PostDoFeed, PostsCarregando } from '../componentes/PostDoFeed.jsx';
 import PostPrevia from '../componentes/PostPrevia.jsx';
 import { CabecaPost, PontosPost, Comentarios } from '../componentes/Post.jsx';
 import { Chamada, PodioExemplo } from '../componentes/Entrada.jsx';
@@ -711,6 +712,16 @@ function PadraoCompleto() {
           })}
         </ul>
         <p className="legenda">Capa do Feed: a foto de quem publicou em azul, a imagem do link, os arquivos do repositório e o título longo com um pedaço do texto.</p>
+        <div className="ds-grade ds-grade--duas">
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Post no Feed · capa e pé</span>
+            <PostDoFeed post={POSTS.find((x) => x.id === 'build-monorepo')} />
+          </div>
+          <div className="pilha pilha--p">
+            <span className="rotulo rotulo--neutro">Post no Feed · carregando</span>
+            <PostsCarregando quantos={1} texto="Exemplo do carregando" />
+          </div>
+        </div>
         <ListaDePontos />
         <div className="ds-grade ds-grade--duas">
           <div className="pilha pilha--p">

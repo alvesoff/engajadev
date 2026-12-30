@@ -1,4 +1,5 @@
-/* A lista "Como você ganha pontos" (ListaDePontos.jsx). O título e a coluna são os do Feed (feed.css). */
+/* A lista "Como você ganha pontos" (ListaDePontos.jsx). O título e a coluna são os do Feed: a tela que mostra a lista
+   inteira importa feed.css (o Cadastro, pela prévia do post). */
 .lista-pontos { padding-inline: var(--e-2); }
 .linhas-pontos li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); padding: var(--e-3) 0; border-bottom: var(--linha) solid var(--borda); }
 .linhas-pontos li b { display: block; font-weight: var(--p-semi); }
