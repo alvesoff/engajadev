@@ -818,12 +818,7 @@ describe('Pulso como assinatura, sem enfeites (decisão 8)', () => {
   });
 });
 
-describe('Botão de ícone quadrado ao lado do Seguir (vistoria)', () => {
-  it('no perfil de outra pessoa, o compartilhar é um botão só de ícone, com nome', async () => {
-    abrir('/u/biaramos');
-    expect((await screen.findByRole('button', { name: 'Copiar link do perfil' }, ESPERA)).className).toMatch(/\bbtn--icone\b/);
-  });
-
+describe('Botão de ícone quadrado (vistoria)', () => {
   it('o botão de ícone não encolhe e é quadrado, com tokens (CSS depois da regra geral de .linha)', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
@@ -1302,7 +1297,7 @@ describe('Decisões de layout e texto (lote 16)', () => {
 });
 
 describe('Estados vazios sem ícone solto (vistoria do lote 16)', () => {
-  it.each(['/feed?estado=vazio', '/u/anasouza?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio'])(
+  it.each(['/feed?estado=vazio', '/premios?estado=vazio', '/carteira?estado=vazio', '/notificacoes?estado=vazio'])(
     '%s: o vazio não tem o pulso apagado embaixo do texto',
     async (rota) => {
       const { container } = abrir(rota);
@@ -1345,7 +1340,7 @@ describe('Vazios sem número que os contradiz (vistoria do lote 17)', () => {
   it.each(['/u/anasouza?estado=vazio', '/u/biaramos?estado=vazio'])('%s: sem posição de Criador nem atividade de post', async (rota) => {
     const { container } = abrir(rota);
     await screen.findByText(/ainda não postou/i, {}, ESPERA);
-    expect(container.querySelector('.perfil-topo__placar').textContent).not.toMatch(/Criador/);
+    expect(container.querySelector('.perfil-placar').textContent).not.toMatch(/Criador/);
     fireEvent.click(screen.getByRole('tab', { name: /atividade/i }));
     expect(container.textContent).not.toMatch(/Postou “/);
   });

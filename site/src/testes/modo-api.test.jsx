@@ -948,7 +948,7 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
     const li = [...document.querySelectorAll('.perfil-topo__numeros li')].find((x) => x.textContent.trim().endsWith(rotulo));
     return li && li.querySelector('strong').textContent.trim();
   };
-  const placar = () => document.querySelector('.perfil-topo__placar')?.textContent.trim();
+  const placar = () => document.querySelector('a.perfil-placar__linha')?.textContent.trim();
   beforeEach(() => {
     rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_9, POST_8, POST_7], proximo: null, destaques: [] }];
   });
@@ -963,9 +963,28 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
     expect(placar()).toBeUndefined(); // ainda não se sabe: nem zero, nem erro
     expect(numero('posts')).toBe('');
     soltar();
-    await waitFor(() => expect(placar()).toMatch(new RegExp(`^${total} pontos`)), ESPERA);
+    await waitFor(() => expect(placar()).toMatch(new RegExp(`(^|\\s)${total} pontos$`)), ESPERA);
     expect(numero('post')).toBe('1');
-    expect(screen.getByRole('link', { name: 'Grid sem medo' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Grid sem medo, post de Leo Dias' })).toBeTruthy(); // o mais recente é o cartão do Feed
+  });
+
+  it('sem saber nada da pessoa: a aba escolhida enquanto carrega fica, com o foco, e o perfil é pedido uma vez só', async () => {
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [POST_8, POST_7], proximo: null, destaques: [] }];
+    let soltar;
+    const espera = new Promise((r) => (soltar = r));
+    rotas['GET /api/usuarios/leo'] = perfilLeo(5);
+    const pedidos = vi.fn((url, init) => (url === '/api/usuarios/leo' ? espera.then(() => responder(url, init)) : responder(url, init)));
+    vi.stubGlobal('fetch', pedidos);
+    await abrirTela('/u/leo');
+    const aba = await screen.findByRole('tab', { name: 'Atividade' }, ESPERA);
+    expect(screen.queryByRole('heading', { name: 'Leo Dias' })).toBeNull();
+    aba.focus();
+    fireEvent.click(aba);
+    soltar();
+    await screen.findByRole('heading', { level: 1, name: 'Leo Dias' }, ESPERA);
+    expect(document.activeElement).toBe(aba);
+    expect(aba.getAttribute('aria-selected')).toBe('true');
+    expect(pedidos.mock.calls.filter(([url]) => url === '/api/usuarios/leo').length).toBe(1);
   });
 
   it('conhecida só pelo histórico: o perfil dela abre pelo nome, sem inventar número', async () => {
@@ -981,7 +1000,7 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
     expect(placar()).toBeUndefined();
     expect(numero('posts')).toBe('');
     soltar();
-    await waitFor(() => expect(placar()).toMatch(/^5 pontos/), ESPERA);
+    await waitFor(() => expect(placar()).toMatch(/\s5 pontos$/), ESPERA);
     expect(numero('post')).toBe('1');
   });
 
@@ -993,7 +1012,7 @@ describe('Modo api · perfil de outra pessoa já conhecida pelo feed', () => {
     expect(numero('posts')).toBeUndefined();
     rotas['GET /api/usuarios/leo'] = perfilLeo(5);
     fireEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
-    await waitFor(() => expect(placar()).toMatch(/^5 pontos/), ESPERA);
+    await waitFor(() => expect(placar()).toMatch(/\s5 pontos$/), ESPERA);
   });
 });
 

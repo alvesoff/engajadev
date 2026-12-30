@@ -99,10 +99,12 @@ describe('voltar e avançar', { concurrency: 3 }, () => {
 });
 
 describe('post aberto pelo perfil', { concurrency: 3 }, () => {
-  for (const [como, fechar] of [
+  const linha = (page) => page.locator('.card-post__link').last();
+  for (const [como, fechar, saida = linha] of [
     ['no X', (page) => page.getByRole('button', { name: 'Fechar', exact: true }).click()],
     ['no Esc', (page) => page.keyboard.press('Escape')],
     ['no voltar', (page) => page.goBack()],
+    ['no Esc, aberto pelo cartão do post mais recente,', (page) => page.keyboard.press('Escape'), (page) => page.locator('.post__comentar')],
   ]) {
     test(`fechar ${como} volta ao perfil, no mesmo lugar e com o foco no post`, async (t) => {
       const page = await anaNoFeed(t);
@@ -110,9 +112,10 @@ describe('post aberto pelo perfil', { concurrency: 3 }, () => {
       await visivel(page.getByRole('heading', { level: 1, name: 'Placar' }));
       await menu(page, 'Perfil').click();
       await page.waitForURL('**/u/ana_dev');
-      const link = page.locator('.card-post__link').last();
+      const link = saida(page);
       await visivel(link);
-      const y = await rolar(page, 300);
+      // no meio da janela: o clique não precisa rolar a página, e o lugar medido é o de onde a pessoa sai
+      const y = await link.evaluate((el) => (el.scrollIntoView({ block: 'center', behavior: 'instant' }), Math.round(window.scrollY)));
       const href = await link.getAttribute('href');
       await link.click();
       await visivel(page.locator('.gaveta'));

@@ -38,24 +38,37 @@ describe('Perfil sem posts', () => {
   it('no de outra pessoa: só a frase, sem convite para postar', async () => {
     abrir('/u/biaramos?estado=vazio');
     await screen.findByText('Bia ainda não postou', {}, ESPERA);
-    expect(document.querySelector('.estado--ingresso')).toBeNull();
+    expect(screen.queryByRole('list', { name: /redes que o engajadev reconhece/i })).toBeNull();
     expect(cheios()).not.toContain('Postar link');
   });
 
-  it('com posts no próprio perfil, o único botão cheio é "Editar perfil"', async () => {
+  it('com posts no próprio perfil, nenhum botão cheio: "Editar perfil" é azul', async () => {
     abrir('/u/anasouza');
     await waitFor(() => expect(document.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
-    expect(cheios()).toEqual(['Editar perfil']);
+    expect(cheios()).toEqual([]);
+    expect(screen.getByRole('link', { name: 'Editar perfil' }).getAttribute('href')).toBe('/conta');
+  });
+
+  it('o post mais recente é o cartão do Feed, e os outros são linhas', async () => {
+    abrir('/u/biaramos');
+    await waitFor(() => expect(document.querySelectorAll('.posts-perfil > li').length).toBeGreaterThan(0), ESPERA);
+    const painel = document.querySelector('#perfil-painel');
+    const cartoes = painel.querySelectorAll('.posts > article.post');
+    expect(cartoes.length).toBe(1);
+    const noPerfil = cartoes[0].getAttribute('aria-label');
+    cleanup();
+    abrir('/feed');
+    await waitFor(() => expect([...document.querySelectorAll('.posts > article.post')].map((c) => c.getAttribute('aria-label'))).toContain(noPerfil), ESPERA);
   });
 
   it('enquanto carrega e no erro, nenhuma posição da semana aparece', async () => {
     abrir('/u/anasouza?estado=carregando');
-    const topo = (await screen.findByRole('heading', { level: 1, name: EU.nome }, ESPERA)).closest('.perfil-topo');
+    const topo = (await screen.findByRole('heading', { level: 1, name: EU.nome }, ESPERA)).closest('.perfil-preto__lado');
     expect(topo.textContent).not.toMatch(/\d+º|ponto/);
     cleanup();
     abrir('/u/anasouza?estado=erro');
     await screen.findByText('Não deu para carregar o perfil', {}, ESPERA);
-    expect(document.querySelector('.perfil-topo').textContent).not.toMatch(/\d+º|ponto/);
+    expect(document.querySelector('.perfil-preto__lado').textContent).not.toMatch(/\d+º|ponto/);
     cleanup();
     abrir('/u/anasouza'); // com o perfil carregado, ela aparece
     expect((await screen.findByRole('link', { name: /pontos/ }, ESPERA)).textContent).toContain(`${EU.lugar}º em Engajador`);

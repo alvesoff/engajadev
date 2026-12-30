@@ -154,7 +154,6 @@
 .icone-quadro--curtir { color: var(--curtir); }
 .extrato__item { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 .atalhos { margin-inline: calc(var(--e-3) * -1); } /* o fundo de hover sai para fora; o ícone alinha com o título */
-.atividade li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
 
 .estado__icone--mancha .ic { position: relative; }
 

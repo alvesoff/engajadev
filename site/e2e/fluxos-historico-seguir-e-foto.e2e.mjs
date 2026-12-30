@@ -168,41 +168,51 @@ describe('seguir no perfil', () => {
 });
 
 describe('medidas das telas', () => {
-  test('perfil e post aberto na largura do Feed, botões do perfil pequenos ao lado do nome, o respiro acima do título no Placar, nos Prêmios e na Carteira, e os Prêmios na largura da página', async (t) => {
+  test('Feed, Prêmios e perfil na largura da página, post aberto na coluna dele, botão do perfil no cartão da pessoa, e o respiro no alto do Placar, dos Prêmios e da Carteira', async (t) => {
     const eu = await pessoaNoFeed(t, 'medida', 'computador');
     const outra = await pessoaNoFeed(t, 'vizinha', 'computador');
     const { post } = await outra.chamar('POST', '/posts', { url: 'https://exemplo.com/medidas', titulo: 'Medidas da capa' });
     const { page } = eu;
-    for (const [width, height, coluna] of [[1366, 768, 860], [1440, 900, 920], [1920, 1080, 1040], [390, 844, 370]]) {
+    for (const [width, height, coluna, doPost] of [[1100, 900, 1052, 760], [1366, 768, 1280, 860], [1440, 900, 1280, 920], [1920, 1080, 1280, 1040], [390, 844, 370, 370]]) {
       await page.setViewportSize({ width, height });
       await page.goto(`${amb.site}/feed`);
       const [noFeed] = await caixas(page, '.capa:not(.esqueleto)');
       assert.equal(Math.round(noFeed.width), coluna, `Feed em ${width}`);
       await page.goto(`${amb.site}/p/${post.id}`);
       const [noPost] = await caixas(page, '.capa:not(.esqueleto)');
-      for (const m of ['x', 'width', 'height']) assert.ok(Math.abs(noPost[m] - noFeed[m]) < 1, `capa do post em ${width}, ${m}: ${noPost[m]} e ${noFeed[m]}`);
+      assert.equal(Math.round(noPost.width), doPost, `capa do post em ${width}`);
+      assert.ok(Math.abs(noPost.x * 2 + noPost.width - width) < 2, `capa do post no centro em ${width}`);
+      if (width === 390) assert.ok(Math.abs(noPost.height - noFeed.height) < 1, 'no celular, a capa do post é a do Feed');
       for (const quem of [eu, outra]) {
         await page.goto(`${amb.site}/u/${quem.p.usuario}`);
         const [nome, botao, pagina] = await caixas(page, '#nome-perfil', '.perfil-topo__acoes .btn:not(.btn--texto)', '.perfil-preto');
         assert.ok(botao.height >= 44, 'o botão tem o alvo de toque');
         assert.ok(await semRolagemLateral(page), `perfil em ${width} sem rolagem lateral`);
         if (width === 390) {
-          assert.equal(Math.round(botao.width), 358, 'no celular o botão ocupa a largura');
+          assert.equal(Math.round(botao.width), 330, 'no celular o botão ocupa a largura do cartão');
           continue;
         }
-        assert.equal(Math.round(pagina.width), coluna, `perfil em ${width}`);
-        assert.ok(botao.width < 160, `o botão tem ${botao.width}`);
-        assert.ok(botao.y < nome.y + nome.height && botao.x > nome.x, 'o botão fica ao lado do nome');
+        const [cartao, painel] = await caixas(page, '.perfil-topo', '#perfil-painel');
+        assert.equal(Math.round(pagina.width), Math.min(width - 48, width < 1024 ? 920 : 1280), `perfil em ${width}`);
+        assert.ok(botao.x >= cartao.x && botao.x + botao.width <= cartao.x + cartao.width, 'o botão fica dentro do cartão da pessoa');
+        if (width >= 1168) {
+          assert.ok(botao.y > nome.y + nome.height, 'o botão fica embaixo do nome');
+          assert.ok(painel.x > cartao.x + cartao.width, 'os posts ficam ao lado da pessoa');
+        } else {
+          assert.ok(botao.x > nome.x, 'o botão fica ao lado do nome');
+          assert.ok(painel.y > cartao.y + cartao.height, 'os posts ficam embaixo da pessoa');
+        }
       }
       if (width === 390) continue;
-      for (const [rota, respiro] of [['placar', 40], ['premios', 40], ['carteira', 24]]) { // 40 nas telas do desenho novo
+      // 40 no Placar novo; nos Prêmios a primeira coisa é o "Voltar à Carteira", com 28 até a área de toque dele, como no desenho
+      for (const [rota, respiro, primeiro] of [['placar', 40, 'h1'], ['premios', 28, '.premios .modelo__voltar'], ['carteira', 24, 'h1']]) {
         await page.goto(`${amb.site}/${rota}`);
-        const [topo, h1] = await caixas(page, 'header', 'h1');
-        assert.equal(Math.round(h1.y - topo.y - topo.height), respiro, `${rota} em ${width}`);
+        const [topo, alto] = await caixas(page, 'header', primeiro);
+        assert.equal(Math.round(alto.y - topo.y - topo.height), respiro, `${rota} em ${width}`);
       }
       await page.goto(`${amb.site}/premios`);
       const [premios] = await caixas(page, '.premios');
-      assert.equal(Math.round(premios.width), 1280, `Prêmios em ${width}`);
+      assert.equal(Math.round(premios.width), Math.min(width - 48, 1280), `Prêmios em ${width}`);
     }
   });
 });

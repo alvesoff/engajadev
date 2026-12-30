@@ -172,12 +172,12 @@ describe('Vistoria do lote', () => {
     return fs.readFileSync(path.resolve(__dirname, arq), 'utf8');
   };
 
-  it('Perfil: posts, seguidores e seguindo numa linha só, antes da bio, que quebra em vez de cortar', async () => {
+  it('Perfil: posts, seguidores e seguindo numa linha só, depois da bio, que quebra em vez de cortar', async () => {
     const { container } = abrir('/u/biaramos');
     const numeros = container.querySelector('.perfil-topo__numeros');
     expect([...numeros.children].map((li) => li.textContent.replace(/^[\d.,\s]+(mil|mi)?\s*/, ''))).toEqual(['posts', 'seguidores', 'seguindo']);
-    expect(numeros.nextElementSibling.classList.contains('perfil-topo__bio')).toBe(true);
-    expect((await screen.findByRole('link', { name: /pontos/ }, { timeout: 3000 })).getAttribute('href')).toBe('/placar'); // pontos e posição, embaixo da bio
+    expect(numeros.previousElementSibling.classList.contains('perfil-topo__bio')).toBe(true);
+    expect((await screen.findByRole('link', { name: /pontos/ }, { timeout: 3000 })).getAttribute('href')).toBe('/placar'); // pontos e posição, na linha do Placar
     expect(await ler('../estilos/perfil-preto.css')).toMatch(/\.perfil-topo__numeros \{ display: flex; flex-wrap: wrap;/);
   });
 

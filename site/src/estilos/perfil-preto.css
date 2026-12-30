@@ -1,65 +1,76 @@
-/* --- Perfil: foto, nome e @; números numa linha; bio; botão (na largura toda no celular, ao lado do nome no computador); posts --- */
-.perfil-preto.em-preto.pagina, .perfil-preto.em-preto .modelo__principal { gap: 0; }
-.perfil-preto > .perfil-topo, .perfil-preto [role="tabpanel"] > :not(.posts-perfil) { padding-inline: var(--e-2) var(--e-1); } /* na margem do texto dos posts do Feed */
-.perfil-topo { display: flex; flex-direction: column; padding-bottom: var(--e-4); }
-.perfil-topo__pessoa { display: flex; align-items: center; gap: var(--e-4); }
+/* --- Perfil: a pessoa num cartão só; o Placar numa linha própria; embaixo, as abas. No computador largo, a pessoa e o Placar ficam
+   à esquerda e as abas à direita. --prumo: onde começa e termina o que fica fora dos cartões --- */
+.perfil-preto { --prumo: var(--e-5); --dentro: var(--e-5); }
+:root .perfil-preto.coluna.pagina { width: min(var(--largura-da-pagina), 100% - var(--lado-topo) * 2); gap: 0; }
+:root .perfil-preto .modelo__principal { gap: 0; }
+
+/* carregando: as barras têm a altura do texto que vem */
+.perfil-preto .esqueleto:not(.avatar, .capa, .esqueleto--titulo, .esqueleto--linha) { border-radius: var(--r-mini); user-select: none; }
+/* perfil que não existe */
+:root .perfil-preto.coluna > .cabecalho-pagina { margin-bottom: var(--e-6); padding-inline: var(--prumo); }
+
+/* a pessoa */
+.perfil-topo { padding: var(--dentro) var(--dentro) var(--e-4); border-radius: var(--r-bloco); background: var(--azul-950); }
+.perfil-topo__pessoa { display: grid; grid-template-columns: var(--foto) minmax(0, 1fr); align-items: center; gap: var(--e-4); }
 .perfil-topo__pessoa .avatar.avatar { --tam: var(--foto); border: 0; box-shadow: none; }
-.perfil-topo__pessoa .btn--icone { margin-right: calc((var(--toque) - var(--ic)) / -2); align-self: flex-start; }
-.perfil-topo__nome { font-family: var(--fonte); font-size: var(--t-nome); font-weight: var(--p-forte); line-height: var(--a-subtitulo); letter-spacing: 0; color: var(--texto); }
-.perfil-topo__arroba { color: var(--texto-2); overflow-wrap: anywhere; }
+.perfil-topo__pessoa .avatar.avatar:has(.silhueta) { background: var(--fundo); box-shadow: inset 0 0 0 var(--linha-forte) var(--marinho-3); color: var(--texto); }
+.perfil-topo__pessoa .silhueta { stroke-width: 2.6; transform: translateY(-7%) scale(.5); }
+.perfil-topo__nome { font-family: var(--fonte-titulo); font-size: var(--t-nome); font-weight: var(--p-extra); line-height: 1.05; letter-spacing: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.perfil-topo__arroba { margin-top: var(--e-1); color: var(--texto-2); overflow-wrap: anywhere; }
+.perfil-topo__bio { max-width: var(--largura-vazio); margin-top: var(--e-4); text-wrap: pretty; overflow-wrap: anywhere; }
 .perfil-topo__numeros { display: flex; flex-wrap: wrap; column-gap: var(--e-5); margin-top: var(--e-2); color: var(--texto-2); }
-.perfil-topo__numeros :is(a, span) { color: inherit; text-decoration: none; }
-.perfil-topo__numeros li > * { display: flex; align-items: center; gap: var(--e-1); min-height: var(--toque); white-space: nowrap; border-radius: var(--r-mini); }
-.perfil-topo__numeros strong { font-weight: var(--p-forte); color: var(--texto); font-variant-numeric: tabular-nums; }
-.perfil-topo__numeros .esqueleto { display: block; width: var(--e-6); height: var(--e-4); }
-.perfil-topo__bio { display: flex; flex-direction: column; padding-bottom: var(--e-3); line-height: var(--a-aviso); }
-.perfil-topo__placar { display: flex; align-items: center; gap: var(--e-2); min-height: var(--toque); color: var(--texto-2); font-size: var(--t-legenda); text-decoration: none; }
-.perfil-topo__placar:hover { color: var(--texto); }
-.perfil-topo .btn--texto { color: var(--texto-2); font-weight: var(--p-corpo); }
-.perfil-topo__acoes { display: flex; flex-direction: column; }
-:root .perfil-preto.coluna.pagina .perfil-topo__acoes .btn--primario { background: var(--botao); color: var(--texto); } /* Seguir e Editar perfil em azul */
-:root .perfil-preto.coluna.pagina .perfil-topo__acoes .btn--primario:is(:hover, :active) { background: var(--botao-hover); }
-@media (--bp-computador) {
-  /* foto à esquerda; à direita dela, o nome com os botões pequenos ao lado, os números e a bio */
-  .perfil-topo { display: grid; grid-template-columns: var(--foto) auto auto minmax(0, 1fr) auto; column-gap: var(--e-5); padding-bottom: var(--e-6); }
-  .perfil-topo__pessoa { display: contents; }
-  .perfil-topo__pessoa .avatar { grid-row: 1 / span 3; }
-  .perfil-topo__pessoa > .cresce, .perfil-topo__pessoa > .btn--icone, .perfil-topo__acoes { grid-row: 1; }
-  .perfil-topo__pessoa > .btn--icone { grid-column: 5; }
-  .perfil-topo__numeros, .perfil-topo__bio { grid-column: 2 / -1; }
-  .perfil-topo__bio { padding-bottom: 0; }
-  .perfil-topo__acoes { grid-column: 3; flex-direction: row; align-items: center; gap: var(--e-2); }
-  /* aparecem com 34 e respondem em 44, como os da lista de seguidores */
-  :root .perfil-preto.coluna.pagina .perfil-topo__acoes :is(.btn--primario, .btn--secundario).btn.btn { position: relative; isolation: isolate; width: auto; min-width: var(--largura-seguir); min-height: var(--toque); padding: 0 var(--e-4); border: 0; background: none; font-size: var(--t-legenda); }
-  .perfil-topo__acoes .btn:not(.btn--texto)::before { content: ''; position: absolute; z-index: -1; inset: calc((var(--toque) - var(--altura-botao-lista)) / 2) 0; border-radius: var(--r-preto); background: var(--botao); }
-  .perfil-topo__acoes .btn--secundario.btn::before { background: var(--botao-quieto); }
-  .perfil-topo__acoes .btn--primario.btn:is(:hover, :active)::before { background: var(--botao-hover); }
-  .perfil-topo__acoes .btn--texto { font-size: var(--t-legenda); }
+.perfil-topo__numeros li > * { display: flex; align-items: baseline; gap: var(--e-1); min-height: var(--toque); border-radius: var(--r-mini); color: inherit; line-height: var(--toque); text-decoration: none; white-space: nowrap; }
+.perfil-topo__numeros a:hover { color: var(--texto); }
+.perfil-topo__numeros strong, .perfil-placar b { font-family: var(--fonte-titulo); font-size: var(--t-fila); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; color: var(--texto); }
+.perfil-topo__numeros strong { line-height: var(--e-6); }
+.perfil-topo__numeros strong > .esqueleto { display: inline-block; width: var(--e-6); height: var(--e-4); }
+.perfil-topo__acoes { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-6); margin-top: var(--e-3); }
+:root .perfil-topo__acoes > :is(.btn--primario, .btn--secundario, .perfil-topo__espera) { flex: 1 0 100%; min-height: calc(var(--altura-primario) + var(--e-1)); border: 0; border-radius: var(--r-total); font-size: var(--t-botao); }
+:root .perfil-preto.coluna.pagina .perfil-topo__editar.btn--secundario { background: var(--botao); }
+:root .perfil-preto.coluna.pagina .perfil-topo__editar.btn--secundario:is(:hover, :active) { background: var(--botao-hover); }
+.perfil-topo__acoes .btn--texto { margin: 0; padding: 0; color: var(--texto-2); font-weight: var(--p-corpo); }
+
+/* o Placar: a posição e os pontos */
+.perfil-placar { margin-top: var(--e-8); }
+.perfil-placar h2 { padding: 0 var(--prumo) var(--e-3); font-size: var(--t-subtitulo); font-weight: var(--p-semi); }
+.perfil-placar__linha { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--e-3) var(--ic-g); padding: var(--e-3) var(--prumo); border-block: var(--linha) solid var(--marinho-2); color: var(--texto-2); text-decoration: none; }
+a.perfil-placar__linha:hover { background: var(--azul-950); }
+.perfil-placar b { display: block; font-size: var(--t-nome); line-height: var(--e-8); }
+
+/* as abas: só os nomes, com o traço embaixo do aberto */
+.perfil-preto .abas { display: flex; gap: var(--ic-g); max-width: none; margin: calc(var(--e-8) + var(--e-1)) 0 var(--e-4); padding: 0 var(--prumo); border-radius: 0; background: none; }
+.perfil-preto .abas [role="tab"] { flex: none; padding: 0; border-radius: 0; background: none; color: var(--texto-2); font-size: var(--t-subtitulo); font-weight: var(--p-semi); }
+.perfil-preto .abas [role="tab"][aria-selected="true"] { color: var(--texto); box-shadow: inset 0 calc(var(--anel) * -1) 0 var(--quadros); }
+
+@media (--bp-celular-estreito) {
+  .perfil-topo__pessoa, .perfil-topo__numeros { column-gap: var(--e-3); }
+  .perfil-placar__linha { column-gap: var(--e-4); }
 }
-
-/* Abas: linha fina na largura da tela e um traço azul na aberta */
-.perfil-preto .abas { display: flex; max-width: none; margin-inline: calc(var(--lado-topo) * -1); padding: 0; gap: 0; border-radius: 0; background: none; border-bottom: var(--linha) solid var(--borda); }
-.perfil-preto .abas [role="tab"] { border-radius: 0; font-size: var(--t-legenda); color: var(--texto-2); }
-.perfil-preto .abas [role="tab"][aria-selected="true"] { background: none; color: var(--texto); font-weight: var(--p-semi); box-shadow: inset 0 calc(var(--anel) * -1) 0 var(--quadros); }
-
-/* Posts: um embaixo do outro, separados pela linha */
-.post-linha { margin-inline: calc(var(--lado-topo) * -1); padding: var(--e-4) calc(var(--lado-topo) + var(--e-1)) var(--e-1) calc(var(--lado-topo) + var(--e-2)); border-bottom: var(--linha) solid var(--borda); }
-.post-linha__origem, .perfil-preto__fim { font-size: var(--t-legenda); color: var(--texto-2); overflow-wrap: anywhere; }
-.post-linha__titulo { position: relative; margin-top: var(--e-1); font-family: var(--fonte-titulo); font-size: var(--t-post); font-weight: var(--p-semi); line-height: var(--a-post); letter-spacing: 0; color: var(--texto); text-wrap: pretty; }
-.post-linha__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-top: var(--e-1); font-size: var(--t-legenda); line-height: var(--a-legenda); color: var(--texto-2); }
-.post-linha__acoes { display: flex; gap: var(--e-4); }
-.em-preto .acao-pts { gap: var(--e-1); min-width: var(--toque); padding: 0 var(--e-1) 0 0; border: 0; background: none; font-size: var(--t-corpo); font-weight: var(--p-medio); color: var(--texto); }
-.perfil-preto__fim { padding: var(--e-6) 0; text-align: center; }
-.em-preto .atividade { display: flex; flex-direction: column; }
-
-/* no computador as linhas têm a largura da coluna, a mesma do Feed */
-@media (--bp-computador) {
-  .perfil-preto .abas, .post-linha { margin-inline: 0; }
-  .post-linha { padding-inline: var(--e-1); }
-  .perfil-preto > .perfil-topo, .perfil-preto [role="tabpanel"] > :not(.posts-perfil) { padding-inline: var(--e-1); }
+@media (--bp-medio) {
+  .perfil-preto { --prumo: var(--e-10); --dentro: var(--e-10); --foto: calc(var(--e-10) + var(--e-12)); }
+  .perfil-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--e-10); padding: var(--e-8) var(--dentro) var(--e-6); }
+  .perfil-topo > * { grid-column: 1; }
+  .perfil-topo__pessoa { gap: var(--e-6); }
+  .perfil-topo__bio { margin-top: var(--e-5); }
+  .perfil-topo__numeros { column-gap: var(--ic-g); }
+  .perfil-topo__acoes { grid-area: 1 / 2 / span 3; justify-content: center; width: calc(var(--e-16) * 3.6); margin: 0; }
+  .perfil-placar__linha { justify-content: flex-start; }
+  .perfil-placar__linha > span { display: flex; align-items: baseline; gap: var(--e-2); }
+  .perfil-placar__linha > :last-child:not(:first-child) { margin-left: auto; }
+  .perfil-preto .abas { margin: var(--e-10) 0 var(--e-5); }
 }
+@media (--bp-lado-a-lado) {
+  .perfil-preto { --prumo: 0; }
+  :root .perfil-preto.coluna.pagina { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; column-gap: var(--e-10); }
+  .perfil-preto > :only-child { grid-column: 1 / -1; }
+  :root .perfil-preto.coluna > .cabecalho-pagina { margin-bottom: 0; }
+  .perfil-preto > .cabecalho-pagina { flex-direction: column; align-items: flex-start; }
+  .perfil-topo { grid-template-columns: minmax(0, 1fr); }
+  .perfil-topo__acoes { grid-area: auto; justify-content: flex-start; width: auto; margin-top: var(--e-4); }
+  .perfil-preto .abas { margin-top: 0; }
+}
+@media (--bp-lado-a-lado) and (--bp-janela-alta) { .perfil-preto__lado { position: sticky; top: calc(var(--topo) + var(--e-6)); } } /* continua à vista enquanto os posts rolam */
 
 /* Menu do próprio perfil */
 .menu-perfil :is(a, button) { display: flex; align-items: center; gap: var(--e-4); width: 100%; min-height: calc(var(--toque) + var(--e-2)); padding: 0; border: 0; background: none; color: var(--texto); font: inherit; text-align: left; text-decoration: none; }
 .menu-perfil li + li { border-top: var(--linha) solid var(--borda); }
-.perfil-preto [role="tabpanel"] > .estado { margin-top: var(--e-6); } /* o bloco do vazio não encosta na linha das abas */

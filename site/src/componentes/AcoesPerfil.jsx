@@ -14,7 +14,7 @@ export function DenunciarPerfil({ usuario }) {
   const fechar = () => setAberto(false);
   return (
     <>
-      <Botao tipo="texto" classe="btn--texto-sem-linha" icone="bandeira" aria-disabled={denunciado || undefined} onClick={() => !denunciado && setAberto(true)}>
+      <Botao tipo="texto" classe="btn--texto-sem-linha" aria-disabled={denunciado || undefined} onClick={() => !denunciado && setAberto(true)}>
         {denunciado ? 'Denunciado' : 'Denunciar'}
       </Botao>
       {/* no fim do body: fora da capa marinha */}

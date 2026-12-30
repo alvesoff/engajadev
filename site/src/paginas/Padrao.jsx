@@ -14,7 +14,7 @@ import FotoDePerfil from '../componentes/FotoDePerfil.jsx';
 import '../estilos/perfil-preto.css';
 import { TopoPublico } from '../componentes/TopoPublico.jsx';
 import { ListaDePontos } from '../componentes/ListaDePontos.jsx';
-import { AzulDoRetrato, Capa, Plataforma, partesDoPost } from '../componentes/Capa.jsx';
+import { AzulDoRetrato, Capa, partesDoPost } from '../componentes/Capa.jsx';
 import '../estilos/feed.css';
 import Historico from '../componentes/Historico.jsx';
 import { DenunciarPerfil } from '../componentes/AcoesPerfil.jsx';
@@ -208,7 +208,7 @@ const TELAS_MODELO = [
   ['Postar link', 'Formulário em passos', 'Barra de passos no topo do formulário; uma saída só ("Voltar ao feed"); voltar um passo = "Passo anterior". Fluxo em 2 passos. "Colar" tem só o campo do link (a prévia carrega ao lado, o botão diz "Buscando a prévia", e o título e a descrição que vierem dela já entram no passo seguinte, sem passar por cima do que a pessoa escreveu; sem dados ou com falha, uma frase pede o título); "Conferir e publicar" tem título, descrição, a prévia do card e o Publicar. Estados: link inválido (aviso no campo, Continuar travado), limite de posts do dia (aviso e campo travado; ?estado=limite mostra), link já divulgado (aviso no campo, vindo do servidor), publicando (botão com giro) e sucesso. No celular, a barra mostra só o nome do passo atual com "Passo N de 2"; placeholder do link curto ("Cole o link do post").'],
   ['Detalhe do post (página)', 'Conteúdo único com lateral', '"Voltar ao feed" acima de tudo; pontos, autor e limites na lateral.'],
   ['Detalhe do post (gaveta)', 'Gaveta leve sobre o Feed', 'Gaveta de 640 px com uma coluna só (conteúdo, ações, comentários). Pontos deste post, quem postou e limites ficam só na lateral da página inteira ("Abrir em página inteira").'],
-  ['Perfil público', 'Conteúdo único', 'Foto, nome e @ no alto; posts, seguidores e seguindo numa linha; bio e posição na semana; depois as abas.'],
+  ['Perfil público', 'Conteúdo único', 'Cartão da pessoa: foto, nome e @; bio; posts, seguidores e seguindo; o botão. Embaixo, a linha do Placar e as abas. A partir de 1168 px, a pessoa e o Placar ficam à esquerda, os posts à direita. O post mais recente é o cartão do Feed; os outros, linhas.'],
   ['Histórico', 'Tela no celular, painel no computador', 'Abre pelo coração: quem começou a seguir você, o que houve nos seus posts e os avisos. O painel fica à direita, sem encostar na barra, e fecha com Esc, clique fora ou o próprio coração.'],
   ['/padrao', 'Conteúdo único', 'Título, índice e seções numa coluna só.'],
   ['Página não encontrada', 'Conteúdo único, estreito', 'Coluna de 720 px no centro.'],
@@ -221,7 +221,7 @@ const AJUSTES = [
   ['Feed', 'Nada é inventado: sem prévia (LinkedIn e Instagram não são lidos), a capa usa só o que a pessoa escreveu. A mesma frase nunca aparece duas vezes: com o título na capa, embaixo fica o resto.'],
   ['Detalhe do post', 'A página inteira tem a lateral Pontos deste post e Limites de hoje (mesmo card da Carteira: curtidas, comentários, 1/20); posts e posição no Top geral de quem postou ficam junto do autor, no topo. A rede aparece uma vez, no link original ("Link original" + "Abrir no LinkedIn"), com o endereço numa linha com reticências. "Comentários · 12" com "Os 3 mais recentes" quando a lista mostra menos. O único primário é o envio do comentário; "+3 pts por comentário" fica no campo e o limite do dia só no card de limites.'],
   ['Postar link', '"Colar" é ação de campo (como o "Mostrar" da Login). As redes aceitas ficam só na ajuda do campo; cabeçalho só com o título, mais baixo; o que o post rende e o limite de hoje numa faixa só, azul-clara. Sem link, a prévia é a forma do post, com barras paradas no lugar do título e da descrição; buscando, as barras pulsam. No limite, a prévia vazia diz quando dá para colar de novo.'],
-  ['Perfil público', 'Seguidores e seguindo abrem a lista. "Seguir" = primário, "Seguindo" = secundário; no meu perfil, "Editar perfil" e o menu da conta no botão de três linhas. Abas no componente de abas.'],
+  ['Perfil público', 'Seguidores e seguindo abrem a lista. "Seguir" = primário, "Seguindo" = secundário; embaixo, "Copiar link do perfil" e "Denunciar" em texto. No meu perfil, "Editar perfil" e, em texto, "Menu da conta". Abas no componente de abas.'],
   ['Placar', '"Zera em 4 dias e 13h" quando falta um dia ou mais. "Faltam 19 pts para passar Caio", a barra e "Bastam 7 comentários (+3 cada)". Sem foto, a pessoa aparece com o contorno. Números longos (1.234.567) diminuem juntos no pódio e cabem numa linha desde 320. Vazio: "O 1º lugar pode ser seu", os valores das regras, uma ação (Ir para o feed; no Criador, Postar link) e os três degraus livres embaixo. Carregando: o pódio e a lista no lugar, sem nome nem número.'],
   ['Histórico', 'Abrir já apaga a bolinha. Carregando, vazio e erro com texto próprio, sem moldura.'],
   ['Prêmios', '"Resgatar" de cada prêmio = secundário quando o saldo cobre; na janela, "Confirmar resgate" é o primário, com Cancelar em texto ao lado (embaixo, no celular). Busca ao lado dos chips a partir de 768. No cartão do mais perto do saldo, uma ação cheia só: "Ganhar pontos" ou, se já cabe, "Resgatar".'],
@@ -556,10 +556,6 @@ function PadraoCompleto() {
           <Selo tipo="info">Agendada</Selo>
           <Selo tipo="aviso">Poucas unidades</Selo>
           <Selo tipo="aviso" icone="relogio">Espere 10 s</Selo>
-          <Plataforma id="linkedin" />
-          <Plataforma id="instagram" />
-          <Plataforma id="devto" />
-          <Plataforma id="x" />
         </div>
         <div className="card card--azul linha">
           <span className="rotulo rotulo--claro">Selo de vidro · só sobre o azul (painel do Cadastro)</span>

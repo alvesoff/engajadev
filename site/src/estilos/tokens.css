@@ -285,8 +285,8 @@
 /* ---------- Pessoas (perfil, seguidores, seguindo e avisos): só as medidas delas; as cores são as do bloco de cima ---------- */
 :root:has(.em-preto) {
   --botao: var(--acao); --botao-hover: var(--acao-hover); --botao-quieto: var(--borda);
-  --ic: 26px; --foto: 84px; --av: 44px; --linha-aviso: 68px;
-  --t-nome: 22px; --t-post: 22px; --a-post: 25px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
+  --ic: 26px; --foto: 72px; --av: 44px; --linha-aviso: 68px;
+  --t-nome: 28px; --t-botao: 17px; --a-aviso: 22px; --r-preto: 10px; --altura-botao-lista: 34px;
 }
 
 /* ---------- Largura da página no computador: um número só para todas as telas do desenho largo. Cada tela passa a usá-la quando o desenho dela fica pronto;

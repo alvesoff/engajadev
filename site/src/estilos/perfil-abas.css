@@ -1,0 +1,43 @@
+/* Perfil, dentro das abas: o post mais recente, os outros posts em linhas, a Atividade e o que aparece quando não há nada.
+   O cartão da pessoa, o Placar e as abas ficam em perfil-preto.css, que também dá as medidas --prumo e --dentro. */
+/* os outros posts, em linhas: a linha inteira abre o post */
+.perfil-preto .post { --av: var(--e-10); } /* o avatar do cartão, como no Feed */
+.posts-perfil { margin-top: var(--ic-g); border-top: var(--linha) solid var(--marinho-2); }
+.post-linha { position: relative; padding: var(--e-4) var(--prumo) var(--e-1); border-bottom: var(--linha) solid var(--marinho-2); }
+.post-linha__origem { display: flex; align-items: center; gap: var(--e-2); color: var(--texto-2); font-size: var(--t-legenda); overflow-wrap: anywhere; }
+.post-linha__titulo { margin-top: var(--e-1); font-family: var(--fonte-titulo); font-size: var(--t-fila); font-weight: var(--p-extra); line-height: 1.15; letter-spacing: 0; text-wrap: pretty; overflow-wrap: anywhere; }
+.post-linha .card-post__link::after { inset: 0; height: auto; transform: none; }
+.post-linha .card-post__link:hover { color: var(--quadros); text-decoration: none; }
+.post-linha .card-post__link:focus-visible { box-shadow: none !important; }
+.post-linha .card-post__link:focus-visible::after { box-shadow: inset 0 0 0 var(--anel) var(--cor-foco); }
+.post-linha__resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: var(--largura-vazio); color: var(--texto-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.post-linha__acoes { position: relative; z-index: 1; display: flex; gap: var(--e-5); width: fit-content; }
+.em-preto .acao-pts { gap: var(--e-2); min-width: var(--toque); padding: 0; border: 0; background: none; font-size: var(--t-corpo); font-weight: var(--p-semi); color: var(--texto); }
+.perfil-preto__fim { padding: var(--e-10) var(--prumo) 0; color: var(--texto-2); font-size: var(--t-legenda); text-align: center; text-wrap: balance; }
+
+/* Atividade */
+.atividade { border-top: var(--linha) solid var(--marinho-2); }
+.atividade li { display: grid; grid-template-columns: var(--e-6) minmax(0, 1fr) auto; align-items: center; gap: var(--e-4); min-height: calc(var(--e-16) + var(--e-2)); padding: var(--e-3) var(--prumo); border-bottom: var(--linha) solid var(--marinho-2); color: var(--texto-2); }
+.atividade .ic { width: var(--e-6); height: var(--e-6); }
+.atividade b { font-family: var(--fonte-titulo); font-size: var(--t-fila); font-weight: var(--p-extra); font-variant-numeric: tabular-nums; color: var(--texto); }
+.atividade p { color: var(--texto); text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* sem nada: a frase e o botão; e, separado, de onde pode vir o link */
+.perfil-nada { padding: var(--e-2) var(--prumo) 0; }
+.perfil-nada h2 { font-family: var(--fonte-titulo); font-size: var(--t-fila); font-weight: var(--p-extra); line-height: 1.15; letter-spacing: 0; overflow-wrap: anywhere; }
+:is(.perfil-nada, .perfil-redes) p { max-width: var(--largura-vazio); margin-top: var(--e-2); color: var(--texto-2); text-wrap: pretty; }
+:root .perfil-nada .btn { width: 100%; min-height: calc(var(--altura-primario) + var(--e-1)); margin-top: var(--e-5); border-radius: var(--r-total); font-size: var(--t-botao); }
+.perfil-redes { margin-top: var(--e-10); }
+.perfil-redes h3 { padding: 0 var(--prumo) var(--e-3); font-size: var(--t-corpo); font-weight: var(--p-semi); }
+.perfil-redes ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--linha) solid var(--marinho-2); }
+.perfil-redes li { display: flex; align-items: center; gap: var(--e-3); min-height: calc(var(--toque) + var(--e-3)); padding-left: var(--prumo); }
+.perfil-redes li, .perfil-redes ul:has(> :last-child:nth-child(odd))::after { content: ''; border-bottom: var(--linha) solid var(--marinho-2); }
+.perfil-redes .origem { width: var(--e-6); height: var(--e-6); color: var(--texto-2); }
+.perfil-redes p { margin: 0; padding: var(--e-4) var(--prumo) 0; }
+
+@media (--bp-medio) {
+  .post-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--e-10); padding-block: var(--e-5); }
+  .post-linha .acao-pts { min-width: var(--e-16); }
+  :root .perfil-nada .btn { width: auto; }
+  .perfil-redes ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
