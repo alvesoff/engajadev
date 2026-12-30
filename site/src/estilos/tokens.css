@@ -324,6 +324,12 @@
     --col-pos: 56px; --col-pos-alta: 56px; --t-pos: 28px; --t-linha: 18px; --t-linha-pts: 32px;
   }
 }
+/* lado a lado, os degraus descem até perto da barra de baixo: a altura deles é o que sobra da janela */
+@media (--bp-lado-a-lado) {
+  .placar { --alto-lados: clamp(480px, 100svh - 285px, 920px); --degrau-1: clamp(160px, 100svh - 691px, 520px); --degrau-2: calc(var(--degrau-1) - 40px); --degrau-3: calc(var(--degrau-1) - 56px); }
+  .placar--sem-lista { --degrau-1: calc(var(--alto-lados) - 300px); }
+  .placar--livre { --degrau-1: calc(var(--alto-lados) * .86); --degrau-2: calc(var(--alto-lados) * .7); --degrau-3: calc(var(--alto-lados) * .62); }
+}
 
 /* ---------- Feed largo: a capa cresce só para os lados. A altura e as letras param no tamanho que têm na coluna de 1040 ---------- */
 @media (--bp-pagina-larga) {
