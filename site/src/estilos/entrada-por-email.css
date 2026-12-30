@@ -7,3 +7,26 @@
 .placar-mini__avatar .avatar { --tam: var(--av-g); border: 0; }
 .placar-mini__lugar--1 .placar-mini__degrau { background: var(--marinho-3); }
 @media (--bp-computador) { .placar-mini__lista { margin-bottom: calc(var(--e-8) * -1); } }
+
+/* a partir de 1024: as mesmas partes de Entrar, da mesma altura. O formulário no cartão e, ao lado, a frase e o pódio direto no preto */
+@media (--bp-pagina-larga) {
+  :root .entrada--podio .entrada__grade { flex: none; display: grid; grid-template-columns: var(--largura-cartao) minmax(0, 1fr); gap: var(--vao-entrar); margin-block: auto; padding-block: var(--e-6); }
+  .entrada--podio .entrada__centro { display: grid; padding: 0; }
+  .entrada--podio .form-entrada { justify-content: center; width: auto; margin: 0; padding: var(--dentro-cartao); border-radius: var(--r-cartao); background: var(--azul-950); }
+  .entrada--podio .estado__icone--mancha { background: var(--marinho-3); }
+  .entrada--podio .entrada__painel { display: flex; flex-direction: column; align-items: stretch; gap: var(--e-6); min-height: 0; overflow: visible; }
+  :root .entrada--podio .entrada__grade .entrada__painel.card { padding: 0; border-radius: 0; background: none; }
+  .entrada--podio .frase-entrada { font-size: var(--t-frase); line-height: .9; }
+  .entrada--podio .placar-mini { flex: 1; display: flex; flex-direction: column; }
+  .entrada--podio .placar-mini > .rotulo { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); }
+  .entrada--podio .placar-mini__zera { font-size: var(--t-legenda); }
+  .entrada--podio .placar-mini__lista { flex: 1; align-items: stretch; margin: var(--e-4) 0 0; }
+  .entrada--podio .placar-mini__lugar { height: auto; }
+  .entrada--podio .placar-mini__lugar--2 { margin-top: var(--degrau-desce-2); }
+  .entrada--podio .placar-mini__lugar--3 { margin-top: var(--degrau-desce-3); }
+  .entrada--podio .placar-mini__degrau { min-height: var(--e-12); border-radius: 0; background: var(--azul-950); }
+}
+@media (--bp-tres-partes) {
+  .entrada--podio .entrada__painel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--vao-entrar); }
+  .entrada--podio .entrada__painel > .pilha { align-self: center; } /* a frase é curta: no meio da altura, entre o cartão e o pódio */
+}
