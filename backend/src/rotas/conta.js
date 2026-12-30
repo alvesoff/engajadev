@@ -8,6 +8,7 @@ import { apagarResgates } from '../premios.js';
 import { registrarFalhaDeEmail } from '../email.js';
 import { emailContaExcluida } from '../emails.js';
 import { esquecerEmailVisto } from '../admins.js';
+import { apagarDenuncias } from '../denuncias.js';
 import { apagarSeguir } from '../seguir.js';
 import { apagarFoto } from '../fotos.js';
 import { copiaDosDados } from '../copia-dos-dados.js';
@@ -48,18 +49,14 @@ export async function excluirConta(ctx, usuario) {
     const id = usuario.id;
     // Prêmios pendentes não vão ser entregues a ninguém: o estoque volta.
     await apagarResgates(tx, [id]);
-    // Pontos: some do livro-razão (e, pelo gatilho, do Top Geral). Antes de apagar, fecha as denúncias dos posts dela.
-    await tx.run(
-      `UPDATE denuncias SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
-        WHERE resolvida_em IS NULL AND post_id IN (SELECT id FROM posts WHERE usuario_id = ?)`,
-      [agora, id],
-    );
+    // Pontos: some do livro-razão (e, pelo gatilho, do Top Geral).
     await tx.run('DELETE FROM lancamentos WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM posts_removidos WHERE usuario_id = ?', [id]);
     await tx.run('DELETE FROM placar_geral WHERE usuario_id = ?', [id]);
-    // Apagar curtida e comentário mexe no contador do post. Todos os posts são travados antes, do menor id para o maior: duas contas
-    // que curtiram ou comentaram os mesmos posts, saindo juntas, esperam a vez em vez de travarem uma à outra. A lista não muda no
-    // meio, porque a pessoa já está travada. Depois dos pontos, que podem demorar: quem curte estes posts espera menos.
+    // Daqui em diante entram linhas que duas contas dividem (posts, denúncias, quem segue quem). Para duas que saem juntas não travarem
+    // uma à outra, cada etapa trava as suas de uma vez, sempre na mesma ordem, e as etapas também não mudam de ordem.
+    // Posts: apagar curtida e comentário mexe no contador de cada um. A lista não muda no meio, porque a pessoa já está travada.
+    // Depois dos pontos, que podem demorar: quem curte estes posts espera menos.
     await tx.all(
       `SELECT id FROM posts WHERE id = ANY(ARRAY(
          SELECT id FROM posts WHERE usuario_id = @id
@@ -69,25 +66,13 @@ export async function excluirConta(ctx, usuario) {
       { id },
     );
     await tx.run('DELETE FROM curtidas WHERE usuario_id = ?', [id]);
-    // Primeiro saem os comentários, depois fecham as denúncias deles: a que entrou no meio também é achada.
+    // Primeiro saem os comentários, depois as denúncias: a que entrou no meio também é achada.
     const { rows: apagados } = await tx.run('DELETE FROM comentarios WHERE usuario_id = ? RETURNING id', [id]);
-    await tx.run(
-      `UPDATE denuncias_comentarios SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
-        WHERE resolvida_em IS NULL AND comentario_id = ANY(?::int[])`,
-      [agora, apagados.map((c) => c.id)],
-    );
     await tx.run('DELETE FROM comentarios_apagados WHERE usuario_id = ?', [id]);
-    await tx.run('DELETE FROM denuncias WHERE usuario_id = ?', [id]);
-    await tx.run('DELETE FROM denuncias_comentarios WHERE usuario_id = ?', [id]);
-    await tx.run('DELETE FROM denuncias_perfis WHERE usuario_id = ?', [id]);
-    await tx.run(
-      `UPDATE denuncias_perfis SET resolvida_em = ?, resolvida_por = NULL, resultado = 'removido'
-        WHERE resolvida_em IS NULL AND perfil_id = ?`,
-      [agora, id],
-    );
+    await apagarDenuncias(tx, id, { comentarios: apagados.map((c) => c.id), agora });
+    await apagarSeguir(tx, id);
     // As que ela recebeu. Nas dos outros ela some sozinha: a notificação não guarda quem agiu (src/notificacoes.js).
     await tx.run('DELETE FROM notificacoes WHERE usuario_id = ?', [id]);
-    await apagarSeguir(tx, id);
     await apagarFoto(tx, id);
     await tx.run(
       `UPDATE posts SET titulo = 'Post removido', descricao = '', removido_em = COALESCE(removido_em, ?),

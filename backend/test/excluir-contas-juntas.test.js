@@ -44,12 +44,15 @@ async function excluirJuntas(ligar, enquanto = () => []) {
       const saem = [];
       for (let i = 0; i < JUNTAS; i += 1) saem.push(await amb.pessoa(`sai${r}x${i}`));
       const ids = saem.map((p) => p.id);
+      // Cada uma também tem dois posts, que as outras curtem e comentam.
+      const delas = (await db.all("INSERT INTO posts (usuario_id, url, titulo, rede, criado_em) SELECT u, 'https://dev.to/y/' || u || '-' || i, 'Delas', 'devto', 1 FROM unnest(?::int[]) u, generate_series(1, 2) i RETURNING id", [ids])).map((p) => p.id);
+      const todos = [...posts, ...delas];
       // A ordem em que as linhas entram é a ordem em que o banco as apaga: diferente em cada pessoa.
       for (const id of ids) {
-        await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) SELECT p, @id::int, 'Um comentário.', 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 7919 + 13)) % 1009", { id, posts });
-        await db.run('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) SELECT p, @id::int, p % 2, 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 104729 + 7)) % 997', { id, posts });
+        await db.run("INSERT INTO comentarios (post_id, usuario_id, texto, criado_em) SELECT p, @id::int, 'Um comentário.', 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 7919 + 13)) % 1009", { id, posts: todos });
+        await db.run('INSERT INTO curtidas (post_id, usuario_id, ativa, criado_em) SELECT p, @id::int, p % 2, 1 FROM unnest(@posts::int[]) p ORDER BY (p::bigint * (@id::int * 104729 + 7)) % 997', { id, posts: todos });
       }
-      await ligar({ db, ids });
+      await ligar({ db, ids, delas });
       const exclusoes = saem.map((p) => p.del('/api/conta', { cru: SENHA }));
       const outras = enquanto({ fica, chefe, posts, r });
       assert.deepEqual((await Promise.all(exclusoes)).map((x) => x.status), ids.map(() => 204), `todas saem na primeira vez; travamentos: ${travamentos}`);
@@ -57,7 +60,9 @@ async function excluirJuntas(ligar, enquanto = () => []) {
       await amb.avisos();
       const { n } = await db.get(
         `SELECT (SELECT COUNT(*) FROM comentarios WHERE usuario_id = ANY(@ids::int[])) + (SELECT COUNT(*) FROM curtidas WHERE usuario_id = ANY(@ids::int[]))
-              + (SELECT COUNT(*) FROM seguidores WHERE seguidor_id = ANY(@ids::int[]) OR seguido_id = ANY(@ids::int[])) + (SELECT COUNT(*) FROM notificacoes WHERE usuario_id = ANY(@ids::int[])) AS n`,
+              + (SELECT COUNT(*) FROM seguidores WHERE seguidor_id = ANY(@ids::int[]) OR seguido_id = ANY(@ids::int[])) + (SELECT COUNT(*) FROM notificacoes WHERE usuario_id = ANY(@ids::int[]) OR (tipo = 'seguidor' AND ref_id = ANY(@ids::int[])))
+              + (SELECT COUNT(*) FROM denuncias WHERE usuario_id = ANY(@ids::int[])) + (SELECT COUNT(*) FROM denuncias_comentarios WHERE usuario_id = ANY(@ids::int[]))
+              + (SELECT COUNT(*) FROM denuncias_perfis WHERE usuario_id = ANY(@ids::int[]) OR (perfil_id = ANY(@ids::int[]) AND resolvida_em IS NULL)) AS n`,
         { ids },
       );
       assert.equal(n, 0, 'nada das contas fica');
@@ -85,9 +90,10 @@ describe('contas excluídas ao mesmo tempo', { skip: POSTGRES_REAL ? false : 'pr
     );
   });
 
-  test('todas denunciaram o perfil e os comentários umas das outras: nenhuma trava a outra', async () => {
+  test('todas denunciaram o perfil, os posts e os comentários umas das outras: nenhuma trava a outra', async () => {
     assert.deepEqual(
-      await excluirJuntas(async ({ db, ids }) => {
+      await excluirJuntas(async ({ db, ids, delas }) => {
+        await db.run("INSERT INTO denuncias (post_id, usuario_id, motivo, criado_em) SELECT p.id, a, 'spam', 1 FROM unnest(@ids::int[]) a JOIN posts p ON p.id = ANY(@delas::int[]) AND p.usuario_id <> a ORDER BY (a * 31 + p.id * 17) % 23", { ids, delas });
         await db.run("INSERT INTO denuncias_perfis (perfil_id, usuario_id, motivo, criado_em) SELECT b, a, 'spam', 1 FROM unnest(@ids::int[]) a, unnest(@ids::int[]) b WHERE a <> b", { ids });
         await db.run("INSERT INTO denuncias_comentarios (comentario_id, usuario_id, motivo, criado_em) SELECT c.id, a, 'spam', 1 FROM unnest(@ids::int[]) a JOIN (SELECT MIN(id) AS id, usuario_id FROM comentarios WHERE usuario_id = ANY(@ids::int[]) GROUP BY 2) c ON c.usuario_id <> a", { ids });
       }),
