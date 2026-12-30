@@ -1,6 +1,6 @@
 // Carteira de pontos: o saldo, os limites de hoje num cartão e o extrato, um grupo por dia. No computador, os limites ficam à esquerda e o
 // extrato à direita. Quanto vale cada ação fica em Como pontuar.
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Botao, Carregando, Erro } from '../componentes/ui.jsx';
 import { Chips, Progresso } from '../componentes/ui-telas.jsx';
 import { AltoDePontos, AvisoDePontos, Leve, Pts } from '../componentes/TelaDePontos.jsx';
@@ -37,6 +37,13 @@ function Limite({ nome, valor, max }) {
   );
 }
 
+// A janela está em três partes? Quem diz é tokens.css (--tres-partes), a mesma medida que arruma a tela.
+const aoMudarJanela = (avisar) => {
+  window.addEventListener('resize', avisar);
+  return () => window.removeEventListener('resize', avisar);
+};
+const emTresPartes = () => getComputedStyle(document.documentElement).getPropertyValue('--tres-partes').trim() === '1';
+
 export default function Carteira() {
   const { saldo, limites } = useNumerosConta();
   const { fase, tentar, falha, reconectando } = useEstadoTela(450, () => servidor.carregarPremios().catch(() => servidor.carregarCarteira()), undefined, ['premios', 'carteira']); // o catálogo traz a carteira junto; se só ele falhar, a carteira abre sem o próximo prêmio
@@ -49,6 +56,20 @@ export default function Carteira() {
   const espera = fase === 'carregando' && (PREMIOS.length === 0 || EXTRATO.length === 0); // ainda não dá para saber qual é a ação principal: o lugar dos botões fica guardado, para nenhum trocar debaixo do dedo
   const proximo = !semSaldo && PREMIOS.filter((x) => x.pts > saldo && x.selo !== 'Esgotado').sort((a, b) => a.pts - b.pts)[0];
   const deHoje = (n) => (semSaldo ? null : n);
+  const naDireita = useSyncExternalStore(aoMudarJanela, emTresPartes) && !vazio; // em três partes os atalhos são a última: vêm depois do extrato também no Tab e no leitor de tela
+  const atalhos = (
+    <div className={`pontos__acoes ${espera ? 'carteira__espera' : ''}`.trim()}>
+      {semSaldo && <p>{fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>}
+      {proximo && (
+        <p>
+          Próximo prêmio: <strong>{proximo.nome}</strong>. {umOuVarios(proximo.pts - saldo, 'Falta', 'Faltam')} <span className="inteiro">{comPts(proximo.pts - saldo)}.</span>
+        </p>
+      )}
+      {ganhar && <Botao para="/feed">Ganhar pontos no feed</Botao>}
+      {ganhar ? <Leve para="/premios">Ver prêmios</Leve> : <Botao para="/premios">Ver prêmios</Botao>}
+      <Leve para="/como-pontuar">Como pontuar</Leve>
+    </div>
+  );
 
   return (
     <PaginaLista
@@ -57,17 +78,7 @@ export default function Carteira() {
       antes={
         <>
           <AltoDePontos titulo="Carteira de pontos" saldo={saldo} />
-          <div className={`pontos__acoes ${espera ? 'carteira__espera' : ''}`.trim()}>
-            {semSaldo && <p>{fase === 'erro' ? 'Não deu para carregar seu saldo. Seus pontos estão guardados.' : 'Carregando seu saldo.'}</p>}
-            {proximo && (
-              <p>
-                Próximo prêmio: <strong>{proximo.nome}</strong>. {umOuVarios(proximo.pts - saldo, 'Falta', 'Faltam')} <span className="inteiro">{comPts(proximo.pts - saldo)}.</span>
-              </p>
-            )}
-            {ganhar && <Botao para="/feed">Ganhar pontos no feed</Botao>}
-            {ganhar ? <Leve para="/premios">Ver prêmios</Leve> : <Botao para="/premios">Ver prêmios</Botao>}
-            <Leve para="/como-pontuar">Como pontuar</Leve>
-          </div>
+          {!naDireita && atalhos}
         </>
       }
     >
@@ -121,6 +132,7 @@ export default function Carteira() {
           {fase === 'pronto' && !vazio && servidor.extratoCortado && <p className="pontos__nota">Aqui estão os lançamentos mais recentes. Os mais antigos também contam no seu saldo.</p>}
         </section>
       </div>
+      {naDireita && atalhos}
     </PaginaLista>
   );
 }

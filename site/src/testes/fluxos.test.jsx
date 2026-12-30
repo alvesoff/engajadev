@@ -845,6 +845,18 @@ describe('Carteira sem repetição e com o extrato primeiro (revisão de design)
     expect(container.querySelector('.modelo__lateral')).toBeNull();
   });
 
+  it.each([[true, ['extrato', 'atalhos']], [false, ['atalhos', 'extrato']]])('os atalhos vêm na ordem da tela, com três partes = %s', async (larga, ordem) => {
+    if (larga) document.documentElement.style.setProperty('--tres-partes', '1'); // o que tokens.css faz a partir de 1600
+    try {
+      const { container } = abrir('/carteira');
+      await screen.findAllByText(/^Comentário recebido/, {}, ESPERA);
+      expect(container.querySelectorAll('.pontos__acoes')).toHaveLength(1);
+      expect([...container.querySelectorAll('.pontos__acoes, .carteira__extrato')].map((e) => (e.matches('.pontos__acoes') ? 'atalhos' : 'extrato'))).toEqual(ordem);
+    } finally {
+      document.documentElement.style.removeProperty('--tres-partes');
+    }
+  });
+
   it('carregando do extrato: o bloco solto, sem card dentro do card', () => {
     const { container } = abrir('/carteira?estado=carregando');
     const status = container.querySelector('[aria-labelledby="extrato"] [role="status"]');
