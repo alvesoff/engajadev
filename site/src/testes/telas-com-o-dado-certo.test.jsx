@@ -99,6 +99,23 @@ describe('Pontos deste post', () => {
     await waitFor(() => expect(total(c)).toBe('7 pts'), ESPERA);
   });
 
+  it('a lista do Feed que chega depois do post troca as curtidas e não apaga os pontos', async () => {
+    let soltar;
+    const segura = new Promise((ok) => { soltar = ok; });
+    rotas['GET /api/posts?limite=50'] = [200, { posts: [{ ...POST_7, curtidas: 5 }], proximo: null }];
+    vi.stubGlobal('fetch', vi.fn(async (url, opcoes) => {
+      if (url === '/api/posts?limite=50') await segura;
+      return responder(url, opcoes);
+    }));
+    await abrir('/p/7'); // pelo link: o post e a lista saem juntos, e a lista demora mais
+    const c = await cartao();
+    await waitFor(() => expect(total(c)).toBe('3 pts'), ESPERA);
+    soltar();
+    await screen.findAllByRole('button', { name: /^Curtir,.* 5 / }, ESPERA);
+    expect(total(c)).toBe('3 pts');
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/posts/7?comentarios=0')).toHaveLength(1); // sem buscar o post de novo
+  });
+
   it('enquanto o servidor não disse, mostra "—", nunca uma conta inventada', async () => {
     rotas['GET /api/posts/7?comentarios=0'] = [200, { post: POST_7 }]; // API de antes desta versão
     await abrir('/p/7');
